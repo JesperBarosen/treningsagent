@@ -1,0 +1,36 @@
+key: damsted-2018
+title: "Is there evidence for an association between changes in training load and running-related injuries? A systematic review"
+authors: ["Damsted C", "Glad S", "Nielsen RO", "Sørensen H", "Malisoux L"]
+year: 2018
+journal: "International Journal of Sports Physical Therapy"
+doi: "10.26603/ijspt20180931"
+pmid: "30534459"
+url: "https://pubmed.ncbi.nlm.nih.gov/30534459/"
+open_access: true
+licence: null
+study_type: systematic_review
+sample_size: null
+population: "Four studies of runners"
+evidence: weak
+evidence_reason: "Only four studies met the criteria, with mixed results."
+sports: [running]
+categories: [load, progression, injury]
+recommended: false
+summary: >
+  Only four studies met the criteria. Three found that recent increases in
+  distance, speed or frequency went with more injuries; one found no
+  difference between about 10% and about 24% weekly increases.
+why_recommended: >
+  Not recommended on its own: very few studies. Kept because it shows how
+  thin the evidence on weekly increases is.
+limits: >
+  Four studies, mixed results, wide intervals.
+claims:
+  - id: c1
+    text: "Runners who increased weekly distance by more than 30% had a higher injury rate than those under 10% (hazard ratio about 1.6, with an interval that includes no effect); the authors call the evidence very limited."
+    numbers: {threshold_high_pct: 30, threshold_low_pct: 10, hazard_ratio: 1.6}
+    where: "Results"
+    categories: [load, progression, injury]
+    supports_rules: [L1b]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-28

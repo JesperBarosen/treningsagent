@@ -242,7 +242,7 @@ def test_intensity_is_summarised_and_quality_is_required_without_pain(store):
         propose(store, sessions=all_easy())
     assert "week 4 has" not in str(e.value)
     for k in ("easy_share_min", "quality_sessions_per_week_max", "taper_quality_free_days"):
-        assert plans.RULES[k] == {"value": None, "status": "needs source"}
+        assert plans.RULES[k] == {"value": None, "status": "needs source", "sources": []}
 
 
 def test_what_the_user_said_and_their_pain_shape_the_result(store):

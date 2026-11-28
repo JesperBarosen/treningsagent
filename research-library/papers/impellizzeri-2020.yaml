@@ -1,0 +1,45 @@
+key: impellizzeri-2020
+title: "Training Load and Its Role in Injury Prevention, Part 2: Conceptual and Methodologic Pitfalls"
+authors: ["Impellizzeri FM", "McCall A", "Ward P", "Bornn L", "Coutts AJ"]
+year: 2020
+journal: "Journal of Athletic Training"
+doi: "10.4085/1062-6050-501-19"
+pmid: "32991699"
+pmcid: "PMC7534938"
+url: "https://pubmed.ncbi.nlm.nih.gov/32991699/"
+open_access: true
+licence: null
+study_type: narrative_review
+sample_size: null
+population: "Methodological commentary with a simulation; no new cohort"
+evidence: moderate
+evidence_reason: "Lists concrete flaws in the ratio research; it shows the evidence is unreliable, not that the ratio is useless."
+sports: [general]
+categories: [load, injury]
+recommended: true
+summary: >
+  The research behind the acute:chronic workload ratio has no causal model,
+  tests many variants, and the ratio itself is statistically flawed. A
+  simulation in which the ratio had no effect still found one with the usual
+  methods. Load measures are still useful to check whether planned training
+  was done.
+why_recommended: >
+  It is the reason the app shows the ratio only as a rough comparison and
+  never calls it an injury risk.
+limits: >
+  A critique, not a new study: it shows the evidence for the ratio is weak,
+  not that the ratio has no value.
+claims:
+  - id: c1
+    text: "The acute:chronic workload ratio has no sound basis for predicting or reducing injury: it lacks a causal model, and a simulation where it had no effect still produced an apparent effect with the usual methods."
+    where: "Discussion"
+    categories: [load, injury]
+    supports_rules: [L5]
+  - id: c2
+    text: "The often-quoted 0.8-1.3 'sweet spot' for the ratio was not shown in the original data."
+    numbers: {low: 0.8, high: 1.3}
+    where: "Discussion"
+    categories: [load, injury]
+    supports_rules: [L5]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-28

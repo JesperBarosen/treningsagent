@@ -1,0 +1,42 @@
+key: haddad-2017
+title: "Session-RPE Method for Training Load Monitoring: Validity, Ecological Usefulness, and Influencing Factors"
+authors: ["Haddad M", "Stylianides G", "Djaoui L", "Dellal A", "Chamari K"]
+year: 2017
+journal: "Frontiers in Neuroscience"
+doi: "10.3389/fnins.2017.00612"
+pmid: "29163016"
+url: "https://pubmed.ncbi.nlm.nih.gov/29163016/"
+open_access: true
+licence: null
+study_type: narrative_review
+sample_size: null
+population: "36 validation studies across many sports, ages, sexes and levels"
+evidence: moderate
+evidence_reason: "Many studies agree on validity, but it is a narrative mini-review with few running or climbing studies."
+sports: [general]
+categories: [load]
+recommended: true
+summary: >
+  Load as minutes times perceived effort (the CR-10 scale), the method this app
+  uses, holds up as a load measure across many sports and levels. Perceived
+  effort is also shifted by mood, environment, fitness and experience, and a
+  coach's intended effort agrees only weakly with the athlete's felt effort.
+why_recommended: >
+  It backs the load measure the whole app is built on, and it is cheap: no
+  watch or heart-rate strap needed.
+limits: >
+  Not a systematic review, and few of the studies are on running or climbing.
+claims:
+  - id: c1
+    text: "Session-RPE (minutes times effort reported after the session) correlated moderately to strongly with heart-rate-based load and was reliable in most of the 36 validation studies reviewed."
+    numbers: {studies: 36}
+    where: "Results"
+    categories: [load]
+    supports_rules: [L0]
+  - id: c2
+    text: "A coach's intended effort for a session agreed only weakly with the effort the athlete reported afterwards, especially in team sports."
+    where: "Results"
+    categories: [load]
+    supports_rules: [L0]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-28

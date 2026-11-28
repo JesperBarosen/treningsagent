@@ -178,7 +178,7 @@ def test_only_sourced_load_rules_have_values():
     assert plans.RULES["max_weekly_run_increase"]["value"] == 0.10
     assert plans.RULES["deload_every"]["value"] == 4
     for k in ("taper_weeks", "taper_factor", "max_hard_days_in_a_row", "finger_rest_days"):
-        assert plans.RULES[k] == {"value": None, "status": "needs source"}
+        assert plans.RULES[k] == {"value": None, "status": "needs source", "sources": []}
     assert all("P" in r["source"] for r in plans.RULES.values() if r["status"] == "sourced")
 
 

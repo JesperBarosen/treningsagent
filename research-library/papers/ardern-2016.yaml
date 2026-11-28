@@ -1,0 +1,43 @@
+key: ardern-2016
+title: "2016 Consensus statement on return to sport from the First World Congress in Sports Physical Therapy, Bern"
+authors: ["Ardern CL", "Glasgow P", "Schneiders A", "Witvrouw E", "Clarsen B", "Cools A"]
+year: 2016
+journal: "British Journal of Sports Medicine"
+doi: "10.1136/bjsports-2016-096278"
+pmid: "27226389"
+url: "https://pubmed.ncbi.nlm.nih.gov/27226389/"
+open_access: false
+licence: null
+study_type: consensus
+sample_size: 17
+population: "Consensus of 17 expert clinicians"
+evidence: weak
+evidence_reason: "Expert consensus; the authors call the evidence for return decisions scarce."
+sports: [general]
+categories: [return_to_training, injury]
+recommended: true
+summary: >
+  Returning after injury is a continuum alongside rehabilitation: return to
+  participation, return to sport, return to performance. Progress should be
+  graded and based on criteria rather than time, and decided together with
+  clinicians; with worsening symptoms the decision may be to reduce load or
+  stop.
+why_recommended: >
+  The framework behind how a plan restarts after an injury pause, and why the
+  app points to a professional for the decision.
+limits: >
+  Expert consensus, no measured outcomes, and no numbers for how much to
+  reduce load.
+claims:
+  - id: c1
+    text: "Return after injury is a graded continuum (return to participation, to sport, to performance), progressed on criteria rather than time and decided together with clinicians."
+    where: "Results"
+    categories: [return_to_training]
+    supports_rules: [L6]
+  - id: c2
+    text: "With gradually worsening symptoms the right decision may be to reduce load or stop."
+    where: "Results"
+    categories: [return_to_training, injury]
+    supports_rules: [L6]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-28

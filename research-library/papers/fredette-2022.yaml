@@ -1,0 +1,46 @@
+key: fredette-2022
+title: "The Association Between Running Injuries and Training Parameters: A Systematic Review"
+authors: ["Fredette A", "Roy JS", "Perreault K", "Dupuis F", "Napier C", "Esculier JF"]
+year: 2022
+journal: "Journal of Athletic Training"
+doi: "10.4085/1062-6050-0195.21"
+pmid: "34478518"
+pmcid: "PMC9528699"
+url: "https://pubmed.ncbi.nlm.nih.gov/34478518/"
+open_access: true
+licence: null
+study_type: systematic_review
+sample_size: 23047
+population: "36 prospective studies, 23,047 runners, novice to competitive"
+evidence: strong
+evidence_reason: "Large systematic review of prospective studies; strong that the evidence conflicts, but it gives no safe number."
+sports: [running]
+categories: [load, progression, injury]
+recommended: true
+summary: >
+  Across 36 prospective studies, weekly distance, duration, frequency,
+  intensity and recent changes in them were linked to injury inconsistently.
+  About a quarter of runners got injured. The authors say the popular 10% rule
+  isn't justified by the evidence, and no universal progression can be
+  recommended.
+why_recommended: >
+  The largest review we have, and the reason every progression number in the
+  app is labelled a cautious default.
+limits: >
+  Studies differ in how they define injury and load, so they can't be pooled
+  into one number.
+claims:
+  - id: c1
+    text: "Across 36 prospective studies (23,047 runners, 26% injured), weekly distance, duration, frequency, intensity and changes in them were associated with injury inconsistently."
+    numbers: {studies: 36, runners: 23047, injured_pct: 26}
+    where: "Results"
+    categories: [load, injury]
+    supports_rules: [L1b]
+  - id: c2
+    text: "The authors conclude the 10% rule is not justified by the evidence and that no universal running progression can be recommended."
+    numbers: {rule_pct: 10}
+    where: "Conclusions"
+    categories: [progression]
+    supports_rules: [L1b]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-28
