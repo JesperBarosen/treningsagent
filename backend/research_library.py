@@ -25,7 +25,7 @@ CATEGORIES = ("load", "progression", "rest_recovery", "taper", "intensity",
               "concurrent", "injury", "return_to_training")
 SPORTS = ("running", "climbing", "strength", "general")
 # The rule codes in docs/training-plans.md section 5. plans.RULES is keyed by
-# parameter name, so the link to it is made in #169.
+# parameter name and names its rule code in "rule" (#169).
 RULE_KEYS = ("L0", "L1a", "L1b", "L1c", "L2", "L2b", "L3", "L4", "L4b",
              "L5", "L6", "L7", "L8")
 
@@ -68,3 +68,15 @@ def validate_paper(paper: dict, filename: str) -> list[str]:
 
 def _unknown(values: list, allowed: tuple, what: str) -> list[str]:
     return [f"unknown {what}: {v}" for v in values if v not in allowed]
+
+
+def rule_sources(papers: list[dict]) -> dict[str, list[str]]:
+    """Which claims back each rule: {"L1b": ["damsted-2019:c1", ...]}, the
+    claim ids sorted. Rules no claim supports are left out. The same pairs the
+    loader writes to the rule_sources table."""
+    out: dict[str, list[str]] = {}
+    for paper in papers:
+        for claim in paper.get("claims") or []:
+            for rule in claim.get("supports_rules") or []:
+                out.setdefault(rule, []).append(f"{paper['key']}:{claim['id']}")
+    return {rule: sorted(ids) for rule, ids in out.items()}

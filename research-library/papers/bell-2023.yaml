@@ -1,0 +1,43 @@
+key: bell-2023
+title: "Integrating Deloading into Strength and Physique Sports Training Programmes: An International Delphi Consensus Approach"
+authors: ["Bell L", "Strafford BW", "Coleman M", "Androulakis Korakakis P", "Nolan D"]
+year: 2023
+journal: "Sports Medicine - Open"
+doi: "10.1186/s40798-023-00633-0"
+pmid: "37730925"
+url: "https://pubmed.ncbi.nlm.nih.gov/37730925/"
+open_access: true
+licence: null
+study_type: consensus
+sample_size: 34
+population: "Expert strength and physique coaches (34, 29 and 21 over three rounds)"
+evidence: weak
+evidence_reason: "Expert opinion from strength and physique sports, not running or climbing; no fixed frequency agreed."
+sports: [strength, general]
+categories: [rest_recovery, load]
+recommended: true
+summary: >
+  Expert coaches agreed that a deload is a short period of reduced training
+  stress for recovery and readiness. It can cut volume, intensity or frequency,
+  and can be planned into each block or taken when the athlete feels fatigued.
+  The panel set no fixed frequency or size.
+why_recommended: >
+  The only paper we have on lighter weeks, and it supports both planned
+  lighter weeks and taking one when tired.
+limits: >
+  Expert consensus from strength sports; the 4-6 week figure is cited
+  background, not a finding of the panel.
+claims:
+  - id: c1
+    text: "Experts agreed a deload is a short period of reduced training stress that can be planned into each training block or taken when the athlete feels physically or mentally fatigued."
+    where: "Results"
+    categories: [rest_recovery, load]
+    supports_rules: [L2]
+  - id: c2
+    text: "Coaches commonly deload every 4-6 weeks for about a week (reported as background, not agreed by the panel)."
+    numbers: {every_weeks_low: 4, every_weeks_high: 6}
+    where: "Background"
+    categories: [rest_recovery]
+    supports_rules: [L2]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-28

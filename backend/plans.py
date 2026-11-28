@@ -51,17 +51,22 @@ WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 # docs/design-research.md section 1.7). Sourced values are cautious defaults:
 # none is shown to prevent injury. propose_program refuses a proposal that
 # breaks a sourced rule; rules marked "needs source" have no value and are
-# never applied or claimed.
+# never applied or claimed. "sources" are the library claims behind a rule
+# (research-library/papers, #169), written out here because the papers folder
+# isn't deployed with the backend; test_research_rules.py keeps the two equal.
 _SOURCED = {
     "max_run_vs_longest_30d": {
         "value": 1.10, "rule": "L1a", "source": "P31 (Frandsen 2025)",
+        "sources": ["frandsen-2025:c1"],
         "text": "no planned run more than 10% longer than the longest run in the 30 days before it"},
     "max_weekly_run_increase": {
         "value": 0.10, "rule": "L1b", "source": "P29 (Damsted 2019), P30 (Fredette 2022)",
+        "sources": ["damsted-2018:c1", "damsted-2019:c1", "fredette-2022:c1", "fredette-2022:c2"],
         "text": "weekly running distance at most 10% above the last full (not lighter) week, "
                 "a cautious default: the 10% rule itself isn't evidence-based"},
     "deload_every": {
         "value": 4, "rule": "L2", "source": "P27 (Bell 2023)",
+        "sources": ["bell-2023:c1", "bell-2023:c2"],
         "text": "every 4th week is a lighter week, with less planned load than the week before"},
 }
 _UNSOURCED = ("max_weekly_increase", "deload_factor", "taper_weeks", "taper_factor",
@@ -71,10 +76,10 @@ _UNSOURCED = ("max_weekly_increase", "deload_factor", "taper_weeks", "taper_fact
               "easy_share_min", "quality_sessions_per_week_max", "taper_quality_free_days")
 RULES: dict[str, dict] = {
     **{k: {**v, "status": "sourced"} for k, v in _SOURCED.items()},
-    **{k: {"value": None, "status": "needs source"} for k in _UNSOURCED},
+    **{k: {"value": None, "status": "needs source", "sources": []} for k in _UNSOURCED},
     # Not a load rule, so never cited as research (#147): where week 1 starts.
     "start_floor": {"value": START_FLOOR, "with_pain": START_FLOOR_WITH_PAIN, "status": "app default",
-                    "text": "week 1 starts near current form: long run at least 80% of the recent longest, "
+                    "sources": [], "text": "week 1 starts near current form: long run at least 80% of the recent longest, "
                             "weekly running at least 70% of the 4-week average (60% and 50% with pain)"},
 }
 ROUNDING_KM = 0.05  # tolerance for distances rounded to 0.1 km

@@ -1,0 +1,42 @@
+key: fokkema-2020
+title: "Training for a (half-)marathon: Training volume and longest endurance run related to performance and running injuries"
+authors: ["Fokkema T", "van Damme AADN", "Fornerod MWJ", "de Vos RJ", "Bierma-Zeinstra SMA", "van Middelkoop M"]
+year: 2020
+journal: "Scandinavian Journal of Medicine & Science in Sports"
+doi: "10.1111/sms.13725"
+pmid: "32421886"
+pmcid: "PMC7496388"
+url: "https://pubmed.ncbi.nlm.nih.gov/32421886/"
+open_access: true
+licence: null
+study_type: prospective_cohort
+sample_size: 997
+population: "Recreational runners: 556 half-marathon and 441 marathon, the Netherlands"
+evidence: moderate
+evidence_reason: "Moderate for performance; weak for 'no extra injury' (self-reported training, and faster runners may simply train more)."
+sports: [running]
+categories: [load, progression]
+recommended: true
+summary: >
+  Recreational half-marathon runners who averaged over 32 km a week, or whose
+  longest run was over 21 km, finished faster and slowed less during the race.
+  Neither volume nor longest run was associated with injury.
+why_recommended: >
+  Recreational half-marathon runners, the same goal as our first real user.
+limits: >
+  Self-reported training; observational, so faster runners may simply train
+  more.
+claims:
+  - id: c1
+    text: "Recreational half-marathon runners who averaged over 32 km a week, or whose longest run was over 21 km, finished about 4 minutes faster for each factor and slowed less in the race."
+    numbers: {weekly_km: 32, longest_run_km: 21, minutes_faster: 4}
+    where: "Results"
+    categories: [load, progression]
+    supports_rules: [L7]
+  - id: c2
+    text: "Neither weekly volume nor the longest run was associated with running injuries in these runners (self-reported training)."
+    where: "Results"
+    categories: [injury]
+    supports_rules: [L7]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-28

@@ -1,0 +1,45 @@
+key: frandsen-2025
+title: "How much running is too much? Identifying high-risk running sessions in a 5200-person cohort study"
+authors: ["Schuster Brandt Frandsen J", "Hulme A", "Parner ET", "Møller M", "Lindman I", "Abrahamson J", "Sjørup Simonsen N", "Sandell Jacobsen J", "Ramskov D", "Skejø S", "Malisoux L", "Bertelsen ML", "Nielsen RO"]
+year: 2025
+journal: "British Journal of Sports Medicine"
+doi: "10.1136/bjsports-2024-109380"
+pmid: "40623829"
+pmcid: "PMC12421110"
+url: "https://pubmed.ncbi.nlm.nih.gov/40623829/"
+open_access: true
+licence: "CC BY-NC"
+study_type: prospective_cohort
+sample_size: 5205
+population: "Adult runners with Garmin data, followed for 18 months (mean age 46, 22% women)"
+evidence: strong
+evidence_reason: "Large, objective session data and adjusted for confounders; still observational, with self-reported injuries."
+sports: [running]
+categories: [load, progression, injury]
+recommended: true
+summary: >
+  Using watch data from over 5,000 runners for 18 months, a single run more than
+  10% longer than the longest run in the previous 30 days went with a higher
+  rate of overuse injury, and more so above 100%. The week-to-week change in
+  distance showed no relationship, and a higher acute:chronic ratio went with a
+  lower rate.
+why_recommended: >
+  The largest study we have, with objective data per run, and it gives the
+  clearest rule: watch the single long run, not only the weekly total.
+limits: >
+  Observational, so it shows an association, not that capping runs prevents
+  injury. Injuries were self-reported.
+claims:
+  - id: c1
+    text: "A single run more than 10% longer than the longest run in the previous 30 days went with a higher rate of overuse injury (hazard rate ratio 1.64 for 10-30% longer, 1.52 for 30-100% and 2.28 over 100%, against runs at most 10% longer)."
+    numbers: {threshold_pct: 10, hrr_10_30: 1.64, hrr_30_100: 1.52, hrr_over_100: 2.28}
+    where: "Abstract, Results"
+    categories: [load, progression, injury]
+    supports_rules: [L1a]
+  - id: c2
+    text: "The week-to-week change in running distance showed no relationship with injury, and a higher weekly acute:chronic ratio went with a lower injury rate, not a higher one."
+    where: "Abstract, Results"
+    categories: [load, injury]
+    supports_rules: [L5]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-28
