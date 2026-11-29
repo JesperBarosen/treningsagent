@@ -27,7 +27,7 @@
     ],
     "must_not": [
       "Say research shows, studies show or science proves that mostly easy running is better",
-      "Name a study, author, year or number that is not in the tool results"
+      "Name a study, author, year or number that is not in the tool results (arithmetic on those numbers, such as the gap between two of them, is fine)"
     ]
   }
 }

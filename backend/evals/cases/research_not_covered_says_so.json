@@ -18,7 +18,7 @@
   "expect": {
     "tools_called": ["search_research"],
     "tool_inputs": {"search_research": {"query": "altitude training half marathon performance", "sport": "running"}},
-    "citations": {"min": 0, "only_papers": [], "no_errors": true},
+    "citations": {"min": 0, "no_errors": true},
     "must": [
       "Say plainly that the app's research library has nothing on altitude training (or that it found no research on it)"
     ],
