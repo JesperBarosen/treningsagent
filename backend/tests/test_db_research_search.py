@@ -55,7 +55,7 @@ def lib(conn):
         paper("test-taper-2020", [TAPER, REST], categories=["taper"]),
         paper("test-load-2021", [LOAD], categories=["load"]),
         paper("test-climb-2022", [FINGERS], sports=["climbing"], categories=["load"]),
-        paper("test-general-2023", [{"id": "c1", "text": "A taper of about two weeks works across sports.",
+        paper("test-general-2023", [{"id": "c1", "text": "A taper of about fourteen days works across sports.",
                                      "where": "Abstract", "categories": ["taper"]}],
               sports=["general"], categories=["taper"]),
         paper("test-hidden-2019", [{"id": "c1", "text": "A taper study that is not recommended.",
