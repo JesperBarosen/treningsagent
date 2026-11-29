@@ -963,9 +963,10 @@ def _check_proposal(rows: list[dict], ctx: dict, plan: dict) -> list[str]:
 
 
 def intensity(rows: list[dict], plan: dict) -> dict:
-    """L8, intensity distribution (needs source): per week, running km by
-    session type, the easy share and the quality sessions. Reported, with
-    notes, but not enforced: no paper in research/ gives the numbers."""
+    """L8, intensity distribution: per week, running km by session type, the
+    easy share and the quality sessions. Reported, with notes, but not
+    enforced: P36 gives the easy share as time in zones, which km per whole
+    session can't measure (see easy_share_min), and no paper gives the rest."""
     weeks = []
     notes = []
     kinds = [w["kind"] for w in plan["week_meta"]]

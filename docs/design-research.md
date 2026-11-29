@@ -524,7 +524,59 @@ injury.
   later work wins: soft warning only.
 - **What none of them cover:** tapering for runners, combining running with
   strength or climbing, and climbing or finger load. Those rules keep "needs
-  source".
+  source". (Taper and intensity got papers in 1.8, #172.)
+
+### 1.8 Taper and intensity papers (added 2026-11-29, #172)
+
+Three papers for L3 (taper) and L8 (intensity distribution), batch 2 of the
+research library (`research-library/papers/`). The same evidence scale as 1.7.
+These are about performance, not injury.
+
+#### P34. A two-week taper with 41-60% less volume [Bosquet 2007]
+
+- **Paper.** Bosquet, Montpetit, Arvisais and Mujika. 2007. *Effects of
+  tapering on performance: a meta-analysis.* Medicine & Science in Sports &
+  Exercise 39(8):1358–1365.
+- **Summary.** Across 27 taper studies, performance improved most with a taper
+  of about two weeks, volume cut by 41–60% and reduced gradually, and
+  intensity and training frequency kept.
+- **Study type and size.** Meta-analysis of 27 studies, trained athletes in
+  several sports.
+- **Evidence.** Moderate: consistent pooled effects, but small studies and
+  mostly trained athletes.
+- **Principle.** Taper for at most two weeks, cut running by at least 40%,
+  step by step, and keep the kinds of sessions and how often you run.
+
+#### P35. Endurance athletes: the same numbers [Wang 2023]
+
+- **Paper.** Wang, Wang, Gao and Zhong. 2023. *Effects of tapering on
+  performance in endurance athletes: a systematic review and meta-analysis.*
+  PLoS ONE 18(5):e0282838. Open access.
+- **Summary.** In endurance athletes, a taper of up to 21 days improved
+  time-trial performance; the clearest effect came with a 41–60% cut in
+  volume while intensity and frequency stayed the same. Cuts of 20% or less,
+  and over 60%, showed no clear effect.
+- **Study type and size.** Meta-analysis of 14 controlled studies, mostly
+  runners and cyclists.
+- **Evidence.** Moderate: agrees with P34, but few and small studies and no
+  split by level.
+- **Principle.** The same as P34; more than a 60% cut gives no clearer gain.
+
+#### P36. Mostly easy, some hard, little in between [Muñoz 2014]
+
+- **Paper.** Muñoz, Seiler, Bautista, España, Larumbe and Esteve-Lanao. 2014.
+  *Does polarized training improve performance in recreational runners?*
+  International Journal of Sports Physiology and Performance 9(2):265–272.
+- **Summary.** Thirty recreational runners trained for 10 weeks, either
+  polarised (about 77% of training time easy, 3% moderate, 20% hard) or mostly
+  between thresholds (46/35/19). Both improved their 10 km time (about 5% and
+  3.6%); the difference was not significant for the whole group, but was
+  among the runners who followed their plan most closely.
+- **Study type and size.** Randomised trial, 30 recreational runners.
+- **Evidence.** Weak: small, short, and the main difference not significant.
+- **Principle.** Keep most running easy and the hard sessions clearly hard.
+  The share is time in zone, which the app can't measure from km per session,
+  so it is shown, not checked.
 
 ## 2. Limits
 
