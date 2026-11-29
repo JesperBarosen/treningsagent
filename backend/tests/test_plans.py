@@ -170,14 +170,19 @@ def test_template_targets_use_the_templates_measures_and_may_be_partial(store):
 
 
 def test_only_sourced_load_rules_have_values():
-    """Section 5 after #125: L1a, L1b and L2 are sourced; taper, combining
-    sports and finger load still need a source and have no value."""
+    """Section 5 after #172: L1a, L1b, L2, the taper (L3) and the easy share
+    (L8) are sourced; combining sports and finger load still need a source
+    and have no value."""
     sourced = {k for k, r in plans.RULES.items() if r["status"] == "sourced"}
-    assert sourced == {"max_run_vs_longest_30d", "max_weekly_run_increase", "deload_every"}
+    assert sourced == {"max_run_vs_longest_30d", "max_weekly_run_increase", "deload_every",
+                       "taper_weeks", "taper_factor", "easy_share_min"}
     assert plans.RULES["max_run_vs_longest_30d"]["value"] == 1.10
     assert plans.RULES["max_weekly_run_increase"]["value"] == 0.10
     assert plans.RULES["deload_every"]["value"] == 4
-    for k in ("taper_weeks", "taper_factor", "max_hard_days_in_a_row", "finger_rest_days"):
+    assert plans.RULES["taper_weeks"]["value"] == 2
+    assert plans.RULES["taper_factor"]["value"] == 0.6 and plans.RULES["taper_factor"]["at_least"] == 0.4
+    assert plans.RULES["easy_share_min"]["value"] == 0.77
+    for k in ("max_hard_days_in_a_row", "finger_rest_days", "quality_sessions_per_week_max"):
         assert plans.RULES[k] == {"value": None, "status": "needs source", "sources": []}
     assert all("P" in r["source"] for r in plans.RULES.values() if r["status"] == "sourced")
 

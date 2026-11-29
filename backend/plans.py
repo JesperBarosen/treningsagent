@@ -68,12 +68,26 @@ _SOURCED = {
         "value": 4, "rule": "L2", "source": "P27 (Bell 2023)",
         "sources": ["bell-2023:c1", "bell-2023:c2"],
         "text": "every 4th week is a lighter week, with less planned load than the week before"},
+    "taper_weeks": {
+        "value": 2, "rule": "L3", "source": "P34 (Bosquet 2007), P35 (Wang 2023)",
+        "sources": ["bosquet-2007:c1", "bosquet-2007:c2", "bosquet-2007:c3", "wang-2023:c1", "wang-2023:c2"],
+        "text": "a taper lasts at most 2 weeks in a row"},
+    "taper_factor": {
+        "value": 0.6,"at_least": 0.4, "rule": "L3", "source": "P34 (Bosquet 2007), P35 (Wang 2023)",
+        "sources": ["bosquet-2007:c1", "bosquet-2007:c2", "bosquet-2007:c3", "wang-2023:c1", "wang-2023:c2"],
+        "text": "taper weeks average at most 60% of the last full week's running (a cut of at least 40%), "
+                "no taper week longer than the one before, and the same kinds of sessions as before"},
+    "easy_share_min": {
+        "value": 0.77, "rule": "L8", "source": "P36 (Muñoz 2014)",
+        "sources": ["munoz-2014:c1", "munoz-2014:c2"],
+        "text": "most running is easy: the polarised group trained about 77% of the time easy and 20% hard, "
+                "with little in between; shown per week as the easy share of km, not checked"},
 }
-_UNSOURCED = ("max_weekly_increase", "deload_factor", "taper_weeks", "taper_factor",
+_UNSOURCED = ("max_weekly_increase", "deload_factor",
               "max_hard_days_in_a_row", "finger_rest_days", "return_start_factor",
               "replan_threshold",
               # L8 intensity distribution (#135): no paper in research/ gives these numbers.
-              "easy_share_min", "quality_sessions_per_week_max", "taper_quality_free_days")
+                "quality_sessions_per_week_max", "taper_quality_free_days")
 RULES: dict[str, dict] = {
     **{k: {**v, "status": "sourced"} for k, v in _SOURCED.items()},
     **{k: {"value": None, "status": "needs source", "sources": []} for k in _UNSOURCED},

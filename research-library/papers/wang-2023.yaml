@@ -1,0 +1,45 @@
+key: wang-2023
+title: "Effects of tapering on performance in endurance athletes: A systematic review and meta-analysis"
+authors: ["Wang Z", "Wang YT", "Gao W", "Zhong Y"]
+year: 2023
+journal: "PLoS ONE"
+doi: "10.1371/journal.pone.0282838"
+pmid: "37163550"
+pmcid: "PMC10171681"
+url: "https://pubmed.ncbi.nlm.nih.gov/37163550/"
+open_access: true
+licence: "CC BY"
+study_type: meta_analysis
+sample_size: 14            # studies, not participants
+population: "14 controlled studies of endurance athletes, mostly runners and cyclists"
+evidence: moderate
+evidence_reason: "A newer meta-analysis of endurance athletes only that agrees with Bosquet 2007; few and small studies, no split by level."
+sports: [running, general]
+categories: [taper]
+recommended: true
+summary: >
+  In endurance athletes, a taper of up to three weeks improved time-trial
+  performance, with the clearest effect when volume was cut by 41-60% and
+  intensity and frequency were kept. Smaller and larger cuts showed no clear
+  effect.
+why_recommended: >
+  Endurance only and open access, and it checks Bosquet's numbers on the
+  kind of athletes we care about.
+limits: >
+  Few, small studies, mostly trained athletes; no results for recreational
+  runners on their own.
+claims:
+  - id: c1
+    text: "A taper of up to 21 days, with volume cut by 41-60% while intensity and frequency stayed the same, improved time-trial performance (SMD -0.45)."
+    numbers: {days_max: 21, cut_low_pct: 41, cut_high_pct: 60, smd: -0.45}
+    where: "Abstract, Discussion"
+    categories: [taper]
+    supports_rules: [L3]
+  - id: c2
+    text: "A 41-60% cut in volume gave the largest effect on time-trial performance (SMD -0.77); cuts of 20% or less, and of more than 60%, showed no clear effect."
+    numbers: {smd_41_60: -0.77}
+    where: "Results, Table 2"
+    categories: [taper]
+    supports_rules: [L3]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-29
