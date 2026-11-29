@@ -132,6 +132,14 @@ def test_the_tool_runs_through_run_tool(lib_store, monkeypatch):
     assert "search_research" in [t["name"] for t in tools.tools_for(False)]
 
 
+def test_the_system_prompt_has_the_research_rules():
+    import chat
+    prompt = chat.SYSTEM_PROMPT
+    for phrase in ("search_research", "rule_sources", "[[bosquet-2007:c2]]", "from memory",
+                   "studies show", "who was studied", "never overrides", "nothing on it"):
+        assert phrase in prompt, phrase
+
+
 def test_plan_results_carry_rule_sources():
     sources = plans.rule_sources()
     assert sources["L1a"] == ["frandsen-2025:c1"]

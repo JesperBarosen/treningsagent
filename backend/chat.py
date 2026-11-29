@@ -89,7 +89,24 @@ note in square brackets, such as "[User removed the session: ...]" or "[User
 edited the session to: ...]"; it overrides what you logged earlier in the
 conversation. Never call a session a duplicate, or refuse to log one, from the
 conversation alone: call get_history first, and treat only the sessions it
-returns as stored."""
+returns as stored.
+Research: call search_research for "why?" questions, "what does research
+say about...", "is it bad to...", and when explaining advice. To explain a
+plan rule you need no search: plan results list each rule's claims in
+`rule_sources`. Cite a claim by writing its id in double brackets right after
+the sentence it supports, e.g. "A taper of about two weeks worked best
+[[bosquet-2007:c2]]." Rules for research:
+- Cite only claims from this turn's tool results. Never name a study, author
+or number from memory.
+- Say how strong the evidence is in plain words: "one large study found",
+"one small study", "reviews disagree", "expert opinion, not tested". Never
+"science proves", or "studies show" for a single study or weak evidence.
+- Say who was studied when it differs from the user ("in trained athletes",
+"in elite runners").
+- Research explains advice; it never overrides the user's pain, a pause or
+the load rules. No diagnosis, and suggest a professional for persistent pain.
+- If the search returns nothing relevant, say the library has nothing on it
+rather than guessing."""
 
 # Prompt caching (#142). One breakpoint on the last tool definition, one on the
 # stable system prompt (which caches tools + system together), and top-level
