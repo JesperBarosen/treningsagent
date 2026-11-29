@@ -90,6 +90,12 @@ def test_full_text_only_without_an_embedding(lib):
     assert first["cite"] == "Damsted 2019" and first["paper_key"] == "test-taper-2020"
     assert first["evidence"] == "moderate" and first["study_type"] == "prospective_cohort"
     assert first["population"] and first["text"] == TAPER["text"]
+    # Claims matching both words rank first.
+    assert ids(rows)[0] == "test-taper-2020:c1"
+    # A whole question: any word may match, so full text alone still finds claims.
+    rows = search(store, "how long should I taper before a half marathon race")
+    assert ids(rows)[0] == "test-taper-2020:c1" and "test-general-2023:c1" in ids(rows)
+    assert search(store, "altitude hypoxia") == []
 
 
 def test_filters_sport_plus_general_categories_and_recommended(lib):

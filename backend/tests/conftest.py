@@ -342,6 +342,15 @@ class FakeStore:
     def log_model_call(self, call: dict) -> None:
         self.model_calls.append({"created_at": self.now, **call})
 
+    # The research library (#170): empty unless a test sets `library`.
+    library = None
+
+    def search_research(self, query, embedding, sports, categories, k) -> list[dict]:
+        return self.library.search_research(query, embedding, sports, categories, k) if self.library else []
+
+    def research_claims(self, ids: list[str]) -> list[dict]:
+        return self.library.research_claims(ids) if self.library else []
+
 
 @pytest.fixture
 def store():

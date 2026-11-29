@@ -32,7 +32,12 @@ security invoker
 set search_path = ''
 as $$
     with q as (
-        select websearch_to_tsquery('english', coalesce(query_text, '')) as tsq
+        -- websearch_to_tsquery ANDs every word, so a question like "how long
+        -- should I taper before a half marathon" would rarely match. Any word
+        -- may match (phrases in quotes and -exclusions stay as written), and
+        -- ts_rank_cd puts claims that match more words first.
+        select replace(websearch_to_tsquery('english', coalesce(query_text, ''))::text,
+                       ' & ', ' | ')::tsquery as tsq
     ),
     candidates as (
         select c.id, c.paper_key, c.evidence, c.text, c.tsv, c.embedding,

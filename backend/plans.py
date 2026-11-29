@@ -103,6 +103,17 @@ RULES: dict[str, dict] = {
 ROUNDING_KM = 0.05  # tolerance for distances rounded to 0.1 km
 
 
+def rule_sources() -> dict[str, list[str]]:
+    """The library claim ids behind each sourced rule, by rule code, e.g.
+    {"L1a": ["frandsen-2025:c1"], ...}. Sent with plan proposals and changes,
+    so the coach can cite a rule's papers as [[claim id]] without searching (#170)."""
+    out: dict[str, list[str]] = {}
+    for v in _SOURCED.values():
+        out.setdefault(v["rule"], [])
+        out[v["rule"]] += [s for s in v["sources"] if s not in out[v["rule"]]]
+    return out
+
+
 # --- Small checks -----------------------------------------------------------------
 
 def _date(value, what: str) -> date:
@@ -1132,6 +1143,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     return {"proposal": True, "stored": False, "plan": shown, "accept": accept,
             "goal": goal, "context": ctx, "intensity": mix["weeks"],
             "rules_applied": [f"{v['rule']}: {v['text']} [{v['source']}]" for v in _SOURCED.values()],
+            "rule_sources": rule_sources(),
             "needs_source": list(_UNSOURCED), "notes": notes, "capacity": checks["capacity"]}
 
 
@@ -1649,6 +1661,7 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
         "accept": {"version": version, "changes": [c for c, _ in ev["applied"]], "context": public_ctx},
         "context": public_ctx,
         "rules_applied": [f"{v['rule']}: {v['text']} [{v['source']}]" for v in _SOURCED.values()],
+        "rule_sources": rule_sources(),
     }
 
 
