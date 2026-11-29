@@ -1,0 +1,45 @@
+key: munoz-2014
+title: "Does polarized training improve performance in recreational runners?"
+authors: ["Muñoz I", "Seiler S", "Bautista J", "España J", "Larumbe E", "Esteve-Lanao J"]
+year: 2014
+journal: "International Journal of Sports Physiology and Performance"
+doi: "10.1123/ijspp.2012-0350"
+pmid: "23752040"
+url: "https://pubmed.ncbi.nlm.nih.gov/23752040/"
+open_access: false
+licence: null
+study_type: rct
+sample_size: 30
+population: "Recreational runners training for a 10 km race, 10 weeks, Spain"
+evidence: weak
+evidence_reason: "Randomised, and in recreational runners, but small; the difference between groups was not significant for the whole sample."
+sports: [running]
+categories: [intensity]
+recommended: true
+summary: >
+  Thirty recreational runners trained for 10 weeks either polarised (about 77%
+  of training time easy, 3% moderate, 20% hard) or mostly between the two
+  thresholds (46/35/19). Both got faster over 10 km; the polarised group
+  improved a little more, but the difference was not significant except among
+  those who followed their plan most closely.
+why_recommended: >
+  The only randomised trial we have on intensity distribution in recreational
+  runners, the population the app serves.
+limits: >
+  Small, 10 weeks, and the main between-group difference was not significant;
+  zones were measured as time, not distance.
+claims:
+  - id: c1
+    text: "With about 77% of training time easy and 20% hard, recreational runners improved their 10 km time by about 5%, against about 3.6% when more time was spent between thresholds (46/35/19); the gap of about 41 s was not significant."
+    numbers: {easy_pct: 77, moderate_pct: 3, hard_pct: 20, improvement_pct: 5.0, improvement_threshold_pct: 3.6}
+    where: "Abstract, Results"
+    categories: [intensity]
+    supports_rules: [L8]
+  - id: c2
+    text: "Among the runners who followed their plan most closely, polarised training improved 10 km time more than between-threshold training (effect size 1.29, 90% CI 0.31-2.27)."
+    numbers: {effect_size: 1.29}
+    where: "Abstract, Results"
+    categories: [intensity]
+    supports_rules: [L8]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-29

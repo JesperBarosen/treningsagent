@@ -16,8 +16,9 @@ import research_load
 BATCH_1 = {"haddad-2017", "impellizzeri-2020", "bell-2023", "damsted-2018", "damsted-2019",
            "fredette-2022", "frandsen-2025", "fokkema-2020", "ardern-2016"}
 # docs/training-plans.md section 5: the Status column.
-SOURCED = {"L0", "L1a", "L1b", "L2", "L5", "L6", "L7"}
-NEEDS_SOURCE = {"L1c", "L2b", "L3", "L4", "L4b", "L8"}
+# L3 and L8 got their sources in batch 2 (#172).
+SOURCED = {"L0", "L1a", "L1b", "L2", "L3", "L5", "L6", "L7", "L8"}
+NEEDS_SOURCE = {"L1c", "L2b", "L4", "L4b"}
 
 
 def library() -> list[dict]:
@@ -46,7 +47,7 @@ def test_rule_sources_maps_each_rule_to_its_claims():
 
 def test_rule_sources_leaves_out_rules_nobody_supports():
     assert rl.rule_sources([]) == {}
-    assert "L3" not in rl.rule_sources(small_library())
+    assert "L4" not in rl.rule_sources(small_library())
 
 
 def test_rule_sources_matches_what_the_loader_writes():
@@ -109,3 +110,51 @@ def test_every_cited_claim_exists():
     claim_ids = {f"{p['key']}:{c['id']}" for p in library() for c in p["claims"]}
     for key, rule in plans.RULES.items():
         assert set(rule["sources"]) <= claim_ids, key
+
+
+# --- Batch 2: taper and intensity (#172) -----------------------------------------------
+
+BATCH_2 = {"bosquet-2007", "wang-2023", "munoz-2014"}
+
+
+def paper(key: str) -> dict:
+    [p] = [p for p in library() if p["key"] == key]
+    return p
+
+
+def rules_of(p: dict) -> set[str]:
+    return {r for c in p["claims"] for r in c.get("supports_rules", [])}
+
+
+def test_batch_2_is_in_the_library_complete_and_reviewed():
+    assert BATCH_2 <= {p["key"] for p in library()}
+    for key in BATCH_2:
+        p = paper(key)
+        assert isinstance(p.get("pmid"), str) and re.fullmatch(r"[0-9]+", p["pmid"]), key
+        assert p.get("doi") and p.get("reviewed_by") and p.get("reviewed_on"), key
+        assert "running" in p["sports"], key
+
+
+def test_the_taper_papers_back_l3():
+    for key in ("bosquet-2007", "wang-2023"):
+        p = paper(key)
+        assert p["study_type"] == "meta_analysis" and "taper" in p["categories"], key
+        assert rules_of(p) == {"L3"}, key
+    assert paper("bosquet-2007")["sample_size"] == 27  # studies
+    assert paper("wang-2023")["sample_size"] == 14
+    assert paper("wang-2023")["open_access"] is True
+
+
+def test_the_intensity_paper_backs_l8():
+    p = paper("munoz-2014")
+    assert p["study_type"] == "rct" and p["sample_size"] == 30 and p["evidence"] == "weak"
+    assert "intensity" in p["categories"] and rules_of(p) == {"L8"}
+
+
+def test_every_sourced_rule_names_a_principle():
+    """docs/design-research.md: P34-P36 for the batch 2 papers."""
+    for key, rule in plans.RULES.items():
+        if rule["status"] == "sourced":
+            assert re.search(r"P\d+", rule["source"]), key
+    assert "P34" in plans.RULES["taper_weeks"]["source"] and "P35" in plans.RULES["taper_factor"]["source"]
+    assert "P36" in plans.RULES["easy_share_min"]["source"]

@@ -76,7 +76,8 @@ def test_a_proposal_is_validated_and_never_stored(store):
     # What Accept sends to POST /plans, which then stores it.
     assert out["accept"]["source"] == "coach" and len(out["accept"]["sessions"]) == 12
     assert any("L1a" in r and "P31" in r for r in out["rules_applied"])
-    assert "taper_weeks" in out["needs_source"]
+    assert "taper_quality_free_days" in out["needs_source"]
+    assert "taper_weeks" not in out["needs_source"]
     stored = plans.create_plan(store, out["accept"], today=TODAY)
     assert stored["status"] == "active" and len(stored["sessions"]) == 12
 
@@ -153,10 +154,16 @@ def test_one_plan_at_a_time(store):
         propose(store)
 
 
-def test_taper_has_no_number(store):
+def test_a_taper_cuts_running_by_at_least_40_percent(store):
+    """L3 (#172, P34/P35): GOOD's week 4 keeps 16 of week 3's 21.3 km (75%),
+    fine as a lighter week but too much for a taper; 12 km (56%) is a taper."""
     history(store)
-    out = propose(store, week_meta=[{"index": 4, "kind": "taper"}])
-    assert any("needs source" in n for n in out["notes"])
+    with pytest.raises(ValueError, match=r"the taper in week 4 averages 16\.0 km .* \(L3, P34/P35\)"):
+        propose(store, week_meta=[{"index": 4, "kind": "taper"}])
+    taper = GOOD[:9] + [run(22, 3.5, 25, 4), run(24, 4, 25, 6, kind="tempo"), run(26, 4.5, 28, 3)]
+    out = propose(store, week_meta=[{"index": 4, "kind": "taper"}], sessions=taper)
+    assert out["plan"]["weekly_running_km"][3] == 12.0
+    assert not any("keep intensity" in n or "keep frequency" in n for n in out["notes"])
 
 
 def test_the_tool_runs_through_run_tool_and_stays_unstored_with_auto_save(store):
@@ -231,7 +238,8 @@ EASY_START = all_easy(GOOD[:3]) + GOOD[3:]
 
 def test_intensity_is_summarised_and_quality_is_required_without_pain(store):
     """#147: without pain, a build week with 3+ runs needs a quality session.
-    The numbers of L8 still need a source and are never quoted."""
+    The easy share (L8, P36) is shown, not checked; the other L8 numbers
+    still need a source."""
     history(store)
     out = propose(store)
     assert out["intensity"][0] == {"week": 1, "runs": 3, "quality_sessions": 1, "easy_share": round(12.5 / 18.5, 2)}
@@ -241,7 +249,8 @@ def test_intensity_is_summarised_and_quality_is_required_without_pain(store):
     with pytest.raises(ValueError) as e:
         propose(store, sessions=all_easy())
     assert "week 4 has" not in str(e.value)
-    for k in ("easy_share_min", "quality_sessions_per_week_max", "taper_quality_free_days"):
+    assert plans.RULES["easy_share_min"]["status"] == "sourced"  # yet week 1 is at 0.68: never refused
+    for k in ("quality_sessions_per_week_max", "taper_quality_free_days"):
         assert plans.RULES[k] == {"value": None, "status": "needs source", "sources": []}
 
 

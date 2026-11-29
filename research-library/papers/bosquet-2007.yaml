@@ -1,0 +1,48 @@
+key: bosquet-2007
+title: "Effects of tapering on performance: a meta-analysis"
+authors: ["Bosquet L", "Montpetit J", "Arvisais D", "Mujika I"]
+year: 2007
+journal: "Medicine & Science in Sports & Exercise"
+doi: "10.1249/mss.0b013e31806010e0"
+pmid: "17762369"
+url: "https://pubmed.ncbi.nlm.nih.gov/17762369/"
+open_access: false
+licence: null
+study_type: meta_analysis
+sample_size: 27            # studies, not participants
+population: "27 taper studies of trained athletes (swimming, running, cycling and others)"
+evidence: moderate
+evidence_reason: "A meta-analysis with consistent effects, but small studies of trained athletes, mostly not recreational runners."
+sports: [running, general]
+categories: [taper]
+recommended: true
+summary: >
+  Pooling 27 taper studies, performance improved most with a taper of about
+  two weeks in which training volume was cut by 41-60%, reduced gradually,
+  while intensity and how often the athletes trained stayed the same.
+why_recommended: >
+  The classic taper meta-analysis: it gives the length and the size of the cut
+  that L3 uses.
+limits: >
+  Trained athletes in several sports, small studies; it shows what went with
+  better performance, not what is best for a recreational runner.
+claims:
+  - id: c1
+    text: "A taper of about two weeks went with the clearest performance gain (overall effect 0.59)."
+    numbers: {weeks: 2, effect: 0.59}
+    where: "Abstract, Results"
+    categories: [taper]
+    supports_rules: [L3]
+  - id: c2
+    text: "Cutting training volume by 41-60%, gradually rather than all at once, went with the largest gain (overall effect 0.72)."
+    numbers: {cut_low_pct: 41, cut_high_pct: 60, effect: 0.72}
+    where: "Abstract, Results"
+    categories: [taper]
+    supports_rules: [L3]
+  - id: c3
+    text: "Keeping training intensity and frequency unchanged during the taper went with better performance than lowering them."
+    where: "Abstract, Results"
+    categories: [taper, intensity]
+    supports_rules: [L3]
+reviewed_by: JesperBarosen
+reviewed_on: 2026-11-29

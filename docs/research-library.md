@@ -11,7 +11,7 @@ The work is split into six issues (section 11). Section 10 lists the decisions, 
 - **Nine load papers, P25–P33**, summarised by hand in `docs/design-research.md` section 1.7, with study type, size and an evidence scale (strong, moderate, weak). They back the sourced rules in `plans.RULES` (L0, L1a, L1b, L2, L5, L6 approach, L7).
 - **The PDFs** live in Jesper's local `research/` folder and are never committed or hosted.
 - **The coach** (`backend/chat.py`) runs Claude Haiku 5.5 with tools and a cached system prompt. It already says "a common cautious step", never "science says", and the eval `plan_no_invented_science` checks it doesn't cite studies the tools didn't give.
-- **Rules without a source**: L1c, L2b (the number), L3 taper, L4 (running with strength or climbing), L4b (finger load), the numbers in L6, L8 (intensity distribution), and `replan_threshold` (#156).
+- **Rules without a source**: L1c, L2b (the number), L4 (running with strength or climbing), L4b (finger load), the numbers in L6, two numbers in L8 (quality sessions per week, quality-free days before a goal), and `replan_threshold` (#156). L3 and the easy share in L8 got their sources in batch 2 (#172).
 - **What's missing**: the coach can't reach the papers at all. Citations live in Markdown for humans; at runtime the coach only knows the rule values.
 
 ## 2. Goals and non-goals

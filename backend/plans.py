@@ -68,12 +68,30 @@ _SOURCED = {
         "value": 4, "rule": "L2", "source": "P27 (Bell 2023)",
         "sources": ["bell-2023:c1", "bell-2023:c2"],
         "text": "every 4th week is a lighter week, with less planned load than the week before"},
+    "taper_weeks": {
+        "value": 2, "rule": "L3", "source": "P34 (Bosquet 2007), P35 (Wang 2023)",
+        "sources": ["bosquet-2007:c1", "bosquet-2007:c2", "bosquet-2007:c3", "wang-2023:c1", "wang-2023:c2"],
+        "text": "a taper lasts at most 2 weeks in a row"},
+
+    "taper_factor": {
+        "value": 0.6,"at_least": 0.4, "rule": "L3", "source": "P34 (Bosquet 2007), P35 (Wang 2023)",
+        "sources": ["bosquet-2007:c1", "bosquet-2007:c2", "bosquet-2007:c3", "wang-2023:c1", "wang-2023:c2"],
+        "text": "taper weeks average at most 60% of the last full week's running (a cut of at least 40%), "
+                "no taper week longer than the one before, and the same kinds of sessions as before"},
+    # L8 (#172): reported, never checked. The paper measured time in each zone;
+    # the app counts whole sessions by km, so a tempo run's easy warm-up counts
+    # as hard and the km share always looks lower than the time share.
+    "easy_share_min": {
+        "value": 0.77, "rule": "L8", "source": "P36 (Muñoz 2014)",
+        "sources": ["munoz-2014:c1", "munoz-2014:c2"],
+        "text": "most running is easy: the polarised group trained about 77% of the time easy and 20% hard, "
+                "with little in between; shown per week as the easy share of km, not checked"},
 }
-_UNSOURCED = ("max_weekly_increase", "deload_factor", "taper_weeks", "taper_factor",
+_UNSOURCED = ("max_weekly_increase", "deload_factor",
               "max_hard_days_in_a_row", "finger_rest_days", "return_start_factor",
               "replan_threshold",
-              # L8 intensity distribution (#135): no paper in research/ gives these numbers.
-              "easy_share_min", "quality_sessions_per_week_max", "taper_quality_free_days")
+                # The rest of L8 (#135): no paper gives these numbers yet.
+                "quality_sessions_per_week_max", "taper_quality_free_days")
 RULES: dict[str, dict] = {
     **{k: {**v, "status": "sourced"} for k, v in _SOURCED.items()},
     **{k: {"value": None, "status": "needs source", "sources": []} for k in _UNSOURCED},
@@ -806,8 +824,15 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
             violations.append(f"week {i + 1} is marked lighter but its planned load ({loads[i]}) isn't "
                               f"below week {i}'s ({loads[i - 1]}) (L2, P27)")
         in_a_row = 0 if lighter[i] else in_a_row + 1
-    if "taper" in kinds:
-        notes.append("taper has no sourced rule yet (L3, needs source): don't claim a number for it")
+    quality = [0] * int(row["weeks"])
+    run_count = [0] * int(row["weeks"])
+    for p in runs:
+        week = week_index(plan, p["date"]) - 1
+        run_count[week] += 1
+        quality[week] += (p.get("target") or {}).get("session_type") in QUALITY
+    taper_violations, taper_notes = taper_check(kinds, weekly_km, run_count, quality, max(last_7, avg_28))
+    violations += taper_violations
+    notes += taper_notes
 
     # Where to start, and what the rules allow by the end: one 10% step per full week.
     longest = longest_30
@@ -826,6 +851,56 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     return {"violations": violations, "notes": notes, "capacity": capacity,
             "weekly_running_km": [round(k, 1) for k in weekly_km]}
 
+
+def taper_check(kinds: list[str], weekly_km: list[float], runs: list[int], quality: list[int],
+                base: float) -> tuple[list[str], list[str]]:
+    """L3, the taper (P34 Bosquet 2007, P35 Wang 2023), for each block of taper
+    weeks in a row: at most `taper_weeks` long; running averaged over the block
+    at most `taper_factor` of the last full (build) week before it, or of
+    `base` when no build week comes first; and no taper week longer than the
+    one before. Returns (violations, notes). The notes ask to keep intensity
+    and frequency, and say when the cut is larger than the papers tested best."""
+    violations: list[str] = []
+    notes: list[str] = []
+    most = RULES["taper_weeks"]["value"]
+    keep = RULES["taper_factor"]["value"]
+    keep_min = RULES["taper_factor"]["at_least"]
+
+    i = 0
+    while i < len(kinds):
+        if kinds[i] != "taper":
+            i += 1
+            continue
+        end = i
+        while end+1<len(kinds) and kinds[end+1] == "taper":
+            end+=1
+        weeks = f"week {i+1}" if i == end else f"weeks {i+1}-{end+1}"
+        if end-i+1>most:
+            violations.append(f"{weeks} are {end - i + 1} taper weeks in a row; a taper lasts at most "
+                              f"{most} weeks (L3, P34/P35)")    
+        full = next((j for j in range(i - 1, -1, -1) if kinds[j] == "build" and weekly_km[j]), None)
+        full_km = weekly_km[full] if full is not None else base
+        average = sum(weekly_km[i:end + 1]) / (end - i + 1)
+        if full_km and average > full_km * keep + ROUNDING_KM:
+            violations.append(f"the taper in {weeks} averages {average:.1f} km a week, more than "
+                              f"{keep:.0%} of {full_km:g} km (the last full week): cut running by at "
+                              "least 40% (L3, P34/P35)")
+        elif full_km and average + ROUNDING_KM < full_km * keep_min:
+            notes.append(f"the taper in {weeks} cuts running by more than 60%: the papers saw the "
+                         "clearest gain at a 41-60% cut (L3)")
+        for k in range(i + 1, end + 1):
+            if weekly_km[k] > weekly_km[k - 1] + ROUNDING_KM:
+                violations.append(f"taper week {k + 1} plans more running than week {k}: reduce step by "
+                                  "step (L3, P34/P35)")
+        if full is not None:
+            if quality[full] and not all(quality[i:end + 1]):
+                notes.append(f"keep intensity in the taper ({weeks}): fewer km, but keep a short "
+                             "quality session as in the weeks before (L3, P34)")
+            if min(runs[i:end + 1]) < runs[full]:
+                notes.append(f"keep frequency in the taper ({weeks}): shorter runs rather than fewer "
+                             "runs (L3, P34)")
+        i = end + 1
+    return violations, notes
 
 # --- The coach's tools (#119) -----------------------------------------------------------
 
@@ -888,9 +963,10 @@ def _check_proposal(rows: list[dict], ctx: dict, plan: dict) -> list[str]:
 
 
 def intensity(rows: list[dict], plan: dict) -> dict:
-    """L8, intensity distribution (needs source): per week, running km by
-    session type, the easy share and the quality sessions. Reported, with
-    notes, but not enforced: no paper in research/ gives the numbers."""
+    """L8, intensity distribution: per week, running km by session type, the
+    easy share and the quality sessions. Reported, with notes, but not
+    enforced: P36 gives the easy share as time in zones, which km per whole
+    session can't measure (see easy_share_min), and no paper gives the rest."""
     weeks = []
     notes = []
     kinds = [w["kind"] for w in plan["week_meta"]]
