@@ -2,10 +2,12 @@
 
 import logging
 import time
+from dataclasses import dataclass, field
 from datetime import date
 
 import anthropic
 
+import citations
 import pauses
 import tools
 import training_profile
@@ -139,8 +141,23 @@ def cached_tools(offered: list[dict]) -> list[dict]:
     return [*offered[:-1], {**offered[-1], "cache_control": CACHE}]
 
 
+@dataclass
+class Turn:
+    """One turn's answer: the reply text, with unknown citation markers
+    removed, and the claims it cites (citations.citation shape)."""
+    reply: str
+    citations: list[dict] = field(default_factory=list)
+    citation_errors: list[str] = field(default_factory=list)
+
+
 def run_turn(client: anthropic.Anthropic, store: tools.Store, messages: list,
              conversation_id: str, auto_save: bool = False) -> str:
+    """run_turn_full, returning only the reply text."""
+    return run_turn_full(client, store, messages, conversation_id, auto_save).reply
+
+
+def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: list,
+                  conversation_id: str, auto_save: bool = False) -> Turn:
     """Run the tool-use loop for one user message (already appended to `messages`).
 
     By default the agent drafts sessions for the user to confirm (draft_session);
@@ -151,7 +168,9 @@ def run_turn(client: anthropic.Anthropic, store: tools.Store, messages: list,
 
     Appends Claude's replies and the tool results to `messages` as plain,
     JSON-serializable dicts, so the history can be sent over HTTP and replayed.
-    Returns Claude's final text.
+    Returns Claude's final text and its citations. Citation markers for claims
+    no tool returned in this turn are removed, from the reply and from the
+    history, and logged with the final model call as citation errors (#170).
     """
     turn_start = len(messages) - 1  # index of the user message that started this turn
     _strip_old_thinking(messages, turn_start)
@@ -173,11 +192,12 @@ def run_turn(client: anthropic.Anthropic, store: tools.Store, messages: list,
             # conversation grows, so the next step reads this one's prefix.
             cache_control=CACHE,
         )
-        _log_model_call(store, conversation_id, response, time.perf_counter() - start)
+        seconds = time.perf_counter() - start
 
         if response.stop_reason == "refusal":
+            _log_model_call(store, conversation_id, response, seconds)
             del messages[turn_start:]  # drop the refused turn so history stays valid
-            return "(Claude declined to answer that.)"
+            return Turn("(Claude declined to answer that.)")
 
         # Keep every block (text, thinking, tool_use) exactly as returned:
         # thinking blocks must be sent back unchanged on the next request.
@@ -185,10 +205,12 @@ def run_turn(client: anthropic.Anthropic, store: tools.Store, messages: list,
                          "content": [b.to_dict() for b in response.content]})
 
         if response.stop_reason != "tool_use":
-            text = "".join(b.text for b in response.content if b.type == "text")
+            turn = _with_citations(store, messages, turn_start)
+            _log_model_call(store, conversation_id, response, seconds, turn.citation_errors)
             if response.stop_reason == "max_tokens":
-                text += "\n(reply cut off: hit max_tokens)"
-            return text
+                turn.reply += "\n(reply cut off: hit max_tokens)"
+            return turn
+        _log_model_call(store, conversation_id, response, seconds)
 
         # Run every tool Claude asked for; send all results back in one message.
         results = []
@@ -207,7 +229,28 @@ def run_turn(client: anthropic.Anthropic, store: tools.Store, messages: list,
                             "content": content, "is_error": is_error})
         messages.append({"role": "user", "content": results})
 
-    return f"(stopped after {MAX_STEPS} tool rounds)"
+    return Turn(f"(stopped after {MAX_STEPS} tool rounds)")
+
+
+def _with_citations(store: tools.Store, messages: list, turn_start: int) -> Turn:
+    """Check the final message's citation markers against this turn's tool
+    results. Text blocks in the history are cleaned in place, so the next turn
+    never sees a marker that was removed."""
+    final = messages[-1]
+    known = citations.turn_claims(messages[turn_start:])
+    cited, errors, cleaned = [], [], []
+    for block in final["content"]:
+        if block.get("type") == "text":
+            text, ok, bad = citations.clean(block["text"], known)
+            block = {**block, "text": text}
+            cited += [c for c in ok if c not in cited]
+            errors += [e for e in bad if e not in errors]
+        cleaned.append(block)
+    final["content"] = cleaned
+    if errors:
+        log.warning("citation errors: %s", errors)
+    reply = "".join(b["text"] for b in cleaned if b.get("type") == "text")
+    return Turn(reply, citations.resolve(store, known, cited), errors)
 
 
 THINKING_TYPES = {"thinking", "redacted_thinking"}
@@ -230,9 +273,12 @@ def _strip_old_thinking(messages: list, turn_start: int) -> None:
 
 
 def _log_model_call(store: tools.Store, conversation_id: str,
-                    response: anthropic.types.Message, seconds: float) -> None:
+                    response: anthropic.types.Message, seconds: float,
+                    citation_errors: list[str] = ()) -> None:
     usage = response.usage
+    extra = {"citation_errors": list(citation_errors)} if citation_errors else {}
     store.log_model_call({
+        **extra,
         "conversation_id": conversation_id,
         "model": response.model,
         "input_tokens": usage.input_tokens,

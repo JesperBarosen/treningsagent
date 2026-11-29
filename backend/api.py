@@ -82,6 +82,11 @@ class ChatResponse(BaseModel):
     # Profile changes propose_profile_update made this turn (#137): never stored
     # until the user's Save sends `changes` to PATCH /profile.
     profile_updates: list[dict] = []
+    # The research claims the reply cites as [[claim id]] markers (#170):
+    # claim_id, cite ("Bosquet 2007"), paper_key and evidence, once each in
+    # the order they first appear. Markers for claims no tool returned this
+    # turn are already removed from `reply`.
+    citations: list[dict] = []
 
 
 @cache
@@ -114,11 +119,12 @@ def post_chat(
     messages = [*req.history, {"role": "user", "content": req.message}]
     turn_start = len(req.history)
     try:
-        reply = chat.run_turn(client, store, messages, str(conversation_id),
-                              auto_save=req.auto_save)
+        turn = chat.run_turn_full(client, store, messages, str(conversation_id),
+                                  auto_save=req.auto_save)
     except anthropic.APIError as e:
         raise HTTPException(502, f"Claude API error: {e.message}") from e
-    return ChatResponse(reply=reply, history=messages, conversation_id=conversation_id,
+    return ChatResponse(reply=turn.reply, history=messages, conversation_id=conversation_id,
+                        citations=turn.citations,
                         logged_sessions=logged_sessions(messages[turn_start:]),
                         drafts=tool_results(messages[turn_start:], "draft_session"),
                         proposals=tool_results(messages[turn_start:], "propose_program"),
