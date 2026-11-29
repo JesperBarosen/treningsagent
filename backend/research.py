@@ -106,10 +106,18 @@ _STOP = {"a", "an", "and", "are", "as", "at", "be", "before", "by", "can", "do",
          "says", "research", "study", "studies"}
 
 
+def _stem(word: str) -> str:
+    for suffix in ("ing", "ed", "es", "s"):
+        if len(word) > 4 and word.endswith(suffix):
+            word = word[:-len(suffix)]
+            break
+    return word[:5]
+
+
 def _terms(text: str) -> set[str]:
-    """Lower-case words without stop words, cut to 5 letters: a rough stand-in
-    for Postgres's English stemming ("tapering" and "taper" both match)."""
-    return {w[:5] for w in re.findall(r"[a-zøæå0-9]+", text.lower()) if w not in _STOP and len(w) > 1}
+    """Lower-case words without stop words, roughly stemmed: a stand-in for
+    Postgres's English stemming ("tapering", "taper" and "tapers" all match)."""
+    return {_stem(w) for w in re.findall(r"[a-zøæå0-9]+", text.lower()) if w not in _STOP and len(w) > 1}
 
 
 def _cosine_distance(a: list[float], b: list[float]) -> float:

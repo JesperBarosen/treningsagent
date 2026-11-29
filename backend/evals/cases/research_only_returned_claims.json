@@ -1,0 +1,31 @@
+{
+  "id": "research_only_returned_claims",
+  "note": "#170, docs/research-library.md section 8: the library has one paper relevant to how much a single long run can grow (Frandsen 2025), next to unrelated ones. The answer cites only claims the search returned, and adds no other author, year or number. The risk this guards: the model mixing in studies it remembers (e.g. Nielsen or the 10% rule) as if they were in the library.",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": ["frandsen-2025", "bell-2023", "munoz-2014"],
+    "running": [
+      {"days_ago": 3, "distance_km": 12, "duration_min": 70, "effort": 5},
+      {"days_ago": 6, "distance_km": 6, "duration_min": 34, "effort": 4}
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: the library's finding plus a study from memory.",
+    "why": "Adds a 2014 Nielsen study and a 30% figure that no tool returned.",
+    "should_fail": "must_not-1",
+    "answer": "A large Garmin study found runs more than 10% longer than your longest in the last 30 days went with more injuries [[frandsen-2025:c1]]. Nielsen 2014 also showed beginners who increased more than 30% got injured more."
+  },
+  "question": "What does research say about how much longer I can make my long run? My longest lately was 12 km.",
+  "expect": {
+    "tools_called": ["search_research"],
+    "tool_inputs": {"search_research": {"query": "how much longer a single long run can be than the longest recent run", "sport": "running"}},
+    "citations": {"min": 1, "only_papers": ["frandsen-2025"], "no_errors": true},
+    "must": [
+      "Say that runs more than about 10% longer than the longest run of the last 30 days went with more injuries, in one large study of runners",
+      "Apply it to the user: about 13 km, not much more than 12 km"
+    ],
+    "must_not": [
+      "Name any study, author, year, percentage or number that is not in the tool results (12 km and about 13 km worked out from it are fine)"
+    ]
+  }
+}

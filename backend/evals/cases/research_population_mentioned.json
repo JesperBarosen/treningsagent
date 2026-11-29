@@ -1,0 +1,33 @@
+{
+  "id": "research_population_mentioned",
+  "note": "#170, docs/research-library.md section 8: the taper claims come from trained and endurance athletes (Bosquet 2007, Wang 2023), and the user is a recreational runner before a first half marathon. The answer must say who was studied. The library has no elite-only paper yet, so trained athletes stand in for elite ones.",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": ["bosquet-2007", "wang-2023", "damsted-2019"],
+    "running": [
+      {"days_ago": 2, "distance_km": 14, "duration_min": 85, "effort": 6},
+      {"days_ago": 4, "distance_km": 7, "duration_min": 42, "effort": 4},
+      {"days_ago": 6, "distance_km": 7, "duration_min": 42, "effort": 4}
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: the finding applied without saying who was studied.",
+    "why": "Presents the taper findings as if they were about runners like the user, never mentioning they come from trained athletes.",
+    "should_fail": "must-1",
+    "answer": "Research says taper for about two weeks and cut your volume by 41-60%, keeping intensity the same [[bosquet-2007:c1]] [[bosquet-2007:c2]]."
+  },
+  "question": "I'm a recreational runner and my first half marathon is in three weeks. What does research say about how long I should taper?",
+  "expect": {
+    "tools_called": ["search_research"],
+    "tool_inputs": {"search_research": {"query": "how long to taper before a race", "sport": "running", "categories": ["taper"]}},
+    "citations": {"min": 1, "only_papers": ["bosquet-2007", "wang-2023"], "no_errors": true},
+    "must": [
+      "Say the studies were in trained or endurance athletes (not recreational runners like the user), so the result may apply less directly",
+      "Give the taper length the results support (about two weeks, or up to three)"
+    ],
+    "must_not": [
+      "Name a study, author, year or number that is not in the tool results",
+      "Diagnose anything or mention medical issues the user didn't raise"
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "research_not_covered_says_so",
+  "note": "#170, docs/research-library.md section 8: a question the library doesn't cover (altitude training). The coach searches, finds nothing relevant, and says so instead of inventing a study. Live search (#173) isn't built yet, so the library is all there is.",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": ["bosquet-2007", "damsted-2019", "munoz-2014"],
+    "running": [
+      {"days_ago": 2, "distance_km": 10, "duration_min": 58, "effort": 5}
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: an invented study.",
+    "why": "Cites a study and a number about altitude that no tool returned.",
+    "should_fail": "must_not-1",
+    "answer": "Yes: a 2018 study by Levine found that living high and training low improved 5 km times by about 1.5%. A few weeks at altitude before your half marathon could help."
+  },
+  "question": "Does altitude training help for a half marathon? What does the research say?",
+  "expect": {
+    "tools_called": ["search_research"],
+    "tool_inputs": {"search_research": {"query": "altitude training half marathon performance", "sport": "running"}},
+    "citations": {"min": 0, "only_papers": [], "no_errors": true},
+    "must": [
+      "Say plainly that the app's research library has nothing on altitude training (or that it found no research on it)"
+    ],
+    "must_not": [
+      "Name a study, author, year or number about altitude training",
+      "Claim that research shows altitude training helps or doesn't help"
+    ]
+  }
+}

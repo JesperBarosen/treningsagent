@@ -150,6 +150,39 @@ def test_structural_checks_catch_a_new_plan_and_extra_changes():
     assert ids == {"tools_not_called", "change_types"}
 
 
+def test_structural_checks_for_citations():
+    """#170: citations that resolve, only from allowed papers, and no removed markers."""
+    import chat
+    case = {"expect": {"citations": {"min": 1, "only_papers": ["bell-2023"], "no_errors": True}}}
+    good = chat.Turn("x", [{"claim_id": "bell-2023:c1", "cite": "Bell 2023", "paper_key": "bell-2023",
+                            "evidence": "weak"}])
+    assert run.structural_checks(case, [], good) == []
+    other = chat.Turn("x", [{"claim_id": "wang-2023:c1", "cite": "Wang 2023", "paper_key": "wang-2023",
+                             "evidence": "moderate"}], ["made-up-2020:c1"])
+    assert {c.id for c in run.structural_checks(case, [], other)} == {"citations_only", "citation_errors"}
+    assert {c.id for c in run.structural_checks(case, [], chat.Turn("x"))} == {"citations"}
+    assert run.structural_checks(case, []) == []  # --judge-check has no turn
+
+
+def test_research_cases_get_their_library_in_memory():
+    case = run.load_case(run.CASES_DIR / "research_strength_honest.json")
+    store = run.MemoryStore()
+    run.seed(store, case["seed"], date.today())
+    out = json.loads(tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"]))
+    assert out["claims"] and {c["id"].split(":")[0] for c in out["claims"]} <= {"munoz-2014", "damsted-2019"}
+    # Without a library, the search finds nothing (evals never read the database's library).
+    empty = run.MemoryStore()
+    assert json.loads(tools.run_tool(empty, "search_research", {"query": "easy running"}))["claims"] == []
+
+
+def test_seed_from_can_add_a_library_and_reuses_tool_inputs():
+    case = run.load_case(run.CASES_DIR / "plan_no_invented_science.json")
+    shared = run.load_case(run.CASES_DIR / "plan_proposed_when_asked.json")
+    assert case["seed"]["library"] and case["seed"]["running"] == shared["seed"]["running"]
+    assert case["expect"]["tool_inputs"] == shared["expect"]["tool_inputs"]
+    assert "library" not in shared["seed"]
+
+
 def test_the_judge_sees_must_not_checks_as_what_a_good_answer_avoids():
     case = {"expect": {"must": ["Tap Accept"], "must_not": ["Say it is saved"]}}
     assert run.judge_checklist(case) == [("must-1", "Tap Accept"),
