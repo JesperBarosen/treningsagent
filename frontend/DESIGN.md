@@ -190,6 +190,8 @@ desktop.
 | `--radius-sm` | `rounded-sm` | 8px | chips' inner parts, small buttons |
 | `--radius-md` | `rounded-md` | 12px | inputs, list rows |
 | `--radius-lg` | `rounded-lg` | 18px | cards, chat bubbles, sheets |
+| `--radius-xl` | `rounded-xl` | 24px | Today's cards and hero (#183) |
+| `--radius-2xl` | `rounded-2xl` | 32px | the glass bottom sheet |
 | `--radius-full` | `rounded-full` | pill | chips, quick replies, icon buttons |
 
 ## Elevation
@@ -270,7 +272,12 @@ physical holds. They are set once in `:root`:
 - Focus: `focus-visible` ring, 2px `--focus` with 2px offset in the canvas
   colour. Never remove an outline without replacing it.
 - Motion: short fades and slides (150-200ms); all disabled under
-  `prefers-reduced-motion`.
+  `prefers-reduced-motion`. Two longer ones belong to the glow look: Today's
+  pop-in (`animate-pop`: fade in, rise 22px and grow from 0.94, 620ms,
+  `cubic-bezier(.2,.9,.25,1.15)`, staggered 90ms; pair it with
+  `motion-reduce:animate-none`) and the bottom sheet's slide (460ms). The page
+  behind an open sheet fades to 0.4, blurs 3px and shrinks to 0.96
+  (`sheetBehind`). With reduced motion all of these are instant.
 - Icons that carry meaning have labels; decorative ones are `aria-hidden`.
 - Live regions: new chat replies are announced (`aria-live="polite"`).
 - Discreet mode (eye button in the top bar, `lib/discreet.ts`): spread
@@ -283,7 +290,9 @@ physical holds. They are set once in `:root`:
 
 | Component | File | Notes |
 | --- | --- | --- |
-| AppShell / NavBar | `components/nav.tsx` | bottom tab bar on mobile, top bar from `md`; current page marked with `aria-current` |
+| AppShell / NavBar | `components/nav.tsx` | bottom tab bar on mobile: Today, Plan, Coach (the orb mark), Sessions, You (#183; Log and the Dashboard left the bar, see `docs/training-plans.md` Q2). The top bar from `md` adds Log and Dashboard. A tab is current on its pages and the ones under it (`aria-current`). Tapping Today on Today replays its pop-in |
+| Today | `app/today/today-view.tsx` | the start page (#183, `Home.dc.html`), on `glow-bg`: the date and a greeting; the hero (`today-hero`) with today's planned session (title, workout, only the numbers its target has), Start session (the Log form, prefilled and linked) and a 56px done button (logs it from the target when it has a duration and effort, with Undo; else opens the form). Instead of a session it says rest day, done for today, paused, not started yet, or "No plan for today" with Open the coach. Then "This week" (seven day chips: today ringed, planned days tinted by sport at 18 %, done days at 40 % with a tick, empty days dashed); goal countdown and week load (done / planned, from `/training-load` and the plan); the coach's suggestion when a proposal waits (`lib/coach-pending.ts`); "Log a session". Rules in `lib/today.ts` |
+| BottomSheet | `components/bottom-sheet.tsx` | a rounded glass sheet (`glass-sheet`, `rounded-2xl`) that slides up; closes with its X, a tap on the dimmed background or Escape; Tab stays inside while open, and focus goes back to the opener. Today's hero, goal and load open one, each with two real numbers, quick links and one main action |
 | GradeDot | `components/grade.tsx` | ringed dot in a grade colour |
 | ClimbChip | `components/grade.tsx` | grade dot + name + outcome icon (flash/sent/tried) |
 | SportIcon | `components/icons.tsx` | running shoe / carabiner on its soft sport colour |
@@ -300,7 +309,7 @@ physical holds. They are set once in `:root`:
 | States | `components/states.tsx` | Skeleton, EmptyState, ErrorState (with retry) |
 | Dashboard charts | `app/dashboard/charts.tsx` | weekly load (stacked columns), pace per band (line), hardest send / flash (grade dots on a grade axis) |
 | PlanProposalCard | `components/plan-proposal-card.tsx` | a plan the coach proposed (#119): dashed like a draft, weeks and dates, sessions a week, planned load per week as outlined bars (lighter weeks dashed in accent, numbers blurred in discreet mode), the reason, Accept and Dismiss. Only Accept stores it, whatever "Save without asking" says |
-| PlanView | `app/plan/plan-view.tsx` | `/plan`, linked from Coach, the Dashboard and You (no tab): goal and weeks left, "n of m this week" (counts up only), week chips scrolling in their own row, Monday-to-Sunday day rows with today highlighted, done sessions linked to what was logged, "Not done" grey (never red); Pause, Finish and Leave each ask first |
+| PlanView | `app/plan/plan-view.tsx` | `/plan`, the Plan tab (#183; before, linked from Coach, the Dashboard and You): goal and weeks left, "n of m this week" (counts up only), week chips scrolling in their own row, Monday-to-Sunday day rows with today highlighted, done sessions linked to what was logged, "Not done" grey (never red); Pause, Finish and Leave each ask first |
 | ProfileForm | `components/profile-form.tsx` | the training profile (#137), all optional: sessions a week, day chips, longest run and typical week, climbing level, injuries or pain (body part, pain 0–10, note; "never diagnoses"), other sports, goals. Values blur in discreet mode |
 | ProfileStep | `components/profile-step.tsx` | the optional first-login step on Coach: shown until saved or skipped once (`onboarding`), never in the way when it can't load |
 | ProfileUpdateCard | `components/profile-update-card.tsx` | a profile change the coach proposed: "field: before → after", Save and Dismiss; only Save stores it, whatever "Save without asking" says |

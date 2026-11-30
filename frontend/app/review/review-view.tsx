@@ -144,7 +144,7 @@ function Review({
     try {
       await saveWeekReview(week, { status, note: status === "done" ? note : stored?.note ?? null });
       recordEvent(status === "done" ? "weekly_review_done" : "weekly_review_skipped");
-      router.push("/");
+      router.push("/coach");
     } catch {
       setError("Couldn't save your review. Try again in a moment.");
       setBusy(false);

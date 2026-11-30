@@ -255,7 +255,7 @@ export function Dashboard({
         title="Nothing to chart yet"
         action={
           <Link
-            href="/"
+            href="/coach"
             className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"
           >
             Log your first session
@@ -476,7 +476,7 @@ export function TrendChip({ trend, missing }: { trend: TrendWord; missing?: stri
   const look = trend === "improving" ? "bg-accent-soft text-accent" : "bg-sunken text-ink-muted";
   if (trend === "not enough data") {
     return (
-      <span className={`inline-flex min-h-6 min-w-0 items-center rounded-xl px-2.5 py-0.5 text-right text-xs font-medium ${look}`}>
+      <span className={`inline-flex min-h-6 min-w-0 items-center rounded-md px-2.5 py-0.5 text-right text-xs font-medium ${look}`}>
         {missing ?? TOO_EARLY}
       </span>
     );

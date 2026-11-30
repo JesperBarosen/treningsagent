@@ -174,7 +174,7 @@ describe("the proposal preview (/plan/proposal)", () => {
     render(<ProposalPreview />);
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(api.createPlan).not.toHaveBeenCalled();
-    expect(router.push).toHaveBeenCalledWith("/");
+    expect(router.push).toHaveBeenCalledWith("/coach");
     expect(preview.takeSettledProposal()?.outcome).toEqual({ dismissed: PROPOSAL });
   });
 

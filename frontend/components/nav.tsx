@@ -9,18 +9,27 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { clearSavedChats } from "@/lib/chat-storage";
 import { CoachOrbMark } from "./coach-orb";
-import { ChartIcon, ChatIcon, KeyIcon, ListIcon, PlusIcon, SignOutIcon, UserIcon } from "./icons";
+import { TODAY_REPLAY } from "@/lib/today";
+import { KeyIcon, ListIcon, PlanIcon, SignOutIcon, SunIcon, UserIcon } from "./icons";
 
 /** The Coach tab's icon: the orb as a small still mark, a little larger than
  *  the line icons since it is a filled shape. Its lines follow the tab's colour. */
 const CoachTabIcon = () => <CoachOrbMark size={30} className="-my-px" />;
 
+/** The top bar's links from `md`: the five tabs plus Log and the Dashboard, which have room there. */
 const LINKS = [
-  { href: "/", label: "Coach", Icon: ChatIcon },
-  { href: "/log", label: "Log", Icon: PlusIcon },
-  { href: "/sessions", label: "Sessions", Icon: ListIcon },
-  { href: "/dashboard", label: "Dashboard", Icon: ChartIcon },
+  { href: "/", label: "Today" },
+  { href: "/plan", label: "Plan" },
+  { href: "/coach", label: "Coach" },
+  { href: "/log", label: "Log" },
+  { href: "/sessions", label: "Sessions" },
+  { href: "/dashboard", label: "Dashboard" },
 ];
+
+/** A tab is current on its own page and the pages under it (/plan/proposal, /you/profile). */
+export function isCurrent(href: string, pathname: string): boolean {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
 
 function Wordmark() {
   return (
@@ -79,7 +88,7 @@ export function TopBar() {
                 <Link
                   key={href}
                   href={href}
-                  aria-current={pathname === href ? "page" : undefined}
+                  aria-current={isCurrent(href, pathname) ? "page" : undefined}
                   className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-ink-muted hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
                 >
                   {label}
@@ -115,18 +124,20 @@ export function TopBar() {
   );
 }
 
-/** The mobile tabs (N3): Log, the most frequent action, is a raised button in
- *  the centre, the most comfortable thumb zone (Parhi p. 208); account things
- *  move from the top corner to You. */
+/** The mobile tabs (redesign 2026-11-30, #183): Today is the start page, and
+ *  Plan has a tab of its own (this replaces Q2 in docs/training-plans.md). Log
+ *  moves to Today's Start session and "Log a session", and to Sessions; the
+ *  Dashboard opens from You and Today's goal and load cards. Account things
+ *  stay on You (N3). */
 export const TABS = [
-  { href: "/", label: "Coach", Icon: CoachTabIcon },
+  { href: "/", label: "Today", Icon: SunIcon },
+  { href: "/plan", label: "Plan", Icon: PlanIcon },
+  { href: "/coach", label: "Coach", Icon: CoachTabIcon },
   { href: "/sessions", label: "Sessions", Icon: ListIcon },
-  { href: "/log", label: "Log", Icon: PlusIcon, raised: true },
-  { href: "/dashboard", label: "Dashboard", Icon: ChartIcon },
   { href: "/you", label: "You", Icon: UserIcon },
 ];
 
-/** Bottom tab bar on mobile. */
+/** Bottom tab bar on mobile. Tapping Today while on Today plays its pop-in again. */
 export function TabBar() {
   const pathname = usePathname();
   if (isPublic(pathname)) return null;
@@ -137,23 +148,17 @@ export function TabBar() {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="mx-auto flex max-w-md">
-        {TABS.map(({ href, label, Icon, raised }) => (
+        {TABS.map(({ href, label, Icon }) => (
           <li key={href} className="flex-1">
             <Link
               href={href}
-              aria-current={pathname === href ? "page" : undefined}
+              aria-current={isCurrent(href, pathname) ? "page" : undefined}
+              onClick={href === "/" && pathname === "/" ? () => window.dispatchEvent(new Event(TODAY_REPLAY)) : undefined}
               className="group flex h-(--tab-bar-h) flex-col items-center justify-center gap-0.5 text-xs font-medium text-ink-muted aria-[current=page]:text-accent"
             >
-              {raised ? (
-                // Raised: a filled accent circle lifted half above the bar.
-                <span className="-mt-6 grid size-12 place-items-center rounded-full bg-accent text-on-accent shadow-sheet ring-4 ring-surface">
-                  <Icon size={22} />
-                </span>
-              ) : (
-                <span className="grid h-7 w-12 place-items-center rounded-full group-aria-[current=page]:bg-accent-soft">
-                  <Icon size={20} />
-                </span>
-              )}
+              <span className="grid h-7 w-12 place-items-center rounded-full group-aria-[current=page]:bg-accent-soft">
+                <Icon size={20} />
+              </span>
               {label}
             </Link>
           </li>

@@ -208,7 +208,7 @@ describe("the review page", () => {
       expect.objectContaining({ week_start: LAST, status: "done", note: "rest fingers Wednesday" }),
       { onConflict: "user_id,week_start" },
     );
-    expect(router.push).toHaveBeenCalledWith("/");
+    expect(router.push).toHaveBeenCalledWith("/coach");
   });
 
   it("can be skipped", async () => {

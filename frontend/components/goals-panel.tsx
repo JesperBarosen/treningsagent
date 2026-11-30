@@ -61,7 +61,7 @@ export function timeLeft(target: string | null, today: Date = new Date()): strin
 }
 
 /** What the goal is, without the date: "Send a red", "7–15 km at 5:00 /km". */
-function goalWhat(g: Goal): string {
+export function goalWhat(g: Goal): string {
   return g.kind === "climb_grade"
     ? `${g.climb_mode === "flash" ? "Flash" : "Send"} ${/^[aeiou8]/i.test(g.grade) ? "an" : "a"} ${g.grade}`
     : `${BAND_LABELS[g.band]} at ${formatPace(g.target_pace)} /km`;

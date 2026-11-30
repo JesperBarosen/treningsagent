@@ -133,7 +133,7 @@ export function PlanView() {
           title={ended ?? "No plan yet"}
           action={
             <Link
-              href="/"
+              href="/coach"
               className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"
             >
               Ask the coach

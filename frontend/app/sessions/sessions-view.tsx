@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ClimbLegend } from "@/components/grade";
-import { ListIcon } from "@/components/icons";
+import { ListIcon, PlusIcon } from "@/components/icons";
 import { SessionRow } from "@/components/session-card";
 import { ErrorState, EmptyState, HIT_AREA_Y, Skeleton } from "@/components/states";
 import { ApiError, getSessions, type Session, type Sport } from "@/lib/api";
@@ -58,6 +58,13 @@ export function SessionsView() {
           <h1 className="font-display text-xl font-semibold">Sessions</h1>
           <p className="text-sm text-ink-muted">The last 8 weeks</p>
         </div>
+        {/* Log has no tab since Today came (#183); it starts here, on Today and in the chat. */}
+        <Link
+          href="/log"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent"
+        >
+          <PlusIcon size={18} /> Log
+        </Link>
       </div>
 
       {state.status === "ready" && state.sessions.length > 0 && (
@@ -132,7 +139,7 @@ function WeekList({
         title="No sessions yet"
         action={
           <Link
-            href="/"
+            href="/coach"
             className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"
           >
             Log your first session
