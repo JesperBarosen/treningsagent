@@ -38,7 +38,7 @@ def paper(key: str, claims: list[dict], **over) -> dict:
     return {**base, "key": key, "claims": claims, **over}
 
 
-TAPER = {"id": "c1", "text": "A two-week taper improved race performance in trained athletes.",
+TAPER = {"id": "c1", "text": "A short taper improved race performance in trained athletes.",
          "where": "Results", "categories": ["taper"]}
 REST = {"id": "c2", "text": "Resting before a race helped; cutting volume mattered more than cutting intensity.",
         "where": "Results", "categories": ["taper"]}
