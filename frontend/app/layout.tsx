@@ -1,16 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Inter_Tight } from "next/font/google";
 import { TabBar, TopBar } from "@/components/nav";
 import { CHART_PREFS_SCRIPT } from "@/lib/chart-prefs";
 import { DISCREET_SCRIPT } from "@/lib/discreet";
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+// One family for the whole app (docs/design/redesign-2026-11-30). The system
+// font stands in while it loads and if it never does (--font-sans in globals.css).
+const interTight = Inter_Tight({
+  variable: "--font-inter-tight",
   subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -40,7 +43,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: THEME_SCRIPT may set data-theme before React hydrates.
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${interTight.variable} antialiased`} suppressHydrationWarning>
       <head>
         {/* Applies a saved Light/Dark choice before the first paint (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

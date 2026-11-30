@@ -5,7 +5,9 @@ neutrals with a cool blue-violet cast (snow in light mode, blue night in dark
 mode), deep night-indigo ink, apricot/copper alpenglow for actions and running,
 and glacier teal for climbing. A warm accent on a cool ground stands out
 without shouting. The gym's grades stay the loudest colours on a climbing
-card. There are no gradients and no heat maps.
+card. There are no heat maps. Gradients belong to the glow look only (the
+soft glow behind a screen, glass, and the coach orb; see "Glow and glass"),
+never to data.
 
 All tokens live in `app/globals.css` (`:root` variables, mapped into Tailwind
 with `@theme`). The default Tailwind palette is switched off
@@ -147,13 +149,18 @@ Each chip has an `aria-label` such as "blue boulder, flashed".
 
 ## Type
 
-Two families from Google Fonts via `next/font`:
+One family, **Inter Tight**, from Google Fonts via `next/font` (weights 400,
+500, 600 and 700), for the whole app (redesign 2026-11-30,
+`docs/design/redesign-2026-11-30/`). It is narrower than Inter, so big
+numbers and headings fit a phone without wrapping. `font-sans` and
+`font-display` both point to it; `font-display` stays as the name for
+headings, numbers and the wordmark. While the font loads, or if it never does,
+the system font stands in (`ui-sans-serif, system-ui, -apple-system, "Segoe
+UI", sans-serif`).
 
-- **Space Grotesk** (`font-display`): headings, numbers, the wordmark. Its
-  squared shapes read as sporty without shouting.
-- **Inter** (`font-sans`): everything else.
-
-All numbers use `tabular-nums` so stats line up.
+All numbers use `tabular-nums` so stats line up: it is set on `<body>`, so
+every number, big stats included, gets it without a class
+(`tests/glow-glass.test.ts`).
 
 | Step | Tailwind | Size / line | Use |
 | --- | --- | --- | --- |
@@ -192,6 +199,33 @@ its greys off near-black (canvas `#0E1020`) so layers read by lightness:
 canvas, then surface, then elevated (Apple's base and elevated backgrounds,
 Material 3 tonal elevation; design-visual V-M1). One shadow,
 `shadow-sheet`, for the bottom sheet and the fixed chat composer.
+
+## Glow and glass
+
+The redesign (`docs/design/redesign-2026-11-30/`) adds a soft "glow" look,
+mainly for dark mode. Screens opt in; nothing glows by default.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--glow` | `rgb(255 138 92 / 0.16)` | `rgb(255 138 92 / 0.18)` | apricot glow at low opacity, behind a screen's content |
+| `--glass-fill` | `rgb(255 255 255 / 0.66)` | `rgb(255 255 255 / 0.07)` | translucent fill for pills and chips |
+| `--glass-line` | `rgb(17 20 42 / 0.12)` | `rgb(255 255 255 / 0.16)` | thin edge of a glass pill (a light edge in dark mode) |
+
+Two utilities use them (`app/globals.css`):
+
+- **`glow-bg`**: a radial glow in `--glow` from the top right corner that
+  fades to transparent. Put it on a screen's outer element; content sits on
+  top as usual.
+- **`glass`**: `--glass-fill`, a 1px `--glass-line` border and a 12px
+  backdrop blur, for pills and chips (the coach's "Change waiting" chip, the
+  plan's week pill). Add `rounded-full` and padding yourself. With Increase
+  Contrast the edge becomes `--control`.
+
+The glass edge is decorative: a glass control is still named by its text or
+icon, like any chip. `tests/glow-glass.test.ts` measures text on both at their
+strongest, as the colour they make over the canvas: ink and muted text stay
+at 7:1 or more and the accent at 4.5:1 or more, in every theme. The dark glow
+is 0.18 rather than the mockups' 0.22 for that reason.
 
 ## Interaction and accessibility
 
