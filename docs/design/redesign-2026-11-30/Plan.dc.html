@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan, day by day</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ff9b7a}a:hover{color:#ffc2ad}
+</style>
+</helmet>
+<div style="width: 390px; height: 1120px; box-sizing: border-box; position: relative; overflow: hidden; background: #0e1020; color: #eceef7; font-family: 'Inter Tight', system-ui, sans-serif;">
+  <div aria-hidden="true" style="position: absolute; right: -220px; top: -200px; width: 520px; height: 480px; border-radius: 50%; background: radial-gradient(circle, rgba(255,109,41,0.16) 0%, rgba(255,109,41,0) 70%);"></div>
+  <div style="position: relative; padding: 24px 20px 0;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+      <div>
+        <p style="margin: 0; font-size: 14px; color: #b4b9cf;">Half marathon · 20 Dec</p>
+        <h1 style="margin: 4px 0 0; font-size: 34px; font-weight: 600; letter-spacing: -0.035em;">Plan</h1>
+      </div>
+      <div role="tablist" aria-label="View" style="display: flex; padding: 4px; border-radius: 999px; background: #161a2e; border: 1px solid #2f3550;">
+        <button type="button" role="tab" aria-selected="true" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #eceef7; color: #0e1020; font-family: inherit; font-weight: 600; font-size: 14px;">Days</button>
+        <button type="button" role="tab" aria-selected="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: none; color: #b4b9cf; font-family: inherit; font-size: 14px;">Weeks</button>
+      </div>
+    </div>
+
+    <div style="margin-top: 16px; display: flex; gap: 8px; align-items: center; font-size: 13px; color: #b4b9cf;">
+      <span style="padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);">Week 2 of 3 · Build</span>
+      <span>4 of 5 sessions left</span>
+    </div>
+
+    <div style="position: relative; margin-top: 20px; display: flex; flex-direction: column; gap: 12px;">
+      <div aria-hidden="true" style="position: absolute; left: 75px; top: 0; bottom: 0; width: 2px; background: #2f3550;"></div>
+      <sc-for list="{{ days }}" as="d" hint-placeholder-count="8">
+        <div style="position: relative; display: grid; grid-template-columns: 56px 40px minmax(0, 1fr); gap: 12px; align-items: stretch; min-height: {{ d.h }};">
+          <div style="display: flex; flex-direction: column; align-items: flex-start; padding-top: 6px;">
+            <span style="font-size: 30px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: {{ d.numColor }};">{{ d.num }}</span>
+            <span style="font-size: 12px; color: #b4b9cf; margin-top: 3px;">{{ d.wd }}</span>
+          </div>
+          <div style="display: flex; justify-content: center;">
+            <div style="width: 30px; border-radius: 12px; background: {{ d.rail }}; box-shadow: {{ d.glow }}; border: {{ d.railBorder }}; box-sizing: border-box; display: flex; justify-content: center; padding-top: 8px; color: {{ d.iconColor }};">
+              <sc-if value="{{ d.run }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c3 0 4-2 6-6s3-6 6-6 4 2 4 4M14 18h6"></path></svg></sc-if>
+              <sc-if value="{{ d.climb }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20c-2-3-2-9 1-13 2-3 6-3 8 0 2 4 0 9-3 13z"></path></svg></sc-if>
+              <sc-if value="{{ d.strength }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10"></path></svg></sc-if>
+              <sc-if value="{{ d.rest }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"></path></svg></sc-if>
+            </div>
+          </div>
+          <div style="border-radius: 18px; padding: 12px 14px; background: {{ d.card }}; border: {{ d.cardBorder }}; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;">
+            <div style="min-width: 0;">
+              <div style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em; text-decoration: {{ d.strike }}; color: {{ d.titleColor }};">{{ d.title }}</div>
+              <div style="font-size: 14px; color: #b4b9cf; margin-top: 3px; line-height: 1.35;">{{ d.detail }}</div>
+              <sc-if value="{{ d.today }}" hint-placeholder-val="{{ false }}">
+                <a href="Active.dc.html" style="margin-top: 10px; display: inline-flex; height: 40px; padding: 0 16px; align-items: center; border-radius: 12px; background: #ff9b7a; color: #2a0d04; font-weight: 600; font-size: 15px; text-decoration: none;">Start</a>
+              </sc-if>
+            </div>
+            <sc-if value="{{ d.check }}" hint-placeholder-val="{{ true }}">
+              <span style="width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px; border: 2px solid {{ d.checkColor }}; background: {{ d.checkFill }}; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #0e1020;">
+                <sc-if value="{{ d.done }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg></sc-if>
+              </span>
+            </sc-if>
+          </div>
+          <sc-if value="{{ d.today }}" hint-placeholder-val="{{ false }}">
+            <div aria-hidden="true" style="position: absolute; left: 56px; right: -20px; top: -7px; height: 2px; background: #ff9b7a; opacity: 0.8;"></div>
+            <span style="position: absolute; left: 0; top: -16px; font-size: 11px; font-weight: 600; color: #ff9b7a; letter-spacing: 0.08em;">TODAY</span>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="margin-top: 18px; border-radius: 18px; padding: 14px 16px; border: 1px dashed #4a5170; display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: #c9cde0;">
+      <span>Next week · taper, 4 sessions</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const S = {
+      run: { rail: 'linear-gradient(180deg,#ff9b7a,#c85a3a)', glow: '0 6px 22px rgba(255,109,41,0.35)', icon: '#2a0d04', card: '#161a2e' },
+      climb: { rail: 'linear-gradient(180deg,#5fd4d6,#2a8d90)', glow: '0 6px 22px rgba(95,212,214,0.30)', icon: '#06262a', card: '#161a2e' },
+      strength: { rail: 'linear-gradient(180deg,#b3acf5,#6c62d8)', glow: '0 6px 22px rgba(143,134,236,0.32)', icon: '#15123a', card: '#161a2e' },
+      rest: { rail: 'transparent', glow: 'none', icon: '#8b91ad', card: 'transparent' }
+    };
+    const raw = [
+      { num: '29', wd: 'Sun', kind: 'run', title: 'Long run', detail: '14.2 km · 1 h 18 min · effort 6', state: 'done' },
+      { num: '30', wd: 'Mon', kind: 'run', title: 'Easy run', detail: '6 km · zone 2 · ~35 min', state: 'today' },
+      { num: '1', wd: 'Tue', kind: 'climb', title: 'Bouldering', detail: '90 min · 4×4 on blue, then project', state: 'planned' },
+      { num: '2', wd: 'Wed', kind: 'rest', title: 'Rest', detail: 'Recovery counts toward your streak', state: 'rest' },
+      { num: '3', wd: 'Thu', kind: 'run', title: 'Intervals', detail: '5 × 1 km @ 4:35 /km · 2 min jog', state: 'planned' },
+      { num: '4', wd: 'Fri', kind: 'strength', title: 'Strength', detail: 'Template: Legs + core · 40 min', state: 'planned' },
+      { num: '5', wd: 'Sat', kind: 'rest', title: 'Rest', detail: 'Optional easy walk', state: 'rest' },
+      { num: '6', wd: 'Sun', kind: 'run', title: 'Long run', detail: '15 km · easy, last 3 km steady', state: 'planned' }
+    ];
+    const days = raw.map((d) => {
+      const s = S[d.kind];
+      const done = d.state === 'done', today = d.state === 'today', rest = d.kind === 'rest';
+      return {
+        ...d,
+        h: today ? '118px' : (rest ? '64px' : '76px'),
+        rail: done ? '#2f3550' : s.rail,
+        glow: done ? 'none' : s.glow,
+        railBorder: rest ? '1.5px dashed #4a5170' : '0',
+        iconColor: done ? '#8b91ad' : s.icon,
+        card: today ? 'linear-gradient(150deg,#3a2220,#20253c)' : s.card,
+        cardBorder: today ? '1px solid rgba(255,155,122,0.35)' : (rest ? '1px dashed #2f3550' : '1px solid #2f3550'),
+        strike: done ? 'line-through' : 'none',
+        titleColor: done || rest ? '#b4b9cf' : '#eceef7',
+        numColor: today ? '#ff9b7a' : (done ? '#6d7593' : '#eceef7'),
+        run: d.kind === 'run', climb: d.kind === 'climb', strength: d.kind === 'strength', rest,
+        today, done, check: !rest,
+        checkColor: done ? '#5fd4d6' : '#4a5170',
+        checkFill: done ? '#5fd4d6' : 'transparent'
+      };
+    });
+    return { days };
+  }
+}
+</script>
+</body>
+</html>

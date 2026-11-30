@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coach</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffe6da}a:hover{color:#ffffff}
+@keyframes spulse{0%{box-shadow:0 0 0 0 var(--ring)}100%{box-shadow:0 0 0 18px rgba(0,0,0,0)}}
+.sp{animation:spulse 2.4s ease-out infinite}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: {{t.bgGrad}}; color: {{t.ink}}; font-family: 'Inter Tight', system-ui, sans-serif;">
+  <div aria-hidden="true" style="position: absolute; left: -200px; bottom: -260px; width: 620px; height: 560px; border-radius: 50%; background: radial-gradient(circle, {{t.glowBottom}} 0%, rgba(0,0,0,0) 66%);"></div>
+
+  <svg aria-hidden="true" width="390" height="360" viewBox="0 0 390 360" style="position: absolute; left: 0; top: 258px;">
+    <defs>
+      <radialGradient id="bodyG" cx="0.45" cy="0.42" r="0.6">
+        <stop offset="0" stop-color="{{t.tint}}" stop-opacity="0.30"></stop>
+        <stop offset="0.55" stop-color="{{t.orb}}" stop-opacity="0.55"></stop>
+        <stop offset="0.9" stop-color="{{t.orb}}" stop-opacity="0.92"></stop>
+        <stop offset="1" stop-color="{{t.orbHi}}" stop-opacity="1"></stop>
+      </radialGradient>
+      <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"></feGaussianBlur></filter>
+      <filter id="blur6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
+      <filter id="rimglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>
+      <clipPath id="blobClip"><path d="{{ blob }}"></path></clipPath>
+    </defs>
+    <path d="{{ blob }}" fill="none" stroke="{{t.orb}}" stroke-width="22" stroke-opacity="0.35" filter="url(#soft)"></path>
+    <path d="{{ blob }}" fill="url(#bodyG)"></path>
+    <g clip-path="url(#blobClip)">
+      <sc-for list="{{ patches }}" as="m" hint-placeholder-count="6">
+        <ellipse cx="{{ m.x }}" cy="{{ m.y }}" rx="{{ m.rx }}" ry="{{ m.ry }}" fill="{{ m.c }}" fill-opacity="{{ m.o }}" filter="url(#blur6)"></ellipse>
+      </sc-for>
+      <sc-for list="{{ inner }}" as="l" hint-placeholder-count="16">
+        <path d="{{ l.d }}" fill="none" stroke="{{ l.c }}" stroke-width="0.6" stroke-opacity="{{ l.o }}"></path>
+      </sc-for>
+    </g>
+    <path d="{{ blob }}" fill="none" stroke="{{t.orbHi}}" stroke-width="4" stroke-opacity="0.55" filter="url(#rimglow)"></path>
+    <path d="{{ blob }}" fill="none" stroke="{{t.orbHi}}" stroke-width="1.4" stroke-opacity="0.95"></path>
+  </svg>
+
+  <div style="position: relative; height: 100%; box-sizing: border-box; padding: 16px 20px 28px; display: flex; flex-direction: column;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <a href="Home.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: {{t.ink}};">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></a>
+      <span style="font-size: 16px; font-weight: 600;">Coach</span>
+      <button type="button" aria-label="Past conversations" style="width: 44px; height: 44px; border: 0; background: none; color: {{t.ink}}; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5M12 7v5l3 2"></path></svg></button>
+    </div>
+
+    <a href="#" style="align-self: center; margin-top: 6px; display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(12px); color: {{t.ink}}; text-decoration: none; font-size: 13px;">
+      <span style="width: 22px; height: 22px; border-radius: 50%; background: {{t.accent}}; color: {{t.onAccent}}; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center;">1</span>
+      Change waiting: move intervals to Friday
+    </a>
+
+    <div style="margin-top: 34px; text-align: center;">
+      <p style="margin: 0; font-size: 16px; color: {{t.muted}};">Hi Jesper</p>
+      <h1 style="margin: 8px 0 0; font-size: 34px; line-height: 1.1; font-weight: 500; letter-spacing: -0.035em; background: {{t.textGrad}}; -webkit-background-clip: text; background-clip: text; color: transparent;">How did the<br>easy run feel?</h1>
+    </div>
+
+    <div style="height: 360px; margin-top: 10px; display: flex; align-items: center; justify-content: center;">
+      <button type="button" class="sp" aria-label="{{ micLabel }}" onClick="{{ toggle }}" style="--ring: {{t.ring}}; width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); backdrop-filter: blur(8px); color: {{t.ink}}; display: flex; align-items: center; justify-content: center;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></button>
+    </div>
+
+    <button type="button" style="align-self: center; height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: {{t.pill}}; color: {{t.pillInk}}; font-family: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 30px {{t.ring}};">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"></path></svg>Talk to your coach</button>
+
+    <div style="flex-grow: 1;"></div>
+
+    <label style="position: relative; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 8px 0 18px; border-radius: 20px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(14px);">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Message the coach</span>
+      <input type="text" placeholder="Or type: log a climb, ask anything…" style="flex-grow: 1; min-width: 0; border: 0; background: none; color: {{t.ink}}; font-family: inherit; font-size: 16px; outline: none;">
+      <button type="button" aria-label="Send" style="width: 42px; height: 42px; border-radius: 14px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button>
+    </label>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["Alpenglød","Dyphav","Natthimmel","Stål","Kobolt","Nordlys","Skumring","Midnattssol","Glo","Myrull","Isbre"],"default":"Alpenglød"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { time: 0, listening: true }; }
+  componentDidMount() {
+    const start = Date.now();
+    this.timer = setInterval(() => this.setState({ time: (Date.now() - start) / 1000 }), 40);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const P = {
+      'Alpenglød':   { deep: '#08080d', mid: '#2a1712', ink: '#f6f2f0', muted: '#c9c4c4', accent: '#ff8a5c', body: '#5b4fc4', a2: '#8f86ec', hi: '#ffe6da', onAccent: '#2a0d04', rgb: '255,138,92', rgb2: '255,180,140' },
+      'Dyphav':      { deep: '#071a3d', mid: '#174ea6', ink: '#e5fff5', muted: '#b4d0dc', accent: '#3cc6cf', body: '#174ea6', a2: '#16a6b6', hi: '#e5fff5', onAccent: '#031a20', rgb: '22,166,182', rgb2: '115,217,194' },
+      'Natthimmel':  { deep: '#0c0d22', mid: '#2631ad', ink: '#eef0ff', muted: '#b6bbe2', accent: '#2affcc', body: '#2631ad', a2: '#6f7cf0', hi: '#e8ecff', onAccent: '#04221a', rgb: '111,124,240', rgb2: '42,255,204' },
+      'Stål':        { deep: '#101820', mid: '#354b60', ink: '#f0f5f7', muted: '#b8c8d4', accent: '#b8d0de', body: '#354b60', a2: '#7394ac', hi: '#f0f5f7', onAccent: '#101820', rgb: '115,148,172', rgb2: '184,208,222' },
+      'Kobolt':      { deep: '#02040f', mid: '#0b1658', ink: '#f1f4ff', muted: '#b9c2e8', accent: '#4d6bff', body: '#1d2a9c', a2: '#6f5bff', hi: '#cfdcff', onAccent: '#02040f', rgb: '77,107,255', rgb2: '154,107,255' },
+      'Nordlys':     { deep: '#02080a', mid: '#073a31', ink: '#eefcf6', muted: '#b4d6ca', accent: '#3fe0a0', body: '#0b5c4a', a2: '#3fe0a0', hi: '#d8fff0', onAccent: '#02140e', rgb: '63,224,160', rgb2: '106,168,255' },
+      'Skumring':    { deep: '#0a0614', mid: '#30104f', ink: '#f7f0ff', muted: '#cbbbe0', accent: '#b06cff', body: '#3b1ca8', a2: '#7a3cff', hi: '#f3d9ff', onAccent: '#14062a', rgb: '122,60,255', rgb2: '255,122,184' },
+      'Midnattssol': { deep: '#0f0608', mid: '#4d1733', ink: '#fff2f4', muted: '#e0bcc6', accent: '#ff5f8f', body: '#7a1f4a', a2: '#ff5f8f', hi: '#ffe2b8', onAccent: '#2a0610', rgb: '255,95,143', rgb2: '255,179,71' },
+      'Glo':         { deep: '#0d0604', mid: '#401806', ink: '#fff1e8', muted: '#dcc0ad', accent: '#ff6d29', body: '#7a2a0a', a2: '#ff6d29', hi: '#ffe0c8', onAccent: '#1a0800', rgb: '255,109,41', rgb2: '255,196,107' },
+      'Myrull':      { deep: '#0b0c0b', mid: '#283212', ink: '#f6f8ee', muted: '#c7cdb6', accent: '#c8e85a', body: '#3d4a14', a2: '#a7c94a', hi: '#f6ffd8', onAccent: '#1d2200', rgb: '200,232,90', rgb2: '143,212,255' },
+      'Isbre':       { deep: '#03090f', mid: '#0c3142', ink: '#f0fbff', muted: '#b6d3dd', accent: '#4fd2f0', body: '#0e4a63', a2: '#4fd2f0', hi: '#e6fbff', onAccent: '#021018', rgb: '79,210,240', rgb2: '159,184,255' }
+    };
+    const p = P[this.props.palette ?? 'Alpenglød'] || P['Alpenglød'];
+    const ORB = { 'Alpenglød': '#ff8a5c', 'Dyphav': '#16a6b6', 'Natthimmel': '#6f7cf0', 'Stål': '#7394ac', 'Kobolt': '#4d6bff', 'Nordlys': '#3fe0a0', 'Skumring': '#8a4cff', 'Midnattssol': '#ff5f8f', 'Glo': '#ff6d29', 'Myrull': '#a7c94a', 'Isbre': '#4fd2f0' };
+    const orb = ORB[this.props.palette ?? 'Alpenglød'] || ORB['Alpenglød'];
+    const t = { ...p,
+      orb, orbHi: 'color-mix(in srgb, ' + orb + ' 35%, #ffffff)',
+      tint: (this.props.palette ?? 'Alpenglød') === 'Alpenglød' ? '#8f86ec' : orb,
+      bgGrad: 'linear-gradient(180deg,' + p.deep + ' 0%,' + p.deep + ' 40%,' + p.mid + ' 100%)',
+      glowBottom: 'rgba(' + p.rgb2 + ',0.30)',
+      ring: 'rgba(' + p.rgb + ',0.40)',
+      pill: 'linear-gradient(90deg, rgba(' + p.rgb + ',0.9), rgba(' + p.rgb2 + ',0.9))',
+      pillInk: p.onAccent,
+      textGrad: 'linear-gradient(180deg,' + p.ink + ' 30%,' + p.hi + ' 100%)'
+    };
+    const time = this.state.time || 0;
+    const amp = this.state.listening ? 1 : 0.4;
+    const cx = 195, cy = 180, R = 128;
+    const shape = (scale, ph, k) => {
+      let d = '';
+      for (let i = 0; i <= 120; i++) {
+        const th = (i / 120) * Math.PI * 2;
+        const n = 0.05 * Math.sin(3 * th + 1.3 * time + ph)
+                + 0.04 * Math.sin(5 * th - 1.7 * time + 1 + ph * 0.7)
+                + 0.025 * Math.sin(8 * th + 2.3 * time + 2 - ph)
+                + 0.014 * Math.sin(11 * th - 2.9 * time + ph * 1.3);
+        const r = R * scale * (1 + amp * n * k) * (1 + 0.012 * Math.sin(time * 1.1));
+        d += (i ? 'L' : 'M') + (cx + r * Math.cos(th)).toFixed(1) + ' ' + (cy + r * Math.sin(th)).toFixed(1);
+      }
+      return d + 'Z';
+    };
+    const blob = shape(1, 0, 1);
+    const inner = [];
+    for (let k = 1; k <= 16; k++) {
+      const s = 1 - k * 0.052;
+      inner.push({ d: shape(s, k * 0.45, 1.3 + k * 0.06), c: k % 3 === 0 ? t.orbHi : t.orb, o: (0.45 - k * 0.018).toFixed(2) });
+    }
+    const patches = [];
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05 + time * (0.25 + i * 0.04), rr = 40 + (i % 3) * 22;
+      patches.push({ x: (cx + rr * Math.cos(a)).toFixed(1), y: (cy + rr * Math.sin(a * 1.2)).toFixed(1), rx: 34 + (i % 2) * 18, ry: 26 + (i % 3) * 10, c: i % 2 ? p.deep : (i === 2 ? t.tint : t.orb), o: i % 2 ? 0.35 : (i === 2 ? 0.25 : 0.45) });
+    }
+    return { t, blob, inner, patches,
+      micLabel: this.state.listening ? 'Stop listening' : 'Talk to your coach',
+      toggle: () => this.setState({ listening: !this.state.listening }) };
+  }
+}
+</script>
+</body>
+</html>

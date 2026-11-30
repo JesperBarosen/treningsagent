@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Colour palettes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ff9b7a}a:hover{color:#ffc2ad}
+</style>
+</helmet>
+<div style="width: 1460px; height: 1560px; box-sizing: border-box; padding: 40px; background: #0a0b10; color: #eceef7; font-family: 'Inter Tight', system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px;">
+  <div>
+    <h1 style="margin: 0; font-size: 34px; font-weight: 600; letter-spacing: -0.03em;">Eight palettes, dark first</h1>
+    <p style="margin: 6px 0 0; font-size: 16px; color: #b4b9cf;">Switch the Today and Coach screens between them with the Palette tweak. Each has one accent for "do this now", plus two sport colours.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; flex-grow: 1;">
+    <sc-for list="{{ palettes }}" as="p" hint-placeholder-count="5">
+      <div style="border-radius: 26px; padding: 18px; background: {{ p.bg }}; border: 1px solid {{ p.line }}; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden;">
+        <div aria-hidden="true" style="position: absolute; left: -80px; top: -120px; width: 320px; height: 300px; border-radius: 50%; background: radial-gradient(circle, {{ p.glow }} 0%, rgba(0,0,0,0) 70%);"></div>
+        <div style="position: relative;">
+          <div style="font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: {{ p.ink }};">{{ p.name }}</div>
+          <div style="font-size: 14px; color: {{ p.muted }}; margin-top: 4px; line-height: 1.4; min-height: 40px;">{{ p.story }}</div>
+        </div>
+        <div style="position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+          <sc-for list="{{ p.sw }}" as="s" hint-placeholder-count="6">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span style="height: 40px; border-radius: 12px; background: {{ s.c }}; border: 1px solid rgba(255,255,255,0.12);"></span>
+              <span style="font-size: 11px; color: {{ p.muted }};">{{ s.n }}</span>
+              <span style="font-size: 11px; color: {{ p.ink }}; font-variant-numeric: tabular-nums;">{{ s.c }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="position: relative; border-radius: 20px; padding: 14px; background: {{ p.hero }}; border: 1px solid {{ p.accentLine }}; display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 11px; letter-spacing: 0.12em; color: {{ p.accent }};">TODAY · PLANNED</span>
+          <span style="font-size: 22px; font-weight: 600; color: {{ p.ink }};">Easy run · 6 km</span>
+          <span style="height: 40px; border-radius: 12px; background: {{ p.accent }}; color: {{ p.onAccent }}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px;">Start session</span>
+        </div>
+        <div style="position: relative; display: flex; gap: 6px;">
+          <span style="flex-grow: 1; height: 30px; border-radius: 10px; border: 2px solid {{ p.accent }}; box-sizing: border-box;"></span>
+          <span style="flex-grow: 1; height: 30px; border-radius: 10px; background: {{ p.a2 }}; opacity: 0.85;"></span>
+          <span style="flex-grow: 1; height: 30px; border-radius: 10px; border: 1px dashed {{ p.line }}; box-sizing: border-box;"></span>
+          <span style="flex-grow: 1; height: 30px; border-radius: 10px; background: {{ p.accent }}; opacity: 0.85;"></span>
+          <span style="flex-grow: 1; height: 30px; border-radius: 10px; background: {{ p.a3 }}; opacity: 0.85;"></span>
+        </div>
+        <div style="position: relative; font-size: 13px; line-height: 1.4; color: {{ p.muted }}; margin-top: auto;">{{ p.note }}</div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1460,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mk = (name, story, note, c) => ({
+      name, story, note, ...c,
+      glow: 'rgba(' + c.rgb + ',0.28)', accentLine: 'rgba(' + c.rgb + ',0.32)',
+      hero: 'linear-gradient(150deg,' + c.warm + ' 0%,' + c.elev + ' 75%)',
+      sw: [ { n: 'Background', c: c.bg }, { n: 'Card', c: c.surface }, { n: 'Text', c: c.ink }, { n: 'Accent · run', c: c.accent }, { n: 'Climb', c: c.a2 }, { n: 'Strength', c: c.a3 } ]
+    });
+    const palettes = [
+      mk('Alpenglød', 'Today’s palette, warmer: apricot light on indigo night.', 'Safest step. Keeps the icon, tests and brand you already have.',
+        { bg: '#0e1020', surface: '#161a2e', elev: '#20253c', line: '#2f3550', ink: '#eceef7', muted: '#b4b9cf', accent: '#ff9b7a', onAccent: '#2a0d04', a2: '#5fd4d6', a3: '#8f86ec', rgb: '255,109,41', warm: '#3a2220' }),
+      mk('Dyphav', 'Ocean blue fading into teal, from your reference.', 'Calm and fresh. Teal accent is easy to read on navy.',
+        { bg: '#06142e', surface: '#0c1f42', elev: '#132a55', line: '#1f3a6b', ink: '#e5fff5', muted: '#a9c4cf', accent: '#3cc6cf', onAccent: '#031a20', a2: '#73d9c2', a3: '#6f8ef0', rgb: '22,166,182', warm: '#0f3550' }),
+      mk('Natthimmel', 'Navy and periwinkle with a mint accent, from your reference.', 'Mint pops for “do this now”. Periwinkle for runs, mint for climbing.',
+        { bg: '#0c0d22', surface: '#151838', elev: '#1d2148', line: '#2b3060', ink: '#eef0ff', muted: '#b0b4d8', accent: '#8a93ff', onAccent: '#0c0d22', a2: '#2affcc', a3: '#a58bff', rgb: '127,140,255', warm: '#232a6b' }),
+      mk('Stål', 'Steel blue-grey, almost monochrome, from your reference.', 'Most grown-up and quiet. Sport colours need extra care to stand out.',
+        { bg: '#101820', surface: '#17222d', elev: '#1f2c39', line: '#2e3e4e', ink: '#f0f5f7', muted: '#a9bccb', accent: '#9dc3dc', onAccent: '#0c141b', a2: '#b8d0de', a3: '#7394ac', rgb: '115,148,172', warm: '#2a3a4a' }),
+      mk('Nordlys','Aurora green and blue on almost-black. Very Norwegian.', 'Most distinctive. Green reads as “go”, but must not look like a grade colour.',
+        { bg: '#060b12', surface: '#0e1720', elev: '#16222d', line: '#233341', ink: '#e8f1f4', muted: '#a9bcc6', accent: '#5ef2b0', onAccent: '#04241a', a2: '#6aa8ff', a3: '#d38bff', rgb: '94,242,176', warm: '#0f2d27' }),
+      mk('Kobolt', 'Electric blue waves, like the voice-app reference.', 'Matches the wave coach icon best. Feels techy and calm.',
+        { bg: '#05071a', surface: '#0d1130', elev: '#151a40', line: '#252c5c', ink: '#eef0ff', muted: '#aab0d8', accent: '#7d95ff', onAccent: '#070a2a', a2: '#7fe3ff', a3: '#ff8fb1', rgb: '79,110,255', warm: '#1a2150' }),
+      mk('Glo', 'Ember orange on warm brown-black, closest to your intro reference.', 'Most energetic. Orange is close to the red grade, so grades need rings.',
+        { bg: '#120b08', surface: '#1c1310', elev: '#271b16', line: '#3a2a22', ink: '#f6ede8', muted: '#c8b6ac', accent: '#ff7a3d', onAccent: '#1a0800', a2: '#ffc46b', a3: '#9fb8ff', rgb: '255,109,41', warm: '#3a1d10' }),
+      mk('Myrull', 'Lime on graphite, like the strength-app reference.', 'Sporty and very legible in the gym. Least “night sky”.',
+        { bg: '#111213', surface: '#1b1c1e', elev: '#242628', line: '#34373a', ink: '#f1f2ee', muted: '#b5b8b0', accent: '#dff07a', onAccent: '#1d2200', a2: '#8fd4ff', a3: '#ff9d7a', rgb: '223,240,122', warm: '#2c3215' })
+    ];
+    return { palettes };
+  }
+}
+</script>
+</body>
+</html>
