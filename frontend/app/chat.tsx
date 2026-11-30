@@ -500,7 +500,7 @@ export function Chat() {
       <div className="flex flex-none items-center justify-between px-4 pt-4 pb-2 sm:px-6">
         <h1 className="font-display text-xl font-semibold">Coach</h1>
         <div className="-mr-3 flex items-center">
-          {/* The Plan view has no tab of its own (Q2, variant A). */}
+          {/* Plan has a tab since #183; the link stays, as the quickest way from a chat about the plan. */}
           <Link
             href="/plan"
             className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-ink transition hover:bg-sunken"

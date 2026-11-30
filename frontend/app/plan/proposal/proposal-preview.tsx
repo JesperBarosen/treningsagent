@@ -30,7 +30,7 @@ export function ProposalPreview() {
           title="No proposal to show"
           action={
             <Link
-              href="/"
+              href="/coach"
               className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"
             >
               Back to the coach
@@ -63,7 +63,7 @@ export function ProposalPreview() {
 
   function dismiss() {
     reportProposalSettled(ref, { dismissed: proposal });
-    router.push("/");
+    router.push("/coach");
   }
 
   return (

@@ -104,13 +104,18 @@ async function open(page: Page, url: string) {
   await expect(page).toHaveURL(new RegExp(`${url === "/" ? "/$" : url}`)); // still signed in
 }
 
-test("Coach", async ({ page }) => {
+test("Today, the start page (#183)", async ({ page }) => {
   await open(page, "/");
+  await expectFits(page, "Today");
+});
+
+test("Coach", async ({ page }) => {
+  await open(page, "/coach");
   await expectFits(page, "Coach");
 });
 
 test("Coach while typing: opaque composer, no tab bar (#138)", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/coach");
   const composer = page.getByTestId("composer");
   // Opaque before and while typing: nothing behind it shows through.
   const alpha = () =>
@@ -132,7 +137,7 @@ test("Coach while typing: opaque composer, no tab bar (#138)", async ({ page }) 
 });
 
 test("Coach: the document never scrolls, only the messages do (#144)", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/coach");
   const docScrolls = () => page.evaluate(() => document.documentElement.scrollHeight > document.documentElement.clientHeight);
   expect(await docScrolls()).toBe(false);
   const messages = page.getByTestId("messages");
@@ -147,7 +152,7 @@ test("Coach: the document never scrolls, only the messages do (#144)", async ({ 
 });
 
 test("Coach: a change proposal, and its Review (#131)", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/coach");
   await page.getByLabel("Message").fill("I was ill last week, can you adjust my plan?");
   await page.getByLabel("Message").press("Enter");
   const card = page.getByRole("region", { name: /Proposed change/ });

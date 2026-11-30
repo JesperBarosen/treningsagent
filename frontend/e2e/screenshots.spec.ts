@@ -98,13 +98,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("chat: empty", async ({ page }, info) => {
-  await page.goto("/");
-  await expect(page.getByText("How did training go?")).toBeVisible();
+  await page.goto("/coach");
+  await expect(page.getByRole("heading", { name: "What should we work on today?" })).toBeVisible();
   await shot(page, "chat-empty", info.project.name);
 });
 
 test("chat: conversation with logged sessions", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/coach");
   for (const message of Object.keys(REPLIES)) await say(page, message);
   await expect(page.getByText("Logged · Today")).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -115,7 +115,7 @@ test("chat: conversation with logged sessions", async ({ page }, info) => {
 
 test("chat: backend down", async ({ page }, info) => {
   await page.route(`${API}/chat`, (route) => route.abort());
-  await page.goto("/");
+  await page.goto("/coach");
   await say(page, "Ran 5 km easy, 30 min, effort 3");
   await expect(page.getByText("Can't reach the backend")).toBeVisible();
   await shot(page, "chat-error", info.project.name);
