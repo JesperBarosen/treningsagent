@@ -100,9 +100,13 @@ describe("prefilling the Log form from a planned session", () => {
 });
 
 describe("Log this in the Plan view", () => {
+  // Days is the default since #184; these are about the Weeks view (Days has its own in plan-days.test.tsx).
+  const showWeeks = async () => userEvent.click(await screen.findByRole("radio", { name: "Weeks" }));
+
   it("shows on today's, upcoming and not done sessions, not on done or skipped ones", async () => {
     render(<PlanView />);
     await screen.findByRole("heading", { name: "4 weeks" });
+    await showWeeks();
     const buttons = screen.getAllByRole("button", { name: /^Log this/ }).map((b) => b.getAttribute("aria-label"));
     expect(buttons).toEqual(["Log this: Tempo run", "Log this: Easy run", "Log this: Long run"]);
     expect(screen.getByRole("button", { name: "Log this: Tempo run" })).toHaveClass("min-h-11");
@@ -111,6 +115,7 @@ describe("Log this in the Plan view", () => {
   it("hands the planned session to the Log form and opens it", async () => {
     const user = userEvent.setup();
     render(<PlanView />);
+    await showWeeks();
     await user.click(await screen.findByRole("button", { name: "Log this: Tempo run" }));
     expect(handoff.parseHandedPlanned(handoff.peekPlannedForForm())).toEqual(TEMPO);
     expect(nav.push).toHaveBeenCalledWith("/log");

@@ -60,10 +60,16 @@ beforeEach(() => {
 
 const week = () => screen.getByRole("list", { name: /^Week \d/ });
 
+/** Days is the default since #184; these tests are about the Weeks view. */
+async function showWeeks() {
+  await userEvent.click(await screen.findByRole("radio", { name: "Weeks" }));
+}
+
 describe("the Plan view", () => {
   it("shows the plan, its goal and this week, with today highlighted", async () => {
     render(<PlanView />);
     expect(await screen.findByRole("heading", { name: "6 weeks to a red" })).toBeInTheDocument();
+    await showWeeks();
     expect(screen.getByText(/Goal: send a red/)).toBeInTheDocument();
     expect(screen.getByText("5 weeks left")).toBeInTheDocument();
     // Counts up only: done of this week's sessions.
@@ -81,6 +87,7 @@ describe("the Plan view", () => {
   it("links a done session to what was logged, and keeps not done grey, never red (Q7)", async () => {
     render(<PlanView />);
     await screen.findByRole("heading", { name: "6 weeks to a red" });
+    await showWeeks();
     expect(screen.getByText("Done")).toHaveClass("text-accent");
     expect(screen.getByRole("link", { name: "Logged: 85 min · effort 8" })).toHaveAttribute("href", "/sessions");
     const notDone = screen.getByText("Not done");
@@ -92,6 +99,7 @@ describe("the Plan view", () => {
   it("blurs targets in discreet mode but keeps titles and days", async () => {
     render(<PlanView />);
     await screen.findByRole("heading", { name: "6 weeks to a red" });
+    await showWeeks();
     expect(screen.getByText("90 min · effort 8 · 3 × red")).toHaveAttribute("data-sensitive");
     expect(screen.getByText("5 kg · 10 s · 6 sets")).toHaveAttribute("data-sensitive");
     expect(screen.getByText("Limit bouldering")).not.toHaveAttribute("data-sensitive");
@@ -101,6 +109,7 @@ describe("the Plan view", () => {
     const user = userEvent.setup();
     render(<PlanView />);
     await screen.findByRole("heading", { name: "6 weeks to a red" });
+    await showWeeks();
     const chips = screen.getByRole("radiogroup", { name: "Week" });
     expect(chips).toHaveClass("overflow-x-auto", "min-w-0"); // no page overflow at 375 px
     await user.click(screen.getByRole("radio", { name: /W2/ }));

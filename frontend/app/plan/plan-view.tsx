@@ -18,6 +18,7 @@ import {
 } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
 import { handPlannedToForm } from "@/lib/log-planned";
+import { PlanDays } from "./plan-days";
 import {
   dateRange,
   goalLine,
@@ -53,6 +54,11 @@ const CONFIRM: Record<Action, { question: string; yes: string }> = {
 
 const DAY_FMT = { weekday: "short", timeZone: "UTC" } as const;
 
+const VIEWS = [
+  { value: "days", label: "Days" },
+  { value: "weeks", label: "Weeks" },
+] as const;
+
 /** The current plan and the goal it serves (goals are optional extras: a failed goals call doesn't block the plan). */
 async function loadPlan(signal?: AbortSignal): Promise<Load> {
   const [{ current }, goals] = await Promise.all([getPlans(signal), getGoals(signal).catch(() => [] as Goal[])]);
@@ -76,6 +82,7 @@ export function PlanView() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [ended, setEnded] = useState<string | null>(null);
+  const [view, setView] = useState<"days" | "weeks">("days");
 
   const fetchPlan = useCallback(async () => {
     try {
@@ -151,6 +158,12 @@ export function PlanView() {
   const current = plan.current_week ?? null;
   const count = current ? weekCount(plan.sessions, current) : null;
 
+  function logPlanned(s: PlannedSession) {
+    // "Log this" (#132): the Log form opens prefilled and links the two on save.
+    handPlannedToForm(s);
+    router.push("/log");
+  }
+
   return (
     <div className="min-w-0 pt-4 pb-12">
       <div className="flex items-start justify-between gap-3">
@@ -178,19 +191,35 @@ export function PlanView() {
         )}
       </div>
 
-      <PlanCalendar
-        startDate={plan.start_date}
-        weeks={plan.weeks}
-        weekMeta={plan.week_meta}
-        sessions={plan.sessions}
-        today={today}
-        current={current}
-        onLog={(s) => {
-          // "Log this" (#132): the Log form opens prefilled and links the two on save.
-          handPlannedToForm(s);
-          router.push("/log");
-        }}
-      />
+      {/* Days (#184) is a timeline from yesterday to next week; Weeks is the week-by-week view (#118). */}
+      <div role="radiogroup" aria-label="View" className="mt-4 inline-flex rounded-full border border-control bg-surface p-1">
+        {VIEWS.map((v) => (
+          <button
+            key={v.value}
+            type="button"
+            role="radio"
+            aria-checked={view === v.value}
+            onClick={() => setView(v.value)}
+            className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-ink-muted aria-checked:bg-ink aria-checked:font-semibold aria-checked:text-canvas"
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view === "days" ? (
+        <PlanDays plan={plan} today={today} onLog={logPlanned} />
+      ) : (
+        <PlanCalendar
+          startDate={plan.start_date}
+          weeks={plan.weeks}
+          weekMeta={plan.week_meta}
+          sessions={plan.sessions}
+          today={today}
+          current={current}
+          onLog={logPlanned}
+        />
+      )}
 
       {actionError && (
         <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
