@@ -15,11 +15,11 @@ shows only what the API returns.
 
 | File | Screen | Status |
 | --- | --- | --- |
-| `Coach.dc.html` | Coach, empty state with the orb | Part 2 (`feat/coach-orb`) |
+| `Coach.dc.html` | Coach, empty state with the orb | Built in Part 2 (#186) |
 | `coach-orb-standalone.html` | The Alpenglød orb in plain JS and SVG | Part 2, ported to `CoachOrb` |
 | `alpenglod-kula.png` | Still image of the orb | Reference for Part 2 |
-| `Home.dc.html` | Today: hero card, week strip, goal and load cards, bottom sheet, new bottom nav | Part 3 (`feat/today-screen`) |
-| `Plan.dc.html` | Plan, day by day timeline | Part 4 (`feat/plan-day-timeline`) |
+| `Home.dc.html` | Today: hero card, week strip, goal and load cards, bottom sheet, new bottom nav | Built in Part 3 (#187) |
+| `Plan.dc.html` | Plan, day by day timeline | Built in Part 4 (this PR) |
 | `Streak.dc.html` | Plan streak | Not built yet |
 | `Active.dc.html` | Active session | Not built yet |
 | `Summary.dc.html` | Session summary | Not built yet |
@@ -40,4 +40,4 @@ shows only what the API returns.
 4. **Plan day by day** (`feat/plan-day-timeline`): a Days mode next to Weeks
    in the Plan view.
 
-This table is updated as each part merges.
+Parts 1 to 4 are open as #185, #186, #187 and the Part 4 PR; the screens marked "Not built yet" come later.
