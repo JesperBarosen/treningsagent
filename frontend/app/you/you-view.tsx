@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronIcon, KeyIcon, ListIcon, PinIcon, PlanIcon, SignOutIcon, UserIcon } from "@/components/icons";
+import { ChartIcon, ChevronIcon, KeyIcon, ListIcon, PinIcon, SignOutIcon, UserIcon } from "@/components/icons";
 import { useSignOut } from "@/components/nav";
 import { BreakSection } from "@/components/break-section";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -31,12 +31,12 @@ export function YouView() {
           </Link>
         </li>
         <li>
-          {/* The Plan view has no tab of its own (Q2, variant A). */}
-          <Link href="/plan" className={`${row} hover:bg-sunken`}>
-            <PlanIcon size={20} />
+          {/* The Dashboard has no tab since Today came (#183); Plan has one now. */}
+          <Link href="/dashboard" className={`${row} hover:bg-sunken`}>
+            <ChartIcon size={20} />
             <span className="flex-1">
-              <span className="block font-medium">Plan</span>
-              <span className="block text-sm text-ink-muted">Your training plan, week by week</span>
+              <span className="block font-medium">Dashboard</span>
+              <span className="block text-sm text-ink-muted">Load, progress and goals</span>
             </span>
             <ChevronIcon size={18} />
           </Link>

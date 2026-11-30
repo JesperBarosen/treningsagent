@@ -190,7 +190,7 @@ As built, three details differ from the sketch above: the unique index allows on
 | **Dashboard** | The weekly load card draws planned load as outlined bars behind done load, with deload weeks labelled. The plan's goal card shows weeks left. | 5 |
 | **Sessions** | A linked session shows "Planned: Easy run" under its title. | — |
 
-**Navigation (Q2)**: A, no new tab: the Plan view opens from the Coach strip, the Dashboard and You. B, a sixth tab. Decided: A, since the tab bar is already full at 375 px.
+**Navigation (Q2)**: A, no new tab: the Plan view opens from the Coach strip, the Dashboard and You. B, a sixth tab. Decided: A, since the tab bar is already full at 375 px. **Replaced by the redesign (#183):** Plan has a tab. The bar is still five tabs (Today, Plan, Coach, Sessions, You), so it still fits at 375 px; see Q2 in section 10.
 
 **Discreet mode**: plan name, session titles, sports and day names stay visible; targets, actual values, load numbers and the load bars' axis blur, like values today (Q6 in `docs/custom-log-forms.md`).
 
@@ -218,7 +218,7 @@ New cases in `backend/evals/cases/`, seeded with history, goals, templates and p
 Decided on 2026-11-18; every recommendation was accepted. The alternatives are kept briefly for the record.
 
 1. **Q1. Load rules without sources: build now.** L1–L6 ship as clearly labelled "needs source" placeholders in `plans.RULES`, and get numbers as papers arrive. The kinds of papers to add: (a) session-RPE load monitoring; (b) the acute:chronic workload ratio and its critiques; (c) periodisation, deload and taper reviews; (d) running load progression and injury; (e) climbing finger and hangboard loading; (f) concurrent training; (g) return to sport after injury or illness (#34). *Not chosen:* hold the proposal tool back until (a)–(e) are in. **Update:** papers for (a), (b), (c, deload only), (d) and (g) are now in (P25–P33); section 5 lists what is sourced. Still missing: taper, (e) and (f).
-2. **Q2. Plan view: A, no sixth tab.** It opens from Coach, the Dashboard and You. *Not chosen:* B, a sixth tab (the tab bar is full at 375 px).
+2. **Q2. Plan view: a tab of its own (replaced 2026-11-30, #183).** The redesign makes Today the start page, and the bar becomes Today, Plan, Coach, Sessions and You. That is still five tabs, so the reason for A (no room at 375 px) no longer holds. Why Plan earns a tab now: with Today showing today's session and the week, the plan is what people check next, and reaching it through Coach or You took two taps. What made room: Log is no longer a tab, because logging starts from Today (Start session, "Log a session"), from Sessions and from the chat. The Dashboard opens from You and from Today's goal and load cards. *Before:* A, no sixth tab; the Plan view opened from Coach, the Dashboard and You. *Not chosen:* six tabs.
 3. **Q3. One active plan at a time,** with one-off suggestions (#38, planned sessions without a plan) allowed next to it. *Not chosen:* several plans, e.g. one per sport, which makes load per week ambiguous.
 4. **Q4. A goal's date sets the plan's end** when it falls within 4–12 weeks of the start; otherwise the user picks the length.
 5. **Q5. "Save without asking" doesn't cover plans:** plans and change proposals always need a tap. *Not chosen:* letting the setting cover change proposals.

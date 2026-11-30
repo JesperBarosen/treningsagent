@@ -23,6 +23,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 
 const { PlanView } = await import("@/app/plan/plan-view");
 const { YouView } = await import("@/app/you/you-view");
+const { TabBar } = await import("@/components/nav");
 
 const planned = (over: Partial<PlannedSession>): PlannedSession => ({
   id: 1, plan_id: 3, date: "2026-11-24", slot: 0, sport: "running", template_id: null, title: "Easy run",
@@ -147,11 +148,15 @@ describe("the Plan view", () => {
     api.getPlans.mockResolvedValue({ current: null, plans: [] });
     render(<PlanView />);
     expect(await screen.findByText("No plan yet")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ask the coach" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Ask the coach" })).toHaveAttribute("href", "/coach");
   });
 
-  it("is reached from the You tab, with no tab of its own (Q2)", () => {
+  it("has a tab of its own since Today came (#183, replaces Q2), and You links to the Dashboard instead", () => {
+    render(<TabBar />);
+    expect(screen.getByRole("link", { name: "Plan" })).toHaveAttribute("href", "/plan");
+    document.body.innerHTML = "";
     render(<YouView />);
-    expect(screen.getByRole("link", { name: /^Plan/ })).toHaveAttribute("href", "/plan");
+    expect(screen.queryByRole("link", { name: /^Plan/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /^Dashboard/ })).toHaveAttribute("href", "/dashboard");
   });
 });

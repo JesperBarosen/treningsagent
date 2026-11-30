@@ -37,14 +37,40 @@ beforeEach(() => {
 });
 
 describe("the tab bar (N3)", () => {
-  it("has five tabs with Log raised in the centre and You at the end", () => {
+  it("has five tabs: Today first (the start page), Plan, Coach, Sessions and You (#183)", () => {
     render(<TabBar />);
     const tabs = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Coach", "Sessions", "Log", "Dashboard", "You"]);
-    expect(tabs.map((t) => t.getAttribute("href"))).toEqual(["/", "/sessions", "/log", "/dashboard", "/you"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Today", "Plan", "Coach", "Sessions", "You"]);
+    expect(tabs.map((t) => t.getAttribute("href"))).toEqual(["/", "/plan", "/coach", "/sessions", "/you"]);
     for (const t of tabs) expect(t).toHaveClass("h-(--tab-bar-h)"); // 3.5rem = 56 px tall, above 44 (tests/iphone-css.test.ts)
-    expect(tabs[2].querySelector(".bg-accent.size-12")).not.toBeNull(); // the raised Log
+    expect(within(tabs[2]).getByTestId("coach-orb-mark")).toBeInTheDocument();
     expect(tabs[0]).toHaveAttribute("aria-current", "page");
+  });
+
+  it("marks a tab current on the pages under it too", () => {
+    nav.pathname = "/plan/proposal";
+    render(<TabBar />);
+    expect(screen.getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("plays Today's pop-in again when Today is tapped on Today, and only then", async () => {
+    const replays = vi.fn();
+    window.addEventListener("treningsagent:today-replay", replays);
+    const user = userEvent.setup();
+    const { unmount } = render(<TabBar />);
+    const today = screen.getByRole("link", { name: "Today" });
+    today.addEventListener("click", (e) => e.preventDefault());
+    await user.click(today);
+    expect(replays).toHaveBeenCalledTimes(1);
+    unmount();
+    nav.pathname = "/sessions";
+    render(<TabBar />);
+    const again = screen.getByRole("link", { name: "Today" });
+    again.addEventListener("click", (e) => e.preventDefault());
+    await user.click(again);
+    expect(replays).toHaveBeenCalledTimes(1);
+    window.removeEventListener("treningsagent:today-replay", replays);
   });
 
   it("is not shown on the sign-in page", () => {
