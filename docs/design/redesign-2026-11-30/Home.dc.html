@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ff9b7a}a:hover{color:#ffc2ad}
+@keyframes pop{0%{opacity:0;transform:translateY(22px) scale(.94)}65%{opacity:1;transform:translateY(-3px) scale(1.015)}100%{opacity:1;transform:none}}
+.pop{animation:pop .62s cubic-bezier(.2,.9,.25,1.15) both}
+.dim{transition:opacity .38s ease,filter .38s ease,transform .38s ease}
+.sheet{transition:transform .46s cubic-bezier(.2,.9,.25,1),opacity .3s ease}
+.tap{cursor:pointer;transition:transform .15s ease}.tap:active{transform:scale(.97)}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: {{t.bg}}; color: {{t.ink}}; font-family: 'Inter Tight', system-ui, sans-serif;">
+  <div class="dim" style="position: absolute; inset: 0; opacity: {{ dimOpacity }}; filter: {{ dimFilter }}; transform: {{ dimTransform }};">
+  <div aria-hidden="true" style="position: absolute; left: 40px; top: -260px; width: 520px; height: 420px; border-radius: 50%; background: radial-gradient(circle, {{t.glow}} 0%, rgba(0,0,0,0) 70%);"></div>
+  <sc-if value="{{ show }}" hint-placeholder-val="{{ true }}">
+  <div style="position: relative; padding: 24px 20px 0; display: flex; flex-direction: column; gap: 14px;">
+    <div class="pop" style="display: flex; justify-content: space-between; align-items: flex-start; animation-delay: 0ms;">
+      <div>
+        <p style="margin: 0; font-size: 14px; color: {{t.muted}};">Monday 30 November</p>
+        <h1 style="margin: 4px 0 0; font-size: 30px; font-weight: 600; letter-spacing: -0.03em;">Morning, Jesper</h1>
+      </div>
+      <a href="Streak.dc.html" aria-label="Plan streak, 6 weeks" style="display: flex; align-items: center; gap: 6px; padding: 8px 12px 8px 10px; border-radius: 999px; background: {{t.accentSoft}}; border: 1px solid {{t.accentLine}}; color: {{t.ink}}; text-decoration: none; font-weight: 600; font-size: 15px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="{{t.accent}}" aria-hidden="true"><path d="M2 20 9 8l4 6 3-4 6 10z"></path></svg>6 wk
+      </a>
+    </div>
+
+    <div class="pop" style="animation-delay: 90ms; border-radius: 26px; padding: 20px; background: {{t.hero}}; border: 1px solid {{t.accentLine}}; box-shadow: 0 18px 50px {{t.glowSoft}}; display: flex; flex-direction: column; gap: 14px;">
+      <button type="button" class="tap" onClick="{{ openSession }}" style="all: unset; display: flex; flex-direction: column; gap: 14px; cursor: pointer;">
+        <span style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: {{t.accent}};">Today · planned</span>
+          <span style="font-size: 13px; color: {{t.muted}}; display: flex; align-items: center; gap: 4px;">Details<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+        </span>
+        <span>
+          <span style="display: block; font-size: 32px; font-weight: 600; letter-spacing: -0.03em;">Easy run</span>
+          <span style="display: block; margin-top: 4px; font-size: 16px; color: {{t.muted}};">Conversational pace, keep it relaxed</span>
+        </span>
+        <span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+          <span><span style="display: block; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums;">6 km</span><span style="font-size: 13px; color: {{t.muted}};">distance</span></span>
+          <span><span style="display: block; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums;">~35</span><span style="font-size: 13px; color: {{t.muted}};">minutes</span></span>
+          <span><span style="display: block; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums;">3–4</span><span style="font-size: 13px; color: {{t.muted}};">effort</span></span>
+        </span>
+      </button>
+      <div style="display: flex; gap: 10px;">
+        <a href="Active.dc.html" style="flex-grow: 1; height: 54px; border-radius: 16px; background: {{t.accent}}; color: {{t.onAccent}}; font-weight: 600; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none;">Start session</a>
+        <button type="button" aria-label="Log it as done" style="width: 54px; height: 54px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: {{t.ink}}; display: flex; align-items: center; justify-content: center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="pop" style="animation-delay: 180ms; border-radius: 22px; padding: 16px; background: {{t.surface}}; border: 1px solid {{t.line}};">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
+        <span style="font-size: 15px; font-weight: 600;">This week</span>
+        <a href="Plan.dc.html" style="font-size: 14px; text-decoration: none; color: {{t.accent}};">Full plan</a>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; font-size: 12px; color: {{t.muted}};">
+        <sc-for list="{{ week }}" as="w" hint-placeholder-count="7">
+          <span style="display: flex; flex-direction: column; gap: 6px; align-items: center;"><span style="color: {{ w.labelColor }}; font-weight: {{ w.weight }};">{{ w.wd }}</span><span style="width: 36px; height: 36px; border-radius: 12px; box-sizing: border-box; background: {{ w.bg }}; border: {{ w.border }}; color: {{ w.fg }}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: {{ w.weight }};">{{ w.n }}</span></span>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+      <button type="button" class="pop tap" onClick="{{ openGoal }}" style="animation-delay: 270ms; text-align: left; font-family: inherit; color: {{t.ink}}; border-radius: 22px; padding: 16px; background: {{t.surface}}; border: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 8px;">
+        <span style="font-size: 13px; color: {{t.muted}};">Half marathon</span>
+        <span style="font-size: 34px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums;">20<span style="font-size: 16px; color: {{t.muted}}; font-weight: 500;"> days</span></span>
+        <span style="font-size: 13px; color: {{t.accent}};">Taper starts Mon 14</span>
+      </button>
+      <button type="button" class="pop tap" onClick="{{ openLoad }}" style="animation-delay: 340ms; text-align: left; font-family: inherit; color: {{t.ink}}; border-radius: 22px; padding: 16px; background: {{t.surface}}; border: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 8px;">
+        <span style="font-size: 13px; color: {{t.muted}};">Week load</span>
+        <span style="font-size: 34px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums;">0<span style="font-size: 16px; color: {{t.muted}}; font-weight: 500;"> / 1,450</span></span>
+        <span style="width: 100%; height: 8px; border-radius: 4px; background: {{t.elev}}; overflow: hidden;"><span style="display: block; width: 4%; height: 100%; background: {{t.accent}};"></span></span>
+      </button>
+    </div>
+
+    <a href="Coach.dc.html" class="pop" style="animation-delay: 420ms; border-radius: 22px; padding: 14px 16px; background: {{t.a3Soft}}; border: 1px solid {{t.a3Line}}; display: flex; gap: 12px; align-items: center; text-decoration: none; color: {{t.ink}};">
+      <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true" style="flex-shrink: 0;">
+        <path d="{{ miniBlob }}" fill="none" stroke="{{t.accent}}" stroke-width="4" stroke-opacity="0.3"></path><path d="{{ miniBlob }}" fill="{{t.accent}}" fill-opacity="0.45"></path><sc-for list="{{ miniInner }}" as="m" hint-placeholder-count="4"><path d="{{ m }}" fill="none" stroke="{{t.ink}}" stroke-width="0.5" stroke-opacity="0.35"></path></sc-for><path d="{{ miniBlob }}" fill="none" stroke="{{t.ink}}" stroke-width="1.1" stroke-opacity="0.9"></path>
+      </svg>
+      <span style="font-size: 15px; line-height: 1.35;">Coach suggests moving Thursday's intervals to Friday. <span style="color: {{t.accent}}; font-weight: 600;">Review</span></span>
+    </a>
+  </div>
+  </sc-if>
+
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: {{t.navBg}}; border-top: 1px solid {{t.line}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; font-size: 12px; text-align: center;">
+    <button type="button" onClick="{{ replay }}" style="background: none; border: 0; color: {{t.accent}}; font-family: inherit; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg>Today</button>
+    <a href="Plan.dc.html" style="color: {{t.muted}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Plan</a>
+    <a href="Coach.dc.html" style="color: {{t.muted}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 2px;">
+      <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="{{ miniBlob }}" fill="none" stroke="{{t.accent}}" stroke-width="4" stroke-opacity="0.3"></path><path d="{{ miniBlob }}" fill="{{t.accent}}" fill-opacity="0.45"></path><sc-for list="{{ miniInner }}" as="m" hint-placeholder-count="4"><path d="{{ m }}" fill="none" stroke="{{t.ink}}" stroke-width="0.5" stroke-opacity="0.35"></path></sc-for><path d="{{ miniBlob }}" fill="none" stroke="{{t.ink}}" stroke-width="1.1" stroke-opacity="0.9"></path>
+      </svg>Coach</a>
+    <a href="#" style="color: {{t.muted}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Sessions</a>
+    <a href="#" style="color: {{t.muted}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>You</a>
+  </nav>
+  </div>
+
+  <sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+    <button type="button" aria-label="Close details" onClick="{{ close }}" style="position: absolute; inset: 0; border: 0; background: rgba(0,0,0,0.35); cursor: pointer;"></button>
+  </sc-if>
+
+  <div class="sheet" role="dialog" aria-label="Details" style="position: absolute; left: 10px; right: 10px; bottom: 10px; border-radius: 34px; padding: 18px 18px 20px; background: {{t.sheet}}; border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(24px); box-shadow: 0 -20px 60px rgba(0,0,0,0.45); transform: {{ sheetTransform }}; opacity: {{ sheetOpacity }}; display: flex; flex-direction: column; gap: 14px;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <span style="width: 44px;"></span>
+      <span style="text-align: center;"><span style="display: block; font-size: 17px; font-weight: 600;">{{ sheet.title }}</span><span style="font-size: 13px; color: {{t.muted}};">{{ sheet.sub }}</span></span>
+      <button type="button" aria-label="Close" onClick="{{ close }}" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.08); color: {{t.ink}}; display: flex; align-items: center; justify-content: center;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 0 4px;">
+      <span style="text-align: center; border-right: 1px solid rgba(255,255,255,0.12);"><span style="display: block; font-size: 38px; font-weight: 600; letter-spacing: -0.03em;">{{ sheet.big1 }}</span><span style="font-size: 13px; color: {{t.muted}};">{{ sheet.lab1 }}</span></span>
+      <span style="text-align: center;"><span style="display: block; font-size: 38px; font-weight: 600; letter-spacing: -0.03em;">{{ sheet.big2 }}</span><span style="font-size: 13px; color: {{t.muted}};">{{ sheet.lab2 }}</span></span>
+    </div>
+    <sc-for list="{{ sheet.rows }}" as="r" hint-placeholder-count="3">
+      <a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: 18px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); color: {{t.ink}}; text-decoration: none; font-size: 15px;">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ r.c }};"></span><span style="flex-grow: 1;">{{ r.label }}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+    </sc-for>
+    <a href="Active.dc.html" style="height: 56px; border-radius: 999px; background: {{t.ink}}; color: {{t.bg}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 17px; text-decoration: none;">{{ sheet.cta }}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["Alpenglød","Dyphav","Natthimmel","Stål","Nordlys","Kobolt","Glo","Myrull"],"default":"Alpenglød"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { show: true, open: null }; }
+  renderVals() {
+    const P = {
+      'Alpenglød': { bg: '#0e1020', surface: '#161a2e', elev: '#20253c', line: '#2f3550', ink: '#eceef7', muted: '#b4b9cf', accent: '#ff9b7a', onAccent: '#2a0d04', a2: '#5fd4d6', a3: '#8f86ec', rgb: '255,109,41', rgb3: '143,134,236', warm: '#3a2220' },
+      'Dyphav': { bg: '#06142e', surface: '#0c1f42', elev: '#132a55', line: '#1f3a6b', ink: '#e5fff5', muted: '#a9c4cf', accent: '#3cc6cf', onAccent: '#031a20', a2: '#73d9c2', a3: '#6f8ef0', rgb: '22,166,182', rgb3: '111,142,240', warm: '#0f3550' },
+      'Natthimmel': { bg: '#0c0d22', surface: '#151838', elev: '#1d2148', line: '#2b3060', ink: '#eef0ff', muted: '#b0b4d8', accent: '#8a93ff', onAccent: '#0c0d22', a2: '#2affcc', a3: '#a58bff', rgb: '127,140,255', rgb3: '42,255,204', warm: '#232a6b' },
+      'Stål': { bg: '#101820', surface: '#17222d', elev: '#1f2c39', line: '#2e3e4e', ink: '#f0f5f7', muted: '#a9bccb', accent: '#9dc3dc', onAccent: '#0c141b', a2: '#b8d0de', a3: '#7394ac', rgb: '115,148,172', rgb3: '184,208,222', warm: '#2a3a4a' },
+      'Nordlys': { bg: '#060b12', surface: '#0e1720', elev: '#16222d', line: '#233341', ink: '#e8f1f4', muted: '#a9bcc6', accent: '#5ef2b0', onAccent: '#04241a', a2: '#6aa8ff', a3: '#d38bff', rgb: '94,242,176', rgb3: '211,139,255', warm: '#0f2d27' },
+      'Kobolt': { bg: '#05071a', surface: '#0d1130', elev: '#151a40', line: '#252c5c', ink: '#eef0ff', muted: '#aab0d8', accent: '#7d95ff', onAccent: '#070a2a', a2: '#7fe3ff', a3: '#ff8fb1', rgb: '79,110,255', rgb3: '255,143,177', warm: '#1a2150' },
+      'Glo': { bg: '#120b08', surface: '#1c1310', elev: '#271b16', line: '#3a2a22', ink: '#f6ede8', muted: '#c8b6ac', accent: '#ff7a3d', onAccent: '#1a0800', a2: '#ffc46b', a3: '#9fb8ff', rgb: '255,109,41', rgb3: '159,184,255', warm: '#3a1d10' },
+      'Myrull': { bg: '#111213', surface: '#1b1c1e', elev: '#242628', line: '#34373a', ink: '#f1f2ee', muted: '#b5b8b0', accent: '#dff07a', onAccent: '#1d2200', a2: '#8fd4ff', a3: '#ff9d7a', rgb: '223,240,122', rgb3: '255,157,122', warm: '#2c3215' }
+    };
+    const p = P[this.props.palette ?? 'Alpenglød'] || P['Alpenglød'];
+    const t = { ...p,
+      glow: 'rgba(' + p.rgb + ',0.22)', glowSoft: 'rgba(' + p.rgb + ',0.14)',
+      accentSoft: 'rgba(' + p.rgb + ',0.12)', accentLine: 'rgba(' + p.rgb + ',0.30)',
+      a3Soft: 'rgba(' + p.rgb3 + ',0.10)', a3Line: 'rgba(' + p.rgb3 + ',0.30)',
+      hero: 'linear-gradient(150deg,' + p.warm + ' 0%,' + p.elev + ' 72%)',
+      navBg: p.bg, sheet: 'rgba(40,42,58,0.82)'
+    };
+    const kinds = { run: p.accent, climb: p.a2, strength: p.a3 };
+    const wk = [['Mon','30','today'],['Tue','1','climb'],['Wed','2','rest'],['Thu','3','run'],['Fri','4','strength'],['Sat','5','rest'],['Sun','6','run']];
+    const week = wk.map(([wd, n, k]) => ({
+      wd, n,
+      labelColor: k === 'today' ? p.accent : p.muted,
+      weight: k === 'today' ? 700 : 400,
+      bg: k === 'rest' || k === 'today' ? 'transparent' : 'color-mix(in srgb, ' + kinds[k] + ' 18%, ' + p.surface + ')',
+      border: k === 'today' ? '2px solid ' + p.accent : (k === 'rest' ? '1px dashed ' + p.line : '0'),
+      fg: k === 'today' ? p.accent : (k === 'rest' ? p.muted : kinds[k])
+    }));
+    const loop = (R, amp, k, ph) => { let d = ''; for (let i = 0; i <= 60; i++) { const th = i / 60 * Math.PI * 2; const r = R * (1 + amp * Math.sin(k * th + ph)); d += (i ? 'L' : 'M') + (20 + r * Math.cos(th)).toFixed(1) + ' ' + (20 + r * Math.sin(th)).toFixed(1); } return d + 'Z'; };
+    const mshape = (s, ph) => { let d = ''; for (let i = 0; i <= 48; i++) { const th = i / 48 * Math.PI * 2; const r = 15 * s * (1 + 0.06 * Math.sin(3 * th + ph) + 0.04 * Math.sin(5 * th - ph + 1)); d += (i ? 'L' : 'M') + (20 + r * Math.cos(th)).toFixed(1) + ' ' + (20 + r * Math.sin(th)).toFixed(1); } return d + 'Z'; };
+    const miniBlob = mshape(1, 0);
+    const miniInner = [0.8, 0.62, 0.45, 0.3].map((s, i) => mshape(s, 0.6 + i * 0.5));
+    const mini = [];
+    for (let i = 1; i < 12; i++) {
+      const lat = -Math.PI / 2 + Math.PI * i / 12, n = Math.max(4, Math.round(20 * Math.cos(lat)));
+      for (let j = 0; j < n; j++) {
+        const lon = 2 * Math.PI * j / n + i * 0.2;
+        const x = Math.cos(lat) * Math.cos(lon), y = Math.sin(lat), z = Math.cos(lat) * Math.sin(lon);
+        const y2 = y * 0.91 - z * 0.41, z2 = y * 0.41 + z * 0.91;
+        if (z2 < 0) continue;
+        const b = Math.max(0, -0.55 * x + 0.5 * y2 + 0.67 * z2);
+        mini.push({ x: (20 + 17 * x).toFixed(1), y: (20 + 17 * y2).toFixed(1), r: (0.45 + 0.6 * b).toFixed(2), c: b > 0.6 ? p.ink : (b > 0.28 ? p.accent : p.a3), o: (0.2 + 0.8 * b).toFixed(2) });
+      }
+    }
+    const sheets = {
+      session: { title: 'Easy run', sub: 'Mon 30 Nov · planned', big1: '6 km', lab1: 'Distance', big2: '5:50–6:20', lab2: 'Pace /km', rows: [ { label: 'Why this session? (coach + research)', c: p.a3 }, { label: 'Swap with another day', c: p.a2 }, { label: 'Make it shorter today', c: p.accent } ], cta: 'Start session' },
+      goal: { title: 'Half marathon', sub: 'Sun 20 Dec · goal', big1: '20', lab1: 'Days to go', big2: '14.2 km', lab2: 'Longest run so far', rows: [ { label: 'How the taper works', c: p.a3 }, { label: 'Race-day pace estimate', c: p.accent }, { label: 'Edit goal or date', c: p.a2 } ], cta: 'See full plan' },
+      load: { title: 'Week load', sub: 'Session-RPE · minutes × effort', big1: '0', lab1: 'Done', big2: '1,450', lab2: 'Planned', rows: [ { label: 'Last 4 weeks trend', c: p.accent }, { label: 'What load means', c: p.a3 }, { label: 'Hide on dashboard', c: p.a2 } ], cta: 'Open dashboard' }
+    };
+    const open = this.state.open;
+    return {
+      t, week, mini, miniBlob, miniInner,
+      show: this.state.show,
+      open: !!open,
+      sheet: sheets[open || 'session'],
+      dimOpacity: open ? 0.38 : 1,
+      dimFilter: open ? 'blur(3px) saturate(0.7)' : 'none',
+      dimTransform: open ? 'scale(0.96)' : 'none',
+      sheetTransform: open ? 'translateY(0)' : 'translateY(115%)',
+      sheetOpacity: open ? 1 : 0,
+      openSession: () => this.setState({ open: 'session' }),
+      openGoal: () => this.setState({ open: 'goal' }),
+      openLoad: () => this.setState({ open: 'load' }),
+      close: () => this.setState({ open: null }),
+      replay: () => { this.setState({ show: false }); setTimeout(() => this.setState({ show: true }), 40); }
+    };
+  }
+}
+</script>
+</body>
+</html>

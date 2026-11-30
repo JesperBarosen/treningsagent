@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>After a session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ff9b7a}a:hover{color:#ffc2ad}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #0e1020; color: #eceef7; font-family: 'Inter Tight', system-ui, sans-serif;">
+  <div style="position: relative; height: 330px; background: linear-gradient(160deg, #6b2a1a 0%, #3a2220 35%, #20253c 75%, #0e1020 100%); display: flex; align-items: center; justify-content: center;">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; color: #ffc2ad; font-size: 14px;">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+      Your photo from the run
+    </div>
+    <div style="position: absolute; right: 16px; bottom: 16px; display: flex; gap: 6px;">
+      <span style="width: 52px; height: 52px; border-radius: 12px; background: #3a2220; border: 2px solid #eceef7; box-sizing: border-box;"></span>
+      <span style="width: 52px; height: 52px; border-radius: 12px; background: #20253c; border: 1px dashed #b4b9cf; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #eceef7;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(180deg, rgba(14,16,32,0), #0e1020);"></div>
+  </div>
+  <div style="position: relative; margin-top: -40px; padding: 0 20px; display: flex; flex-direction: column; gap: 14px;">
+    <div>
+      <div style="font-size: 13px; letter-spacing: 0.12em; color: #ffb59c; font-weight: 600;">SUN 29 NOV · PLANNED · DONE</div>
+      <h1 style="margin: 6px 0 0; font-size: 34px; font-weight: 600; letter-spacing: -0.035em;">Long run</h1>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+      <div><div style="font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums;">14.2</div><div style="font-size: 13px; color: #b4b9cf;">km</div></div>
+      <div><div style="font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums;">5:31</div><div style="font-size: 13px; color: #b4b9cf;">/km</div></div>
+      <div><div style="font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums;">1:18</div><div style="font-size: 13px; color: #b4b9cf;">h:min</div></div>
+    </div>
+    <div style="font-size: 15px; font-weight: 600; margin-top: 4px;">Wins</div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: rgba(255,155,122,0.10); border: 1px solid rgba(255,155,122,0.28); font-size: 15px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="#ff9b7a" aria-hidden="true"><path d="M2 20 9 8l4 6 3-4 6 10z"></path></svg>Longest run in this plan</div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #161a2e; border: 1px solid #2f3550; font-size: 15px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5fd4d6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg>Week 1 complete: 5 of 5 sessions</div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #161a2e; border: 1px solid #2f3550; font-size: 15px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b3acf5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18 10 12l4 4 6-8"></path></svg>Effort 6 at this pace, 1 lower than in October</div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px;">
+      <button type="button" style="height: 54px; border-radius: 16px; border: 1px solid #2f3550; background: #161a2e; color: #eceef7; font-family: inherit; font-size: 16px; font-weight: 500;">Add photos</button>
+      <button type="button" style="height: 54px; border-radius: 16px; border: 0; background: #ff9b7a; color: #2a0d04; font-family: inherit; font-size: 16px; font-weight: 600;">Share card</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>During a session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ff9b7a}a:hover{color:#ffc2ad}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #07080f; color: #eceef7; font-family: 'Inter Tight', system-ui, sans-serif;">
+  <div style="height: 100%; box-sizing: border-box; padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 18px;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <div style="font-size: 13px; letter-spacing: 0.12em; color: #ffb59c; font-weight: 600;">INTERVALS</div>
+        <div style="font-size: 16px; color: #b4b9cf; margin-top: 2px;">5 × 1 km @ 4:35 /km</div>
+      </div>
+      <button type="button" style="height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid #2f3550; background: #161a2e; color: #eceef7; font-family: inherit; font-size: 15px;">End</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;">
+      <span style="height: 8px; border-radius: 4px; background: #ff9b7a;"></span>
+      <span style="height: 8px; border-radius: 4px; background: #ff9b7a;"></span>
+      <span style="height: 8px; border-radius: 4px; background: linear-gradient(90deg,#ff9b7a 0%,#ff9b7a 40%,#2f3550 40%);"></span>
+      <span style="height: 8px; border-radius: 4px; background: #2f3550;"></span>
+      <span style="height: 8px; border-radius: 4px; background: #2f3550;"></span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px;">
+      <span style="font-size: 14px; letter-spacing: 0.14em; font-weight: 600; color: #5fd4d6;">REST · JOG EASY</span>
+      <div style="position: relative; width: 240px; height: 240px; display: flex; align-items: center; justify-content: center;">
+        <svg width="240" height="240" viewBox="0 0 240 240" aria-hidden="true" style="position: absolute; inset: 0;">
+          <circle cx="120" cy="120" r="108" fill="none" stroke="#161a2e" stroke-width="14"></circle>
+          <circle cx="120" cy="120" r="108" fill="none" stroke="#5fd4d6" stroke-width="14" stroke-linecap="round" stroke-dasharray="678.6" stroke-dashoffset="271" transform="rotate(-90 120 120)" style="filter: drop-shadow(0 0 10px rgba(95,212,214,0.5));"></circle>
+        </svg>
+        <div style="text-align: center;">
+          <div style="font-size: 76px; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1;">1:12</div>
+          <div style="font-size: 15px; color: #b4b9cf; margin-top: 6px;">until rep 3</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+      <div style="border-radius: 20px; padding: 14px 16px; background: #161a2e; border: 1px solid #2f3550;">
+        <div style="font-size: 13px; color: #b4b9cf;">Rep 2</div>
+        <div style="font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;">4:31<span style="font-size: 15px; color: #b4b9cf; font-weight: 500;"> /km</span></div>
+        <div style="font-size: 13px; color: #5fd4d6;">4 s under target</div>
+      </div>
+      <div style="border-radius: 20px; padding: 14px 16px; background: #161a2e; border: 1px solid #2f3550;">
+        <div style="font-size: 13px; color: #b4b9cf;">Last time</div>
+        <div style="font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;">4:41<span style="font-size: 15px; color: #b4b9cf; font-weight: 500;"> avg</span></div>
+        <div style="font-size: 13px; color: #b4b9cf;">Thu 19 Nov</div>
+      </div>
+    </div>
+
+    <div style="flex-grow: 1;"></div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+        <button type="button" style="height: 56px; border-radius: 16px; border: 1px solid #2f3550; background: #161a2e; color: #eceef7; font-family: inherit; font-size: 16px; font-weight: 500;">+30 s</button>
+        <button type="button" style="height: 56px; border-radius: 16px; border: 1px solid #2f3550; background: #161a2e; color: #eceef7; font-family: inherit; font-size: 16px; font-weight: 500;">Skip rep</button>
+        <button type="button" style="height: 56px; border-radius: 16px; border: 1px solid #2f3550; background: #161a2e; color: #eceef7; font-family: inherit; font-size: 16px; font-weight: 500;">Swap</button>
+      </div>
+      <button type="button" style="height: 76px; border-radius: 22px; border: 0; background: #ff9b7a; color: #2a0d04; font-family: inherit; font-size: 21px; font-weight: 600; box-shadow: 0 14px 40px rgba(255,109,41,0.35);">Start rep 3 now</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
