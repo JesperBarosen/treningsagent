@@ -32,6 +32,18 @@
   --glow: rgb(255 138 92 / 0.16);
   --glass-fill: rgb(255 255 255 / 0.66);
   --glass-line: rgb(17 20 42 / 0.12);
+  /* The coach orb (components/coach-orb.tsx), the same in both themes: it is a
+     lit object, like the grades are physical holds. Apricot with a violet
+     heart, a peach rim (apricot mixed 35 % with white), dark drifting patches. */
+  --orb: #ff8a5c;
+  --orb-hi: #ffd2bd;
+  --orb-tint: #8f86ec;
+  --orb-deep: #08080d;
+  --orb-ring: rgb(255 138 92 / 0.4);
+  /* Text on the orb pill (orb-pill): dark on apricot in both themes. */
+  --on-orb: #2a0d04;
+  /* The end of the Coach question's dark-mode gradient (orb-heading). */
+  --orb-heading-end: #ffe6da;
   /* Height of the phone tab bar's row (components/nav.tsx), without the safe area. */
   --tab-bar-h: 3.5rem;
   /* Height of the sticky top bar (components/nav.tsx: h-14 plus its 1 px border).
@@ -204,6 +216,13 @@
     from { opacity: 0; }
     to { opacity: 1; }
   }
+
+  /* The ring that pulses out from the button on the coach orb. */
+  --animate-orb-ring: orb-ring 2.4s ease-out infinite;
+  @keyframes orb-ring {
+    0% { box-shadow: 0 0 0 0 var(--orb-ring); }
+    100% { box-shadow: 0 0 0 18px transparent; }
+  }
 }
 
 /* Theme colours switch with the system, so they map to variables. */
@@ -370,5 +389,40 @@
   backdrop-filter: blur(12px);
   @media (prefers-contrast: more) {
     border-color: var(--control);
+  }
+}
+
+/* The coach orb's pill ("Talk to your coach"): apricot to peach, dark text in
+   both themes, with a soft apricot shadow. tests/coach-orb.test.tsx checks the
+   text contrast on both ends. */
+@utility orb-pill {
+  background-image: linear-gradient(90deg, rgb(255 138 92 / 0.9), rgb(255 180 140 / 0.9));
+  color: var(--on-orb);
+  box-shadow: 0 8px 30px var(--orb-ring);
+}
+
+/* The Coach question: in dark mode a light gradient from ink to peach, as in
+   the mockup; in light mode, and with Increase Contrast, plain ink. */
+@utility orb-heading {
+  :root[data-theme="dark"] & {
+    background-image: linear-gradient(180deg, var(--ink) 30%, var(--orb-heading-end) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & {
+      background-image: linear-gradient(180deg, var(--ink) 30%, var(--orb-heading-end) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+  @media (prefers-contrast: more) {
+    /* Matches always; the :is() makes it as specific as the dark rules above, and it comes later. */
+    :root:is([data-theme], :not([data-theme])) & {
+      background-image: none;
+      color: var(--ink);
+    }
   }
 }

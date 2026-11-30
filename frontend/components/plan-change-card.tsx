@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { ApiError, type PlanChangeProposal } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
-import { CheckIcon, PlanIcon } from "./icons";
+import { CoachOrbMark } from "./coach-orb";
+import { CheckIcon } from "./icons";
 import { Button } from "./states";
 
 /** Changes that carry targets (minutes, km, effort) blur in discreet mode; moves,
@@ -67,9 +68,8 @@ export function PlanChangeCard({
       className={`animate-rise rounded-lg border bg-surface p-3 ${done ? "border-line" : "border-dashed border-control"}`}
     >
       <div className="flex items-start gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-          <PlanIcon size={18} />
-        </span>
+        {/* The coach's mark: this is the coach's suggestion. */}
+        <CoachOrbMark size={32} className="shrink-0 text-ink" />
         <div className="min-w-0 flex-1">
           <p className="text-meta font-medium text-ink-muted">
             {done ? "Plan updated" : "Proposed change · not saved yet"}

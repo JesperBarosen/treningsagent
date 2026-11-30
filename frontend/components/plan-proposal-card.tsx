@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ApiError, type PlanProposal } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
 import { dateRange, KIND_WORD, weekChip, weekVolume } from "@/lib/plans";
+import { CoachOrbMark } from "./coach-orb";
 import { CheckIcon, PlanIcon } from "./icons";
 import { Button } from "./states";
 
@@ -63,9 +64,8 @@ export function PlanProposalCard({
       className={`animate-rise rounded-lg border bg-surface p-3 ${status === "open" ? "border-dashed border-control" : "border-line"}`}
     >
       <div className="flex items-start gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-          <PlanIcon size={18} />
-        </span>
+        {/* The coach's mark: this is the coach's suggestion. */}
+        <CoachOrbMark size={32} className="shrink-0 text-ink" />
         <div className="min-w-0 flex-1">
           <p className="text-meta font-medium text-ink-muted">
             {status === "accepted" ? "Plan saved" : "Proposed plan · not saved yet"}

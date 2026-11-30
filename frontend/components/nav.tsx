@@ -8,7 +8,12 @@ import { DiscreetToggle } from "@/components/discreet-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { clearSavedChats } from "@/lib/chat-storage";
+import { CoachOrbMark } from "./coach-orb";
 import { ChartIcon, ChatIcon, KeyIcon, ListIcon, PlusIcon, SignOutIcon, UserIcon } from "./icons";
+
+/** The Coach tab's icon: the orb as a small still mark, a little larger than
+ *  the line icons since it is a filled shape. Its lines follow the tab's colour. */
+const CoachTabIcon = () => <CoachOrbMark size={30} className="-my-px" />;
 
 const LINKS = [
   { href: "/", label: "Coach", Icon: ChatIcon },
@@ -114,7 +119,7 @@ export function TopBar() {
  *  the centre, the most comfortable thumb zone (Parhi p. 208); account things
  *  move from the top corner to You. */
 export const TABS = [
-  { href: "/", label: "Coach", Icon: ChatIcon },
+  { href: "/", label: "Coach", Icon: CoachTabIcon },
   { href: "/sessions", label: "Sessions", Icon: ListIcon },
   { href: "/log", label: "Log", Icon: PlusIcon, raised: true },
   { href: "/dashboard", label: "Dashboard", Icon: ChartIcon },

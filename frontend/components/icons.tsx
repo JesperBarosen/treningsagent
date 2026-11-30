@@ -73,6 +73,21 @@ export const BoltIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** A microphone: on the coach orb, where it opens the keyboard (no voice yet). */
+export const MicIcon = (p: IconProps) => (
+  <Icon {...p} strokeWidth={2}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+  </Icon>
+);
+
+/** A four-point spark: "Talk to your coach". */
+export const SparkIcon = (p: IconProps) => (
+  <Icon {...p} strokeWidth={0} fill="currentColor">
+    <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" />
+  </Icon>
+);
+
 export const CheckIcon = (p: IconProps) => (
   <Icon {...p} strokeWidth={2.4}>
     <path d="m5 12.5 4.5 4.5L19 7.5" />

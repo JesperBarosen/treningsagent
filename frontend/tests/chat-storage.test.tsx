@@ -72,7 +72,7 @@ describe("Chat", () => {
     saveChat("alice", chatWith("Ran 12 km, knee felt off"));
     userId = "bob";
     render(<Chat />);
-    expect(await screen.findByText("How did training go?")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "What should we work on today?" })).toBeInTheDocument();
     expect(screen.queryByText("Ran 12 km, knee felt off")).toBeNull();
   });
 
@@ -80,7 +80,7 @@ describe("Chat", () => {
     localStorage.setItem("treningsagent.chat.v2", JSON.stringify(chatWith("whose is this?")));
     userId = "bob";
     render(<Chat />);
-    expect(await screen.findByText("How did training go?")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "What should we work on today?" })).toBeInTheDocument();
     expect(screen.queryByText("whose is this?")).toBeNull();
     expect(localStorage.getItem("treningsagent.chat.v2")).toBeNull();
   });
