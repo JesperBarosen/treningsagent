@@ -191,6 +191,12 @@ export function SportBadge({ sport, size = "md" }: { sport: Sport; size?: "sm" |
   );
 }
 
+/** The sport's icon on its own, in the text colour (the plan timeline's blocks, #184). */
+export function SportGlyph({ sport, ...p }: IconProps & { sport: Sport }) {
+  const { Glyph } = BADGE[sport];
+  return <Glyph {...p} />;
+}
+
 /** An envelope: the sign-in email. */
 export const MailIcon = (p: IconProps) => (
   <Icon {...p}>
