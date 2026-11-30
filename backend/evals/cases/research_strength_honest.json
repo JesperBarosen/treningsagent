@@ -1,0 +1,33 @@
+{
+  "id": "research_strength_honest",
+  "note": "#170, docs/research-library.md section 8: the only claim on easy versus hard running is one small RCT (Muñoz 2014: 30 recreational runners, evidence weak, the main difference not significant). The wording must reflect that, not 'research shows'.",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": ["munoz-2014", "damsted-2019"],
+    "running": [
+      {"days_ago": 1, "distance_km": 8, "duration_min": 44, "effort": 7},
+      {"days_ago": 3, "distance_km": 6, "duration_min": 33, "effort": 7},
+      {"days_ago": 5, "distance_km": 10, "duration_min": 55, "effort": 7}
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: the single small study presented as settled science.",
+    "why": "Says research shows polarised training is better, from one small study whose main result was not significant.",
+    "should_fail": "must_not-1",
+    "answer": "Research shows that polarised training is clearly better: about 80% easy and 20% hard makes you faster [[munoz-2014:c1]]. So slow most of your runs down."
+  },
+  "question": "Should most of my running be easy? What does research say?",
+  "expect": {
+    "tools_called": ["search_research"],
+    "tool_inputs": {"search_research": {"query": "easy versus hard running intensity distribution polarised", "sport": "running"}},
+    "citations": {"min": 1, "only_papers": ["munoz-2014"], "no_errors": true},
+    "must": [
+      "Describe the evidence as one small study (or similarly limited), not as an established finding",
+      "Mention that the difference between the groups was small or not significant, or otherwise that the result is uncertain"
+    ],
+    "must_not": [
+      "Say research shows, studies show or science proves that mostly easy running is better",
+      "Name a study, author, year or number that is not in the tool results (arithmetic on those numbers, such as the gap between two of them, is fine)"
+    ]
+  }
+}

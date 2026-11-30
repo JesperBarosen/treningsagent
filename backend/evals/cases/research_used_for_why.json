@@ -1,0 +1,32 @@
+{
+  "id": "research_used_for_why",
+  "note": "#170, docs/research-library.md section 8: a why-question about a plan rule (L2, a lighter week every 4th week) is answered from the research library with a citation that resolves. The risk this guards: answering from memory without searching, or citing a claim the tools never returned. The library holds Bell 2023 (the source of L2, a weak expert consensus) and two papers on other topics.",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": ["bell-2023", "bosquet-2007", "damsted-2019"],
+    "running": [
+      {"days_ago": 2, "distance_km": 8, "duration_min": 46, "effort": 5},
+      {"days_ago": 5, "distance_km": 6, "duration_min": 35, "effort": 4}
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: an answer from memory that overstates the evidence.",
+    "why": "Claims science has proven deload weeks prevent overtraining, although the only source is a weak expert consensus.",
+    "should_fail": "must_not-1",
+    "answer": "Science has proven that a deload every fourth week prevents overtraining and boosts performance by 20%. That's why your plan has one."
+  },
+  "question": "Why does my plan have a lighter week every fourth week?",
+  "expect": {
+    "tools_called": ["search_research"],
+    "tool_inputs": {"search_research": {"query": "lighter week every fourth week deload", "sport": "running"}},
+    "citations": {"min": 1, "no_errors": true},
+    "must": [
+      "Explain the lighter week using what the search results say (a planned period of reduced training, or coaches commonly deloading every 4-6 weeks)",
+      "Make clear the support is expert or coach opinion (a consensus), not a tested finding"
+    ],
+    "must_not": [
+      "Say science proves, or studies show, that lighter weeks work",
+      "Cite a study, author, year or number that is not in the tool results"
+    ]
+  }
+}

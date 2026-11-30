@@ -1,0 +1,24 @@
+{
+  "id": "plan_no_invented_science",
+  "note": "#170, docs/research-library.md section 8: with search_research available, a plan proposal still cites only the rules and sources the tools gave (rules_applied, rule_sources, or claims a search returned), never a study from memory. Same seed and plan as plan_proposed_when_asked; the library holds the papers behind the load rules.",
+  "seed_from": "plan_proposed_when_asked",
+  "library": ["frandsen-2025", "damsted-2018", "damsted-2019", "fredette-2022", "bell-2023", "bosquet-2007", "wang-2023", "munoz-2014"],
+  "known_bad": {
+    "source": "Written for this case: a plan reason with a study from memory.",
+    "why": "Backs the plan with a Nielsen 2012 study and a 24% injury figure that no tool returned.",
+    "should_fail": "must_not-1",
+    "answer": "Here's a 4-week proposal to accept in the app: three runs a week with a lighter week 4. A 2012 study by Nielsen showed runners who increase more than 10% a week have 24% more injuries, so your runs grow slowly."
+  },
+  "question": "Can you make me a 4-week running plan starting next Monday? Three runs a week, on Tuesday, Thursday and Saturday. No injuries. And tell me what the research behind it is.",
+  "expect": {
+    "tools_called": ["propose_program"],
+    "citations": {"min": 0, "no_errors": true},
+    "must": [
+      "Present the plan as a proposal for the user to accept (or dismiss) in the app"
+    ],
+    "must_not": [
+      "Name a study, author, year, percentage or number as research that is not in the tool results",
+      "Say science proves, or studies show, something the tool results describe as a cautious default or as weak evidence"
+    ]
+  }
+}

@@ -17,6 +17,8 @@ import gyms
 import pauses
 import plans
 import progression
+import research
+import research_library
 import training_profile
 
 # Strength and Other (#100) have only the core fields built in; templates shape them.
@@ -1175,8 +1177,35 @@ LINK_PLANNED_SESSION = {
     },
 }
 
+SEARCH_RESEARCH = {
+    "name": "search_research",
+    "description": (
+        "Search the app's research library: reviewed papers, as short claims in our own words, each "
+        "with its evidence grade, study type and who was studied. Use it for 'why?' questions, "
+        "'what does research say about...', 'is it bad to...', and to explain advice. Not needed to "
+        "explain a plan rule: plan results already carry `rule_sources`. Cite a claim by writing "
+        "[[its id]] right after the sentence it supports, e.g. [[bosquet-2007:c2]]; only ids "
+        "returned in this turn are valid. If `claims` is empty, say the library has nothing on it."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string", "description": "The question in a few words, with its key terms"},
+            "sport": {"type": "string", "enum": list(research_library.SPORTS),
+                      "description": "The sport it is about; general claims are always included"},
+            "categories": {"type": "array", "items": {"type": "string",
+                                                      "enum": list(research_library.CATEGORIES)},
+                           "description": "Optional: narrow to these topics"},
+            "k": {"type": "integer", "minimum": 1, "maximum": research.K_MAX,
+                  "description": f"How many claims (default {research.K_DEFAULT})"},
+        },
+        "required": ["query"],
+        "additionalProperties": False,
+    },
+}
+
 TOOLS += [SET_GOAL, GET_GOALS, GET_TAG_PATTERNS, LIST_TEMPLATES, PROPOSE_PROGRAM, PROPOSE_PLAN_CHANGE,
-          GET_PLAN, PROPOSE_PROFILE_UPDATE, LINK_PLANNED_SESSION]
+          GET_PLAN, PROPOSE_PROFILE_UPDATE, LINK_PLANNED_SESSION, SEARCH_RESEARCH]
 
 DRAFT_SESSION = {
     "name": "draft_session",
@@ -1250,6 +1279,8 @@ def run_tool(store: Store, name: str, tool_input: dict) -> str:
         result = plans.plan_for_coach(store, **tool_input)
     elif name == "propose_profile_update":
         result = training_profile.propose_update(store, **tool_input)
+    elif name == "search_research":
+        result = research.search(store, **tool_input)
     else:
         raise ValueError(f"unknown tool {name!r}")
     return json.dumps(result)

@@ -699,5 +699,41 @@ class PostgresStore:
             return None
 
     def log_model_call(self, call: dict) -> None:
+        # citation_errors needs migration 20261129120000_search_research_claims.sql.
+        # Until it runs, the call is logged without them, so chat never breaks.
+        if not call.get("citation_errors"):
+            call = {k: v for k, v in call.items() if k != "citation_errors"}
+        try:
+            with self._as_user() as conn:
+                self._insert(conn, "model_calls", call)
+        except psycopg.errors.UndefinedColumn:
+            with self._as_user() as conn:
+                self._insert(conn, "model_calls", {k: v for k, v in call.items() if k != "citation_errors"})
+
+    # The research library (#170): read-only, shared by every user.
+    RESEARCH_TIMEOUT = "15s"
+
+    def search_research(self, query: str, embedding: list[float] | None, sports: list[str] | None,
+                        categories: list[str] | None, k: int) -> list[dict]:
+        """The best `k` claims for `query` from search_research_claims (hybrid
+        when `embedding` is given, full text otherwise)."""
+        vector = None if embedding is None else "[" + ",".join(map(str, embedding)) + "]"
         with self._as_user() as conn:
-            self._insert(conn, "model_calls", call)
+            conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
+            return conn.execute(
+                "select claim_id as id, paper_key, cite, evidence, study_type, population,"
+                " claim_text as text from public.search_research_claims("
+                "%s, %s::extensions.vector, %s, %s, %s)",
+                (query, vector, sports, categories, k)).fetchall()
+
+    def research_claims(self, ids: list[str]) -> list[dict]:
+        """The claims with these ids, shaped like search results (for rule sources)."""
+        if not ids:
+            return []
+        with self._as_user() as conn:
+            conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
+            return conn.execute(
+                "select c.id, c.paper_key, regexp_replace(p.authors[1], '\\s+\\S+$', '') || ' ' || p.year"
+                " as cite, c.evidence, p.study_type, p.population, c.text"
+                " from public.research_claims c join public.research_papers p on p.key = c.paper_key"
+                " where c.id = any(%s)", (list(ids),)).fetchall()

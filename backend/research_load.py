@@ -2,13 +2,16 @@
 
     cd backend && uv run python research_load.py           # validate, then load
     cd backend && uv run python research_load.py --check   # validate only
+    cd backend && uv run python research_load.py --embed   # load, then embed (#170)
 
 Reads every research-library/papers/*.yaml, refuses to load anything if one
 file is invalid, then makes the database match the files: new and changed
 papers are written, unchanged ones skipped, and papers whose file was removed
 deleted. Runs as the connection's own role, so RLS doesn't apply; the app
-itself can only read these tables. Embeddings come later (#170): a claim
-whose text changes gets its embedding cleared, so a stale vector is never used.
+itself can only read these tables. A claim whose text changes gets its
+embedding cleared, so a stale vector is never used; --embed then embeds every
+claim with no embedding or one from another model (research_embed.MODEL).
+Without VOYAGE_API_KEY, --embed is skipped with a message.
 """
 
 import hashlib
@@ -19,6 +22,7 @@ from pathlib import Path
 import psycopg
 from psycopg.types.json import Jsonb
 
+import research_embed
 import research_library as rl
 
 PAPER_COLUMNS = ("key", "title", "authors", "year", "journal", "doi", "pmid", "pmcid", "url",
@@ -118,6 +122,30 @@ def _write_paper(conn, row: dict, claims: list[dict], sources: list[dict]) -> No
                      (s["rule_key"], s["claim_id"], s["role"]))
 
 
+DB_TIMEOUT = "15s"
+
+
+def embed_missing(conn: psycopg.Connection, embedder: research_embed.Embedder) -> int:
+    """Embed every claim with no embedding or one from another model, in
+    batches. Returns how many were embedded. A failed batch raises
+    EmbeddingError; the batches before it stay written."""
+    with conn.transaction():
+        conn.execute(f"set local statement_timeout = '{DB_TIMEOUT}'")
+        todo = conn.execute("select id, text from public.research_claims where embedding is null"
+                            " or embedding_model is distinct from %s order by id",
+                            (embedder.model,)).fetchall()
+    for start in range(0, len(todo), research_embed.BATCH):
+        batch = todo[start:start + research_embed.BATCH]
+        vectors = embedder.embed([r["text"] for r in batch], "document")
+        with conn.transaction():
+            conn.execute(f"set local statement_timeout = '{DB_TIMEOUT}'")
+            for row, v in zip(batch, vectors):
+                conn.execute("update public.research_claims set embedding = %s::extensions.vector,"
+                             " embedding_model = %s where id = %s",
+                             ("[" + ",".join(map(str, v)) + "]", embedder.model, row["id"]))
+    return len(todo)
+
+
 def main(argv: list[str], papers_dir: Path = rl.PAPERS_DIR) -> int:
     papers, errors = read_all(papers_dir)
     if errors:
@@ -129,9 +157,20 @@ def main(argv: list[str], papers_dir: Path = rl.PAPERS_DIR) -> int:
     import db
     import env
     env.load()
+    embedder = research_embed.from_env() if "--embed" in argv else None
     with db.connect() as conn:
         counts = load(conn, papers)
-    print(f"Written {counts['written']}, unchanged {counts['unchanged']}, deleted {counts['deleted']}.")
+        print(f"Written {counts['written']}, unchanged {counts['unchanged']}, deleted {counts['deleted']}.")
+        if "--embed" in argv:
+            if embedder is None:
+                print("VOYAGE_API_KEY is not set: embeddings skipped. Search uses full text only.")
+                return 0
+            try:
+                n = embed_missing(conn, embedder)
+            except research_embed.EmbeddingError as e:
+                print(f"Embedding stopped: {e}. Run --embed again to finish.")
+                return 1
+            print(f"Embedded {n} claim(s) with {embedder.model}.")
     return 0
 
 

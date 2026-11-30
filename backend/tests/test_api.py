@@ -39,6 +39,24 @@ def test_chat_returns_reply_history_and_conversation_id(make_app, store):
     assert store.model_calls[0]["conversation_id"] == body["conversation_id"]
 
 
+def test_chat_returns_citations_for_this_turns_claims(make_app, store, monkeypatch):
+    """#170: valid markers come back as citations; unknown ones are gone from the reply."""
+    import research
+    monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
+    store.library = research.MemoryLibrary.from_keys(["bell-2023"])
+    search = {"type": "tool_use", "id": "t1", "name": "search_research",
+              "input": {"query": "lighter week deload", "sport": "running"}}
+    http, _ = make_app(make_message("tool_use", [search]), make_message("end_turn", [
+        {"type": "text", "text": "Coaches agree on lighter weeks [[bell-2023:c1]] [[fake-2020:c1]]."}]))
+
+    body = http.post("/chat", json={"message": "Why a lighter week?"}).json()
+
+    assert body["reply"] == "Coaches agree on lighter weeks [[bell-2023:c1]]."
+    assert body["citations"] == [{"claim_id": "bell-2023:c1", "cite": "Bell 2023",
+                                  "paper_key": "bell-2023", "evidence": "weak"}]
+    assert store.model_calls[-1]["citation_errors"] == ["fake-2020:c1"]
+
+
 def test_history_is_sent_back_without_earlier_thinking(make_app):
     http, fake = make_app(make_message("end_turn", [{"type": "text", "text": "Second"}]))
     history = [{"role": "user", "content": "Hello"},

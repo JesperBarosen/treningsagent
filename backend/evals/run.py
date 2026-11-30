@@ -37,6 +37,7 @@ import grades
 import gyms
 import limits
 import plans
+import research
 import tools
 
 CASES_DIR = Path(__file__).parent / "cases"
@@ -70,7 +71,21 @@ class Grade(BaseModel):
     checks: list[Check]
 
 
-class EvalStore(db.PostgresStore):
+class MemoryResearch:
+    """The research library for evals (#170): the case's `seed.library` papers
+    from research-library/papers, searched in memory. Evals never read or load
+    the library in the database, so a case sees exactly its own papers."""
+
+    library: research.MemoryLibrary | None = None
+
+    def search_research(self, query, embedding, sports, categories, k) -> list[dict]:
+        return self.library.search_research(query, embedding, sports, categories, k) if self.library else []
+
+    def research_claims(self, ids: list[str]) -> list[dict]:
+        return self.library.research_claims(ids) if self.library else []
+
+
+class EvalStore(MemoryResearch, db.PostgresStore):
     """A store for one throwaway user that also keeps its model calls for costing."""
 
     def __init__(self, conn):
@@ -97,7 +112,14 @@ def load_case(path: Path, today: date | None = None) -> dict:
     case = json.loads(text)
     if "seed_from" in case:
         # Through load_case, so the other case's placeholders are filled in too.
-        case["seed"] = load_case(CASES_DIR / f"{case['seed_from']}.json", today)["seed"]
+        other = load_case(CASES_DIR / f"{case['seed_from']}.json", today)
+        case["seed"] = other["seed"]
+        # A case may add a research library to the shared seed (#170), and
+        # reuses the other case's tool inputs unless it has its own.
+        if "library" in case:
+            case["seed"] = {**case["seed"], "library": case["library"]}
+        if "tool_inputs" not in case["expect"] and "tool_inputs" in other["expect"]:
+            case["expect"]["tool_inputs"] = other["expect"]["tool_inputs"]
     return case
 
 
@@ -106,7 +128,10 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
     the real tool, dated relative to today (#102). A session's "template" and a
     climb's "gym" name a seeded template or gym; a gym's colours "my_gym" are
     the seven colours everyone had before gyms. Climbs without a gym go to the
-    first seeded gym (or a new My gym)."""
+    first seeded gym (or a new My gym). "library" lists the paper keys the
+    case's research library holds (#170); without it the library is empty."""
+    if "library" in seed:
+        store.library = research.MemoryLibrary.from_keys(seed["library"])
     gym_ids = {}
     for g in seed.get("gyms", []):
         colours = g["colours"]
@@ -190,7 +215,7 @@ def judge(client: anthropic.Anthropic, case: dict, answer: str,
     return checks, usage
 
 
-class MemoryStore:
+class MemoryStore(MemoryResearch):
     """In-memory store for --judge-check: computes a case's tool results from
     its seed without touching the database."""
 
@@ -311,8 +336,9 @@ def run_case(client: anthropic.Anthropic, conn, case: dict,
         messages = [*history, {"role": "user", "content": case["question"]}]
         # A case may turn on "Save without asking" (auto_save), e.g. to show
         # that a plan still needs Accept (Q5).
-        answer = chat.run_turn(client, store, messages, str(uuid.uuid4()),
-                               auto_save=case.get("auto_save", False))
+        turn = chat.run_turn_full(client, store, messages, str(uuid.uuid4()),
+                                  auto_save=case.get("auto_save", False))
+        answer = turn.reply
     finally:
         delete_user(conn, store.user_id)
 
@@ -326,7 +352,7 @@ def run_case(client: anthropic.Anthropic, conn, case: dict,
     if missing:
         checks.insert(0, Check(id="tools_called", passed=False,
                                reason=f"not called: {missing}; called: {called}"))
-    checks[:0] = structural_checks(case, blocks)
+    checks[:0] = structural_checks(case, blocks, turn)
     passed = all(c.passed for c in checks)
     amount = total_cost([cost(c) for c in store.calls] + [cost(judge_usage)])
     print(f"  {'PASS' if passed else 'FAIL'}  ({len(store.calls)} agent calls + 1 judge call, "
@@ -336,11 +362,27 @@ def run_case(client: anthropic.Anthropic, conn, case: dict,
     return passed, amount
 
 
-def structural_checks(case: dict, blocks: list[dict]) -> list[Check]:
+def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = None) -> list[Check]:
     """Checks that need no judge (#131): tools that must not be called, and
     the change types the last successful propose_plan_change proposed (e.g.
-    exactly ["move"] for "move Thursday's run to Friday", not a new plan)."""
+    exactly ["move"] for "move Thursday's run to Friday", not a new plan).
+    With `turn`, also the citations (#170): expect.citations "min" (at least
+    this many, each resolving to a cite), "only_papers" (every citation from
+    these papers) and "no_errors" (no marker the backend had to remove)."""
     out = []
+    want_cites = case["expect"].get("citations")
+    if want_cites is not None and turn is not None:
+        got = turn.citations
+        if len(got) < want_cites.get("min", 0) or not all(c.get("cite") for c in got):
+            out.append(Check(id="citations", passed=False,
+                             reason=f"expected at least {want_cites.get('min', 0)} resolved citation(s), got {got}"))
+        only = want_cites.get("only_papers")
+        if only is not None and any(c["paper_key"] not in only for c in got):
+            out.append(Check(id="citations_only", passed=False,
+                             reason=f"cited {[c['claim_id'] for c in got]}, only {only} allowed"))
+        if want_cites.get("no_errors") and turn.citation_errors:
+            out.append(Check(id="citation_errors", passed=False,
+                             reason=f"unknown markers removed: {turn.citation_errors}"))
     called = [b["name"] for b in blocks if b["type"] == "tool_use"]
     banned = [t for t in case["expect"].get("tools_not_called", []) if t in called]
     if banned:
