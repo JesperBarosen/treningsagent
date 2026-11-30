@@ -1,0 +1,155 @@
+// What the Today screen shows (#183, docs/design/redesign-2026-11-30/Home.dc.html),
+// worked out from what the API returned: the current plan, the goals, the
+// training load and this week's sessions. Nothing here makes a number up; when
+// something is missing the screen says so.
+
+import type { Plan, PlannedSession, Session, SessionInput, Sport, TrainingLoad } from "./api";
+import { parseDay, toIso, weekStart } from "./format";
+
+const DAY = 86_400_000;
+
+/** Sent when the Today tab is tapped while Today is open: its cards pop in again. */
+export const TODAY_REPLAY = "treningsagent:today-replay";
+
+/** The seven dates, Monday to Sunday, of the week that holds `iso`. */
+export function weekOf(iso: string): string[] {
+  const monday = parseDay(weekStart(iso));
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return toIso(d);
+  });
+}
+
+/** Whole days from `today` to `date`; negative once it has passed. */
+export function daysUntil(date: string, today: string): number {
+  return Math.round((parseDay(date).getTime() - parseDay(today).getTime()) / DAY);
+}
+
+/** A planned session still on: not skipped. */
+const counts = (s: PlannedSession) => s.state !== "skipped" && s.status !== "skipped";
+
+export type StripDay = {
+  date: string;
+  /** "Mon" */
+  weekday: string;
+  /** 30 */
+  day: number;
+  today: boolean;
+  /** done: everything planned that day is done, or something was logged with
+   *  nothing planned; planned: something is planned; rest: nothing either way. */
+  look: "done" | "planned" | "rest";
+  /** The day's sport, for its colour: the first planned session, else the first logged one. */
+  sport: Sport | null;
+};
+
+/** The "This week" strip: Monday to Sunday of the week that holds `today`. */
+export function weekStrip(plan: Plan | null, sessions: Session[], today: string): StripDay[] {
+  return weekOf(today).map((date) => {
+    const planned = (plan?.sessions ?? []).filter((s) => s.date === date && counts(s));
+    const logged = sessions.filter((s) => s.date === date);
+    const d = parseDay(date);
+    const allDone = planned.length > 0 && planned.every((s) => s.state === "done");
+    const look = planned.length ? (allDone ? "done" : "planned") : logged.length ? "done" : "rest";
+    return {
+      date,
+      weekday: d.toLocaleDateString("en-GB", { weekday: "short" }),
+      day: d.getDate(),
+      today: date === today,
+      look,
+      sport: planned[0]?.sport ?? logged[0]?.sport ?? null,
+    };
+  });
+}
+
+/** The hero card: what today holds in the current plan. */
+export type TodayPlan =
+  | { kind: "no-plan" }
+  | { kind: "paused"; plan: Plan }
+  | { kind: "not-started"; plan: Plan }
+  | { kind: "rest"; plan: Plan }
+  | { kind: "session"; plan: Plan; session: PlannedSession; more: number }
+  | { kind: "done"; plan: Plan; sessions: PlannedSession[] };
+
+export function todayPlan(plan: Plan | null, today: string): TodayPlan {
+  if (!plan || plan.status === "finished" || plan.status === "left") return { kind: "no-plan" };
+  if (plan.status === "paused") return { kind: "paused", plan };
+  if (today < plan.start_date) return { kind: "not-started", plan };
+  if (today > plan.end_date) return { kind: "no-plan" };
+  const mine = plan.sessions.filter((s) => s.date === today && counts(s));
+  if (!mine.length) return { kind: "rest", plan };
+  const open = mine.filter((s) => s.state !== "done");
+  if (!open.length) return { kind: "done", plan, sessions: mine };
+  return { kind: "session", plan, session: open[0], more: open.length - 1 };
+}
+
+/** "Easy run", or the workout: a planned session's one-line description, if it has one. */
+export function sessionLine(s: PlannedSession): string | null {
+  return s.target?.workout?.trim() || null;
+}
+
+/** The hero's stats: only the parts the target has, never a guess. */
+export function heroStats(s: PlannedSession): { value: string; label: string }[] {
+  const t = s.target ?? {};
+  const out: { value: string; label: string }[] = [];
+  if (t.distance_km) out.push({ value: `${t.distance_km} km`, label: "distance" });
+  if (t.duration_min) out.push({ value: String(t.duration_min), label: "minutes" });
+  if (t.effort) out.push({ value: String(t.effort), label: "effort" });
+  return out;
+}
+
+/** "Log it as done" saves the session straight from the plan's target, which
+ *  needs a duration and an effort; otherwise it opens the Log form instead. */
+export function doneInput(s: PlannedSession, today: string): SessionInput | null {
+  const t = s.target ?? {};
+  if (s.id == null || !t.duration_min || !t.effort) return null;
+  return {
+    sport: s.sport,
+    date: s.date > today ? today : s.date,
+    duration_min: t.duration_min,
+    effort: t.effort,
+    notes: t.workout ? `${s.title}: ${t.workout}` : null,
+    ...(t.distance_km ? { distance_km: t.distance_km } : {}),
+    ...(s.template_id != null ? { template_id: s.template_id, values: t.values } : {}),
+    planned_id: s.id,
+  };
+}
+
+/** This week's load so far and, with a plan, what the plan sets for the week.
+ *  Null when the load endpoint has no week for it (nothing logged yet). */
+export function weekLoad(
+  load: TrainingLoad | null,
+  plan: Plan | null,
+  today: string,
+): { done: number; planned: number | null } | null {
+  if (!load) return null;
+  const monday = weekStart(today);
+  const week = load.weekly.find((w) => w.week_start === monday);
+  const planned = plan?.status === "active" ? (plan.weekly.find((w) => w.week_start === monday)?.planned_load ?? null) : null;
+  if (!week && planned == null) return null;
+  return { done: week?.load ?? 0, planned: planned && planned > 0 ? planned : null };
+}
+
+/** "Morning, Ada" or "Good morning" without a name, by the hour. */
+export function greeting(hour: number, name: string | null): string {
+  const part = hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening";
+  return name ? `${part}, ${name}` : `Good ${part.toLowerCase()}`;
+}
+
+/** "Monday 30 November". */
+export function longDate(iso: string): string {
+  return parseDay(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+}
+
+/** "Mon 30 Nov". */
+export function shortDay(iso: string): string {
+  return parseDay(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** The CSS colour of a sport (the chart steps, which pass the 3:1 checks on the surface). */
+export const SPORT_COLOUR: Record<Sport, string> = {
+  running: "var(--chart-run)",
+  climbing: "var(--chart-climb)",
+  strength: "var(--chart-strength)",
+  other: "var(--chart-other)",
+};

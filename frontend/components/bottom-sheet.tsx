@@ -1,0 +1,109 @@
+"use client";
+
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { CloseIcon } from "./icons";
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** A rounded glass sheet that slides up from the bottom (redesign 2026-11-30,
+ *  Home.dc.html). It closes with its X, a tap on the dimmed background or
+ *  Escape. While it is open, Tab stays inside it, and closing gives focus back
+ *  to whatever opened it. The page behind dims itself (`sheetBehind`). It stays
+ *  mounted so it can slide out; closed, it is inert and hidden. */
+export function BottomSheet({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      // Back to the card that opened it, if it is still there.
+      if (opener.current?.isConnected) opener.current.focus();
+    };
+  }, [open, onClose]);
+
+  /** Keep Tab and Shift+Tab inside the sheet. */
+  function trap(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "Tab" || !sheetRef.current) return;
+    const items = [...sheetRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  return (
+    <>
+      {/* The dimmed background: a tap closes. Not a tab stop; Escape and the X do the same. */}
+      <div
+        aria-hidden="true"
+        data-testid="sheet-backdrop"
+        onClick={onClose}
+        className={`fixed inset-0 z-40 bg-canvas/40 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      />
+      <div
+        ref={sheetRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${id}-title`}
+        aria-hidden={!open}
+        inert={!open}
+        onKeyDown={trap}
+        className={`glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-2xl p-4.5 shadow-sheet transition-[transform,opacity] duration-[460ms] ease-[cubic-bezier(.2,.9,.25,1)] ${
+          open ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-[115%] opacity-0"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="w-11 shrink-0" aria-hidden="true" />
+          <div className="min-w-0 text-center">
+            <h2 id={`${id}-title`} className="text-lg font-semibold">
+              {title}
+            </h2>
+            {subtitle && <p className="text-meta text-ink-muted">{subtitle}</p>}
+          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="glass grid size-11 shrink-0 place-items-center rounded-full text-ink"
+          >
+            <CloseIcon size={18} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </>
+  );
+}
+
+/** Classes for the page behind an open sheet: it fades, blurs and shrinks a little. */
+export const sheetBehind = (open: boolean) =>
+  `origin-top transition-[opacity,filter,transform] duration-[380ms] ease-out ${open ? "scale-[0.96] opacity-40 blur-[3px]" : ""}`;
