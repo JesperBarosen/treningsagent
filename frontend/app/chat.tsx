@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ChatIcon, PlanIcon, PlusIcon, SendIcon } from "@/components/icons";
+import { CoachOrb } from "@/components/coach-orb";
+import { MicIcon, PlanIcon, PlusIcon, SendIcon, SparkIcon } from "@/components/icons";
 import { LoggedSessionCard } from "@/components/session-card";
 import type { LinkChange } from "@/components/plan-link-notice";
 import { Button, OfflineHint } from "@/components/states";
@@ -19,6 +20,7 @@ import {
   createPlan,
   createSession,
   draftInput,
+  getSessions,
   LimitError,
   sendChat,
   type Draft,
@@ -45,7 +47,10 @@ import { dropLegacyChats, loadChat, saveChat } from "@/lib/chat-storage";
 import { useComposerKeyboard } from "@/lib/keyboard";
 import { SENSITIVE } from "@/lib/discreet";
 import { currentUserId } from "@/lib/supabase/client";
-import { sessionSummary } from "@/lib/format";
+import { sessionSummary, todayIso } from "@/lib/format";
+import { hasOpenProposal, pendingIn, pendingLabel } from "@/lib/coach-pending";
+import { usePrefersReducedMotion } from "@/lib/motion";
+import { currentUserName } from "@/lib/user-name";
 import { Markdown } from "@/lib/markdown";
 import { SessionSheet } from "./sessions/session-sheet";
 
@@ -80,9 +85,42 @@ type Item =
     }
   | { id: string; role: "error"; text: string; offline: boolean; retry: string; limit?: LimitBody };
 
-type Conversation = { items: Item[]; history: unknown[]; conversationId: string | null };
+type AgentItem = Extract<Item, { role: "agent" }>;
+
+/** `waiting`: coach messages from earlier chats that still hold a plan or a
+ *  change to decide on. "New chat" carries them over, so a proposal isn't lost
+ *  with its chat; they open from the "Change waiting" chip (redesign, #182). */
+type Conversation = { items: Item[]; history: unknown[]; conversationId: string | null; waiting?: AgentItem[] };
 
 const EMPTY: Conversation = { items: [], history: [], conversationId: null };
+
+/** Only the proposals and changes still open, without the message around them. */
+function keepOpen(i: AgentItem): AgentItem {
+  return {
+    id: i.id,
+    role: "agent",
+    text: "",
+    logged: [],
+    proposals: i.proposals?.filter((p) => p.status === "open"),
+    changes: i.changes?.filter((p) => p.status === "open"),
+  };
+}
+
+/** What "New chat" carries over: every coach message with a proposal still open. */
+export function carryOver(c: Conversation): AgentItem[] {
+  const agents = [...(c.waiting ?? []), ...c.items].filter((i): i is AgentItem => i.role === "agent");
+  return agents.filter(hasOpenProposal).map(keepOpen);
+}
+
+/** Apply `change` to the coach message `itemId`, in the chat or in the waiting list. */
+function mapAgent(c: Conversation, itemId: string, change: (i: AgentItem) => AgentItem): Conversation {
+  const map = <T extends Item>(list: T[]) => list.map((i) => (i.id === itemId && i.role === "agent" ? change(i) : i)) as T[];
+  return { ...c, items: map(c.items), waiting: c.waiting && map(c.waiting) };
+}
+
+/** The coach message `itemId`, in the chat or in the waiting list. */
+const findAgent = (c: Conversation, itemId: string) =>
+  [...c.items, ...(c.waiting ?? [])].find((i): i is AgentItem => i.id === itemId && i.role === "agent");
 
 /** Starters fill the input (the user adds their numbers); questions send at once. */
 const QUICK_REPLIES = [
@@ -145,8 +183,12 @@ export const withoutErrors = (c: Conversation): Conversation => ({
 
 function loadConversation(userId: string): Conversation {
   const saved = loadChat(userId);
+  if (!saved || typeof saved !== "object") return EMPTY;
   // Chats saved before #144 may still hold a notice: drop it on the way in.
-  return saved && typeof saved === "object" ? withoutErrors({ ...EMPTY, ...(saved as Conversation) }) : EMPTY;
+  const convo = withoutErrors({ ...EMPTY, ...(saved as Conversation) });
+  // Waiting proposals decided last time are done with.
+  const waiting = convo.waiting?.filter(hasOpenProposal);
+  return waiting?.length ? { ...convo, waiting } : { ...convo, waiting: undefined };
 }
 
 const newId = () => Math.random().toString(36).slice(2);
@@ -164,6 +206,20 @@ export function Chat() {
   // The messages area: the only thing on Coach that scrolls (#144).
   const scrollRef = useRef<HTMLDivElement>(null);
   const keyboard = useComposerKeyboard();
+  // For the new-chat greeting: the account's first name if it has one, and
+  // whether a session is logged today. Extras: on any error they stay unset.
+  const [name, setName] = useState<string | null>(null);
+  const [loggedToday, setLoggedToday] = useState(false);
+  const [showWaiting, setShowWaiting] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    currentUserName().then(setName);
+    getSessions(1, controller.signal)
+      .then((sessions) => setLoggedToday(sessions.some((s) => s.date === todayIso())))
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   // Restore after mount (the server render has no localStorage), for the signed-in user only.
   useEffect(() => {
@@ -265,7 +321,17 @@ export function Chat() {
   }
 
   function newChat() {
-    setConvo(EMPTY);
+    // Proposals still open come along to the new chat's "Change waiting" chip.
+    setConvo((c) => {
+      const waiting = carryOver(c);
+      return waiting.length ? { ...EMPTY, waiting } : EMPTY;
+    });
+    inputRef.current?.focus();
+  }
+
+  /** The mic on the orb and the pill: there's no voice yet, so both open the
+   *  keyboard (whose own dictation works) with the field focused. */
+  function focusComposer() {
     inputRef.current?.focus();
   }
 
@@ -318,25 +384,16 @@ export function Chat() {
   /** A proposed plan was accepted (stored now) or dismissed: update its card and tell the coach. */
   function settleProposal(ref: DraftRef, outcome: { accepted: Plan } | { dismissed: PlanProposal }) {
     setConvo((c) => {
-      const open = c.items.some(
-        (i) => i.id === ref.itemId && i.role === "agent" && i.proposals?.some((p) => p.key === ref.key && p.status === "open"),
-      );
+      const open = findAgent(c, ref.itemId)?.proposals?.some((p) => p.key === ref.key && p.status === "open");
       if (!open) return c; // already settled, or a cleared chat
       const note = "accepted" in outcome ? acceptedPlanNote(outcome.accepted) : dismissedPlanNote(outcome.dismissed);
-      return {
-        ...c,
-        history: withNote(c.history, note),
-        items: c.items.map((i) =>
-          i.id !== ref.itemId || i.role !== "agent"
-            ? i
-            : {
-                ...i,
-                proposals: i.proposals?.map((p) =>
-                  p.key === ref.key ? { ...p, status: "accepted" in outcome ? "accepted" : "dismissed" } : p,
-                ),
-              },
+      const settled = mapAgent(c, ref.itemId, (i) => ({
+        ...i,
+        proposals: i.proposals?.map((p) =>
+          p.key === ref.key ? { ...p, status: "accepted" in outcome ? ("accepted" as const) : ("dismissed" as const) } : p,
         ),
-      };
+      }));
+      return { ...settled, history: withNote(c.history, note) };
     });
   }
 
@@ -344,25 +401,19 @@ export function Chat() {
    *  (#131): update its card and tell the coach. */
   function settleChange(ref: DraftRef, proposal: PlanChangeProposal, applied: number[] | null) {
     setConvo((c) => {
-      const open = c.items.some(
-        (i) => i.id === ref.itemId && i.role === "agent" && i.changes?.some((p) => p.key === ref.key && p.status === "open"),
-      );
+      const open = findAgent(c, ref.itemId)?.changes?.some((p) => p.key === ref.key && p.status === "open");
       if (!open) return c; // already settled, or a cleared chat
-      return {
-        ...c,
-        history: withNote(c.history, applied ? acceptedChangeNote(proposal, applied) : dismissedChangeNote(proposal)),
-        items: c.items.map((i) =>
-          i.id !== ref.itemId || i.role !== "agent"
-            ? i
-            : {
-                ...i,
-                changes: i.changes?.map((p) =>
-                  p.key === ref.key
-                    ? { ...p, status: applied ? ("accepted" as const) : ("dismissed" as const), applied: applied ?? undefined }
-                    : p,
-                ),
-              },
+      const settled = mapAgent(c, ref.itemId, (i) => ({
+        ...i,
+        changes: i.changes?.map((p) =>
+          p.key === ref.key
+            ? { ...p, status: applied ? ("accepted" as const) : ("dismissed" as const), applied: applied ?? undefined }
+            : p,
         ),
+      }));
+      return {
+        ...settled,
+        history: withNote(c.history, applied ? acceptedChangeNote(proposal, applied) : dismissedChangeNote(proposal)),
       };
     });
   }
@@ -412,6 +463,29 @@ export function Chat() {
 
   const empty = restored && convo.items.length === 0;
 
+  // What a card's buttons do, the same in the chat and in the waiting list.
+  const handlers = {
+    onRetry: send,
+    disabled: sending,
+    onEdit: setEditing,
+    onUndone: (s: Session) => updateLogged(s.id, (old) => ({ ...old, undone: true }), removedNote(s)),
+    onLinkChange: (s: Session, change: LinkChange, link: PlanLink) =>
+      updateLogged(s.id, (old) => ({ ...old, plan_link: link }), linkNote(s, change)),
+    onSaveDraft: saveDraft,
+    onAcceptProposal: acceptProposal,
+    onDismissProposal: (ref: DraftRef, p: PlanProposal) => settleProposal(ref, { dismissed: p }),
+    onAcceptChange: acceptChange,
+    onDismissChange: (ref: DraftRef, p: PlanChangeProposal) => settleChange(ref, p, null),
+    onSaveProfileUpdate: saveProfileUpdate,
+    onDismissProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => settleProfileUpdate(ref, u, false),
+    onReviewDraft: handDraftToForm,
+    onDismissDraft: (ref: DraftRef, draft: Draft) => {
+      // A dismissed draft must not reappear in the Log form.
+      if (parseHandedDraft(peekDraftForForm())?.ref.key === ref.key) clearDraftForForm();
+      settleDraft(ref, { dismissed: draft });
+    },
+  };
+
   return (
     // Coach is a fixed-height column (#144): the document never scrolls; only the
     // messages area does, and the composer is its last child, not position: fixed.
@@ -420,7 +494,7 @@ export function Chat() {
     <div
       data-testid="coach"
       style={keyboard.height !== null ? { height: `calc(${keyboard.height}px - var(--top-bar-h))`, paddingBottom: 0 } : undefined}
-      className="fixed inset-x-0 top-(--top-bar-h) z-10 flex h-[calc(100dvh-var(--top-bar-h))] flex-col bg-canvas pb-tab-bar md:pb-0"
+      className={`fixed inset-x-0 top-(--top-bar-h) z-10 flex h-[calc(100dvh-var(--top-bar-h))] flex-col bg-canvas pb-tab-bar md:pb-0 ${empty ? "glow-bg" : ""}`}
     >
       <div className="mx-auto flex min-h-0 w-full max-w-content flex-1 flex-col">
       <div className="flex flex-none items-center justify-between px-4 pt-4 pb-2 sm:px-6">
@@ -451,35 +525,27 @@ export function Chat() {
         {/* The optional first-login step (#137): until it's saved or skipped once. */}
         {userId && <ProfileStep />}
         {userId && <WeekGlance />}
-        {empty && <Welcome />}
+        {convo.waiting && (
+          <>
+            <WaitingChip items={convo.waiting} open={showWaiting} onToggle={() => setShowWaiting((v) => !v)} />
+            {showWaiting && (
+              <ul id="waiting-proposals" aria-label="Waiting for you" className="mb-6 space-y-3">
+                {convo.waiting.map((item) => (
+                  <li key={item.id}>
+                    <Message item={item} {...handlers} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+        {empty && (
+          <CoachHome name={name} loggedToday={loggedToday} active={draft.trim().length > 0} onTalk={focusComposer} />
+        )}
         <ol aria-label="Conversation" aria-live="polite" className="space-y-4">
           {convo.items.map((item) => (
             <li key={item.id} className="animate-rise">
-              <Message
-                item={item}
-                onRetry={send}
-                disabled={sending}
-                onEdit={setEditing}
-                onUndone={(s) =>
-                  updateLogged(s.id, (old) => ({ ...old, undone: true }), removedNote(s))
-                }
-                onLinkChange={(s, change, link) =>
-                  updateLogged(s.id, (old) => ({ ...old, plan_link: link }), linkNote(s, change))
-                }
-                onSaveDraft={saveDraft}
-                onAcceptProposal={acceptProposal}
-                onDismissProposal={(ref, p) => settleProposal(ref, { dismissed: p })}
-                onAcceptChange={acceptChange}
-                onDismissChange={(ref, p) => settleChange(ref, p, null)}
-                onSaveProfileUpdate={saveProfileUpdate}
-                onDismissProfileUpdate={(ref, u) => settleProfileUpdate(ref, u, false)}
-                onReviewDraft={handDraftToForm}
-                onDismissDraft={(ref, draft) => {
-                  // A dismissed draft must not reappear in the Log form.
-                  if (parseHandedDraft(peekDraftForForm())?.ref.key === ref.key) clearDraftForForm();
-                  settleDraft(ref, { dismissed: draft });
-                }}
-              />
+              <Message item={item} {...handlers} />
             </li>
           ))}
           {sending && (
@@ -569,25 +635,88 @@ export function Chat() {
   );
 }
 
-function Welcome() {
+/** The big question on a new chat: about today's session when one is logged today. */
+export function coachQuestion(loggedToday: boolean): string {
+  return loggedToday ? "How did today's session feel?" : "What should we work on today?";
+}
+
+/** A new chat (redesign 2026-11-30, Coach.dc.html): a greeting, one question,
+ *  the orb and a pill. There is no voice yet: the mic on the orb and the pill
+ *  both focus the message field (the keyboard's own dictation still works),
+ *  and nothing pretends to listen. */
+function CoachHome({
+  name,
+  loggedToday,
+  active,
+  onTalk,
+}: {
+  name: string | null;
+  loggedToday: boolean;
+  active: boolean;
+  onTalk: () => void;
+}) {
+  const reduced = usePrefersReducedMotion();
   return (
-    <div className="animate-rise py-8">
-      <div className="mb-4 grid size-12 place-items-center rounded-full bg-accent-soft text-accent">
-        <ChatIcon size={24} />
+    <section aria-labelledby="coach-question" className="animate-fade flex flex-col items-center pt-2 pb-4 text-center">
+      <p className="text-base text-ink-muted">{name ? `Hi ${name}` : "Hi there"}</p>
+      <h2
+        id="coach-question"
+        className="orb-heading mt-2 max-w-[16ch] text-[2rem] leading-[1.1] font-medium tracking-tight text-balance"
+      >
+        {coachQuestion(loggedToday)}
+      </h2>
+      <div className="relative my-1 grid place-items-center">
+        <CoachOrb size="min(74vw, 38dvh, 320px)" active={active} reducedMotion={reduced} />
+        <button
+          type="button"
+          onClick={onTalk}
+          aria-label="Write or dictate to your coach"
+          title="Write or dictate to your coach"
+          className="glass absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-ink animate-orb-ring motion-reduce:animate-none"
+        >
+          <MicIcon size={24} />
+        </button>
       </div>
-      <h2 className="font-display text-2xl font-semibold text-balance">How did training go?</h2>
-      <p className="mt-2 max-w-md text-ink-muted">
-        Tell me what you did in plain words. I&apos;ll log it, keep an eye on your load and tell
-        you straight whether you&apos;re improving.
-      </p>
-      <ul className="mt-6 space-y-2 text-sm text-ink-muted">
-        <li className="rounded-md border border-line bg-surface px-4 py-3">
-          &ldquo;Ran 10 km in 50 min today, effort 6&rdquo;
-        </li>
-        <li className="rounded-md border border-line bg-surface px-4 py-3">
-          &ldquo;90 min bouldering, effort 7: flashed two blues, sent a purple, fell off a red&rdquo;
-        </li>
-      </ul>
+      <button
+        type="button"
+        onClick={onTalk}
+        className="orb-pill inline-flex min-h-12 items-center gap-2 rounded-full px-6 text-base font-semibold"
+      >
+        <SparkIcon size={16} /> Talk to your coach
+      </button>
+    </section>
+  );
+}
+
+/** "Change waiting: move intervals to Friday": proposals from an earlier chat,
+ *  carried over by New chat. The chip opens their cards right here. */
+function WaitingChip({
+  items,
+  open,
+  onToggle,
+}: {
+  items: AgentItem[];
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const pending = pendingIn(items);
+  if (!pending.length && !open) return null;
+  return (
+    <div className="mb-3 flex justify-center">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls="waiting-proposals"
+        className="glass inline-flex min-h-11 max-w-full items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 text-meta text-ink"
+      >
+        {pending.length > 0 && (
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">
+            {pending.length}
+          </span>
+        )}
+        <span className="truncate">{pending.length ? pendingLabel(pending[0]) : "Hide reviewed changes"}</span>
+      </button>
     </div>
   );
 }
@@ -719,10 +848,13 @@ function Message({
           />
         );
       })}
-      <div {...SENSITIVE} className="max-w-[92%] leading-relaxed">
-        <span className="sr-only">Coach: </span>
-        <Markdown text={item.text} />
-      </div>
+      {/* A waiting proposal carried over from an earlier chat has no text of its own. */}
+      {item.text && (
+        <div {...SENSITIVE} className="max-w-[92%] leading-relaxed">
+          <span className="sr-only">Coach: </span>
+          <Markdown text={item.text} />
+        </div>
+      )}
     </div>
   );
 }

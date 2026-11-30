@@ -227,6 +227,43 @@ strongest, as the colour they make over the canvas: ink and muted text stay
 at 7:1 or more and the accent at 4.5:1 or more, in every theme. The dark glow
 is 0.18 rather than the mockups' 0.22 for that reason.
 
+### The coach orb
+
+The coach's sign (`components/coach-orb.tsx`, ported from
+`docs/design/redesign-2026-11-30/coach-orb-standalone.html`). Its colours are
+the same in both themes, since it is a lit object, like the grades are
+physical holds. They are set once in `:root`:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--orb` | `#FF8A5C` apricot | body towards the edge, outer glow, contour lines, patches |
+| `--orb-hi` | `#FFD2BD` peach | the rim (apricot mixed 35 % with white), every third contour |
+| `--orb-tint` | `#8F86EC` violet | faint centre (0.3 opacity) and one patch |
+| `--orb-deep` | `#08080D` | the dark drifting patches |
+| `--orb-ring` | `rgb(255 138 92 / 0.4)` | the pulse ring on the orb's button, the pill's shadow |
+| `--on-orb` | `#2A0D04` | text on the orb pill (4.5:1 or more on both ends, every theme) |
+| `--orb-heading-end` | `#FFE6DA` | end of the Coach question's dark-mode gradient |
+
+- **`CoachOrb`**: an SVG in a 400 × 400 box, animated with
+  `requestAnimationFrame` at about 30 frames a second. The silhouette is a closed
+  path of 120 points at `R × (1 + amp × n)`, where `n` is four sines (3θ, 5θ,
+  8θ, 11θ) moving at different speeds (`lib/orb.ts`). Inside, clipped to it, are
+  16 contour lines and 6 blurred patches. Outside are a blurred glow and a sharp
+  rim. Props: `size` (px or any CSS length), `active` (false eases the wobble to
+  0.4), `reducedMotion` (one still frame; by default the system setting). The
+  loop stops while the orb is off screen or the tab is hidden. It is
+  `aria-hidden`: whatever sits on it carries the meaning.
+- **`CoachOrbMark`**: the orb as a small still mark (32 px; 30 in the tab bar)
+  for the Coach tab and the coach's suggestion cards. Its lines use
+  `currentColor`, so it follows the tab's state.
+- **`orb-pill`**: the "Talk to your coach" pill, apricot to peach with
+  `--on-orb` text and a soft apricot shadow.
+- **`orb-heading`**: the Coach question. In dark mode it is a light gradient
+  from ink to `--orb-heading-end`; in light mode, and with Increase Contrast,
+  it is plain ink.
+- **`animate-orb-ring`**: the ring that pulses out from the orb's button. Pair
+  it with `motion-reduce:animate-none`.
+
 ## Interaction and accessibility
 
 - Every tap target is at least 44x44px (`min-h-11`).
@@ -253,6 +290,8 @@ is 0.18 rather than the mockups' 0.22 for that reason.
 | SessionCard | `components/session-card.tsx` | compact row: sport, date, key stats, climbs |
 | LoggedSessionCard | `components/session-card.tsx` | in-chat confirmation, "Run · 10 km · 50 min · effort 6" |
 | MessageBubble | `app/chat.tsx` | user (sunken, right) and agent (plain, left) |
+| CoachHome | `app/chat.tsx` | a new chat (#182): "Hi" and the account's first name if it has one, else "Hi there"; one question ("How did today's session feel?" when a session is logged today, else "What should we work on today?"); the orb with a 64 px glass mic button; the "Talk to your coach" pill; the normal composer below. There is no voice yet: the mic and the pill focus the message field, where the keyboard's own dictation works, and nothing says it is listening. The orb moves more while you type |
+| WaitingChip | `app/chat.tsx` | "Change waiting: …" in a glass chip with a count, when an earlier chat left a plan or a change undecided. New chat carries those proposals over (`waiting` in the saved chat, `lib/coach-pending.ts`). The chip opens their cards in place |
 | QuickReplies | `app/chat.tsx` | horizontally scrolling pill buttons |
 | Composer | `app/chat.tsx` | auto-growing textarea + send button, fixed to the bottom |
 | SessionSheet | `app/sessions/session-sheet.tsx` | details as a bottom sheet (mobile) / dialog (desktop), with Edit and a two-tap Delete |
