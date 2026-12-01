@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { PlanIcon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
 import { Button, EmptyState } from "@/components/states";
 import { ApiError, createPlan, type PlannedSession } from "@/lib/api";
 import { dateRange, goalLine, weekContaining } from "@/lib/plans";
@@ -24,7 +25,8 @@ export function ProposalPreview() {
 
   if (!handed) {
     return (
-      <div className="pt-4">
+      <div>
+        <PageHeader title="Plan proposal" back="/coach" />
         <EmptyState
           icon={<PlanIcon size={26} />}
           title="No proposal to show"
@@ -67,21 +69,25 @@ export function ProposalPreview() {
   }
 
   return (
-    <div className="min-w-0 pt-4 pb-12">
-      <p
-        role="status"
-        className="inline-flex h-7 items-center rounded-md border border-dashed border-control px-3 text-xs font-semibold text-ink-muted"
-      >
-        Proposal, not saved
-      </p>
-      <h1 className="mt-2 font-display text-xl font-semibold text-balance">{plan.name}</h1>
-      <p className="text-meta text-ink-muted">
-        {plan.weeks} weeks · {dateRange(plan.start_date, plan.end_date)}
-        {proposal.goal ? ` · goal: ${goalLine(proposal.goal)}` : ""}
-      </p>
+    <div className="min-w-0 pb-12">
+      <PageHeader
+        title={plan.name}
+        back="/coach"
+        above={
+          <p role="status" className="label-caps mb-1">
+            Proposal, not saved
+          </p>
+        }
+        below={
+          <>
+            {plan.weeks} weeks · {dateRange(plan.start_date, plan.end_date)}
+            {proposal.goal ? ` · goal: ${goalLine(proposal.goal)}` : ""}
+          </>
+        }
+      />
 
       {(plan.rationale || said.length > 0) && (
-        <div className="mt-3 space-y-1.5 rounded-lg border border-dashed border-control bg-surface px-3.5 py-2.5 text-sm">
+        <div className="mt-4 space-y-1.5 border-y border-line py-3 text-sm">
           {plan.rationale && <p>{plan.rationale}</p>}
           {said.length > 0 && (
             <p className="text-ink-muted">
@@ -116,7 +122,7 @@ export function ProposalPreview() {
           type="button"
           onClick={dismiss}
           disabled={busy}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-elevated px-5 text-sm font-bold text-ink disabled:text-faint"
         >
           Dismiss
         </button>

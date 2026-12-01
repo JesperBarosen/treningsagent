@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { PLAIN_MEASURE, type MeasureValues, type SetRow, type Template, type TemplateField, type TemplateValue } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
+import { FIELD, FIELD_BOX } from "./field";
 import { CloseIcon, PlusIcon } from "./icons";
 
 // A template's own fields in the Log form (#101, docs/custom-log-forms.md 6.3,
@@ -11,7 +12,7 @@ import { CloseIcon, PlusIcon } from "./icons";
 
 export type FormValues = Record<string, TemplateValue | null>;
 
-const field = "block min-h-12 w-full min-w-0 rounded-md border border-control bg-elevated px-3 text-base text-ink tabular-nums";
+const field = FIELD;
 const label = "label-caps mb-1.5 block";
 const chip =
   "inline-flex min-h-11 items-center rounded-md border border-line bg-elevated px-3.5 text-sm font-medium text-ink aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent";
@@ -76,13 +77,13 @@ function MeasuresField({ f, value, onChange }: { f: TemplateField; value: Templa
                   {m.label}
                 </span>
               )}
-              <span className="flex min-h-12 min-w-0 items-center rounded-md border border-control bg-elevated pr-2 focus-within:border-accent">
+              <span className={`${FIELD_BOX} pr-2`}>
                 <input
                   aria-label={`${f.label}, ${m.label}`}
                   inputMode={m.decimals ? "decimal" : "numeric"}
                   value={texts[m.key] ?? ""}
                   onChange={(e) => change(m.key, e.target.value)}
-                  className="w-full min-w-8 bg-transparent py-2 pl-2 text-base tabular-nums text-ink focus:outline-none"
+                  className="w-full min-w-8 bg-transparent py-2 pl-2 text-base text-ink focus:outline-none"
                   {...SENSITIVE}
                 />
                 {!above && (
@@ -177,7 +178,8 @@ function BooleanField({ f, value, onChange }: { f: TemplateField; value: Templat
       <legend className="float-left text-sm font-medium">
         {f.label} <Optional f={f} />
       </legend>
-      <div role="radiogroup" aria-label={f.label} className="inline-flex rounded-md border border-control bg-elevated p-1" {...SENSITIVE}>
+      {/* The shared segmented look; a tap on the chosen side clears an optional answer. */}
+      <div role="radiogroup" aria-label={f.label} className="inline-flex overflow-hidden rounded-md bg-elevated p-1" {...SENSITIVE}>
         {([true, false] as const).map((b) => (
           <button
             key={String(b)}
@@ -185,7 +187,7 @@ function BooleanField({ f, value, onChange }: { f: TemplateField; value: Templat
             role="radio"
             aria-checked={value === b}
             onClick={() => onChange(value === b && !f.required ? null : b)}
-            className="min-h-9 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent"
+            className="min-h-11 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:font-semibold aria-checked:text-ink"
           >
             {b ? "Yes" : "No"}
           </button>
@@ -240,7 +242,7 @@ export function Stepper({
   return (
     <div>
       <span className="mb-0.5 block text-xs text-ink-muted">{text}</span>
-      <div className="flex min-h-12 items-center rounded-md border border-control bg-elevated">
+      <div className={FIELD_BOX}>
         <button type="button" aria-label={`Less ${text.toLowerCase()}`} onClick={() => onChange(clamp((value ?? 0) - step))} className="grid h-11 w-10 shrink-0 place-items-center text-lg text-ink-muted">
           −
         </button>
@@ -252,7 +254,7 @@ export function Stepper({
             const n = parseNumber(e.target.value.replace("+", ""));
             onChange(typeof n === "number" ? n : undefined);
           }}
-          className="w-full min-w-0 bg-transparent text-center font-semibold tabular-nums"
+          className="w-full min-w-0 bg-transparent text-center font-semibold"
           {...SENSITIVE}
         />
         {unit && <span className="pr-1 text-xs text-ink-muted">{unit}</span>}

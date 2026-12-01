@@ -1,25 +1,38 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { ApiError, WEEKDAYS, type Injury, type ProfileChanges, type TrainingProfile } from "@/lib/api";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { ApiError, WEEKDAYS, type Injury, type ProfileChanges, type TrainingProfile, type Weekday } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
-import { DAY_SHORT } from "@/lib/profile";
+import { FIELD, HELP, LABEL, TEXTAREA } from "./field";
 import { CloseIcon, PlusIcon } from "./icons";
 import { Button } from "./states";
-
-const field = "block min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink tabular-nums";
-const label = "mb-1 block text-sm font-medium";
-const chip =
-  "inline-flex min-h-11 items-center rounded-md border border-control bg-surface px-3.5 text-sm font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent";
+import { Stepper } from "./stepper";
 
 const num = (text: string): number | null => {
   const t = text.trim().replace(",", ".");
   return t === "" ? null : Number(t);
 };
 
-/** The training profile's fields (#137): the first-login step and the You tab
- *  editor. Every field is optional. Values blur in discreet mode, labels stay.
- *  Saves every field at once; the caller adds `onboarding` when it needs to. */
+/** "Monday", for screen readers; the button shows "M". */
+const dayName = (d: Weekday) => d.charAt(0).toUpperCase() + d.slice(1);
+
+/** A section under a small label, with a divider above it (no card). */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = `pf-${title.toLowerCase().replace(/\W+/g, "-")}`;
+  return (
+    <section aria-labelledby={id} className="space-y-5 border-t border-line pt-5">
+      <h2 id={id} className="label-caps">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** The training profile's fields (#137, restyled in fix/you-subpages-style):
+ *  the first-login step and the You tab editor. Every field is optional.
+ *  Values blur in discreet mode, labels stay. Saves every field at once; the
+ *  caller adds `onboarding` when it needs to. */
 export function ProfileForm({
   initial,
   onSave,
@@ -30,14 +43,16 @@ export function ProfileForm({
   onSave: (changes: ProfileChanges) => Promise<void>;
   saveLabel?: string;
   /** More buttons next to Save, e.g. Skip in the first-login step. */
-  extra?: React.ReactNode;
+  extra?: ReactNode;
 }) {
-  const [sessions, setSessions] = useState(initial.sessions_per_week ? String(initial.sessions_per_week) : "");
+  const [sessions, setSessions] = useState<number | null>(initial.sessions_per_week || null);
   const [days, setDays] = useState(new Set(initial.preferred_days));
   const [longest, setLongest] = useState(initial.longest_run_km != null ? String(initial.longest_run_km) : "");
   const [weekly, setWeekly] = useState(initial.weekly_run_km != null ? String(initial.weekly_run_km) : "");
   const [climbing, setClimbing] = useState(initial.climbing_level ?? "");
   const [injuries, setInjuries] = useState<Injury[]>(initial.injuries);
+  // The injury whose form is open (adding or editing); the rest are rows.
+  const [editing, setEditing] = useState<number | null>(null);
   const [other, setOther] = useState(initial.other_sports ?? "");
   const [goals, setGoals] = useState(initial.goals_note ?? "");
   const [busy, setBusy] = useState(false);
@@ -54,7 +69,7 @@ export function ProfileForm({
     setError(null);
     try {
       await onSave({
-        sessions_per_week: sessions ? Number(sessions) : null,
+        sessions_per_week: sessions,
         preferred_days: WEEKDAYS.filter((d) => days.has(d)),
         longest_run_km: num(longest),
         weekly_run_km: num(weekly),
@@ -63,6 +78,7 @@ export function ProfileForm({
         other_sports: other.trim() || null,
         goals_note: goals.trim() || null,
       });
+      setEditing(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
     } finally {
@@ -72,154 +88,181 @@ export function ProfileForm({
 
   const setInjury = (i: number, change: Partial<Injury>) =>
     setInjuries((list) => list.map((x, j) => (j === i ? { ...x, ...change } : x)));
+  const removeInjury = (i: number) => {
+    setInjuries((list) => list.filter((_, j) => j !== i));
+    setEditing(null);
+  };
 
   return (
-    <form onSubmit={submit} className="min-w-0 space-y-4" aria-label="Training profile">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+    <form onSubmit={submit} className="min-w-0 space-y-6" aria-label="Training profile">
+      <Section title="Training">
         <div>
-          <label htmlFor="pf-sessions" className={label}>
+          <span className={LABEL}>
             Sessions a week
-          </label>
-          <select id="pf-sessions" value={sessions} onChange={(e) => setSessions(e.target.value)} className={field}>
-            <option value="">Not set</option>
-            {Array.from({ length: 14 }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
+          </span>
+          <Stepper label="Sessions a week" value={sessions} min={1} max={14} onChange={setSessions} />
         </div>
+
+        <fieldset className="min-w-0">
+          <legend className={LABEL}>Days you can train</legend>
+          <div className="grid grid-cols-7 gap-1.5">
+            {WEEKDAYS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={days.has(d)}
+                aria-label={dayName(d)}
+                onClick={() =>
+                  setDays((s) => {
+                    const next = new Set(s);
+                    if (next.has(d)) next.delete(d);
+                    else next.add(d);
+                    return next;
+                  })
+                }
+                className="grid min-h-11 place-items-center rounded-md bg-elevated text-sm font-bold text-ink aria-pressed:bg-accent aria-pressed:text-on-accent"
+              >
+                <span aria-hidden="true">{d.charAt(0).toUpperCase()}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
         <div>
-          <label htmlFor="pf-climbing" className={label}>
+          <label htmlFor="pf-climbing" className={LABEL}>
             Climbing level
           </label>
           <input id="pf-climbing" value={climbing} onChange={(e) => setClimbing(e.target.value)} maxLength={60}
-            placeholder="e.g. projecting V5" className={field} {...SENSITIVE} />
-        </div>
-      </div>
-
-      <fieldset className="min-w-0">
-        <legend className={label}>Days you can train</legend>
-        <div className="flex flex-wrap gap-2">
-          {WEEKDAYS.map((d) => (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={days.has(d)}
-              onClick={() =>
-                setDays((s) => {
-                  const next = new Set(s);
-                  if (next.has(d)) next.delete(d);
-                  else next.add(d);
-                  return next;
-                })
-              }
-              className={chip}
-            >
-              {DAY_SHORT[d]}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-        <div>
-          <label htmlFor="pf-longest" className={label}>
-            Longest recent run (km)
-          </label>
-          <input id="pf-longest" inputMode="decimal" value={longest} onChange={(e) => setLongest(e.target.value)}
-            className={field} {...SENSITIVE} />
+            placeholder="For example projecting V5" className={FIELD} {...SENSITIVE} />
         </div>
         <div>
-          <label htmlFor="pf-weekly" className={label}>
-            Typical week (km)
+          <label htmlFor="pf-other" className={LABEL}>
+            Other sports
           </label>
-          <input id="pf-weekly" inputMode="decimal" value={weekly} onChange={(e) => setWeekly(e.target.value)}
-            className={field} {...SENSITIVE} />
+          <input id="pf-other" value={other} onChange={(e) => setOther(e.target.value)} maxLength={200}
+            placeholder="For example yoga, cycling to work" className={FIELD} {...SENSITIVE} />
         </div>
-      </div>
+        <div>
+          <label htmlFor="pf-goals" className={LABEL}>
+            Goals, in your words
+          </label>
+          <textarea id="pf-goals" value={goals} onChange={(e) => setGoals(e.target.value)} maxLength={500} rows={2}
+            placeholder="For example a half marathon in spring, send a red" className={TEXTAREA} {...SENSITIVE} />
+        </div>
+      </Section>
 
-      <fieldset className="min-w-0">
-        <legend className={label}>Injuries or pain</legend>
-        <p className="mb-2 text-xs text-ink-muted">
-          The coach never diagnoses; it plans more gently around these. If pain persists, see a physiotherapist.
+      <Section title="Running">
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+          <div>
+            <label htmlFor="pf-longest" className={LABEL}>
+              Longest recent run (km)
+            </label>
+            <input id="pf-longest" inputMode="decimal" value={longest} onChange={(e) => setLongest(e.target.value)}
+              className={FIELD} {...SENSITIVE} />
+          </div>
+          <div>
+            <label htmlFor="pf-weekly" className={LABEL}>
+              Typical week (km)
+            </label>
+            <input id="pf-weekly" inputMode="decimal" value={weekly} onChange={(e) => setWeekly(e.target.value)}
+              className={FIELD} {...SENSITIVE} />
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Injuries or pain">
+        <p className="-mt-2 text-sm text-ink-muted">
+          The coach never diagnoses. It plans more gently around these. If pain persists, see a physiotherapist.
         </p>
-        <ul className="space-y-2">
-          {injuries.map((inj, i) => (
-            <li key={i} className="rounded-md border border-line p-2.5">
-              <div className="flex items-end gap-2">
-                <div className="min-w-0 flex-1">
-                  <label htmlFor={`pf-part-${i}`} className="mb-1 block text-xs font-medium">
-                    Body part
-                  </label>
-                  <input id={`pf-part-${i}`} value={inj.body_part} maxLength={40}
-                    onChange={(e) => setInjury(i, { body_part: e.target.value })} className={field} {...SENSITIVE} />
-                </div>
-                <div className="w-24 shrink-0">
-                  <label htmlFor={`pf-pain-${i}`} className="mb-1 block text-xs font-medium">
-                    Pain 0–10
-                  </label>
-                  <select id={`pf-pain-${i}`} value={inj.pain ?? ""} className={field} {...SENSITIVE}
-                    onChange={(e) => setInjury(i, { pain: e.target.value === "" ? null : Number(e.target.value) })}>
-                    <option value="">–</option>
-                    {Array.from({ length: 11 }, (_, n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setInjuries((list) => list.filter((_, j) => j !== i))}
-                  aria-label={`Remove ${inj.body_part || "injury"}`}
-                  className="grid size-11 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-sunken"
-                >
-                  <CloseIcon size={16} />
-                </button>
-              </div>
-              <label htmlFor={`pf-note-${i}`} className="mt-2 mb-1 block text-xs font-medium">
-                Note (optional)
-              </label>
-              <input id={`pf-note-${i}`} value={inj.note ?? ""} maxLength={200}
-                onChange={(e) => setInjury(i, { note: e.target.value })} className={field} {...SENSITIVE} />
-            </li>
-          ))}
-        </ul>
-        {injuries.length < 10 && (
+        {injuries.length > 0 && (
+          <ul className="divide-y divide-line border-y border-line">
+            {injuries.map((inj, i) =>
+              editing === i ? (
+                <li key={i} className="space-y-4 py-4">
+                  <div>
+                    <label htmlFor={`pf-part-${i}`} className={LABEL}>
+                      Body part
+                    </label>
+                    <input id={`pf-part-${i}`} value={inj.body_part} maxLength={40} autoFocus
+                      onChange={(e) => setInjury(i, { body_part: e.target.value })} className={FIELD} {...SENSITIVE} />
+                  </div>
+                  <div>
+                    <span className={LABEL}>Pain 0 to 10</span>
+                    <Stepper label="Pain 0 to 10" value={inj.pain} min={0} max={10} sensitive
+                      onChange={(pain) => setInjury(i, { pain })} />
+                  </div>
+                  <div>
+                    <label htmlFor={`pf-note-${i}`} className={LABEL}>
+                      Note (optional)
+                    </label>
+                    <input id={`pf-note-${i}`} value={inj.note ?? ""} maxLength={200}
+                      onChange={(e) => setInjury(i, { note: e.target.value })} className={FIELD} {...SENSITIVE} />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" className="border border-line bg-elevated" disabled={!inj.body_part.trim()}
+                      onClick={() => setEditing(null)}>
+                      Done
+                    </Button>
+                    <Button variant="ghost" className="text-ink-muted" onClick={() => removeInjury(i)}
+                      aria-label={`Remove ${inj.body_part || "injury"}`}>
+                      Remove
+                    </Button>
+                  </div>
+                </li>
+              ) : (
+                <li key={i} className="flex min-h-14 items-center gap-2 py-2">
+                  <button type="button" onClick={() => setEditing(i)} className="min-w-0 flex-1 text-left"
+                    aria-label={`Edit ${inj.body_part || "injury"}`}>
+                    <span {...SENSITIVE} className="flex items-baseline justify-between gap-3">
+                      <span className="truncate font-medium">{inj.body_part}</span>
+                      {inj.pain != null && (
+                        <span className="shrink-0 text-sm text-ink-muted">
+                          pain <span className="font-bold text-ink tabular-nums">{inj.pain}</span>/10
+                        </span>
+                      )}
+                    </span>
+                    {inj.note && (
+                      <span {...SENSITIVE} className="mt-0.5 line-clamp-2 block text-sm text-ink-muted break-words">
+                        {inj.note}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeInjury(i)}
+                    aria-label={`Remove ${inj.body_part || "injury"}`}
+                    className="grid size-11 shrink-0 place-items-center rounded-md text-ink-muted"
+                  >
+                    <CloseIcon size={18} />
+                  </button>
+                </li>
+              ),
+            )}
+          </ul>
+        )}
+        {injuries.length < 10 && editing === null && (
           <Button
             variant="ghost"
-            className="mt-1 -ml-3 text-accent"
-            onClick={() => setInjuries((list) => [...list, { body_part: "", pain: null, note: null }])}
+            className="-ml-3 text-accent"
+            onClick={() => {
+              setInjuries((list) => [...list, { body_part: "", pain: null, note: null }]);
+              setEditing(injuries.length);
+            }}
           >
             <PlusIcon size={16} /> Add injury or pain
           </Button>
         )}
-      </fieldset>
-
-      <div>
-        <label htmlFor="pf-other" className={label}>
-          Other sports
-        </label>
-        <input id="pf-other" value={other} onChange={(e) => setOther(e.target.value)} maxLength={200}
-          placeholder="e.g. yoga, cycling to work" className={field} {...SENSITIVE} />
-      </div>
-      <div>
-        <label htmlFor="pf-goals" className={label}>
-          Goals, in your words
-        </label>
-        <textarea id="pf-goals" value={goals} onChange={(e) => setGoals(e.target.value)} maxLength={500} rows={2}
-          placeholder="e.g. a half marathon in spring, send a red" className={`${field} py-2.5`} {...SENSITIVE} />
-      </div>
+      </Section>
 
       {error && (
         <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
+      <p className={HELP}>Everything here is optional.</p>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy || bad} className="flex-1">
-          {busy ? "Saving…" : saveLabel}
+        <Button type="submit" disabled={busy || bad} className="min-h-13 flex-1 text-base">
+          {busy ? "Saving" : saveLabel}
         </Button>
         {extra}
       </div>

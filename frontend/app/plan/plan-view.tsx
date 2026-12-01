@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PlanIcon, SportBadge } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
+import { Segmented } from "@/components/segmented";
 import { Button, EmptyState, ErrorState, Skeleton } from "@/components/states";
 import {
   ApiError,
@@ -193,20 +194,7 @@ export function PlanView() {
       </div>
 
       {/* Days (#184) is a timeline from yesterday to next week; Weeks is the week-by-week view (#118). */}
-      <div role="radiogroup" aria-label="View" className="mt-4 inline-flex rounded-md border border-control bg-surface p-1">
-        {VIEWS.map((v) => (
-          <button
-            key={v.value}
-            type="button"
-            role="radio"
-            aria-checked={view === v.value}
-            onClick={() => setView(v.value)}
-            className="inline-flex min-h-11 items-center rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-ink aria-checked:font-semibold aria-checked:text-canvas"
-          >
-            {v.label}
-          </button>
-        ))}
-      </div>
+      <Segmented label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />
 
       {view === "days" ? (
         <PlanDays plan={plan} today={today} onLog={logPlanned} />

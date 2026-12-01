@@ -3,7 +3,9 @@
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { MailIcon } from "@/components/icons";
-import { Button, HIT_AREA_Y } from "@/components/states";
+import { FIELD, LABEL } from "@/components/field";
+import { Segmented } from "@/components/segmented";
+import { Button } from "@/components/states";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 type Method = "link" | "password";
@@ -75,59 +77,46 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
 
   if (status.kind === "sent") {
     return (
-      <div className="text-center" role="status">
-        <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-accent-soft text-accent">
-          <MailIcon size={26} />
-        </div>
-        <h1 className="font-display text-xl font-semibold">Check your email</h1>
-        <p className="mt-2 text-sm text-ink-muted">
-          If <span className="font-medium text-ink">{status.email}</span> has access, a sign-in link is on its
-          way. Open it in this browser.
+      <div role="status">
+        <Wordmark />
+        <MailIcon size={28} className="mt-6 text-ink-muted" />
+        <h1 className="mt-3 text-[2rem] leading-[1.1] font-extrabold tracking-tight">Check your email</h1>
+        <p className="mt-2 text-ink-muted">
+          If <span className="font-medium text-ink">{status.email}</span> has access, a sign-in link is on its way.
+          Open it in this browser.
         </p>
-        <Button variant="ghost" className="mt-6" onClick={() => setStatus({ kind: "idle" })}>
+        <Button variant="ghost" className="mt-6 -ml-3" onClick={() => setStatus({ kind: "idle" })}>
           Use another email
         </Button>
       </div>
     );
   }
 
-  const field =
-    "min-h-12 rounded-md border border-control bg-surface px-4 text-base placeholder:text-ink-muted focus:border-accent focus:outline-none";
   const errorProps =
     status.kind === "error" ? { "aria-invalid": true, "aria-describedby": "sign-in-error" } : {};
 
   return (
     <div>
-      <h1 className="font-display text-xl font-semibold">Sign in</h1>
-      <p className="mt-1 text-sm text-ink-muted">
+      <Wordmark />
+      <h1 className="mt-2 text-[2rem] leading-[1.1] font-extrabold tracking-tight">Sign in</h1>
+      <p className="mt-2 text-ink-muted">
         {method === "link" ? "We'll email you a link." : "Use the password you set under Account."} treningsagent
         is invite only.
       </p>
 
-      <div
-        role="radiogroup"
-        aria-label="Sign-in method"
-        className="mt-6 grid grid-cols-2 rounded-full border border-control bg-surface p-1"
-      >
-        {METHODS.map((m) => (
-          <button
-            key={m.value}
-            type="button"
-            role="radio"
-            aria-checked={method === m.value}
-            onClick={() => {
-              setMethod(m.value);
-              if (status.kind === "error") setStatus({ kind: "idle" });
-            }}
-            className={`min-h-10 rounded-sm text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Sign-in method"
+        className="mt-6"
+        options={METHODS}
+        value={method}
+        onChange={(m) => {
+          setMethod(m);
+          if (status.kind === "error") setStatus({ kind: "idle" });
+        }}
+      />
 
-      <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-3">
-        <label htmlFor="email" className="text-sm font-medium">
+      <form onSubmit={onSubmit} className="mt-5 flex flex-col">
+        <label htmlFor="email" className={LABEL}>
           Email
         </label>
         <input
@@ -138,12 +127,12 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           {...errorProps}
-          className={field}
+          className={FIELD}
           placeholder="you@example.com"
         />
         {method === "password" && (
           <>
-            <label htmlFor="password" className="text-sm font-medium">
+            <label htmlFor="password" className={`${LABEL} mt-4`}>
               Password
             </label>
             <input
@@ -154,25 +143,30 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               {...errorProps}
-              className={field}
+              className={FIELD}
             />
           </>
         )}
         {status.kind === "error" && (
-          <p id="sign-in-error" role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+          <p id="sign-in-error" role="alert" className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
             {status.message}
           </p>
         )}
-        <Button type="submit" className="mt-1 min-h-12 w-full" disabled={status.kind === "sending"}>
+        <Button type="submit" className="mt-5 min-h-13 w-full text-base" disabled={status.kind === "sending"}>
           {method === "link"
             ? status.kind === "sending"
-              ? "Sending…"
+              ? "Sending"
               : "Email me a sign-in link"
             : status.kind === "sending"
-              ? "Signing in…"
+              ? "Signing in"
               : "Sign in"}
         </Button>
       </form>
     </div>
   );
+}
+
+/** The wordmark, small and muted above the title (sign in only; there is no top bar). */
+function Wordmark() {
+  return <p className="text-xs font-bold tracking-tight text-ink-muted">treningsagent</p>;
 }

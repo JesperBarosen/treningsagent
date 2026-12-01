@@ -174,7 +174,18 @@ function stats(s: Session): string[] {
  *  apricot with dark text. Sessions have no time of day, so there is no time
  *  column and none is made up. A template's values (Hangboard 5 kg · 10 s …)
  *  stay in the details sheet, which the whole row opens, so the list stays short. */
-export function SessionRow({ session, onOpen, today = false }: { session: Session; onOpen: () => void; today?: boolean }) {
+export function SessionRow({
+  session,
+  onOpen,
+  today = false,
+  showDate = true,
+}: {
+  session: Session;
+  onOpen: () => void;
+  today?: boolean;
+  /** False under a header that already names the day (Sessions in day mode). */
+  showDate?: boolean;
+}) {
   return (
     <button
       {...REVEAL_UNIT}
@@ -193,7 +204,7 @@ export function SessionRow({ session, onOpen, today = false }: { session: Sessio
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <p className="line-clamp-2 min-w-0 font-bold break-words">{sportName(session)}</p>
-          <p className={`shrink-0 text-meta ${today ? "" : "text-ink-muted"}`}>{dayLabel(session.date)}</p>
+          {showDate && <p className={`shrink-0 text-meta ${today ? "" : "text-ink-muted"}`}>{dayLabel(session.date)}</p>}
         </div>
         <p {...SENSITIVE} className={`mt-0.5 text-sm tabular-nums ${today ? "" : "text-ink-muted"}`}>
           {stats(session).join(" · ")}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { FIELD, LABEL } from "@/components/field";
 import { Button } from "@/components/states";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -42,13 +43,11 @@ export function SetPasswordForm() {
     }
   }
 
-  const field =
-    "min-h-12 w-full rounded-md border border-control bg-surface px-4 text-base focus:border-accent focus:outline-none";
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <div>
-        <label htmlFor="new-password" className="mb-1 block text-sm font-medium">
+        <label htmlFor="new-password" className={LABEL}>
           New password
         </label>
         <input
@@ -62,14 +61,14 @@ export function SetPasswordForm() {
           }}
           aria-invalid={tooShort || undefined}
           aria-describedby="password-hint"
-          className={field}
+          className={FIELD}
         />
-        <p id="password-hint" className={`mt-1 text-meta ${tooShort ? "text-danger" : "text-ink-muted"}`}>
+        <p id="password-hint" className={`mt-1.5 text-meta ${tooShort ? "text-danger" : "text-ink-muted"}`}>
           At least {MIN_PASSWORD_LENGTH} characters.
         </p>
       </div>
       <div>
-        <label htmlFor="confirm-password" className="mb-1 block text-sm font-medium">
+        <label htmlFor="confirm-password" className={LABEL}>
           Repeat password
         </label>
         <input
@@ -80,7 +79,7 @@ export function SetPasswordForm() {
           onChange={(e) => setConfirm(e.target.value)}
           aria-invalid={mismatch || undefined}
           aria-describedby={mismatch ? "confirm-hint" : undefined}
-          className={field}
+          className={FIELD}
         />
         {mismatch && (
           <p id="confirm-hint" className="mt-1 text-meta text-danger">
@@ -100,8 +99,8 @@ export function SetPasswordForm() {
         </p>
       )}
 
-      <Button type="submit" className="mt-1 min-h-12 w-full" disabled={!valid || status.kind === "saving"}>
-        {status.kind === "saving" ? "Saving…" : "Set password"}
+      <Button type="submit" className="mt-1 min-h-13 w-full text-base" disabled={!valid || status.kind === "saving"}>
+        {status.kind === "saving" ? "Saving" : "Set password"}
       </Button>
     </form>
   );

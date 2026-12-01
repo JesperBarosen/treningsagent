@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { GradeDot } from "@/components/grade";
-import { ChartIcon, ChevronIcon, PlanIcon } from "@/components/icons";
+import { ChipRow } from "@/components/chip-row";
+import { ChartIcon, ChevronIcon, PauseIcon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
 import { GoalsSection } from "@/components/goals-panel";
 import { PauseBanner } from "@/components/pause-panel";
 import { EmptyState, ErrorState, Skeleton } from "@/components/states";
@@ -61,29 +63,17 @@ const WEEKS = 8;
 
 const asApiError = (e: unknown) => (e instanceof ApiError ? e : new ApiError(String(e), 0));
 
-/** All / Running / Climbing at the top of the Dashboard (#46); remembered on this
- *  device. The tapped one shows as chosen at once, before any numbers change. */
+/** All / Running / Climbing / … at the top of the Dashboard (#46), in the same
+ *  chip row as Sessions; remembered on this device. The tapped one shows as
+ *  chosen at once, before any numbers change. */
 export function SportFilterControl({ value }: { value: SportFilter }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label="Show sport"
-      // Five sports since #100: on a phone the row scrolls sideways instead of wrapping.
-      className="scrollbar-none inline-flex max-w-full overflow-x-auto rounded-full border border-control bg-surface p-0.5"
-    >
-      {SPORT_FILTERS.map((f) => (
-        <button
-          key={f}
-          type="button"
-          role="radio"
-          aria-checked={value === f}
-          onClick={() => saveSportFilter(f)}
-          className="min-h-11 shrink-0 rounded-full px-3.5 text-sm font-medium whitespace-nowrap text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent"
-        >
-          {SPORT_FILTER_LABELS[f]}
-        </button>
-      ))}
-    </div>
+    <ChipRow
+      label="Show sport"
+      value={value}
+      onChange={saveSportFilter}
+      options={SPORT_FILTERS.map((f) => ({ value: f, label: SPORT_FILTER_LABELS[f] }))}
+    />
   );
 }
 
@@ -162,21 +152,9 @@ export function DashboardView() {
   const failed = error ?? sportError;
 
   return (
-    <div className="mx-auto max-w-5xl pt-4 pb-12">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold">Dashboard</h1>
-          <p className="text-sm text-ink-muted">The last {WEEKS} weeks · the current week is partial</p>
-        </div>
-        {/* The Plan view has no tab of its own (Q2, variant A). */}
-        <Link
-          href="/plan"
-          className="-mr-3 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-semibold text-ink transition hover:bg-sunken"
-        >
-          <PlanIcon size={18} /> Plan
-        </Link>
-      </div>
-      <div className="mt-3 flex min-h-11 items-center gap-3">
+    <div className="mx-auto max-w-5xl pb-12">
+      <PageHeader title="Dashboard" back="/you" below={`The last ${WEEKS} weeks. This week is still going.`} />
+      <div className="mt-4 flex min-h-11 items-center gap-3">
         <SportFilterControl value={sport} />
         {(pending || firstLoad) && <LoadingIndicator />}
       </div>
@@ -275,7 +253,8 @@ export function Dashboard({
         <PauseBanner pause={load.pause} onEnded={() => onPauseEnded?.()} onEdited={() => onPauseEnded?.()} />
       ) : (
         pausedDays > 0 && (
-          <p className="mb-4 rounded-md bg-sunken px-4 py-3 text-sm text-ink-muted">
+          <p className="mb-4 flex items-center gap-2 text-sm text-ink-muted">
+            <PauseIcon size={16} className="shrink-0" />
             Trends leave out {pausedDays} {pausedDays === 1 ? "day" : "days"} from a break.
           </p>
         )
@@ -313,35 +292,39 @@ function SummaryTiles({ load, progression, sport }: SummaryProps) {
   const thisWeek = load.weekly[load.weekly.length - 1];
   const lastWeek = load.weekly[load.weekly.length - 2];
   const view = ratioView(load);
+  // A missing ratio says why in words, never a lone dash.
+  const ratioValue =
+    view.kind === "ok" ? view.ratio.toFixed(2) : view.kind === "paused" ? "Paused" : "Not yet";
   const tiles = [
+    { label: "Load", value: nf.format(thisWeek?.load ?? 0), sub: lastWeek ? `${nf.format(lastWeek.load)} last week` : "this week" },
     { label: "Sessions", value: String(thisWeek?.sessions ?? 0), sub: perWeek(load) ?? "this week" },
     {
-      label: "Load",
-      value: nf.format(thisWeek?.load ?? 0),
-      sub: lastWeek ? `${nf.format(lastWeek.load)} last wk` : "this week",
-    },
-    {
       label: "Ratio",
-      value: view.kind === "ok" ? view.ratio.toFixed(2) : "–",
-      // The tile is narrow: just how far along, e.g. "1 week so far" (#126).
+      value: ratioValue,
+      // Just how far along, e.g. "1 week so far" (#126).
       sub:
         view.kind === "ok"
           ? changeWord(view.change)
           : view.kind === "paused"
-            ? "paused"
+            ? "on a break"
             : (ratioGap(view.historyDays).sofar ?? `after ${RATIO_MIN_HISTORY_DAYS / 7} weeks`),
     },
   ];
   return (
-    <section aria-labelledby="summary-title" className="mb-4 md:hidden">
+    <section aria-labelledby="summary-title" className="mb-6 md:hidden">
       <h2 id="summary-title" className="sr-only">
         Summary
       </h2>
-      <dl {...SENSITIVE} className="grid grid-cols-3 gap-2">
-        {tiles.map((t) => (
-          <div key={t.label} className="min-w-0 rounded-md border border-line bg-surface p-2.5">
-            <dt className="text-meta text-ink-muted">{t.label}</dt>
-            <dd className="font-display text-xl font-semibold tabular-nums">{t.value}</dd>
+      {/* The stat line, as on Today: the load this week biggest, the rest smaller, thin dividers between. */}
+      <dl {...SENSITIVE} className="flex divide-x divide-line">
+        {tiles.map((t, i) => (
+          <div key={t.label} className={`flex min-w-0 flex-col ${i === 0 ? "flex-[1.4] pr-4" : "flex-1 px-3"}`}>
+            <dt className="label-caps">{t.label}</dt>
+            <dd
+              className={`truncate font-bold ${i === 0 ? "text-[2rem] leading-tight" : "text-xl leading-tight"} ${/\d/.test(t.value) ? "tabular-nums" : "text-ink-muted"}`}
+            >
+              {t.value}
+            </dd>
             <dd className="truncate text-meta text-ink-muted">{t.sub}</dd>
           </div>
         ))}
@@ -419,13 +402,11 @@ function Card({
   const bodyId = `${labelledBy}-body`;
   const shut = open ? "" : "max-md:hidden";
   return (
-    <section
-      aria-labelledby={labelledBy}
-      className={`relative min-w-0 rounded-lg border border-line bg-surface p-4 ${className}`}
-    >
+    // No card: a section label and the chart right on the page, with a divider above.
+    <section aria-labelledby={labelledBy} className={`relative min-w-0 border-t border-line pt-4 ${className}`}>
       <div className={`flex items-start justify-between gap-3 md:mb-3 ${open ? "mb-3" : ""}`}>
         <div className="min-w-0">
-          <h2 id={labelledBy} className="font-display text-lg font-semibold">
+          <h2 id={labelledBy} className="text-lg font-bold">
             {title}
           </h2>
           {subtitle && <p className={`text-sm text-ink-muted ${shut}`}>{subtitle}</p>}
@@ -447,7 +428,7 @@ function Card({
         aria-controls={bodyId}
         aria-labelledby={labelledBy}
         onClick={() => setOpen(!open)}
-        className="absolute inset-x-0 top-0 h-15 rounded-lg md:hidden"
+        className="absolute inset-x-0 top-0 h-15 md:hidden"
       />
       <div id={bodyId} className={shut}>
         {children}
@@ -723,7 +704,7 @@ function PaceCard({ running, className }: { running: Progression["running"]; cla
                     <NumbersTable
                       caption={`Pace per week, ${BAND_LABELS[band]}`}
                       head={["Week of", "Pace /km", "Runs"]}
-                      rows={rows.map((r) => [r.label, r.pace === null ? "–" : formatPace(r.pace), r.runs])}
+                      rows={rows.map((r) => [r.label, r.pace === null ? "No runs" : formatPace(r.pace), r.runs])}
                     />
                   </>
                 ) : (
@@ -743,7 +724,7 @@ function PaceTrendLine({ trend }: { trend: Trend }) {
     return <p className="mb-1 text-meta text-ink-muted">No runs in the last 6 weeks</p>;
   }
   const part = (v: number | null, n: number, when: string) =>
-    v === null ? `– ${when}` : `${formatPace(v)} ${when} (${n} ${n === 1 ? "run" : "runs"})`;
+    v === null ? `No runs ${when}` : `${formatPace(v)} ${when} (${n} ${n === 1 ? "run" : "runs"})`;
   return (
     <p {...SENSITIVE} className="mb-1 text-meta text-ink-muted tabular-nums">
       {part(trend.recent, trend.recent_sessions, "last 2 wks")} · {part(trend.baseline, trend.baseline_sessions, "4 wks before")}
@@ -759,7 +740,7 @@ function scaleColour(climbing: Progression["climbing"], grade: Grade | null): st
 }
 
 function GradeName({ grade, colour }: { grade: Grade | null; colour?: string | null }) {
-  if (!grade) return <span className="text-ink-muted">–</span>;
+  if (!grade) return <span className="text-ink-muted">None yet</span>;
   return (
     <span className="inline-flex items-center gap-1.5 capitalize">
       <GradeDot grade={grade} colour={colour} />
@@ -847,7 +828,7 @@ function RateBar({
         )}
       </div>
       <span {...SENSITIVE} className="w-10 shrink-0 text-right text-sm font-medium tabular-nums">
-        {rate === null ? "–" : formatRate(rate)}
+        {rate === null ? "No climbs yet" : formatRate(rate)}
       </span>
     </div>
   );
@@ -894,7 +875,7 @@ function LoadingDashboard() {
   return (
     <div aria-busy="true" aria-label="Loading dashboard" className="grid gap-4 md:grid-cols-3">
       {["md:col-span-2 h-80", "h-80", "md:col-span-3 h-56", "md:col-span-2 h-72", "h-72"].map((c, i) => (
-        <div key={i} className={`rounded-lg border border-line bg-surface p-4 ${c}`}>
+        <div key={i} className={`border-t border-line pt-4 ${c}`}>
           <Skeleton className="h-5 w-1/3" />
           <Skeleton className="mt-2 h-3 w-1/2" />
           <Skeleton className="mt-6 h-[calc(100%-4rem)] w-full" />

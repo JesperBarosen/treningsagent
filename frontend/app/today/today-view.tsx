@@ -7,6 +7,7 @@ import { BottomSheet, sheetBehind } from "@/components/bottom-sheet";
 import { CoachOrbMark } from "@/components/coach-orb";
 import { coachGoal, goalWhat } from "@/components/goals-panel";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/icons";
+import { Figures } from "@/components/figures";
 import { PageHeader } from "@/components/page-header";
 import { ProfileStep } from "@/components/profile-step";
 import { ErrorState, Skeleton } from "@/components/states";
@@ -567,7 +568,7 @@ function TodaySheet({
                   className={`flex flex-col-reverse text-center ${i === 0 && content.stats.length > 1 ? "border-r border-line" : ""}`}
                 >
                   <dt className="text-meta text-ink-muted">{s.label}</dt>
-                  <dd className="text-[2.375rem] leading-tight font-bold tracking-tight tabular-nums">{s.value}</dd>
+                  <dd className="text-[2.375rem] leading-tight font-bold tracking-tight tabular-nums"><Figures>{s.value}</Figures></dd>
                 </div>
               ))}
             </dl>

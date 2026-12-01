@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
 import { shortDate } from "@/lib/format";
+import { FIELD } from "./field";
 import { Button, HIT_AREA_Y } from "./states";
 
 // Pausing tracking on purpose (N5, docs/design-proposals-2.md). Wording stays
@@ -60,7 +61,7 @@ function ResumeChoice({ onDone }: { onDone: () => void }) {
         <Button onClick={() => end("continue")} disabled={busy}>
           Pick up where I left off
         </Button>
-        <Button variant="ghost" onClick={() => end("fresh")} disabled={busy} className="border border-control">
+        <Button variant="ghost" onClick={() => end("fresh")} disabled={busy} className="bg-elevated">
           Start fresh
         </Button>
       </div>
@@ -113,10 +114,10 @@ export function PauseBanner({
         <ResumeChoice onDone={onEnded} />
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => setEditing(true)} className="-ml-1 border border-control">
+          <Button variant="ghost" onClick={() => setEditing(true)} className="-ml-1 bg-elevated">
             Edit
           </Button>
-          <Button variant="ghost" onClick={() => setEnding(true)} className="border border-control">
+          <Button variant="ghost" onClick={() => setEnding(true)} className="bg-elevated">
             End break
           </Button>
         </div>
@@ -190,7 +191,7 @@ export function PauseForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const field =
-    "min-h-11 w-full rounded-md border border-control bg-surface px-3 text-base text-ink placeholder:text-ink-muted";
+    FIELD;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -215,7 +216,7 @@ export function PauseForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-4 border-y border-line py-4" noValidate>
       <fieldset className="min-w-0">
         <legend className="mb-2 text-sm font-medium">Why are you taking a break?</legend>
         <div role="radiogroup" aria-label="Reason" className="grid grid-cols-2 gap-2">
@@ -226,7 +227,7 @@ export function PauseForm({
               role="radio"
               aria-checked={reason === r}
               onClick={() => setReason(r)}
-              className="min-h-11 rounded-md border border-control px-3 font-medium aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent"
+              className="min-h-11 rounded-md bg-elevated px-3 font-medium aria-checked:bg-accent-soft aria-checked:font-semibold"
             >
               {REASON_LABEL[r]}
             </button>
@@ -259,7 +260,7 @@ export function PauseForm({
                   aria-checked={pain === n}
                   aria-label={`Pain ${n}`}
                   onClick={() => setPain(pain === n ? null : n)}
-                  className={`min-h-9 min-w-9 rounded-sm border border-control text-sm tabular-nums aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
+                  className={`min-h-9 min-w-9 rounded-sm bg-elevated text-sm tabular-nums aria-checked:bg-accent-soft aria-checked:font-bold ${HIT_AREA_Y}`}
                 >
                   {n}
                 </button>

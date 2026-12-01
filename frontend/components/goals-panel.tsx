@@ -27,6 +27,9 @@ import { activeColours, startGym } from "@/lib/grades";
 import type { SportFilter } from "@/lib/sport-filter";
 import { GradeDot } from "./grade";
 import { CheckIcon, PlusIcon } from "./icons";
+import { FIELD, LABEL } from "./field";
+import { RowMenu } from "./row-menu";
+import { Segmented } from "./segmented";
 import { Button } from "./states";
 
 // Outcome goals (N2, docs/design-proposals-2.md). Progress is shown abstractly
@@ -168,24 +171,34 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
   }
 
   const reached = goal.status === "achieved";
-  const outline = "border border-control";
+  const quiet = "border border-line bg-elevated";
   return (
-    <li
-      id={`goal-${goal.id}`}
-      aria-label={goalTitle(goal)}
-      className="scroll-mt-20 rounded-lg border border-line bg-surface p-4 target:border-accent"
-    >
+    // One row per goal (fix/you-subpages-style): the name, the progress and its
+    // text; Pause, the date and Remove live in the row's ⋯ menu.
+    <li id={`goal-${goal.id}`} aria-label={goalTitle(goal)} className="scroll-mt-20 py-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="font-semibold">
+        <p className="min-w-0 pt-2.5 font-bold">
           {goal.kind === "climb_grade" && (
             <span className="mr-2 inline-flex align-middle">
               <GradeDot grade={goal.grade} size={12} />
             </span>
           )}
           {goalTitle(goal)}
+          {goal.status === "paused" && <span className="ml-2 text-sm font-medium text-ink-muted">Paused</span>}
         </p>
-        {goal.status === "paused" && (
-          <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-sunken px-2.5 text-xs text-ink-muted">Paused</span>
+        {!reached && !goal.overdue && !moving && (
+          <RowMenu
+            label={`More: ${goalTitle(goal)}`}
+            items={[
+              {
+                label: goal.status === "paused" ? "Resume" : "Pause",
+                disabled: busy,
+                onSelect: () => act(() => changeGoal(goal.id, { status: goal.status === "paused" ? "active" : "paused" })),
+              },
+              { label: goal.target_date ? "Move date" : "Add a date", disabled: busy, onSelect: () => setMoving(true) },
+              { label: "Remove", disabled: busy, onSelect: () => setConfirmDelete(true) },
+            ]}
+          />
         )}
       </div>
 
@@ -198,16 +211,16 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
       )}
 
       {goal.overdue && !moving && (
-        <div className="mt-3 rounded-md bg-sunken p-3 text-sm">
-          <p>The date has passed. Keep it, move the date, or let it go?</p>
+        <div className="mt-3 text-sm">
+          <p>The date has passed. Keep the goal, move the date, or let it go.</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button variant="ghost" className={outline} disabled={busy} onClick={() => act(() => changeGoal(goal.id, { target_date: null }))}>
+            <Button variant="ghost" className={quiet} disabled={busy} onClick={() => act(() => changeGoal(goal.id, { target_date: null }))}>
               Keep it
             </Button>
-            <Button variant="ghost" className={outline} disabled={busy} onClick={() => setMoving(true)}>
+            <Button variant="ghost" className={quiet} disabled={busy} onClick={() => setMoving(true)}>
               Move the date
             </Button>
-            <Button variant="ghost" className={outline} disabled={busy} onClick={() => act(() => changeGoal(goal.id, { status: "dropped" }))}>
+            <Button variant="ghost" className={quiet} disabled={busy} onClick={() => act(() => changeGoal(goal.id, { status: "dropped" }))}>
               Let it go
             </Button>
           </div>
@@ -217,10 +230,10 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
       {moving && (
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <div className="min-w-0 basis-56">
-            <label htmlFor={`${uid}-date`} className="text-sm font-medium">
+            <label htmlFor={`${uid}-date`} className={LABEL}>
               New date
             </label>
-            <DateInput id={`${uid}-date`} value={date} onChange={setDate} optional className="mt-1" />
+            <DateInput id={`${uid}-date`} value={date} onChange={setDate} optional />
           </div>
           {/* An empty date saves the goal without one (Clear, then Save). */}
           <Button disabled={busy} onClick={() => act(() => changeGoal(goal.id, { target_date: date || null }))}>
@@ -232,28 +245,15 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
         </div>
       )}
 
-      {!reached && !goal.overdue && !moving && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button
-            variant="ghost"
-            className={outline}
-            disabled={busy}
-            onClick={() => act(() => changeGoal(goal.id, { status: goal.status === "paused" ? "active" : "paused" }))}
-          >
-            {goal.status === "paused" ? "Resume" : "Pause"}
+      {confirmDelete && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <p className="w-full">Remove this goal? Its history stays in your sessions.</p>
+          <Button variant="ghost" className={quiet} disabled={busy} onClick={() => act(() => deleteGoal(goal.id))}>
+            Remove for good
           </Button>
-          <Button variant="ghost" className={outline} disabled={busy} onClick={() => setMoving(true)}>
-            {goal.target_date ? "Move date" : "Add a date"}
+          <Button variant="ghost" disabled={busy} onClick={() => setConfirmDelete(false)}>
+            Cancel
           </Button>
-          {confirmDelete ? (
-            <Button variant="ghost" className={outline} disabled={busy} onClick={() => act(() => deleteGoal(goal.id))}>
-              Remove for good
-            </Button>
-          ) : (
-            <Button variant="ghost" disabled={busy} onClick={() => setConfirmDelete(true)}>
-              Remove
-            </Button>
-          )}
         </div>
       )}
       {error && (
@@ -306,7 +306,7 @@ export function AddGoalForm({
   const uid = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const field = "mt-1 block min-h-11 w-full rounded-md border border-control bg-surface px-3 text-base";
+  const field = `${FIELD} mt-1.5`;
   const target = parsePace(pace);
 
   async function submit(e: FormEvent) {
@@ -336,31 +336,21 @@ export function AddGoalForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4" noValidate>
-      <div role="radiogroup" aria-label="Goal type" className="grid grid-cols-2 gap-2">
-        {(
-          [
-            ["climb_grade", "Climbing grade"],
-            ["run_pace", "Running pace"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={kind === value}
-            onClick={() => setKind(value)}
-            className="min-h-11 rounded-md border border-control px-3 font-medium aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <form onSubmit={submit} className="flex flex-col gap-4 border-y border-line py-4" noValidate>
+      <Segmented
+        label="Goal type"
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: "climb_grade", label: "Climbing grade" },
+          { value: "run_pace", label: "Running pace" },
+        ]}
+      />
 
       {kind === "climb_grade" ? (
         <div className="grid grid-cols-2 gap-3">
           {gymList.length > 0 && (
-            <label className="col-span-2 text-sm font-medium">
+            <label className="label-caps col-span-2">
               Grades from
               <select
                 value={where}
@@ -382,7 +372,7 @@ export function AddGoalForm({
               </select>
             </label>
           )}
-          <label className="text-sm font-medium">
+          <label className="label-caps">
             Grade
             <select value={grade} onChange={(e) => setGrade(e.target.value)} className={`${field} capitalize`}>
               {gradeOptions.map((g) => (
@@ -392,7 +382,7 @@ export function AddGoalForm({
               ))}
             </select>
           </label>
-          <label className="text-sm font-medium">
+          <label className="label-caps">
             How
             <select value={mode} onChange={(e) => setMode(e.target.value as "send" | "flash")} className={field}>
               <option value="send">Send it</option>
@@ -402,7 +392,7 @@ export function AddGoalForm({
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm font-medium">
+          <label className="label-caps">
             Distance
             <select value={band} onChange={(e) => setBand(e.target.value as DistanceBand)} className={field}>
               {DISTANCE_BANDS.map((b) => (
@@ -412,7 +402,7 @@ export function AddGoalForm({
               ))}
             </select>
           </label>
-          <label className="text-sm font-medium">
+          <label className="label-caps">
             Pace (min/km)
             <input value={pace} onChange={(e) => setPace(e.target.value)} inputMode="decimal" placeholder="5:00" className={field} />
           </label>
@@ -420,10 +410,10 @@ export function AddGoalForm({
       )}
 
       <div>
-        <label htmlFor={`${uid}-by`} className="text-sm font-medium">
-          By <span className="font-normal text-ink-muted">(optional)</span>
+        <label htmlFor={`${uid}-by`} className="label-caps">
+          By <span className="normal-case tracking-normal">(optional)</span>
         </label>
-        <DateInput id={`${uid}-by`} value={date} onChange={setDate} optional className="mt-1" />
+        <DateInput id={`${uid}-by`} value={date} onChange={setDate} optional className="mt-1.5" />
       </div>
 
       {error && (
@@ -509,7 +499,7 @@ export function GoalsSection({
   return (
     <section aria-labelledby="goals-title" className="mb-4">
       <div className="mb-2 flex items-center justify-between">
-        <h2 id="goals-title" className="font-display text-lg font-semibold">
+        <h2 id="goals-title" className="label-caps">
           Goals
         </h2>
         {!adding && (
@@ -531,7 +521,7 @@ export function GoalsSection({
         />
       )}
       {shown.length > 0 && (
-        <ul className="mt-2 space-y-2">
+        <ul className="divide-y divide-line border-y border-line">
           {shown.map((g) => (
             <GoalCard key={g.id} goal={g} onChanged={() => load()} />
           ))}
