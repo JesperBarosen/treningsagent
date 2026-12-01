@@ -488,7 +488,8 @@ test("Colours: seven 64 px rows, no sideways scroll, and every palette applies",
   for (const name of ["Fjord", "Gran", "Myr", "Tjære og rosa", "Is og kobber", "Alpenglød"]) {
     await page.getByRole("radio", { name, exact: true }).click();
     await expect(page.getByRole("radio", { name, exact: true })).toHaveAttribute("aria-checked", "true");
-    seen.add(await accent());
+    const value = await accent();
+    seen.add(value);
     await expectFits(page, `Colours, ${name}`);
   }
   expect(seen.size, "each palette has its own accent").toBe(6);
