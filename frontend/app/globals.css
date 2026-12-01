@@ -13,6 +13,11 @@
   --control: #847a71; /* edges of fields, chips, outlined buttons: 3.99:1 surface, 3.6:1 canvas */
   --ink: #1c1714;
   --ink-muted: #4d443d; /* 7:1 or more on surface, canvas and sunken (#54) */
+  --faint: #847a71; /* quiet numbers: future days in the calendar (3:1 or more) */
+  /* Day numbers on the calendar's 22 % sport tints (Sessions): darker steps of
+     copper and teal, 4.5:1 or more on every tint. Dark mode uses accent and climb. */
+  --day-run: #7d3d0f;
+  --day-climb: #005860;
   --accent: #9a4d14;
   --on-accent: #ffffff;
   --accent-soft: #fbe7d9;
@@ -41,9 +46,6 @@
   --orb-deep: #0e0a08;
   /* Height of the phone tab bar's row (components/nav.tsx), without the safe area. */
   --tab-bar-h: 3.5rem;
-  /* Height of the sticky top bar (components/nav.tsx: h-14 plus its 1 px border).
-     Coach's fixed column starts below it (#144). */
-  --top-bar-h: calc(3.5rem + 1px);
   color-scheme: light;
 }
 
@@ -60,6 +62,9 @@
   --control: #857a72;
   --ink: #f2ede7;
   --ink-muted: #b3aaa2;
+  --faint: #7d746d;
+  --day-run: #ff9b7a;
+  --day-climb: #5fd4d6;
   --accent: #ff9b7a;
   --on-accent: #2a0d04;
   --accent-soft: #3b241c;
@@ -88,6 +93,9 @@
     --control: #857a72;
     --ink: #f2ede7;
     --ink-muted: #b3aaa2;
+    --faint: #7d746d;
+    --day-run: #ff9b7a;
+    --day-climb: #5fd4d6;
     --accent: #ff9b7a;
     --on-accent: #2a0d04;
     --accent-soft: #3b241c;
@@ -232,6 +240,7 @@
   --color-control: var(--control);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
+  --color-faint: var(--faint);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
@@ -258,8 +267,8 @@
   body {
     background: var(--canvas);
     color: var(--ink);
-    /* Every number lines up, big stats included (DESIGN.md, Type). */
-    font-variant-numeric: tabular-nums;
+    /* No synthesised bold or italic: a faked weight smears big titles on iOS. */
+    font-synthesis: none;
   }
   :focus-visible {
     outline: 2px solid var(--accent);
@@ -364,19 +373,6 @@
   }
 }
 
-/* Where Coach's fixed column starts: at the top of the screen on a phone,
-   where the tab screens have no top bar, and under the top bar from md. */
-@layer base {
-  :root {
-    --coach-top: 0px;
-  }
-  @media (min-width: 48rem) {
-    :root {
-      --coach-top: var(--top-bar-h);
-    }
-  }
-}
-
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -429,4 +425,16 @@
 @utility fade-right {
   -webkit-mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
   mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+}
+
+/* Inputs are borderless fills (components/field.ts). With Increase Contrast
+   every field gets a 1px control edge, so its shape never rests on the fill. */
+@layer base {
+  @media (prefers-contrast: more) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,
+    select {
+      box-shadow: inset 0 0 0 1px var(--control);
+    }
+  }
 }

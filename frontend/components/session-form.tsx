@@ -5,7 +5,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DateInput } from "@/components/date-input";
 import { climbLabel, GradeDot, triesWord } from "@/components/grade";
 import { BoltIcon, CheckIcon, ChevronIcon, CloseIcon, PinIcon, PlusIcon, SportBadge } from "@/components/icons";
-import { Button, HIT_AREA_Y, Skeleton } from "@/components/states";
+import { FIELD } from "@/components/field";
+import { Figures } from "@/components/figures";
+import { Segmented } from "@/components/segmented";
+import { Button, Skeleton } from "@/components/states";
 import {
   ApiError,
   climbInput,
@@ -89,13 +92,13 @@ export function nextOutcome(c: FormClimb): FormClimb {
   }
 }
 
-// block + min-w-0: a field never grows past its grid cell (iOS date inputs did).
+// The shared field look (components/field.ts): borderless, 48 px, on elevated.
 const field =
-  "block min-h-12 w-full min-w-0 rounded-md border border-control bg-elevated px-3 text-base text-ink tabular-nums";
+  FIELD;
 // One small uppercase label style, shared with Today and Plan (label-caps).
 const label = "label-caps mb-1.5 block";
 const tile =
-  "flex min-h-14 min-w-0 items-center gap-3 rounded-md border border-control bg-elevated px-3 text-left font-medium aria-checked:border-accent aria-checked:bg-accent-soft";
+  "flex min-h-14 min-w-0 items-center gap-3 rounded-md bg-elevated px-3 text-left font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
 /** Log form names longer than this take a whole row in the picker (at 375 px,
  *  about 10 characters fit beside the badge in half the width). */
 const WIDE_TILE_AFTER = 10;
@@ -419,7 +422,13 @@ export function SessionForm({
                       aria-live="polite"
                       className="flex min-h-12 items-center font-display text-[1.75rem] leading-none font-bold tabular-nums"
                     >
-                      {pace ? `${pace} /km` : "–"}
+                      {pace ? (
+                        <>
+                          <Figures>{pace}</Figures> /km
+                        </>
+                      ) : (
+                        <span className="text-base font-medium text-ink-muted">Needs distance and time</span>
+                      )}
                     </output>
                   </div>
                 </>
@@ -730,39 +739,13 @@ function ClimbsField({
     <fieldset className="flex min-w-0 flex-col gap-3">
       <legend className={label}>Climbs</legend>
       {gyms.length > 0 && <GymPicker gyms={gyms} gym={gym} outdoors={outdoors} onPick={onGym} />}
-      <div role="radiogroup" aria-label="Grades" className="flex rounded-md border border-control bg-surface p-1">
-        {SYSTEMS.filter((s) => !(outdoors && s.value === "gym")).map((s) => (
-          <button
-            key={s.value}
-            type="button"
-            role="radio"
-            aria-checked={system === s.value}
-            onClick={() => onSystem(s.value)}
-            // min-w-0 + truncate: the three tabs share the pill's width and never push past it (#110).
-            className={`min-h-9 min-w-0 flex-1 truncate rounded-sm px-2 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-      <div
-        role="radiogroup"
-        aria-label="Default style"
-        className="inline-flex self-start rounded-md border border-control bg-surface p-1"
-      >
-        {STYLES.map((s) => (
-          <button
-            key={s.value}
-            type="button"
-            role="radio"
-            aria-checked={style === s.value}
-            onClick={() => onStyle(s.value)}
-            className={`min-h-9 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Grades"
+        options={SYSTEMS.filter((s) => !(outdoors && s.value === "gym"))}
+        value={system}
+        onChange={onSystem}
+      />
+      <Segmented label="Default style" className="w-full max-w-xs" options={STYLES} value={style} onChange={onStyle} />
 
       <div
         // Every grade system wraps onto several rows; V and Font used to sit in one

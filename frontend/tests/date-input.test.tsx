@@ -80,7 +80,8 @@ describe("every date field", () => {
     const user = userEvent.setup();
     render(<GoalsSection />);
     const card = await screen.findByRole("listitem");
-    await user.click(within(card).getByRole("button", { name: "Move date" }));
+    await user.click(within(card).getByRole("button", { name: /^More:/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Move date" }));
     await user.click(screen.getByRole("button", { name: /Add a goal/ }));
     expect(screen.getByLabelText("New date")).toBeInTheDocument();
     expect(screen.getByLabelText(/^By/)).toBeInTheDocument();
@@ -167,7 +168,8 @@ describe("an optional date", () => {
     const user = userEvent.setup();
     render(<GoalsSection />);
     const card = await screen.findByRole("listitem");
-    await user.click(within(card).getByRole("button", { name: "Move date" }));
+    await user.click(within(card).getByRole("button", { name: /^More:/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Move date" }));
     expect(within(card).getByLabelText("New date")).toHaveValue("2027-03-01");
     await user.click(within(card).getByRole("button", { name: "Clear date" }));
     expect(within(card).getByLabelText("New date")).toHaveValue("");

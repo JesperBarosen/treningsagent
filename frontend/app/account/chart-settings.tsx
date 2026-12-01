@@ -74,7 +74,7 @@ export function ChartSettings() {
   return (
     <div className="space-y-5">
       <fieldset className="min-w-0">
-        <legend className="mb-2 text-sm font-semibold">Chart colours</legend>
+        <legend className="label-caps mb-2">Chart colours</legend>
         <div className="space-y-2">
           {(Object.keys(PALETTE_LABELS) as ChartPalette[]).map((p) => (
             <Choice key={p} name="chart-palette" value={p} current={palette} onPick={savePalette} {...PALETTE_LABELS[p]}>
@@ -84,7 +84,7 @@ export function ChartSettings() {
         </div>
       </fieldset>
       <fieldset className="min-w-0">
-        <legend className="mb-2 text-sm font-semibold">Dashboard on a phone</legend>
+        <legend className="label-caps mb-2">Dashboard on a phone</legend>
         <div className="space-y-2">
           {(Object.keys(DENSITY_LABELS) as DashboardDensity[]).map((d) => (
             <Choice key={d} name="dashboard-density" value={d} current={density} onPick={saveDensity} {...DENSITY_LABELS[d]} />

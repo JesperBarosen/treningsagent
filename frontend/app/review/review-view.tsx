@@ -4,6 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TrendChip } from "@/app/dashboard/dashboard-view";
 import { GradeDot } from "@/components/grade";
+import { LABEL, TEXTAREA } from "@/components/field";
+import { PageHeader } from "@/components/page-header";
 import { Button, ErrorState, Skeleton } from "@/components/states";
 import { ApiError, getProgression, getTrainingLoad } from "@/lib/api";
 import { BAND_LABELS } from "@/lib/dashboard";
@@ -48,9 +50,9 @@ export function ReviewViewFromUrl() {
 /** What the prerendered page shows until the browser has read `?week=`. */
 export function ReviewSkeleton() {
   return (
-    <div className="pt-4 pb-12">
-      <h1 className="font-display text-xl font-semibold">Your week</h1>
-      <div className="mt-4">
+    <div className="mx-auto max-w-content pb-12">
+      <PageHeader title="Your week" back="/" />
+      <div className="mt-6">
         <LoadingReview />
       </div>
     </div>
@@ -98,13 +100,18 @@ export function ReviewView({ week: weekParam }: { week?: string }) {
   const fresh = weeksAgo(week) === 1;
 
   return (
-    <div className="pt-4 pb-12">
-      <h1 className="font-display text-xl font-semibold">Your week</h1>
-      <p className="text-sm text-ink-muted">
-        {weekRange(week)}
-        {fresh && " · a fresh week has started"}
-      </p>
-      <div className="mt-4">
+    <div className="mx-auto max-w-content pb-12">
+      <PageHeader
+        title="Your week"
+        back="/"
+        below={
+          <>
+            {weekRange(week)}
+            {fresh && " · a fresh week has started"}
+          </>
+        }
+      />
+      <div className="mt-6">
         {state.status === "loading" && <LoadingReview />}
         {state.status === "error" && (
           <ErrorState
@@ -156,7 +163,7 @@ function Review({
       {review ? <WeekNumbers review={review} /> : <p className="text-ink-muted">No numbers for this week.</p>}
 
       <div>
-        <label htmlFor="week-note" className="mb-1.5 block text-sm font-medium">
+        <label htmlFor="week-note" className={LABEL}>
           Note for next week
         </label>
         <textarea
@@ -166,8 +173,8 @@ function Review({
           onChange={(e) => setNote(e.target.value)}
           maxLength={NOTE_MAX}
           rows={2}
-          placeholder="e.g. one easy run, rest fingers Wednesday"
-          className="w-full resize-none rounded-lg border border-control bg-surface px-4 py-3 text-base placeholder:text-ink-muted focus:border-accent focus:outline-none"
+          placeholder="For example one easy run, rest fingers Wednesday"
+          className={TEXTAREA}
         />
       </div>
 
@@ -196,13 +203,14 @@ function WeekNumbers({ review: r }: { review: WeekReviewData }) {
     n === null ? null : `${fmt(n)} the week before`;
   return (
     <>
-      <dl {...SENSITIVE} className="grid grid-cols-2 gap-2">
-        <Tile label="Sessions" value={String(r.sessions)} sub={before(r.prevSessions, String)} />
+      {/* The stat line, as on Today: the sessions biggest, a thin divider, then the load. */}
+      <dl {...SENSITIVE} className="flex divide-x divide-line">
+        <Tile label="Sessions" big value={String(r.sessions)} sub={before(r.prevSessions, String)} />
         <Tile label="Load" value={nf.format(r.load)} sub={before(r.prevLoad, (n) => nf.format(n))} />
       </dl>
 
       {(r.runs > 0 || r.climbingSessions > 0) && (
-        <section {...SENSITIVE} aria-label="Highlights" className="rounded-lg border border-line bg-surface p-4 text-sm">
+        <section {...SENSITIVE} aria-label="Highlights" className="border-y border-line py-4 text-sm">
           <p className="text-ink-muted">
             {[
               r.runs > 0 && `${r.runs} ${r.runs === 1 ? "run" : "runs"}`,
@@ -243,12 +251,12 @@ function WeekNumbers({ review: r }: { review: WeekReviewData }) {
   );
 }
 
-function Tile({ label, value, sub }: { label: string; value: string; sub: string | null }) {
+function Tile({ label, value, sub, big = false }: { label: string; value: string; sub: string | null; big?: boolean }) {
   return (
-    <div className="rounded-lg border border-line bg-surface px-4 py-3">
-      <dt className="text-meta text-ink-muted">{label}</dt>
+    <div className={`min-w-0 ${big ? "flex-[1.4] pr-4" : "flex-1 pl-4"}`}>
+      <dt className="label-caps">{label}</dt>
       <dd>
-        <span className="block font-display text-2xl font-semibold tabular-nums">{value}</span>
+        <span className={`block font-bold tabular-nums ${big ? "text-[2rem] leading-tight" : "text-xl leading-tight"}`}>{value}</span>
         {sub && <span className="block text-meta text-ink-muted tabular-nums">{sub}</span>}
       </dd>
     </div>

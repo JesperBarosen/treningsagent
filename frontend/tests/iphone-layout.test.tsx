@@ -66,8 +66,9 @@ describe("date field", () => {
 });
 
 describe("tab bar room", () => {
-  it("is set once on <main> in the shared layout, for phones only", () => {
-    expect(src("app/layout.tsx")).toMatch(/<main\s+id="main"\s+className="[^"]*\bpb-tab-bar\b[^"]*\bmd:pb-0\b/);
+  it("is set once on <main> in the shared layout, at every width (the tab bar shows on desktop too)", () => {
+    expect(src("app/layout.tsx")).toMatch(/<main\s+id="main"\s+className="[^"]*\bpb-tab-bar\b/);
+    expect(src("app/layout.tsx")).not.toMatch(/md:pb-0/);
   });
 });
 
@@ -98,10 +99,10 @@ describe("phone app shell", () => {
   });
 
   it("keeps the Coach composer above the tab bar and the home indicator", () => {
-    // #144: Coach's fixed column leaves room for the tab bar below md; the
-    // composer is its last child, not a fixed element of its own.
-    // It starts at --coach-top: the top of the screen on a phone (no top bar on tab screens).
-    expect(src("app/chat.tsx")).toMatch(/fixed inset-x-0 top-\(--coach-top\)[^"]*\bpb-tab-bar\b[^"]*\bmd:pb-0\b/);
+    // #144: Coach's fixed column leaves room for the tab bar; the composer is
+    // its last child, not a fixed element of its own. It starts at the top:
+    // there is no top bar at any width.
+    expect(src("app/chat.tsx")).toMatch(/fixed inset-x-0 top-0 [^"]*\bh-dvh\b[^"]*\bpb-tab-bar\b/);
     expect(src("app/chat.tsx")).not.toMatch(/bottom-tab-bar/);
   });
 

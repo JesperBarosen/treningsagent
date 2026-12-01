@@ -209,7 +209,7 @@ describe("Dashboard", () => {
     const items = within(card).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual([
       "blueImprovingLast 2 wks90%4 wks before60%",
-      "redToo early for a trendLast 2 wks25%4 wks before–",
+      "redToo early for a trendLast 2 wks25%4 wks beforeNo climbs yet", // words, never a lone dash
     ]);
   });
 
@@ -256,8 +256,8 @@ describe("summary first on mobile", () => {
     render(<Dashboard load={load()} progression={progression()} />);
     const summary = screen.getByRole("region", { name: "Summary" });
     const numbers = within(summary).getAllByRole("definition").map((d) => d.textContent);
-    // Sessions this week, with the average over the complete weeks (#46).
-    expect(numbers).toEqual(["2", "4/wk avg", "400", "900 last wk", "1.07", "+7% vs usual"]);
+    // The stat line: this week's load first and biggest, then sessions with the average (#46), then the ratio.
+    expect(numbers).toEqual(["400", "900 last week", "2", "4/wk avg", "1.07", "+7% vs usual"]);
     expect(summary.querySelector("dl")).toHaveAttribute("data-sensitive");
     expect(summary).toHaveClass("md:hidden");
   });

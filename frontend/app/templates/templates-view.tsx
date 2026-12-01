@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownIcon, ArrowUpIcon, ChevronIcon, CloseIcon, PinIcon, PlusIcon, SportBadge } from "@/components/icons";
+import { FIELD, HELP, LABEL } from "@/components/field";
+import { ArrowDownIcon, ArrowUpIcon, ChevronIcon, CloseIcon, PinIcon, PlusIcon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
+import { RowMenu } from "@/components/row-menu";
+import { Segmented } from "@/components/segmented";
 import { Button, ErrorState, Skeleton } from "@/components/states";
 import {
   addStarters,
@@ -20,6 +24,7 @@ import {
   type TemplateInput,
 } from "@/lib/api";
 import { sportName } from "@/lib/format";
+import { SPORT_COLOUR } from "@/lib/today";
 
 // Log forms (#101, docs/custom-log-forms.md 6.1-6.2, mockups 1 and 2): the
 // built-in forms with the user's templates by sport (T1 variant A), starters
@@ -30,6 +35,8 @@ import { sportName } from "@/lib/format";
 /** Matches forms.TEMPLATE_NAME_MAX: one line in the Log form's picker. */
 const TEMPLATE_NAME_MAX = 24;
 const SPORT_LABEL: Record<Sport, string> = { running: "Running", climbing: "Climbing", strength: "Strength", other: "Other" };
+/** The sport segments in the editor: short, so four fit at 375 px. */
+const SEGMENT_LABEL: Record<Sport, string> = { running: "Run", climbing: "Climbing", strength: "Strength", other: "Other" };
 const BUILT_IN: Record<Sport, string> = {
   running: "Distance · Elevation",
   climbing: "Climbs",
@@ -51,9 +58,10 @@ type Draft = { id: number | null; name: string; sport: Sport; core_fields: Templ
 let uidCount = 0;
 const uid = () => `f${++uidCount}`;
 
-const input = "block min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink";
-const small = "mb-1 block text-sm font-medium";
-const iconButton = "grid size-11 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-sunken disabled:opacity-30";
+// The shared field look (components/field.ts): borderless, 48 px, on elevated.
+const input = FIELD;
+const small = LABEL;
+const iconButton = "grid size-11 shrink-0 place-items-center rounded-md text-ink-muted disabled:text-faint";
 
 function summary(fields: TemplateField[]): string {
   const live = fields.filter((f) => !f.archived);
@@ -120,72 +128,95 @@ export function TemplatesView() {
   const live = data?.templates.filter((t) => !t.archived) ?? [];
   const archived = data?.templates.filter((t) => t.archived) ?? [];
   return (
-    <div className="pt-4 pb-12">
-      <Link href="/you" className="inline-flex min-h-11 items-center gap-1 text-sm text-ink-muted hover:text-ink">
-        <ChevronIcon size={14} className="rotate-180" /> You
-      </Link>
-      <h1 className="font-display text-xl font-semibold">Log forms</h1>
-      <p className="mt-1 text-sm text-ink-muted">
-        Your own fields for a kind of session. Date, duration, effort, notes and tags are always there, so load stays minutes × effort.
+    <div className="mx-auto max-w-content pb-12">
+      <PageHeader
+        title="Log forms"
+        back="/you"
+        actions={
+          <button
+            type="button"
+            aria-label="New template"
+            onClick={() => setDraft(builtInDraft("other"))}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-elevated px-3.5 text-sm font-bold text-accent"
+          >
+            <PlusIcon size={18} /> New
+          </button>
+        }
+      />
+      <p className="mt-2 text-ink-muted">
+        Your own fields for a kind of session. Date, duration, effort, notes and tags are always there, so load stays
+        minutes × effort.
       </p>
-      <Button className="mt-4 w-full" onClick={() => setDraft(builtInDraft("other"))}>
-        <PlusIcon size={18} /> New template
-      </Button>
       {error && <ErrorState offline={false} message={error} onRetry={() => load()} />}
-      {!data && !error && <Skeleton className="mt-4 h-40" />}
+      {!data && !error && (
+        <div className="mt-6 space-y-3" aria-label="Loading your log forms">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex gap-3 py-2">
+              <Skeleton className="w-1 self-stretch" />
+              <div className="flex-1 space-y-2 py-1">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-3 w-2/3" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {data && live.length === 0 && archived.length === 0 && <Starters starters={data.starters} onAdded={() => load()} />}
       {data &&
         SPORTS.map((sport) => (
-          <section key={sport} className="mt-5" aria-labelledby={`sport-${sport}`}>
-            <h2 id={`sport-${sport}`} className="mb-2 text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          <section key={sport} className="mt-6" aria-labelledby={`sport-${sport}`}>
+            <h2 id={`sport-${sport}`} className="label-caps">
               {SPORT_LABEL[sport]}
             </h2>
-            <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-              <li className="flex min-h-16 items-center gap-3 px-4 py-2">
-                <SportBadge sport={sport} size="sm" />
+            <ul className="mt-1 divide-y divide-line border-b border-line">
+              <li className="flex min-h-16 items-center gap-3 py-2">
+                <SportBar sport={sport} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium">
-                    {sportName({ sport })} <span className="ml-1 text-xs font-normal text-ink-muted">Built-in</span>
+                  <span className="block font-bold">
+                    {sportName({ sport })} <span className="ml-1 text-meta font-normal text-ink-muted">Built-in</span>
                   </span>
-                  <span className="block truncate text-xs text-ink-muted">{BUILT_IN[sport]}</span>
+                  <span className="block truncate text-sm text-ink-muted">{BUILT_IN[sport]}</span>
                 </span>
-                <button type="button" onClick={() => setDraft({ ...builtInDraft(sport), name: `${sportName({ sport })} copy` })} className="min-h-11 px-2 text-sm font-medium text-accent">
-                  Duplicate
-                </button>
+                <RowMenu
+                  label={`More: ${sportName({ sport })}`}
+                  items={[{ label: "Duplicate", onSelect: () => setDraft({ ...builtInDraft(sport), name: `${sportName({ sport })} copy` }) }]}
+                />
               </li>
               {live
                 .filter((t) => t.sport === sport)
                 .map((t) => (
-                  <li key={t.id}>
-                    <button type="button" onClick={() => setDraft(toDraft(t))} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-sunken">
-                      <SportBadge sport={sport} size="sm" />
+                  <li key={t.id} className="flex min-h-16 items-center gap-3">
+                    <button type="button" onClick={() => setDraft(toDraft(t))} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 text-left">
+                      <SportBar sport={sport} />
                       <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{t.name}</span>
-                        <span className="block truncate text-xs text-ink-muted">{summary(t.fields)}</span>
+                        <span className="block truncate font-bold">{t.name}</span>
+                        <span className="block truncate text-sm text-ink-muted">{summary(t.fields)}</span>
                       </span>
-                      <ChevronIcon size={18} className="text-ink-muted" />
                     </button>
+                    <RowMenu label={`More: ${t.name}`} items={[{ label: "Duplicate", onSelect: () => setDraft(toDraft(t, true)) }]} />
                   </li>
                 ))}
             </ul>
           </section>
         ))}
-      <section className="mt-5">
-        <Link href="/gyms" className="flex min-h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 hover:bg-sunken">
-          <PinIcon size={20} className="text-climb" />
-          <span className="flex-1 font-medium">Gyms</span>
-          <ChevronIcon size={18} className="text-ink-muted" />
-        </Link>
-      </section>
+      <ul className="mt-6 border-y border-line">
+        <li>
+          <Link href="/gyms" className="flex min-h-14 items-center gap-4">
+            <PinIcon size={20} className="shrink-0 text-ink-muted" />
+            <span className="flex-1 font-medium">Gyms</span>
+            <ChevronIcon size={18} className="text-ink-muted" />
+          </Link>
+        </li>
+      </ul>
       {archived.length > 0 && (
         <details className="mt-6">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-muted">Archived ({archived.length})</summary>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-line border-y border-line">
             {archived.map((t) => (
               <li key={t.id}>
-                <button type="button" onClick={() => setDraft(toDraft(t))} className="flex min-h-14 w-full items-center gap-3 px-4 text-left hover:bg-sunken">
-                  <SportBadge sport={t.sport} size="sm" />
-                  <span className="flex-1 font-medium">{t.name}</span>
+                <button type="button" onClick={() => setDraft(toDraft(t))} className="flex min-h-14 w-full items-center gap-3 text-left">
+                  <SportBar sport={t.sport} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{t.name}</span>
                   <ChevronIcon size={18} className="text-ink-muted" />
                 </button>
               </li>
@@ -197,17 +228,22 @@ export function TemplatesView() {
   );
 }
 
+/** The 4 px bar in the sport's colour at the start of a row, as on Sessions. */
+function SportBar({ sport }: { sport: Sport }) {
+  return <span aria-hidden="true" data-sport-bar="" className="w-1 self-stretch rounded-sm" style={{ backgroundColor: SPORT_COLOUR[sport] }} />;
+}
+
 /** First use (Q3): pick starters to add, each a template the user then owns. */
 function Starters({ starters, onAdded }: { starters: { name: string; sport: Sport }[]; onAdded: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <section className="mt-4 rounded-lg border border-line bg-surface p-4" aria-labelledby="starters-title">
-      <h2 id="starters-title" className="font-semibold">
+    <section className="mt-6 border-y border-line py-5" aria-labelledby="starters-title">
+      <h2 id="starters-title" className="label-caps">
         Start from a template
       </h2>
-      <p className="mt-1 text-sm text-ink-muted">Add any of these and change them as you like.</p>
+      <p className="mt-2 text-sm text-ink-muted">Add any of these and change them as you like.</p>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Starters">
         {starters.map((s) => (
           <button
@@ -215,7 +251,7 @@ function Starters({ starters, onAdded }: { starters: { name: string; sport: Spor
             type="button"
             aria-pressed={picked.includes(s.name)}
             onClick={() => setPicked((p) => (p.includes(s.name) ? p.filter((x) => x !== s.name) : [...p, s.name]))}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-control bg-surface px-3.5 text-sm font-medium aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-elevated px-3.5 text-sm font-medium aria-pressed:bg-accent-soft aria-pressed:font-semibold"
           >
             {s.name}
           </button>
@@ -241,7 +277,7 @@ function Starters({ starters, onAdded }: { starters: { name: string; sport: Spor
           }
         }}
       >
-        {busy ? "Adding…" : picked.length ? `Add ${picked.length}` : "Add"}
+        {busy ? "Adding" : picked.length ? `Add ${picked.length}` : "Add"}
       </Button>
     </section>
   );
@@ -328,58 +364,91 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
   }
 
   const canClimbs = draft.sport === "climbing" && !live.some((f) => f.type === "climbs");
+
+  // The sticky header gets its hairline only once the page has scrolled.
+  const sentinel = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setScrolled(!entry?.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const left = TEMPLATE_NAME_MAX - draft.name.length;
+  const title = draft.id === null ? "New template" : "Edit template";
   return (
     <form
-      className="flex flex-col gap-4 pt-4 pb-12"
+      id="template-form"
+      className="mx-auto flex max-w-content flex-col gap-5 pb-12"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
         if (valid) save();
       }}
     >
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-xl font-semibold">{draft.id === null ? "New template" : "Edit template"}</h1>
-        <Button variant="ghost" onClick={onCancel}>
+      <div ref={sentinel} aria-hidden="true" className="h-px" />
+      {/* Sticky, so Cancel, the title and Save stay readable while the page scrolls. */}
+      <header
+        data-testid="editor-header"
+        data-scrolled={scrolled ? "" : undefined}
+        className={`sticky top-0 z-20 -mx-4 -mt-5 flex items-center gap-2 border-b bg-canvas px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:-mx-6 sm:px-6 ${
+          scrolled ? "border-line" : "border-transparent"
+        }`}
+      >
+        <Button variant="ghost" onClick={onCancel} className="-ml-3 px-3">
           Cancel
         </Button>
-      </div>
+        <h1 className="min-w-0 flex-1 truncate text-center text-lg font-bold">{title}</h1>
+        <Button type="submit" aria-label="Save template" disabled={!valid || busy} className="-mr-1 px-4">
+          {busy ? "Saving" : "Save"}
+        </Button>
+      </header>
+
       <div>
-        <label htmlFor="template-name" className={small}>
+        <label htmlFor="template-name" className={LABEL}>
           Name
         </label>
-        <input id="template-name" value={draft.name} maxLength={TEMPLATE_NAME_MAX} aria-describedby="template-name-count" onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={input} />
-        <p id="template-name-count" className="mt-1 text-right text-xs text-ink-muted tabular-nums">
-          {draft.name.length}/{TEMPLATE_NAME_MAX}
-        </p>
+        <input
+          id="template-name"
+          value={draft.name}
+          maxLength={TEMPLATE_NAME_MAX}
+          aria-describedby={left <= 5 ? "template-name-count" : undefined}
+          onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+          className={FIELD}
+        />
+        {/* Only near the limit. */}
+        {left <= 5 && (
+          <p id="template-name-count" className="mt-1.5 text-right text-meta text-ink-muted">
+            <span className="tabular-nums">
+              {draft.name.length}/{TEMPLATE_NAME_MAX}
+            </span>
+          </p>
+        )}
       </div>
-      <fieldset className="min-w-0">
-        <legend className={small}>Sport</legend>
-        <div role="radiogroup" aria-label="Sport" className="grid grid-cols-2 gap-2">
-          {SPORTS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={draft.sport === s}
-              // A template's sport decides its Dashboard series; the backend keeps it once used.
-              onClick={() =>
-                setDraft((d) => ({
-                  ...d,
-                  sport: s,
-                  fields: s === "climbing" ? d.fields : d.fields.filter((f) => f.type !== "climbs" || f.saved),
-                }))
-              }
-              className="flex min-h-12 items-center gap-2 rounded-md border border-control bg-surface px-3 font-medium aria-checked:border-accent aria-checked:bg-accent-soft"
-            >
-              <SportBadge sport={s} size="sm" />
-              {sportName({ sport: s })}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+
+      <div>
+        <span className={LABEL}>Sport</span>
+        {/* A template's sport decides its Dashboard series; the backend keeps it once used. */}
+        <Segmented
+          label="Sport"
+          value={draft.sport}
+          onChange={(s) =>
+            setDraft((d) => ({
+              ...d,
+              sport: s,
+              fields: s === "climbing" ? d.fields : d.fields.filter((f) => f.type !== "climbs" || f.saved),
+            }))
+          }
+          options={SPORTS.map((s) => ({ value: s, label: SEGMENT_LABEL[s], mark: SPORT_COLOUR[s] }))}
+        />
+        <p className={HELP}>Always included: date, duration, effort, notes and tags.</p>
+      </div>
+
       {draft.sport === "running" && (
-        <fieldset className="flex min-w-0 flex-col gap-1">
-          <legend className={small}>Running fields to show</legend>
+        <fieldset className="flex min-w-0 flex-col">
+          <legend className={LABEL}>Running fields to show</legend>
           {(
             [
               ["distance_km", "Distance and pace"],
@@ -400,36 +469,38 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
           ))}
         </fieldset>
       )}
-      <p className="rounded-md border border-line bg-surface px-3 py-2.5 text-sm">
-        <span className="block text-xs text-ink-muted">Always included</span>
-        Date · Duration · Effort · Notes · Tags
-      </p>
 
-      <div className="flex flex-col gap-2">
-        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Fields</h2>
-        {live.map((f, i) => (
-          <FieldCard
-            key={f.uid}
-            field={f}
-            open={open === f.uid}
-            first={i === 0}
-            last={i === live.length - 1}
-            onToggle={() => setOpen((o) => (o === f.uid ? null : f.uid))}
-            onChange={(patch) => change(f.uid, patch)}
-            onMove={(by) => move(f.uid, by)}
-            onRemove={() => remove(f)}
-          />
-        ))}
+      <section aria-labelledby="fields-title">
+        <h2 id="fields-title" className="label-caps">
+          Fields
+        </h2>
+        {live.length > 0 && (
+          <ul className="mt-1 divide-y divide-line border-y border-line">
+            {live.map((f, i) => (
+              <FieldCard
+                key={f.uid}
+                field={f}
+                open={open === f.uid}
+                first={i === 0}
+                last={i === live.length - 1}
+                onToggle={() => setOpen((o) => (o === f.uid ? null : f.uid))}
+                onChange={(patch) => change(f.uid, patch)}
+                onMove={(by) => move(f.uid, by)}
+                onRemove={() => remove(f)}
+              />
+            ))}
+          </ul>
+        )}
         <button
           type="button"
           onClick={() => sheet.current?.showModal()}
           disabled={live.length >= 20}
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-md border border-dashed border-control text-sm font-semibold text-accent disabled:opacity-40"
+          className="mt-1 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-bold text-accent disabled:text-faint"
         >
           <PlusIcon size={16} /> Add field
         </button>
         {draft.fields.some((f) => f.archived && f.saved) && (
-          <p className="text-xs text-ink-muted">
+          <p className={HELP}>
             Archived fields keep the values you logged:{" "}
             {draft.fields
               .filter((f) => f.archived)
@@ -438,16 +509,16 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
             .
           </p>
         )}
-      </div>
+      </section>
 
       <dialog
         ref={sheet}
         aria-labelledby="add-field-title"
         onClick={(e) => e.target === sheet.current && sheet.current?.close()}
-        className="m-0 mt-auto w-full max-w-none rounded-t-lg bg-elevated px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-ink/40 sm:m-auto sm:max-w-md sm:rounded-lg"
+        className="glass-sheet m-0 mt-auto w-full max-w-none rounded-t-xl px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-canvas/60 sm:m-auto sm:max-w-md sm:rounded-xl"
       >
         <div className="mb-2 flex items-center justify-between">
-          <h2 id="add-field-title" className="font-display text-lg font-semibold">
+          <h2 id="add-field-title" className="text-lg font-bold">
             Add a field
           </h2>
           <button type="button" onClick={() => sheet.current?.close()} aria-label="Close" className={iconButton}>
@@ -466,15 +537,10 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
                   setOpen(f.uid);
                   sheet.current?.close();
                 }}
-                className="flex min-h-14 w-full items-center gap-3 text-left disabled:opacity-50"
+                className="flex min-h-14 w-full flex-col justify-center text-left disabled:text-faint"
               >
-                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-md bg-sunken font-display text-sm text-ink-muted">
-                  {TYPE_INFO[t].icon}
-                </span>
-                <span className="flex-1">
-                  <span className="block text-sm font-semibold">{TYPE_INFO[t].name}</span>
-                  <span className="block text-xs text-ink-muted">{TYPE_INFO[t].about}</span>
-                </span>
+                <span className="block text-sm font-bold">{TYPE_INFO[t].name}</span>
+                <span className="block text-meta text-ink-muted">{TYPE_INFO[t].about}</span>
               </button>
             </li>
           ))}
@@ -486,11 +552,8 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
           {error}
         </p>
       )}
-      <Button type="submit" disabled={!valid || busy}>
-        {busy ? "Saving…" : "Save template"}
-      </Button>
       {draft.id !== null && (
-        <Button variant="ghost" disabled={busy} onClick={() => save({ archived: !start.archived })}>
+        <Button variant="ghost" disabled={busy} onClick={() => save({ archived: !start.archived })} className="self-start -ml-3">
           {start.archived ? "Restore template" : "Archive template"}
         </Button>
       )}
@@ -498,6 +561,8 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
   );
 }
 
+/** A field as a row: its name, its type in muted, and up and down (44 px) on
+ *  the right. Up is left out on the first row and down on the last, not greyed. */
 function FieldCard({
   field: f,
   open,
@@ -520,35 +585,38 @@ function FieldCard({
   const info = TYPE_INFO[f.type];
   const name = f.label || info.name;
   return (
-    <div className={`rounded-lg border bg-surface ${open ? "border-accent" : "border-line"}`}>
-      <div className="flex items-center gap-1 pl-2">
-        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 min-w-0 flex-1 items-center gap-2 text-left">
-          <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-md bg-sunken font-display text-sm text-ink-muted">
-            {info.icon}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold">{name}</span>
-            <span className="block truncate text-xs text-ink-muted">
-              {info.name}
-              {f.unit ? ` · ${f.unit}` : ""}
-              {f.required ? " · required" : ""}
-            </span>
+    <li>
+      <div className="flex items-center gap-1">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 min-w-0 flex-1 flex-col justify-center text-left">
+          <span className="block truncate font-bold">{name}</span>
+          <span className="block truncate text-meta text-ink-muted">
+            {info.name}
+            {f.unit ? ` · ${f.unit}` : ""}
+            {f.required ? " · required" : ""}
           </span>
         </button>
-        <button type="button" onClick={() => onMove(-1)} disabled={first} aria-label={`Move ${name} up`} className={iconButton}>
-          <ArrowUpIcon size={18} />
-        </button>
-        <button type="button" onClick={() => onMove(1)} disabled={last} aria-label={`Move ${name} down`} className={iconButton}>
-          <ArrowDownIcon size={18} />
-        </button>
+        {first ? (
+          <span aria-hidden="true" className="size-11 shrink-0" />
+        ) : (
+          <button type="button" onClick={() => onMove(-1)} aria-label={`Move ${name} up`} className={iconButton}>
+            <ArrowUpIcon size={18} />
+          </button>
+        )}
+        {last ? (
+          <span aria-hidden="true" className="size-11 shrink-0" />
+        ) : (
+          <button type="button" onClick={() => onMove(1)} aria-label={`Move ${name} down`} className={`${iconButton} -mr-2`}>
+            <ArrowDownIcon size={18} />
+          </button>
+        )}
       </div>
       {open && (
-        <div className="flex flex-col gap-3 border-t border-line p-3">
+        <div className="flex flex-col gap-4 pb-4">
           <div>
-            <label htmlFor={`label-${f.uid}`} className={small}>
+            <label htmlFor={`label-${f.uid}`} className={LABEL}>
               Label
             </label>
-            <input id={`label-${f.uid}`} value={f.label} maxLength={40} onChange={(e) => onChange({ label: e.target.value })} className={input} />
+            <input id={`label-${f.uid}`} value={f.label} maxLength={40} onChange={(e) => onChange({ label: e.target.value })} className={FIELD} />
           </div>
           <FieldSettings f={f} onChange={onChange} />
           {f.type !== "climbs" && (
@@ -557,12 +625,12 @@ function FieldCard({
               <input type="checkbox" checked={Boolean(f.required)} onChange={(e) => onChange({ required: e.target.checked })} className="size-5 accent-accent" />
             </label>
           )}
-          <Button variant="ghost" onClick={onRemove} className="self-start text-danger">
+          <Button variant="ghost" onClick={onRemove} className="-ml-3 self-start text-danger">
             {f.saved ? "Archive field" : "Remove field"}
           </Button>
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -634,7 +702,7 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
             aria-label={`Measure ${i + 1} decimals`}
             value={m.decimals ?? 0}
             onChange={(e) => edit(i, { decimals: Number(e.target.value) })}
-            className="min-h-11 w-14 shrink-0 rounded-md border border-control bg-surface px-1 text-base"
+            className="min-h-12 w-14 shrink-0 rounded-md bg-elevated px-1 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {[0, 1, 2].map((d) => (
               <option key={d} value={d}>

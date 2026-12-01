@@ -58,7 +58,7 @@ export function SessionSheet({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()} // backdrop click
       aria-labelledby="session-title"
-      className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-lg bg-elevated text-ink shadow-sheet backdrop:bg-ink/40 sm:m-auto sm:max-w-lg sm:rounded-lg"
+      className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-xl bg-elevated text-ink shadow-sheet backdrop:bg-canvas/60 sm:m-auto sm:max-w-lg sm:rounded-xl"
     >
       {session && (
         <SheetBody
@@ -105,7 +105,7 @@ function SheetBody({
   }
   return (
     <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
-      <h2 id="session-title" className="mb-4 font-display text-lg font-semibold">
+      <h2 id="session-title" className="mb-4 text-lg font-bold">
         Edit session
       </h2>
       <SessionForm
@@ -167,13 +167,13 @@ function SheetActions({
         </div>
       ) : (
         <div className="flex gap-2">
-          <Button variant="ghost" onClick={onEdit} className="flex-1 border border-control">
+          <Button variant="ghost" onClick={onEdit} className="flex-1 bg-canvas">
             Edit
           </Button>
           <Button
             variant="ghost"
             onClick={() => setConfirming(true)}
-            className="flex-1 border border-control text-danger"
+            className="flex-1 bg-canvas text-danger"
           >
             Delete
           </Button>
@@ -209,7 +209,7 @@ function Details({
       <div className="flex items-start gap-3">
         <SportBadge sport={s.sport} />
         <div className="min-w-0 flex-1">
-          <h2 id="session-title" className="font-display text-lg font-semibold">
+          <h2 id="session-title" className="text-lg font-bold">
             {sportName(s)}
           </h2>
           <p className="text-sm text-ink-muted">{fullDate(s.date)}</p>
@@ -225,11 +225,11 @@ function Details({
         </button>
       </div>
 
-      <dl {...SENSITIVE} className="mt-5 grid grid-cols-2 gap-2 min-[400px]:grid-cols-3">
+      <dl {...SENSITIVE} className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 min-[400px]:grid-cols-3">
         {stats.map(([label, value]) => (
-          <div key={label} className="rounded-md border border-line bg-canvas px-3 py-2.5">
-            <dt className="text-meta text-ink-muted">{label}</dt>
-            <dd className="font-display text-lg font-semibold tabular-nums">{value}</dd>
+          <div key={label} className="min-w-0">
+            <dt className="label-caps">{label}</dt>
+            <dd className="text-xl font-bold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
@@ -237,9 +237,9 @@ function Details({
 
       {s.fields && s.fields.length > 0 && (
         // A template's values (#101): labels stay visible in discreet mode, values blur (Q6).
-        <dl className="mt-4 divide-y divide-line rounded-md border border-line">
+        <dl className="mt-4 divide-y divide-line border-y border-line">
           {s.fields.map((f) => (
-            <div key={f.key} className="flex min-h-11 items-baseline justify-between gap-3 px-3 py-2">
+            <div key={f.key} className="flex min-h-11 items-baseline justify-between gap-3 py-2">
               <dt className="text-sm text-ink-muted">{f.label}</dt>
               <dd {...SENSITIVE} className="text-right text-sm font-medium tabular-nums">
                 {f.text}

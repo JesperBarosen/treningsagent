@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { FIELD } from "./field";
 
 /** The date field's own classes. iOS Safari draws a native date value at the
  *  top of the box. Plain appearance plus a line-height of the inner height
@@ -12,7 +13,7 @@ import { useRef, useState } from "react";
 export const DATE_FIELD = "h-12 appearance-none text-left leading-[calc(3rem-2px)]";
 
 const input =
-  `block min-h-12 w-full min-w-0 rounded-md border border-control bg-elevated px-3 text-base text-ink tabular-nums ${DATE_FIELD}`;
+  `${FIELD} ${DATE_FIELD}`;
 
 /** Every date field in the app. Give it an `id` and point a <label htmlFor> at
  *  it (a wrapping <label> would also take the Clear button's text).

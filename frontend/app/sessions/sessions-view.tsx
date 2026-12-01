@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type TouchEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type TouchEvent } from "react";
+import { ChipRow } from "@/components/chip-row";
 import { ClimbLegend } from "@/components/grade";
 import { ChevronIcon, InfoIcon, ListIcon, PlusIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { SessionRow } from "@/components/session-card";
-import { EmptyState, ErrorState, HIT_AREA_Y, Skeleton } from "@/components/states";
-import { ApiError, getSessions, type Session, type Sport } from "@/lib/api";
+import { EmptyState, ErrorState, Skeleton } from "@/components/states";
+import { ApiError, getPlans, getSessions, type PlannedSession, type Session, type Sport } from "@/lib/api";
 import {
   addMonths,
   canGo,
@@ -18,7 +19,11 @@ import {
   sameMonth,
   sessionsInMonth,
   sessionsInWeek,
-  sportsByDay,
+  sessionsByDay,
+  SPORT_TEXT,
+  DAY_TINT,
+  dayLabel,
+  monthSummary,
   type Month,
 } from "@/lib/calendar";
 import { SENSITIVE } from "@/lib/discreet";
@@ -64,6 +69,9 @@ export function SessionsView() {
   const [month, setMonth] = useState<Month | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [showWeek, setShowWeek] = useState(false);
+  // The active plan's sessions, for the dashed "planned, not done" days. An extra:
+  // without it the calendar shows what was logged.
+  const [planned, setPlanned] = useState<PlannedSession[]>([]);
 
   const load = useCallback((signal?: AbortSignal) => {
     getSessions(HISTORY_DAYS, signal)
@@ -77,6 +85,9 @@ export function SessionsView() {
   useEffect(() => {
     const controller = new AbortController();
     load(controller.signal);
+    getPlans(controller.signal)
+      .then((r) => setPlanned(r.current?.status === "active" ? r.current.sessions : []))
+      .catch(() => {});
     return () => controller.abort();
   }, [load]);
 
@@ -119,6 +130,15 @@ export function SessionsView() {
   const shown = month ?? monthOf(today);
   const day = selected ?? today;
   const filtered = state.sessions.filter((s) => filter === "all" || s.sport === filter);
+  const byDay = sessionsByDay(filtered);
+  // A planned session still open on a day with nothing logged: its sport, for a dashed outline.
+  const plannedDays = new Map<string, Sport>();
+  for (const p of planned) {
+    const open = p.status === "planned" && p.state !== "done" && p.state !== "skipped";
+    if (open && (filter === "all" || p.sport === filter) && !byDay.has(p.date) && !plannedDays.has(p.date)) {
+      plannedDays.set(p.date, p.sport);
+    }
+  }
 
   function step(by: -1 | 1) {
     if (!today || !canGo(shown, by, today)) return;
@@ -137,7 +157,9 @@ export function SessionsView() {
         month={shown}
         today={today}
         selected={day}
-        sports={sportsByDay(filtered)}
+        byDay={byDay}
+        planned={plannedDays}
+        summary={monthSummary(sessionsInMonth(filtered, shown))}
         onSelect={(d) => {
           setSelected(d);
           setShowWeek(false);
@@ -145,9 +167,8 @@ export function SessionsView() {
         onStep={step}
       />
 
-      <div className="mt-3 flex items-center gap-1.5">
-        <FilterRow filter={filter} onChange={setFilter} />
-        <LegendInfo />
+      <div className="mt-3 flex">
+        <ChipRow label="Show" testId="sport-filter" options={FILTERS} value={filter} onChange={setFilter} />
       </div>
 
       <div className="mt-4">
@@ -198,14 +219,18 @@ function MonthCalendar({
   month,
   today,
   selected,
-  sports,
+  byDay,
+  planned,
+  summary,
   onSelect,
   onStep,
 }: {
   month: Month;
   today: string;
   selected: string;
-  sports: Map<string, Sport[]>;
+  byDay: Map<string, Session[]>;
+  planned: Map<string, Sport>;
+  summary: string;
   onSelect: (iso: string) => void;
   onStep: (by: -1 | 1) => void;
 }) {
@@ -246,9 +271,14 @@ function MonthCalendar({
         >
           <ChevronIcon size={16} className="rotate-180" /> {monthName(prev, true)}
         </button>
-        <h2 id="calendar-title" aria-live="polite" className="text-lg font-bold">
-          {title}
-        </h2>
+        <div className="min-w-0 text-center">
+          <h2 id="calendar-title" aria-live="polite" className="text-lg font-bold">
+            {title}
+          </h2>
+          <p {...SENSITIVE} data-testid="month-summary" className="text-meta text-ink-muted tabular-nums">
+            {summary}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => onStep(1)}
@@ -277,7 +307,8 @@ function MonthCalendar({
                   today={iso === today}
                   selected={iso === selected}
                   future={iso > today}
-                  sports={sports.get(iso) ?? []}
+                  sessions={byDay.get(iso) ?? []}
+                  planned={planned.get(iso) ?? null}
                   onSelect={onSelect}
                 />
               ) : (
@@ -291,93 +322,74 @@ function MonthCalendar({
   );
 }
 
+/** One day: a 44 px cell. A day with sessions has its number on a 36 px
+ *  square tinted with the sport (22 %), split diagonally for two sports, the
+ *  first sport plus a "+" for three or more; the number is in the sport's text
+ *  colour at 700. A day without sessions is a plain muted number (faint in the
+ *  future). Today is a solid accent square. A planned session not done yet is a
+ *  dashed outline in its sport colour, never red. The selected day has a 2 px
+ *  ink ring around the cell, so it never looks like a session. */
 function DayButton({
   iso,
   today,
   selected,
   future,
-  sports,
+  sessions,
+  planned,
   onSelect,
 }: {
   iso: string;
   today: boolean;
   selected: boolean;
   future: boolean;
-  sports: Sport[];
+  sessions: Session[];
+  planned: Sport | null;
   onSelect: (iso: string) => void;
 }) {
-  const label = `${longDay(iso)}${today ? ", today" : ""}: ${
-    sports.length ? sports.map((s) => SPORT_WORD[s]).join(", ") : "nothing logged"
-  }`;
+  const sports = [...new Set(sessions.map((s) => s.sport))];
+  const tint = (s: Sport) => `color-mix(in srgb, ${SPORT_COLOUR[s]} ${DAY_TINT}%, transparent)`;
+  let style: CSSProperties | undefined;
+  let look = "text-ink-muted";
+  if (today) {
+    look = "bg-accent font-bold text-on-accent";
+  } else if (sports.length === 1 || sports.length > 2) {
+    style = { backgroundColor: tint(sports[0]), color: SPORT_TEXT[sports[0]] };
+    look = "font-bold";
+  } else if (sports.length === 2) {
+    style = {
+      backgroundImage: `linear-gradient(135deg, ${tint(sports[0])} 50%, ${tint(sports[1])} 50%)`,
+      color: SPORT_TEXT[sports[0]],
+    };
+    look = "font-bold";
+  } else if (planned) {
+    style = { borderColor: SPORT_COLOUR[planned] };
+    look = `border-2 border-dashed ${future ? "text-faint" : "text-ink-muted"}`;
+  } else if (future) {
+    look = "text-faint";
+  }
   return (
     <button
       type="button"
       onClick={() => onSelect(iso)}
-      aria-label={label}
+      aria-label={dayLabel(iso, sessions, { today, planned })}
       aria-pressed={selected}
       aria-current={today ? "date" : undefined}
       data-sports={sports.length}
-      className="flex h-12 flex-col items-center gap-1 pt-0.5"
+      data-day=""
+      className={`grid h-11 place-items-center rounded-md ${selected ? "ring-2 ring-ink ring-inset" : ""}`}
     >
       <span
-        className={`grid size-8 place-items-center rounded-full text-sm tabular-nums ${
-          today ? "bg-accent font-bold text-on-accent" : future ? "text-ink-muted" : ""
-        } ${selected ? "ring-2 ring-accent ring-offset-2 ring-offset-canvas" : ""}`}
+        aria-hidden="true"
+        data-day-shape={sessions.length || today || planned ? "" : undefined}
+        style={style}
+        className={`relative grid size-9 place-items-center rounded-[10px] text-sm tabular-nums ${look}`}
       >
         {parseDay(iso).getDate()}
-      </span>
-      <span aria-hidden="true" className="flex h-1.5 items-center gap-0.5">
-        {sports.slice(0, 3).map((s) => (
-          <span key={s} className="size-1.5 rounded-full" style={{ backgroundColor: SPORT_COLOUR[s] }} />
-        ))}
-        {sports.length > 3 && <span className="text-xs leading-none text-ink-muted">+</span>}
+        {sports.length > 2 && !today && (
+          <span className="absolute -top-1 -right-1 text-xs leading-none font-bold text-ink">+</span>
+        )}
       </span>
     </button>
-  );
-}
-
-/** All / Running / Climbing / Strength / Other: round filter chips (the only
- *  round controls), 40 px with a 48 px hit area. The row scrolls sideways and
- *  fades its right edge while there is more to see. */
-function FilterRow({ filter, onChange }: { filter: Filter; onChange: (f: Filter) => void }) {
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(false);
-
-  useEffect(() => {
-    const el = rowRef.current;
-    if (!el) return;
-    const check = () => setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 2);
-    check();
-    el.addEventListener("scroll", check, { passive: true });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
-    observer?.observe(el);
-    return () => {
-      el.removeEventListener("scroll", check);
-      observer?.disconnect();
-    };
-  }, []);
-
-  return (
-    <div
-      ref={rowRef}
-      role="radiogroup"
-      aria-label="Show"
-      data-testid="sport-filter"
-      className={`scrollbar-none flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-1 pr-2 ${more ? "fade-right" : ""}`}
-    >
-      {FILTERS.map((f) => (
-        <button
-          key={f.value}
-          type="button"
-          role="radio"
-          aria-checked={filter === f.value}
-          onClick={() => onChange(f.value)}
-          className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-full border border-line bg-elevated px-3 text-[0.8125rem] font-medium whitespace-nowrap text-ink aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent`}
-        >
-          {f.label}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -486,16 +498,20 @@ function DayList({
         <h2 id="day-title" className="label-caps">
           {week ? `Week of ${longDay(weekStart(day))}` : longDay(day)}
         </h2>
-        {dayList.length > 0 && (
-          <button
-            type="button"
-            onClick={onToggleWeek}
-            aria-pressed={showWeek}
-            className="-mr-1 inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-accent"
-          >
-            {showWeek ? "Show day" : "Show week"}
-          </button>
-        )}
+        <div className="-mr-1 flex items-center">
+          {/* The climb legend sits with the list it explains, so the filter row has the full width. */}
+          <LegendInfo />
+          {dayList.length > 0 && (
+            <button
+              type="button"
+              onClick={onToggleWeek}
+              aria-pressed={showWeek}
+              className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-accent"
+            >
+              {showWeek ? "Show day" : "Show week"}
+            </button>
+          )}
+        </div>
       </div>
       {week && list.length > 0 && (
         <p {...SENSITIVE} className="text-meta text-ink-muted tabular-nums">
@@ -508,7 +524,7 @@ function DayList({
         <ul aria-label={week ? "Sessions this week" : "Sessions this day"} className="mt-1 divide-y divide-line">
           {list.map((s) => (
             <li key={s.id} className="py-1">
-              <SessionRow session={s} today={s.date === today} onOpen={() => onOpen(s)} />
+              <SessionRow session={s} today={s.date === today} showDate={week} onOpen={() => onOpen(s)} />
             </li>
           ))}
         </ul>

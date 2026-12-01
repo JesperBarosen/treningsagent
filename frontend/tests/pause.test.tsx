@@ -204,7 +204,8 @@ describe("the Dashboard during and after a break", () => {
   it("shows the banner and a paused ratio while a break is on", () => {
     render(<Dashboard load={load({ pause: INJURY, ratio_status: "paused", acute_chronic_ratio: null })} progression={progression(13)} />);
     expect(screen.getByRole("region", { name: "On a break" })).toBeInTheDocument();
-    expect(screen.getByText("Paused")).toBeInTheDocument();
+    // The ratio says "Paused" in the stat line and in its chart section.
+    expect(screen.getAllByText("Paused").length).toBeGreaterThan(0);
     expect(screen.getByText("Not counted while you're on a break.")).toBeInTheDocument();
   });
 

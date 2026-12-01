@@ -92,9 +92,9 @@ describe("Coach as a fixed-height column", () => {
     return { input, column: screen.getByTestId("coach"), messages: screen.getByTestId("messages"), composer: screen.getByTestId("composer") };
   }
 
-  it("is 100dvh below the top bar, with the messages area as the only scroller and the composer last", async () => {
+  it("is the full screen tall (there is no top bar), with the messages area as the only scroller and the composer last", async () => {
     const { column, messages, composer } = await coach();
-    expect(column).toHaveClass("fixed", "top-(--coach-top)", "h-[calc(100dvh-var(--coach-top))]", "flex", "flex-col", "pb-tab-bar", "md:pb-0");
+    expect(column).toHaveClass("fixed", "top-0", "h-dvh", "flex", "flex-col", "pb-tab-bar");
     expect(column.style.height).toBe("");
     expect(messages).toHaveClass("min-h-0", "flex-1", "overflow-y-auto", "overscroll-contain");
     // The composer is in the column's flow, its last child, not fixed on its own.
@@ -115,17 +115,17 @@ describe("Coach as a fixed-height column", () => {
     act(() => input.focus());
     expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(true);
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
-    expect(column.style.height).toBe("calc(800px - var(--coach-top))");
+    expect(column.style.height).toBe("800px");
     expect(column.style.paddingBottom).toBe("0px"); // no tab bar room while it's hidden
 
     act(() => viewport.keyboard(320));
     await nextFrame();
-    expect(column.style.height).toBe("calc(480px - var(--coach-top))");
+    expect(column.style.height).toBe("480px");
     expect(composer).toHaveClass("pb-2"); // right on the keyboard
 
     act(() => viewport.keyboard(0)); // keyboard down, still focused (a hardware keyboard)
     await nextFrame();
-    expect(column.style.height).toBe("calc(800px - var(--coach-top))");
+    expect(column.style.height).toBe("800px");
     expect(composer).toHaveClass("pb-[max(0.75rem,env(safe-area-inset-bottom))]");
   });
 
@@ -144,14 +144,14 @@ describe("Coach as a fixed-height column", () => {
     });
     expect(frames - before).toBe(1); // three resizes, one frame
     await nextFrame();
-    expect(column.style.height).toBe("calc(460px - var(--coach-top))");
+    expect(column.style.height).toBe("460px");
     // iOS panning the document fires scroll, not resize: the height stays.
     act(() => {
       viewport.height = 300;
       viewport.dispatchEvent(new Event("scroll"));
     });
     await nextFrame();
-    expect(column.style.height).toBe("calc(460px - var(--coach-top))");
+    expect(column.style.height).toBe("460px");
   });
 
   it("keeps the last message right above the composer: the messages area scrolls to its end", async () => {
@@ -173,7 +173,7 @@ describe("Coach as a fixed-height column", () => {
     fireEvent.blur(input, { relatedTarget: screen.getByRole("button", { name: "Send" }) });
     await wait(BLUR_GRACE_MS + 50);
     expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(true);
-    expect(column.style.height).toBe("calc(500px - var(--coach-top))");
+    expect(column.style.height).toBe("500px");
   });
 
   it("looks as before once focus leaves: 100dvh, tab bar back", async () => {
@@ -218,9 +218,10 @@ describe("the CSS", () => {
     expect(media).toMatch(/max-width:\s*47\.99rem|width\s*<\s*48rem|width\s*<=\s*47\.99rem/);
   });
 
-  it("knows the top bar's height, so the column starts below it", async () => {
-    expect(await css()).toMatch(/--top-bar-h:\s*calc\(3\.5rem \+ 1px\)/);
-    expect(readFileSync(join(__dirname, "..", "components", "nav.tsx"), "utf8")).toMatch(/border-b[^"]*|h-14/);
+  it("has no top bar to start below: the column starts at the top at every width", async () => {
+    const out = await css();
+    expect(out).not.toMatch(/--top-bar-h|--coach-top/);
+    expect(readFileSync(join(__dirname, "..", "components", "nav.tsx"), "utf8")).not.toMatch(/function TopBar/);
   });
 
   it("marks the tab bar so the rule can find it", () => {

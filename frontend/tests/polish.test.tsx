@@ -93,12 +93,12 @@ describe("You", () => {
 });
 
 describe("the discreet eye in each tab screen's header", () => {
-  it("is in You and Plan, top right, as a 44 px rounded rectangle hidden from md (the top bar has it there)", async () => {
+  it("is in You and Plan, top right, as a 44 px rounded rectangle at every width (there is no top bar)", async () => {
     for (const View of [YouView, PlanView]) {
       const { unmount } = render(<View />);
       const eye = await screen.findByRole("button", { name: /discreet mode/i });
       expect(eye).toHaveClass("min-h-11", "min-w-11", "rounded-md");
-      expect(eye.parentElement).toHaveClass("md:hidden");
+      expect(eye.parentElement?.className ?? "").not.toMatch(/md:hidden/);
       expect(eye.closest("header")).not.toBeNull();
       unmount();
     }
@@ -123,7 +123,11 @@ describe("the Log form", () => {
     }
     fireEvent.change(screen.getByLabelText("Duration (min)"), { target: { value: "50" } });
     fireEvent.change(screen.getByLabelText("Distance (km)"), { target: { value: "10" } });
-    expect(screen.getByText("5:00 /km")).toHaveClass("text-[1.75rem]", "font-bold", "tabular-nums");
+    const pace = screen.getByLabelText("Pace");
+    expect(pace).toHaveTextContent("5:00 /km");
+    expect(pace).toHaveClass("text-[1.75rem]", "font-bold", "tabular-nums");
+    // The colon at its own width, so "5:00" never reads "5 : 00".
+    expect(pace.querySelector("[data-separator]")).toHaveTextContent(":");
   });
 
   it("has solid feel chips that turn apricot-tinted with a check when picked", () => {

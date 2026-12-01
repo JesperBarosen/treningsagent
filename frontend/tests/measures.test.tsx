@@ -180,7 +180,7 @@ describe("measures in the template editor", () => {
   it("turns a one-unit field into measures with quick picks, keeping its unit for old values", async () => {
     api.updateTemplate.mockResolvedValue(BOARD);
     render(<TemplatesView />);
-    fireEvent.click(await screen.findByRole("button", { name: /Board and bar/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Board and bar/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Rest/ }));
     // One unit: one measure row, as before.
     expect(screen.getByLabelText("Measure 1 name or unit")).toHaveValue("s");

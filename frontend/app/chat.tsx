@@ -492,13 +492,13 @@ export function Chat() {
   return (
     // Coach is a fixed-height column (#144): the document never scrolls; only the
     // messages area does, and the composer is its last child, not position: fixed.
-    // The screen's height below the top bar (none on a phone, --coach-top), with
-    // room for the tab bar below md; while typing on a phone, the visible height
+    // The screen's full height (there is no top bar at any width), with
+    // room for the tab bar; while typing on a phone, the visible height
     // above the keyboard.
     <div
       data-testid="coach"
-      style={keyboard.height !== null ? { height: `calc(${keyboard.height}px - var(--coach-top))`, paddingBottom: 0 } : undefined}
-      className="fixed inset-x-0 top-(--coach-top) z-10 flex h-[calc(100dvh-var(--coach-top))] flex-col bg-canvas pb-tab-bar md:pb-0"
+      style={keyboard.height !== null ? { height: `${keyboard.height}px`, paddingBottom: 0 } : undefined}
+      className="fixed inset-x-0 top-0 z-10 flex h-dvh flex-col bg-canvas pb-tab-bar"
     >
       <div className="mx-auto flex min-h-0 w-full max-w-content flex-1 flex-col">
       <div className="flex-none px-4 pb-1 sm:px-6">

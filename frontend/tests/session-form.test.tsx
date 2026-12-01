@@ -31,7 +31,7 @@ describe("SessionForm", () => {
     pick("Run");
     type("Duration (min)", "50");
     type("Distance (km)", "10");
-    expect(screen.getByText("5:00 /km")).toBeTruthy();
+    expect(screen.getByLabelText("Pace")).toHaveTextContent("5:00 /km"); // its colon is its own span
     fireEvent.change(screen.getByLabelText(/Effort/), { target: { value: "7" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Log session" }));

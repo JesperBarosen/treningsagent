@@ -51,13 +51,20 @@ describe("the profile form", () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<ProfileForm initial={EMPTY} onSave={onSave} />);
-    await user.selectOptions(screen.getByLabelText("Sessions a week"), "3");
-    for (const d of ["Sat", "Tue", "Thu"]) await user.click(screen.getByRole("button", { name: d }));
+    // A stepper since fix/you-subpages-style: + from Not set gives 1.
+    await user.click(screen.getByRole("button", { name: "More: Sessions a week" }));
+    await user.click(screen.getByRole("button", { name: "More: Sessions a week" }));
+    await user.click(screen.getByRole("button", { name: "More: Sessions a week" }));
+    for (const d of ["Saturday", "Tuesday", "Thursday"]) await user.click(screen.getByRole("button", { name: d }));
     await user.type(screen.getByLabelText("Longest recent run (km)"), "8,4");
     await user.type(screen.getByLabelText("Climbing level"), "projecting V5");
     await user.click(screen.getByRole("button", { name: /Add injury or pain/ }));
     await user.type(screen.getByLabelText("Body part"), "calf");
-    await user.selectOptions(screen.getByLabelText("Pain 0–10"), "3");
+    // + from Not set gives 0, then 1, 2, 3.
+    await user.click(screen.getByRole("button", { name: "More: Pain 0 to 10" }));
+    await user.click(screen.getByRole("button", { name: "More: Pain 0 to 10" }));
+    await user.click(screen.getByRole("button", { name: "More: Pain 0 to 10" }));
+    await user.click(screen.getByRole("button", { name: "More: Pain 0 to 10" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({
       sessions_per_week: 3, preferred_days: ["tuesday", "thursday", "saturday"], longest_run_km: 8.4,
@@ -86,7 +93,8 @@ describe("the first-login step", () => {
     const user = userEvent.setup();
     render(<ProfileStep />);
     expect(await screen.findByRole("heading", { name: "Tell the coach about you" })).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("Sessions a week"), "2");
+    await user.click(screen.getByRole("button", { name: "More: Sessions a week" }));
+    await user.click(screen.getByRole("button", { name: "More: Sessions a week" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(api.saveProfile).toHaveBeenCalledWith(expect.objectContaining({ sessions_per_week: 2, onboarding: "done" }));
     expect(screen.queryByRole("heading", { name: "Tell the coach about you" })).toBeNull();
@@ -121,10 +129,10 @@ describe("the You tab", () => {
     api.getProfile.mockResolvedValue(FILLED);
     const user = userEvent.setup();
     render(<ProfileView />);
-    expect(await screen.findByLabelText("Sessions a week")).toHaveValue("3");
-    expect(screen.getByRole("button", { name: "Tue" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByLabelText("Body part")).toHaveValue("calf");
-    await user.selectOptions(screen.getByLabelText("Sessions a week"), "4");
+    expect(await screen.findByRole("spinbutton", { name: "Sessions a week" })).toHaveAttribute("aria-valuenow", "3");
+    expect(screen.getByRole("button", { name: "Tuesday" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("calf")).toBeInTheDocument(); // a row; the form opens only to edit
+    await user.click(screen.getByRole("button", { name: "More: Sessions a week" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(api.saveProfile).toHaveBeenCalledWith(expect.objectContaining({ sessions_per_week: 4, onboarding: "done" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Saved");
@@ -154,7 +162,7 @@ describe("a profile change the coach proposes", () => {
     const { user, card } = await chatWithUpdate();
     expect(within(card).getByText("Profile change · not saved yet")).toBeInTheDocument();
     expect(card).toHaveTextContent("Sessions a week: 3 → 2");
-    expect(card).toHaveTextContent("Injuries or pain: – → knee, pain 4/10");
+    expect(card).toHaveTextContent("Injuries or pain: Not set → knee, pain 4/10");
     expect(api.saveProfile).not.toHaveBeenCalled();
     await user.click(within(card).getByRole("button", { name: "Save" }));
     expect(api.saveProfile).toHaveBeenCalledWith(UPDATE.changes);

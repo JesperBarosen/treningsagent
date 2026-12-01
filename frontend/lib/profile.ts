@@ -21,14 +21,14 @@ export function injuryText(i: Injury): string {
   return [i.body_part, i.pain != null ? `pain ${i.pain}/10` : null, i.note].filter(Boolean).join(", ");
 }
 
-/** One field's value in words, "–" when empty. */
+/** One field's value in words, "Not set" when empty. */
 export function valueText(key: keyof ProfileChanges, value: unknown): string {
-  if (value == null || value === "" || (Array.isArray(value) && value.length === 0)) return "–";
+  if (value == null || value === "" || (Array.isArray(value) && value.length === 0)) return "Not set";
   switch (key) {
     case "preferred_days":
       return (value as Weekday[]).map((d) => DAY_SHORT[d]).join(", ");
     case "injuries":
-      return (value as Injury[]).map(injuryText).join("; ");
+      return (value as Injury[]).map(injuryText).join(" · ");
     case "longest_run_km":
     case "weekly_run_km":
       return `${value} km`;

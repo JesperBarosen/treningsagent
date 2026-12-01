@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { sessionCookie } from "./mock-auth";
+import { AUTH_URL, sessionCookie } from "./mock-auth";
 
 // #110: no page may be wider than a phone screen (375 and 390 px). A page that
 // is wider can be dragged sideways. The check fails on the real cause; the app
@@ -117,17 +117,16 @@ test("Coach", async ({ page }) => {
 test("Coach while typing: opaque composer, no tab bar (#138)", async ({ page }) => {
   await open(page, "/coach");
   const composer = page.getByTestId("composer");
-  // Opaque before and while typing: nothing behind it shows through.
-  const alpha = () =>
-    composer.evaluate((el) => {
-      const bg = getComputedStyle(el).backgroundColor;
-      const parts = bg.match(/[\d.]+/g) ?? [];
-      return bg.startsWith("rgba") || bg.includes("/") ? Number(parts[3] ?? 1) : 1;
-    });
-  expect(await alpha()).toBe(1);
+  // Nothing scrolls behind the composer: the messages end where it starts
+  // (the glass bar is the column's last child, not laid over the messages).
+  const clear = async () => {
+    const [m, c] = await Promise.all([page.getByTestId("messages").boundingBox(), composer.boundingBox()]);
+    return Math.round(m!.y + m!.height) <= Math.round(c!.y) + 1;
+  };
+  expect(await clear()).toBe(true);
   await page.getByLabel("Message").focus();
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden(); // Log included
-  expect(await alpha()).toBe(1);
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+  expect(await clear()).toBe(true);
   // The column ends at the visible part's bottom (Chromium has no on-screen
   // keyboard: the window's bottom), with the composer as its last child (#144).
   const box = await composer.boundingBox();
@@ -190,8 +189,8 @@ test("Sessions and Dashboard: only <main> scrolls, so the bars stay at the scree
     const height = page.viewportSize()!.height;
     const tabs = await page.locator("[data-tab-bar]").boundingBox();
     expect(Math.round(tabs!.y + tabs!.height), `${path}: tab bar at the bottom`).toBe(height);
-    const top = await page.locator("header").first().boundingBox();
-    expect(top!.y, `${path}: top bar at the top`).toBe(0);
+    // There is no top bar (fix/you-subpages-style): the page header scrolls with the page.
+    await expect(page.getByTestId("top-bar"), path).toHaveCount(0);
   }
 });
 
@@ -208,6 +207,8 @@ test("Dashboard, every filter", async ({ page }) => {
 
 test("Plan, every week and the leave confirm", async ({ page }) => {
   await open(page, "/plan");
+  await expectFits(page, "Plan, days");
+  await page.getByRole("radio", { name: "Weeks" }).click(); // Days is the default since #184
   await expect(page.getByRole("radiogroup", { name: "Week" })).toBeVisible();
   await expectFits(page, "Plan");
   await page.getByRole("radio", { name: "W12 · lighter" }).click();
@@ -235,9 +236,9 @@ test("Gyms and the gym editor", async ({ page }) => {
 
 test("Log forms and the template editor", async ({ page }) => {
   await open(page, "/templates");
-  await expect(page.getByRole("button", { name: /Fingerboard/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Fingerboard/ })).toBeVisible();
   await expectFits(page, "Log forms");
-  await page.getByRole("button", { name: /Fingerboard/ }).click();
+  await page.getByRole("button", { name: /^Fingerboard/ }).click();
   await page.getByRole("button", { name: /^Hangs/ }).click(); // open the sets field's settings
   await expectFits(page, "Template editor");
   await page.getByRole("button", { name: "Add field" }).click();
@@ -317,6 +318,10 @@ test("Today, with last week's review as a row", async ({ page }) => {
   await page.route(`${API}/training-load*`, (route) =>
     route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: load }),
   );
+  // Last week isn't reviewed yet: Supabase answers no row (the mock auth server's "{}" reads as a stored review).
+  await page.route(`${AUTH_URL}/rest/v1/week_reviews*`, (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, json: [] }),
+  );
   await open(page, "/");
   await expect(page.getByRole("region", { name: /Your week/ })).toBeVisible();
   await expectFits(page, "Today");
@@ -360,4 +365,108 @@ test("You: every row is at least 44 px tall", async ({ page }) => {
     expect(b.height, (await el.textContent()) ?? "").toBeGreaterThanOrEqual(44);
   }
   await expectFits(page, "You");
+});
+
+// --- fix/you-subpages-style: every page under You, the editors and sign in ---
+
+/** Fails with the controls under 44 px. Checkboxes and radios count by their
+ *  label row, links inside running text are left out (they are text), and a
+ *  40 px chip with the 48 px hit area (HIT_AREA_Y) counts as its hit area. */
+async function expectTapTargets(page: Page, where: string) {
+  const small = await page.evaluate(() => {
+    const out: string[] = [];
+    const els = document.querySelectorAll<HTMLElement>("main a, main button, main input, main select, main textarea, main [role=radio], main [role=spinbutton]");
+    for (const el of Array.from(els)) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) continue;
+      if (el.tagName === "A" && el.closest("p")) continue; // a link in a sentence
+      if (el.getAttribute("role") === "spinbutton") continue; // the number between − and +
+      const hit = el.className.toString().includes("before:-inset-y-1") ? r.height + 8 : r.height;
+      if (hit < 43.5) out.push(`${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30)}" ${Math.round(hit)}px`);
+    }
+    return out.slice(0, 8);
+  });
+  expect(small, `${where}: controls under 44 px`).toEqual([]);
+}
+
+/** A long name that must truncate or wrap, never push the row wider. */
+const LONG_TEMPLATE = "Fingerboardrepeaterslong"; // 24 characters, the most a name may have
+const LONG_NOTE =
+  "Sore on the outside of the left knee after long downhill runs, better after two rest days, worse on stairs and when I sit for long.";
+
+const PROFILE = {
+  longest_run_km: 14, weekly_run_km: 32, climbing_level: "projecting V5", sessions_per_week: 4,
+  preferred_days: ["tuesday", "thursday", "saturday"], other_sports: null, goals_note: null, onboarding: "done",
+  injuries: [{ body_part: "knee", pain: 3, note: LONG_NOTE }],
+};
+
+async function fulfil(page: Page, glob: string, json: unknown) {
+  await page.route(`${API}${glob}`, (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, json }),
+  );
+}
+
+test("Training profile: sections, the steppers and a long injury note", async ({ page }) => {
+  await fulfil(page, "/profile*", PROFILE);
+  await open(page, "/you/profile");
+  await expect(page.getByRole("heading", { level: 1, name: "Training profile" })).toBeVisible();
+  const note = page.getByText(LONG_NOTE);
+  await expect(note).toBeVisible();
+  const lines = await note.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+  expect(lines, "the note shows two lines at most").toBeLessThanOrEqual(2);
+  await expectFits(page, "Training profile");
+  await expectTapTargets(page, "Training profile");
+  await page.getByRole("button", { name: "Edit knee" }).click();
+  await expectFits(page, "Training profile, editing an injury");
+  await expectTapTargets(page, "Training profile, editing an injury");
+});
+
+test("Dashboard, Account and Gyms: no sideways scroll, 44 px controls", async ({ page }) => {
+  for (const [path, name] of [["/dashboard", "Dashboard"], ["/account", "Account"], ["/gyms", "Gyms"], ["/review", "Your week"], ["/log", "Log a session"]] as const) {
+    await open(page, path);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expectFits(page, name);
+    await expectTapTargets(page, name);
+  }
+});
+
+test("Log forms: a long template name truncates; the editor's sticky header stays readable", async ({ page }) => {
+  const long = { ...DATA.templates.templates[0], id: 991, name: LONG_TEMPLATE, archived: false };
+  await fulfil(page, "/templates*", { ...DATA.templates, templates: [...DATA.templates.templates, long] });
+  await open(page, "/templates");
+  const name = page.getByText(LONG_TEMPLATE).first();
+  await expect(name).toBeVisible();
+  const box = (await name.boundingBox())!;
+  expect(box.x + box.width, "the name stays inside the screen").toBeLessThanOrEqual(page.viewportSize()!.width);
+  await expectFits(page, "Log forms with a long name");
+  await expectTapTargets(page, "Log forms");
+
+  await page.getByRole("button", { name: new RegExp(`^${LONG_TEMPLATE}`) }).click();
+  const header = page.getByTestId("editor-header");
+  await expect(header.getByRole("heading", { name: "Edit template" })).toBeVisible();
+  await page.locator("main#main").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  const h = (await header.boundingBox())!;
+  expect(h.y, "the editor header sticks to the top").toBeGreaterThanOrEqual(-1);
+  await expect(header.getByRole("button", { name: "Cancel" })).toBeInViewport();
+  await expect(header.getByRole("button", { name: "Save template" })).toBeInViewport();
+  await expectFits(page, "Template editor");
+  await expectTapTargets(page, "Template editor");
+});
+
+test("Sign in: the segmented control fills its half, no sideways scroll, 44 px controls", async ({ page, context }) => {
+  await context.clearCookies(); // signed out
+  await page.goto("/sign-in");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  const track = page.getByRole("radiogroup", { name: "Sign-in method" });
+  const fill = track.locator("[data-segment-fill]");
+  const [t, f] = [(await track.boundingBox())!, (await fill.boundingBox())!];
+  // 4 px of padding, half the inner width, the whole inner height.
+  expect(Math.abs(f.x - (t.x + 4))).toBeLessThanOrEqual(1);
+  expect(Math.abs(f.width - (t.width - 8) / 2)).toBeLessThanOrEqual(1);
+  expect(Math.abs(f.height - (t.height - 8))).toBeLessThanOrEqual(1);
+  await expectFits(page, "Sign in");
+  await expectTapTargets(page, "Sign in");
+  await track.getByRole("radio", { name: "Password" }).click();
+  await expectFits(page, "Sign in, password");
 });

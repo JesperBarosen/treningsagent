@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { GradeDot } from "@/components/grade";
+import { FIELD, LABEL } from "@/components/field";
 import { ArrowDownIcon, ArrowUpIcon, ChevronIcon, CloseIcon, PinIcon, PlusIcon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
+import { Segmented } from "@/components/segmented";
 import { Button, EmptyState, ErrorState, Skeleton } from "@/components/states";
 import {
   ApiError,
@@ -27,8 +29,9 @@ import { activeColours } from "@/lib/grades";
 
 type Draft = GymInput & { id: number | null; archived: boolean };
 
-const field = "block min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink";
-const iconButton = "grid size-11 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-sunken disabled:opacity-30";
+// The shared field look (components/field.ts): borderless, 48 px, on elevated.
+const field = FIELD;
+const iconButton = "grid size-11 shrink-0 place-items-center rounded-md text-ink-muted disabled:text-faint";
 
 function emptyDraft(): Draft {
   return {
@@ -88,17 +91,24 @@ export function GymsView() {
   const live = gyms?.filter((g) => !g.archived) ?? [];
   const archived = gyms?.filter((g) => g.archived) ?? [];
   return (
-    <div className="pt-4 pb-12">
-      <Link href="/you" className="inline-flex min-h-11 items-center gap-1 text-sm text-ink-muted hover:text-ink">
-        <ChevronIcon size={14} className="rotate-180" /> You
-      </Link>
-      <h1 className="font-display text-xl font-semibold">Gyms</h1>
-      <p className="mt-1 text-sm text-ink-muted">
+    <div className="mx-auto max-w-content pb-12">
+      <PageHeader
+        title="Gyms"
+        back="/you"
+        actions={
+          <button
+            type="button"
+            aria-label="Add gym"
+            onClick={() => setDraft(emptyDraft())}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-elevated px-3.5 text-sm font-bold text-accent"
+          >
+            <PlusIcon size={18} /> Add
+          </button>
+        }
+      />
+      <p className="mt-2 text-ink-muted">
         Each gym&apos;s colours, easiest first, with an approximate V or Font range so climbs compare across gyms.
       </p>
-      <Button className="mt-4 w-full" onClick={() => setDraft(emptyDraft())}>
-        <PlusIcon size={18} /> Add gym
-      </Button>
       {error && <ErrorState offline={false} message={error} onRetry={() => load()} />}
       {!gyms && !error && <Skeleton className="mt-4 h-32" />}
       {gyms && live.length === 0 && (
@@ -121,13 +131,11 @@ export function GymsView() {
 
 function GymList({ gyms, onOpen }: { gyms: Gym[]; onOpen: (g: Gym) => void }) {
   return (
-    <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
+    <ul className="mt-6 divide-y divide-line border-y border-line">
       {gyms.map((g) => (
         <li key={g.id}>
-          <button type="button" onClick={() => onOpen(g)} className="flex min-h-16 w-full items-center gap-3 px-4 text-left hover:bg-sunken">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-climb-soft text-climb">
-              <PinIcon size={16} />
-            </span>
+          <button type="button" onClick={() => onOpen(g)} className="flex min-h-16 w-full items-center gap-3 text-left">
+            <PinIcon size={20} className="shrink-0 text-ink-muted" />
             <span className="min-w-0 flex-1">
               <span className="block font-medium">{g.name}</span>
               <span className="flex items-center gap-1 text-xs text-ink-muted">
@@ -204,43 +212,39 @@ function GymEditor({ draft: start, onCancel, onSaved }: { draft: Draft; onCancel
       }}
     >
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-xl font-semibold">{draft.id === null ? "Add gym" : "Edit gym"}</h1>
+        <h1 className="text-[2rem] leading-[1.1] font-extrabold tracking-tight">{draft.id === null ? "Add gym" : "Edit gym"}</h1>
         <Button variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
       </div>
       <div>
-        <label htmlFor="gym-name" className="mb-1 block text-sm font-medium">
+        <label htmlFor="gym-name" className={LABEL}>
           Name
         </label>
         <input id="gym-name" value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={field} />
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium" id="range-label">
+        <span className="label-caps" id="range-label">
           Ranges in
         </span>
-        <div role="radiogroup" aria-labelledby="range-label" className="inline-flex rounded-full border border-control bg-surface p-1">
-          {(["v", "font"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={draft.range_system === s}
-              // Ranges are stored as one index, so switching only changes the labels;
-              // the backend converts saved ranges. Unsaved ones are cleared.
-              onClick={() => setDraft({ ...draft, range_system: s, colours: draft.colours.map((c) => (c.id ? c : { ...c, range: null })) })}
-              className="min-h-9 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent"
-            >
-              {s === "v" ? "V-scale" : "Font"}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Ranges in"
+          className="w-48"
+          value={draft.range_system}
+          // Ranges are stored as one index, so switching only changes the labels;
+          // the backend converts saved ranges. Unsaved ones are cleared.
+          onChange={(s) => setDraft({ ...draft, range_system: s, colours: draft.colours.map((c) => (c.id ? c : { ...c, range: null })) })}
+          options={[
+            { value: "v", label: "V-scale" },
+            { value: "font", label: "Font" },
+          ]}
+        />
       </div>
 
       <fieldset className="flex min-w-0 flex-col gap-2">
-        <legend className="mb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">Colours, easiest first</legend>
+        <legend className={LABEL}>Colours, easiest first</legend>
         {active.map((c, i) => (
-          <div key={c.id ?? `new-${i}`} className="rounded-lg border border-line bg-surface p-2">
+          <div key={c.id ?? `new-${i}`} className="border-b border-line py-2">
             <div className="flex items-center gap-1">
               <span className="w-5 shrink-0 text-center text-xs text-ink-muted tabular-nums">{i + 1}</span>
               <label className="sr-only" htmlFor={`swatch-${i}`}>
@@ -352,7 +356,7 @@ function GymEditor({ draft: start, onCancel, onSaved }: { draft: Draft; onCancel
 
 function RangeSelect({ label, value, scale, onChange }: { label: string; value: string; scale: string[]; onChange: (v: string) => void }) {
   return (
-    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${field} flex-1 tabular-nums`} {...SENSITIVE}>
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${field} flex-1`} {...SENSITIVE}>
       <option value="">–</option>
       {scale.map((g) => (
         <option key={g} value={g}>

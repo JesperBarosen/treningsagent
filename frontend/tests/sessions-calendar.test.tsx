@@ -73,19 +73,36 @@ describe("the Sessions screen", () => {
     expect(screen.getByRole("button", { name: /discreet mode/i })).toBeInTheDocument();
   });
 
-  it("marks today with a filled circle and the selected day with a ring, and shows sport dots, three then +", async () => {
+  it("marks today as a solid accent square and the selected day with an ink ring around the cell", async () => {
     render(<SessionsView />);
     await screen.findByRole("heading", { name: "December" });
-    const today = screen.getByRole("button", { name: /Tuesday 1 December, today/ });
+    const today = screen.getByRole("button", { name: "1 December, today, 3 sessions: 1 climbing, 1 running, 1 strength" });
     expect(today).toHaveAttribute("aria-current", "date");
     expect(today).toHaveAttribute("aria-pressed", "true");
-    expect(today.firstElementChild).toHaveClass("bg-accent", "ring-2");
-    expect(today.querySelectorAll(".size-1\\.5")).toHaveLength(3);
+    expect(today).toHaveClass("ring-2", "ring-ink"); // the cell, so it never looks like a session
+    expect(today.firstElementChild).toHaveClass("bg-accent", "text-on-accent");
+  });
 
+  it("fills a day with a session: a 36 px rounded square tinted with the sport, the number in its colour at 700", async () => {
+    render(<SessionsView />);
+    await screen.findByRole("heading", { name: "December" });
     await user().click(screen.getByRole("button", { name: /Previous month, November/ }));
-    const busy = screen.getByRole("button", { name: /Tuesday 24 November/ });
-    expect(busy.querySelectorAll(".size-1\\.5")).toHaveLength(3);
+    const run = screen.getByRole("button", { name: "30 November, 1 running session" });
+    const shape = run.querySelector("[data-day-shape]") as HTMLElement;
+    expect(shape).toHaveClass("size-9", "rounded-[10px]", "font-bold");
+    expect(shape.style.backgroundColor).toContain("var(--chart-run) 22%");
+    expect(shape.style.color).toBe("var(--day-run)");
+    expect(run).toHaveAttribute("data-sports", "1");
+
+    // Four sports: the first colour and a small "+", the same size.
+    const busy = screen.getByRole("button", { name: /^24 November, 4 sessions/ });
     expect(within(busy).getByText("+")).toBeInTheDocument();
+    expect(busy.querySelector("[data-day-shape]")).toHaveClass("size-9");
+
+    // No sessions: the plain muted number, no shape.
+    const quiet = screen.getByRole("button", { name: "13 November, no sessions" });
+    expect(quiet.querySelector("[data-day-shape]")).toBeNull();
+    expect(quiet.firstElementChild).toHaveClass("text-ink-muted");
   });
 
   it("changes month with the arrows and with a swipe, within what the endpoint returns", async () => {
@@ -122,7 +139,7 @@ describe("the Sessions screen", () => {
     expect(within(week).getAllByRole("button")).toHaveLength(4);
     expect(screen.getByText("4 sessions · load 900")).toHaveAttribute("data-sensitive");
 
-    await user().click(screen.getByRole("button", { name: /Wednesday 2 December/ }));
+    await user().click(screen.getByRole("button", { name: /^2 December, no sessions/ }));
     expect(screen.getByRole("list", { name: "Sessions this week" })).toBeInTheDocument(); // nothing that day
   });
 
@@ -131,7 +148,7 @@ describe("the Sessions screen", () => {
     await screen.findByRole("list", { name: "Sessions this day" });
     await user().click(screen.getByRole("radio", { name: "Running" }));
     expect(within(screen.getByRole("list", { name: "Sessions this day" })).getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /Tuesday 1 December, today/ }).querySelectorAll(".size-1\\.5")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /^1 December, today/ })).toHaveAttribute("data-sports", "1");
   });
 
   it("keeps the filter chips round (the only round controls), 40 px with a 44 px+ hit area", async () => {

@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => rou
 
 const { chatKey, clearSavedChats, loadChat, saveChat } = await import("@/lib/chat-storage");
 const { Chat } = await import("@/app/chat");
-const { TopBar } = await import("@/components/nav");
+const { YouView } = await import("@/app/you/you-view");
 const { getSessions } = await import("@/lib/api");
 
 const chatWith = (text: string) => ({
@@ -89,7 +89,7 @@ describe("Chat", () => {
 describe("signing out", () => {
   it("clears the saved chat before signing out", async () => {
     saveChat("alice", chatWith("private"));
-    render(<TopBar />);
+    render(<YouView />); // Sign out lives on You (there is no top bar)
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(loadChat("alice")).toBeNull();
     expect(auth.signOut).toHaveBeenCalled();

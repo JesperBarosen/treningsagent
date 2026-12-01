@@ -7,6 +7,7 @@ import { RefreshIcon } from "@/components/icons";
 import { takeRepeatIntent } from "@/components/log-shortcuts";
 import { PlanLinkNotice } from "@/components/plan-link-notice";
 import { SessionForm } from "@/components/session-form";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/states";
 import { createSession, getSessions, type Session } from "@/lib/api";
 import {
@@ -65,9 +66,9 @@ export function LogView() {
   const key = handed ? `draft-${handed.ref.key}` : planned ? `planned-${planned.id}` : `form-${formKey}`;
 
   return (
-    <div className="pt-4 pb-12">
+    <div className="pb-12">
+      <PageHeader title="Log a session" back="/" />
       <div className="flex items-end justify-between gap-4">
-        <h1 className="text-[2rem] leading-[1.1] font-extrabold tracking-tight">Log a session</h1>
         {last && (
           <Button
             variant="ghost"
@@ -92,7 +93,7 @@ export function LogView() {
       {planned && (
         <div role="status" className="mt-4 flex items-center gap-3 rounded-md bg-sunken px-4 py-2 text-sm">
           <p className="min-w-0 flex-1">
-            Planned: {plannedName(planned, today)}. Filled in from its target; change anything you did differently.
+            Planned: {plannedName(planned, today)}. Filled in from its target. Change anything you did differently.
           </p>
           <Button variant="ghost" className="-mr-2 shrink-0" onClick={() => restart()}>
             Clear

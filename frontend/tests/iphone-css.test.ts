@@ -30,13 +30,10 @@ function rule(selector: string, needle = "") {
 }
 
 describe("tab bar room", () => {
-  it("pads <main> by the tab bar's height plus the safe area, and drops it from md", () => {
+  it("pads <main> by the tab bar's height plus the safe area, at every width (the bar shows on desktop too)", () => {
     expect(rule(".pb-tab-bar").body).toMatch(
       /padding-bottom:\s*calc\(var\(--tab-bar-h\) \+ env\(safe-area-inset-bottom\)\)/,
     );
-    const md = rule(String.raw`.md\:pb-0`);
-    expect(md.body).toMatch(/padding-bottom:\s*0(px)?;/);
-    expect(md.media).toBe("(width >= 48rem)");
   });
 
   it("puts the Coach composer right on top of the tab bar, safe area included", () => {

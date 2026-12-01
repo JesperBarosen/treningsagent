@@ -45,8 +45,17 @@ says why in its PR.
 - **One clear hierarchy per screen.** One element is clearly the biggest; the
   rest are visibly smaller. No two or more equal boxes side by side just to
   fill a row (Today's goal and load are one line of two stats with a divider).
+- **No app bar.** Every page has its own header (`PageHeader`): a back button
+  where there is a way back, a big title, and the discreet eye top right. The
+  tab bar is the navigation at every width (`tests/style-guard.test.tsx`).
+- **Borderless inputs.** Every field is a 48px fill on elevated with a 12px
+  radius and no border; focus draws a 2px accent ring (`components/field.ts`).
+  No page sets its own border colour on an input.
+- **Shared controls, not one-offs:** one segmented control, one filter chip
+  row, one stepper, one "⋯" row menu (see "Inputs and controls").
 - **Type with weight, not thinness.** Schibsted Grotesk; headlines 700/800,
-  never below 500. Big numbers use tabular figures.
+  never below 500. Tabular figures on numbers only, never on the body, inputs
+  or running text.
 - **Motion only when it means something.** The orb, the bottom sheet's slide,
   and a short tick when a session is marked done (`animate-check`). Today
   fades in once, 150 ms, on first load. No staggered pop-ins, no replays on a
@@ -97,6 +106,9 @@ after the dark tokens; `tests/contrast-more.test.ts` measures it.
 | `--danger-soft` | `bg-danger-soft` | `#FDE8EE` | `#3A1A22` | error banners |
 | `--grade-ring` | `ring-grade-ring` | `#847A71` | `#857A72` | the ring round every grade dot |
 | `--focus` | `ring-focus` | = accent | = accent | 2px focus ring, 2px offset |
+| `--faint` | `text-faint` | `#847A71` | `#7D746D` | quiet numbers that carry no information on their own: future days in the calendar, a disabled button's text |
+| `--day-run` | (via `SPORT_TEXT`) | `#7D3D0F` | `#FF9B7A` | a calendar day's number on a running tint (4.5:1 or more on every 22 % sport tint) |
+| `--day-climb` | (via `SPORT_TEXT`) | `#005860` | `#5FD4D6` | the same for climbing |
 
 Two sport colours, copper/apricot for running and glacier teal for climbing,
 are used for icons and chart series. Neither is a gym grade colour, and the
@@ -192,8 +204,14 @@ figures (`tnum`), so numbers need no second font. `font-sans` and
 the system font stands in (`ui-sans-serif, system-ui, -apple-system, "Segoe
 UI", sans-serif`).
 
-All numbers use `tabular-nums` so stats line up: it is set on `<body>`, so
-every number gets it without a class (`tests/glow-glass.test.ts`).
+Numbers that line up (stats, the calendar's days, a stepper's value) take the
+`tabular-nums` class. Nothing else does: not `<body>`, not inputs, not running
+text. Schibsted Grotesk's tabular forms widen `.`, `:` and `@` too, which read
+as "link ." and "you@example . com" in prose and "5 : 31" in a pace. A big
+time or decimal goes through `<Figures>` (`components/figures.tsx`), which keeps
+the digits tabular and sets `:` and `.` at their own width. The body sets
+`font-synthesis: none`, so a missing weight is never faked (a faked bold
+smears big titles on iOS). `tests/style-guard.test.tsx` checks all three.
 
 | Step | Tailwind | Size / line | Use |
 | --- | --- | --- | --- |
@@ -284,6 +302,39 @@ object, like the grades are physical holds. They are set once in `:root`:
   for the Coach tab and the coach's suggestions. Its lines use `currentColor`,
   so it follows the tab's state.
 
+## Inputs and controls
+
+One of each, shared by every page (fix/you-subpages-style):
+
+- **Fields** (`components/field.ts`): `FIELD` for text, number, date and
+  select fields (48px, 12px radius, elevated, no border, a 2px accent ring on
+  focus), `TEXTAREA`, and `FIELD_BOX` with `FIELD_BARE` for a field that holds
+  a unit or buttons inside. Labels use `LABEL` (`label-caps`); helper text
+  `HELP`, muted, one or two short sentences. A field is named by its label and
+  shown by its fill; with Increase Contrast every field gets a 1px `--control`
+  edge (`globals.css`).
+- **Segmented control** (`components/segmented.tsx`): a 12px track on elevated
+  with 4px padding and `overflow: hidden`, equal segments at least 44px tall,
+  and the selected one filled with `--accent-soft` at 8px, so the inner
+  corners follow the outer ones. The selected text is ink at 600, the rest
+  muted. The fill slides in 150ms, instantly with reduced motion. A radio
+  group: the arrow keys choose. A segment can carry a small colour mark (the
+  template editor's sport). Used by sign in, the Plan's Days/Weeks, the
+  template editor's sport, the goal type, the grade system and style, and
+  the gym's range scale.
+- **Filter chips** (`components/chip-row.tsx`): the only round controls, 40px
+  with a 48px hit area, in a row that scrolls sideways and fades its right
+  edge. Sessions and the Dashboard.
+- **Stepper** (`components/stepper.tsx`): − and + (44px) around a big tabular
+  number, "Not set" below the minimum. A spin button; the arrow keys step it.
+  Sessions a week and pain 0 to 10, instead of a native select.
+- **Row menu** (`components/row-menu.tsx`): a row's "⋯" (44px) with its less
+  frequent actions in a small glass menu: a goal's Pause, date and Remove, a
+  template's Duplicate. One row never carries several outlined buttons.
+- **Buttons** (`Button` in `components/states.tsx`): 12px radius. A disabled
+  primary button is elevated with `--faint` text, never a faded accent. Main
+  actions on a form are full width and 52px.
+
 ## Interaction and accessibility
 
 - Every tap target is at least 44x44px (`min-h-11`). Chips that are 40px tall
@@ -298,9 +349,9 @@ object, like the grades are physical holds. They are set once in `:root`:
   motion all of these are instant and the orb is still.
 - Icons that carry meaning have labels; decorative ones are `aria-hidden`.
 - Live regions: new chat replies are announced (`aria-live="polite"`).
-- Discreet mode (`lib/discreet.ts`): the eye is a 44px button in each tab
-  screen's header (`components/page-header.tsx`), top right, below md; from md
-  it is in the top bar. It is the same `DiscreetToggle` everywhere. Spread
+- Discreet mode (`lib/discreet.ts`): the eye is a 44px button in every page's
+  header (`components/page-header.tsx`), top right, at every width. It is the
+  same `DiscreetToggle` everywhere. Spread
   `{...SENSITIVE}` on any element that shows personal numbers or notes, and
   `{...REVEAL_UNIT}` on a row or card that one tap should reveal as a whole.
   Blurred content reveals on the first tap; the next tap acts as usual. It is
@@ -310,8 +361,8 @@ object, like the grades are physical holds. They are set once in `:root`:
 
 | Component | File | Notes |
 | --- | --- | --- |
-| AppShell / NavBar | `components/nav.tsx` | bottom tab bar on mobile, on glass: Today, Plan, Coach (the orb mark), Sessions, You; the current tab is coloured, with no capsule behind it. Below md the five tab screens have no top bar (`TAB_SCREENS`); other pages (Log, Dashboard, Account and the like) keep it. From md the top bar has the links, the eye, theme, account and sign out |
-| PageHeader | `components/page-header.tsx` | a tab screen's header: a big 32px title (800), optional small text above (Today's wordmark and weekday) and muted text under it, actions, and the discreet eye top right |
+| AppShell / NavBar | `components/nav.tsx` | the tab bar on glass at every width: Today, Plan, Coach (the orb mark), Sessions, You; the current tab is coloured, with no capsule behind it. There is no top bar on any page: theme, Account and Sign out are on You |
+| PageHeader | `components/page-header.tsx` | every page's header: a back button (`back`) where there is a way back, a big 32px title (800), optional small text above and muted text under it, actions such as "+ New", and the discreet eye top right. Titles are plain text: no shadow or glow |
 | Today | `app/today/today-view.tsx` | the start page. The small muted wordmark, the weekday, then the date big ("30 November"), no greeting. The hero card (`rounded-xl`, `bg-elevated`, flat) with today's planned session: title, workout, only the numbers its target has, Start session and a 56px done button (logs it from the target when it has a duration and effort, with Undo; the tick animates once). Instead of a session it says rest day, done for today, paused, not started yet, or "No plan for today" with Open the coach. Then "This week" (seven day chips: today ringed, planned days tinted by sport, done days filled with a tick, empty days dashed), then rows: the goal and the week load as one line of two stats with a divider, last week's review, and the coach's suggestion when a proposal waits. Fades in once on first load. Rules in `lib/today.ts` |
 | WeeklyReviewRow | `components/weekly-review-row.tsx` | "Your week, 23–29 Nov · 4 sessions · load 1,240" with Look back and Skip, on Today (it was a card on Coach), until last week is reviewed or skipped |
 | BottomSheet | `components/bottom-sheet.tsx` | a rounded glass sheet (`glass-sheet`, `rounded-xl`) that slides up; closes with its X, a tap on the dimmed background or Escape; Tab stays inside while open, and focus goes back to the opener. Its quick links are plain rows with dividers |
@@ -320,11 +371,11 @@ object, like the grades are physical holds. They are set once in `:root`:
 | QuickReplies | `app/chat.tsx` | solid elevated chips, 40px with a 48px hit area: two, wrapped and centred, in a new chat; all four in a row that scrolls sideways once there are messages |
 | Composer | `app/chat.tsx` | one glass bar, 56px, 16px radius, with the auto-growing textarea and a solid accent send button inside it (dimmed until there is text). The last child of Coach's column, so nothing scrolls behind it |
 | MessageBubble | `app/chat.tsx` | user (sunken, right) and agent (plain, left). While the coach writes: "Writing a reply", no blinking dots |
-| Sessions | `app/sessions/sessions-view.tsx` | a calendar on top, the day below. Header: "Sessions", "+ Log" (44px, 12px radius, accent text on elevated) and the eye. The month grid (`lib/calendar.ts`): weekday initials, the month centred with small previous and next labels and arrows, days outside the month left empty, today a filled apricot circle, the selected day an apricot ring, up to three sport dots then "+". Swipe or tap the arrows to change month, back to the oldest month the sessions endpoint returns (366 days). The sport filter (round chips, the row fades its right edge when it overflows) applies to the dots and the list. Under it the selected day's sessions, or its week ("Show week", and when the day is empty) with "n sessions · load N". Empty month: a calm line and "Log a session"; a filter with no match says which, with "Clear filter" |
+| Sessions | `app/sessions/sessions-view.tsx` | a calendar on top, the day below. Header: "Sessions", "+ Log" and the eye. The month grid (`lib/calendar.ts`) has the month centred with a muted summary under it from the data ("4 sessions · 3 climbing, 1 running", only the filtered sport when the filter is on), small previous and next labels, and 44px day cells. A day with sessions has its number on a 36px square (10px radius) tinted 22 % with the sport, the number in the sport's text colour at 700 (`SPORT_TEXT`, 4.5:1 or more); two sports split it diagonally, three or more show the first plus a "+". A day without sessions is a plain muted number, faint in the future. Today is a solid accent square. A planned session from the active plan that isn't done is a dashed outline in its sport colour, never red. The selected day has a 2px ink ring around the cell. Each cell is labelled "15 November, 1 running session" or "13 November, no sessions". Swipe or tap the arrows to change month, back to the oldest month the sessions endpoint returns (366 days). The shared filter chips apply to the squares and the list. Under it the selected day's sessions (without a date on each row, since the header names the day), or its week with the dates and "n sessions · load N" |
 | SessionRow | `components/session-card.tsx` | a 4px bar in the sport's colour, the title (two lines, then an ellipsis), the day and the key numbers in tabular figures, and the climbs. Today's session is filled apricot with dark text. Sessions have no time of day, so there is no time column |
 | SessionSheet | `app/sessions/session-sheet.tsx` | details as a bottom sheet (mobile) / dialog (desktop), with Edit and a two-tap Delete |
 | SessionForm | `components/session-form.tsx` | the Log page (one flat card) and the sheet's edit mode: sport first (radio cards), then date, duration, distance with live pace (runs, shown big in tabular figures), effort slider, climbs (style toggle, grade chips to add, tap a row to cycle not sent / sent / flash, +/- attempts), "How did it feel?" (solid chips, apricot-tinted with a check when picked) and notes. Inputs 48px on elevated, `label-caps` labels. The save button is full width and 56px; on the Log page it sticks above the tab bar and above the keyboard (`lib/keyboard-inset.ts`) |
-| You | `app/you/you-view.tsx` | a big "You" with the first name under it when the account has one; plain 56px rows (muted line icon, label, chevron) with dividers under two labels, Training and Account (with Light or dark); "A break from training" with a plain explanation and a full-width 48px "Take a break"; Sign out alone at the bottom in muted text |
+| You | `app/you/you-view.tsx` | a big "You" with the first name under it when the account has one; plain 56px rows (muted line icon, label, chevron) with dividers under two labels, Training and Account (with Light or dark); "A break from training" (the only place to start or end one) with a plain explanation and a full-width 48px "Take a break"; Sign out alone at the bottom in muted text |
 | GradeDot | `components/grade.tsx` | ringed dot in a grade colour |
 | ClimbChip | `components/grade.tsx` | grade dot + name + outcome icon (flash/sent/tried) |
 | SportIcon | `components/icons.tsx` | running shoe / carabiner on its soft sport colour (in chat cards; list rows use the sport bar instead) |
@@ -335,8 +386,14 @@ object, like the grades are physical holds. They are set once in `:root`:
 | PlanProposalCard | `components/plan-proposal-card.tsx` | a plan the coach proposed (#119): dashed like a draft, weeks and dates, sessions a week, planned load per week as outlined bars, the reason, Accept and Dismiss. Only Accept stores it |
 | PlanView | `app/plan/plan-view.tsx` | `/plan`, the Plan tab: the plan's name as the header with the eye, goal and weeks left, "n of m this week" (counts up only), then a Days / Weeks switch (Days by default). Weeks: week chips (round filter chips) scrolling in their own row, Monday-to-Sunday day rows, done sessions linked to what was logged, "Not done" grey (never red). Pause, Finish and Leave each ask first |
 | PlanDays | `app/plan/plan-days.tsx` | the Days mode: a timeline from yesterday to Sunday, then next week as one dashed row that opens. Planned blocks are flat in the sport's colour (`sport-block`, no glow; the canvas-coloured icon stays 3:1 or more). Done: grey block, struck-through title, ticked box. Not done, skipped and paused: grey, never red. Rest days: dashed block with a moon, "Rest · Recovery counts". Today: an elevated card with an accent edge under a thin apricot TODAY line, with Start |
-| ProfileForm | `components/profile-form.tsx` | the training profile (#137), all optional. Values blur in discreet mode |
+| ProfileForm | `components/profile-form.tsx` | the training profile (#137), all optional, in three sections with labels and dividers: Training (sessions a week as a stepper, the days as seven 44px squares M T W T F S S, filled with the accent when chosen and named in full for screen readers, climbing level, other sports, goals), Running, and Injuries or pain (one row each: body part and pain on one line, the note under it in muted, two lines at most, and a remove button; the form opens only to add or edit). Values blur in discreet mode |
 | ProfileStep | `components/profile-step.tsx` | the optional first-login step on Today (it was on Coach): a plain section under the date, shown until saved or skipped once |
 | ProfileUpdateCard | `components/profile-update-card.tsx` | a profile change the coach proposed: "field: before → after", Save and Dismiss |
 | TrendChip | `app/dashboard/dashboard-view.tsx` | the backend's trend word; accent-soft only for "improving"; may wrap |
-| Dashboard summary | `app/dashboard/dashboard-view.tsx` | phones only: three headline numbers and one sentence from the backend's words; below 768 px each chart card starts as a row and opens in place |
+| Dashboard summary | `app/dashboard/dashboard-view.tsx` | phones only: the stat line, as on Today (this week's load first and biggest, then sessions and the ratio smaller, with thin dividers; a missing value says why in words, never a lone dash) and one sentence from the backend's words; the charts are sections with a label and the chart right on the page, no card; below 768 px each starts as a row and opens in place |
+| Dashboard | `app/dashboard/dashboard-view.tsx` | back to You, the shared filter chips, the break as a muted line with a small icon, then the goals (`components/goals-panel.tsx`: one row per goal with its name, progress, with the gym's grade dots for climbing, and progress text; Pause, the date and Remove in its "⋯" menu) |
+| Account | `app/account/page.tsx` | back to You; sections with labels and dividers: Set password (two fields and a full-width 52px button), a link to the break on You, Coach, Charts and Dashboard |
+| Log forms | `app/templates/templates-view.tsx` | back to You and "+ New" (44px, accent text on elevated); templates in plain lists under the sport labels, each row with a 4px sport bar, the name ("Built-in" small and muted), its fields in muted with an ellipsis, and Duplicate in a "⋯" menu. The editor has a sticky header (Cancel, the title, Save) on the page colour with a hairline only after scrolling; the sport is the segmented control with a colour mark per segment; "Always included: date, duration, effort, notes and tags" is a muted line; fields are rows (name, type in muted, up and down, the first's up and the last's down left out); the name counter shows only with 5 or fewer characters left |
+| Gyms | `app/gyms/gyms-view.tsx` | back to You and "+ Add"; gyms as rows with a muted pin; the editor's range scale is the segmented control and its colours are rows with dividers |
+| Sign in | `app/sign-in/sign-in-form.tsx` | the wordmark small above "Sign in", the segmented control (Email link / Password), borderless fields and a 52px primary button |
+| Review, Log, plan proposal | `app/review`, `app/log`, `app/plan/proposal` | the page header with a back button; Review's numbers as a stat line and its highlights as a section with dividers |
