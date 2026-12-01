@@ -466,3 +466,30 @@ test("Sign in: the segmented control fills its half, no sideways scroll, 44 px c
   await track.getByRole("radio", { name: "Password" }).click();
   await expectFits(page, "Sign in, password");
 });
+
+// --- feat/palette-picker: You → Colours ---
+
+test("Colours: seven 64 px rows, no sideways scroll, and every palette applies", async ({ page }) => {
+  await open(page, "/you/colours");
+  await expect(page.getByRole("heading", { level: 1, name: "Colours" })).toBeVisible();
+  const radios = page.getByRole("radiogroup", { name: "Colour palette" }).getByRole("radio");
+  await expect(radios).toHaveCount(7);
+  for (const box of await radios.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) {
+    expect(box).toBeGreaterThanOrEqual(64);
+  }
+  await expectFits(page, "Colours");
+  await expectTapTargets(page, "Colours");
+  const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+  const seen = new Set<string>();
+  for (const name of ["Fjord", "Gran", "Myr", "Tjære og rosa", "Is og kobber", "Alpenglød"]) {
+    await page.getByRole("radio", { name, exact: true }).click();
+    await expect(page.getByRole("radio", { name, exact: true })).toHaveAttribute("aria-checked", "true");
+    seen.add(await accent());
+    await expectFits(page, `Colours, ${name}`);
+  }
+  expect(seen.size, "each palette has its own accent").toBe(6);
+  // The choice survives a reload, with no flash: the attribute is there before React.
+  await page.getByRole("radio", { name: "Gran", exact: true }).click();
+  await page.reload();
+  expect(await page.evaluate(() => document.documentElement.getAttribute("data-palette"))).toBe("gran");
+});

@@ -114,6 +114,43 @@ Two sport colours, copper/apricot for running and glacier teal for climbing,
 are used for icons and chart series. Neither is a gym grade colour, and the
 grade's name is always next to its dot.
 
+### Palettes
+
+Seven palettes, chosen on You → Colours (`app/you/colours`, `lib/palettes.ts`)
+and saved per device in localStorage (there is no backend store for
+preferences). The choice is `data-palette` on `<html>`, set by an inline script
+before the first paint, so a saved palette never flashes Alpenglød first.
+Alpenglød is the default and sets nothing; the tokens above are its values.
+
+Each palette sets every colour token in `app/globals.css`, in a block per
+theme (Light, Dark, and System when the OS is dark), from a short spec: bg,
+surface, elevated, line, ink, muted, faint, accent, accent-ink, climb,
+strength and the orb's three colours. Running uses the accent; Other and the
+gym grades stay the same in every palette. The light variant of a dark palette
+keeps Alpenglød's warm off-white neutrals and steps the palette's accent, climb
+and strength darker (same hue) until they pass. Papir is a light palette only:
+with Dark, or System on a dark phone, the app shows Alpenglød dark.
+
+Where a spec value failed a check, it was stepped in lightness (hue kept)
+until it passed, and the generator reports every step. Muted text needs 7:1,
+the accent and climb 4.5:1 on every ground, text on the accent 4.5:1, controls
+3:1, the calendar's day numbers 4.5:1 on every sport tint, and the four sport
+colours ΔE 15 apart (8 for protan and deutan vision). No palette has purple.
+Chart colours sit in their own blocks that the colour-blind chart palette
+(Account → Charts) skips, so that choice still wins. The orb reads `--orb`,
+`--orb-hi` and `--orb-ember` (the spec's orb-core), so it changes with the
+palette with no code. `tests/palettes.test.ts` checks every palette and theme.
+
+| Palette | `data-palette` | Dark: bg · surface · ink | Dark: accent (running) · climb · strength | Light: accent · climb · strength | Orb |
+| --- | --- | --- | --- | --- | --- |
+| Alpenglød (default) | none | `#121010` · `#1A1716` · `#F2EDE7` | `#FF9B7A` · `#5FD4D6` · `#B8C3D6` | `#9A4D14` · `#006E78` · `#3C4D7C` | `#FF8A5C` |
+| Fjord | `fjord` | `#0A0E16` · `#111826` · `#EEF2F8` | `#5B9BFF` · `#F2B366` · `#C6D1E0` | `#005CEC` · `#98590D` · `#7E96B8` | `#3D7BFF` |
+| Gran | `gran` | `#0A0F0C` · `#111A15` · `#EEF4EF` | `#4FD18B` · `#F0A74F` · `#C3CEDE` | `#1F7748` · `#72430A` · `#7E96B8` | `#2FBF74` |
+| Myr | `myr` | `#12130D` · `#1A1B14` · `#F1EFE2` | `#E3B23C` · `#8CC0E0` · `#D38B8B` | `#856313` · `#296E98` · `#CF7E7E` | `#D9A42C` |
+| Tjære og rosa | `tjaere` | `#15100F` · `#1E1716` · `#F5ECEA` | `#F39AA8` · `#BADDC5` · `#C5A045` | `#CC1835` · `#377149` · `#B39038` | `#EC7F92` |
+| Is og kobber | `kobber` | `#111315` · `#181B1E` · `#EEF2F4` | `#B9E2F0` · `#D38450` · `#CCC476` | `#1E708C` · `#9D5627` · `#9F953B` | `#8FD0E8` |
+| Papir (light only) | `papir` | Alpenglød dark | Alpenglød dark | `#B5381A` · `#1D6B74` · `#868A37` on `#F2EEE5` | `#FF6A3D` |
+
 ### Chart colours
 
 Chart series use their own, brighter steps of the sport colours, so bars read
@@ -397,3 +434,4 @@ One of each, shared by every page (fix/you-subpages-style):
 | Gyms | `app/gyms/gyms-view.tsx` | back to You and "+ Add"; gyms as rows with a muted pin; the editor's range scale is the segmented control and its colours are rows with dividers |
 | Sign in | `app/sign-in/sign-in-form.tsx` | the wordmark small above "Sign in", the segmented control (Email link / Password), borderless fields and a 52px primary button |
 | Review, Log, plan proposal | `app/review`, `app/log`, `app/plan/proposal` | the page header with a back button; Review's numbers as a stat line and its highlights as a section with dividers |
+| Colours | `app/you/colours/colours-view.tsx` | back to You; the seven palettes as a radio group of 64px rows, each with a 32px orb, the name (Papir with "Light only" under it), three dots (accent, climb, strength) and a check on the chosen one. A tap applies at once; the arrow keys move the choice |

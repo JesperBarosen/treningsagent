@@ -61,6 +61,7 @@ describe("You", () => {
       "Dashboard",
       "Log forms",
       "Gyms",
+      "Colours", // feat/palette-picker
     ]);
     expect(within(account).getByRole("link", { name: "Account" })).toHaveAttribute("href", "/account");
     for (const link of [...within(training).getAllByRole("link"), ...within(account).getAllByRole("link")]) {
