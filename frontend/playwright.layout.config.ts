@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { AUTH_URL } from "./e2e/layout/mock-auth";
 
-// The phone layout check (#110): every page at 375 and 390 px must be no wider
+// The phone layout check (#110): every page at 375×667 and 390×844 must be no wider
 // than the screen. Run with `npm run test:layout`. It starts its own Next dev
 // server on port 3100 (never 3000), signed in through a mock auth server, with
 // the API answered from e2e/fixtures/app-data.json, and stops both afterwards.
@@ -22,9 +22,14 @@ export default defineConfig({
     isMobile: true,
     deviceScaleFactor: 2,
   },
-  projects: [375, 390].map((width) => ({
-    name: `phone-${width}`,
-    use: { viewport: { width, height: 844 } },
+  // The two phones the polish is checked on (fix/redesign-polish): an iPhone SE
+  // (375×667) and an iPhone 14/15/16 (390×844).
+  projects: [
+    { width: 375, height: 667 },
+    { width: 390, height: 844 },
+  ].map((viewport) => ({
+    name: `phone-${viewport.width}x${viewport.height}`,
+    use: { viewport },
   })),
   webServer: {
     command: `npx next dev --port ${PORT}`,

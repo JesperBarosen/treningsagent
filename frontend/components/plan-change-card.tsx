@@ -65,7 +65,7 @@ export function PlanChangeCard({
     // Opaque surface, so nothing of the conversation shows through behind it.
     <section
       aria-label={`Proposed change: ${proposal.plan.name}`}
-      className={`animate-rise rounded-lg border bg-surface p-3 ${done ? "border-line" : "border-dashed border-control"}`}
+      className={`rounded-lg border bg-surface p-3 ${done ? "border-line" : "border-dashed border-control"}`}
     >
       <div className="flex items-start gap-3">
         {/* The coach's mark: this is the coach's suggestion. */}
@@ -129,7 +129,7 @@ export function PlanChangeCard({
       {done ? (
         <Link
           href="/plan"
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
         >
           <CheckIcon size={16} /> Open the plan
         </Link>
@@ -177,7 +177,7 @@ function SecondaryButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
     <button
       type="button"
       {...props}
-      className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full border border-control px-3 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
+      className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-md border border-control px-3 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
     />
   );
 }

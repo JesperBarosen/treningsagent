@@ -28,7 +28,7 @@ import { activeColours } from "@/lib/grades";
 type Draft = GymInput & { id: number | null; archived: boolean };
 
 const field = "block min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink";
-const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken disabled:opacity-30";
+const iconButton = "grid size-11 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-sunken disabled:opacity-30";
 
 function emptyDraft(): Draft {
   return {
@@ -229,7 +229,7 @@ function GymEditor({ draft: start, onCancel, onSaved }: { draft: Draft; onCancel
               // Ranges are stored as one index, so switching only changes the labels;
               // the backend converts saved ranges. Unsaved ones are cleared.
               onClick={() => setDraft({ ...draft, range_system: s, colours: draft.colours.map((c) => (c.id ? c : { ...c, range: null })) })}
-              className="min-h-9 rounded-full px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent"
+              className="min-h-9 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent"
             >
               {s === "v" ? "V-scale" : "Font"}
             </button>

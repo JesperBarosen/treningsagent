@@ -41,7 +41,7 @@ export function ProfileUpdateCard({
   return (
     <section
       aria-label="Profile change"
-      className={`animate-rise rounded-lg border bg-surface p-3 ${status === "open" ? "border-dashed border-control" : "border-line"}`}
+      className={`rounded-lg border bg-surface p-3 ${status === "open" ? "border-dashed border-control" : "border-line"}`}
     >
       <div className="flex items-start gap-3">
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
@@ -77,7 +77,7 @@ export function ProfileUpdateCard({
             type="button"
             onClick={onDismiss}
             disabled={busy}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
           >
             Dismiss
           </button>

@@ -117,7 +117,7 @@ describe("PlanDays", () => {
     render(<PlanDays plan={makePlan()} today={TODAY} onLog={onLog} />);
     const today = screen.getByRole("listitem", { current: "date" });
     expect(today).toHaveTextContent("TODAY");
-    expect(today.querySelector(".today-hero")).not.toBeNull();
+    expect(today.querySelector(".border-accent.bg-elevated")).not.toBeNull(); // flat, an accent edge, no glow
     const start = within(today).getByRole("button", { name: "Start" });
     expect(start).toHaveClass("min-h-11");
     await userEvent.click(start);
@@ -195,19 +195,11 @@ describe("the Plan view's modes", () => {
 });
 
 describe("the timeline's colours", () => {
-  /** `share` of `a` mixed with `b` in sRGB, as color-mix does. */
-  const mix = (a: string, b: string, share: number) =>
-    `#${[1, 3, 5]
-      .map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)))
-      .map((c) => c.toString(16).padStart(2, "0"))
-      .join("")}`;
-
-  it("keep the canvas-coloured icon at 3:1 or more on every sport block, top and bottom, in every theme", () => {
+  it("keep the canvas-coloured icon at 3:1 or more on every flat sport block, in every theme", () => {
     for (const selector of Object.values(THEMES)) {
       const t = { ...tokens(":root"), ...tokens(selector) };
       for (const sport of ["chart-run", "chart-climb", "chart-strength", "chart-other"]) {
-        expect(ratio(t.canvas, t[sport]), `${sport} top in ${selector}`).toBeGreaterThanOrEqual(3);
-        expect(ratio(t.canvas, mix(t[sport], "#000000", 0.72)), `${sport} bottom in ${selector}`).toBeGreaterThanOrEqual(3);
+        expect(ratio(t.canvas, t[sport]), `${sport} in ${selector}`).toBeGreaterThanOrEqual(3);
       }
     }
   });

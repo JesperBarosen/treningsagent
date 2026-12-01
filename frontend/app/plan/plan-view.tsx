@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PlanIcon, SportBadge } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
 import { Button, EmptyState, ErrorState, Skeleton } from "@/components/states";
 import {
   ApiError,
@@ -133,15 +134,15 @@ export function PlanView() {
   const { plan, goal } = load;
   if (!plan) {
     return (
-      <div className="pt-4">
-        <h1 className="font-display text-xl font-semibold">Plan</h1>
+      <div>
+        <PageHeader title="Plan" />
         <EmptyState
           icon={<PlanIcon size={26} />}
           title={ended ?? "No plan yet"}
           action={
             <Link
               href="/coach"
-              className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"
+              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent"
             >
               Ask the coach
             </Link>
@@ -165,18 +166,18 @@ export function PlanView() {
   }
 
   return (
-    <div className="min-w-0 pt-4 pb-12">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold text-balance">{plan.name}</h1>
-          <p className="text-meta text-ink-muted">
+    <div className="min-w-0 pb-12">
+      <PageHeader
+        title={plan.name}
+        below={
+          <>
             {plan.weeks} weeks · {dateRange(plan.start_date, plan.end_date)}
             {plan.status === "paused" && " · paused"}
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3.5 py-2.5">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-y border-line py-2.5">
         <p className="min-w-0 text-sm">
           {goal ? <>Goal: {goalLine(goal)} · </> : null}
           <span className="text-ink-muted">
@@ -185,14 +186,14 @@ export function PlanView() {
         </p>
         {count && count.of > 0 && (
           // Counts up only: what's done this week, never what's missing.
-          <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-accent-soft px-2.5 text-xs font-semibold text-accent">
+          <span className="inline-flex h-6 shrink-0 items-center rounded-sm bg-accent-soft px-2 text-xs font-bold text-accent tabular-nums">
             {count.done} of {count.of} this week
           </span>
         )}
       </div>
 
       {/* Days (#184) is a timeline from yesterday to next week; Weeks is the week-by-week view (#118). */}
-      <div role="radiogroup" aria-label="View" className="mt-4 inline-flex rounded-full border border-control bg-surface p-1">
+      <div role="radiogroup" aria-label="View" className="mt-4 inline-flex rounded-md border border-control bg-surface p-1">
         {VIEWS.map((v) => (
           <button
             key={v.value}
@@ -200,7 +201,7 @@ export function PlanView() {
             role="radio"
             aria-checked={view === v.value}
             onClick={() => setView(v.value)}
-            className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-ink-muted aria-checked:bg-ink aria-checked:font-semibold aria-checked:text-canvas"
+            className="inline-flex min-h-11 items-center rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-ink aria-checked:font-semibold aria-checked:text-canvas"
           >
             {v.label}
           </button>
@@ -238,7 +239,7 @@ export function PlanView() {
               type="button"
               onClick={() => setConfirming(null)}
               disabled={busy}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-control px-5 text-sm font-semibold text-ink hover:bg-sunken disabled:opacity-40"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink hover:bg-sunken disabled:opacity-40"
             >
               Cancel
             </button>
@@ -386,7 +387,7 @@ function PlannedRow({ s, onLog }: { s: PlannedSession; onLog?: (s: PlannedSessio
         )}
       </div>
       {label && (
-        <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap ${look}`}>
+        <span className={`inline-flex h-6 shrink-0 items-center rounded-sm px-2 text-xs font-bold whitespace-nowrap ${look}`}>
           {label}
         </span>
       )}
@@ -395,7 +396,7 @@ function PlannedRow({ s, onLog }: { s: PlannedSession; onLog?: (s: PlannedSessio
           type="button"
           onClick={() => onLog(s)}
           aria-label={`Log this: ${s.title}`}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-control px-3 text-xs font-semibold whitespace-nowrap text-accent hover:bg-sunken"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-control px-3 text-xs font-bold whitespace-nowrap text-accent hover:bg-sunken"
         >
           Log this
         </button>

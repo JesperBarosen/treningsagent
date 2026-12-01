@@ -11,10 +11,10 @@ import { CloseIcon, PlusIcon } from "./icons";
 
 export type FormValues = Record<string, TemplateValue | null>;
 
-const field = "block min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink tabular-nums";
-const label = "mb-1 block text-sm font-medium";
+const field = "block min-h-12 w-full min-w-0 rounded-md border border-control bg-elevated px-3 text-base text-ink tabular-nums";
+const label = "label-caps mb-1.5 block";
 const chip =
-  "inline-flex min-h-11 items-center rounded-full border border-control bg-surface px-3.5 text-sm font-medium text-ink aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent";
+  "inline-flex min-h-11 items-center rounded-md border border-line bg-elevated px-3.5 text-sm font-medium text-ink aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent";
 
 function Optional({ f }: { f: TemplateField }) {
   return f.required ? null : <span className="font-normal text-ink-muted">(optional)</span>;
@@ -76,7 +76,7 @@ function MeasuresField({ f, value, onChange }: { f: TemplateField; value: Templa
                   {m.label}
                 </span>
               )}
-              <span className="flex min-h-11 min-w-0 items-center rounded-md border border-control bg-surface pr-2 focus-within:border-accent">
+              <span className="flex min-h-12 min-w-0 items-center rounded-md border border-control bg-elevated pr-2 focus-within:border-accent">
                 <input
                   aria-label={`${f.label}, ${m.label}`}
                   inputMode={m.decimals ? "decimal" : "numeric"}
@@ -177,7 +177,7 @@ function BooleanField({ f, value, onChange }: { f: TemplateField; value: Templat
       <legend className="float-left text-sm font-medium">
         {f.label} <Optional f={f} />
       </legend>
-      <div role="radiogroup" aria-label={f.label} className="inline-flex rounded-full border border-control bg-surface p-1" {...SENSITIVE}>
+      <div role="radiogroup" aria-label={f.label} className="inline-flex rounded-md border border-control bg-elevated p-1" {...SENSITIVE}>
         {([true, false] as const).map((b) => (
           <button
             key={String(b)}
@@ -185,7 +185,7 @@ function BooleanField({ f, value, onChange }: { f: TemplateField; value: Templat
             role="radio"
             aria-checked={value === b}
             onClick={() => onChange(value === b && !f.required ? null : b)}
-            className="min-h-9 rounded-full px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent"
+            className="min-h-9 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent"
           >
             {b ? "Yes" : "No"}
           </button>
@@ -240,7 +240,7 @@ export function Stepper({
   return (
     <div>
       <span className="mb-0.5 block text-xs text-ink-muted">{text}</span>
-      <div className="flex min-h-11 items-center rounded-md border border-control bg-surface">
+      <div className="flex min-h-12 items-center rounded-md border border-control bg-elevated">
         <button type="button" aria-label={`Less ${text.toLowerCase()}`} onClick={() => onChange(clamp((value ?? 0) - step))} className="grid h-11 w-10 shrink-0 place-items-center text-lg text-ink-muted">
           −
         </button>
@@ -283,7 +283,7 @@ function SetsField({ f, value, onChange }: { f: TemplateField; value: TemplateVa
               type="button"
               aria-label={`Remove group ${i + 1}`}
               onClick={() => onChange(rows.length > 1 ? rows.filter((_, j) => j !== i) : null)}
-              className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+              className="grid size-11 place-items-center rounded-md text-ink-muted hover:bg-sunken"
             >
               <CloseIcon size={16} />
             </button>
@@ -310,7 +310,7 @@ function SetsField({ f, value, onChange }: { f: TemplateField; value: TemplateVa
       <button
         type="button"
         onClick={() => onChange([...rows, rows.length ? { ...rows[rows.length - 1] } : blank])}
-        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-dashed border-control text-sm font-semibold text-accent"
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-dashed border-control text-sm font-bold text-accent"
       >
         <PlusIcon size={16} /> {rows.length ? "Add group" : `Add ${f.label.toLowerCase()}`}
       </button>

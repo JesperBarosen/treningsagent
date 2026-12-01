@@ -5,7 +5,7 @@ import { applyDiscreet, readDiscreet, revealOnTap, saveDiscreet, subscribeDiscre
 import { recordEvent } from "@/lib/events";
 import { EyeIcon, EyeOffIcon } from "./icons";
 
-/** Top-bar switch for discreet mode. While on it becomes a "Discreet" pill
+/** The switch for discreet mode, in the top bar from md and in each tab screen's header (components/page-header.tsx). While on it becomes a "Discreet" button
  *  (the word shows from `sm`; at 375 px the bar has room for the icon only,
  *  shown on the accent tint). It also installs tap-to-reveal. */
 export function DiscreetToggle() {
@@ -34,7 +34,7 @@ export function DiscreetToggle() {
       aria-pressed={on}
       aria-label={label}
       title={label}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full text-ink-muted transition hover:bg-sunken hover:text-ink aria-pressed:bg-accent-soft aria-pressed:text-accent ${
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md text-ink-muted transition hover:bg-sunken hover:text-ink aria-pressed:bg-accent-soft aria-pressed:text-accent ${
         on ? "sm:px-3" : ""
       }`}
     >

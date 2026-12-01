@@ -3,7 +3,7 @@ import { API_URL } from "@/lib/api";
 import { OfflineIcon, RefreshIcon } from "./icons";
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`animate-pulse rounded-md bg-sunken ${className}`} />;
+  return <div aria-hidden="true" className={`rounded-md bg-sunken ${className}`} />;
 }
 
 export function EmptyState({
@@ -18,11 +18,11 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex animate-rise flex-col items-center px-6 py-12 text-center">
-      <div className="mb-4 grid size-14 place-items-center rounded-full bg-sunken text-ink-muted">
+    <div className="flex flex-col items-center px-6 py-12 text-center">
+      <div className="mb-3 text-ink-muted">
         {icon}
       </div>
-      <h2 className="font-display text-lg font-semibold">{title}</h2>
+      <h2 className="font-display text-lg font-bold">{title}</h2>
       {children && <div className="mt-1 max-w-xs text-sm text-ink-muted">{children}</div>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -85,7 +85,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition disabled:opacity-40 ${look} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-bold transition disabled:opacity-40 ${look} ${className}`}
       {...props}
     />
   );

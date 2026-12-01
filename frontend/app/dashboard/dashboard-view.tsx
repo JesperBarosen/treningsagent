@@ -171,7 +171,7 @@ export function DashboardView() {
         {/* The Plan view has no tab of its own (Q2, variant A). */}
         <Link
           href="/plan"
-          className="-mr-3 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold text-ink transition hover:bg-sunken"
+          className="-mr-3 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-semibold text-ink transition hover:bg-sunken"
         >
           <PlanIcon size={18} /> Plan
         </Link>
@@ -238,7 +238,7 @@ export function Dashboard({
         action={
           <Link
             href="/log"
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"
+            className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
           >
             Log a session
           </Link>
@@ -256,7 +256,7 @@ export function Dashboard({
         action={
           <Link
             href="/coach"
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"
+            className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
           >
             Log your first session
           </Link>
@@ -421,7 +421,7 @@ function Card({
   return (
     <section
       aria-labelledby={labelledBy}
-      className={`relative min-w-0 animate-rise rounded-lg border border-line bg-surface p-4 ${className}`}
+      className={`relative min-w-0 rounded-lg border border-line bg-surface p-4 ${className}`}
     >
       <div className={`flex items-start justify-between gap-3 md:mb-3 ${open ? "mb-3" : ""}`}>
         <div className="min-w-0">

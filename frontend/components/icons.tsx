@@ -139,6 +139,14 @@ export const ChevronIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** An "i" in a circle: what the marks mean (Sessions' climb legend). */
+export const InfoIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </Icon>
+);
+
 export const OfflineIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M2 8.5a15 15 0 0 1 4.2-2.7M22 8.5A15 15 0 0 0 10.3 5M5.5 12a10 10 0 0 1 3.3-2M18.5 12a10 10 0 0 0-3-1.8M9 15.5a4.5 4.5 0 0 1 6 0" />

@@ -35,7 +35,7 @@ const { buildWeekReview, coachSentence, lastWeekStart, weekRange, weeksAgo } = a
   "@/lib/week-review"
 );
 const { ReviewView, ReviewViewFromUrl, reviewedWeek } = await import("@/app/review/review-view");
-const { WeekGlance } = await import("@/components/week-glance");
+const { WeeklyReviewRow } = await import("@/components/weekly-review-row");
 
 const TODAY = new Date(2026, 10, 18); // Wednesday 18 Nov 2026
 const LAST = "2026-11-09";
@@ -231,40 +231,35 @@ describe("the review page", () => {
   });
 });
 
-describe("the Coach glance", () => {
-  beforeEach(() => {
-    api.getTrainingLoad.mockResolvedValue(loadData([[LAST, 4, 1240], ["2026-11-16", 1, 300]]));
-  });
+describe("the weekly review row on Today", () => {
+  // Today passes in the load it already fetched; the row reads only last week from it.
+  const LOAD = () => loadData([[lastWeekStart(), 4, 1240], ["2026-11-16", 1, 300]]);
 
-  it("shows this week so far and a Your week card until last week is reviewed", async () => {
-    render(<WeekGlance />);
-    expect(await screen.findByRole("heading", { name: /Your week/ })).toBeInTheDocument();
+  it("is a plain row, not a card, with Look back and Skip, until last week is reviewed", async () => {
+    render(<WeeklyReviewRow load={LOAD()} />);
+    const row = await screen.findByRole("region", { name: /Your week/ });
+    expect(row.className).not.toMatch(/rounded|border|bg-/);
+    expect(row).toHaveTextContent("4 sessions · load 1,240");
     expect(screen.getByRole("link", { name: /Look back/ })).toHaveAttribute("href", "/review");
-    expect(screen.getByLabelText("This week so far")).toHaveTextContent("1 session · load 300");
-    expect(screen.getByLabelText("This week so far")).toHaveTextContent("last week 1,240");
   });
 
-  it("hides the card once the week is reviewed", async () => {
+  it("hides once the week is reviewed", async () => {
     db.maybeSingle.mockResolvedValue({ data: { status: "done", note: null }, error: null });
-    render(<WeekGlance />);
-    expect(await screen.findByLabelText("This week so far")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /Your week/ })).not.toBeInTheDocument();
+    const { container } = render(<WeeklyReviewRow load={LOAD()} />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("goes quiet after Skip", async () => {
     const user = userEvent.setup();
-    render(<WeekGlance />);
+    render(<WeeklyReviewRow load={LOAD()} />);
     await user.click(await screen.findByRole("button", { name: "Skip" }));
-    expect(screen.queryByRole("heading", { name: /Your week/ })).not.toBeInTheDocument();
-    expect(db.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "skipped" }),
-      expect.anything(),
-    );
+    expect(screen.queryByRole("region", { name: /Your week/ })).not.toBeInTheDocument();
+    expect(db.upsert).toHaveBeenCalledWith(expect.objectContaining({ status: "skipped" }), expect.anything());
   });
 
-  it("shows nothing when the numbers can't be loaded", async () => {
-    api.getTrainingLoad.mockRejectedValue(new Error("offline"));
-    const { container } = render(<WeekGlance />);
+  it("shows nothing without the numbers", async () => {
+    const { container } = render(<WeeklyReviewRow load={null} />);
     await new Promise((r) => setTimeout(r, 0));
     expect(container).toBeEmptyDOMElement();
   });

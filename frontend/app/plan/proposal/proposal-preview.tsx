@@ -31,7 +31,7 @@ export function ProposalPreview() {
           action={
             <Link
               href="/coach"
-              className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"
+              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
             >
               Back to the coach
             </Link>
@@ -70,7 +70,7 @@ export function ProposalPreview() {
     <div className="min-w-0 pt-4 pb-12">
       <p
         role="status"
-        className="inline-flex h-7 items-center rounded-full border border-dashed border-control px-3 text-xs font-semibold text-ink-muted"
+        className="inline-flex h-7 items-center rounded-md border border-dashed border-control px-3 text-xs font-semibold text-ink-muted"
       >
         Proposal, not saved
       </p>
@@ -116,7 +116,7 @@ export function ProposalPreview() {
           type="button"
           onClick={dismiss}
           disabled={busy}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
         >
           Dismiss
         </button>

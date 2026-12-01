@@ -9,7 +9,6 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { clearSavedChats } from "@/lib/chat-storage";
 import { CoachOrbMark } from "./coach-orb";
-import { TODAY_REPLAY } from "@/lib/today";
 import { KeyIcon, ListIcon, PlanIcon, SignOutIcon, SunIcon, UserIcon } from "./icons";
 
 /** The Coach tab's icon: the orb as a small still mark, a little larger than
@@ -64,19 +63,28 @@ function SignOutButton() {
       disabled={busy}
       aria-label="Sign out"
       title="Sign out"
-      className="-mr-2 grid size-11 place-items-center rounded-full text-ink-muted transition hover:bg-sunken hover:text-ink disabled:opacity-40"
+      className="-mr-2 grid size-11 place-items-center rounded-md text-ink-muted transition hover:bg-sunken hover:text-ink disabled:opacity-40"
     >
       <SignOutIcon size={20} />
     </button>
   );
 }
 
-/** Top bar with the wordmark, the theme switch, account and sign out; from `md` it also holds the links. */
+/** The five tab screens: below md they have no top bar, only their own header
+ *  (components/page-header.tsx) with the discreet eye. */
+export const TAB_SCREENS = ["/", "/plan", "/coach", "/sessions", "/you"];
+
+/** Top bar with the wordmark, the theme switch, account and sign out; from `md` it also holds the links.
+ *  Below md it shows only on pages that aren't tabs (Log, Dashboard, Account and the like). */
 export function TopBar() {
   const pathname = usePathname();
   const signedIn = !isPublic(pathname);
+  const tab = signedIn && TAB_SCREENS.includes(pathname);
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-canvas/90 backdrop-blur">
+    <header
+      data-testid="top-bar"
+      className={`sticky top-0 z-20 border-b border-line bg-canvas ${tab ? "max-md:hidden" : ""}`}
+    >
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="rounded-sm">
           <Wordmark />
@@ -89,7 +97,7 @@ export function TopBar() {
                   key={href}
                   href={href}
                   aria-current={isCurrent(href, pathname) ? "page" : undefined}
-                  className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-ink-muted hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
+                  className="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-medium text-ink-muted hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
                 >
                   {label}
                 </Link>
@@ -110,7 +118,7 @@ export function TopBar() {
                   aria-label="Account"
                   title="Account"
                   aria-current={pathname === "/account" ? "page" : undefined}
-                  className="grid size-11 place-items-center rounded-full text-ink-muted transition hover:bg-sunken hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
+                  className="grid size-11 place-items-center rounded-md text-ink-muted transition hover:bg-sunken hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
                 >
                   <KeyIcon size={20} />
                 </Link>
@@ -137,7 +145,7 @@ export const TABS = [
   { href: "/you", label: "You", Icon: UserIcon },
 ];
 
-/** Bottom tab bar on mobile. Tapping Today while on Today plays its pop-in again. */
+/** Bottom tab bar on mobile, on glass: it floats over the page. */
 export function TabBar() {
   const pathname = usePathname();
   if (isPublic(pathname)) return null;
@@ -145,7 +153,7 @@ export function TabBar() {
     <nav
       aria-label="Main"
       data-tab-bar
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="glass fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="mx-auto flex max-w-md">
         {TABS.map(({ href, label, Icon }) => (
@@ -153,10 +161,9 @@ export function TabBar() {
             <Link
               href={href}
               aria-current={isCurrent(href, pathname) ? "page" : undefined}
-              onClick={href === "/" && pathname === "/" ? () => window.dispatchEvent(new Event(TODAY_REPLAY)) : undefined}
               className="group flex h-(--tab-bar-h) flex-col items-center justify-center gap-0.5 text-xs font-medium text-ink-muted aria-[current=page]:text-accent"
             >
-              <span className="grid h-7 w-12 place-items-center rounded-full group-aria-[current=page]:bg-accent-soft">
+              <span className="grid h-7 w-12 place-items-center">
                 <Icon size={20} />
               </span>
               {label}

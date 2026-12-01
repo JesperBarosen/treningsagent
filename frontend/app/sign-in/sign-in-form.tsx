@@ -75,7 +75,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
 
   if (status.kind === "sent") {
     return (
-      <div className="animate-rise text-center" role="status">
+      <div className="text-center" role="status">
         <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-accent-soft text-accent">
           <MailIcon size={26} />
         </div>
@@ -97,7 +97,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
     status.kind === "error" ? { "aria-invalid": true, "aria-describedby": "sign-in-error" } : {};
 
   return (
-    <div className="animate-rise">
+    <div>
       <h1 className="font-display text-xl font-semibold">Sign in</h1>
       <p className="mt-1 text-sm text-ink-muted">
         {method === "link" ? "We'll email you a link." : "Use the password you set under Account."} treningsagent
@@ -119,7 +119,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
               setMethod(m.value);
               if (status.kind === "error") setStatus({ kind: "idle" });
             }}
-            className={`min-h-10 rounded-full text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
+            className={`min-h-10 rounded-sm text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
           >
             {m.label}
           </button>

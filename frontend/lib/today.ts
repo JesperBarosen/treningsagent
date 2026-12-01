@@ -8,9 +8,6 @@ import { parseDay, toIso, weekStart } from "./format";
 
 const DAY = 86_400_000;
 
-/** Sent when the Today tab is tapped while Today is open: its cards pop in again. */
-export const TODAY_REPLAY = "treningsagent:today-replay";
-
 /** The seven dates, Monday to Sunday, of the week that holds `iso`. */
 export function weekOf(iso: string): string[] {
   const monday = parseDay(weekStart(iso));
@@ -88,6 +85,35 @@ export function sessionLine(s: PlannedSession): string | null {
   return s.target?.workout?.trim() || null;
 }
 
+/** "8 km easy run", "45 min tempo", "bouldering": a planned session in words,
+ *  with its distance (or else its minutes) when the target has one. */
+export function sessionPhrase(s: Pick<PlannedSession, "title" | "target">): string {
+  const t = s.target ?? {};
+  const title = s.title.charAt(0).toLowerCase() + s.title.slice(1);
+  if (t.distance_km) return `${t.distance_km} km ${title}`;
+  if (t.duration_min) return `${t.duration_min} min ${title}`;
+  return title;
+}
+
+/** Coach's one question on a new chat, from today's plan: about the session
+ *  once it is done (or anything logged today), before it while it is still
+ *  ahead, and an open question otherwise. */
+export function coachQuestion(today: TodayPlan, loggedToday: boolean): string {
+  if (today.kind === "done") return `How did the ${sessionPhrase(today.sessions[0])} feel?`;
+  if (today.kind === "session") {
+    return loggedToday
+      ? `How did the ${sessionPhrase(today.session)} feel?`
+      : `How do you feel before the ${sessionPhrase(today.session)}?`;
+  }
+  return loggedToday ? "How did today's session feel?" : "What should we work on today?";
+}
+
+/** The orb's size on Coach: what fits in the space between the question and
+ *  the button, clamped to 160–260 px, so it is always whole and never huge. */
+export function orbSize(height: number, width: number): number {
+  return Math.round(Math.max(160, Math.min(260, height, width)));
+}
+
 /** The hero's stats: only the parts the target has, never a guess. */
 export function heroStats(s: PlannedSession): { value: string; label: string }[] {
   const t = s.target ?? {};
@@ -130,15 +156,14 @@ export function weekLoad(
   return { done: week?.load ?? 0, planned: planned && planned > 0 ? planned : null };
 }
 
-/** "Morning, Ada" or "Good morning" without a name, by the hour. */
-export function greeting(hour: number, name: string | null): string {
-  const part = hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening";
-  return name ? `${part}, ${name}` : `Good ${part.toLowerCase()}`;
+/** "Monday": the small line above Today's date. */
+export function weekday(iso: string): string {
+  return parseDay(iso).toLocaleDateString("en-GB", { weekday: "long" });
 }
 
-/** "Monday 30 November". */
-export function longDate(iso: string): string {
-  return parseDay(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+/** "30 November": Today's big date. */
+export function dayMonth(iso: string): string {
+  return parseDay(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 }
 
 /** "Mon 30 Nov". */

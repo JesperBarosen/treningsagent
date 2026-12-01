@@ -2,7 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { noneYetTitle } from "@/lib/format";
+import { noneYetTitle, todayIso } from "@/lib/format";
 
 const getSessions = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", async (importOriginal) => ({
@@ -22,15 +22,27 @@ describe("empty states name the chosen sport", () => {
     ]);
   });
 
+  // Sessions (fix/redesign-polish): a filter with no matches this month says
+  // which filter is on, with a button that clears it.
   it.each([
-    ["Climbing", "No climbing yet", /No climbing in the last 8 weeks/],
-    ["Strength", "No strength training yet", /No strength training in the last 8 weeks/],
-    ["Other", "No other training yet", /No other training in the last 8 weeks/],
-  ])("Sessions filtered to %s", async (filter, title, text) => {
-    getSessions.mockResolvedValue([{ id: 1, sport: "running", date: "2026-11-10", duration_min: 30, effort: 5 }]);
+    ["Climbing", "climbing"],
+    ["Strength", "strength"],
+    ["Other", "other"],
+  ])("Sessions filtered to %s", async (filter, word) => {
+    const month = new Date().toLocaleDateString("en-GB", { month: "long" });
+    getSessions.mockResolvedValue([{ id: 1, sport: "running", date: todayIso(), duration_min: 30, effort: 5 }]);
     render(<SessionsView />);
     await userEvent.click(await screen.findByRole("radio", { name: filter }));
-    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
-    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByText(`No ${word} sessions in ${month}. Filter: ${filter}.`)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear filter" }));
+    expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
+  });
+
+  it("says when nothing is logged in the month, with a way to log", async () => {
+    getSessions.mockResolvedValue([{ id: 1, sport: "running", date: "2025-12-15", duration_min: 30, effort: 5 }]);
+    render(<SessionsView />);
+    const month = new Date().toLocaleDateString("en-GB", { month: "long" });
+    expect(await screen.findByText(`Nothing logged in ${month}.`)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Log a session" })[0]).toHaveAttribute("href", "/log");
   });
 });

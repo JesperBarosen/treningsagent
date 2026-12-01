@@ -9,10 +9,10 @@ import { useRef, useState } from "react";
  *  h-11 also keeps an empty field 44 px tall on iOS, where the empty value has
  *  no height of its own. globals.css keeps -webkit-appearance and the value's
  *  left alignment. */
-export const DATE_FIELD = "h-11 appearance-none text-left leading-[calc(2.75rem-2px)]";
+export const DATE_FIELD = "h-12 appearance-none text-left leading-[calc(3rem-2px)]";
 
 const input =
-  `block min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink tabular-nums ${DATE_FIELD}`;
+  `block min-h-12 w-full min-w-0 rounded-md border border-control bg-elevated px-3 text-base text-ink tabular-nums ${DATE_FIELD}`;
 
 /** Every date field in the app. Give it an `id` and point a <label htmlFor> at
  *  it (a wrapping <label> would also take the Clear button's text).

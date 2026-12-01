@@ -4,7 +4,19 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal, Plan, PlannedSession, TrainingLoad } from "@/lib/api";
-import { daysUntil, doneInput, greeting, heroStats, todayPlan, weekLoad, weekStrip } from "@/lib/today";
+import {
+  coachQuestion,
+  dayMonth,
+  daysUntil,
+  doneInput,
+  heroStats,
+  orbSize,
+  sessionPhrase,
+  todayPlan,
+  weekday,
+  weekLoad,
+  weekStrip,
+} from "@/lib/today";
 import { ratio, THEMES, tokens } from "./token-utils";
 
 // The Today screen (#183, docs/design/redesign-2026-11-30/Home.dc.html).
@@ -153,10 +165,21 @@ describe("Today's rules", () => {
     expect(weekLoad({ ...LOAD, weekly: [] }, null, TODAY)).toBeNull();
   });
 
-  it("counts days and greets by the hour", () => {
+  it("counts days and words the date without a greeting", () => {
     expect(daysUntil("2026-12-20", TODAY)).toBe(20);
-    expect(greeting(8, "Ada")).toBe("Morning, Ada");
-    expect(greeting(20, null)).toBe("Good evening");
+    expect(weekday(TODAY)).toBe("Monday");
+    expect(dayMonth(TODAY)).toBe("30 November");
+  });
+
+  it("words Coach's question from today's plan, and sizes the orb to 160-260 px", () => {
+    expect(sessionPhrase({ title: "Easy run", target: { distance_km: 8 } })).toBe("8 km easy run");
+    expect(sessionPhrase({ title: "Tempo", target: { duration_min: 45 } })).toBe("45 min tempo");
+    expect(coachQuestion(todayPlan(PLAN, TODAY), false)).toBe("How do you feel before the 6 km easy run?");
+    expect(coachQuestion(todayPlan(PLAN, TODAY), true)).toBe("How did the 6 km easy run feel?");
+    expect(coachQuestion(todayPlan(null, TODAY), false)).toBe("What should we work on today?");
+    expect(orbSize(500, 343)).toBe(260);
+    expect(orbSize(120, 343)).toBe(160);
+    expect(orbSize(200, 343)).toBe(200);
   });
 });
 
@@ -201,11 +224,23 @@ describe("the Today screen", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("shows the date, a greeting, today's session with its numbers, this week, the goal and the load", async () => {
+  it("leads with the date, no greeting, and the hero as the one card", async () => {
     render(<TodayView />);
-    expect(await screen.findByRole("heading", { name: "Morning, Ada" })).toBeInTheDocument();
-    expect(screen.getByText("Monday 30 November")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "30 November" })).toBeInTheDocument();
+    expect(screen.getByText("Monday")).toBeInTheDocument();
+    expect(screen.getByText("treningsagent")).toHaveClass("text-ink-muted"); // the small wordmark, only here
+    expect(screen.queryByText(/Morning|Afternoon|Evening|Ada/)).toBeNull();
     const hero = screen.getByRole("region", { name: "Easy run" });
+    // The one card: the only rounded-xl block, on elevated, flat (no glow, no border).
+    const cards = [...document.querySelectorAll(".rounded-xl")].filter((e) => !e.closest("[role=dialog]"));
+    expect(cards).toHaveLength(1); // the sheet, closed but mounted, is not on the page
+    expect(hero).toHaveClass("rounded-xl", "bg-elevated");
+    expect(hero.className).not.toMatch(/border|shadow/);
+  });
+
+  it("shows today's session with its numbers, this week, and the goal and the load as one line of two stats", async () => {
+    render(<TodayView />);
+    const hero = await screen.findByRole("region", { name: "Easy run" });
     expect(within(hero).getByText("Conversational pace, keep it relaxed")).toBeInTheDocument();
     expect(within(hero).getByText("6 km")).toBeInTheDocument();
     expect(within(hero).getByText("35")).toBeInTheDocument();
@@ -213,8 +248,21 @@ describe("the Today screen", () => {
     expect(within(week).getByRole("listitem", { current: "date" })).toHaveAccessibleName("Mon 30, today: running, planned");
     const goal = screen.getByRole("button", { name: /7–15 km at 5:30 \/km/ });
     expect(goal).toHaveTextContent("20 days");
-    expect(screen.getByRole("button", { name: /Week load/ })).toHaveTextContent("210 / 1,450");
+    const load = screen.getByRole("button", { name: /Week load/ });
+    expect(load).toHaveTextContent("210 / 1,450");
+    // Not two cards: two halves of one line with a divider between them.
+    expect(goal.parentElement).toBe(load.parentElement);
+    expect(goal.parentElement).toHaveClass("divide-x");
+    expect(goal.className).not.toMatch(/rounded|bg-/);
     expect(screen.getByRole("link", { name: "Log a session" })).toHaveAttribute("href", "/log");
+  });
+
+  it("has last week's review as a row under the hero, moved here from Coach", async () => {
+    render(<TodayView />);
+    const row = await screen.findByRole("region", { name: /Your week, 23/ });
+    expect(row).toHaveTextContent("3 sessions · load 900");
+    expect(row.className).not.toMatch(/rounded|bg-/);
+    expect(within(row).getByRole("link", { name: "Look back" })).toHaveAttribute("href", "/review");
   });
 
   it("Start session opens the Log form for that planned session", async () => {
@@ -255,8 +303,8 @@ describe("the Today screen", () => {
     render(<TodayView />);
     expect(await screen.findByRole("heading", { name: "No plan for today" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the coach" })).toHaveAttribute("href", "/coach");
-    expect(screen.getByRole("link", { name: /No goal yet/ })).toHaveAttribute("href", "/dashboard");
-    expect(screen.getByText("Nothing yet")).toBeInTheDocument(); // the load card, calmly
+    expect(screen.getByRole("link", { name: /None yet/ })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByText("Nothing yet")).toBeInTheDocument(); // the load stat, calmly
   });
 
   it("shows the coach's suggestion when a change waits in the Coach chat", async () => {
@@ -278,15 +326,22 @@ describe("the Today screen", () => {
     expect(within(card).getByTestId("coach-orb-mark")).toBeInTheDocument();
   });
 
-  it("pops the cards in 90 ms apart, not at all with reduced motion, and again on the Today tab", async () => {
+  it("fades in once (150 ms) on first load, with no staggered pop-in and no replay", async () => {
     render(<TodayView />);
-    const head = (await screen.findByRole("heading", { name: "Morning, Ada" })).closest(".animate-pop") as HTMLElement;
-    const all = [...document.querySelectorAll<HTMLElement>(".animate-pop")];
-    expect(all.map((c) => c.style.animationDelay).slice(0, 3)).toEqual(["0ms", "90ms", "180ms"]);
-    for (const c of all) expect(c).toHaveClass("motion-reduce:animate-none");
+    const head = await screen.findByRole("heading", { level: 1, name: "30 November" });
+    const fading = document.querySelectorAll(".animate-fade");
+    expect(fading).toHaveLength(1);
+    expect(fading[0]).toHaveClass("motion-reduce:animate-none");
+    expect(document.querySelector(".animate-pop, [style*='animation-delay']")).toBeNull();
     act(() => void window.dispatchEvent(new Event("treningsagent:today-replay")));
-    const again = screen.getByRole("heading", { name: "Morning, Ada" }).closest(".animate-pop");
-    expect(again).not.toBe(head); // remounted, so the animation runs again
+    expect(screen.getByRole("heading", { level: 1, name: "30 November" })).toBe(head); // nothing remounts
+  });
+
+  it("ticks a done session with the one short check animation", async () => {
+    api.getPlans.mockResolvedValue({ current: makePlan([{ ...EASY, state: "done" }]), plans: [] });
+    render(<TodayView />);
+    const done = await screen.findByRole("region", { name: "Done for today" });
+    expect(done.querySelector(".animate-check")).toHaveClass("motion-reduce:animate-none");
   });
 
   it("opens a sheet from the hero: page behind dimmed and inert, focus inside, Escape closes and returns focus", async () => {

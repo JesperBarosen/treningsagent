@@ -30,7 +30,7 @@ export function ThemeToggle() {
       onClick={() => toggleTheme()}
       aria-label={label}
       title={label}
-      className="grid size-11 place-items-center rounded-full text-ink-muted transition hover:bg-sunken hover:text-ink"
+      className="grid size-11 place-items-center rounded-md text-ink-muted transition hover:bg-sunken hover:text-ink"
     >
       <span className="theme-icon-dark">
         <SunIcon size={20} />
