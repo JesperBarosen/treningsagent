@@ -150,7 +150,7 @@ describe("Log forms page", () => {
   it("lists built-in forms and templates by sport, and builds a new template", async () => {
     api.createTemplate.mockResolvedValue(FINGERBOARD);
     render(<TemplatesView />);
-    expect(await screen.findByRole("button", { name: /Fingerboard/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Fingerboard/ })).toBeInTheDocument();
     expect(screen.getAllByText("Built-in")).toHaveLength(4);
 
     click("button", "New template");

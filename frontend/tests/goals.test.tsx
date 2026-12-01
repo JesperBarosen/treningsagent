@@ -69,13 +69,13 @@ describe("goal cards (N2)", () => {
     await show([{ ...RED, status: "achieved", achieved_on: "2026-11-12", progress: { ...RED.progress, steps: 5, reached_on: "2026-11-12" } }]);
     const card = await screen.findByRole("listitem");
     expect(within(card).getByText(/Reached 12 Nov/)).toHaveClass("text-accent");
-    expect(within(card).queryByRole("button", { name: "Pause" })).not.toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: /^More:/ })).not.toBeInTheDocument(); // nothing to pause
   });
 
   it("ask keep, move or let go when the date passed, never 'failed' and never red", async () => {
     const user = await show([{ ...RED, overdue: true }]);
     const card = await screen.findByRole("listitem");
-    expect(card).toHaveTextContent("The date has passed. Keep it, move the date, or let it go?");
+    expect(card).toHaveTextContent("The date has passed. Keep the goal, move the date, or let it go.");
     expect(card.textContent).not.toMatch(/fail|missed/i);
     expect(card.innerHTML).not.toMatch(/danger/); // the red grade dot is the hold's colour, not a warning
 
@@ -88,10 +88,13 @@ describe("goal cards (N2)", () => {
   it("can be paused, have their date moved, and be removed with a second tap", async () => {
     const user = await show([RED]);
     const card = await screen.findByRole("listitem");
-    await user.click(within(card).getByRole("button", { name: "Pause" }));
+    // Pause, the date and Remove live in the row's ⋯ menu (fix/you-subpages-style).
+    await user.click(within(card).getByRole("button", { name: /^More:/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Pause" }));
     expect(api.changeGoal).toHaveBeenCalledWith(1, { status: "paused" });
 
-    await user.click(within(card).getByRole("button", { name: "Move date" }));
+    await user.click(within(card).getByRole("button", { name: /^More:/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Move date" }));
     const input = within(card).getByLabelText("New date");
     await user.clear(input);
     await user.type(input, "2027-05-01");
@@ -102,7 +105,8 @@ describe("goal cards (N2)", () => {
   it("removes only after a second tap", async () => {
     const user = await show([RED]);
     const card = await screen.findByRole("listitem");
-    await user.click(within(card).getByRole("button", { name: "Remove" }));
+    await user.click(within(card).getByRole("button", { name: /^More:/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Remove" }));
     expect(api.deleteGoal).not.toHaveBeenCalled();
     await user.click(within(card).getByRole("button", { name: "Remove for good" }));
     expect(api.deleteGoal).toHaveBeenCalledWith(1);

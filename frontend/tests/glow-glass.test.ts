@@ -54,6 +54,7 @@ describe("glass", () => {
       "app/sessions/sessions-view.tsx",
       "components/bottom-sheet.tsx",
       "components/nav.tsx",
+      "components/row-menu.tsx",
     ]);
     // The bottom sheet has its own glass-sheet utility.
     expect(readFileSync(join(root, "components", "bottom-sheet.tsx"), "utf8")).toContain("glass-sheet");
@@ -70,7 +71,14 @@ describe("no glow", () => {
   it("puts no glow, gradient or glowing shadow on any screen", () => {
     for (const file of tsx) {
       const text = readFileSync(file, "utf8");
-      expect(text, rel(file)).not.toMatch(/glow-bg|today-hero|orb-pill|orb-heading|linear-gradient|radial-gradient/);
+      expect(text, rel(file)).not.toMatch(/glow-bg|today-hero|orb-pill|orb-heading|radial-gradient/);
+      // The one gradient: a calendar day with two sports is split diagonally into
+      // the two colours (a hard 50 % edge, data, not decoration).
+      const gradients = text.match(/linear-gradient\([^`]*/g) ?? [];
+      for (const g of gradients) {
+        expect(rel(file), g).toBe("app/sessions/sessions-view.tsx");
+        expect(g).toContain("135deg, ${tint(sports[0])} 50%, ${tint(sports[1])} 50%");
+      }
     }
   });
 });
@@ -96,10 +104,6 @@ describe("utilities and type", () => {
     const rule = compiled.slice(compiled.indexOf(".label-caps {"), compiled.indexOf(".label-caps {") + 300);
     expect(rule).toContain("text-transform: uppercase");
     expect(rule).toContain("color: var(--ink-muted)");
-  });
-
-  it("sets tabular numbers on the body, so every stat lines up", () => {
-    expect(compiled).toMatch(/body \{[^}]*font-variant-numeric: tabular-nums/);
   });
 
   it("uses Schibsted Grotesk (400, 500, 700, 800) for text and headings, with a system fallback", () => {

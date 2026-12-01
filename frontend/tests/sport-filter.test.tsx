@@ -200,7 +200,8 @@ describe("the Dashboard per sport", () => {
       />,
     );
     expect(screen.getByRole("region", { name: "On a break" })).toBeInTheDocument();
-    expect(screen.getByText("Paused")).toBeInTheDocument();
+    // The ratio says "Paused" in the stat line and in its chart section.
+    expect(screen.getAllByText("Paused").length).toBeGreaterThan(0);
     const summary = screen.getByRole("region", { name: "Summary" });
     expect(summary.querySelector("dl")).toHaveAttribute("data-sensitive");
     expect(summary).toHaveTextContent("Your running load ratio is paused for your break.");
@@ -230,7 +231,8 @@ describe("the filter on the Dashboard page", () => {
       "Other",
     ]);
     expect(within(filter).getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
-    for (const r of within(filter).getAllByRole("radio")) expect(r).toHaveClass("min-h-11");
+    // The shared chip row: 40 px chips with a 48 px hit area (HIT_AREA_Y).
+    for (const r of within(filter).getAllByRole("radio")) expect(r).toHaveClass("min-h-10", "before:-inset-y-1");
     await screen.findByRole("heading", { name: "Weekly load" });
     expect(api.getTrainingLoadBySport).toHaveBeenCalledTimes(1);
     const before = requests();

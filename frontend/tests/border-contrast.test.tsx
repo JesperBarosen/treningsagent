@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SessionForm } from "@/components/session-form";
 
@@ -49,20 +49,26 @@ describe("control edges at 3:1 (WCAG 1.4.11)", () => {
     expect(ratio(themes.light.line, themes.light.surface)).toBeLessThan(3);
   });
 
-  it("the Log form's fields and chips use the control edge, not the hairline", () => {
+  it("the Log form's controls never rest on the hairline: fields are filled, with a ring on focus", () => {
+    // fix/you-subpages-style: inputs are borderless fills (components/field.ts),
+    // named by their label; focus draws a 2 px accent ring, and with Increase
+    // Contrast globals.css gives every field a control edge.
     vi.useFakeTimers({ toFake: ["Date"] });
     render(<SessionForm onSubmit={async () => {}} />);
-    const controls = [
-      ...screen.getAllByRole("radio"),
-      ...screen.queryAllByRole("textbox"),
-      ...screen.queryAllByRole("spinbutton"),
-    ].filter((el) => /\bborder\b/.test(el.className));
-    expect(controls.length).toBeGreaterThan(0);
-    for (const el of controls) {
-      expect(el.className, el.outerHTML.slice(0, 80)).toContain("border-control");
+    fireEvent.click(screen.getByRole("radio", { name: "Run" }));
+    const fields = [...screen.queryAllByRole("textbox"), ...screen.queryAllByRole("spinbutton")];
+    expect(fields.length).toBeGreaterThan(0);
+    for (const el of fields) {
+      expect(el.className, el.outerHTML.slice(0, 80)).toContain("bg-elevated");
+      expect(el.className).toContain("focus-visible:ring-accent");
       expect(el.className).not.toContain("border-line");
     }
+    for (const el of screen.getAllByRole("radio")) expect(el.className).not.toContain("border-line");
     vi.useRealTimers();
+  });
+
+  it("gives every field a control edge with Increase Contrast", () => {
+    expect(css).toMatch(/prefers-contrast: more\)[\s\S]*textarea,\s*select\s*\{\s*box-shadow: inset 0 0 0 1px var\(--control\)/);
   });
 });
 

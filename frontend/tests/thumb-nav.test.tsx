@@ -21,7 +21,8 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   createSession: api.createSession,
 }));
 
-const { TabBar, TopBar } = await import("@/components/nav");
+const { TabBar } = await import("@/components/nav");
+const { PageHeader } = await import("@/components/page-header");
 const { YouView } = await import("@/app/you/you-view");
 const { LogShortcuts, takeRepeatIntent } = await import("@/components/log-shortcuts");
 const { LogView } = await import("@/app/log/log-view");
@@ -62,16 +63,10 @@ describe("the tab bar (N3)", () => {
     expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("onclick");
   });
 
-  it("is hidden below md on the five tab screens, where each screen has its own header with the eye", () => {
-    for (const path of ["/", "/plan", "/coach", "/sessions", "/you"]) {
-      nav.pathname = path;
-      const { unmount } = render(<TopBar />);
-      expect(screen.getByTestId("top-bar"), path).toHaveClass("max-md:hidden");
-      unmount();
-    }
-    nav.pathname = "/log";
-    render(<TopBar />);
-    expect(screen.getByTestId("top-bar")).not.toHaveClass("max-md:hidden");
+  it("shows at every width: there is no top bar, so it is the navigation on a desktop too", () => {
+    render(<TabBar />);
+    const bar = screen.getByRole("navigation", { name: "Main" });
+    expect(bar.className).not.toMatch(/md:hidden/);
   });
 
   it("is not shown on the sign-in page", () => {
@@ -81,22 +76,18 @@ describe("the tab bar (N3)", () => {
   });
 });
 
-describe("the top bar on mobile (N3)", () => {
-  it("signed in, moves theme, account and sign out off the top corner below md, but keeps discreet", () => {
-    render(<TopBar />);
-    const group = screen.getByTestId("top-bar-account");
-    expect(group).toHaveClass("hidden", "md:flex");
-    expect(within(group).getByRole("button", { name: /^Switch/ })).toBeInTheDocument();
-    expect(within(group).getByRole("link", { name: "Account" })).toBeInTheDocument();
-    expect(within(group).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
-    const discreet = screen.getByRole("button", { name: /discreet mode/i });
-    expect(group).not.toContainElement(discreet);
+describe("no top bar (fix/you-subpages-style)", () => {
+  it("is gone: the layout renders none, and nav exports none", async () => {
+    const navModule = await import("@/components/nav");
+    expect("TopBar" in navModule).toBe(false);
   });
 
-  it("signed out, keeps the theme switch visible (there is no You tab)", () => {
-    nav.pathname = "/sign-in";
-    render(<TopBar />);
-    expect(screen.getByTestId("top-bar-account")).not.toHaveClass("hidden");
+  it("each page's header has the discreet eye, at every width", () => {
+    render(<PageHeader title="Gyms" back="/you" />);
+    const eye = screen.getByRole("button", { name: /discreet mode/i });
+    expect(eye.closest("header")).not.toBeNull();
+    expect(eye.parentElement?.className ?? "").not.toMatch(/md:hidden/);
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/you");
   });
 });
 
