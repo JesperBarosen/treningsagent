@@ -1,9 +1,9 @@
 // @vitest-environment node
-// The glow look (DESIGN.md, Glow and glass): the --glow, --glass-fill and
-// --glass-line tokens in every theme, text contrast on top of them (measured on
-// the colour they make over the canvas), and the glow-bg and glass utilities as
-// Tailwind compiles them. globals.css is only read, never edited.
-import { readFileSync } from "node:fs";
+// Glass and glow after fix/redesign-polish (DESIGN.md, "Defaults we avoid"):
+// glass only on things that float (tab bar, bottom sheet, composer, popovers),
+// no radial glow background on any screen (the orb's own glow is the only
+// glow), text contrast on glass, and the font. globals.css is only read.
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import tailwindcss from "@tailwindcss/postcss";
 import postcss from "postcss";
@@ -25,63 +25,89 @@ function over([r, g, b, a]: [number, number, number, number], under: string): st
   return `#${[r, g, b].map((c, i) => Math.round(c * a + base[i] * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
 }
 
-describe("glow and glass tokens", () => {
+const root = join(__dirname, "..");
+function sources(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sources(path);
+    return name.endsWith(".tsx") ? [path] : [];
+  });
+}
+const tsx = ["app", "components"].flatMap((d) => sources(join(root, d)));
+const rel = (p: string) => p.slice(root.length + 1).replaceAll("\\", "/");
+
+describe("glass", () => {
   for (const [name, selector] of Object.entries(THEMES)) {
-    const t = tokens(selector);
-
-    it(`${name}: the glow stays soft (at most 0.25 opacity)`, () => {
-      expect(rgba(selector, "glow")[3]).toBeLessThanOrEqual(0.25);
-    });
-
-    it(`${name}: text keeps its contrast on the glow at its strongest`, () => {
-      const glow = over(rgba(selector, "glow"), t.canvas);
-      expect(ratio(t.ink, glow)).toBeGreaterThanOrEqual(7);
-      expect(ratio(t["ink-muted"], glow)).toBeGreaterThanOrEqual(7);
-      expect(ratio(t.accent, glow)).toBeGreaterThanOrEqual(4.5);
-    });
-
     it(`${name}: text on glass over the canvas keeps its contrast`, () => {
+      const t = tokens(selector);
       const glass = over(rgba(selector, "glass-fill"), t.canvas);
       expect(ratio(t.ink, glass)).toBeGreaterThanOrEqual(7);
       expect(ratio(t["ink-muted"], glass)).toBeGreaterThanOrEqual(7);
       expect(ratio(t.accent, glass)).toBeGreaterThanOrEqual(4.5);
     });
   }
+
+  it("is only used by things that float: the tab bar, the composer and popovers", () => {
+    const users = tsx.filter((f) => /["`\s]glass[\s"`]/.test(readFileSync(f, "utf8"))).map(rel).sort();
+    expect(users).toEqual([
+      "app/chat.tsx",
+      "app/sessions/sessions-view.tsx",
+      "components/bottom-sheet.tsx",
+      "components/nav.tsx",
+    ]);
+    // The bottom sheet has its own glass-sheet utility.
+    expect(readFileSync(join(root, "components", "bottom-sheet.tsx"), "utf8")).toContain("glass-sheet");
+  });
 });
 
-const root = join(__dirname, "..");
-const from = join(root, "app", "globals.css");
+describe("no glow", () => {
+  it("has no glow background or glow token left in globals.css", () => {
+    expect(css).not.toContain("glow-bg");
+    expect(css).not.toMatch(/--glow:/);
+    expect(css).not.toContain("radial-gradient");
+  });
+
+  it("puts no glow, gradient or glowing shadow on any screen", () => {
+    for (const file of tsx) {
+      const text = readFileSync(file, "utf8");
+      expect(text, rel(file)).not.toMatch(/glow-bg|today-hero|orb-pill|orb-heading|linear-gradient|radial-gradient/);
+    }
+  });
+});
+
 let compiled = "";
 
 beforeAll(async () => {
   // The utilities only compile when used, so a class list is appended in memory.
-  const source = `${readFileSync(from, "utf8")}\n@source inline("glow-bg glass");\n`;
-  compiled = (await postcss([tailwindcss({ base: root })]).process(source, { from })).css;
+  const source = `${readFileSync(join(root, "app", "globals.css"), "utf8")}\n@source inline("glass label-caps");\n`;
+  compiled = (await postcss([tailwindcss({ base: root })]).process(source, { from: join(root, "app", "globals.css") })).css;
 }, 60_000);
 
-describe("glow and glass utilities", () => {
-  it("glow-bg is a radial glow in --glow that fades out", () => {
-    const rule = compiled.slice(compiled.indexOf(".glow-bg {"));
-    expect(rule).toMatch(/radial-gradient\([^;]*var\(--glow\)[^;]*transparent/);
-  });
-
+describe("utilities and type", () => {
   it("glass is a translucent fill, a thin edge and a blur, with a control edge for Increase Contrast", () => {
     const rule = compiled.slice(compiled.indexOf(".glass {"), compiled.indexOf(".glass {") + 600);
     expect(rule).toContain("background-color: var(--glass-fill)");
     expect(rule).toContain("border: 1px solid var(--glass-line)");
-    expect(rule).toContain("backdrop-filter: blur(12px)");
+    expect(rule).toMatch(/backdrop-filter: blur\(\d+px\)/);
     expect(rule).toMatch(/prefers-contrast: more\)[\s\S]*border-color: var\(--control\)/);
+  });
+
+  it("has one small uppercase label style", () => {
+    const rule = compiled.slice(compiled.indexOf(".label-caps {"), compiled.indexOf(".label-caps {") + 300);
+    expect(rule).toContain("text-transform: uppercase");
+    expect(rule).toContain("color: var(--ink-muted)");
   });
 
   it("sets tabular numbers on the body, so every stat lines up", () => {
     expect(compiled).toMatch(/body \{[^}]*font-variant-numeric: tabular-nums/);
   });
 
-  it("uses Inter Tight for text and headings, with a system fallback", () => {
+  it("uses Schibsted Grotesk (400, 500, 700, 800) for text and headings, with a system fallback", () => {
     for (const token of ["--font-sans", "--font-display"]) {
-      expect(css).toMatch(new RegExp(`${token}: var\\(--font-inter-tight\\), [^;]*system-ui`));
+      expect(css).toMatch(new RegExp(`${token}: var\\(--font-schibsted\\), [^;]*system-ui`));
     }
     const layout = readFileSync(join(root, "app", "layout.tsx"), "utf8");
-    expect(layout).toMatch(/Inter_Tight\(\{[\s\S]*weight: \["400", "500", "600", "700"\]/);
+    expect(layout).toMatch(/Schibsted_Grotesk\(\{[\s\S]*weight: \["400", "500", "700", "800"\]/);
+    expect(layout).not.toContain("Inter_Tight");
   });
 });

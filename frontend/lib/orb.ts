@@ -6,6 +6,9 @@ export const ORB_BOX = 400;
 const C = ORB_BOX / 2;
 /** The silhouette's base radius; the rest of the box is room for the glow. */
 export const ORB_R = 128;
+/** The part of the box the orb shows: the blob at its widest (R × 1.13) with a
+ *  little room. The glow outside it spills over the edge (overflow visible). */
+export const ORB_VIEW = 288;
 /** Points around each closed path. */
 export const ORB_POINTS = 120;
 /** The time the static frame is drawn at (reduced motion, the server render). */
@@ -52,21 +55,21 @@ export function contours(time: number, amp: number): Contour[] {
   });
 }
 
-export type Patch = { cx: number; cy: number; rx: number; ry: number; tone: "deep" | "orb" | "tint"; opacity: number };
+export type Patch = { cx: number; cy: number; rx: number; ry: number; tone: "deep" | "orb" | "shade"; opacity: number };
 
-/** The 6 blurred patches that drift inside the orb: dark ones, apricot ones and one faint violet. */
+/** The 6 blurred patches that drift inside the orb: dark ones, apricot ones and one fainter dark one (it was violet before the warm palette). */
 export function patches(time: number): Patch[] {
   return Array.from({ length: 6 }, (_, i) => {
     const a = i * 1.05 + time * (0.25 + i * 0.04);
     const rr = 40 + (i % 3) * 22;
-    const tone = i % 2 ? "deep" : i === 2 ? "tint" : "orb";
+    const tone = i % 2 ? "deep" : i === 2 ? "shade" : "orb";
     return {
       cx: Number((C + rr * Math.cos(a)).toFixed(1)),
       cy: Number((C + rr * Math.sin(a * 1.2)).toFixed(1)),
       rx: 34 + (i % 2) * 18,
       ry: 26 + (i % 3) * 10,
       tone,
-      opacity: tone === "deep" ? 0.35 : tone === "tint" ? 0.25 : 0.45,
+      opacity: tone === "deep" ? 0.35 : tone === "shade" ? 0.25 : 0.45,
     };
   });
 }

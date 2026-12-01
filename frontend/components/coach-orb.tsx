@@ -8,6 +8,7 @@ import {
   contours,
   markPath,
   ORB_BOX,
+  ORB_VIEW,
   orbPath,
   patches,
   STILL_TIME,
@@ -18,10 +19,10 @@ import {
  *  shape, and half the work of 60 on a phone. */
 const FRAME_MS = 33;
 
-const TONE: Record<Patch["tone"], string> = { deep: "var(--orb-deep)", orb: "var(--orb)", tint: "var(--orb-tint)" };
+const TONE: Record<Patch["tone"], string> = { deep: "var(--orb-deep)", orb: "var(--orb)", shade: "var(--orb-deep)" };
 
 /** The coach orb (docs/design/redesign-2026-11-30, coach-orb-standalone.html):
- *  an apricot blob with a violet heart, inner contour lines and drifting
+ *  an apricot blob with a deep ember heart, inner contour lines and drifting
  *  patches, animated with requestAnimationFrame. Decorative: it is hidden from
  *  screen readers, so whatever sits on it carries the meaning.
  *
@@ -116,12 +117,13 @@ export function CoachOrb({
     };
   }, [still]);
 
-  const box: CSSProperties = { width: size, height: size };
+  // The box is the blob itself (288 of the 400 units); the glow spills over it.
+  const box: CSSProperties = { width: size, height: size, overflow: "visible" };
 
   return (
     <svg
       ref={svgRef}
-      viewBox={`0 0 ${ORB_BOX} ${ORB_BOX}`}
+      viewBox={`${(ORB_BOX - ORB_VIEW) / 2} ${(ORB_BOX - ORB_VIEW) / 2} ${ORB_VIEW} ${ORB_VIEW}`}
       style={box}
       className={className}
       aria-hidden="true"
@@ -131,7 +133,7 @@ export function CoachOrb({
     >
       <defs>
         <radialGradient id={`${id}-body`} cx="0.45" cy="0.42" r="0.6">
-          <stop offset="0" style={{ stopColor: "var(--orb-tint)", stopOpacity: 0.3 }} />
+          <stop offset="0" style={{ stopColor: "var(--orb-ember)", stopOpacity: 0.35 }} />
           <stop offset="0.55" style={{ stopColor: "var(--orb)", stopOpacity: 0.55 }} />
           <stop offset="0.9" style={{ stopColor: "var(--orb)", stopOpacity: 0.92 }} />
           <stop offset="1" style={{ stopColor: "var(--orb-hi)", stopOpacity: 1 }} />

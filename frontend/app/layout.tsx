@@ -1,17 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Inter_Tight } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import { TabBar, TopBar } from "@/components/nav";
 import { CHART_PREFS_SCRIPT } from "@/lib/chart-prefs";
 import { DISCREET_SCRIPT } from "@/lib/discreet";
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-// One family for the whole app (docs/design/redesign-2026-11-30). The system
-// font stands in while it loads and if it never does (--font-sans in globals.css).
-const interTight = Inter_Tight({
-  variable: "--font-inter-tight",
+// One family for the whole app: Schibsted Grotesk, Norwegian-made and free.
+// It has tabular figures, so big numbers need no second font. The system font
+// stands in while it loads and if it never does (--font-sans in globals.css).
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "700", "800"],
   display: "swap",
   fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });
@@ -43,7 +44,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: THEME_SCRIPT may set data-theme before React hydrates.
-    <html lang="en" className={`${interTight.variable} antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${schibsted.variable} antialiased`} suppressHydrationWarning>
       <head>
         {/* Applies a saved Light/Dark choice before the first paint (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
@@ -60,7 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh font-sans max-md:flex max-md:h-dvh max-md:flex-col max-md:overflow-hidden">
         <a
           href="#main"
-          className="sr-only z-50 rounded-full bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+          className="sr-only z-50 rounded-md bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
           Skip to content
         </a>
