@@ -5,7 +5,7 @@ import type { PlanChangeProposal, Session } from "@/lib/api";
 import { AMP_ACTIVE, AMP_CALM, contours, ORB_BOX, ORB_POINTS, ORB_R, orbPath, patches } from "@/lib/orb";
 import { pendingFromChat, pendingLabel } from "@/lib/coach-pending";
 import { firstName } from "@/lib/user-name";
-import { css, ratio, THEMES, tokens } from "./token-utils";
+import { css, THEMES, tokens } from "./token-utils";
 
 // The coach orb and the new Coach empty state (#182, redesign 2026-11-30).
 
@@ -18,12 +18,13 @@ vi.mock("@/lib/supabase/client", () => ({
   currentUserId: async () => "user-1",
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }) }));
-const api = vi.hoisted(() => ({ sendChat: vi.fn(), applyPlanChange: vi.fn(), getSessions: vi.fn() }));
+const api = vi.hoisted(() => ({ sendChat: vi.fn(), applyPlanChange: vi.fn(), getSessions: vi.fn(), getPlans: vi.fn() }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   sendChat: api.sendChat,
   applyPlanChange: api.applyPlanChange,
   getSessions: api.getSessions,
+  getPlans: api.getPlans,
   getTrainingLoad: () => Promise.reject(new Error("not under test")),
   getGoals: () => Promise.reject(new Error("not under test")),
   getProfile: () => Promise.reject(new Error("not under test")),
@@ -84,11 +85,11 @@ describe("the orb's maths (ported from coach-orb-standalone.html)", () => {
     expect(Math.max(...radii(lines[15].d))).toBeLessThan(Math.min(...radii(lines[0].d)));
   });
 
-  it("has 6 drifting patches: dark, apricot and one faint violet", () => {
+  it("has 6 drifting patches: dark, apricot and one fainter dark one (no violet)", () => {
     const tones = patches(2.3).map((p) => p.tone);
     expect(tones.filter((t) => t === "deep")).toHaveLength(3);
     expect(tones.filter((t) => t === "orb")).toHaveLength(2);
-    expect(tones.filter((t) => t === "tint")).toHaveLength(1);
+    expect(tones.filter((t) => t === "shade")).toHaveLength(1);
     expect(patches(1)[0].cx).not.toBe(patches(2)[0].cx);
   });
 });
@@ -128,7 +129,16 @@ describe("CoachOrb", () => {
     expect(svg.querySelectorAll("[data-orb-patch]")).toHaveLength(6);
     expect(svg.querySelectorAll("[data-orb-blob]")).toHaveLength(5); // clip, glow, fill, soft rim, sharp rim
     expect(svg.innerHTML).not.toMatch(/#[0-9a-f]{6}/i); // tokens only
-    expect(svg.innerHTML).toContain("var(--orb-tint)");
+    // A deep ember heart, not violet; the violet token is gone.
+    expect(svg.innerHTML).toContain("var(--orb-ember)");
+    expect(svg.innerHTML).not.toContain("orb-tint");
+  });
+
+  it("frames the blob itself and lets its glow spill over the edge", () => {
+    render(<CoachOrb size={200} reducedMotion />);
+    const svg = screen.getByTestId("coach-orb");
+    expect(svg.getAttribute("viewBox")).toBe("56 56 288 288");
+    expect(svg.style.overflow).toBe("visible");
   });
 
   it("with reduced motion draws one still frame and never starts a loop", () => {
@@ -173,32 +183,20 @@ describe("CoachOrb", () => {
 });
 
 describe("orb colours", () => {
-  /** The hex colour of `rgb(r g b / a)` over an opaque `under`. */
-  const over = (r: number, g: number, b: number, a: number, under: string) => {
-    const base = [1, 3, 5].map((i) => parseInt(under.slice(i, i + 2), 16));
-    return `#${[r, g, b].map((c, i) => Math.round(c * a + base[i] * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
-  };
   const root = tokens(":root");
 
   it("live in globals.css, once, the same in both themes", () => {
-    for (const name of ["orb", "orb-hi", "orb-tint", "orb-deep", "on-orb", "orb-heading-end"]) {
+    for (const name of ["orb", "orb-hi", "orb-ember", "orb-deep"]) {
       expect(root[name], `--${name}`).toMatch(/^#[0-9a-f]{6}$/);
       expect(tokens(THEMES.dark)[name], `--${name} in dark`).toBeUndefined();
     }
   });
 
-  it("keep the pill's text at 4.5:1 or more on both ends of its gradient, in every theme", () => {
-    for (const selector of Object.values(THEMES)) {
-      const canvas = { ...root, ...tokens(selector) }.canvas;
-      for (const [r, g, b] of [[255, 138, 92], [255, 180, 140]]) {
-        expect(ratio(root["on-orb"], over(r, g, b, 0.9, canvas))).toBeGreaterThanOrEqual(4.5);
-      }
+  it("have a deep ember heart (a dark, desaturated apricot) and no violet, pill gradient or heading gradient", () => {
+    expect(root["orb-ember"]).toBe("#3a1a10");
+    for (const gone of ["--orb-tint", "--on-orb", "--orb-heading-end", "--orb-ring", "orb-pill", "orb-heading"]) {
+      expect(css, gone).not.toContain(gone);
     }
-  });
-
-  it("keep the dark question gradient light enough to read on the dark canvas", () => {
-    expect(ratio(root["orb-heading-end"], tokens(THEMES.dark).canvas)).toBeGreaterThanOrEqual(7);
-    expect(css).toMatch(/@utility orb-heading[\s\S]*prefers-contrast: more[\s\S]*background-image: none/);
   });
 });
 
@@ -244,33 +242,48 @@ describe("the Coach empty state", () => {
     meta.value = {};
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
     api.getSessions.mockResolvedValue([]);
+    api.getPlans.mockResolvedValue({ current: null, plans: [] });
   });
 
-  it("greets by first name when the account has one, with the orb and one question", async () => {
+  it("shows only the question, the orb and the button: no greeting, no week glance, no goal line", async () => {
     meta.value = { full_name: "Ada Lovelace" };
     render(<Chat />);
-    expect(await screen.findByText("Hi Ada")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "What should we work on today?" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "What should we work on today?" })).toBeInTheDocument();
     expect(screen.getByTestId("coach-orb")).toBeInTheDocument();
+    expect(screen.queryByText(/Hi Ada|Hi there/)).toBeNull();
+    expect(screen.queryByText(/This week so far|Your week/)).toBeNull();
+    const quick = within(screen.getByRole("group", { name: "Quick replies" })).getAllByRole("button");
+    expect(quick).toHaveLength(2); // at most two in a new chat
+    for (const q of quick) expect(q).toHaveClass("min-h-10", "rounded-md", "bg-elevated");
   });
 
-  it("says Hi there without a name, and asks about today's session when one is logged", async () => {
+  it("asks about today's planned session: before it, and how it felt once something is logged", async () => {
+    const easy = {
+      id: 3, plan_id: 9, date: todayIso(), slot: 0, sport: "running", template_id: null, title: "Easy run",
+      target: { distance_km: 8 }, status: "planned", skip_reason: null, session_id: null, week: 1,
+      planned_load: null, state: "today", done: null,
+    };
+    const plan = { id: 9, status: "active", start_date: "2000-01-01", end_date: "2999-12-31", sessions: [easy] };
+    api.getPlans.mockResolvedValue({ current: plan, plans: [] });
+    const { unmount } = render(<Chat />);
+    expect(await screen.findByRole("heading", { name: "How do you feel before the 8 km easy run?" })).toBeInTheDocument();
+    unmount();
     api.getSessions.mockResolvedValue([today()]);
     render(<Chat />);
-    expect(await screen.findByRole("heading", { name: "How did today's session feel?" })).toBeInTheDocument();
-    expect(screen.getByText("Hi there")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "How did the 8 km easy run feel?" })).toBeInTheDocument();
   });
 
-  it("has no voice: the mic and the pill focus the message field, and nothing says it is listening", async () => {
+  it("has no voice: the mic and the button focus the message field, and nothing says it is listening", async () => {
     const user = userEvent.setup();
     render(<Chat />);
     const mic = await screen.findByRole("button", { name: "Write or dictate to your coach" });
-    expect(mic).toHaveClass("size-16", "motion-reduce:animate-none"); // 64 px; the ring stops with reduced motion
+    expect(mic).toHaveClass("size-16"); // 64 px
+    expect(mic.className).not.toMatch(/animate-/); // no pulsing ring
     await user.click(mic);
     expect(screen.getByLabelText("Message")).toHaveFocus();
     (document.activeElement as HTMLElement).blur();
     const pill = screen.getByRole("button", { name: "Talk to your coach" });
-    expect(pill).toHaveClass("min-h-12");
+    expect(pill).toHaveClass("min-h-12", "rounded-md", "bg-accent"); // a solid 12 px button, not a gradient capsule
     await user.click(pill);
     expect(screen.getByLabelText("Message")).toHaveFocus();
     expect(screen.queryByText(/listening/i)).toBeNull();
@@ -288,7 +301,7 @@ describe("the Coach empty state", () => {
     render(<Chat />);
     const chip = await screen.findByRole("button", { name: /Change waiting: move Thursday's Easy run to Friday/ });
     expect(chip).toHaveAttribute("aria-expanded", "false");
-    expect(chip).toHaveClass("glass", "min-h-11");
+    expect(chip).toHaveClass("bg-elevated", "min-h-11"); // flat, not glass: it does not float
     await user.click(chip);
     expect(chip).toHaveAttribute("aria-expanded", "true");
     const card = within(screen.getByRole("list", { name: "Waiting for you" })).getByRole("region", {

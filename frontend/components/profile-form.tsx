@@ -10,7 +10,7 @@ import { Button } from "./states";
 const field = "block min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink tabular-nums";
 const label = "mb-1 block text-sm font-medium";
 const chip =
-  "inline-flex min-h-11 items-center rounded-full border border-control bg-surface px-3.5 text-sm font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent";
+  "inline-flex min-h-11 items-center rounded-md border border-control bg-surface px-3.5 text-sm font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent";
 
 const num = (text: string): number | null => {
   const t = text.trim().replace(",", ".");
@@ -173,7 +173,7 @@ export function ProfileForm({
                   type="button"
                   onClick={() => setInjuries((list) => list.filter((_, j) => j !== i))}
                   aria-label={`Remove ${inj.body_part || "injury"}`}
-                  className="grid size-11 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+                  className="grid size-11 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-sunken"
                 >
                   <CloseIcon size={16} />
                 </button>

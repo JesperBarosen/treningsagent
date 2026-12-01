@@ -119,8 +119,9 @@ describe("a plan proposal in Coach", () => {
     expect(within(card).getByRole("button", { name: "Accept" })).toBeEnabled();
   });
 
-  it("links to the Plan view from the Coach header", async () => {
+  it("leaves the way to the plan to the Plan tab: Coach's header has only its title and the eye", async () => {
     render(<Chat />);
-    expect(await screen.findByRole("link", { name: "Plan" })).toHaveAttribute("href", "/plan");
+    expect(await screen.findByRole("heading", { name: "Coach" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Plan" })).toBeNull();
   });
 });

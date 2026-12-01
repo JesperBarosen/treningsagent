@@ -53,7 +53,7 @@ const uid = () => `f${++uidCount}`;
 
 const input = "block min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink";
 const small = "mb-1 block text-sm font-medium";
-const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken disabled:opacity-30";
+const iconButton = "grid size-11 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-sunken disabled:opacity-30";
 
 function summary(fields: TemplateField[]): string {
   const live = fields.filter((f) => !f.archived);
@@ -215,7 +215,7 @@ function Starters({ starters, onAdded }: { starters: { name: string; sport: Spor
             type="button"
             aria-pressed={picked.includes(s.name)}
             onClick={() => setPicked((p) => (p.includes(s.name) ? p.filter((x) => x !== s.name) : [...p, s.name]))}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-control bg-surface px-3.5 text-sm font-medium aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-control bg-surface px-3.5 text-sm font-medium aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
           >
             {s.name}
           </button>
@@ -424,7 +424,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
           type="button"
           onClick={() => sheet.current?.showModal()}
           disabled={live.length >= 20}
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-dashed border-control text-sm font-semibold text-accent disabled:opacity-40"
+          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-md border border-dashed border-control text-sm font-semibold text-accent disabled:opacity-40"
         >
           <PlusIcon size={16} /> Add field
         </button>
@@ -665,7 +665,7 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
               type="button"
               disabled={taken.has(p.label)}
               onClick={() => add(p.label, p.decimals)}
-              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-control px-3 text-sm font-medium disabled:opacity-40"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md border border-control px-3 text-sm font-medium disabled:opacity-40"
             >
               <PlusIcon size={14} /> {p.name}
             </button>
@@ -673,7 +673,7 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
           <button
             type="button"
             onClick={() => add("", 1)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-control px-3 text-sm font-medium text-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-dashed border-control px-3 text-sm font-medium text-accent"
           >
             <PlusIcon size={14} /> Custom
           </button>
@@ -686,7 +686,7 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
 /** The type's own settings. Units and the kind of reps are fixed once saved. */
 function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Partial<FieldDraft>) => void }) {
   const num = (v: string) => (v.trim() === "" ? undefined : Number(v.replace(",", ".")));
-  const seg = "min-h-9 flex-1 rounded-full px-3 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent disabled:opacity-50";
+  const seg = "min-h-9 flex-1 rounded-sm px-3 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent disabled:opacity-50";
   switch (f.type) {
     case "number":
       return (

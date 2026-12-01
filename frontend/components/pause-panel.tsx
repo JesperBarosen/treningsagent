@@ -102,8 +102,8 @@ export function PauseBanner({
     );
   }
   return (
-    <section aria-label="On a break" className="mb-4 rounded-lg border border-line bg-sunken p-4">
-      <p className="font-semibold">On a break</p>
+    <section aria-label="On a break" className="mb-4 border-l-2 border-accent pl-3">
+      <p className="font-bold">On a break</p>
       <p {...SENSITIVE} className="text-sm text-ink-muted">
         {pauseSummary(pause)}
       </p>
@@ -152,7 +152,7 @@ export function PauseControl() {
   }
   if (!open) {
     return (
-      <Button variant="ghost" onClick={() => setOpen(true)} className="w-full border border-control">
+      <Button variant="ghost" onClick={() => setOpen(true)} className="min-h-12 w-full border border-line bg-elevated">
         Take a break
       </Button>
     );
@@ -259,7 +259,7 @@ export function PauseForm({
                   aria-checked={pain === n}
                   aria-label={`Pain ${n}`}
                   onClick={() => setPain(pain === n ? null : n)}
-                  className={`min-h-9 min-w-9 rounded-full border border-control text-sm tabular-nums aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
+                  className={`min-h-9 min-w-9 rounded-sm border border-control text-sm tabular-nums aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
                 >
                   {n}
                 </button>

@@ -5,7 +5,7 @@
 // window.visualViewport, matchMedia and requestAnimationFrame are stubbed.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import tailwindcss from "@tailwindcss/postcss";
 import postcss from "postcss";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -94,14 +94,18 @@ describe("Coach as a fixed-height column", () => {
 
   it("is 100dvh below the top bar, with the messages area as the only scroller and the composer last", async () => {
     const { column, messages, composer } = await coach();
-    expect(column).toHaveClass("fixed", "top-(--top-bar-h)", "h-[calc(100dvh-var(--top-bar-h))]", "flex", "flex-col", "pb-tab-bar", "md:pb-0");
+    expect(column).toHaveClass("fixed", "top-(--coach-top)", "h-[calc(100dvh-var(--coach-top))]", "flex", "flex-col", "pb-tab-bar", "md:pb-0");
     expect(column.style.height).toBe("");
     expect(messages).toHaveClass("min-h-0", "flex-1", "overflow-y-auto", "overscroll-contain");
     // The composer is in the column's flow, its last child, not fixed on its own.
     expect(composer).not.toHaveClass("fixed");
     expect(composer.parentElement!.lastElementChild).toBe(composer);
-    expect(composer).toHaveClass("flex-none", "bg-elevated"); // opaque (#138)
-    expect(composer.className).not.toMatch(/bg-elevated\/|backdrop-blur|opacity-/);
+    // One glass bar (fix/redesign-polish): it ends the column, so nothing scrolls
+    // behind it; the send button sits inside it.
+    expect(composer).toHaveClass("flex-none");
+    const bar = composer.querySelector("form")!;
+    expect(bar).toHaveClass("glass", "min-h-14", "rounded-xl");
+    expect(within(bar).getByRole("button", { name: "Send" })).toHaveClass("bg-accent", "rounded-md");
     expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(false);
   });
 
@@ -111,18 +115,18 @@ describe("Coach as a fixed-height column", () => {
     act(() => input.focus());
     expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(true);
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
-    expect(column.style.height).toBe("calc(800px - var(--top-bar-h))");
+    expect(column.style.height).toBe("calc(800px - var(--coach-top))");
     expect(column.style.paddingBottom).toBe("0px"); // no tab bar room while it's hidden
 
     act(() => viewport.keyboard(320));
     await nextFrame();
-    expect(column.style.height).toBe("calc(480px - var(--top-bar-h))");
-    expect(composer.firstElementChild).toHaveClass("pb-3"); // right on the keyboard
+    expect(column.style.height).toBe("calc(480px - var(--coach-top))");
+    expect(composer).toHaveClass("pb-2"); // right on the keyboard
 
     act(() => viewport.keyboard(0)); // keyboard down, still focused (a hardware keyboard)
     await nextFrame();
-    expect(column.style.height).toBe("calc(800px - var(--top-bar-h))");
-    expect(composer.firstElementChild).toHaveClass("pb-[max(0.75rem,env(safe-area-inset-bottom))]");
+    expect(column.style.height).toBe("calc(800px - var(--coach-top))");
+    expect(composer).toHaveClass("pb-[max(0.75rem,env(safe-area-inset-bottom))]");
   });
 
   it("follows resize only, at most once a frame, never scroll", async () => {
@@ -140,14 +144,14 @@ describe("Coach as a fixed-height column", () => {
     });
     expect(frames - before).toBe(1); // three resizes, one frame
     await nextFrame();
-    expect(column.style.height).toBe("calc(460px - var(--top-bar-h))");
+    expect(column.style.height).toBe("calc(460px - var(--coach-top))");
     // iOS panning the document fires scroll, not resize: the height stays.
     act(() => {
       viewport.height = 300;
       viewport.dispatchEvent(new Event("scroll"));
     });
     await nextFrame();
-    expect(column.style.height).toBe("calc(460px - var(--top-bar-h))");
+    expect(column.style.height).toBe("calc(460px - var(--coach-top))");
   });
 
   it("keeps the last message right above the composer: the messages area scrolls to its end", async () => {
@@ -169,7 +173,7 @@ describe("Coach as a fixed-height column", () => {
     fireEvent.blur(input, { relatedTarget: screen.getByRole("button", { name: "Send" }) });
     await wait(BLUR_GRACE_MS + 50);
     expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(true);
-    expect(column.style.height).toBe("calc(500px - var(--top-bar-h))");
+    expect(column.style.height).toBe("calc(500px - var(--coach-top))");
   });
 
   it("looks as before once focus leaves: 100dvh, tab bar back", async () => {

@@ -54,23 +54,24 @@ describe("the tab bar (N3)", () => {
     expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current");
   });
 
-  it("plays Today's pop-in again when Today is tapped on Today, and only then", async () => {
-    const replays = vi.fn();
-    window.addEventListener("treningsagent:today-replay", replays);
-    const user = userEvent.setup();
-    const { unmount } = render(<TabBar />);
-    const today = screen.getByRole("link", { name: "Today" });
-    today.addEventListener("click", (e) => e.preventDefault());
-    await user.click(today);
-    expect(replays).toHaveBeenCalledTimes(1);
-    unmount();
-    nav.pathname = "/sessions";
+  it("floats on glass, with no tinted capsule behind the current tab, and replays nothing on a re-tap", () => {
     render(<TabBar />);
-    const again = screen.getByRole("link", { name: "Today" });
-    again.addEventListener("click", (e) => e.preventDefault());
-    await user.click(again);
-    expect(replays).toHaveBeenCalledTimes(1);
-    window.removeEventListener("treningsagent:today-replay", replays);
+    const bar = screen.getByRole("navigation", { name: "Main" });
+    expect(bar).toHaveClass("glass");
+    expect(bar.innerHTML).not.toContain("bg-accent-soft");
+    expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("onclick");
+  });
+
+  it("is hidden below md on the five tab screens, where each screen has its own header with the eye", () => {
+    for (const path of ["/", "/plan", "/coach", "/sessions", "/you"]) {
+      nav.pathname = path;
+      const { unmount } = render(<TopBar />);
+      expect(screen.getByTestId("top-bar"), path).toHaveClass("max-md:hidden");
+      unmount();
+    }
+    nav.pathname = "/log";
+    render(<TopBar />);
+    expect(screen.getByTestId("top-bar")).not.toHaveClass("max-md:hidden");
   });
 
   it("is not shown on the sign-in page", () => {
@@ -106,7 +107,7 @@ describe("the You page", () => {
     expect(screen.getByRole("button", { name: /^Switch/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Account/ })).toHaveAttribute("href", "/account");
     const signOut = screen.getByRole("button", { name: "Sign out" });
-    expect(signOut).toHaveClass("min-h-14");
+    expect(signOut).toHaveClass("min-h-11", "text-ink-muted"); // plain muted text, alone at the bottom
     await user.click(signOut);
     expect(auth.signOut).toHaveBeenCalled();
     expect(nav.replace).toHaveBeenCalledWith("/sign-in");

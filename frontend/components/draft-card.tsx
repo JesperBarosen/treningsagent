@@ -47,7 +47,7 @@ export function DraftCard({
   return (
     <section
       aria-label={`Draft: ${sessionSummary(session)}`}
-      className="animate-rise rounded-lg border border-dashed border-control bg-surface p-3"
+      className="rounded-lg border border-dashed border-control bg-surface p-3"
     >
       <div className="flex items-start gap-3">
         <SportBadge sport={draft.sport} size="sm" />
@@ -63,7 +63,7 @@ export function DraftCard({
           disabled={busy}
           aria-label="Dismiss draft"
           title="Dismiss draft"
-          className="-mt-1 -mr-1 grid size-11 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+          className="-mt-1 -mr-1 grid size-11 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-sunken"
         >
           <CloseIcon size={18} />
         </button>
@@ -97,7 +97,7 @@ export function DraftCard({
           href="/log"
           onClick={onReview}
           aria-disabled={busy}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken aria-disabled:pointer-events-none aria-disabled:opacity-40"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken aria-disabled:pointer-events-none aria-disabled:opacity-40"
         >
           Review
         </Link>

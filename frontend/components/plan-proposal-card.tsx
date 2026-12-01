@@ -61,7 +61,7 @@ export function PlanProposalCard({
   return (
     <section
       aria-label={`Proposed plan: ${plan.name}`}
-      className={`animate-rise rounded-lg border bg-surface p-3 ${status === "open" ? "border-dashed border-control" : "border-line"}`}
+      className={`rounded-lg border bg-surface p-3 ${status === "open" ? "border-dashed border-control" : "border-line"}`}
     >
       <div className="flex items-start gap-3">
         {/* The coach's mark: this is the coach's suggestion. */}
@@ -136,7 +136,7 @@ export function PlanProposalCard({
       {status === "accepted" ? (
         <Link
           href="/plan"
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
         >
           <CheckIcon size={16} /> Open the plan
         </Link>
@@ -147,7 +147,7 @@ export function PlanProposalCard({
             href="/plan/proposal"
             onClick={onView}
             aria-disabled={busy}
-            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken aria-disabled:pointer-events-none aria-disabled:opacity-40"
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken aria-disabled:pointer-events-none aria-disabled:opacity-40"
           >
             <PlanIcon size={16} /> View plan
           </Link>
@@ -159,7 +159,7 @@ export function PlanProposalCard({
               type="button"
               onClick={onDismiss}
               disabled={busy}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
             >
               Dismiss
             </button>

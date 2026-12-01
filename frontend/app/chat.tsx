@@ -2,16 +2,15 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CoachOrb } from "@/components/coach-orb";
-import { MicIcon, PlanIcon, PlusIcon, SendIcon, SparkIcon } from "@/components/icons";
+import { MicIcon, PlusIcon, SendIcon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
 import { LoggedSessionCard } from "@/components/session-card";
 import type { LinkChange } from "@/components/plan-link-notice";
-import { Button, OfflineHint } from "@/components/states";
-import { WeekGlance } from "@/components/week-glance";
+import { Button, HIT_AREA_Y, OfflineHint } from "@/components/states";
 import { asSession, DraftCard } from "@/components/draft-card";
 import Link from "next/link";
 import { PlanChangeCard, type ChangeStatus } from "@/components/plan-change-card";
 import { PlanProposalCard } from "@/components/plan-proposal-card";
-import { ProfileStep } from "@/components/profile-step";
 import { ProfileUpdateCard } from "@/components/profile-update-card";
 import { changeLines } from "@/lib/profile";
 import {
@@ -20,6 +19,7 @@ import {
   createPlan,
   createSession,
   draftInput,
+  getPlans,
   getSessions,
   LimitError,
   sendChat,
@@ -50,7 +50,7 @@ import { currentUserId } from "@/lib/supabase/client";
 import { sessionSummary, todayIso } from "@/lib/format";
 import { hasOpenProposal, pendingIn, pendingLabel } from "@/lib/coach-pending";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import { currentUserName } from "@/lib/user-name";
+import { coachQuestion, orbSize, todayPlan } from "@/lib/today";
 import { Markdown } from "@/lib/markdown";
 import { SessionSheet } from "./sessions/session-sheet";
 
@@ -206,18 +206,21 @@ export function Chat() {
   // The messages area: the only thing on Coach that scrolls (#144).
   const scrollRef = useRef<HTMLDivElement>(null);
   const keyboard = useComposerKeyboard();
-  // For the new-chat greeting: the account's first name if it has one, and
-  // whether a session is logged today. Extras: on any error they stay unset.
-  const [name, setName] = useState<string | null>(null);
-  const [loggedToday, setLoggedToday] = useState(false);
+  // A new chat's one question, from today's plan and what is logged today. An
+  // extra: on any error it stays the open question.
+  const [question, setQuestion] = useState(() => coachQuestion({ kind: "no-plan" }, false));
   const [showWaiting, setShowWaiting] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    currentUserName().then(setName);
-    getSessions(1, controller.signal)
-      .then((sessions) => setLoggedToday(sessions.some((s) => s.date === todayIso())))
-      .catch(() => {});
+    const today = todayIso();
+    Promise.allSettled([getPlans(controller.signal), getSessions(1, controller.signal)]).then(([plans, sessions]) => {
+      if (controller.signal.aborted) return;
+      const plan = plans.status === "fulfilled" ? (plans.value?.current ?? null) : null;
+      const logged =
+        sessions.status === "fulfilled" && Array.isArray(sessions.value) && sessions.value.some((s) => s.date === today);
+      setQuestion(coachQuestion(todayPlan(plan, today), logged));
+    });
     return () => controller.abort();
   }, []);
 
@@ -489,42 +492,37 @@ export function Chat() {
   return (
     // Coach is a fixed-height column (#144): the document never scrolls; only the
     // messages area does, and the composer is its last child, not position: fixed.
-    // 100dvh minus the top bar normally (with room for the tab bar below md);
-    // while typing on a phone, the visible height above the keyboard.
+    // The screen's height below the top bar (none on a phone, --coach-top), with
+    // room for the tab bar below md; while typing on a phone, the visible height
+    // above the keyboard.
     <div
       data-testid="coach"
-      style={keyboard.height !== null ? { height: `calc(${keyboard.height}px - var(--top-bar-h))`, paddingBottom: 0 } : undefined}
-      className={`fixed inset-x-0 top-(--top-bar-h) z-10 flex h-[calc(100dvh-var(--top-bar-h))] flex-col bg-canvas pb-tab-bar md:pb-0 ${empty ? "glow-bg" : ""}`}
+      style={keyboard.height !== null ? { height: `calc(${keyboard.height}px - var(--coach-top))`, paddingBottom: 0 } : undefined}
+      className="fixed inset-x-0 top-(--coach-top) z-10 flex h-[calc(100dvh-var(--coach-top))] flex-col bg-canvas pb-tab-bar md:pb-0"
     >
       <div className="mx-auto flex min-h-0 w-full max-w-content flex-1 flex-col">
-      <div className="flex flex-none items-center justify-between px-4 pt-4 pb-2 sm:px-6">
-        <h1 className="font-display text-xl font-semibold">Coach</h1>
-        <div className="-mr-3 flex items-center">
-          {/* Plan has a tab since #183; the link stays, as the quickest way from a chat about the plan. */}
-          <Link
-            href="/plan"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-ink transition hover:bg-sunken"
-          >
-            <PlanIcon size={18} /> Plan
-          </Link>
-          {convo.items.length > 0 && (
-            <Button variant="ghost" onClick={newChat} className="px-3" disabled={sending}>
-              <PlusIcon size={18} /> New chat
-            </Button>
-          )}
-        </div>
+      <div className="flex-none px-4 pb-1 sm:px-6">
+        <PageHeader
+          title="Coach"
+          big={false}
+          actions={
+            convo.items.length > 0 && (
+              <Button variant="ghost" onClick={newChat} className="px-3" disabled={sending}>
+                <PlusIcon size={18} /> New chat
+              </Button>
+            )
+          }
+        />
       </div>
 
       {/* The only scroll container on Coach; contain keeps a fling from
-          scrolling the page behind it. */}
+          scrolling the page behind it. In a new chat it is a column the
+          question, the orb and the button fill. */}
       <div
         ref={scrollRef}
         data-testid="messages"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6"
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 sm:px-6 ${empty ? "flex flex-col" : ""}`}
       >
-        {/* The optional first-login step (#137): until it's saved or skipped once. */}
-        {userId && <ProfileStep />}
-        {userId && <WeekGlance />}
         {convo.waiting && (
           <>
             <WaitingChip items={convo.waiting} open={showWaiting} onToggle={() => setShowWaiting((v) => !v)} />
@@ -539,12 +537,10 @@ export function Chat() {
             )}
           </>
         )}
-        {empty && (
-          <CoachHome name={name} loggedToday={loggedToday} active={draft.trim().length > 0} onTalk={focusComposer} />
-        )}
+        {empty && <CoachHome question={question} active={draft.trim().length > 0} onTalk={focusComposer} />}
         <ol aria-label="Conversation" aria-live="polite" className="space-y-4">
           {convo.items.map((item) => (
-            <li key={item.id} className="animate-rise">
+            <li key={item.id}>
               <Message item={item} {...handlers} />
             </li>
           ))}
@@ -579,110 +575,115 @@ export function Chat() {
         data-testid="composer"
         onFocus={keyboard.onFocus}
         onBlur={keyboard.onBlur}
-        className="flex-none border-t border-line bg-elevated shadow-sheet"
+        className={`flex-none px-4 pt-1 sm:px-6 ${
+          // Focused with no on-screen keyboard (e.g. a hardware one): the tab bar
+          // is hidden, so keep clear of the home indicator.
+          keyboard.active && !keyboard.keyboardUp ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]" : "pb-2"
+        }`}
       >
+        {/* In a new chat two starters, wrapped and centred; in a conversation
+            all of them in a row that scrolls sideways. 40 px chips with a 48 px
+            hit area (HIT_AREA_Y). */}
         <div
-          className={`px-4 pt-3 sm:px-6 ${
-            // Focused with no on-screen keyboard (e.g. a hardware one): the tab bar
-            // is hidden, so keep clear of the home indicator.
-            keyboard.active && !keyboard.keyboardUp ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]" : "pb-3"
-          }`}
+          className={
+            empty
+              ? "mb-2 flex flex-wrap justify-center gap-2 py-1"
+              : "scrollbar-none -mx-4 mb-1 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6"
+          }
+          role="group"
+          aria-label="Quick replies"
         >
-          <div
-            className="scrollbar-none -mx-4 mb-2 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
-            role="group"
-            aria-label="Quick replies"
-          >
-            {QUICK_REPLIES.map((q) => (
-              <button
-                key={q.label}
-                type="button"
-                onClick={() => quickReply(q)}
-                disabled={sending}
-                className="min-h-11 shrink-0 rounded-full border border-control bg-surface px-3.5 text-sm font-medium whitespace-nowrap text-ink transition hover:border-accent hover:text-accent disabled:opacity-40"
-              >
-                {q.label}
-              </button>
-            ))}
-          </div>
-          <form onSubmit={onSubmit} className="flex items-end gap-2">
-            <label htmlFor="message" className="sr-only">
-              Message
-            </label>
-            <textarea
-              id="message"
-              ref={inputRef}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={onKeyDown}
-              rows={1}
-              placeholder="Ran 10 km in 50 min, effort 6…"
-              className="field-sizing-content max-h-36 min-h-12 flex-1 resize-none rounded-lg border border-control bg-surface px-4 py-3 text-base placeholder:text-ink-muted focus:border-accent focus:outline-none focus-visible:outline-none"
-            />
+          {(empty ? QUICK_REPLIES.slice(0, 2) : QUICK_REPLIES).map((q) => (
             <button
-              type="submit"
-              disabled={sending || !draft.trim()}
-              aria-label="Send"
-              className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition hover:opacity-90 disabled:opacity-35"
+              key={q.label}
+              type="button"
+              onClick={() => quickReply(q)}
+              disabled={sending}
+              className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-line bg-elevated px-3.5 text-sm font-medium whitespace-nowrap text-ink disabled:opacity-40`}
             >
-              <SendIcon size={20} />
+              {q.label}
             </button>
-          </form>
+          ))}
         </div>
+        {/* One glass bar, 56 px, with the send button inside it. */}
+        <form
+          onSubmit={onSubmit}
+          className="glass flex min-h-14 items-end gap-2 rounded-xl py-1.5 pr-1.5 pl-4 focus-within:border-accent"
+        >
+          <label htmlFor="message" className="sr-only">
+            Message
+          </label>
+          <textarea
+            id="message"
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={onKeyDown}
+            rows={1}
+            placeholder="Ran 10 km in 50 min, effort 6"
+            className="field-sizing-content max-h-36 min-h-11 flex-1 resize-none bg-transparent py-2.5 text-base placeholder:text-ink-muted focus:outline-none focus-visible:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={sending || !draft.trim()}
+            aria-label="Send"
+            className="grid size-11 shrink-0 place-items-center rounded-md bg-accent text-on-accent transition disabled:opacity-35"
+          >
+            <SendIcon size={20} />
+          </button>
+        </form>
       </div>
       </div>
     </div>
   );
 }
 
-/** The big question on a new chat: about today's session when one is logged today. */
-export function coachQuestion(loggedToday: boolean): string {
-  return loggedToday ? "How did today's session feel?" : "What should we work on today?";
-}
-
-/** A new chat (redesign 2026-11-30, Coach.dc.html): a greeting, one question,
- *  the orb and a pill. There is no voice yet: the mic on the orb and the pill
- *  both focus the message field (the keyboard's own dictation still works),
- *  and nothing pretends to listen. */
-function CoachHome({
-  name,
-  loggedToday,
-  active,
-  onTalk,
-}: {
-  name: string | null;
-  loggedToday: boolean;
-  active: boolean;
-  onTalk: () => void;
-}) {
+/** A new chat (redesign 2026-11-30, Coach.dc.html, polished): one specific
+ *  question, the orb with its mic, and "Talk to your coach". No greeting. The
+ *  orb takes the room left between the question and the button, 160–260 px,
+ *  so it is always whole above the composer. There is no voice yet: the mic
+ *  and the button focus the message field (the keyboard's own dictation still
+ *  works), and nothing pretends to listen. */
+function CoachHome({ question, active, onTalk }: { question: string; active: boolean; onTalk: () => void }) {
   const reduced = usePrefersReducedMotion();
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(220);
+
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setSize(orbSize(entry.contentRect.height, entry.contentRect.width));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section aria-labelledby="coach-question" className="animate-fade flex flex-col items-center pt-2 pb-4 text-center">
-      <p className="text-base text-ink-muted">{name ? `Hi ${name}` : "Hi there"}</p>
-      <h2
-        id="coach-question"
-        className="orb-heading mt-2 max-w-[16ch] text-[2rem] leading-[1.1] font-medium tracking-tight text-balance"
-      >
-        {coachQuestion(loggedToday)}
+    <section aria-labelledby="coach-question" className="flex min-h-0 flex-1 flex-col items-center pt-2 text-center">
+      <h2 id="coach-question" className="max-w-[18ch] text-[1.75rem] leading-[1.15] font-extrabold tracking-tight text-balance">
+        {question}
       </h2>
-      <div className="relative my-1 grid place-items-center">
-        <CoachOrb size="min(74vw, 38dvh, 320px)" active={active} reducedMotion={reduced} />
-        <button
-          type="button"
-          onClick={onTalk}
-          aria-label="Write or dictate to your coach"
-          title="Write or dictate to your coach"
-          className="glass absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-ink animate-orb-ring motion-reduce:animate-none"
-        >
-          <MicIcon size={24} />
-        </button>
+      <div ref={areaRef} data-testid="orb-area" className="flex min-h-40 w-full flex-1 items-center justify-center py-3">
+        <div className="relative grid place-items-center" style={{ width: size, height: size }}>
+          <CoachOrb size={size} active={active} reducedMotion={reduced} />
+          <button
+            type="button"
+            onClick={onTalk}
+            aria-label="Write or dictate to your coach"
+            title="Write or dictate to your coach"
+            className="absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border border-line bg-elevated text-ink"
+          >
+            <MicIcon size={24} />
+          </button>
+        </div>
       </div>
       <button
         type="button"
         onClick={onTalk}
-        className="orb-pill inline-flex min-h-12 items-center gap-2 rounded-full px-6 text-base font-semibold"
+        className="mb-1 inline-flex min-h-12 items-center rounded-md bg-accent px-6 text-base font-bold text-on-accent"
       >
-        <SparkIcon size={16} /> Talk to your coach
+        Talk to your coach
       </button>
     </section>
   );
@@ -708,10 +709,10 @@ function WaitingChip({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls="waiting-proposals"
-        className="glass inline-flex min-h-11 max-w-full items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 text-meta text-ink"
+        className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-line bg-elevated py-1.5 pr-4 pl-1.5 text-meta text-ink"
       >
         {pending.length > 0 && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">
+          <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-xs font-bold text-on-accent">
             {pending.length}
           </span>
         )}
@@ -873,7 +874,7 @@ function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) 
       <div className="mt-3 flex flex-wrap gap-2">
         <Link
           href="/log"
-          className="inline-flex min-h-11 items-center justify-center rounded-full border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
+          className="inline-flex min-h-11 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
         >
           Log a session
         </Link>
@@ -882,7 +883,7 @@ function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) 
             href={limit.support_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent transition hover:opacity-90"
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent transition hover:opacity-90"
           >
             {SUPPORT_LABEL}
           </a>
@@ -892,16 +893,11 @@ function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) 
   );
 }
 
+/** While the coach writes: plain words, no blinking dots (DESIGN.md, "Defaults we avoid"). */
 function Thinking() {
   return (
-    <div className="flex h-8 items-center gap-1.5" aria-hidden="true">
-      {[0, 150, 300].map((delay) => (
-        <span
-          key={delay}
-          className="size-2 animate-pulse rounded-full bg-ink-muted"
-          style={{ animationDelay: `${delay}ms` }}
-        />
-      ))}
-    </div>
+    <p className="flex h-8 items-center text-sm text-ink-muted" aria-hidden="true">
+      Writing a reply
+    </p>
   );
 }

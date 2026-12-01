@@ -27,7 +27,7 @@ const { GoalsSection } = await import("@/components/goals-panel");
 const { PauseControl } = await import("@/components/pause-panel");
 
 const root = join(__dirname, "..");
-const CENTRING = DATE_FIELD.split(" "); // h-11 appearance-none text-left leading-[calc(2.75rem-2px)]
+const CENTRING = DATE_FIELD.split(" "); // h-12 appearance-none text-left leading-[calc(3rem-2px)]
 
 const RED: GradeGoal = {
   id: 1, kind: "climb_grade", grade: "red", climb_mode: "send", target_date: "2027-03-01",
@@ -46,7 +46,7 @@ function sources(dir: string): string[] {
 /** Every date input on screen has the centring classes. Returns how many there are. */
 function expectCentred() {
   const dates = [...document.querySelectorAll<HTMLInputElement>('input[type="date"]')];
-  for (const d of dates) expect(d).toHaveClass(...CENTRING, "min-h-11", "px-3");
+  for (const d of dates) expect(d).toHaveClass(...CENTRING, "min-h-12", "px-3");
   return dates.length;
 }
 
@@ -140,7 +140,7 @@ describe("an optional date", () => {
     expect(document.activeElement).toBe(after.parentElement);
     expect(screen.getByRole("status")).toHaveTextContent("Date cleared");
     // Still the same 44 px empty box.
-    expect(after).toHaveClass(...CENTRING, "min-h-11");
+    expect(after).toHaveClass(...CENTRING, "min-h-12");
     focus.mockRestore();
 
     // Picking a date again works and clears the announcement.

@@ -271,3 +271,93 @@ test("Log, every sport and template", async ({ page }) => {
   await page.getByRole("button", { name: "Add group" }).click();
   await expectFits(page, "Log, Fingerboard with two groups");
 });
+
+// --- fix/redesign-polish: the projects are 375×667 (iPhone SE) and 390×844 (iPhone 14/15/16) ---
+
+/** The safe areas of the iPhones these sizes stand for: the status bar on top and,
+ *  on 844, the home indicator. Chromium has no notch, so the Coach check takes
+ *  them off the viewport instead. */
+const INSETS: Record<number, { top: number; bottom: number }> = { 667: { top: 20, bottom: 0 }, 844: { top: 47, bottom: 34 } };
+
+/** "YYYY-MM-DD" on the test machine's calendar, as the app computes it. */
+const iso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** A 60-character session name, the longest a Log form name tends to get. */
+const LONG_NAME = "Limit bouldering on the steep wall, then core and stretching";
+
+test("Coach, new chat: the orb is whole between the question and the composer, with the safe areas taken off", async ({ page }) => {
+  const size = page.viewportSize()!;
+  const inset = INSETS[size.height] ?? { top: 0, bottom: 0 };
+  await page.setViewportSize({ width: size.width, height: size.height - inset.top - inset.bottom });
+  await open(page, "/coach");
+  const question = page.locator("#coach-question");
+  const orb = page.getByTestId("coach-orb");
+  const mic = page.getByRole("button", { name: "Write or dictate to your coach" });
+  const talk = page.getByRole("button", { name: "Talk to your coach" });
+  const composer = page.getByTestId("composer");
+  for (const el of [question, orb, mic, talk, composer]) await expect(el).toBeVisible();
+  const [q, o, m, t, c] = await Promise.all([question, orb, mic, talk, composer].map((el) => el.boundingBox()));
+  expect(o!.height, "the orb is 160-260 px").toBeGreaterThanOrEqual(160);
+  expect(o!.height).toBeLessThanOrEqual(260);
+  expect(o!.y, "the orb starts below the question").toBeGreaterThanOrEqual(q!.y + q!.height - 1);
+  expect(o!.y + o!.height, "the orb ends above the button").toBeLessThanOrEqual(t!.y + 1);
+  expect(t!.y + t!.height, "the button ends above the composer").toBeLessThanOrEqual(c!.y + 1);
+  expect(m!.y, "the mic sits on the orb").toBeGreaterThan(o!.y);
+  expect(m!.y + m!.height).toBeLessThan(o!.y + o!.height);
+  // Nothing else above the orb: no week glance, no goal line, no greeting.
+  await expect(page.getByText(/This week so far|Your week|Hi there/)).toHaveCount(0);
+  await expectFits(page, "Coach, new chat");
+});
+
+test("Today, with last week's review as a row", async ({ page }) => {
+  const monday = new Date();
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) - 7);
+  const load = { ...DATA.training_load, weekly: [...DATA.training_load.weekly, { week_start: iso(monday), load: 900, sessions: 3, load_by_sport: {} }] };
+  await page.route(`${API}/training-load*`, (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: load }),
+  );
+  await open(page, "/");
+  await expect(page.getByRole("region", { name: /Your week/ })).toBeVisible();
+  await expectFits(page, "Today");
+});
+
+test("Sessions: the calendar fits, no filter chip is cut off at rest, a long name wraps to two lines", async ({ page }) => {
+  const today = iso(new Date());
+  const long = { id: 9001, sport: "climbing", date: today, duration_min: 95, effort: 8, template: LONG_NAME, load: 760 };
+  await page.route(`${API}/sessions*`, (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: [...DATA.sessions, long] }),
+  );
+  await open(page, "/sessions");
+  await expect(page.getByTestId("month-calendar")).toBeVisible();
+  await expectFits(page, "Sessions");
+
+  // Every chip whole inside its row at rest.
+  const row = page.getByTestId("sport-filter");
+  const box = (await row.boundingBox())!;
+  for (const chip of await row.getByRole("radio").all()) {
+    const c = (await chip.boundingBox())!;
+    expect(c.x, (await chip.textContent()) ?? "").toBeGreaterThanOrEqual(box.x - 0.5);
+    expect(c.x + c.width, (await chip.textContent()) ?? "").toBeLessThanOrEqual(box.x + box.width + 0.5);
+  }
+
+  // The long name: two lines at most, never wider than the screen.
+  const title = page.getByText(LONG_NAME).first();
+  await expect(title).toBeVisible();
+  const lines = await title.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return Math.round(el.getBoundingClientRect().height / parseFloat(style.lineHeight));
+  });
+  expect(lines).toBeLessThanOrEqual(2);
+});
+
+test("You: every row is at least 44 px tall", async ({ page }) => {
+  await open(page, "/you");
+  await expect(page.getByRole("heading", { level: 1, name: "You" })).toBeVisible();
+  for (const el of await page.locator("main a, main button").all()) {
+    if (!(await el.isVisible())) continue;
+    const b = (await el.boundingBox())!;
+    expect(b.height, (await el.textContent()) ?? "").toBeGreaterThanOrEqual(44);
+  }
+  await expectFits(page, "You");
+});

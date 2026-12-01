@@ -70,11 +70,12 @@ describe("date field on iOS", () => {
   });
 
   it("centres the value with a line-height utility that overrides text-base", () => {
-    expect(rule(".h-11").body).toMatch(/height:\s*calc\(var\(--spacing\) \* 11\)/);
-    const leading = rule(String.raw`.leading-\[calc\(2\.75rem-2px\)\]`).body;
-    expect(leading).toMatch(/line-height:\s*calc\(2\.75rem - 2px\)/);
+    // 48 px fields since fix/redesign-polish.
+    expect(rule(".h-12").body).toMatch(/height:\s*calc\(var\(--spacing\) \* 12\)/);
+    const leading = rule(String.raw`.leading-\[calc\(3rem-2px\)\]`).body;
+    expect(leading).toMatch(/line-height:\s*calc\(3rem - 2px\)/);
     // text-base's line-height yields to --tw-leading, which the utility sets.
-    expect(leading).toMatch(/--tw-leading:\s*calc\(2\.75rem - 2px\)/);
+    expect(leading).toMatch(/--tw-leading:\s*calc\(3rem - 2px\)/);
     expect(rule(".text-base").body).toMatch(/line-height:\s*var\(--tw-leading,/);
   });
 

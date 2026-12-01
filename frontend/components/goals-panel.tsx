@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { DateInput } from "@/components/date-input";
 import {
@@ -27,7 +26,7 @@ import { formatPace, shortDate } from "@/lib/format";
 import { activeColours, startGym } from "@/lib/grades";
 import type { SportFilter } from "@/lib/sport-filter";
 import { GradeDot } from "./grade";
-import { CheckIcon, ChevronIcon, PlusIcon } from "./icons";
+import { CheckIcon, PlusIcon } from "./icons";
 import { Button } from "./states";
 
 // Outcome goals (N2, docs/design-proposals-2.md). Progress is shown abstractly
@@ -65,26 +64,6 @@ export function goalWhat(g: Goal): string {
   return g.kind === "climb_grade"
     ? `${g.climb_mode === "flash" ? "Flash" : "Send"} ${/^[aeiou8]/i.test(g.grade) ? "an" : "a"} ${g.grade}`
     : `${BAND_LABELS[g.band]} at ${formatPace(g.target_pace)} /km`;
-}
-
-/** One line on Coach, in the "This week" glance (#83): the goal and the time
- *  left, linking to the goal on the Dashboard. Nothing (no height) without one. */
-export function GoalLine({ goal, today }: { goal: Goal | null; today?: Date }) {
-  if (!goal) return null;
-  const left = timeLeft(goal.target_date, today);
-  return (
-    <Link
-      href={`/dashboard#goal-${goal.id}`}
-      className="flex min-h-11 items-center gap-1 text-sm text-ink-muted hover:text-ink"
-    >
-      <span className="font-medium text-ink">Goal</span>
-      <span {...SENSITIVE} className="min-w-0 truncate tabular-nums">
-        {goalWhat(goal)}
-        {left && ` · ${left}`}
-      </span>
-      <ChevronIcon size={14} className="shrink-0" />
-    </Link>
-  );
 }
 
 /** Pace typed as "5:00" or "5.0" -> 5.0 min/km; null if it can't be read. */

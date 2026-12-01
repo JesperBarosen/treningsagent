@@ -33,16 +33,16 @@ beforeAll(() => {
 
 function expectDateFits() {
   const date = screen.getByLabelText("Date");
-  for (const c of ["block", "w-full", "min-w-0", "min-h-11", "px-3", "appearance-none", "text-left"]) {
+  for (const c of ["block", "w-full", "min-w-0", "min-h-12", "px-3", "appearance-none", "text-left"]) {
     expect(date).toHaveClass(c);
   }
   // The value is centred by a line-height utility on the input itself (44 px
   // minus the 2 px border), not by a base rule that text-base would beat.
-  expect(date).toHaveClass("h-11", "leading-[calc(2.75rem-2px)]");
+  expect(date).toHaveClass("h-12", "leading-[calc(3rem-2px)]");
   expect(date.className).toContain(DATE_FIELD);
   // Same height and padding as Duration next to it.
   const duration = screen.getByLabelText("Duration (min)");
-  for (const c of ["min-h-11", "px-3", "rounded-md", "text-base"]) expect(duration).toHaveClass(c);
+  for (const c of ["min-h-12", "px-3", "rounded-md", "text-base"]) expect(duration).toHaveClass(c);
   // Both rows are two shrinkable columns, not grid-cols-2 (minmax(auto, 1fr)).
   const rows = [date, screen.getByLabelText("Distance (km)")].map((el) => el.closest<HTMLElement>(".grid")!);
   for (const row of rows) {
@@ -100,7 +100,8 @@ describe("phone app shell", () => {
   it("keeps the Coach composer above the tab bar and the home indicator", () => {
     // #144: Coach's fixed column leaves room for the tab bar below md; the
     // composer is its last child, not a fixed element of its own.
-    expect(src("app/chat.tsx")).toMatch(/fixed inset-x-0 top-\(--top-bar-h\)[^"]*\bpb-tab-bar\b[^"]*\bmd:pb-0\b/);
+    // It starts at --coach-top: the top of the screen on a phone (no top bar on tab screens).
+    expect(src("app/chat.tsx")).toMatch(/fixed inset-x-0 top-\(--coach-top\)[^"]*\bpb-tab-bar\b[^"]*\bmd:pb-0\b/);
     expect(src("app/chat.tsx")).not.toMatch(/bottom-tab-bar/);
   });
 

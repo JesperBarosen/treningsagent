@@ -12,7 +12,7 @@ export type LinkChange =
   | { kind: "none" };
 
 const ACTION =
-  "inline-flex min-h-11 items-center justify-center rounded-full border border-control px-4 text-sm font-semibold text-ink hover:bg-sunken disabled:opacity-40";
+  "inline-flex min-h-11 items-center justify-center rounded-md border border-control px-4 text-sm font-semibold text-ink hover:bg-sunken disabled:opacity-40";
 
 /** After a session is logged (#117, Q6 option A): "Counted as Thursday's Easy
  *  run" with Undo when it was linked, or "Was this Thursday's Easy run?" when

@@ -76,7 +76,7 @@ export function BottomSheet({
         aria-hidden={!open}
         inert={!open}
         onKeyDown={trap}
-        className={`glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-2xl p-4.5 shadow-sheet transition-[transform,opacity] duration-[460ms] ease-[cubic-bezier(.2,.9,.25,1)] ${
+        className={`glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-xl p-4.5 shadow-sheet transition-[transform,opacity] duration-[460ms] ease-[cubic-bezier(.2,.9,.25,1)] ${
           open ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-[115%] opacity-0"
         }`}
       >
@@ -93,7 +93,7 @@ export function BottomSheet({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="glass grid size-11 shrink-0 place-items-center rounded-full text-ink"
+            className="grid size-11 shrink-0 place-items-center rounded-md border border-line bg-elevated text-ink"
           >
             <CloseIcon size={18} />
           </button>

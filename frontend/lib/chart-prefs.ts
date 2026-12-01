@@ -26,7 +26,7 @@ export const PALETTE_LABELS: Record<ChartPalette, { title: string; hint: string 
  *  the other one). tests/chart-prefs.test.ts keeps these equal to globals.css. */
 export const PALETTE_PREVIEW: Record<ChartPalette, { light: [string, string]; dark: [string, string] }> = {
   standard: { light: ["#b8581c", "#00808a"], dark: ["#f08060", "#2fb3b6"] },
-  cvd: { light: ["#e5753c", "#0046ee"], dark: ["#f25a00", "#6446ff"] },
+  cvd: { light: ["#e5753c", "#0046ee"], dark: ["#f25a00", "#616eff"] },
 };
 
 export const DENSITY_LABELS: Record<DashboardDensity, { title: string; hint: string }> = {

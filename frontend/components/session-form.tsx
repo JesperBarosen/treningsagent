@@ -28,6 +28,7 @@ import {
 } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
 import { climbOutcome, formatPace } from "@/lib/format";
+import { useKeyboardInset } from "@/lib/keyboard-inset";
 import { checkValues, cleanValues } from "@/lib/form-values";
 import { activeColours, startGym } from "@/lib/grades";
 import { TemplateFields, type FormValues } from "./template-fields";
@@ -90,10 +91,11 @@ export function nextOutcome(c: FormClimb): FormClimb {
 
 // block + min-w-0: a field never grows past its grid cell (iOS date inputs did).
 const field =
-  "block min-h-11 w-full min-w-0 rounded-md border border-control bg-surface px-3 text-base text-ink tabular-nums";
-const label = "mb-1 block text-sm font-medium";
+  "block min-h-12 w-full min-w-0 rounded-md border border-control bg-elevated px-3 text-base text-ink tabular-nums";
+// One small uppercase label style, shared with Today and Plan (label-caps).
+const label = "label-caps mb-1.5 block";
 const tile =
-  "flex min-h-14 min-w-0 items-center gap-3 rounded-md border border-control bg-surface px-3 text-left font-medium aria-checked:border-accent aria-checked:bg-accent-soft";
+  "flex min-h-14 min-w-0 items-center gap-3 rounded-md border border-control bg-elevated px-3 text-left font-medium aria-checked:border-accent aria-checked:bg-accent-soft";
 /** Log form names longer than this take a whole row in the picker (at 375 px,
  *  about 10 characters fit beside the badge in half the width). */
 const WIDE_TILE_AFTER = 10;
@@ -109,6 +111,7 @@ export function SessionForm({
   keepDate = false,
   onSubmit,
   onCancel,
+  stickySubmit = false,
 }: {
   session?: Session;
   editing?: boolean;
@@ -116,7 +119,10 @@ export function SessionForm({
   keepDate?: boolean;
   onSubmit: (input: SessionInput) => Promise<void>;
   onCancel?: () => void;
+  /** The Log page: keep the save button in view, above the tab bar and the keyboard. */
+  stickySubmit?: boolean;
 }) {
+  const keyboardInset = useKeyboardInset();
   const [sport, setSport] = useState<Sport | null>(session?.sport ?? null);
   const todayIso = useToday();
   // null means "today", resolved after mount; editing (and a reviewed chat draft,
@@ -411,7 +417,7 @@ export function SessionForm({
                     <output
                       aria-labelledby="pace-label"
                       aria-live="polite"
-                      className="flex min-h-11 items-center font-display text-lg font-semibold tabular-nums"
+                      className="flex min-h-12 items-center font-display text-[1.75rem] leading-none font-bold tabular-nums"
                     >
                       {pace ? `${pace} /km` : "–"}
                     </output>
@@ -505,9 +511,15 @@ export function SessionForm({
             </p>
           )}
 
-          <div className="flex gap-2">
-            <Button type="submit" disabled={!valid || busy} className="flex-1">
-              {busy ? "Saving…" : editing ? "Save changes" : "Log session"}
+          {/* Full width, 56 px. On the Log page it sticks to the bottom of the
+              screen, above the tab bar, and above the keyboard while one is up. */}
+          <div
+            data-testid="form-submit"
+            style={stickySubmit && keyboardInset > 0 ? { bottom: keyboardInset } : undefined}
+            className={`flex gap-2 ${stickySubmit ? "sticky bottom-tab-bar z-10 -mx-4 -mb-4 bg-surface px-4 pt-2 pb-4 md:bottom-0" : ""}`}
+          >
+            <Button type="submit" disabled={!valid || busy} className="min-h-14 flex-1 text-base">
+              {busy ? "Saving" : editing ? "Save changes" : "Log session"}
             </Button>
             {onCancel && (
               <Button variant="ghost" onClick={onCancel}>
@@ -525,21 +537,25 @@ export function SessionForm({
 function TagsField({ tags, onToggle }: { tags: Tag[]; onToggle: (t: Tag) => void }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1.5 text-sm font-medium">
-        How did it feel? <span className="font-normal text-ink-muted">(optional)</span>
+      <legend className={label}>
+        How did it feel? <span className="normal-case tracking-normal">(optional)</span>
       </legend>
       <div className="flex flex-wrap gap-2" role="group" aria-label="How did it feel?">
-        {TAGS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={tags.includes(t)}
-            onClick={() => onToggle(t)}
-            className="inline-flex min-h-11 items-center rounded-full border border-control bg-surface px-3.5 text-sm font-medium text-ink transition aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
-          >
-            {TAG_LABELS[t]}
-          </button>
-        ))}
+        {TAGS.map((t) => {
+          const on = tags.includes(t);
+          return (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onToggle(t)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-elevated px-3.5 text-sm font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+            >
+              {on && <CheckIcon size={16} className="-ml-1" />}
+              {TAG_LABELS[t]}
+            </button>
+          );
+        })}
       </div>
     </fieldset>
   );
@@ -619,7 +635,7 @@ function GymPicker({
             type="button"
             onClick={close}
             aria-label="Close"
-            className="grid size-11 place-items-center rounded-full hover:bg-sunken"
+            className="grid size-11 place-items-center rounded-md hover:bg-sunken"
           >
             <CloseIcon size={16} />
           </button>
@@ -714,7 +730,7 @@ function ClimbsField({
     <fieldset className="flex min-w-0 flex-col gap-3">
       <legend className={label}>Climbs</legend>
       {gyms.length > 0 && <GymPicker gyms={gyms} gym={gym} outdoors={outdoors} onPick={onGym} />}
-      <div role="radiogroup" aria-label="Grades" className="flex rounded-full border border-control bg-surface p-1">
+      <div role="radiogroup" aria-label="Grades" className="flex rounded-md border border-control bg-surface p-1">
         {SYSTEMS.filter((s) => !(outdoors && s.value === "gym")).map((s) => (
           <button
             key={s.value}
@@ -723,7 +739,7 @@ function ClimbsField({
             aria-checked={system === s.value}
             onClick={() => onSystem(s.value)}
             // min-w-0 + truncate: the three tabs share the pill's width and never push past it (#110).
-            className={`min-h-9 min-w-0 flex-1 truncate rounded-full px-2 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
+            className={`min-h-9 min-w-0 flex-1 truncate rounded-sm px-2 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
           >
             {s.label}
           </button>
@@ -732,7 +748,7 @@ function ClimbsField({
       <div
         role="radiogroup"
         aria-label="Default style"
-        className="inline-flex self-start rounded-full border border-control bg-surface p-1"
+        className="inline-flex self-start rounded-md border border-control bg-surface p-1"
       >
         {STYLES.map((s) => (
           <button
@@ -741,7 +757,7 @@ function ClimbsField({
             role="radio"
             aria-checked={style === s.value}
             onClick={() => onStyle(s.value)}
-            className={`min-h-9 rounded-full px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
+            className={`min-h-9 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent ${HIT_AREA_Y}`}
           >
             {s.label}
           </button>
@@ -761,7 +777,7 @@ function ClimbsField({
             type="button"
             onClick={() => onAdd(c)}
             aria-label={`Add ${c.grade}${c.range ? `, about ${c.range}` : ""}`}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-control bg-sunken px-3 text-sm font-medium capitalize"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-control bg-sunken px-3 text-sm font-medium capitalize"
           >
             <GradeDot grade={c.grade} colour={c.colour} size={12} />
             {c.grade}
@@ -802,7 +818,7 @@ function ClimbsField({
                   type="button"
                   onClick={() => onAttempts(i, -1)}
                   aria-label={`Fewer tries on ${c.grade}`}
-                  className="grid size-11 place-items-center rounded-full text-lg hover:bg-sunken"
+                  className="grid size-11 place-items-center rounded-md text-lg hover:bg-sunken"
                 >
                   −
                 </button>
@@ -824,7 +840,7 @@ function ClimbsField({
                   type="button"
                   onClick={() => onAttempts(i, 1)}
                   aria-label={`More tries on ${c.grade}`}
-                  className="grid size-11 place-items-center rounded-full text-lg hover:bg-sunken"
+                  className="grid size-11 place-items-center rounded-md text-lg hover:bg-sunken"
                 >
                   +
                 </button>
@@ -832,7 +848,7 @@ function ClimbsField({
                   type="button"
                   onClick={() => onRemove(i)}
                   aria-label={`Remove ${c.grade}`}
-                  className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+                  className="grid size-11 place-items-center rounded-md text-ink-muted hover:bg-sunken"
                 >
                   <CloseIcon size={16} />
                 </button>

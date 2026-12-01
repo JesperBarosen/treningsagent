@@ -152,7 +152,7 @@ function Block({ session }: { session?: PlannedSession }) {
 function RestCard({ today }: { today: boolean }) {
   return (
     <div
-      className={`rounded-lg px-3.5 py-3 ${today ? "today-hero" : "border border-dashed border-line"}`}
+      className={`rounded-lg px-3.5 py-3 ${today ? "border border-accent bg-elevated" : "border border-dashed border-line"}`}
     >
       <p className="text-[1.0625rem] font-semibold text-ink-muted">Rest</p>
       <p className="mt-0.5 text-sm text-ink-muted">Recovery counts</p>
@@ -172,7 +172,7 @@ function SessionCard({ s, today, onLog }: { s: PlannedSession; today: boolean; o
   return (
     <div
       className={`flex items-start justify-between gap-2.5 rounded-lg py-3 pr-1.5 pl-3.5 ${
-        today ? "today-hero" : "border border-line bg-surface"
+        today ? "border border-accent bg-elevated" : "border border-line bg-surface"
       }`}
     >
       <div className="min-w-0 pt-px">

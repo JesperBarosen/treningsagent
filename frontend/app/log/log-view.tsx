@@ -67,7 +67,7 @@ export function LogView() {
   return (
     <div className="pt-4 pb-12">
       <div className="flex items-end justify-between gap-4">
-        <h1 className="font-display text-xl font-semibold">Log a session</h1>
+        <h1 className="text-[2rem] leading-[1.1] font-extrabold tracking-tight">Log a session</h1>
         {last && (
           <Button
             variant="ghost"
@@ -112,11 +112,13 @@ export function LogView() {
         </div>
       )}
 
-      <div className="mt-4 rounded-lg border border-line bg-surface p-4">
+      {/* The one card on the page: the form, flat on the surface colour. */}
+      <div className="mt-4 rounded-xl bg-surface p-4">
         <SessionForm
           key={key}
           session={prefill}
           keepDate={handed !== null || planned !== null}
+          stickySubmit
           onSubmit={async (input) => {
             const saved = await createSession(planned?.id != null ? { ...input, planned_id: planned.id } : input);
             if (handed) reportDraftSaved(handed.ref, saved);

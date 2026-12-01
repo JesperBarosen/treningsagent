@@ -21,8 +21,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   ...api,
 }));
 
-const { coachGoal, GoalLine, GoalsSection, timeLeft } = await import("@/components/goals-panel");
-const { WeekGlance } = await import("@/components/week-glance");
+const { coachGoal, GoalsSection, timeLeft } = await import("@/components/goals-panel");
 
 const base = { status: "active" as const, achieved_on: null, created_on: "2026-11-01", overdue: false };
 const RED: GradeGoal = {
@@ -68,50 +67,6 @@ describe("which goal Coach shows", () => {
     expect(timeLeft("2026-11-28", TODAY)).toBe("13 days left");
     expect(timeLeft("2026-12-06", TODAY)).toBe("3 weeks left");
     expect(timeLeft("2026-11-14", TODAY)).toBe("date passed");
-  });
-});
-
-describe("the goal line", () => {
-  it("is one line linking to the goal on the Dashboard, with the numbers discreet", () => {
-    render(<GoalLine goal={PACE} today={TODAY} />);
-    const link = screen.getByRole("link", { name: /Goal/ });
-    expect(link).toHaveAttribute("href", "/dashboard#goal-2");
-    expect(link).toHaveTextContent("Goal7–15 km at 5:00 /km · 3 weeks left");
-    expect(link).toHaveClass("min-h-11");
-    expect(screen.getByText(/7–15 km at 5:00/)).toHaveAttribute("data-sensitive");
-  });
-
-  it("takes no space without a goal", () => {
-    const { container } = render(<GoalLine goal={null} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it("shows in the This week glance under the week's numbers", async () => {
-    render(<WeekGlance />);
-    const link = await screen.findByRole("link", { name: /Goal/ });
-    expect(link).toHaveAttribute("href", "/dashboard#goal-2");
-    expect(screen.getByLabelText("This week so far")).toBeInTheDocument();
-  });
-
-  it("is left out when there is no active goal, and the week still shows", async () => {
-    api.getGoals.mockResolvedValue([{ ...RED, status: "paused" }]);
-    render(<WeekGlance />);
-    expect(await screen.findByLabelText("This week so far")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Goal/ })).toBeNull();
-  });
-
-  it("doesn't take the week down with it when goals fail to load", async () => {
-    api.getGoals.mockRejectedValue(new Error("offline"));
-    render(<WeekGlance />);
-    expect(await screen.findByLabelText("This week so far")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Goal/ })).toBeNull();
-  });
-
-  it("still shows before the first session, when there is no week yet", async () => {
-    api.getTrainingLoad.mockResolvedValue(load(0));
-    render(<WeekGlance />);
-    expect(await screen.findByRole("link", { name: /Goal/ })).toBeInTheDocument();
-    expect(screen.queryByLabelText("This week so far")).toBeNull();
   });
 });
 

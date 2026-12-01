@@ -49,7 +49,7 @@ describe("tap targets (DESIGN.md: at least 44 px)", () => {
     render(<Chat />);
     const group = await screen.findByRole("group", { name: "Quick replies" });
     const chips = within(group).getAllByRole("button");
-    expect(chips).toHaveLength(4);
+    expect(chips).toHaveLength(2); // a new chat shows two; the conversation row has all four
     chips.forEach((b) => expect(reaches44(b)).toBe(true));
   });
 

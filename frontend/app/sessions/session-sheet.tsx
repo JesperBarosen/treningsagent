@@ -58,7 +58,7 @@ export function SessionSheet({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()} // backdrop click
       aria-labelledby="session-title"
-      className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-lg bg-elevated text-ink shadow-sheet backdrop:bg-ink/40 open:animate-rise sm:m-auto sm:max-w-lg sm:rounded-lg"
+      className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-lg bg-elevated text-ink shadow-sheet backdrop:bg-ink/40 sm:m-auto sm:max-w-lg sm:rounded-lg"
     >
       {session && (
         <SheetBody
@@ -219,7 +219,7 @@ function Details({
           onClick={onClose}
           aria-label="Close"
           autoFocus
-          className="-mt-1 -mr-2 grid size-11 place-items-center rounded-full text-ink-muted hover:bg-sunken"
+          className="-mt-1 -mr-2 grid size-11 place-items-center rounded-md text-ink-muted hover:bg-sunken"
         >
           <CloseIcon size={20} />
         </button>

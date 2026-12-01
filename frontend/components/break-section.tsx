@@ -8,11 +8,12 @@ import { PauseControl } from "@/components/pause-panel";
 export function BreakSection({ className = "" }: { className?: string }) {
   return (
     <section aria-labelledby="break-title" className={className}>
-      <h2 id="break-title" className="font-semibold">
+      <h2 id="break-title" className="label-caps">
         A break from training
       </h2>
-      <p className="mt-1 mb-3 text-sm text-ink-muted">
-        Injured, ill or away? Pause tracking so trends and the load ratio don&apos;t read the gap as a drop.
+      <p className="mt-2 mb-3 text-sm text-ink-muted">
+        For injury, illness or travel. During a break, trends and the load ratio leave those days out instead of
+        reading them as a drop.
       </p>
       <PauseControl />
     </section>

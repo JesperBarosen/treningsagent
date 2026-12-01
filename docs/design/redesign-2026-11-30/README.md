@@ -40,4 +40,17 @@ shows only what the API returns.
 4. **Plan day by day** (`feat/plan-day-timeline`): a Days mode next to Weeks
    in the Plan view.
 
-Parts 1 to 4 are open as #185, #186, #187 and the Part 4 PR; the screens marked "Not built yet" come later.
+Parts 1 to 4 merged as #185, #186, #187 and #188; the screens marked "Not
+built yet" come later.
+
+## After the mockups: the polish
+
+Testing on an iPhone showed the built look leaning on generic defaults (an
+indigo-dark ground with violet, glow and glass everywhere, a card for every
+item, pill buttons, a greeting above a summary card, decorative entrances).
+The polish (`fix/redesign-polish`) overrides the mockups where they disagree:
+a warm near-black instead of blue night, no violet (the orb's heart is a deep
+ember), glow only around the orb, glass only on things that float, Schibsted
+Grotesk instead of Inter Tight, rounded rectangles instead of capsules, no
+"Hi <name>" greeting, and Sessions as a month calendar. The rules are in
+`frontend/DESIGN.md`, "Defaults we avoid".
