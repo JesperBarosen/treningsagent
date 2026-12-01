@@ -154,6 +154,23 @@ describe("the Log form opened from a planned session", () => {
     expect(await screen.findByText("No longer counted as Tuesday's Tempo run.")).toBeInTheDocument();
   });
 
+  it("logged as another sport, says it won't count and saves without the link the backend would refuse", async () => {
+    api.createSession.mockResolvedValue({ ...SAVED, sport: "climbing", plan_link: {} });
+    handoff.handPlannedToForm(TEMPO);
+    const user = userEvent.setup();
+    render(<LogView />);
+    expect(await screen.findByText(/Filled in from its target/)).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /^Climb$/ }));
+    expect(screen.getByText("Planned: Tuesday's Tempo run. Logged as another sport, it won't count for it.")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /^Run$/ }));
+    expect(screen.getByText(/Filled in from its target/)).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /^Climb$/ }));
+    await user.click(screen.getByRole("button", { name: "Log session" }));
+    expect(api.createSession).toHaveBeenCalledTimes(1);
+    expect(api.createSession.mock.calls[0][0]).toMatchObject({ sport: "climbing" });
+    expect(api.createSession.mock.calls[0][0]).not.toHaveProperty("planned_id");
+  });
+
   it("Clear drops the planned session and starts an empty form", async () => {
     handoff.handPlannedToForm(TEMPO);
     const user = userEvent.setup();

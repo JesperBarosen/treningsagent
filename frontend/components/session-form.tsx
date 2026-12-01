@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DateInput } from "@/components/date-input";
 import { climbLabel, GradeDot, triesWord } from "@/components/grade";
 import { BoltIcon, CheckIcon, ChevronIcon, CloseIcon, PinIcon, PlusIcon, SportBadge } from "@/components/icons";
@@ -115,6 +115,7 @@ export function SessionForm({
   onSubmit,
   onCancel,
   stickySubmit = false,
+  onSportChange,
 }: {
   session?: Session;
   editing?: boolean;
@@ -124,6 +125,8 @@ export function SessionForm({
   onCancel?: () => void;
   /** The Log page: keep the save button in view, above the tab bar and the keyboard. */
   stickySubmit?: boolean;
+  /** Told when the sport changes (a planned run logged as a climb no longer counts for it). */
+  onSportChange?: (sport: Sport) => void;
 }) {
   const keyboardInset = useKeyboardInset();
   const [sport, setSport] = useState<Sport | null>(session?.sport ?? null);
@@ -318,6 +321,7 @@ export function SessionForm({
               aria-checked={sport === s.value && templateId === null}
               onClick={() => {
                 setSport(s.value);
+                onSportChange?.(s.value);
                 setTemplateId(null);
               }}
               className={`${tile} py-2`}
@@ -334,6 +338,7 @@ export function SessionForm({
               aria-checked={templateId === t.id}
               onClick={() => {
                 setSport(t.sport);
+                onSportChange?.(t.sport);
                 if (templateId !== t.id) setValues(session?.template_id === t.id ? (session.custom_values ?? {}) : {});
                 setTemplateId(t.id);
               }}
@@ -521,11 +526,23 @@ export function SessionForm({
           )}
 
           {/* Full width, 56 px. On the Log page it sticks to the bottom of the
-              screen, above the tab bar, and above the keyboard while one is up. */}
+              screen, above the tab bar, and above the keyboard while one is up.
+              Below md, <main> is the scroll area and its pb-tab-bar padding
+              already keeps sticky content clear of the tab bar, so bottom is 0
+              there (bottom-tab-bar on top of it left a tab bar's height of form
+              showing under the button). From md the window scrolls. */}
           <div
             data-testid="form-submit"
-            style={stickySubmit && keyboardInset > 0 ? { bottom: keyboardInset } : undefined}
-            className={`flex gap-2 ${stickySubmit ? "sticky bottom-tab-bar z-10 -mx-4 -mb-4 bg-surface px-4 pt-2 pb-4 md:bottom-0" : ""}`}
+            style={stickySubmit && keyboardInset > 0 ? ({ "--kb": `${keyboardInset}px` } as CSSProperties) : undefined}
+            className={`flex gap-2 ${
+              !stickySubmit
+                ? ""
+                : `sticky z-10 -mx-4 -mb-4 bg-surface px-4 pt-2 pb-4 ${
+                    keyboardInset > 0
+                      ? "bottom-[max(0px,calc(var(--kb)-var(--tab-bar-h)-env(safe-area-inset-bottom)))] md:bottom-(--kb)"
+                      : "bottom-0 md:bottom-tab-bar"
+                  }`
+            }`}
           >
             <Button type="submit" disabled={!valid || busy} className="min-h-14 flex-1 text-base">
               {busy ? "Saving" : editing ? "Save changes" : "Log session"}

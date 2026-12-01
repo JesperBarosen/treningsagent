@@ -431,6 +431,18 @@ test("Dashboard, Account and Gyms: no sideways scroll, 44 px controls", async ({
   }
 });
 
+test("Log: the save button sits right on the tab bar while the form scrolls, with nothing showing under it", async ({ page }) => {
+  await open(page, "/log");
+  await page.getByRole("radio", { name: "Climb", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Gym" })).toBeVisible();
+  for (const where of ["top", "middle"]) {
+    if (where === "middle") await page.locator("#main").evaluate((m) => m.scrollTo(0, (m.scrollHeight - m.clientHeight) / 2));
+    const bar = (await page.getByTestId("form-submit").boundingBox())!;
+    const tabs = (await page.locator("[data-tab-bar]").boundingBox())!;
+    expect(Math.abs(bar.y + bar.height - tabs.y), `Log, ${where}: gap between the save bar and the tab bar`).toBeLessThanOrEqual(2);
+  }
+});
+
 test("Log forms: a long template name truncates; the editor's sticky header stays readable", async ({ page }) => {
   const long = { ...DATA.templates.templates[0], id: 991, name: LONG_TEMPLATE, archived: false };
   await fulfil(page, "/templates*", { ...DATA.templates, templates: [...DATA.templates.templates, long] });

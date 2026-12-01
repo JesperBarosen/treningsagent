@@ -9,7 +9,7 @@ import { PlanLinkNotice } from "@/components/plan-link-notice";
 import { SessionForm } from "@/components/session-form";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/states";
-import { createSession, getSessions, type Session } from "@/lib/api";
+import { createSession, getSessions, type Session, type Sport } from "@/lib/api";
 import {
   clearDraftForForm,
   parseHandedDraft,
@@ -32,6 +32,8 @@ export function LogView() {
   const [template, setTemplate] = useState<Session | undefined>(undefined);
   const [formKey, setFormKey] = useState(0);
   const [logged, setLogged] = useState<Session | null>(null);
+  // The sport picked in the form, once it differs from the planned session's.
+  const [pickedSport, setPickedSport] = useState<Sport | null>(null);
 
   // Hand-offs from the chat's Review button and the Plan view's "Log this"
   // (browser storage, so read after hydration; the server render has none).
@@ -59,10 +61,14 @@ export function LogView() {
     clearDraftForForm(); // starting over drops a reviewed draft
     clearPlannedForForm(); // and a planned session's hand-off
     setTemplate(next);
+    setPickedSport(null);
     setFormKey((k) => k + 1);
   }
 
   const prefill = handed ? asSession(handed.draft) : planned ? plannedAsSession(planned, today) : template;
+  // Logged as another sport, it can't count for the planned session: the
+  // backend refuses that link, so it is left off and the note says so.
+  const otherSport = planned !== null && pickedSport !== null && pickedSport !== planned.sport;
   const key = handed ? `draft-${handed.ref.key}` : planned ? `planned-${planned.id}` : `form-${formKey}`;
 
   return (
@@ -93,7 +99,9 @@ export function LogView() {
       {planned && (
         <div role="status" className="mt-4 flex items-center gap-3 rounded-md bg-sunken px-4 py-2 text-sm">
           <p className="min-w-0 flex-1">
-            Planned: {plannedName(planned, today)}. Filled in from its target. Change anything you did differently.
+            {otherSport
+              ? `Planned: ${plannedName(planned, today)}. Logged as another sport, it won't count for it.`
+              : `Planned: ${plannedName(planned, today)}. Filled in from its target. Change anything you did differently.`}
           </p>
           <Button variant="ghost" className="-mr-2 shrink-0" onClick={() => restart()}>
             Clear
@@ -120,8 +128,10 @@ export function LogView() {
           session={prefill}
           keepDate={handed !== null || planned !== null}
           stickySubmit
+          onSportChange={setPickedSport}
           onSubmit={async (input) => {
-            const saved = await createSession(planned?.id != null ? { ...input, planned_id: planned.id } : input);
+            const counts = planned != null && planned.id != null && input.sport === planned.sport;
+            const saved = await createSession(counts ? { ...input, planned_id: planned.id! } : input);
             if (handed) reportDraftSaved(handed.ref, saved);
             setLogged(saved);
             setLast(saved);

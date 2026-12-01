@@ -74,7 +74,9 @@ describe("a number field with several measures in the Log form", () => {
     const group = screen.getByRole("group", { name: /^Hangboard/ });
     const inputs = within(group).getAllByRole("textbox");
     expect(inputs.map((i) => i.getAttribute("aria-label"))).toEqual(["Hangboard, kg", "Hangboard, s", "Hangboard, sets"]);
-    expect(inputs[0].closest("div")).toHaveClass("flex-wrap"); // wraps instead of overflowing at 375 px
+    // Equal columns, one per measure (four at most), so a row never wraps one box alone.
+    expect(inputs[0].closest("div")).toHaveClass("grid");
+    expect(inputs[0].closest("div")).toHaveStyle({ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" });
     for (const i of inputs) expect(i).toHaveAttribute("data-sensitive"); // values blur in discreet mode
     expect(within(group).getByText("sets")).not.toHaveAttribute("data-sensitive"); // names stay
 
@@ -105,7 +107,7 @@ describe("a number field with several measures in the Log form", () => {
     expect(onSubmit.mock.calls[0][0].values).toEqual({ hangboard: { sets: 6 } });
   });
 
-  it("puts a long unit above its box so the number stays visible and typeable (#123)", async () => {
+  it("puts every unit above its box so the number stays visible and the boxes line up (#123)", async () => {
     const hangboard = {
       ...BOARD.fields[0],
       measures: [
@@ -123,14 +125,17 @@ describe("a number field with several measures in the Log form", () => {
 
     const rest = screen.getByLabelText("Hangboard, Rest (min)") as HTMLInputElement;
     const box = rest.parentElement!;
-    // The long unit is outside the box, truncated; the input keeps a minimum width.
-    const unit = within(screen.getByRole("group", { name: /^Hangboard/ })).getByText("Rest (min)");
+    // Every unit is outside its box, truncated; the input keeps a minimum width.
+    const group = screen.getByRole("group", { name: /^Hangboard/ });
+    const unit = within(group).getByText("Rest (min)");
     expect(box.contains(unit)).toBe(false);
     expect(unit).toHaveClass("truncate");
     expect(rest).toHaveClass("min-w-8");
-    // A short unit stays inside its box.
     const kg = screen.getByLabelText("Hangboard, kg");
-    expect(kg.parentElement).toHaveTextContent("kg");
+    expect(kg.parentElement).not.toHaveTextContent("kg");
+    expect(within(group).getByText("kg")).toHaveClass("truncate");
+    // Four measures on one row.
+    expect(rest.closest("div.grid")).toHaveStyle({ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" });
     // Decimals give the decimal keyboard, whole numbers the numeric one.
     expect(rest).toHaveAttribute("inputmode", "decimal");
     expect(screen.getByLabelText("Hangboard, sets")).toHaveAttribute("inputmode", "numeric");
