@@ -167,9 +167,8 @@ export function SessionsView() {
         onStep={step}
       />
 
-      <div className="mt-3 flex items-center gap-1.5">
+      <div className="mt-3 flex">
         <ChipRow label="Show" testId="sport-filter" options={FILTERS} value={filter} onChange={setFilter} />
-        <LegendInfo />
       </div>
 
       <div className="mt-4">
@@ -499,16 +498,20 @@ function DayList({
         <h2 id="day-title" className="label-caps">
           {week ? `Week of ${longDay(weekStart(day))}` : longDay(day)}
         </h2>
-        {dayList.length > 0 && (
-          <button
-            type="button"
-            onClick={onToggleWeek}
-            aria-pressed={showWeek}
-            className="-mr-1 inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-accent"
-          >
-            {showWeek ? "Show day" : "Show week"}
-          </button>
-        )}
+        <div className="-mr-1 flex items-center">
+          {/* The climb legend sits with the list it explains, so the filter row has the full width. */}
+          <LegendInfo />
+          {dayList.length > 0 && (
+            <button
+              type="button"
+              onClick={onToggleWeek}
+              aria-pressed={showWeek}
+              className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-accent"
+            >
+              {showWeek ? "Show day" : "Show week"}
+            </button>
+          )}
+        </div>
       </div>
       {week && list.length > 0 && (
         <p {...SENSITIVE} className="text-meta text-ink-muted tabular-nums">

@@ -222,7 +222,7 @@ export function ProfileForm({
                       )}
                     </span>
                     {inj.note && (
-                      <span {...SENSITIVE} className="mt-0.5 line-clamp-2 block text-sm text-ink-muted break-words">
+                      <span {...SENSITIVE} className="mt-0.5 line-clamp-2 text-sm text-ink-muted break-words">
                         {inj.note}
                       </span>
                     )}

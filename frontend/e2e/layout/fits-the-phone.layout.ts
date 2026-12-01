@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { sessionCookie } from "./mock-auth";
+import { AUTH_URL, sessionCookie } from "./mock-auth";
 
 // #110: no page may be wider than a phone screen (375 and 390 px). A page that
 // is wider can be dragged sideways. The check fails on the real cause; the app
@@ -317,6 +317,10 @@ test("Today, with last week's review as a row", async ({ page }) => {
   const load = { ...DATA.training_load, weekly: [...DATA.training_load.weekly, { week_start: iso(monday), load: 900, sessions: 3, load_by_sport: {} }] };
   await page.route(`${API}/training-load*`, (route) =>
     route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: load }),
+  );
+  // Last week isn't reviewed yet: Supabase answers no row (the mock auth server's "{}" reads as a stored review).
+  await page.route(`${AUTH_URL}/rest/v1/week_reviews*`, (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, json: [] }),
   );
   await open(page, "/");
   await expect(page.getByRole("region", { name: /Your week/ })).toBeVisible();

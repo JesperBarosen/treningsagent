@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { HIT_AREA_Y } from "./states";
 
 /** The one filter chip row (Sessions, the Dashboard): round chips, the only
- *  round controls, 40 px with a 48 px hit area, in a radio group that scrolls
+ *  round controls, tight enough that all five fit at 375 px, 40 px with a 48 px hit area, in a radio group that scrolls
  *  sideways and fades its right edge while there is more to see. */
 export function ChipRow<T extends string>({
   label,
@@ -42,7 +42,7 @@ export function ChipRow<T extends string>({
       role="radiogroup"
       aria-label={label}
       data-testid={testId}
-      className={`scrollbar-none flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-1 pr-2 ${more ? "fade-right" : ""}`}
+      className={`scrollbar-none flex min-w-0 flex-1 gap-1 overflow-x-auto py-1 pr-2 ${more ? "fade-right" : ""}`}
     >
       {options.map((o) => (
         <button
@@ -51,7 +51,7 @@ export function ChipRow<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-full bg-elevated px-3 text-[0.8125rem] font-medium whitespace-nowrap text-ink aria-checked:bg-accent-soft aria-checked:font-semibold`}
+          className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-full bg-elevated px-2.5 text-[0.8125rem] font-medium whitespace-nowrap text-ink aria-checked:bg-accent-soft aria-checked:font-semibold`}
         >
           {o.label}
         </button>
