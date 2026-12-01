@@ -147,6 +147,27 @@ export const InfoIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Two bars: a break from training. */
+export const PauseIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 5v14M15 5v14" />
+  </Icon>
+);
+
+/** Three dots: a row's "More" menu. */
+export const MoreIcon = (p: IconProps) => (
+  <Icon {...p} strokeWidth={2.6}>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" />
+  </Icon>
+);
+
+/** A minus: the stepper's −. */
+export const MinusIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h14" />
+  </Icon>
+);
+
 export const OfflineIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M2 8.5a15 15 0 0 1 4.2-2.7M22 8.5A15 15 0 0 0 10.3 5M5.5 12a10 10 0 0 1 3.3-2M18.5 12a10 10 0 0 0-3-1.8M9 15.5a4.5 4.5 0 0 1 6 0" />

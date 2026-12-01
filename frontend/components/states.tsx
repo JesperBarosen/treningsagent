@@ -80,12 +80,13 @@ export function Button({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" }) {
   const look =
     variant === "primary"
-      ? "bg-accent text-on-accent hover:opacity-90"
-      : "text-ink hover:bg-sunken";
+      ? // Disabled: elevated with faint text, never a muddy half-transparent accent.
+        "bg-accent text-on-accent hover:opacity-90 disabled:bg-elevated disabled:text-faint disabled:hover:opacity-100"
+      : "text-ink hover:bg-sunken disabled:opacity-40";
   return (
     <button
       type="button"
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-bold transition disabled:opacity-40 ${look} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-bold transition ${look} ${className}`}
       {...props}
     />
   );

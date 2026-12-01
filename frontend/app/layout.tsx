@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
-import { TabBar, TopBar } from "@/components/nav";
+import { TabBar } from "@/components/nav";
 import { CHART_PREFS_SCRIPT } from "@/lib/chart-prefs";
 import { DISCREET_SCRIPT } from "@/lib/discreet";
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme";
@@ -65,13 +65,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <TopBar />
         {/* Below md the fixed tab bar covers the bottom of the screen; pb-tab-bar
             keeps every page's last row clear of it (and of the home indicator).
             There <main> is also the one scroll area (see <body>). */}
         <main
           id="main"
-          className="mx-auto w-full px-4 pb-tab-bar sm:px-6 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain md:pb-0"
+          className="mx-auto w-full px-4 pb-tab-bar sm:px-6 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain"
         >
           {children}
         </main>
