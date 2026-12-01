@@ -33,13 +33,10 @@ function parseNumber(text: string): number | null | string {
   return Number.isFinite(n) ? n : text;
 }
 
-/** Units up to this many characters fit inside a measure box next to the number. */
-const SHORT_UNIT = 4;
-
-/** A number field with several measures (#111): one small box per measure on a
- *  row, each with its unit inside ("5 kg", "10 s", "6 sets") or, when longer,
- *  above it, wrapping to a second row when needed. Every measure is optional;
- *  a required field needs one. */
+/** A number field with several measures (#111): one box per measure, side by
+ *  side in equal columns (four to a row at most, so "kg, s, rest, sets" stays
+ *  on one row at 375 px), each with its unit above it ("kg", "Rest (min)").
+ *  Every measure is optional; a required field needs one. */
 function MeasuresField({ f, value, onChange }: { f: TemplateField; value: TemplateValue | null; onChange: (v: TemplateValue | null) => void }) {
   const measures = f.measures ?? [];
   // A plain number is a session from before the field had measures: it belongs to PLAIN_MEASURE.
@@ -63,38 +60,27 @@ function MeasuresField({ f, value, onChange }: { f: TemplateField; value: Templa
       <legend className={label}>
         {f.label} <Optional f={f} />
       </legend>
-      {/* items-end: a box with its unit above lines up with the boxes beside it. */}
-      <div className="flex flex-wrap items-end gap-2">
-        {measures.map((m) => {
-          // A long unit ("Rest (min)") inside a 76 px box left the input no width
-          // on iPhone (#123), so it goes above the box instead, truncated.
-          const above = m.label.length > SHORT_UNIT;
-          return (
-            <label key={m.key} className="flex w-[4.75rem] min-w-0 flex-col">
-              {/* The unit is a name, not a value: it stays visible in discreet mode. */}
-              {above && (
-                <span aria-hidden="true" title={m.label} className="mb-0.5 truncate text-xs text-ink-muted">
-                  {m.label}
-                </span>
-              )}
-              <span className={`${FIELD_BOX} pr-2`}>
-                <input
-                  aria-label={`${f.label}, ${m.label}`}
-                  inputMode={m.decimals ? "decimal" : "numeric"}
-                  value={texts[m.key] ?? ""}
-                  onChange={(e) => change(m.key, e.target.value)}
-                  className="w-full min-w-8 bg-transparent py-2 pl-2 text-base text-ink focus:outline-none"
-                  {...SENSITIVE}
-                />
-                {!above && (
-                  <span aria-hidden="true" className="shrink-0 text-xs text-ink-muted">
-                    {m.label}
-                  </span>
-                )}
-              </span>
-            </label>
-          );
-        })}
+      {/* Every unit above its box: a unit inside left a long one ("Rest (min)")
+          no room on iPhone (#123), and a mix of both didn't line up. */}
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(Math.max(measures.length, 1), 4)}, minmax(0, 1fr))` }}>
+        {measures.map((m) => (
+          <label key={m.key} className="flex min-w-0 flex-col">
+            {/* The unit is a name, not a value: it stays visible in discreet mode. */}
+            <span aria-hidden="true" title={m.label} className="mb-0.5 truncate text-xs text-ink-muted">
+              {m.label}
+            </span>
+            <span className={`${FIELD_BOX} pr-2`}>
+              <input
+                aria-label={`${f.label}, ${m.label}`}
+                inputMode={m.decimals ? "decimal" : "numeric"}
+                value={texts[m.key] ?? ""}
+                onChange={(e) => change(m.key, e.target.value)}
+                className="w-full min-w-8 bg-transparent py-2 pl-2 text-base text-ink focus:outline-none"
+                {...SENSITIVE}
+              />
+            </span>
+          </label>
+        ))}
       </div>
       <Help f={f} />
     </fieldset>

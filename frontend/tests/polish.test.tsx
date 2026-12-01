@@ -146,7 +146,8 @@ describe("the Log form", () => {
     render(<SessionForm onSubmit={vi.fn()} stickySubmit />);
     pick("Run");
     const bar = screen.getByTestId("form-submit");
-    expect(bar).toHaveClass("sticky", "bottom-tab-bar", "md:bottom-0");
+    // Below md <main> scrolls and its padding clears the tab bar, so bottom-0 there.
+    expect(bar).toHaveClass("sticky", "bottom-0", "md:bottom-tab-bar");
     expect(within(bar).getByRole("button", { name: "Log session" })).toHaveClass("min-h-14", "flex-1", "rounded-md");
     const win = { innerHeight: 844, visualViewport: { height: 508, offsetTop: 0 } } as unknown as Window;
     expect(keyboardInset(win)).toBe(336);
