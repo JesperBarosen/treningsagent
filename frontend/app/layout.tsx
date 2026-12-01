@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import { TabBar } from "@/components/nav";
 import { CHART_PREFS_SCRIPT } from "@/lib/chart-prefs";
+import { PALETTE_SCRIPT } from "@/lib/palettes";
 import { DISCREET_SCRIPT } from "@/lib/discreet";
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -52,6 +53,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: DISCREET_SCRIPT }} />
         {/* The chosen chart palette (#61), also before the first paint. */}
         <script dangerouslySetInnerHTML={{ __html: CHART_PREFS_SCRIPT }} />
+        {/* The colour palette (You → Colours), also before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: PALETTE_SCRIPT }} />
       </head>
       {/* Below md the page is an app shell: the body is exactly the
           screen tall and never scrolls; <main> is the scroll area. A scrolling

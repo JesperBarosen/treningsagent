@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ComponentType } from "react";
-import { ChartIcon, ChevronIcon, KeyIcon, ListIcon, PinIcon, UserIcon } from "@/components/icons";
+import { ChartIcon, ChevronIcon, KeyIcon, ListIcon, PaletteIcon, PinIcon, UserIcon } from "@/components/icons";
 import { useSignOut } from "@/components/nav";
 import { BreakSection } from "@/components/break-section";
 import { PageHeader } from "@/components/page-header";
@@ -16,6 +16,7 @@ const TRAINING: Row[] = [
   { href: "/dashboard", label: "Dashboard", Icon: ChartIcon },
   { href: "/templates", label: "Log forms", Icon: ListIcon },
   { href: "/gyms", label: "Gyms", Icon: PinIcon },
+  { href: "/you/colours", label: "Colours", Icon: PaletteIcon },
 ];
 
 const ACCOUNT: Row[] = [{ href: "/account", label: "Account", Icon: KeyIcon }];
