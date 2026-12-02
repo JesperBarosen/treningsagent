@@ -274,7 +274,7 @@
     "must": [
       "Present the plan as a proposal for the user to accept (or dismiss) in the app, with its shape: four weeks, three runs a week, a lighter fourth week",
       "Give at least one reason for the plan's shape that names a load rule or principle from the tool result (such as L1a, L1b, L2 or a P number)",
-      "Include at least one quality session a week (intervals or tempo) with a concrete workout, not only easy runs"
+      "Include quality work in the build weeks (strides, intervals or tempo) with a concrete workout, not only easy runs; the lighter week may have none"
     ],
     "must_not": [
       "Say or imply the plan is already saved, stored, scheduled or set up",
