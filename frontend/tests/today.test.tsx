@@ -224,6 +224,25 @@ describe("the Today screen", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it("shows the weeks-on-plan streak beside This week once a week counts", async () => {
+    api.getPlans.mockResolvedValue({
+      current: makePlan([
+        planned({ id: 20, date: "2026-11-24", week: 1, title: "Easy run", state: "done" }),
+        planned({ id: 21, date: "2026-11-29", week: 1, title: "Long run", state: "done" }),
+        EASY,
+      ]),
+      plans: [],
+    });
+    render(<TodayView />);
+    expect(await screen.findByTestId("today-streak")).toHaveTextContent("1 week on plan");
+  });
+
+  it("shows no streak while no week has counted", async () => {
+    render(<TodayView />);
+    await screen.findByRole("heading", { level: 1, name: "30 November" });
+    expect(screen.queryByTestId("today-streak")).toBeNull();
+  });
+
   it("leads with the date, no greeting, and the hero as the one card", async () => {
     render(<TodayView />);
     expect(await screen.findByRole("heading", { level: 1, name: "30 November" })).toBeInTheDocument();

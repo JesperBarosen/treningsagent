@@ -32,6 +32,7 @@ import { SENSITIVE } from "@/lib/discreet";
 import { formatPace, nf, todayIso, weekStart } from "@/lib/format";
 import { handPlannedToForm } from "@/lib/log-planned";
 import { targetText } from "@/lib/plans";
+import { planStreak, streakText } from "@/lib/streak";
 import { currentUserId } from "@/lib/supabase/client";
 import {
   daysUntil,
@@ -214,7 +215,7 @@ export function TodayView() {
             onDone={markDone}
             onUndo={undo}
           />
-          <WeekStrip days={weekStrip(plan, sessions, today)} />
+          <WeekStrip days={weekStrip(plan, sessions, today)} streak={plan?.status === "active" ? streakText(planStreak(plan, today)) : null} />
           <div className="divide-y divide-line border-y border-line">
             <StatsLine goal={goal} load={wl} today={today} onGoal={() => setSheet("goal")} onLoad={() => setSheet("load")} />
             <WeeklyReviewRow load={load.data.load} />
@@ -422,13 +423,20 @@ function chipStyle(d: StripDay): CSSProperties | undefined {
 
 /** "This week": seven day chips, no card around them. Today ringed, planned
  *  days tinted by sport, rest days dashed, done days filled with a tick. */
-function WeekStrip({ days }: { days: StripDay[] }) {
+function WeekStrip({ days, streak }: { days: StripDay[]; streak: string | null }) {
   return (
     <section aria-labelledby="week-title">
       <div className="mb-1 flex items-center justify-between">
-        <h2 id="week-title" className="label-caps">
-          This week
-        </h2>
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h2 id="week-title" className="label-caps">
+            This week
+          </h2>
+          {streak && (
+            <span data-testid="today-streak" className="truncate text-xs font-bold text-accent tabular-nums">
+              {streak}
+            </span>
+          )}
+        </div>
         <Link href="/plan" className="-mr-2 inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-accent">
           Full plan
         </Link>

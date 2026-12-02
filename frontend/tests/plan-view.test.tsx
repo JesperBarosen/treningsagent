@@ -153,6 +153,31 @@ describe("the Plan view", () => {
     expect(api.changePlan).toHaveBeenCalledWith(3, { status: "finished" });
   });
 
+  it("shows the streak of weeks on plan once one counts, and how this week can count", async () => {
+    // Today is in week 2; week 1 had 2 of 2 done, so it counts.
+    const done = (id: number, date: string) =>
+      planned({ id, date, state: "done", done: { id: 100 + id, date, duration_min: 35, effort: 4, distance_km: 6 } });
+    api.getPlans.mockResolvedValue({
+      current: {
+        ...PLAN,
+        today: "2026-12-01",
+        current_week: 2,
+        sessions: [done(1, "2026-11-23"), done(2, "2026-11-26"), planned({ id: 5, date: "2026-12-01", week: 2, state: "today" })],
+      },
+      plans: [],
+    });
+    render(<PlanView />);
+    expect(await screen.findByTestId("plan-streak")).toHaveTextContent("1 week on plan");
+    expect(screen.getByText(/1 more this week to keep it going/)).toBeInTheDocument();
+  });
+
+  it("shows no streak before a week counts, only how to start one", async () => {
+    render(<PlanView />);
+    await screen.findByRole("heading", { name: "6 weeks to a red" });
+    expect(screen.queryByTestId("plan-streak")).toBeNull();
+    expect(screen.getByText(/more this week to start a streak/)).toBeInTheDocument();
+  });
+
   it("without a plan, points to the coach", async () => {
     api.getPlans.mockResolvedValue({ current: null, plans: [] });
     render(<PlanView />);
