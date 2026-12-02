@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PlanIcon, SportBadge } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
+import { planStreak, streakHint, streakText } from "@/lib/streak";
 import { Segmented } from "@/components/segmented";
 import { Button, EmptyState, ErrorState, Skeleton } from "@/components/states";
 import {
@@ -159,6 +160,9 @@ export function PlanView() {
   const today = plan.today ?? new Date().toISOString().slice(0, 10);
   const current = plan.current_week ?? null;
   const count = current ? weekCount(plan.sessions, current) : null;
+  const streak = planStreak(plan, today);
+  const streakLine = streakText(streak);
+  const hint = plan.status === "active" ? streakHint(streak) : null;
 
   function logPlanned(s: PlannedSession) {
     // "Log this" (#132): the Log form opens prefilled and links the two on save.
@@ -185,13 +189,25 @@ export function PlanView() {
             {weeksLeft(plan.end_date, today) === 1 ? "1 week left" : `${weeksLeft(plan.end_date, today)} weeks left`}
           </span>
         </p>
-        {count && count.of > 0 && (
-          // Counts up only: what's done this week, never what's missing.
-          <span className="inline-flex h-6 shrink-0 items-center rounded-sm bg-accent-soft px-2 text-xs font-bold text-accent tabular-nums">
-            {count.done} of {count.of} this week
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {streakLine && (
+            // Weeks in a row with 80 % of the plan done (lib/streak.ts). Shown only once there is one.
+            <span
+              data-testid="plan-streak"
+              className="inline-flex h-6 items-center rounded-sm bg-elevated px-2 text-xs font-bold tabular-nums"
+            >
+              {streakLine}
+            </span>
+          )}
+          {count && count.of > 0 && (
+            // Counts up only: what's done this week, never what's missing.
+            <span className="inline-flex h-6 items-center rounded-sm bg-accent-soft px-2 text-xs font-bold text-accent tabular-nums">
+              {count.done} of {count.of} this week
+            </span>
+          )}
+        </div>
       </div>
+      {hint && <p className="mt-2 text-sm text-ink-muted">{hint}. A week counts when 80 % of it is done, rest days included.</p>}
 
       {/* Days (#184) is a timeline from yesterday to next week; Weeks is the week-by-week view (#118). */}
       <Segmented label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />
