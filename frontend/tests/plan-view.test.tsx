@@ -19,6 +19,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   ...api,
   getPause: async () => ({ active: null, recent: null }),
+  getResearchRules: async () => ({ rules: { L2: { text: "every 4th week is a lighter week", sources: ["bell-2023:c1"] } } }),
 }));
 
 const { PlanView } = await import("@/app/plan/plan-view");
@@ -66,6 +67,18 @@ async function showWeeks() {
 }
 
 describe("the Plan view", () => {
+  it("opens Why this session? from a session's title (#171)", async () => {
+    const user = userEvent.setup();
+    render(<PlanView />);
+    await showWeeks();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Why this session? Easy run" }));
+    const sheet = screen.getByRole("dialog", { name: "Why this session?" });
+    expect(within(sheet).getByText("A run in this week's plan.")).toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("shows the plan, its goal and this week, with today highlighted", async () => {
     render(<PlanView />);
     expect(await screen.findByRole("heading", { name: "6 weeks to a red" })).toBeInTheDocument();

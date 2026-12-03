@@ -1,18 +1,32 @@
 import { Fragment, type ReactNode } from "react";
+import { splitCitations, stripCitations } from "./citations";
 
 // A tiny renderer for the subset of Markdown the agent writes: paragraphs,
 // "-"/"*"/"1." lists, "#" headings and **bold**. It builds React elements
 // (never raw HTML), so a reply can't inject markup.
+//
+// Citation markers ("[[bosquet-2007:c2]]", #171) become whatever `cite`
+// renders, a chip in Coach. Without `cite` they are left out.
 
-function inline(text: string): ReactNode[] {
+/** Renders the chip for one claim id. */
+export type Cite = (claimId: string) => ReactNode;
+
+function inline(text: string, cite?: Cite): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
       <strong key={i} className="font-semibold">
-        {part.slice(2, -2)}
+        {withCitations(part.slice(2, -2), cite)}
       </strong>
     ) : (
-      <Fragment key={i}>{part}</Fragment>
+      <Fragment key={i}>{withCitations(part, cite)}</Fragment>
     ),
+  );
+}
+
+function withCitations(text: string, cite?: Cite): ReactNode {
+  if (!cite) return stripCitations(text);
+  return splitCitations(text).map((p, i) =>
+    "claim" in p ? <Fragment key={i}>{cite(p.claim)}</Fragment> : <Fragment key={i}>{p.text}</Fragment>,
   );
 }
 
@@ -47,14 +61,14 @@ export function parseBlocks(text: string): Block[] {
   return blocks.filter((b) => b.kind !== "p" || b.lines.length > 0);
 }
 
-export function Markdown({ text }: { text: string }) {
+export function Markdown({ text, cite }: { text: string; cite?: Cite }) {
   return (
     <div className="space-y-2">
       {parseBlocks(text).map((b, i) => {
         if (b.kind === "h") {
           return (
             <p key={i} className="font-display font-semibold">
-              {inline(b.text.replace(/\*\*/g, ""))}
+              {inline(b.text.replace(/\*\*/g, ""), cite)}
             </p>
           );
         }
@@ -64,7 +78,7 @@ export function Markdown({ text }: { text: string }) {
               {b.lines.map((l, j) => (
                 <Fragment key={j}>
                   {j > 0 && <br />}
-                  {inline(l)}
+                  {inline(l, cite)}
                 </Fragment>
               ))}
             </p>
@@ -77,7 +91,7 @@ export function Markdown({ text }: { text: string }) {
             className={`space-y-1 pl-5 ${b.kind === "ul" ? "list-disc" : "list-decimal"} marker:text-ink-muted`}
           >
             {b.items.map((item, j) => (
-              <li key={j}>{inline(item)}</li>
+              <li key={j}>{inline(item, cite)}</li>
             ))}
           </List>
         );

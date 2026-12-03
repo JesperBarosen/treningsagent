@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { BottomSheet, sheetBehind } from "@/components/bottom-sheet";
+import { WhySessionSheet } from "@/components/why-session-sheet";
 import { CoachOrbMark } from "@/components/coach-orb";
 import { coachGoal, goalWhat } from "@/components/goals-panel";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/icons";
@@ -94,6 +95,8 @@ export function TodayView() {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [pending, setPending] = useState<Pending[]>([]);
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  // "Why this session?" (#171), opened from the session sheet.
+  const [why, setWhy] = useState<PlannedSession | null>(null);
   // "Log it as done" from the hero: what it saved, for Undo, and how it went.
   const [justLogged, setJustLogged] = useState<{ sessionId: number; plannedId: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -201,7 +204,7 @@ export function TodayView() {
 
   return (
     <div className="animate-fade motion-reduce:animate-none">
-      <div inert={sheet !== null} className={sheetBehind(sheet !== null)}>
+      <div inert={sheet !== null || why !== null} className={sheetBehind(sheet !== null || why !== null)}>
         <div className="flex flex-col gap-5 pb-8">
           {header}
           {/* The optional first-login step (#137), until it's saved or skipped once. */}
@@ -247,7 +250,18 @@ export function TodayView() {
         weekLoad={wl}
         today={today}
         onStart={start}
+        onWhy={(s) => {
+          setSheet(null);
+          setWhy(s);
+        }}
       />
+      {why && (
+        <WhySessionSheet
+          session={why}
+          kind={plan?.week_meta.find((w) => w.index === why.week)?.kind ?? null}
+          onClose={() => setWhy(null)}
+        />
+      )}
     </div>
   );
 }
@@ -553,6 +567,7 @@ function TodaySheet({
   weekLoad: wl,
   today,
   onStart,
+  onWhy,
 }: {
   sheet: Sheet | null;
   onClose: () => void;
@@ -562,6 +577,7 @@ function TodaySheet({
   weekLoad: { done: number; planned: number | null } | null;
   today: string;
   onStart: (s: PlannedSession) => void;
+  onWhy: (s: PlannedSession) => void;
 }) {
   const content = sheetContent();
   return (
@@ -589,10 +605,17 @@ function TodaySheet({
           <ul className="divide-y divide-line border-y border-line">
             {content.rows.map((r) => (
               <li key={r.href + r.label}>
-                <Link href={r.href} className="flex min-h-13 items-center gap-3 text-[0.9375rem]">
-                  <span className="flex-1">{r.label}</span>
-                  <ChevronIcon size={16} />
-                </Link>
+                {r.onClick ? (
+                  <button type="button" onClick={r.onClick} className="flex min-h-13 w-full items-center gap-3 text-left text-[0.9375rem]">
+                    <span className="flex-1">{r.label}</span>
+                    <ChevronIcon size={16} />
+                  </button>
+                ) : (
+                  <Link href={r.href} className="flex min-h-13 items-center gap-3 text-[0.9375rem]">
+                    <span className="flex-1">{r.label}</span>
+                    <ChevronIcon size={16} />
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -612,6 +635,7 @@ function TodaySheet({
         stats: heroStats(s).slice(0, 2).map((st) => ({ value: st.value, label: st.label[0].toUpperCase() + st.label.slice(1) })),
         note: targetText(s.target) || null,
         rows: [
+          { href: "", label: "Why this session?", colour: "var(--chart-run)", onClick: () => onWhy(s) },
           { href: "/plan", label: "Open the plan", colour: "var(--chart-strength)" },
           { href: "/coach", label: "Ask the coach about it", colour: "var(--chart-climb)" },
         ],

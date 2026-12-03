@@ -510,3 +510,69 @@ test("Colours: seven 64 px rows, no sideways scroll, and every palette applies",
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.getAttribute("data-palette"))).toBe("gran");
 });
+
+// --- #171: citation chips, the paper sheet and "Why this session?" ---
+
+const PAPER = {
+  claim_id: "bell-2023:c1", claim_evidence: "weak", paper_key: "bell-2023", cite: "Bell 2023",
+  claim: "Coaches agreed that a lighter week every three to four weeks is common practice, mostly by cutting volume rather than intensity.",
+  title: "Integrating deloading into strength and physique sports training programmes: an international Delphi consensus approach",
+  authors: ["Bell L", "Nolan D"], year: 2023, journal: "Sports Medicine - Open", study_type: "consensus", sample_size: 18,
+  population: "strength and physique coaches", evidence: "weak",
+  evidence_reason: "Expert opinion from a Delphi panel: agreement, not a trial with outcomes.",
+  summary: "Eighteen coaches rated statements about lighter weeks over three rounds until they agreed on how and when to plan them.",
+  limits: "Strength coaches, not runners, and no outcomes were measured, so it shows common practice rather than what works best.",
+  link: "https://pubmed.ncbi.nlm.nih.gov/36829052/",
+};
+
+const RULES = {
+  L1a: { text: "no planned run more than 10% longer than the longest run in the 30 days before it", sources: ["frandsen-2025:c1"] },
+  L1b: { text: "weekly running distance at most 10% above the last full (not lighter) week, a cautious default: the 10% rule itself isn't evidence-based",
+    sources: ["damsted-2018:c1", "damsted-2019:c1", "fredette-2022:c1"] },
+  L2: { text: "every 4th week is a lighter week, with less planned load than the week before", sources: ["bell-2023:c1"] },
+  L8: { text: "most running is easy: the polarised group trained about 77% of the time easy and 20% hard, with little in between",
+    sources: ["munoz-2014:c1"] },
+};
+
+test("Coach: citation chips in a reply and on a warning, and the paper sheet (#171)", async ({ page }) => {
+  const [change] = CHANGES.change_proposals;
+  await fulfil(page, "/chat", {
+    ...CHANGES,
+    reply: "Every fourth week is lighter so the work of the last weeks can settle. [[bell-2023:c1]] Most of your running stays easy. [[munoz-2014:c1]]",
+    citations: [
+      { claim_id: "bell-2023:c1", cite: "Bell 2023", paper_key: "bell-2023", evidence: "weak" },
+      { claim_id: "munoz-2014:c1", cite: "Muñoz 2014", paper_key: "munoz-2014", evidence: "moderate" },
+    ],
+    change_proposals: [{ ...change, warnings: [...change.warnings, "Week 3 goes 12% above the last full week (L1b)."],
+      rule_sources: { L1b: RULES.L1b.sources } }],
+  });
+  await fulfil(page, "/research/claims/*", PAPER);
+  await open(page, "/coach");
+  await page.getByLabel("Message").fill("Why is every fourth week lighter?");
+  await page.getByLabel("Message").press("Enter");
+  const chip = page.getByRole("button", { name: "Source: Bell 2023" });
+  await expect(chip).toBeVisible();
+  await expect(page.getByTestId("citation-chip")).toHaveCount(2 + 3);
+  await expectFits(page, "Coach, reply with chips");
+  await chip.click();
+  const sheet = page.getByRole("dialog", { name: "Bell 2023" });
+  await expect(sheet.getByText(PAPER.evidence_reason)).toBeVisible();
+  await expectFits(page, "Coach, paper sheet");
+  // The sheet scrolls inside itself; the link at its end is reachable and 44 px tall.
+  const link = sheet.getByRole("link", { name: "Read the paper on PubMed" });
+  await link.scrollIntoViewIfNeeded();
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+test("Plan: Why this session? with its rules and a paper (#171)", async ({ page }) => {
+  await fulfil(page, "/research/rules", { rules: RULES });
+  await fulfil(page, "/research/claims/*", PAPER);
+  await open(page, "/plan");
+  await page.getByRole("button", { name: "Why this session? Strides" }).click();
+  const sheet = page.getByRole("dialog", { name: "Why this session?" });
+  await expect(sheet.getByText(/^Weekly running distance at most 10%/)).toBeVisible();
+  await expectFits(page, "Plan, why this session");
+  await sheet.getByRole("button", { name: /^Source: / }).first().click();
+  await expect(page.getByTestId("paper-details")).toBeVisible();
+  await expectFits(page, "Plan, why this session, paper");
+});

@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ApiError, type PlanProposal } from "@/lib/api";
+import { ApiError, type Citation, type PlanProposal } from "@/lib/api";
+import { chipFor, onePerPaper, ruleCodes } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { dateRange, KIND_WORD, weekChip, weekVolume } from "@/lib/plans";
 import { CoachOrbMark } from "./coach-orb";
 import { CheckIcon, PlanIcon } from "./icons";
+import { SourceChips } from "./paper-sheet";
 import { Button } from "./states";
 
 const SPORT_WORD = { running: "run", climbing: "climb", strength: "strength", other: "other" } as const;
@@ -22,6 +24,7 @@ export function PlanProposalCard({
   onAccept,
   onDismiss,
   onView,
+  onCite,
 }: {
   proposal: PlanProposal;
   status: "open" | "accepted" | "dismissed";
@@ -30,6 +33,8 @@ export function PlanProposalCard({
   onDismiss: () => void;
   /** Hand the proposal to the preview, just before View plan navigates there. */
   onView?: () => void;
+  /** Open the paper behind a source chip (#171). Without it, no chips. */
+  onCite?: (c: Citation) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +49,7 @@ export function PlanProposalCard({
   // session had both duration and effort, so planned load was 0 everywhere).
   const volume = weekVolume(plan.weekly, plan.weekly_running_km);
   const said = proposal.context?.user_said ?? [];
+  const sources = planSources(proposal);
 
   async function accept() {
     setBusy(true);
@@ -127,6 +133,12 @@ export function PlanProposalCard({
         </p>
       )}
 
+      {onCite && sources.length > 0 && (
+        <p className="mt-1.5 pl-11">
+          <SourceChips label="Built on" citations={sources.map((id) => chipFor(id))} onOpen={onCite} />
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}
@@ -168,4 +180,15 @@ export function PlanProposalCard({
       )}
     </section>
   );
+}
+
+/** The papers behind the rules every plan follows (L1a, L1b, L2), the taper
+ *  rule when the plan has a taper week, and any rule the rationale names.
+ *  One chip per paper; rules that still need a source have none. */
+export function planSources(proposal: PlanProposal): string[] {
+  const rs = proposal.rule_sources ?? {};
+  const codes = ["L1a", "L1b", "L2"];
+  if (proposal.plan.weekly.some((w) => w.kind === "taper")) codes.push("L3");
+  codes.push(...ruleCodes(proposal.plan.rationale ?? ""));
+  return onePerPaper([...new Set(codes)].flatMap((c) => rs[c] ?? []));
 }

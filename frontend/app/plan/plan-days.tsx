@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { CheckIcon, ChevronIcon, MoonIcon, SportGlyph } from "@/components/icons";
+import { WhyTitle } from "@/components/why-session-sheet";
 import type { Plan, PlannedSession } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
 import { isGrey, lookOf, timeline, type Look, type TimelineDay } from "@/lib/plan-days";
@@ -15,12 +16,23 @@ import { SPORT_COLOUR } from "@/lib/today";
  *  details and a check box. Done is grey and struck through with the box
  *  ticked; not done and skipped are grey, never red; rest days are dashed with
  *  a moon. Today's card is highlighted under a thin apricot line, with Start. */
-export function PlanDays({ plan, today, onLog }: { plan: Plan; today: string; onLog: (s: PlannedSession) => void }) {
+export function PlanDays({
+  plan,
+  today,
+  onLog,
+  onWhy,
+}: {
+  plan: Plan;
+  today: string;
+  onLog: (s: PlannedSession) => void;
+  /** "Why this session?" (#171): tapping a session's title. */
+  onWhy?: (s: PlannedSession) => void;
+}) {
   const [openNext, setOpenNext] = useState(false);
   const { days, next } = timeline(plan, today);
   return (
     <div className="mt-5">
-      <Rail days={days} onLog={onLog} label="This week" />
+      <Rail days={days} onLog={onLog} onWhy={onWhy} label="This week" />
       {next && (
         <>
           <button
@@ -35,7 +47,7 @@ export function PlanDays({ plan, today, onLog }: { plan: Plan; today: string; on
           </button>
           {openNext && (
             <div id="plan-next-week" className="mt-4">
-              <Rail days={next.days} onLog={onLog} label="Next week" />
+              <Rail days={next.days} onLog={onLog} onWhy={onWhy} label="Next week" />
             </div>
           )}
         </>
@@ -45,7 +57,17 @@ export function PlanDays({ plan, today, onLog }: { plan: Plan; today: string; on
 }
 
 /** One run of days on the rail. A day with two sessions gets two rows; the date shows once. */
-function Rail({ days, onLog, label }: { days: TimelineDay[]; onLog: (s: PlannedSession) => void; label: string }) {
+function Rail({
+  days,
+  onLog,
+  onWhy,
+  label,
+}: {
+  days: TimelineDay[];
+  onLog: (s: PlannedSession) => void;
+  onWhy?: (s: PlannedSession) => void;
+  label: string;
+}) {
   return (
     <ol aria-label={label} className="relative flex flex-col gap-3">
       {/* The thin rail, behind the blocks: the middle of the 40 px column after the 56 px date and a 12 px gap. */}
@@ -58,7 +80,7 @@ function Rail({ days, onLog, label }: { days: TimelineDay[]; onLog: (s: PlannedS
         ) : (
           d.sessions.map((s, i) => (
             <Row key={s.id ?? `${s.date}-${s.slot}`} day={d} first={i === 0} session={s}>
-              <SessionCard s={s} today={d.today} onLog={onLog} />
+              <SessionCard s={s} today={d.today} onLog={onLog} onWhy={onWhy} />
             </Row>
           ))
         ),
@@ -162,7 +184,17 @@ function RestCard({ today }: { today: boolean }) {
 
 const STATUS_WORD: Partial<Record<Look, string>> = { missed: "Not done", skipped: "Skipped", paused: "Paused" };
 
-function SessionCard({ s, today, onLog }: { s: PlannedSession; today: boolean; onLog: (s: PlannedSession) => void }) {
+function SessionCard({
+  s,
+  today,
+  onLog,
+  onWhy,
+}: {
+  s: PlannedSession;
+  today: boolean;
+  onLog: (s: PlannedSession) => void;
+  onWhy?: (s: PlannedSession) => void;
+}) {
   const look = lookOf(s);
   const done = look === "done";
   const grey = isGrey(look);
@@ -179,7 +211,7 @@ function SessionCard({ s, today, onLog }: { s: PlannedSession; today: boolean; o
         <p
           className={`text-[1.0625rem] font-semibold tracking-tight ${done ? "text-ink-muted line-through" : grey ? "text-ink-muted" : ""}`}
         >
-          {s.title}
+          {onWhy ? <WhyTitle s={s} onWhy={onWhy} /> : s.title}
           {done && <span className="sr-only"> (done)</span>}
         </p>
         {target && (

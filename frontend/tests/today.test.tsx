@@ -38,6 +38,7 @@ const api = vi.hoisted(() => ({
   getSessions: vi.fn(),
   createSession: vi.fn(),
   deleteSession: vi.fn(),
+  getResearchRules: vi.fn(async () => ({ rules: { L8: { text: "most running is easy", sources: ["munoz-2014:c1"] } } })),
 }));
 vi.mock("@/lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api")>()), ...api }));
 
@@ -384,6 +385,18 @@ describe("the Today screen", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(opener).toHaveFocus();
+  });
+
+  it("goes from the session sheet to Why this session?, which takes over the screen (#171)", async () => {
+    const user = userEvent.setup({ advanceTimers: () => {} });
+    render(<TodayView />);
+    await user.click(await screen.findByRole("button", { name: /Today · planned/ }));
+    await user.click(within(screen.getByRole("dialog", { name: "Easy run" })).getByRole("button", { name: "Why this session?" }));
+    const why = screen.getByRole("dialog", { name: "Why this session?" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(within(why).getByText("Easy run")).toBeInTheDocument();
+    await user.click(within(why).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("closes the goal and load sheets with the X and the background, and shows only real numbers", async () => {
