@@ -249,7 +249,49 @@ export type ChatResponse = {
   change_proposals?: PlanChangeProposal[];
   /** Profile changes the coach proposed this turn (#137): stored only on Save. */
   profile_updates?: ProfileUpdate[];
+  /** The claims the reply cites as [[claim id]] markers (#170), once each in order. */
+  citations?: Citation[];
 };
+
+// --- Research (#170, #171) -----------------------------------------------------------------
+
+export type Evidence = "strong" | "moderate" | "weak";
+
+/** One cited claim: what a chip needs. */
+export type Citation = { claim_id: string; cite: string; paper_key: string; evidence: Evidence | null };
+
+/** A claim and its paper, for the paper sheet (GET /research/claims/{id}). */
+export type PaperSheetData = {
+  claim_id: string;
+  claim: string;
+  claim_evidence: Evidence;
+  paper_key: string;
+  cite: string;
+  title: string;
+  authors: string[];
+  year: number;
+  journal: string;
+  study_type: string;
+  sample_size: number | null;
+  population: string | null;
+  evidence: Evidence;
+  evidence_reason: string;
+  summary: string;
+  limits: string;
+  /** PubMed, else the DOI, else the paper's own page. */
+  link: string;
+};
+
+export function getResearchClaim(claimId: string, signal?: AbortSignal): Promise<PaperSheetData> {
+  return request(`/research/claims/${encodeURIComponent(claimId)}`, { signal });
+}
+
+/** The plan rules that have a source: their words and the claims behind them. */
+export type RuleSources = Record<string, { text: string; sources: string[] }>;
+
+export function getResearchRules(signal?: AbortSignal): Promise<{ rules: RuleSources }> {
+  return request("/research/rules", { signal });
+}
 
 // --- Training profile (#137) -------------------------------------------------------------
 
@@ -391,6 +433,8 @@ export type PlanProposal = {
   rules_applied: string[];
   /** What the coach asked first (#135): frequency, days, pain, and the user's own words. */
   context?: { sessions_per_week: number; available_days: string[]; injury_or_pain: string; user_said: string[] };
+  /** The library claims behind each sourced rule, by rule code (#170). */
+  rule_sources?: Record<string, string[]>;
   /** Per week: runs, quality sessions and the easy share of running km (L8, needs source). */
   intensity?: { week: number; runs: number; quality_sessions: number; easy_share: number | null }[];
 };
@@ -412,6 +456,8 @@ export type PlanChangeProposal = {
   reason: string;
   changes: { index: number; type: PlanChangeType; label: string; description: string }[];
   warnings: string[];
+  /** The library claims behind each sourced rule, by rule code (#170). */
+  rule_sources?: Record<string, string[]>;
   accept: { version: string; changes: PlanChange[]; context: Record<string, unknown> };
 };
 

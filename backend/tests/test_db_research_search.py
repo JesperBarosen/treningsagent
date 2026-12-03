@@ -138,6 +138,14 @@ def test_rule_source_lookup(lib):
     assert store.research_claims([]) == []
 
 
+def test_paper_sheet_lookup(lib):
+    store = make_store(lib)
+    row = store.research_paper("test-load-2021:c1")
+    assert row["claim"] == LOAD["text"] and row["paper_key"] == "test-load-2021"
+    assert row["authors"][0].startswith("Damsted") and row["summary"] and row["limits"] and row["evidence_reason"]
+    assert store.research_paper("test-nobody-2000:c1") is None
+
+
 def test_citation_errors_are_logged_with_the_model_call(lib):
     store = make_store(lib)
     store.log_model_call({"conversation_id": "00000000-0000-0000-0000-0000000000ab", "model": "m",

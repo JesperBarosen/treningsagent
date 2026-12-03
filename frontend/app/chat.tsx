@@ -11,6 +11,8 @@ import { asSession, DraftCard } from "@/components/draft-card";
 import Link from "next/link";
 import { PlanChangeCard, type ChangeStatus } from "@/components/plan-change-card";
 import { PlanProposalCard } from "@/components/plan-proposal-card";
+import { CitationChip, PaperSheet } from "@/components/paper-sheet";
+import { chipFor } from "@/lib/citations";
 import { ProfileUpdateCard } from "@/components/profile-update-card";
 import { changeLines } from "@/lib/profile";
 import {
@@ -23,6 +25,7 @@ import {
   getSessions,
   LimitError,
   sendChat,
+  type Citation,
   type Draft,
   type Plan,
   type PlanChangeProposal,
@@ -82,6 +85,8 @@ type Item =
       proposals?: ProposalItem[];
       changes?: ChangeItem[];
       profileUpdates?: ProfileUpdateItem[];
+      /** The claims the reply cites (#171); its [[claim id]] markers show as chips. */
+      citations?: Citation[];
     }
   | { id: string; role: "error"; text: string; offline: boolean; retry: string; limit?: LimitBody };
 
@@ -282,7 +287,17 @@ export function Chat() {
         conversationId: res.conversation_id,
         items: [
           ...c.items,
-          { id: newId(), role: "agent", text: res.reply, logged: res.logged_sessions ?? [], drafts, proposals, changes, profileUpdates },
+          {
+            id: newId(),
+            role: "agent",
+            text: res.reply,
+            logged: res.logged_sessions ?? [],
+            drafts,
+            proposals,
+            changes,
+            profileUpdates,
+            citations: res.citations ?? [],
+          },
         ],
       }));
     } catch (e) {
@@ -465,9 +480,12 @@ export function Chat() {
   }
 
   const empty = restored && convo.items.length === 0;
+  // The paper behind the chip the user tapped (#171); one sheet for the whole chat.
+  const [paper, setPaper] = useState<Citation | null>(null);
 
   // What a card's buttons do, the same in the chat and in the waiting list.
   const handlers = {
+    onCite: setPaper,
     onRetry: send,
     disabled: sending,
     onEdit: setEditing,
@@ -551,6 +569,8 @@ export function Chat() {
           )}
         </ol>
       </div>
+
+      {paper && <PaperSheet citation={paper} onClose={() => setPaper(null)} />}
 
       <SessionSheet
         session={editing}
@@ -724,6 +744,7 @@ function WaitingChip({
 
 function Message({
   item,
+  onCite,
   onRetry,
   disabled,
   onEdit,
@@ -740,6 +761,7 @@ function Message({
   onDismissDraft,
 }: {
   item: Item;
+  onCite: (c: Citation) => void;
   onRetry: (text: string) => void;
   disabled: boolean;
   onEdit: (s: Session) => void;
@@ -833,6 +855,7 @@ function Message({
             onAccept={() => onAcceptProposal(ref, proposal)}
             onDismiss={() => onDismissProposal(ref, proposal)}
             onView={() => handProposalToPreview(ref, proposal)}
+            onCite={onCite}
           />
         );
       })}
@@ -846,6 +869,7 @@ function Message({
             applied={applied}
             onAccept={(indexes) => onAcceptChange(ref, proposal, indexes)}
             onDismiss={() => onDismissChange(ref, proposal)}
+            onCite={onCite}
           />
         );
       })}
@@ -853,7 +877,10 @@ function Message({
       {item.text && (
         <div {...SENSITIVE} className="max-w-[92%] leading-relaxed">
           <span className="sr-only">Coach: </span>
-          <Markdown text={item.text} />
+          <Markdown
+            text={item.text}
+            cite={(id) => <CitationChip citation={chipFor(id, item.citations)} onOpen={onCite} />}
+          />
         </div>
       )}
     </div>

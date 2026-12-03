@@ -351,6 +351,9 @@ class FakeStore:
     def research_claims(self, ids: list[str]) -> list[dict]:
         return self.library.research_claims(ids) if self.library else []
 
+    def research_paper(self, claim_id: str) -> dict | None:
+        return self.library.research_paper(claim_id) if self.library else None
+
 
 @pytest.fixture
 def store():

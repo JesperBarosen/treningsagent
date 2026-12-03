@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ApiError, type PlanChangeProposal } from "@/lib/api";
+import { ApiError, type Citation, type PlanChangeProposal } from "@/lib/api";
+import { chipFor, sourcesFor } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { CoachOrbMark } from "./coach-orb";
 import { CheckIcon } from "./icons";
+import { SourceChips } from "./paper-sheet";
 import { Button } from "./states";
 
 /** Changes that carry targets (minutes, km, effort) blur in discreet mode; moves,
@@ -24,6 +26,7 @@ export function PlanChangeCard({
   applied,
   onAccept,
   onDismiss,
+  onCite,
 }: {
   proposal: PlanChangeProposal;
   status: ChangeStatus;
@@ -32,6 +35,8 @@ export function PlanChangeCard({
   /** Apply the changes with these indexes. Resolves when applied; throws to show an error. */
   onAccept: (indexes: number[]) => Promise<void>;
   onDismiss: () => void;
+  /** Open the paper behind a warning's source chip (#171). Without it, no chips. */
+  onCite?: (c: Citation) => void;
 }) {
   const all = proposal.changes.map((c) => c.index);
   const [reviewing, setReviewing] = useState(false);
@@ -114,9 +119,15 @@ export function PlanChangeCard({
       {proposal.reason && <p className="mt-3 pl-11 text-sm">{proposal.reason}</p>}
       {!done && proposal.warnings.length > 0 && (
         <ul className="mt-2 space-y-1 pl-11 text-sm text-ink-muted" aria-label="Notes">
-          {proposal.warnings.map((w) => (
-            <li key={w}>{w}</li>
-          ))}
+          {proposal.warnings.map((w) => {
+            const ids = sourcesFor(w, proposal.rule_sources);
+            return (
+              <li key={w}>
+                {w}
+                {onCite && ids.length > 0 && <SourceChips citations={ids.map((id) => chipFor(id))} onOpen={onCite} />}
+              </li>
+            );
+          })}
         </ul>
       )}
 

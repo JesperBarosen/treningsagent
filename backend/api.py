@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from functools import cache
 
 import anthropic
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -643,6 +643,43 @@ class PlannedMove(BaseModel):
 
 class PlannedSkip(BaseModel):
     reason: str | None = None
+
+
+# --- The research library (#171): the paper sheet and the sources behind plan rules ---
+
+@app.get("/research/claims/{claim_id}")
+def get_research_claim(claim_id: str = Path(pattern=r"^[a-z0-9-]+:[a-z0-9_-]+$", max_length=80),
+                       store: db.PostgresStore = Depends(get_store)) -> dict:
+    """A claim and its paper for the paper sheet behind a citation chip."""
+    row = store.research_paper(claim_id)
+    if row is None:
+        raise HTTPException(404, "no such claim in the library")
+    return {**row, "cite": _cite(row), "link": _paper_link(row)}
+
+
+def _cite(row: dict) -> str:
+    """'Bosquet 2007', like the chips in chat: the first author without their
+    initials (db.research_claims does the same in SQL), and the year."""
+    first = (row.get("authors") or [""])[0].strip()
+    name = first.rsplit(" ", 1)[0] if " " in first else first
+    return f"{name or row['paper_key']} {row['year']}"
+
+
+def _paper_link(row: dict) -> str:
+    """PubMed when there is a PMID, the DOI next, else the paper's own URL."""
+    if row.get("pmid"):
+        return f"https://pubmed.ncbi.nlm.nih.gov/{row['pmid']}/"
+    if row.get("doi"):
+        return f"https://doi.org/{row['doi']}"
+    return row["url"]
+
+
+@app.get("/research/rules")
+def get_research_rules(_: db.PostgresStore = Depends(get_store)) -> dict:
+    """The plan rules with a source, their words and the library claims behind
+    them, for "Why this session?" and plan warnings. Rules still marked
+    "needs source" are left out: they have nothing to cite."""
+    return {"rules": plans.rules_with_sources()}
 
 
 @app.get("/plans")

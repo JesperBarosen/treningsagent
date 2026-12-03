@@ -22,6 +22,7 @@ import {
 import { SENSITIVE } from "@/lib/discreet";
 import { handPlannedToForm } from "@/lib/log-planned";
 import { PlanDays } from "./plan-days";
+import { WhySessionSheet, WhyTitle } from "@/components/why-session-sheet";
 import {
   dateRange,
   goalLine,
@@ -86,6 +87,7 @@ export function PlanView() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [ended, setEnded] = useState<string | null>(null);
   const [view, setView] = useState<"days" | "weeks">("days");
+  const [why, setWhy] = useState<PlannedSession | null>(null);
 
   const fetchPlan = useCallback(async () => {
     try {
@@ -213,7 +215,7 @@ export function PlanView() {
       <Segmented label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />
 
       {view === "days" ? (
-        <PlanDays plan={plan} today={today} onLog={logPlanned} />
+        <PlanDays plan={plan} today={today} onLog={logPlanned} onWhy={setWhy} />
       ) : (
         <PlanCalendar
           startDate={plan.start_date}
@@ -223,6 +225,15 @@ export function PlanView() {
           today={today}
           current={current}
           onLog={logPlanned}
+          onWhy={setWhy}
+        />
+      )}
+
+      {why && (
+        <WhySessionSheet
+          session={why}
+          kind={plan.week_meta.find((w) => w.index === why.week)?.kind ?? null}
+          onClose={() => setWhy(null)}
         />
       )}
 
@@ -278,6 +289,7 @@ export function PlanCalendar({
   current,
   opensOn,
   onLog,
+  onWhy,
 }: {
   startDate: string;
   weeks: number;
@@ -289,6 +301,8 @@ export function PlanCalendar({
   opensOn?: number;
   /** "Log this" on a planned session; left out in the proposal preview, where nothing is stored yet. */
   onLog?: (s: PlannedSession) => void;
+  /** "Why this session?" (#171); left out in the proposal preview. */
+  onWhy?: (s: PlannedSession) => void;
 }) {
   const [week, setWeek] = useState<number | null>(null);
   const shown = week ?? current ?? opensOn ?? (today < startDate ? 1 : weeks);
@@ -318,7 +332,14 @@ export function PlanCalendar({
 
       <ol aria-label={`Week ${shown}`} className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface px-3">
         {days.map((d) => (
-          <DayRow key={d} day={d} today={d === today} sessions={sessions.filter((s) => s.date === d)} onLog={onLog} />
+          <DayRow
+            key={d}
+            day={d}
+            today={d === today}
+            sessions={sessions.filter((s) => s.date === d)}
+            onLog={onLog}
+            onWhy={onWhy}
+          />
         ))}
       </ol>
     </>
@@ -330,11 +351,13 @@ function DayRow({
   today,
   sessions,
   onLog,
+  onWhy,
 }: {
   day: string;
   today: boolean;
   sessions: PlannedSession[];
   onLog?: (s: PlannedSession) => void;
+  onWhy?: (s: PlannedSession) => void;
 }) {
   const date = new Date(`${day}T00:00:00Z`);
   return (
@@ -352,14 +375,22 @@ function DayRow({
         {sessions.length === 0 ? (
           <p className="pt-2 text-sm text-ink-muted">{today ? "Today · rest" : "Rest"}</p>
         ) : (
-          sessions.map((s) => <PlannedRow key={s.id ?? `${s.date}-${s.slot}`} s={s} onLog={onLog} />)
+          sessions.map((s) => <PlannedRow key={s.id ?? `${s.date}-${s.slot}`} s={s} onLog={onLog} onWhy={onWhy} />)
         )}
       </div>
     </li>
   );
 }
 
-function PlannedRow({ s, onLog }: { s: PlannedSession; onLog?: (s: PlannedSession) => void }) {
+function PlannedRow({
+  s,
+  onLog,
+  onWhy,
+}: {
+  s: PlannedSession;
+  onLog?: (s: PlannedSession) => void;
+  onWhy?: (s: PlannedSession) => void;
+}) {
   const state = s.state ?? "upcoming";
   const loggable = onLog && s.id != null && LOGGABLE.includes(state);
   const label = STATE_LABEL[state];
@@ -376,7 +407,7 @@ function PlannedRow({ s, onLog }: { s: PlannedSession; onLog?: (s: PlannedSessio
       <SportBadge sport={s.sport} size="sm" />
       <div className="min-w-0 flex-1">
         <p className={`text-sm font-semibold ${state === "not_done" || state === "skipped" ? "text-ink-muted" : ""}`}>
-          {s.title}
+          {onWhy ? <WhyTitle s={s} onWhy={onWhy} /> : s.title}
         </p>
         {target && (
           <p {...SENSITIVE} className="text-xs text-ink-muted tabular-nums">

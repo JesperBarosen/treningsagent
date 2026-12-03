@@ -114,6 +114,18 @@ def rule_sources() -> dict[str, list[str]]:
     return out
 
 
+def rules_with_sources() -> dict[str, dict]:
+    """Each sourced rule by code, with its words and claim ids, for the app's
+    "Why this session?" sheet (#171): {"L1a": {"text": "...", "sources": [...]}}.
+    A code with two entries (L3) joins their words."""
+    out: dict[str, dict] = {}
+    for v in _SOURCED.values():
+        rule = out.setdefault(v["rule"], {"text": [], "sources": []})
+        rule["text"].append(v["text"])
+        rule["sources"] += [s for s in v["sources"] if s not in rule["sources"]]
+    return {k: {"text": "; ".join(r["text"]), "sources": r["sources"]} for k, r in out.items()}
+
+
 # --- Small checks -----------------------------------------------------------------
 
 def _date(value, what: str) -> date:

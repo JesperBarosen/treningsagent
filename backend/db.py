@@ -737,3 +737,16 @@ class PostgresStore:
                 " as cite, c.evidence, p.study_type, p.population, c.text"
                 " from public.research_claims c join public.research_papers p on p.key = c.paper_key"
                 " where c.id = any(%s)", (list(ids),)).fetchall()
+
+    def research_paper(self, claim_id: str) -> dict | None:
+        """One claim with its paper, for the paper sheet (#171): the claim, the
+        paper's summary, evidence grade and reason, limits and its links."""
+        with self._as_user() as conn:
+            conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
+            return conn.execute(
+                "select c.id as claim_id, c.text as claim, c.evidence as claim_evidence,"
+                " p.key as paper_key, p.title, p.authors, p.year, p.journal, p.doi, p.pmid, p.url,"
+                " p.study_type, p.sample_size, p.population, p.evidence, p.evidence_reason,"
+                " p.summary, p.limits"
+                " from public.research_claims c join public.research_papers p on p.key = c.paper_key"
+                " where c.id = %s", (claim_id,)).fetchone()
