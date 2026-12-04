@@ -21,10 +21,13 @@ export function PlanDays({
   today,
   onLog,
   onWhy,
+  onStart = onLog,
 }: {
   plan: Plan;
   today: string;
   onLog: (s: PlannedSession) => void;
+  /** Start on today's card: the screen during the session. Defaults to the Log form. */
+  onStart?: (s: PlannedSession) => void;
   /** "Why this session?" (#171): tapping a session's title. */
   onWhy?: (s: PlannedSession) => void;
 }) {
@@ -32,7 +35,7 @@ export function PlanDays({
   const { days, next } = timeline(plan, today);
   return (
     <div className="mt-5">
-      <Rail days={days} onLog={onLog} onWhy={onWhy} label="This week" />
+      <Rail days={days} onLog={onLog} onStart={onStart} onWhy={onWhy} label="This week" />
       {next && (
         <>
           <button
@@ -47,7 +50,7 @@ export function PlanDays({
           </button>
           {openNext && (
             <div id="plan-next-week" className="mt-4">
-              <Rail days={next.days} onLog={onLog} onWhy={onWhy} label="Next week" />
+              <Rail days={next.days} onLog={onLog} onStart={onStart} onWhy={onWhy} label="Next week" />
             </div>
           )}
         </>
@@ -60,11 +63,13 @@ export function PlanDays({
 function Rail({
   days,
   onLog,
+  onStart,
   onWhy,
   label,
 }: {
   days: TimelineDay[];
   onLog: (s: PlannedSession) => void;
+  onStart: (s: PlannedSession) => void;
   onWhy?: (s: PlannedSession) => void;
   label: string;
 }) {
@@ -80,7 +85,7 @@ function Rail({
         ) : (
           d.sessions.map((s, i) => (
             <Row key={s.id ?? `${s.date}-${s.slot}`} day={d} first={i === 0} session={s}>
-              <SessionCard s={s} today={d.today} onLog={onLog} onWhy={onWhy} />
+              <SessionCard s={s} today={d.today} onLog={onLog} onStart={onStart} onWhy={onWhy} />
             </Row>
           ))
         ),
@@ -188,11 +193,13 @@ function SessionCard({
   s,
   today,
   onLog,
+  onStart,
   onWhy,
 }: {
   s: PlannedSession;
   today: boolean;
   onLog: (s: PlannedSession) => void;
+  onStart: (s: PlannedSession) => void;
   onWhy?: (s: PlannedSession) => void;
 }) {
   const look = lookOf(s);
@@ -229,7 +236,7 @@ function SessionCard({
         {today && loggable && (
           <button
             type="button"
-            onClick={() => onLog(s)}
+            onClick={() => onStart(s)}
             className="mt-2.5 inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-[0.9375rem] font-semibold text-on-accent"
           >
             Start

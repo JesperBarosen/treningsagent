@@ -21,6 +21,7 @@ import {
 } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
 import { handPlannedToForm } from "@/lib/log-planned";
+import { beginLive } from "@/lib/live-session";
 import { PlanDays } from "./plan-days";
 import { WhySessionSheet, WhyTitle } from "@/components/why-session-sheet";
 import {
@@ -166,6 +167,12 @@ export function PlanView() {
   const streakLine = streakText(streak);
   const hint = plan.status === "active" ? streakHint(streak) : null;
 
+  function startPlanned(s: PlannedSession) {
+    // The screen during the session; it ends in the Log form with the real time.
+    beginLive(s);
+    router.push("/session");
+  }
+
   function logPlanned(s: PlannedSession) {
     // "Log this" (#132): the Log form opens prefilled and links the two on save.
     handPlannedToForm(s);
@@ -215,7 +222,7 @@ export function PlanView() {
       <Segmented label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />
 
       {view === "days" ? (
-        <PlanDays plan={plan} today={today} onLog={logPlanned} onWhy={setWhy} />
+        <PlanDays plan={plan} today={today} onLog={logPlanned} onStart={startPlanned} onWhy={setWhy} />
       ) : (
         <PlanCalendar
           startDate={plan.start_date}

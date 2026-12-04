@@ -45,6 +45,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({ ...(await importOriginal<typeo
 const { TodayView } = await import("@/app/today/today-view");
 const { saveChat } = await import("@/lib/chat-storage");
 const { parseHandedPlanned, peekPlannedForForm } = await import("@/lib/log-planned");
+const { loadLive } = await import("@/lib/live-session");
 
 const TODAY = "2026-11-30"; // a Monday
 
@@ -285,11 +286,13 @@ describe("the Today screen", () => {
     expect(within(row).getByRole("link", { name: "Look back" })).toHaveAttribute("href", "/review");
   });
 
-  it("Start session opens the Log form for that planned session", async () => {
+  it("Start session opens the screen during the session for that planned session", async () => {
     render(<TodayView />);
     await userEvent.click(await screen.findByRole("button", { name: "Start session" }));
-    expect(parseHandedPlanned(peekPlannedForForm())?.id).toBe(11);
-    expect(router.push).toHaveBeenCalledWith("/log");
+    expect(loadLive()?.planned.id).toBe(11);
+    expect(router.push).toHaveBeenCalledWith("/session");
+    // The Log form isn't handed anything until the session is over.
+    expect(parseHandedPlanned(peekPlannedForForm())).toBeNull();
   });
 
   it("the done button logs it from the plan's target, linked to the planned session, with Undo", async () => {

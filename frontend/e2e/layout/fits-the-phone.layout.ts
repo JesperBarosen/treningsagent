@@ -576,3 +576,35 @@ test("Plan: Why this session? with its rules and a paper (#171)", async ({ page 
   await expect(page.getByTestId("paper-details")).toBeVisible();
   await expectFits(page, "Plan, why this session, paper");
 });
+
+// --- The screen during a session ---
+
+test("During a session: the rest countdown, the reps and the buttons fit, all 44 px or more", async ({ page }) => {
+  const now = Date.now();
+  const planned = { ...PLAN.sessions[3], title: "Intervals on the track by the river",
+    target: { session_type: "intervals", workout: "6 x 800 m at 10 km pace, 90 s jog rest", duration_min: 50, effort: 8 } };
+  await page.addInitScript(([state]) => localStorage.setItem("treningsagent.live", state), [JSON.stringify({
+    planned, index: 4, startedAt: now - 20 * 60_000, stepStartedAt: now - 30_000, pausedAt: null, stepPausedMs: 0,
+    pausedMs: 0, addedMs: 0, finishedAt: null,
+    steps: [
+      { kind: "warmup", label: "Warm-up", detail: "10 min easy", seconds: 600 },
+      ...Array.from({ length: 6 }, (_, i) => [
+        { kind: "work", label: `Rep ${i + 1} of 6`, detail: "800 m at 10 km pace", seconds: null, rep: { n: i + 1, of: 6 } },
+        ...(i < 5 ? [{ kind: "rest", label: "Rest", detail: "Jog easy", seconds: 90 }] : []),
+      ]).flat(),
+      { kind: "cooldown", label: "Cool-down", detail: "10 min easy", seconds: 600 },
+    ],
+  })]);
+  await open(page, "/session");
+  await expect(page.getByTestId("step-label")).toHaveText("Rest · Jog easy");
+  await expectFits(page, "During a session");
+  // Every control on the live screen, which covers the tab bar.
+  for (const name of ["End", "+30 s", "Pause", "Start rep 3 now"]) {
+    const box = await page.getByRole("button", { name }).boundingBox();
+    expect(box!.height, name).toBeGreaterThanOrEqual(44);
+    expect(box!.y + box!.height, `${name} is on the screen`).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
+  await page.getByRole("button", { name: "End" }).click();
+  await expect(page.getByText("Session over")).toBeVisible();
+  await expectFits(page, "After End");
+});
