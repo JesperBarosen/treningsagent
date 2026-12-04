@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { BottomSheet, sheetBehind } from "@/components/bottom-sheet";
 import { WhySessionSheet } from "@/components/why-session-sheet";
+import { beginLive } from "@/lib/live-session";
 import { CoachOrbMark } from "@/components/coach-orb";
 import { coachGoal, goalWhat } from "@/components/goals-panel";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/icons";
@@ -165,14 +166,20 @@ export function TodayView() {
   const wl = weekLoad(load.data.load, plan, today);
 
   function start(s: PlannedSession) {
-    // The existing Log flow (#132): prefilled from the target, linked on save.
+    // The screen during the session; it ends in the Log form with the real time.
+    beginLive(s);
+    router.push("/session");
+  }
+
+  function logForm(s: PlannedSession) {
+    // The Log flow (#132): prefilled from the target, linked on save.
     handPlannedToForm(s);
     router.push("/log");
   }
 
   async function markDone(s: PlannedSession) {
     const input = doneInput(s, today!);
-    if (!input) return start(s); // without a duration and effort, the form asks for them
+    if (!input) return logForm(s); // without a duration and effort, the form asks for them
     setBusy(true);
     setNotice(null);
     try {
