@@ -4109,55 +4109,45 @@
     "core_fields": [],
     "fields": [
      {
-      "key": "exercise",
-      "label": "Exercise",
-      "type": "select",
-      "required": false,
+      "key": "exercises",
+      "label": "Exercises",
+      "type": "exercises",
+      "required": true,
       "archived": false,
       "options": [
        {
-        "value": "squat",
+        "value": "ex_1",
         "label": "Squat",
         "archived": false
        },
        {
-        "value": "deadlift",
-        "label": "Deadlift",
-        "archived": false
-       },
-       {
-        "value": "bench_press",
+        "value": "ex_2",
         "label": "Bench press",
         "archived": false
        },
        {
-        "value": "pull_up",
-        "label": "Pull-up",
+        "value": "ex_3",
+        "label": "Deadlift",
         "archived": false
        },
        {
-        "value": "overhead_press",
+        "value": "ex_4",
         "label": "Overhead press",
         "archived": false
        },
        {
-        "value": "row",
+        "value": "ex_5",
+        "label": "Pull-up",
+        "archived": false
+       },
+       {
+        "value": "ex_6",
         "label": "Row",
         "archived": false
        }
       ],
-      "multiple": false
-     },
-     {
-      "key": "sets",
-      "label": "Sets",
-      "type": "sets",
-      "required": true,
-      "archived": false,
-      "reps_unit": "reps",
       "load_unit": "kg",
-      "load_signed": true,
-      "extras": []
+      "rpe": true
      }
     ],
     "archived": false,
@@ -4300,5 +4290,70 @@
   ]
  },
  "goals": [],
- "made_on": "2026-11-16"
+ "made_on": "2026-11-16",
+ "exercises": {
+  "exercises": [
+   {
+    "id": 2,
+    "value": "ex_2",
+    "name": "Bench press",
+    "archived": false,
+    "template_ids": [
+     2
+    ]
+   },
+   {
+    "id": 3,
+    "value": "ex_3",
+    "name": "Deadlift",
+    "archived": false,
+    "template_ids": [
+     2
+    ]
+   },
+   {
+    "id": 7,
+    "value": "ex_7",
+    "name": "Hip thrust",
+    "archived": false,
+    "template_ids": []
+   },
+   {
+    "id": 4,
+    "value": "ex_4",
+    "name": "Overhead press",
+    "archived": false,
+    "template_ids": [
+     2
+    ]
+   },
+   {
+    "id": 5,
+    "value": "ex_5",
+    "name": "Pull-up",
+    "archived": false,
+    "template_ids": [
+     2
+    ]
+   },
+   {
+    "id": 6,
+    "value": "ex_6",
+    "name": "Row",
+    "archived": false,
+    "template_ids": [
+     2
+    ]
+   },
+   {
+    "id": 1,
+    "value": "ex_1",
+    "name": "Squat",
+    "archived": false,
+    "template_ids": [
+     2
+    ]
+   }
+  ]
+ }
 }

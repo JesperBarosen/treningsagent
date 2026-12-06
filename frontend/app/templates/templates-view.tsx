@@ -50,6 +50,7 @@ const TYPE_INFO: Record<FieldType, { icon: string; name: string; about: string }
   text: { icon: "Aa", name: "Text", about: "A short note in its own field" },
   sets: { icon: "×", name: "Sets × reps × load", about: "Rows of sets, reps or seconds, load and up to 2 extra columns" },
   climbs: { icon: "▲", name: "Climbs", about: "Grade chips with your gyms. Climb templates only" },
+  exercises: { icon: "≡", name: "Exercises", about: "Your exercise list. Logging opens a workout screen with a row per set" },
 };
 
 type FieldDraft = TemplateField & { uid: string; saved: boolean };
@@ -296,6 +297,8 @@ function newField(type: FieldType): FieldDraft {
       return { ...base, reps_unit: "reps", load_unit: "kg", load_signed: false, extras: [] };
     case "climbs":
       return { ...base, label: "Climbs", default_style: "boulder" };
+    case "exercises":
+      return { ...base, label: "Exercises", options: [{ value: "", label: "" }], load_unit: "kg", rpe: false };
     default:
       return base;
   }
@@ -318,6 +321,8 @@ function toInput(d: Draft): TemplateInput {
         // New measures get their key from their name on the server (#111).
         if (f.measures) out.measures = f.measures.map((m) => (m.key ? m : { label: m.label.trim(), decimals: m.decimals }));
         if (f.options) out.options = f.options.map((o) => (o.value ? o : { label: o.label, archived: o.archived }));
+        // Exercises: a blank new row is just left out (the field may be empty).
+        if (f.options && f.type === "exercises") out.options = f.options.filter((o) => o.value || o.label.trim()).map((o) => (o.value ? o : { label: o.label.trim() }));
         for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
         return out as TemplateInput["fields"][number];
       }),
@@ -364,6 +369,8 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
   }
 
   const canClimbs = draft.sport === "climbing" && !live.some((f) => f.type === "climbs");
+  // One workout per session: a template has one exercises field at most.
+  const canExercises = !live.some((f) => f.type === "exercises");
 
   // The sticky header gets its hairline only once the page has scrolled.
   const sentinel = useRef<HTMLDivElement>(null);
@@ -530,7 +537,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
             <li key={t}>
               <button
                 type="button"
-                disabled={t === "climbs" && !canClimbs}
+                disabled={(t === "climbs" && !canClimbs) || (t === "exercises" && !canExercises)}
                 onClick={() => {
                   const f = newField(t);
                   setDraft((d) => ({ ...d, fields: [...d.fields, f] }));
@@ -893,6 +900,77 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
       );
     case "climbs":
       return <p className="text-sm text-ink-muted">Grade chips with your gyms, as in the built-in Climb form.</p>;
+    case "exercises": {
+      const shown = (f.options ?? []).filter((x) => !x.archived).length;
+      return (
+        <div className="flex flex-col gap-3">
+          <fieldset className="flex min-w-0 flex-col gap-2">
+            <legend className={small}>Exercises, in the order you do them</legend>
+            <p className="text-meta text-ink-muted">
+              A new name here goes into your{" "}
+              <Link href="/exercises" className="font-medium text-accent underline">
+                exercises
+              </Link>
+              , where you rename them and link them to other log forms.
+            </p>
+            {(f.options ?? []).map((o, i) =>
+              o.archived ? null : (
+                <div key={i} className="flex items-center gap-1">
+                  {o.value ? (
+                    // From the library: renamed under Exercises, so every form shows the new name.
+                    <span aria-label={`Exercise ${i + 1}`} className={`${input} flex items-center`}>
+                      {o.label}
+                    </span>
+                  ) : (
+                    <input
+                      aria-label={`Exercise ${i + 1}`}
+                      value={o.label}
+                      maxLength={40}
+                      placeholder={i === 0 ? "Bench press" : ""}
+                      onChange={(e) => onChange({ options: f.options!.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })}
+                      className={input}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Remove exercise ${o.label || i + 1}`}
+                    // A saved exercise may be in logged workouts: archive it.
+                    onClick={() =>
+                      onChange({ options: o.value ? f.options!.map((x, j) => (j === i ? { ...x, archived: true } : x)) : f.options!.filter((_, j) => j !== i) })
+                    }
+                    className={iconButton}
+                  >
+                    <CloseIcon size={16} />
+                  </button>
+                </div>
+              ),
+            )}
+            <button
+              type="button"
+              disabled={shown >= 40}
+              onClick={() => onChange({ options: [...(f.options ?? []), { value: "", label: "" }] })}
+              className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-accent disabled:opacity-40"
+            >
+              <PlusIcon size={16} /> Add exercise
+            </button>
+          </fieldset>
+          <div>
+            <span className={small}>Load</span>
+            <div role="radiogroup" aria-label="Load" className="flex rounded-full border border-control bg-surface p-1">
+              {(["kg", "lb", null] as const).map((u) => (
+                <button key={String(u)} type="button" role="radio" aria-checked={f.load_unit === u} disabled={f.saved} onClick={() => onChange({ load_unit: u })} className={seg}>
+                  {u ?? "None"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+            Log RPE for each set
+            <input type="checkbox" checked={Boolean(f.rpe)} onChange={(e) => onChange({ rpe: e.target.checked })} className="size-5 accent-accent" />
+          </label>
+        </div>
+      );
+    }
     default:
       return null;
   }

@@ -215,8 +215,8 @@ export const OtherIcon = (p: IconProps) => (
 const BADGE: Record<Sport, { Glyph: (p: IconProps) => React.ReactElement; colours: string }> = {
   running: { Glyph: RunIcon, colours: "bg-accent-soft text-accent" },
   climbing: { Glyph: ClimbIcon, colours: "bg-climb-soft text-climb" },
-  // The series colour on a sunken disc: 3:1 or more in both themes (#100).
-  strength: { Glyph: StrengthIcon, colours: "bg-sunken text-chart-strength" },
+  // The series colour on a disc of itself, so it shows on raised tiles in dark mode too (#100).
+  strength: { Glyph: StrengthIcon, colours: "bg-chart-strength/15 text-chart-strength" },
   other: { Glyph: OtherIcon, colours: "bg-sunken text-ink-muted" },
 };
 
@@ -303,5 +303,12 @@ export const UserIcon = (p: IconProps) => (
 export const MoonIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
+  </Icon>
+);
+
+/** A clock turning back: an exercise's earlier sets (workout screen). */
+export const HistoryIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.5H8M12 7.5V12l3 2" />
   </Icon>
 );

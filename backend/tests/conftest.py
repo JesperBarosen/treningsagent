@@ -26,6 +26,7 @@ class FakeStore:
         self.gym_rows: list[dict] = []
         self.gym_grades: list[dict] = []
         self.template_rows: list[dict] = []
+        self.exercise_rows: list[dict] = []
         self.plan_rows: list[dict] = []
         self.planned_rows: list[dict] = []
         self.fail_next_change = False
@@ -209,6 +210,35 @@ class FakeStore:
     def template_value_keys(self, template_id: int) -> set[str]:
         return {k for r in self.rows if r.get("template_id") == template_id
                 for k in (r.get("custom_values") or {})}
+
+    # --- Exercise library ---
+    def exercises(self) -> list[dict]:
+        return sorted((dict(e) for e in self.exercise_rows), key=lambda e: (e["name"].lower(), e["id"]))
+
+    def _name_taken(self, name: str, but: int | None = None) -> bool:
+        return any(e["name"].lower() == name.lower() and not e["archived_at"] and e["id"] != but
+                   for e in self.exercise_rows)
+
+    def insert_exercise(self, name: str) -> dict:
+        if self._name_taken(name):
+            raise ValueError(f"you already have an exercise called {name!r}")
+        e = {"id": len(self.exercise_rows) + 1, "name": name, "archived_at": None}
+        self.exercise_rows.append(e)
+        return dict(e)
+
+    def update_exercise(self, exercise_id: int, changes: dict) -> dict | None:
+        e = next((e for e in self.exercise_rows if e["id"] == exercise_id), None)
+        if e is None:
+            return None
+        changes = dict(changes)
+        archived = e["archived_at"]
+        if "archived" in changes:
+            archived = (archived or "2026-12-05T00:00:00Z") if changes.pop("archived") else None
+        name = changes.get("name", e["name"])
+        if not archived and self._name_taken(name, but=exercise_id):
+            raise ValueError(f"you already have an exercise called {name!r}")
+        e.update(name=name, archived_at=archived)
+        return dict(e)
 
     # --- Training plans (#116) ---
     # Mirrors the database: one active or paused plan per user, at most one

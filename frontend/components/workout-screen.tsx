@@ -1,0 +1,884 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { getExercises, getSessions, type ExerciseEntry, type SetKind, type TemplateField, type TemplateValue } from "@/lib/api";
+import { SENSITIVE } from "@/lib/discreet";
+import {
+  buildHistory,
+  lastWorkout,
+  clock,
+  DEFAULT_REST_S,
+  fold,
+  freshExercise,
+  fromValue,
+  isRecord,
+  pauseWorkout,
+  resumeWorkout,
+  SAVED_DAYS,
+  previousSet,
+  readDraft,
+  REST_KEY,
+  setCounts,
+  setLabel,
+  setText,
+  startWorkout,
+  suggested,
+  tickProblem,
+  toValue,
+  writeDraft,
+  type DraftExercise,
+  type DraftSet,
+  type History,
+  type Workout,
+} from "@/lib/sets";
+import { BottomSheet } from "./bottom-sheet";
+import { FIELD } from "./field";
+import { Button } from "./states";
+import { ArrowDownIcon, CheckIcon, CloseIcon, HistoryIcon, MinusIcon, PlusIcon } from "./icons";
+
+// The workout screen (an "exercises" field in a log form). Picking such a log
+// form in Log opens it over the whole app: the form's exercises, a row per set
+// with last time's numbers, a tick that logs the set and starts the rest
+// timer, and Undo. Finish hands the ticked sets back to the Log form.
+
+const KIND_NAME: Record<SetKind | "working", string> = { working: "Working set", warmup: "Warm-up", drop: "Drop set", failure: "To failure" };
+const HISTORY_DAYS = 180;
+/** The clock, read in event handlers and effects only. */
+const now = () => Date.now();
+const UNDO_MS = 5000;
+/** For search: lower case, without accents ("Benkpress" finds "benkpress", "é" finds "e"). */
+
+function readRest(): number {
+  try {
+    const n = Number(localStorage.getItem(REST_KEY));
+    return Number.isInteger(n) && n >= 15 && n <= 600 ? n : DEFAULT_REST_S;
+  } catch {
+    return DEFAULT_REST_S;
+  }
+}
+
+function saveRest(seconds: number) {
+  try {
+    localStorage.setItem(REST_KEY, String(seconds));
+  } catch {
+    // Not kept; the next workout starts at the default.
+  }
+}
+
+/** The exercises field in the Log form: a summary, and the button that opens
+ *  the workout screen. With `autoStart` (the Log page) and nothing logged yet,
+ *  the screen opens as soon as the log form is picked. */
+export function ExercisesField({
+  f,
+  value,
+  onChange,
+  templateId,
+  templateName,
+  autoStart = false,
+  onFinish,
+  onCreate,
+}: {
+  f: TemplateField;
+  value: TemplateValue | null;
+  onChange: (v: TemplateValue | null) => void;
+  templateId?: number;
+  templateName?: string;
+  autoStart?: boolean;
+  onFinish?: (minutes: number) => void;
+  /** Saves a new exercise to the log form; resolves to its key. */
+  onCreate?: (name: string) => Promise<string>;
+}) {
+  const entries = (Array.isArray(value) ? value : []) as ExerciseEntry[];
+  const [history, setHistory] = useState<History | null>(null);
+  // A workout left in this browser (a reload, or Safari dropping the page)
+  // comes back. The field only renders after a log form is picked, in the browser.
+  const [workout, setWorkout] = useState<Workout | null>(() => {
+    const kept = templateId == null || (Array.isArray(value) && value.length) ? null : readDraft(templateId, now());
+    // Picking the log form again goes straight back into a workout put aside.
+    return kept && autoStart ? resumeWorkout(kept, now()) : kept;
+  });
+  const [library, setLibrary] = useState<{ value: string; label: string }[] | undefined>(undefined);
+  const [restored, setRestored] = useState(workout !== null);
+  const [open, setOpen] = useState(autoStart && workout !== null);
+  const names = new Map((f.options ?? []).map((o) => [o.value, o.label]));
+
+  // Picking the log form on the Log page starts the workout once last time's
+  // sets are in (they decide how many rows each exercise gets).
+  const lastKeys = useRef<string[]>([]);
+  const startNow = useRef(autoStart && workout === null && !(Array.isArray(value) && value.length));
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const arrived = (h: History, last: string[]) => {
+      setHistory(h);
+      lastKeys.current = last;
+      if (startNow.current) {
+        startNow.current = false;
+        setWorkout(startWorkout(f, h, now(), last));
+        setOpen(true);
+      }
+    };
+    getExercises(ctrl.signal)
+      .then((r) => setLibrary(r.exercises.filter((e) => !e.archived).map((e) => ({ value: e.value, label: e.name }))))
+      .catch(() => {}); // the search shows the log form's own exercises
+    getSessions(HISTORY_DAYS, ctrl.signal)
+      .then((s) => arrived(buildHistory(s), lastWorkout(s, templateId)))
+      .catch(() => {
+        if (!ctrl.signal.aborted) arrived(new Map(), []); // no "Previous" numbers; the rest works
+      });
+    return () => ctrl.abort();
+    // Once per field: the log form's exercises don't change while it is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (templateId != null && workout && workout.startedAt !== null) writeDraft(templateId, workout, now());
+  }, [templateId, workout]);
+
+  function begin() {
+    setWorkout(workout ? resumeWorkout(workout, now()) : entries.length ? fromValue(entries) : startWorkout(f, history ?? new Map(), now(), lastKeys.current));
+    setOpen(true);
+  }
+
+  function save(w: Workout) {
+    const paused = pauseWorkout(w, now());
+    if (templateId != null) writeDraft(templateId, paused, now());
+    setWorkout(paused);
+    setOpen(false);
+  }
+
+  function finish(w: Workout) {
+    const v = toValue(w, f);
+    onChange(v.length ? v : null);
+    if (w.startedAt !== null) onFinish?.(Math.max(1, Math.round((now() - w.startedAt) / 60000)));
+    if (templateId != null) writeDraft(templateId, null, 0);
+    setWorkout(null);
+    setRestored(false);
+    setOpen(false);
+  }
+
+  function discard() {
+    if (templateId != null) writeDraft(templateId, null, 0);
+    setWorkout(null);
+    setRestored(false);
+    setOpen(false);
+  }
+
+  const counts = workout ? setCounts(workout) : null;
+  const inProgress = workout !== null && !open;
+  const paused = Boolean(workout?.pausedAt);
+  return (
+    <fieldset className="min-w-0">
+      <legend className="label-caps mb-1.5 block">
+        {f.label} {!f.required && <span className="font-normal text-ink-muted">(optional)</span>}
+      </legend>
+      {inProgress ? (
+        <div className="rounded-lg bg-accent-soft px-4 py-3">
+          <div className="flex items-center gap-3">
+            <p className="min-w-0 flex-1 text-sm">
+              <span className="font-semibold">{paused ? "Workout saved." : "Workout in progress."}</span>{" "}
+              <span className="tabular-nums">
+                {counts!.done} of {counts!.total} sets ticked
+              </span>
+            </p>
+            <Button onClick={begin} className="shrink-0 px-4">
+              Resume
+            </Button>
+          </div>
+          {paused && (
+            <p className="mt-1 text-meta text-ink-muted">
+              The clock is stopped. It stays saved on this phone for {SAVED_DAYS} days.{" "}
+              <button type="button" onClick={discard} className="font-semibold text-ink-muted underline">
+                Discard
+              </button>
+            </p>
+          )}
+        </div>
+      ) : entries.length ? (
+        <div className="rounded-lg border border-line px-4 py-3">
+          <ul className="flex flex-col gap-1 text-sm" {...SENSITIVE}>
+            {entries.map((e) => (
+              <li key={e.exercise} className="flex justify-between gap-3">
+                <span className="min-w-0 truncate font-medium">{names.get(e.exercise) ?? e.exercise}</span>
+                <span className="shrink-0 text-ink-muted tabular-nums">
+                  {e.sets.length} {e.sets.length === 1 ? "set" : "sets"}
+                  {e.sets.some((s) => s.load != null) && ` · top ${Math.max(...e.sets.map((s) => s.load ?? -Infinity))} ${f.load_unit ?? ""}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Button variant="ghost" onClick={begin} className="-ml-3 mt-1">
+            Edit workout
+          </Button>
+        </div>
+      ) : (
+        <Button onClick={begin} className="w-full">
+          Start workout
+        </Button>
+      )}
+      {open &&
+        workout &&
+        createPortal(
+          <WorkoutScreen
+            f={f}
+            title={templateName ?? f.label}
+            start={workout}
+            restored={restored}
+            history={history ?? new Map()}
+            onHide={(w) => {
+              setWorkout(w);
+              setOpen(false);
+            }}
+            onChange={setWorkout}
+            onFinish={finish}
+            onDiscard={discard}
+            onSave={templateId != null ? save : undefined}
+            onCreate={onCreate}
+            library={library}
+          />,
+          document.body,
+        )}
+    </fieldset>
+  );
+}
+
+type Undo = { text: string; before: Workout };
+
+export function WorkoutScreen({
+  f,
+  title,
+  start,
+  restored = false,
+  history,
+  onHide,
+  onChange,
+  onFinish,
+  onDiscard,
+  onSave,
+  onCreate,
+  library,
+}: {
+  f: TemplateField;
+  title: string;
+  start: Workout;
+  restored?: boolean;
+  history: History;
+  onHide: (w: Workout) => void;
+  onChange?: (w: Workout) => void;
+  onFinish: (w: Workout) => void;
+  onDiscard: () => void;
+  /** Save: put the workout aside for later; the clock stops. */
+  onSave?: (w: Workout) => void;
+  onCreate?: (name: string) => Promise<string>;
+  /** The exercise library, for the search: { value, label } each. */
+  library?: { value: string; label: string }[];
+}) {
+  const [w, setW] = useState<Workout>(start);
+  const [tickAt, setTickAt] = useState(now);
+  const [undo, setUndo] = useState<Undo | null>(null);
+  const [problem, setProblem] = useState<{ row: string; text: string } | null>(null);
+  const [rest, setRest] = useState<{ end: number; total: number } | null>(null);
+  const [restLength, setRestLength] = useState(readRest);
+  // An empty workout (a long exercise list) starts in the search.
+  const [adding, setAdding] = useState(start.exercises.length === 0);
+  const [query, setQuery] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!adding) return;
+    const t = setTimeout(() => searchRef.current?.focus(), 50); // after the sheet's own focus
+    return () => clearTimeout(t);
+  }, [adding]);
+  const [historyOf, setHistoryOf] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [note, setNote] = useState(restored);
+  const names = new Map((f.options ?? []).map((o) => [o.value, o.label]));
+  const name = (key: string) => names.get(key) ?? key;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    titleRef.current?.focus();
+    const t = setInterval(() => setTickAt(now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [undo]);
+
+  // The rest is over: one buzz where the phone allows it, then the bar goes.
+  const restLeft = rest ? Math.ceil((rest.end - tickAt) / 1000) : null;
+  useEffect(() => {
+    if (rest && restLeft !== null && restLeft <= 0) {
+      navigator.vibrate?.(300);
+      const t = setTimeout(() => setRest(null), 2500);
+      return () => clearTimeout(t);
+    }
+  }, [rest, restLeft]);
+
+  function update(next: Workout, undoText?: string) {
+    if (undoText) setUndo({ text: undoText, before: w });
+    setW(next);
+    onChange?.(next);
+    setConfirm(false);
+  }
+
+  const patchSet = (exId: string, setId: string, patch: Partial<DraftSet>) =>
+    update({
+      ...w,
+      exercises: w.exercises.map((e) => (e.id === exId ? { ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) } : e)),
+    });
+
+  function tick(ex: DraftExercise, index: number) {
+    const row = ex.sets[index];
+    if (row.done) {
+      patchSet(ex.id, row.id, { done: false });
+      return;
+    }
+    const values = suggested(ex, index, history);
+    const bad = tickProblem(values, f);
+    if (bad) {
+      setProblem({ row: row.id, text: bad });
+      return;
+    }
+    setProblem(null);
+    const next = {
+      ...w,
+      exercises: w.exercises.map((e) =>
+        e.id === ex.id ? { ...e, sets: e.sets.map((s) => (s.id === row.id ? { ...s, ...values, done: true } : s)) } : e,
+      ),
+    };
+    update(next, `${name(ex.exercise)}, set ${setLabel(ex.sets, index)} logged`);
+    setRest({ end: now() + restLength * 1000, total: restLength });
+    setTickAt(now());
+  }
+
+  function changeRest(by: number) {
+    const length = Math.min(600, Math.max(15, restLength + by));
+    setRestLength(length);
+    saveRest(length);
+    if (rest) setRest({ end: Math.max(now(), rest.end + by * 1000), total: Math.max(15, rest.total + by) });
+  }
+
+  function removeSet(ex: DraftExercise, row: DraftSet) {
+    const index = ex.sets.indexOf(row);
+    if (problem?.row === row.id) setProblem(null);
+    update(
+      { ...w, exercises: w.exercises.map((e) => (e.id === ex.id ? { ...e, sets: e.sets.filter((s) => s.id !== row.id) } : e)) },
+      `Set ${setLabel(ex.sets, index)} of ${name(ex.exercise)} removed`,
+    );
+  }
+
+  function setKind(ex: DraftExercise, row: DraftSet, kind: string) {
+    if (kind === "remove") {
+      removeSet(ex, row);
+      return;
+    }
+    patchSet(ex.id, row.id, { kind: kind === "working" ? null : (kind as SetKind) });
+  }
+
+  const addSet = (ex: DraftExercise) =>
+    update({
+      ...w,
+      exercises: w.exercises.map((e) =>
+        e.id === ex.id ? { ...e, sets: [...e.sets, { id: `${ex.id}-${now()}`, load: "", reps: "", rpe: "", kind: null, done: false }] } : e,
+      ),
+    });
+
+  const removeExercise = (ex: DraftExercise) => update({ ...w, exercises: w.exercises.filter((e) => e.id !== ex.id) }, `${name(ex.exercise)} removed`);
+
+  const counts = setCounts(w);
+  const notTicked = counts.total - counts.done;
+  const inWorkout = new Set(w.exercises.map((e) => e.exercise));
+  const live = (f.options ?? []).filter((o) => !o.archived);
+  const q = fold(query.trim());
+  const found = q ? live.filter((o) => fold(o.label).includes(q)) : live;
+  // The rest of the library: picking one links it to this log form.
+  const inForm = new Set(live.map((o) => o.value));
+  const more = (library ?? []).filter((e) => !inForm.has(e.value) && (!q || fold(e.label).includes(q)));
+  // A new exercise only when nothing has that exact name, and the form has room.
+  const canCreate =
+    Boolean(onCreate) &&
+    query.trim().length > 0 &&
+    query.trim().length <= 40 &&
+    ![...live, ...(library ?? [])].some((o) => fold(o.label) === q) &&
+    live.length < 40;
+
+  function addKey(key: string) {
+    update({ ...w, exercises: [...w.exercises, freshExercise(key, history)] });
+    setQuery("");
+    searchRef.current?.focus();
+  }
+
+  async function create(named = query.trim()) {
+    if (!onCreate || creating) return;
+    setCreating(true);
+    setCreateError(null);
+    try {
+      addKey(await onCreate(named));
+    } catch {
+      setCreateError("Couldn't save the exercise to the log form. Try again.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  function closeSearch() {
+    setAdding(false);
+    setQuery("");
+    setCreateError(null);
+  }
+  const historyList = historyOf ? (history.get(historyOf) ?? []).slice(0, 6) : [];
+  const cols = f.rpe ? "grid-cols-[2.5rem_minmax(0,1fr)_4.25rem_3.5rem_3.25rem_2.75rem]" : "grid-cols-[2.5rem_minmax(0,1fr)_4.75rem_4rem_2.75rem]";
+  const box = "h-11 w-full min-w-0 rounded-md bg-elevated text-center text-base font-semibold text-ink tabular-nums placeholder:font-normal placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="workout-title"
+      data-testid="workout-screen"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !adding && !historyOf) onHide(w);
+      }}
+      className="fixed inset-0 z-[35] flex flex-col bg-canvas text-ink"
+    >
+      <header className="flex items-center gap-1 border-b border-line bg-canvas px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
+        <button type="button" aria-label="Hide workout" onClick={() => onHide(w)} className="grid size-11 shrink-0 place-items-center rounded-md text-ink-muted">
+          <ArrowDownIcon size={22} />
+        </button>
+        <div className="min-w-0 flex-1 text-center">
+          <h2 id="workout-title" ref={titleRef} tabIndex={-1} className="truncate text-base font-bold focus:outline-none">
+            {title}
+          </h2>
+          <p className="text-meta text-ink-muted tabular-nums">
+            {w.startedAt !== null ? clock((tickAt - w.startedAt) / 1000) : "Logged workout"} · {counts.done}/{counts.total} sets
+          </p>
+        </div>
+        {onSave && (
+          <Button variant="ghost" onClick={() => onSave(w)} className="shrink-0 px-3">
+            Save
+          </Button>
+        )}
+        <Button onClick={() => (notTicked > 0 || counts.done === 0 ? setConfirm(true) : onFinish(w))} className="shrink-0 px-4">
+          Finish
+        </Button>
+      </header>
+
+      {confirm && (
+        <div role="alert" className="flex flex-col gap-2 border-b border-line bg-sunken px-4 py-3 text-sm">
+          <p>
+            {counts.done === 0
+              ? "No sets are ticked yet, so there is nothing to save."
+              : `${notTicked} ${notTicked === 1 ? "set isn't" : "sets aren't"} ticked. ${notTicked === 1 ? "It" : "They"} won't be saved.`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="ghost" onClick={() => setConfirm(false)} className="-ml-3">
+              Keep going
+            </Button>
+            {counts.done > 0 ? (
+              <Button onClick={() => onFinish(w)}>Finish anyway</Button>
+            ) : (
+              <Button variant="ghost" onClick={onDiscard} className="text-danger">
+                Discard workout
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-44">
+        {note && (
+          <p role="status" className="mb-3 flex items-center gap-2 rounded-md bg-sunken px-3 py-2 text-sm">
+            <span className="min-w-0 flex-1">Picked up where you left off.</span>
+            <button type="button" onClick={() => setNote(false)} aria-label="Close note" className="grid size-9 place-items-center text-ink-muted">
+              <CloseIcon size={14} />
+            </button>
+          </p>
+        )}
+
+        {w.exercises.length === 0 && <p className="py-6 text-center text-sm text-ink-muted">No exercises yet. Search for one with Add exercise below.</p>}
+
+        <div className="flex flex-col gap-6">
+          {w.exercises.map((ex) => (
+            <section key={ex.id} aria-label={name(ex.exercise)}>
+              <div className="mb-1 flex items-center gap-1">
+                <h3 className="min-w-0 flex-1 truncate text-base font-bold text-accent">{name(ex.exercise)}</h3>
+                <button
+                  type="button"
+                  aria-label={`Earlier sets of ${name(ex.exercise)}`}
+                  onClick={() => setHistoryOf(ex.exercise)}
+                  className="grid size-11 place-items-center rounded-md text-ink-muted"
+                >
+                  <HistoryIcon size={18} />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Remove ${name(ex.exercise)}`}
+                  onClick={() => removeExercise(ex)}
+                  className="grid size-11 place-items-center rounded-md text-ink-muted"
+                >
+                  <CloseIcon size={18} />
+                </button>
+              </div>
+
+              <div className={`grid ${cols} items-center gap-x-1.5 px-1 pb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase`} aria-hidden="true">
+                <span className="text-center">Set</span>
+                <span>Previous</span>
+                <span className="text-center">{f.load_unit ?? "Load"}</span>
+                <span className="text-center">Reps</span>
+                {f.rpe && <span className="text-center">RPE</span>}
+                <span />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                {ex.sets.map((row, i) => {
+                  const prev = previousSet(history, ex.exercise, i);
+                  const hint = suggested({ ...ex, sets: ex.sets.map((s) => (s.id === row.id ? { ...s, load: "", reps: "", rpe: "" } : s)) }, i, history);
+                  const label = setLabel(ex.sets, i);
+                  const record = row.done && isRecord(history, ex.exercise, row);
+                  return (
+                    <div key={row.id}>
+                      <SwipeToRemove onRemove={() => removeSet(ex, row)}>
+                      <div
+                        role="group"
+                        aria-label={`${name(ex.exercise)}, set ${label}`}
+                        data-done={row.done ? "" : undefined}
+                        className={`grid ${cols} items-center gap-x-1.5 rounded-md px-1 py-1 transition-colors ${row.done ? "bg-accent-soft" : "bg-canvas"}`}
+                      >
+                        {/* The set's type: a native picker, so one thumb tap opens it. */}
+                        <label className="relative grid h-11 place-items-center rounded-md bg-elevated text-sm font-bold tabular-nums">
+                          <span aria-hidden="true" className={row.kind ? "text-accent" : ""}>
+                            {label}
+                          </span>
+                          {record && (
+                            <span className="absolute -top-1.5 -right-1.5 rounded-sm bg-accent px-1 py-0.5 text-[0.625rem] leading-none font-bold text-on-accent">
+                              PR
+                            </span>
+                          )}
+                          <select
+                            aria-label={`Set ${label} type`}
+                            value={row.kind ?? "working"}
+                            onChange={(e) => setKind(ex, row, e.target.value)}
+                            className="absolute inset-0 cursor-pointer opacity-0"
+                          >
+                            {(Object.keys(KIND_NAME) as (keyof typeof KIND_NAME)[]).map((k) => (
+                              <option key={k} value={k}>
+                                {KIND_NAME[k]}
+                              </option>
+                            ))}
+                            <option value="remove">Remove set</option>
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          disabled={!prev || row.done}
+                          aria-label={prev ? `Use last time's ${setText(prev)}` : "Nothing last time"}
+                          onClick={() => prev && patchSet(ex.id, row.id, { load: prev.load != null ? String(prev.load) : "", reps: String(prev.reps), rpe: prev.rpe != null ? String(prev.rpe) : "" })}
+                          className="flex h-11 min-w-0 items-center text-left text-[0.8125rem] text-ink-muted tabular-nums"
+                          {...SENSITIVE}
+                        >
+                          <span className="truncate">{prev ? setText(prev, true) : "–"}</span>
+                        </button>
+                        {f.load_unit !== null && f.load_unit !== undefined ? (
+                          <input
+                            aria-label={`Set ${label}, ${f.load_unit}`}
+                            inputMode="decimal"
+                            value={row.load}
+                            placeholder={hint.load}
+                            onChange={(e) => patchSet(ex.id, row.id, { load: e.target.value })}
+                            className={box}
+                            {...SENSITIVE}
+                          />
+                        ) : (
+                          <span aria-hidden="true" />
+                        )}
+                        <input
+                          aria-label={`Set ${label}, reps`}
+                          inputMode="numeric"
+                          value={row.reps}
+                          placeholder={hint.reps}
+                          onChange={(e) => patchSet(ex.id, row.id, { reps: e.target.value })}
+                          className={box}
+                          {...SENSITIVE}
+                        />
+                        {f.rpe && (
+                          <input
+                            aria-label={`Set ${label}, RPE`}
+                            inputMode="decimal"
+                            value={row.rpe}
+                            placeholder={hint.rpe}
+                            onChange={(e) => patchSet(ex.id, row.id, { rpe: e.target.value })}
+                            className={box}
+                            {...SENSITIVE}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          aria-label={row.done ? `Untick set ${label}` : `Tick set ${label}`}
+                          aria-pressed={row.done}
+                          onClick={() => tick(ex, i)}
+                          className={`grid size-11 place-items-center rounded-md ${row.done ? "bg-accent text-on-accent" : "bg-elevated text-ink-muted"}`}
+                        >
+                          <CheckIcon size={18} />
+                        </button>
+                      </div>
+                      </SwipeToRemove>
+                      {problem?.row === row.id && (
+                        <p role="alert" className="px-1 pt-1 text-sm text-danger">
+                          {problem.text}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex gap-2">
+                {/* One tap takes back a set added by mistake; Undo brings it back. */}
+                {ex.sets.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label={`Remove the last set of ${name(ex.exercise)}`}
+                    onClick={() => removeSet(ex, ex.sets[ex.sets.length - 1])}
+                    className="flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-elevated px-4 text-sm font-bold text-ink-muted"
+                  >
+                    <MinusIcon size={16} /> Set
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={ex.sets.length >= 30}
+                  onClick={() => addSet(ex)}
+                  className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-elevated text-sm font-bold text-accent disabled:opacity-40"
+                >
+                  <PlusIcon size={16} /> Add set
+                </button>
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <Button variant="ghost" onClick={() => setAdding(true)} className="mt-6 w-full border border-dashed border-control text-accent">
+          <PlusIcon size={16} /> Add exercise
+        </Button>
+      </div>
+
+      {/* Bottom: Undo, then the rest timer, above the home indicator. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {undo && (
+          <div role="status" className="pointer-events-auto mx-auto flex w-full max-w-content items-center gap-2 rounded-lg bg-ink py-1 pr-1 pl-4 text-sm text-canvas shadow-sheet">
+            <span className="min-w-0 flex-1 truncate">{undo.text}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setW(undo.before);
+                onChange?.(undo.before);
+                setUndo(null);
+                setRest(null);
+              }}
+              className="min-h-11 shrink-0 rounded-md px-3 font-bold text-accent-soft"
+            >
+              Undo
+            </button>
+          </div>
+        )}
+        {rest && restLeft !== null && (
+          <div role="timer" aria-label="Rest" className="pointer-events-auto mx-auto w-full max-w-content overflow-hidden rounded-lg bg-surface shadow-sheet">
+            <div className="h-1 bg-accent transition-[width] duration-1000 ease-linear" style={{ width: `${Math.max(0, Math.min(100, (restLeft / rest.total) * 100))}%` }} />
+            <div className="flex items-center gap-1 px-2 py-1.5">
+              <p className="min-w-0 flex-1 pl-2 text-sm">
+                {restLeft > 0 ? (
+                  <>
+                    Rest <span className="text-lg font-bold tabular-nums">{clock(restLeft)}</span>
+                  </>
+                ) : (
+                  <span className="font-bold text-accent">Rest is over. Next set!</span>
+                )}
+              </p>
+              <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
+                −15
+              </button>
+              <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
+                +15
+              </button>
+              <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-sm font-bold text-accent">
+                Skip
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <BottomSheet open={adding} onClose={closeSearch} title="Add exercises" subtitle="Tap to add. Type to search or make a new one.">
+        <input
+          ref={searchRef}
+          type="search"
+          aria-label="Search exercises"
+          placeholder="Search, e.g. bench"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setCreateError(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (found.length && !inWorkout.has(found[0].value)) addKey(found[0].value);
+              else if (more.length && onCreate) create(more[0].label);
+              else if (canCreate) create();
+            }
+          }}
+          className={FIELD}
+        />
+        <ul className="flex max-h-[45dvh] flex-col overflow-y-auto" aria-label="Exercises in this log form">
+          {found.map((o) => {
+            const added = inWorkout.has(o.value);
+            return (
+              <li key={o.value}>
+                <button
+                  type="button"
+                  disabled={added}
+                  onClick={() => addKey(o.value)}
+                  className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 text-left font-medium hover:bg-sunken disabled:text-ink-muted disabled:hover:bg-transparent"
+                >
+                  {added ? <CheckIcon size={16} /> : <PlusIcon size={16} />}
+                  <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                  {added && <span className="text-meta">In the workout</span>}
+                </button>
+              </li>
+            );
+          })}
+          {!found.length && !more.length && !query.trim() && (
+            <li className="px-2 py-3 text-sm text-ink-muted">No exercises in this log form yet. Type a name to make one.</li>
+          )}
+          {more.length > 0 && onCreate && (
+            <li className="px-2 pt-3 pb-1 text-meta font-semibold text-ink-muted uppercase" aria-hidden="true">
+              More from your exercises
+            </li>
+          )}
+          {onCreate &&
+            more.map((e) => (
+              <li key={e.value}>
+                <button
+                  type="button"
+                  disabled={creating}
+                  aria-label={`${e.label}, add it to this log form`}
+                  onClick={() => create(e.label)}
+                  className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 text-left font-medium hover:bg-sunken"
+                >
+                  <PlusIcon size={16} />
+                  <span className="min-w-0 flex-1 truncate">{e.label}</span>
+                </button>
+              </li>
+            ))}
+        </ul>
+        {canCreate && (
+          <Button variant="ghost" onClick={() => create()} disabled={creating} className="justify-start border border-dashed border-control text-accent">
+            <PlusIcon size={16} /> {creating ? "Saving" : `Make “${query.trim()}”`}
+          </Button>
+        )}
+        {query.trim() && !onCreate && !found.length && (
+          <p className="text-sm text-ink-muted">
+            Not in this log form. Add it under{" "}
+            <Link href="/templates" className="font-medium text-accent underline">
+              Log forms
+            </Link>
+            .
+          </p>
+        )}
+        {createError && (
+          <p role="alert" className="text-sm text-danger">
+            {createError}
+          </p>
+        )}
+        <Button onClick={closeSearch}>Done</Button>
+      </BottomSheet>
+
+      <BottomSheet open={historyOf !== null} onClose={() => setHistoryOf(null)} title={historyOf ? name(historyOf) : ""} subtitle={historyList.length ? "Your last sessions" : undefined}>
+        {historyList.length ? (
+          <ul className="flex flex-col divide-y divide-line" {...SENSITIVE}>
+            {historyList.map((h, i) => (
+              <li key={`${h.date}-${i}`} className="py-2.5">
+                <p className="text-meta text-ink-muted">{new Date(`${h.date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</p>
+                <p className="text-sm tabular-nums">
+                  {h.sets.map((s) => `${s.kind === "warmup" ? "W " : ""}${setText(s)}${s.rpe != null ? ` @${s.rpe}` : ""}`).join(", ")}
+                  {f.load_unit && h.sets.some((s) => s.load != null) ? ` ${f.load_unit}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">No earlier sets of this one yet. They show here after your first workout.</p>
+        )}
+      </BottomSheet>
+    </div>
+  );
+}
+
+/** Swipe a set row left to remove it, as in most workout loggers. Past a third
+ *  of the row it goes (with Undo); a shorter swipe springs back. Vertical
+ *  scrolling and taps on the boxes work as before. Without a swipe, the set's
+ *  menu and the − Set button do the same. */
+function SwipeToRemove({ onRemove, children }: { onRemove: () => void; children: React.ReactNode }) {
+  const [dx, setDx] = useState(0);
+  const [width, setWidth] = useState(360);
+  const start = useRef<{ x: number; y: number; id: number; width: number; swiping: boolean } | null>(null);
+  const past = (x: number, width: number) => -x > Math.min(140, width / 3);
+  return (
+    <div className="relative overflow-hidden rounded-md">
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 flex items-center justify-end rounded-md pr-4 text-sm font-bold ${dx < 0 ? "visible" : "invisible"} ${
+          past(dx, width) ? "bg-danger text-on-accent" : "bg-danger-soft text-danger"
+        }`}
+      >
+        Remove
+      </div>
+      <div
+        style={{ transform: dx ? `translateX(${dx}px)` : undefined, touchAction: "pan-y" }}
+        className={dx === 0 ? "transition-transform duration-200" : ""}
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          start.current = { x: e.clientX, y: e.clientY, id: e.pointerId, width: e.currentTarget.offsetWidth || 360, swiping: false };
+          setWidth(start.current.width);
+        }}
+        onPointerMove={(e) => {
+          const s = start.current;
+          if (!s || s.id !== e.pointerId) return;
+          const x = e.clientX - s.x;
+          const y = e.clientY - s.y;
+          if (!s.swiping) {
+            if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) {
+              start.current = null; // a scroll
+              return;
+            }
+            if (x > -12 || Math.abs(x) < Math.abs(y)) return;
+            s.swiping = true;
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          }
+          setDx(Math.min(0, x));
+        }}
+        onPointerUp={(e) => {
+          const s = start.current;
+          start.current = null;
+          if (s?.swiping && past(e.clientX - s.x, s.width)) onRemove();
+          setDx(0);
+        }}
+        onPointerCancel={() => {
+          start.current = null;
+          setDx(0);
+        }}
+        onClickCapture={(e) => {
+          // A swipe that ends on a button is not a tap.
+          if (dx !== 0) e.stopPropagation();
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}

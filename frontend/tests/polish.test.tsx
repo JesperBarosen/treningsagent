@@ -60,6 +60,7 @@ describe("You", () => {
       "Training profile",
       "Dashboard",
       "Log forms",
+      "Exercises",
       "Gyms",
       "Colours", // feat/palette-picker
     ]);

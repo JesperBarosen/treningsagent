@@ -27,7 +27,12 @@
        "measures": [{"key": "kg", "label": "kg", "decimals": 1}, {"key": "reps", "label": "reps", "decimals": 0},
                     {"key": "sets", "label": "sets", "decimals": 0}]},
       {"key": "hang", "label": "Hang", "type": "number", "required": false, "archived": false,
-       "measures": [{"key": "value", "label": "kg", "decimals": 1}, {"key": "s", "label": "s", "decimals": 0}]}
+       "measures": [{"key": "value", "label": "kg", "decimals": 1}, {"key": "s", "label": "s", "decimals": 0}]},
+      {"key": "accessories", "label": "Accessories", "type": "exercises", "required": false, "archived": false,
+       "load_unit": "kg", "rpe": true,
+       "options": [{"value": "pull_up", "label": "Pull-up", "archived": false},
+                   {"value": "row", "label": "Row", "archived": false},
+                   {"value": "dips", "label": "Dips", "archived": true}]}
     ]
   },
   "valid": [
@@ -40,7 +45,10 @@
     {"name": "every measure (#111)", "values": {"hangs": [{"sets": 1, "reps": 1}], "pullups": {"kg": 10, "reps": 5, "sets": 3}}},
     {"name": "some measures", "values": {"hangs": [{"sets": 1, "reps": 1}], "pullups": {"reps": 5, "kg": null}}},
     {"name": "a plain number from before the field had measures", "values": {"hangs": [{"sets": 1, "reps": 1}], "hang": 5}},
-    {"name": "no measure filled in is left out", "values": {"hangs": [{"sets": 1, "reps": 1}], "pullups": {}}, "keys": ["hangs"]}
+    {"name": "no measure filled in is left out", "values": {"hangs": [{"sets": 1, "reps": 1}], "pullups": {}}, "keys": ["hangs"]},
+    {"name": "a workout with set kinds, load and RPE", "values": {"hangs": [{"sets": 1, "reps": 1}], "accessories": [
+      {"exercise": "pull_up", "sets": [{"reps": 10, "kind": "warmup"}, {"reps": 8, "load": 10, "rpe": 8}, {"reps": 6, "load": 10, "rpe": 9.5, "kind": "failure"}]},
+      {"exercise": "row", "sets": [{"reps": 12, "load": -5}]}]}}
   ],
   "invalid": [
     {"name": "required field missing", "values": {"rest_s": 120}, "error": "Hangs is required"},
@@ -63,6 +71,15 @@
     {"name": "unknown measure", "values": {"hangs": [{"sets": 1, "reps": 1}], "pullups": {"lb": 20}}, "error": "no such measures"},
     {"name": "plain number for a field born with measures", "values": {"hangs": [{"sets": 1, "reps": 1}], "pullups": 10}, "error": "takes a value per measure"},
     {"name": "measure decimals", "values": {"hangs": [{"sets": 1, "reps": 1}], "pullups": {"reps": 5.5}}, "error": "Pull-ups, reps takes whole numbers"},
-    {"name": "measure value not a number", "values": {"hangs": [{"sets": 1, "reps": 1}], "pullups": {"kg": "ten"}}, "error": "Pull-ups, kg must be a number"}
+    {"name": "measure value not a number", "values": {"hangs": [{"sets": 1, "reps": 1}], "pullups": {"kg": "ten"}}, "error": "Pull-ups, kg must be a number"},
+    {"name": "exercise not in the list", "values": {"hangs": [{"sets": 1, "reps": 1}], "accessories": [{"exercise": "squat", "sets": [{"reps": 5}]}]}, "error": "not one of your exercises"},
+    {"name": "archived exercise on a new session", "values": {"hangs": [{"sets": 1, "reps": 1}], "accessories": [{"exercise": "dips", "sets": [{"reps": 5}]}]}, "error": "not one of your exercises"},
+    {"name": "exercise listed twice", "values": {"hangs": [{"sets": 1, "reps": 1}], "accessories": [{"exercise": "row", "sets": [{"reps": 5}]}, {"exercise": "row", "sets": [{"reps": 5}]}]}, "error": "listed twice"},
+    {"name": "empty workout", "values": {"hangs": [{"sets": 1, "reps": 1}], "accessories": []}, "error": "1 to 20 exercises"},
+    {"name": "exercise with no sets", "values": {"hangs": [{"sets": 1, "reps": 1}], "accessories": [{"exercise": "row", "sets": []}]}, "error": "1 to 30 sets"},
+    {"name": "set without reps", "values": {"hangs": [{"sets": 1, "reps": 1}], "accessories": [{"exercise": "row", "sets": [{"load": 50}]}]}, "error": "Row, set 1: reps must be"},
+    {"name": "RPE off the half steps", "values": {"hangs": [{"sets": 1, "reps": 1}], "accessories": [{"exercise": "row", "sets": [{"reps": 5, "rpe": 8.3}]}]}, "error": "RPE must be 1 to 10"},
+    {"name": "unknown set kind", "values": {"hangs": [{"sets": 1, "reps": 1}], "accessories": [{"exercise": "row", "sets": [{"reps": 5, "kind": "amrap"}]}]}, "error": "kind must be one of"},
+    {"name": "unknown set column", "values": {"hangs": [{"sets": 1, "reps": 1}], "accessories": [{"exercise": "row", "sets": [{"reps": 5, "tempo": 3}]}]}, "error": "unknown columns"}
   ]
 }

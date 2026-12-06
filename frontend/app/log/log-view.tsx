@@ -128,6 +128,7 @@ export function LogView() {
           session={prefill}
           keepDate={handed !== null || planned !== null}
           stickySubmit
+          startWorkout
           onSportChange={setPickedSport}
           onSubmit={async (input) => {
             const counts = planned != null && planned.id != null && input.sport === planned.sport;

@@ -47,7 +47,7 @@ export type Climb = {
 
 // --- Session templates (#100, #101) -------------------------------------------------
 
-export const FIELD_TYPES = ["number", "select", "boolean", "text", "sets", "climbs"] as const;
+export const FIELD_TYPES = ["number", "select", "boolean", "text", "sets", "climbs", "exercises"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 export type SelectOption = { value: string; label: string; archived?: boolean };
@@ -67,7 +67,7 @@ export type TemplateField = {
   max?: number;
   decimals?: number;
   measures?: Measure[];
-  // select
+  // select, and exercises (the user's exercise list)
   options?: SelectOption[];
   multiple?: boolean;
   // text
@@ -79,6 +79,8 @@ export type TemplateField = {
   extras?: ExtraColumn[];
   // climbs
   default_style?: "boulder" | "kilter" | "rope";
+  // exercises (also load_unit)
+  rpe?: boolean;
 };
 
 /** One measure of a number field (#111): its name or unit ("kg", "reps", "s") and decimals. */
@@ -89,7 +91,12 @@ export type MeasureValues = Record<string, number>;
 export const PLAIN_MEASURE = "value";
 
 export type SetRow = { sets: number; reps: number; load?: number } & Record<string, number | undefined>;
-export type TemplateValue = number | string | boolean | string[] | SetRow[] | MeasureValues;
+/** One ticked set in the workout screen; a working set has no kind. */
+export type SetKind = "warmup" | "drop" | "failure";
+export type WorkoutSet = { reps: number; load?: number; rpe?: number; kind?: SetKind };
+/** An exercises field's value: the exercises done, in order, each with its sets. */
+export type ExerciseEntry = { exercise: string; sets: WorkoutSet[] };
+export type TemplateValue = number | string | boolean | string[] | SetRow[] | MeasureValues | ExerciseEntry[];
 export type TemplateValues = Record<string, TemplateValue>;
 export type DescribedValue = {
   key: string;
@@ -136,6 +143,35 @@ export function updateTemplate(
 
 export function deleteTemplate(id: number): Promise<void> {
   return request(`/templates/${id}`, { method: "DELETE" });
+}
+
+// --- Exercise library ---------------------------------------------------------------
+// An exercise is made once and linked to log forms; an Exercises field lists it
+// with the value `ex_<id>`, so its history follows it from form to form.
+
+export type Exercise = {
+  id: number;
+  /** The option value in a log form and in logged sets, e.g. "ex_12". */
+  value: string;
+  name: string;
+  archived: boolean;
+  /** The live log forms it is linked to. */
+  template_ids: number[];
+};
+
+export function getExercises(signal?: AbortSignal): Promise<{ exercises: Exercise[] }> {
+  return request("/exercises", { signal });
+}
+
+export function createExercise(input: { name: string; template_ids?: number[] }): Promise<Exercise> {
+  return request("/exercises", { method: "POST", body: JSON.stringify(input) });
+}
+
+export function updateExercise(
+  id: number,
+  change: { name?: string; archived?: boolean; template_ids?: number[] },
+): Promise<Exercise> {
+  return request(`/exercises/${id}`, { method: "PATCH", body: JSON.stringify(change) });
 }
 
 // --- Gyms (#98, #99) --------------------------------------------------------------

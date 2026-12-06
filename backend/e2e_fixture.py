@@ -12,6 +12,7 @@ from datetime import date, timedelta
 sys.path.insert(0, ".")
 sys.path.insert(0, "tests")
 
+import exercises  # noqa: E402
 import gyms  # noqa: E402
 import seed  # noqa: E402
 import tools  # noqa: E402
@@ -53,6 +54,7 @@ data = {
     "templates": {"templates": tools.list_templates(store),
                   "starters": [{"name": n, "sport": s["sport"]} for n, s in __import__("forms").STARTERS.items()]},
     "goals": tools.list_goals(store, today),
+    "exercises": {"exercises": exercises.list_library(store)},
     "made_on": today.isoformat(),
 }
 with open(sys.argv[1], "w", encoding="utf-8") as f:
