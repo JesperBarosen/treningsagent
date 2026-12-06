@@ -18,7 +18,7 @@ import json
 import re
 
 SPORTS = ("running", "climbing", "strength", "other")
-FIELD_TYPES = ("number", "select", "boolean", "text", "sets", "climbs")
+FIELD_TYPES = ("number", "select", "boolean", "text", "sets", "climbs", "exercises")
 CORE_FIELDS = {"running": ("distance_km", "elevation_m")}  # optional built-ins a template may show
 CLIMB_STYLES = ("boulder", "kilter", "rope")
 
@@ -27,6 +27,12 @@ MAX_VALUES_BYTES = 16384
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 SET_KEYS = ("sets", "reps", "load")
 MAX_SET_ROWS = 30
+# An exercises field (the workout screen): the user's exercise list, and per
+# session the exercises done with one row per ticked set.
+MAX_EXERCISES = 40
+MAX_WORKOUT_EXERCISES = 20
+MAX_WORKOUT_SETS = 30
+SET_KINDS = ("warmup", "drop", "failure")  # a working set has no kind
 NUMBER_LIMIT = 1_000_000
 
 COMMON = {"key", "label", "type", "required", "help", "archived"}
@@ -37,6 +43,7 @@ EXTRA_PROPS = {
     "text": {"max_length"},
     "sets": {"reps_unit", "load_unit", "load_signed", "extras"},
     "climbs": {"default_style"},
+    "exercises": {"options", "load_unit", "rpe"},
 }
 # Fixed once the template is saved: changing them would change old values' meaning.
 FIXED = ("type", "unit", "reps_unit", "load_unit", "multiple")
@@ -171,10 +178,13 @@ def _field(f: dict, sport: str) -> dict:
         if unit is not None:
             out["unit"] = _text(unit, f"{what} unit", 8)
         out.update(_limits(f, what))
-    elif kind == "select":
+    elif kind in ("select", "exercises"):
         options = f.get("options")
-        if not isinstance(options, list) or not 2 <= len(options) <= 12:
-            raise ValueError(f"{what}: a select needs 2 to 12 options")
+        # An Exercises field may start empty: exercises are picked from the library.
+        lo, hi = (2, 12) if kind == "select" else (0, MAX_EXERCISES)
+        if not isinstance(options, list) or not lo <= len(options) <= hi:
+            need = "a select needs 2 to 12 options" if kind == "select" else f"list at most {hi} exercises"
+            raise ValueError(f"{what}: {need}")
         seen, opts = set(), []
         for o in options:
             if not isinstance(o, dict) or set(o) - {"value", "label", "archived"}:
@@ -186,7 +196,13 @@ def _field(f: dict, sport: str) -> dict:
             seen.add(value)
             opts.append({"value": value, "label": olabel, "archived": bool(o.get("archived", False))})
         out["options"] = opts
-        out["multiple"] = bool(f.get("multiple", False))
+        if kind == "select":
+            out["multiple"] = bool(f.get("multiple", False))
+        else:
+            if f.get("load_unit", "kg") not in (None, "kg", "lb"):
+                raise ValueError(f"{what}: load_unit must be 'kg', 'lb' or none")
+            out["load_unit"] = f.get("load_unit", "kg")
+            out["rpe"] = bool(f.get("rpe", False))
     elif kind == "text":
         longest = f.get("max_length", 200)
         if isinstance(longest, bool) or not isinstance(longest, int) or not 1 <= longest <= 500:
@@ -250,6 +266,8 @@ def validate_template(name: str, sport: str, fields: list, core_fields: list | N
         raise ValueError("two fields have the same key; give them different labels")
     if sum(f["type"] == "climbs" for f in rows) > 1:
         raise ValueError("a template has at most one climbs field")
+    if sum(f["type"] == "exercises" for f in rows) > 1:
+        raise ValueError("a template has at most one exercises field")
 
     if previous is not None:
         used = used_keys or set()
@@ -270,11 +288,12 @@ def validate_template(name: str, sport: str, fields: list, core_fields: list | N
                 if old.get(prop) != new.get(prop):
                     raise ValueError(f"field {old['label']!r}: {prop} can't change once saved; "
                                      "add a new field and archive this one")
-            if old["type"] == "select":
+            if old["type"] in ("select", "exercises"):
                 kept = {o["value"] for o in new["options"]}
                 gone = [o["label"] for o in old["options"] if o["value"] not in kept]
                 if gone and old["key"] in used:
-                    raise ValueError(f"field {old['label']!r}: archive options instead of removing "
+                    noun = "options" if old["type"] == "select" else "exercises"
+                    raise ValueError(f"field {old['label']!r}: archive {noun} instead of removing "
                                      f"them ({', '.join(gone)})")
             if old["type"] == "sets":
                 old_cols = {c["key"]: c for c in old.get("extras", [])}
@@ -372,6 +391,62 @@ def _check_rows(value, f: dict) -> list[dict]:
     return rows
 
 
+def _check_workout(value, f: dict, previous) -> list[dict]:
+    """[{exercise, sets: [{reps, load?, rpe?, kind?}]}]: the exercises done, in
+    order, each once, with the sets that were ticked."""
+    label = f["label"]
+    if not isinstance(value, list) or not 1 <= len(value) <= MAX_WORKOUT_EXERCISES:
+        raise ValueError(f"{label} needs 1 to {MAX_WORKOUT_EXERCISES} exercises")
+    names = {o["value"]: o["label"] for o in f["options"]}
+    live = {o["value"] for o in f["options"] if not o.get("archived")}
+    kept = {e.get("exercise") for e in previous if isinstance(e, dict)} if isinstance(previous, list) else set()
+    allowed = ({"reps", "kind"} | ({"load"} if f.get("load_unit") else set())
+               | ({"rpe"} if f.get("rpe") else set()))
+    seen, out = set(), []
+    for i, entry in enumerate(value, start=1):
+        if not isinstance(entry, dict) or set(entry) - {"exercise", "sets"}:
+            raise ValueError(f"{label}, exercise {i} must be {{exercise, sets}}")
+        ex = entry.get("exercise")
+        if not isinstance(ex, str) or (ex not in live and ex not in kept):
+            raise ValueError(f"{label}: {ex!r} is not one of your exercises; exercises: {sorted(live)}")
+        if ex in seen:
+            raise ValueError(f"{label}: {names.get(ex, ex)} is listed twice")
+        seen.add(ex)
+        what = f"{label}, {names.get(ex, ex)}"
+        sets = entry.get("sets")
+        if not isinstance(sets, list) or not 1 <= len(sets) <= MAX_WORKOUT_SETS:
+            raise ValueError(f"{what} needs 1 to {MAX_WORKOUT_SETS} sets")
+        rows = []
+        for j, row in enumerate(sets, start=1):
+            where = f"{what}, set {j}"
+            if not isinstance(row, dict):
+                raise ValueError(f"{where} must be an object")
+            unexpected = set(row) - allowed
+            if unexpected:
+                raise ValueError(f"{where}: unknown columns {sorted(unexpected)}")
+            reps = row.get("reps")
+            if isinstance(reps, bool) or not isinstance(reps, int) or not 1 <= reps <= 600:
+                raise ValueError(f"{where}: reps must be a whole number from 1 to 600")
+            r = {"reps": reps}
+            if row.get("load") is not None:
+                load = _num(row["load"], f"{where}: load")
+                if abs(load) > 1000 or round(load, 2) != load:
+                    raise ValueError(f"{where}: load must be at most 1000 with up to 2 decimals")
+                r["load"] = load
+            if row.get("rpe") is not None:
+                rpe = _num(row["rpe"], f"{where}: RPE")
+                if not 1 <= rpe <= 10 or round(rpe * 2) != rpe * 2:
+                    raise ValueError(f"{where}: RPE must be 1 to 10 in steps of 0.5")
+                r["rpe"] = rpe
+            if row.get("kind") is not None:
+                if row["kind"] not in SET_KINDS:
+                    raise ValueError(f"{where}: kind must be one of {SET_KINDS} (leave it out for a working set)")
+                r["kind"] = row["kind"]
+            rows.append(r)
+        out.append({"exercise": ex, "sets": rows})
+    return out
+
+
 def validate_values(template: dict, values: dict | None, sport: str,
                     previous: dict | None = None) -> dict:
     """The custom values for a session using `template`, or ValueError.
@@ -439,6 +514,8 @@ def _value(value, f: dict, previous):
         return picked if f.get("multiple") else value
     if kind == "sets":
         return _check_rows(value, f)
+    if kind == "exercises":
+        return _check_workout(value, f, previous)
     raise ValueError(f"{label} takes no value here")  # pragma: no cover
 
 
@@ -461,6 +538,26 @@ def sets_text(row: dict, f: dict) -> str:
     return " · ".join(parts)
 
 
+def workout_text(entry: dict, f: dict) -> str:
+    """'Bench press: 1 × 8 @ 105, 2 × 8 @ 100 kg, RPE 8' for one exercise:
+    identical sets in a row are counted, warm-ups are marked W."""
+    names = {o["value"]: o["label"] for o in f["options"]}
+    groups: list[list] = []  # [text, count]
+    for row in entry["sets"]:
+        mark = {"warmup": "W ", "drop": "drop ", "failure": "failure "}.get(row.get("kind"), "")
+        load = f" @ {_fmt(row['load'])}" if row.get("load") is not None else ""
+        key = (mark, row["reps"], load)
+        if groups and groups[-1][0] == key:
+            groups[-1][1] += 1
+        else:
+            groups.append([key, 1])
+    parts = [f"{mark}{n} × {reps}{load}" for (mark, reps, load), n in groups]
+    unit = f" {f['load_unit']}" if f.get("load_unit") and any(r.get("load") is not None for r in entry["sets"]) else ""
+    rpes = [r["rpe"] for r in entry["sets"] if r.get("rpe") is not None]
+    rpe = f", RPE {_fmt(max(rpes))}" if rpes else ""
+    return f"{names.get(entry['exercise'], entry['exercise'])}: {', '.join(parts)}{unit}{rpe}"
+
+
 def value_text(value, f: dict) -> str:
     kind = f["type"]
     if kind == "number" and f.get("measures"):
@@ -478,6 +575,8 @@ def value_text(value, f: dict) -> str:
         return ", ".join(labels.get(v, v) for v in picked)
     if kind == "sets":
         return "; ".join(sets_text(r, f) for r in value)
+    if kind == "exercises":
+        return "; ".join(workout_text(e, f) for e in value)
     return str(value)
 
 
@@ -518,10 +617,9 @@ STARTERS: dict[str, dict] = {
         {"key": "finger_pain", "label": "Any finger pain?", "type": "boolean"},
     ]},
     "Strength": {"sport": "strength", "fields": [
-        {"label": "Exercise", "type": "select",
-         "options": _opts("Squat", "Deadlift", "Bench press", "Pull-up", "Overhead press", "Row")},
-        {"key": "sets", "label": "Sets", "type": "sets", "required": True, "reps_unit": "reps",
-         "load_unit": "kg", "load_signed": True},
+        {"key": "exercises", "label": "Exercises", "type": "exercises", "required": True,
+         "load_unit": "kg", "rpe": True,
+         "options": _opts("Squat", "Bench press", "Deadlift", "Overhead press", "Pull-up", "Row")},
     ]},
     "Intervals": {"sport": "running", "core_fields": ["distance_km"], "fields": [
         {"label": "Workout", "type": "select",

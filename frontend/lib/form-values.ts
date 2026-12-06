@@ -3,7 +3,7 @@
 // form can say what is wrong before saving. backend/tests/fixtures/forms.json
 // is run by both test suites so the two can't drift.
 
-import { PLAIN_MEASURE, type SetRow, type Template, type TemplateField, type TemplateValue, type TemplateValues } from "./api";
+import { PLAIN_MEASURE, type ExerciseEntry, type SetRow, type Template, type TemplateField, type TemplateValue, type TemplateValues } from "./api";
 
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -80,6 +80,42 @@ function rowsError(value: unknown, f: TemplateField): string | null {
   return null;
 }
 
+const SET_KINDS = new Set(["warmup", "drop", "failure"]);
+
+/** An exercises field (the workout screen): mirrors forms._check_workout. */
+export function workoutError(value: unknown, f: TemplateField, previous?: TemplateValue): string | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 20) return `${f.label} needs 1 to 20 exercises`;
+  const names = new Map((f.options ?? []).map((o) => [o.value, o.label]));
+  const live = new Set((f.options ?? []).filter((o) => !o.archived).map((o) => o.value));
+  const kept = new Set(Array.isArray(previous) ? (previous as ExerciseEntry[]).map((e) => e?.exercise) : []);
+  const allowed = new Set(["reps", "kind", ...(f.load_unit ? ["load"] : []), ...(f.rpe ? ["rpe"] : [])]);
+  const seen = new Set<string>();
+  for (const [i, entry] of (value as ExerciseEntry[]).entries()) {
+    if (typeof entry !== "object" || entry === null) return `${f.label}, exercise ${i + 1} must be {exercise, sets}`;
+    const ex = entry.exercise;
+    if (typeof ex !== "string" || (!live.has(ex) && !kept.has(ex))) return `${f.label}: ${String(ex)} is not one of your exercises`;
+    if (seen.has(ex)) return `${f.label}: ${names.get(ex) ?? ex} is listed twice`;
+    seen.add(ex);
+    const what = `${f.label}, ${names.get(ex) ?? ex}`;
+    if (!Array.isArray(entry.sets) || entry.sets.length < 1 || entry.sets.length > 30) return `${what} needs 1 to 30 sets`;
+    for (const [j, row] of entry.sets.entries()) {
+      const where = `${what}, set ${j + 1}`;
+      if (typeof row !== "object" || row === null) return `${where} must be an object`;
+      const unknown = Object.keys(row).filter((k) => !allowed.has(k));
+      if (unknown.length) return `${where}: unknown columns ${unknown.join(", ")}`;
+      if (!Number.isInteger(row.reps) || row.reps < 1 || row.reps > 600) return `${where}: reps must be a whole number from 1 to 600`;
+      if (row.load != null && (!isNumber(row.load) || Math.abs(row.load) > 1000 || !decimalsOk(row.load, 2))) {
+        return `${where}: load must be at most 1000 with up to 2 decimals`;
+      }
+      if (row.rpe != null && (!isNumber(row.rpe) || row.rpe < 1 || row.rpe > 10 || !decimalsOk(row.rpe * 2, 0))) {
+        return `${where}: RPE must be 1 to 10 in steps of 0.5`;
+      }
+      if (row.kind != null && !SET_KINDS.has(row.kind)) return `${where}: kind must be warmup, drop or failure`;
+    }
+  }
+  return null;
+}
+
 function valueError(v: TemplateValue, f: TemplateField, previous?: TemplateValue): string | null {
   switch (f.type) {
     case "number":
@@ -104,6 +140,8 @@ function valueError(v: TemplateValue, f: TemplateField, previous?: TemplateValue
     }
     case "sets":
       return rowsError(v, f);
+    case "exercises":
+      return workoutError(v, f, previous);
     default:
       return `${f.label} takes no value here`;
   }

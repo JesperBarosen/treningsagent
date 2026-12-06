@@ -5,6 +5,7 @@ import { PLAIN_MEASURE, type MeasureValues, type SetRow, type Template, type Tem
 import { SENSITIVE } from "@/lib/discreet";
 import { FIELD, FIELD_BOX } from "./field";
 import { CloseIcon, PlusIcon } from "./icons";
+import { ExercisesField } from "./workout-screen";
 
 // A template's own fields in the Log form (#101, docs/custom-log-forms.md 6.3,
 // mockup 3). Every control is at least 44 px; values blur in discreet mode,
@@ -327,11 +328,20 @@ export function TemplateFields({
   values,
   onChange,
   climbs,
+  startWorkout = false,
+  onWorkoutFinish,
+  onAddExercise,
 }: {
-  template: Pick<Template, "fields">;
+  template: Pick<Template, "fields"> & Partial<Pick<Template, "id" | "name">>;
   values: FormValues;
   onChange: (key: string, value: TemplateValue | null) => void;
   climbs?: ReactNode;
+  /** The Log page: an exercises field opens its workout screen right away. */
+  startWorkout?: boolean;
+  /** A live workout finished: its length in minutes. */
+  onWorkoutFinish?: (minutes: number) => void;
+  /** A new exercise from the workout's search: saved to the log form; resolves to its key. */
+  onAddExercise?: (fieldKey: string, name: string) => Promise<string>;
 }) {
   return (
     <>
@@ -352,6 +362,18 @@ export function TemplateFields({
               return <SetsField key={f.key} {...props} />;
             case "climbs":
               return <div key={f.key}>{climbs}</div>;
+            case "exercises":
+              return (
+                <ExercisesField
+                  key={f.key}
+                  {...props}
+                  templateId={template.id}
+                  templateName={template.name}
+                  autoStart={startWorkout}
+                  onFinish={onWorkoutFinish}
+                  onCreate={onAddExercise ? (name) => onAddExercise(f.key, name) : undefined}
+                />
+              );
           }
         })}
     </>

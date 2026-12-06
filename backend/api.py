@@ -21,6 +21,7 @@ import auth
 import chat
 import db
 import env
+import exercises
 import forms
 import gyms
 import limits
@@ -325,6 +326,49 @@ def delete_gym(gym_id: int, store: db.PostgresStore = Depends(get_store)) -> Non
         raise HTTPException(404, "Gym not found.") from None
     except ValueError as e:
         raise HTTPException(409, str(e)) from None
+
+
+# --- Exercise library ----------------------------------------------------------------
+
+class ExerciseIn(BaseModel, extra="forbid"):
+    name: str
+    # The log forms to link it to; a form without an Exercises field gets one.
+    template_ids: list[int] = []
+
+
+class ExerciseChange(BaseModel, extra="forbid"):
+    name: str | None = None
+    archived: bool | None = None
+    template_ids: list[int] | None = None
+
+
+@app.get("/exercises")
+def get_exercises(store: db.PostgresStore = Depends(get_store)) -> dict:
+    """The user's exercises, live ones first, each with the log forms it is in."""
+    return {"exercises": exercises.list_library(store)}
+
+
+@app.post("/exercises", status_code=201)
+def post_exercise(body: ExerciseIn, store: db.PostgresStore = Depends(get_store)) -> dict:
+    try:
+        return exercises.create(store, body.name, body.template_ids)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@app.patch("/exercises/{exercise_id}")
+def patch_exercise(exercise_id: int, body: ExerciseChange,
+                   store: db.PostgresStore = Depends(get_store)) -> dict:
+    """Rename, archive or restore an exercise, or set the log forms it is in."""
+    changes = body.model_dump(include=body.model_fields_set, exclude_none=True)
+    if not changes:
+        raise HTTPException(422, "Nothing to change.")
+    try:
+        return exercises.update(store, exercise_id, changes)
+    except LookupError:
+        raise HTTPException(404, "Exercise not found.") from None
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
 
 
 # --- Session templates (#100) -------------------------------------------------------

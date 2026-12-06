@@ -24,6 +24,7 @@ SESSION_COLUMNS = ("id", "sport", "date", "duration_min", "effort", "notes", "di
                    "elevation_m", "climbing_style", "hardest_grade", "routes_count",
                    "template_id", "custom_values")
 TEMPLATE_COLUMNS = ("id", "name", "sport", "core_fields", "fields", "position", "archived_at")
+EXERCISE_COLUMNS = ("id", "name", "archived_at")
 # jsonb columns: psycopg needs their Python values wrapped (text[] lists such as tags are not).
 JSON_COLUMNS = {"custom_values", "fields", "week_meta", "target", "injuries"}
 PROFILE_COLUMNS = ("longest_run_km", "weekly_run_km", "climbing_level", "injuries", "sessions_per_week",
@@ -469,6 +470,57 @@ class PostgresStore:
             rows = conn.execute("select distinct jsonb_object_keys(custom_values) as key"
                                 " from public.sessions where template_id = %s", (template_id,)).fetchall()
         return {r["key"] for r in rows}
+
+    # --- Exercise library -------------------------------------------------------------
+    # Needs migration 20261205120000_create_exercises.sql. Before it runs, the
+    # library is empty and adding to it fails with a clear message.
+
+    @staticmethod
+    def _exercise(row: dict) -> dict:
+        return {**row, "archived_at": row["archived_at"] and row["archived_at"].isoformat()}
+
+    def exercises(self) -> list[dict]:
+        query = sql.SQL("select {} from public.exercises order by lower(name), id").format(
+            sql.SQL(", ").join(map(sql.Identifier, EXERCISE_COLUMNS)))
+        try:
+            with self._as_user() as conn:
+                return [self._exercise(r) for r in conn.execute(query).fetchall()]
+        except psycopg.errors.UndefinedTable:  # migration not applied yet: no library
+            return []
+
+    def insert_exercise(self, name: str) -> dict:
+        query = sql.SQL("insert into public.exercises (name) values (%s) returning {}").format(
+            sql.SQL(", ").join(map(sql.Identifier, EXERCISE_COLUMNS)))
+        try:
+            with self._as_user() as conn:
+                return self._exercise(conn.execute(query, (name,)).fetchone())
+        except psycopg.errors.UndefinedTable:
+            raise ValueError("the exercise library isn't set up yet (run the exercises migration)") from None
+        except psycopg.errors.UniqueViolation:
+            raise ValueError(f"you already have an exercise called {name!r}") from None
+        except psycopg.errors.IntegrityError as e:
+            raise ValueError(e.diag.message_primary) from None
+
+    def update_exercise(self, exercise_id: int, changes: dict) -> dict | None:
+        """Rename (`name`) or archive/restore (`archived`: bool) an exercise."""
+        values = dict(changes)
+        if "archived" in values:
+            values["archived_at"] = (sql.SQL("coalesce(archived_at, now())") if values.pop("archived")
+                                     else None)
+        sets = sql.SQL(", ").join(
+            sql.SQL("{} = {}").format(sql.Identifier(k), v if isinstance(v, sql.Composable) else sql.Placeholder())
+            for k, v in values.items())
+        params = [v for v in values.values() if not isinstance(v, sql.Composable)]
+        query = sql.SQL("update public.exercises set {} where id = %s returning {}").format(
+            sets, sql.SQL(", ").join(map(sql.Identifier, EXERCISE_COLUMNS)))
+        try:
+            with self._as_user() as conn:
+                row = conn.execute(query, (*params, exercise_id)).fetchone()
+        except psycopg.errors.UniqueViolation:
+            raise ValueError(f"you already have an exercise called {changes.get('name')!r}") from None
+        except psycopg.errors.IntegrityError as e:
+            raise ValueError(e.diag.message_primary) from None
+        return self._exercise(row) if row else None
 
     # --- Training plans (#116) -------------------------------------------------------
     # Need migrations 20261118120000_create_training_plans.sql and

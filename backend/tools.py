@@ -10,6 +10,7 @@ import json
 from datetime import date, timedelta
 from typing import Protocol
 
+import exercises
 import forms
 import goals
 import grades
@@ -58,6 +59,10 @@ class Store(Protocol):
     def update_template(self, template_id: int, row: dict) -> dict | None: ...
     def delete_template(self, template_id: int) -> bool: ...
     def template_value_keys(self, template_id: int) -> set[str]: ...
+    # The exercise library, archived ones included (exercises.py).
+    def exercises(self) -> list[dict]: ...
+    def insert_exercise(self, name: str) -> dict: ...
+    def update_exercise(self, exercise_id: int, changes: dict) -> dict | None: ...
 
 
 SESSION_FIELDS = ("sport", "date", "duration_min", "effort", "notes")
@@ -210,10 +215,10 @@ def _coach_field(f: dict) -> dict:
     if f.get("required"):
         out["required"] = True
     for prop in ("unit", "min", "max", "multiple", "reps_unit", "load_unit", "load_signed",
-                 "max_length", "default_style"):
+                 "max_length", "default_style", "rpe"):
         if f.get(prop) not in (None, False):
             out[prop] = f[prop]
-    if f["type"] == "select":
+    if f["type"] in ("select", "exercises"):
         out["options"] = [{"value": o["value"], "label": o["label"]}
                           for o in f["options"] if not o.get("archived")]
     if f.get("extras"):
@@ -243,6 +248,7 @@ def templates_for_coach(store: Store) -> dict:
 
 def create_template(store: Store, name: str, sport: str, fields: list,
                     core_fields: list | None = None) -> dict:
+    fields = exercises.link_fields(store, fields)
     row = forms.validate_template(name, sport, fields, core_fields)
     _unique_name(store, row["name"])
     row["position"] = len([t for t in store.templates() if not t.get("archived_at")])
@@ -257,6 +263,9 @@ def add_starters(store: Store, names: list[str]) -> list[dict]:
     out = []
     for name in names:
         row = forms.starter(name)
+        # The starter's exercises go into the library: options by name only.
+        row["fields"] = [{**f, "options": [{"label": o["label"]} for o in f["options"]]}
+                         if f["type"] == "exercises" else f for f in row["fields"]]
         out.append(create_template(store, row["name"], row["sport"], row["fields"], row["core_fields"]))
     return out
 
@@ -271,6 +280,8 @@ def update_template(store: Store, template_id: int, changes: dict) -> dict:
     if unexpected:
         raise ValueError(f"unknown template fields: {sorted(unexpected)}")
     merged = {k: changes.get(k, current[k]) for k in ("name", "sport", "fields", "core_fields")}
+    if "fields" in changes:
+        merged["fields"] = exercises.link_fields(store, merged["fields"])
     row = forms.validate_template(**merged, previous=current,
                                   used_keys=store.template_value_keys(template_id))
     archived = changes.get("archived", bool(current.get("archived_at")))
@@ -775,7 +786,11 @@ TOOLS = [
                                           "is multiple), true/false, text, or for sets a list of "
                                           "{sets, reps, load, <extra keys>} rows, one per group "
                                           "of identical sets ('6 x 10 s on 20 mm with +10 kg' -> "
-                                          "{sets: 6, reps: 10, edge_mm: 20, load: 10})."},
+                                          "{sets: 6, reps: 10, edge_mm: 20, load: 10}), or for "
+                                          "exercises a list of {exercise: <option value>, sets: "
+                                          "[{reps, load, rpe}]} with one row per set ('bench 3x8 "
+                                          "at 100' -> {exercise: 'bench_press', sets: three "
+                                          "{reps: 8, load: 100} rows})."},
             },
             "required": ["sport", "date", "duration_min", "effort"],
             "additionalProperties": False,

@@ -234,3 +234,59 @@ def test_template_endpoints(http):
     assert http.patch(f"/templates/{fb['id']}", json={}).status_code == 422
     assert http.patch("/templates/99", json={"name": "x"}).status_code == 404
     assert http.get("/training-load?weeks=2&sport=strength").status_code == 200
+
+
+# --- Exercises: the workout screen's field ---------------------------------------------
+
+def _exercises(**extra):
+    return forms.validate_template("Push day", "strength", [
+        {"label": "Exercises", "type": "exercises",
+         "options": [{"label": "Bench press"}, {"label": "Lat pulldown"}], **extra}])
+
+
+def test_an_exercises_field_gets_keys_kg_and_no_rpe_by_default():
+    f = _exercises()["fields"][0]
+    assert [o["value"] for o in f["options"]] == ["bench_press", "lat_pulldown"]
+    assert f["load_unit"] == "kg" and f["rpe"] is False and "multiple" not in f
+
+
+@pytest.mark.parametrize("extra, message", [
+    ({"options": [{"label": f"E{i}"} for i in range(41)]}, "list at most 40 exercises"),
+    ({"load_unit": "stone"}, "load_unit"),
+    ({"multiple": True}, "unknown properties"),
+])
+def test_bad_exercises_fields_are_refused(extra, message):
+    with pytest.raises(ValueError, match=message):
+        _exercises(**extra)
+
+
+def test_the_strength_starter_is_a_workout():
+    f = forms.starter("Strength")["fields"][0]
+    assert f["type"] == "exercises" and f["rpe"] is True and len(f["options"]) == 6
+
+
+def test_a_used_exercise_is_archived_not_removed():
+    old = _exercises()
+    with pytest.raises(ValueError, match="archive exercises instead"):
+        forms.validate_template("Push day", "strength", [
+            {**old["fields"][0], "options": old["fields"][0]["options"][:1]}],
+            previous=old, used_keys={"exercises"})
+
+
+def test_an_edit_keeps_an_exercise_archived_since():
+    t = _exercises()
+    t["fields"][0]["options"][1]["archived"] = True
+    before = {"exercises": [{"exercise": "lat_pulldown", "sets": [{"reps": 10, "load": 70}]}]}
+    assert forms.validate_values(t, before, "strength", previous=before) == before
+    with pytest.raises(ValueError, match="not one of your exercises"):
+        forms.validate_values(t, before, "strength")
+
+
+def test_a_workout_reads_as_text():
+    t = _exercises(rpe=True)
+    value = [{"exercise": "bench_press", "sets": [
+        {"reps": 10, "load": 60, "kind": "warmup"}, {"reps": 8, "load": 105, "rpe": 8},
+        {"reps": 8, "load": 100, "rpe": 8}, {"reps": 8, "load": 100, "rpe": 9}]},
+        {"exercise": "lat_pulldown", "sets": [{"reps": 12}]}]
+    assert forms.value_text(value, t["fields"][0]) == (
+        "Bench press: W 1 × 10 @ 60, 1 × 8 @ 105, 2 × 8 @ 100 kg, RPE 9; Lat pulldown: 1 × 12")

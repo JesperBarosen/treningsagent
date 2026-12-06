@@ -18,6 +18,8 @@ import {
   GRADES,
   V_GRADES,
   type Template,
+  type TemplateInput,
+  updateTemplate,
   type Climb,
   type Grade,
   type GradeSystem,
@@ -34,6 +36,7 @@ import { climbOutcome, formatPace } from "@/lib/format";
 import { useKeyboardInset } from "@/lib/keyboard-inset";
 import { checkValues, cleanValues } from "@/lib/form-values";
 import { activeColours, startGym } from "@/lib/grades";
+import { savedWorkouts } from "@/lib/sets";
 import { TemplateFields, type FormValues } from "./template-fields";
 
 type Style = Climb["style"];
@@ -52,13 +55,6 @@ const STYLES: { value: Style; label: string }[] = [
   { value: "boulder", label: "Boulder" },
   { value: "kilter", label: "Kilter" },
   { value: "rope", label: "Rope" },
-];
-const SPORTS: { value: Sport; label: string }[] = [
-  { value: "running", label: "Run" },
-  { value: "climbing", label: "Climb" },
-  // Built-in forms with the core fields only; templates shape them (#100, #101).
-  { value: "strength", label: "Strength" },
-  { value: "other", label: "Other" },
 ];
 
 export const today = () => new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local
@@ -97,11 +93,21 @@ const field =
   FIELD;
 // One small uppercase label style, shared with Today and Plan (label-caps).
 const label = "label-caps mb-1.5 block";
-const tile =
-  "flex min-h-14 min-w-0 items-center gap-3 rounded-md bg-elevated px-3 text-left font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
-/** Log form names longer than this take a whole row in the picker (at 375 px,
- *  about 10 characters fit beside the badge in half the width). */
-const WIDE_TILE_AFTER = 10;
+/** The log form behind the Strength tile: the first strength one with exercises. */
+function strengthFormOf(templates: Template[]): Template | null {
+  return templates.find((t) => t.sport === "strength" && !t.archived && t.fields.some((f) => f.type === "exercises" && !f.archived)) ?? null;
+}
+
+/** The three big choices; the other log forms are chips under them. */
+const MAIN_SPORTS: { value: Sport; label: string }[] = [
+  { value: "running", label: "Run" },
+  { value: "climbing", label: "Climb" },
+  { value: "strength", label: "Strength" },
+];
+const bigTile =
+  "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md bg-elevated px-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
+const chipTile =
+  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-1.5 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
 /** Two equal columns that can shrink below their content's width. */
 const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3";
 
@@ -116,6 +122,7 @@ export function SessionForm({
   onCancel,
   stickySubmit = false,
   onSportChange,
+  startWorkout = false,
 }: {
   session?: Session;
   editing?: boolean;
@@ -127,6 +134,8 @@ export function SessionForm({
   stickySubmit?: boolean;
   /** Told when the sport changes (a planned run logged as a climb no longer counts for it). */
   onSportChange?: (sport: Sport) => void;
+  /** The Log page: a log form with exercises opens the workout screen when picked. */
+  startWorkout?: boolean;
 }) {
   const keyboardInset = useKeyboardInset();
   const [sport, setSport] = useState<Sport | null>(session?.sport ?? null);
@@ -163,21 +172,59 @@ export function SessionForm({
   // and the "Make a log form" hint waits, so it doesn't flash for users who have one.
   const [templatesLoaded, setTemplatesLoaded] = useState(false);
   const [templateId, setTemplateId] = useState<number | null>(session?.template_id ?? null);
+  const sportNow = useRef(sport);
+  const isNew = session === undefined;
+  useEffect(() => {
+    sportNow.current = sport;
+  }, [sport]);
   const [values, setValues] = useState<FormValues>(session?.custom_values ?? {});
-  const [moreTemplates, setMoreTemplates] = useState(false);
+  // Workouts put aside with Save in the workout screen, offered at the top of Log.
+  const [saved, setSaved] = useState<ReturnType<typeof savedWorkouts>>([]);
   useEffect(() => {
     const ctrl = new AbortController();
     getTemplates(ctrl.signal)
-      .then((r) => setTemplates(r.templates))
+      .then((r) => {
+        setTemplates(r.templates);
+        if (isNew) setSaved(savedWorkouts(Date.now()));
+        // Strength tapped before the log forms arrived: it becomes the workout form.
+        const form = strengthFormOf(r.templates);
+        if (form && isNew && sportNow.current === "strength") setTemplateId((id) => id ?? form.id);
+      })
       .catch(() => {}) // without templates the form is the built-in one, as before
       .finally(() => {
         if (!ctrl.signal.aborted) setTemplatesLoaded(true);
       });
     return () => ctrl.abort();
-  }, []);
+  }, [isNew]);
   const template = templates.find((t) => t.id === templateId) ?? null;
   const picker = templates.filter((t) => !t.archived || t.id === templateId);
-  const shownPicker = moreTemplates ? picker : picker.slice(0, 4);
+  // The Strength tile: the first strength log form with exercises (the workout screen).
+  const strengthForm = strengthFormOf(picker);
+  const forms = picker.filter((t) => t.id !== strengthForm?.id);
+  // "Other" without a log form only for a session that already is one.
+  const showOther = session?.sport === "other";
+  function pickSport(s: Sport) {
+    setSport(s);
+    onSportChange?.(s);
+    setTemplateId(null);
+  }
+  function pickTemplate(t: Template) {
+    setSport(t.sport);
+    onSportChange?.(t.sport);
+    if (templateId !== t.id) setValues(session?.template_id === t.id ? (session.custom_values ?? {}) : {});
+    setTemplateId(t.id);
+  }
+  /** A new exercise typed in the workout's search: saved to the log form, then picked. */
+  async function addExercise(t: Template, fieldKey: string, name: string): Promise<string> {
+    const fields = t.fields.map((f) => (f.key === fieldKey ? { ...f, options: [...(f.options ?? []), { value: "", label: name }] } : f));
+    const input = fields.map((f) => ({ ...f, options: f.options?.map((o) => (o.value ? o : { label: o.label })) }));
+    const saved = await updateTemplate(t.id, { name: t.name, sport: t.sport, core_fields: t.core_fields, fields: input as TemplateInput["fields"] });
+    setTemplates((ts) => ts.map((x) => (x.id === saved.id ? saved : x)));
+    const field = saved.fields.find((f) => f.key === fieldKey);
+    const made = field?.options?.find((o) => o.label === name && !o.archived);
+    if (!made) throw new Error("not saved");
+    return made.value;
+  }
   const valueProblem = template
     ? checkValues(template, cleanValues(values), session?.template_id === template.id ? session.custom_values : {})
     : null;
@@ -307,62 +354,79 @@ export function SessionForm({
     />
   );
 
+  const savedForms = saved
+    .map((w) => ({ ...w, t: templates.find((t) => t.id === w.templateId && !t.archived) }))
+    .filter((w) => w.t && templateId === null);
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      {savedForms.map(({ t, done, total }) => (
+        <div key={t!.id} role="status" className="flex items-center gap-3 rounded-lg bg-accent-soft px-4 py-3">
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="font-semibold">Saved workout: {t!.name}.</span>{" "}
+            <span className="tabular-nums">
+              {done} of {total} sets ticked
+            </span>
+          </p>
+          <Button onClick={() => pickTemplate(t!)} className="shrink-0 px-4">
+            Resume
+          </Button>
+        </div>
+      ))}
       <fieldset className="min-w-0">
         <legend className={label}>What did you do?</legend>
-        {/* dense: a short tile after a wide one fills the gap beside it. */}
-        <div role="radiogroup" aria-label="Sport" className="grid grid-flow-row-dense grid-cols-2 gap-2">
-          {SPORTS.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              role="radio"
-              aria-checked={sport === s.value && templateId === null}
-              onClick={() => {
-                setSport(s.value);
-                onSportChange?.(s.value);
-                setTemplateId(null);
-              }}
-              className={`${tile} py-2`}
-            >
-              <SportBadge sport={s.value} size="sm" />
-              {s.label}
-            </button>
-          ))}
-          {shownPicker.map((t) => (
-            <button
-              key={`t${t.id}`}
-              type="button"
-              role="radio"
-              aria-checked={templateId === t.id}
-              onClick={() => {
-                setSport(t.sport);
-                onSportChange?.(t.sport);
-                if (templateId !== t.id) setValues(session?.template_id === t.id ? (session.custom_values ?? {}) : {});
-                setTemplateId(t.id);
-              }}
-              // A name too long for half the width gets the whole row instead of wrapping.
-              className={`${tile} ${t.name.length > WIDE_TILE_AFTER ? "col-span-2" : ""}`}
-            >
-              <SportBadge sport={t.sport} size="sm" />
-              <span className="min-w-0 truncate">{t.name}</span>
-            </button>
-          ))}
-          {!templatesLoaded && (
-            <div role="status" aria-label="Loading your log forms" className="min-h-14">
-              <Skeleton className="h-full min-h-14" />
+        {/* Run, Climb and Strength first; Strength is the strength log form with
+            exercises when there is one, so it never shows twice. The other log
+            forms are chips under them. */}
+        <div role="radiogroup" aria-label="Sport" className="flex flex-col gap-3">
+          <div className="grid grid-cols-3 gap-2">
+            {MAIN_SPORTS.map((s) => {
+              const form = s.value === "strength" ? strengthForm : null;
+              const on = form ? templateId === form.id : sport === s.value && templateId === null;
+              return (
+                <button
+                  key={s.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => (form ? pickTemplate(form) : pickSport(s.value))}
+                  className={bigTile}
+                >
+                  <SportBadge sport={s.value} size="sm" />
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
+          {(forms.length > 0 || showOther || !templatesLoaded) && (
+            <div>
+              <span className="mb-1.5 block text-meta text-ink-muted">Your log forms</span>
+              <div className="flex flex-wrap gap-2">
+                {forms.map((t) => (
+                  <button
+                    key={`t${t.id}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={templateId === t.id}
+                    onClick={() => pickTemplate(t)}
+                    className={chipTile}
+                  >
+                    <SportBadge sport={t.sport} size="sm" />
+                    <span className="min-w-0 truncate">{t.name}</span>
+                  </button>
+                ))}
+                {showOther && (
+                  <button type="button" role="radio" aria-checked={sport === "other" && templateId === null} onClick={() => pickSport("other")} className={chipTile}>
+                    <SportBadge sport="other" size="sm" />
+                    Other
+                  </button>
+                )}
+                {!templatesLoaded && (
+                  <div role="status" aria-label="Loading your log forms" className="h-11 w-32">
+                    <Skeleton className="h-full" />
+                  </div>
+                )}
+              </div>
             </div>
-          )}
-          {picker.length > 4 && (
-            <button
-              type="button"
-              onClick={() => setMoreTemplates((m) => !m)}
-              aria-expanded={moreTemplates}
-              className={`${tile} text-ink-muted`}
-            >
-              {moreTemplates ? "Fewer" : `More (${picker.length - 4})`}
-            </button>
           )}
         </div>
         {templatesLoaded && templates.length === 0 && (
@@ -370,6 +434,14 @@ export function SessionForm({
             Want your own fields?{" "}
             <Link href="/templates" className="font-medium text-accent underline-offset-2 hover:underline">
               Make a log form
+            </Link>
+          </p>
+        )}
+        {templatesLoaded && templates.length > 0 && !strengthForm && sport === "strength" && (
+          <p className="mt-2 text-sm text-ink-muted">
+            Want sets per exercise?{" "}
+            <Link href="/templates" className="font-medium text-accent underline-offset-2 hover:underline">
+              Add an Exercises field to a strength log form
             </Link>
           </p>
         )}
@@ -486,6 +558,9 @@ export function SessionForm({
                 values={values}
                 onChange={(key, v) => setValues((vs) => ({ ...vs, [key]: v }))}
                 climbs={climbsShown ? climbsField : null}
+                startWorkout={startWorkout}
+                onWorkoutFinish={(minutes) => setDuration(String(minutes))}
+                onAddExercise={(key, name) => addExercise(template, key, name)}
               />
               {valueProblem && (
                 <p role="status" className="text-sm text-ink-muted">

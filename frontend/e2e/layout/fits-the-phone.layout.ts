@@ -64,6 +64,7 @@ async function mockApi(page: Page) {
       "/pause": { active: null, recent: null },
       "/gyms": DATA.gyms,
       "/templates": DATA.templates,
+      "/exercises": DATA.exercises,
       "/plans": { current: PLAN, plans: [] },
       "/chat": CHANGES,
     };
@@ -249,9 +250,8 @@ test("Log, every sport and template", async ({ page }) => {
   await open(page, "/log");
   await expect(page.getByRole("radio", { name: "Fingerboard" })).toBeVisible();
   await expectFits(page, "Log");
-  for (const sport of ["Run", "Strength", "Other"]) {
-    // .first(): the built-in sport, not a template of the same name (the Strength starter).
-    await page.getByRole("radio", { name: sport, exact: true }).first().click();
+  for (const sport of ["Run", "Intervals", "Mobility"]) {
+    await page.getByRole("radio", { name: sport, exact: true }).click();
     await expectFits(page, `Log, ${sport}`);
   }
   await page.getByRole("radio", { name: "Climb", exact: true }).click();
@@ -607,4 +607,85 @@ test("During a session: the rest countdown, the reps and the buttons fit, all 44
   await page.getByRole("button", { name: "End" }).click();
   await expect(page.getByText("Session over")).toBeVisible();
   await expectFits(page, "After End");
+});
+
+test("Log: the workout screen covers the app and every set row fits", async ({ page }) => {
+  // Last week's workout, so the Previous column and the PR check have numbers.
+  const last = {
+    id: 900, sport: "strength", date: iso(new Date(Date.now() - 7 * 86_400_000)), duration_min: 60, effort: 7, template_id: 2, template: "Strength",
+    fields: [{ key: "exercises", label: "Exercises", type: "exercises", text: "", value: [
+      { exercise: "ex_1", sets: [{ reps: 10, load: 60, kind: "warmup" }, { reps: 5, load: 102.5, rpe: 8 }, { reps: 5, load: 102.5, rpe: 8.5 }] },
+      { exercise: "ex_2", sets: [{ reps: 8, load: 80, rpe: 8 }, { reps: 8, load: 80, rpe: 9 }] },
+    ] }],
+  };
+  await page.route(`${API}/sessions**`, (route) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } })
+      : route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: [...DATA.sessions, last] }),
+  );
+  await open(page, "/log");
+  await page.getByRole("radio", { name: "Strength" }).click(); // the Strength starter, with exercises
+  const workout = page.getByTestId("workout-screen");
+  await expect(workout.getByRole("heading", { name: "Strength" })).toBeVisible();
+  // It covers the tab bar: what sits at the bottom of the screen is the workout.
+  const covered = await page.evaluate(() => {
+    const el = document.elementFromPoint(innerWidth / 2, innerHeight - 20);
+    return Boolean(el?.closest("[data-testid=workout-screen]"));
+  });
+  expect(covered).toBe(true);
+  await expectFits(page, "Workout screen");
+  // Every column of a set row is on screen: the tick ends inside the right edge.
+  const width = page.viewportSize()!.width;
+  const tick = (await workout.getByRole("button", { name: "Tick set 1" }).first().boundingBox())!;
+  expect(tick.x + tick.width).toBeLessThanOrEqual(width - 12);
+  expect(tick.height).toBeGreaterThanOrEqual(44);
+  await workout.getByRole("button", { name: "Tick set W" }).first().dispatchEvent("click");
+  await workout.getByRole("button", { name: "Tick set 1" }).first().dispatchEvent("click");
+  const timer = (await workout.getByRole("timer", { name: "Rest" }).boundingBox())!;
+  expect(timer.y + timer.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  await expectFits(page, "Workout screen with the rest timer");
+});
+
+test("Log: Run, Climb and Strength on one row, the other log forms as chips, and the exercise search", async ({ page }) => {
+  await open(page, "/log");
+  await expect(page.getByRole("radio", { name: "Fingerboard" })).toBeVisible();
+  const tiles = await Promise.all(["Run", "Climb", "Strength"].map((name) => page.getByRole("radio", { name, exact: true }).boundingBox()));
+  expect(new Set(tiles.map((b) => Math.round(b!.y))).size).toBe(1); // one row
+  for (const b of tiles) expect(b!.height).toBeGreaterThanOrEqual(44);
+  await expect(page.getByRole("radio", { name: "Other", exact: true })).toHaveCount(0);
+  await expectFits(page, "Log picker");
+  await page.getByRole("radio", { name: "Strength" }).click();
+  const workout = page.getByTestId("workout-screen");
+  await workout.getByRole("button", { name: "Add exercise" }).dispatchEvent("click");
+  await page.getByRole("searchbox", { name: "Search exercises" }).fill("Incline dumbbell press");
+  await expect(page.getByRole("button", { name: "Make “Incline dumbbell press”" })).toBeVisible();
+  await expectFits(page, "Exercise search");
+  // The library's other exercises are offered too.
+  await page.getByRole("searchbox", { name: "Search exercises" }).fill("hip");
+  await expect(page.getByRole("button", { name: "Hip thrust, add it to this log form" })).toBeVisible();
+});
+
+test("Exercises: the library, an exercise's log forms, and Save and − Set in the workout", async ({ page }) => {
+  await open(page, "/exercises");
+  await expect(page.getByRole("button", { name: /^Hip thrust/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Squat/ })).toContainText("Strength");
+  await expectFits(page, "Exercises");
+  await page.getByRole("button", { name: /^Squat/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Edit exercise" });
+  await expect(sheet.getByRole("checkbox", { name: "Strength" })).toBeChecked();
+  await expectFits(page, "Exercise sheet");
+  const save = (await sheet.getByRole("button", { name: "Save" }).boundingBox())!;
+  expect(save.y + save.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+
+  await open(page, "/log");
+  await page.getByRole("radio", { name: "Strength" }).click();
+  const workout = page.getByTestId("workout-screen");
+  // Hide, title, Save and Finish share the header; the title gives way.
+  for (const name of ["Save", "Finish"]) {
+    const b = (await workout.getByRole("button", { name, exact: true }).boundingBox())!;
+    expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    expect(b.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(workout.getByRole("button", { name: /^Remove the last set of/ }).first()).toBeVisible();
+  await expectFits(page, "Workout header with Save");
 });
