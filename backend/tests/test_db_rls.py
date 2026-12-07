@@ -44,6 +44,8 @@ TABLES = {
     "training_plans": "name",
     "planned_sessions": "title",
     "training_profiles": "goals_note",
+    "research_live_searches": "created_at",
+    "research_suggestions": "title",
     "exercises": "name",
 }
 
@@ -79,6 +81,9 @@ def seed(conn: psycopg.Connection, uid: str) -> dict[str, int]:
     one("insert into public.pauses (user_id, start_date, reason)"
         " values (%s, '2026-11-01', 'travel') returning id")
     one("insert into public.training_profiles (user_id, weekly_run_km) values (%s, 20) returning user_id")
+    one("insert into public.research_live_searches (user_id) values (%s) returning id")
+    one("insert into public.research_suggestions (user_id, pmid, title)"
+        " values (%s, '17762369', 'Effects of tapering on performance') returning id")
     one("insert into public.exercises (user_id, name) values (%s, 'Test exercise') returning id")
     return ids
 

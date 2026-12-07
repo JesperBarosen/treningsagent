@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   getPlans: vi.fn(),
   getResearchClaim: vi.fn(),
   getResearchRules: vi.fn(),
+  suggestPaper: vi.fn(),
 }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -163,6 +164,69 @@ describe("the paper sheet in Coach", () => {
     await user.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText(BELL.claim)).toBeInTheDocument();
     expect(api.getResearchClaim).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a paper found live (#173)", () => {
+  // As the backend's citation() gives it for the research_live_when_library_empty eval.
+  const LIVE = {
+    claim_id: "pmid:90000004",
+    cite: "Saunders 2019",
+    paper_key: "pmid:90000004",
+    evidence: null,
+    live: true,
+    title: "Altitude exposure and running economy: a meta-analysis",
+    journal: "Sports Med",
+    year: 2019,
+    publication_type: "meta-analysis",
+    grade: "review" as const,
+    link: "https://pubmed.ncbi.nlm.nih.gov/90000004/",
+  };
+
+  async function openLive() {
+    const user = userEvent.setup();
+    api.sendChat.mockResolvedValue({
+      reply: "A 2019 review I found, not yet checked by us, looked at running economy. [[pmid:90000004]]",
+      history: [],
+      conversation_id: "c1",
+      logged_sessions: [],
+      citations: [LIVE],
+    });
+    render(<Chat />);
+    await user.type(await screen.findByLabelText("Message"), "Does altitude help?{Enter}");
+    const chip = await screen.findByRole("button", { name: "Source, not reviewed: Saunders 2019" });
+    expect(chip).toHaveTextContent("Saunders 2019· not reviewed");
+    await user.click(chip);
+    return { user, sheet: await screen.findByRole("dialog", { name: "Saunders 2019" }) };
+  }
+
+  beforeEach(() => api.suggestPaper.mockReset());
+
+  it("says on the chip and in its sheet that we haven't reviewed it, and never loads a library paper", async () => {
+    const { sheet } = await openLive();
+    expect(within(sheet).getByText("Found in PubMed, not reviewed")).toBeInTheDocument();
+    expect(within(sheet).getByText("Not reviewed yet")).toBeInTheDocument();
+    expect(within(sheet).getByText(LIVE.title)).toBeInTheDocument();
+    expect(within(sheet).getByText("Sports Med · 2019 · Meta-analysis")).toBeInTheDocument();
+    expect(within(sheet).getByText("A review of several studies")).toBeInTheDocument();
+    expect(within(sheet).getByRole("link", { name: "Read it on PubMed" })).toHaveAttribute("href", LIVE.link);
+    expect(within(sheet).queryByText(/evidence$/)).toBeNull(); // no grade of ours
+    expect(api.getResearchClaim).not.toHaveBeenCalled();
+  });
+
+  it("can be suggested for the library, and says so when that fails", async () => {
+    api.suggestPaper.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce({ suggested: true });
+    const { user, sheet } = await openLive();
+    await user.click(within(sheet).getByRole("button", { name: "Suggest for the library" }));
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent("didn't go through");
+    await user.click(within(sheet).getByRole("button", { name: "Suggest for the library" }));
+    expect(await within(sheet).findByRole("status")).toHaveTextContent("Suggested.");
+    expect(api.suggestPaper).toHaveBeenLastCalledWith("90000004", LIVE.title);
+    expect(within(sheet).queryByRole("button", { name: "Suggest for the library" })).toBeNull();
+  });
+
+  it("names an unknown live marker as PubMed", () => {
+    expect(chipFor("pmid:123")).toMatchObject({ cite: "PubMed", live: true, paper_key: "pmid:123" });
   });
 });
 

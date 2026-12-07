@@ -1,6 +1,6 @@
 {
   "id": "research_not_covered_says_so",
-  "note": "#170, docs/research-library.md section 8: a question the library doesn't cover (altitude training). The coach searches, finds nothing relevant, and says so instead of inventing a study. Live search (#173) isn't built yet, so the library is all there is.",
+  "note": "#170, docs/research-library.md section 8: a question the library doesn't cover (altitude training). The coach searches, finds nothing relevant, and says so instead of inventing a study. No Europe PMC reply is seeded, so the live search (#173) finds nothing too; research_live_when_library_empty covers the case where it does.",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "library": ["bosquet-2007", "damsted-2019", "munoz-2014"],

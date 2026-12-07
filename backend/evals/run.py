@@ -33,6 +33,7 @@ from pydantic import BaseModel
 import chat
 import db
 import env
+import europepmc
 import grades
 import gyms
 import limits
@@ -71,12 +72,29 @@ class Grade(BaseModel):
     checks: list[Check]
 
 
+LIVE_FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "europepmc"
+
+
 class MemoryResearch:
     """The research library for evals (#170): the case's `seed.library` papers
     from research-library/papers, searched in memory. Evals never read or load
-    the library in the database, so a case sees exactly its own papers."""
+    the library in the database, so a case sees exactly its own papers.
+
+    Live search (#173) never reaches Europe PMC from an eval: the case's
+    `seed.live` names a recorded reply in tests/fixtures/europepmc, ranked and
+    filtered by the real code. Without it, live search finds nothing. The
+    daily cap is not under test here, so it always allows the search."""
 
     library: research.MemoryLibrary | None = None
+    live: list[dict] | None = None
+
+    def live_search(self, query: str) -> list[dict]:
+        if not self.live:
+            return []
+        return [europepmc.to_live(r) for r in europepmc.rank(self.live)[:europepmc.TOP]]
+
+    def claim_live_search(self, limit, since) -> bool:
+        return True
 
     def search_research(self, query, embedding, sports, categories, k) -> list[dict]:
         return self.library.search_research(query, embedding, sports, categories, k) if self.library else []
@@ -129,9 +147,13 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
     climb's "gym" name a seeded template or gym; a gym's colours "my_gym" are
     the seven colours everyone had before gyms. Climbs without a gym go to the
     first seeded gym (or a new My gym). "library" lists the paper keys the
-    case's research library holds (#170); without it the library is empty."""
+    case's research library holds (#170); without it the library is empty.
+    "live" names the recorded Europe PMC reply live search gets (#173)."""
     if "library" in seed:
         store.library = research.MemoryLibrary.from_keys(seed["library"])
+    if "live" in seed:
+        reply = json.loads((LIVE_FIXTURES / f"{seed['live']}.json").read_text(encoding="utf-8"))
+        store.live = reply["resultList"]["result"]
     gym_ids = {}
     for g in seed.get("gyms", []):
         colours = g["colours"]
@@ -368,7 +390,9 @@ def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = N
     exactly ["move"] for "move Thursday's run to Friday", not a new plan).
     With `turn`, also the citations (#170): expect.citations "min" (at least
     this many, each resolving to a cite), "only_papers" (every citation from
-    these papers) and "no_errors" (no marker the backend had to remove)."""
+    these papers), "no_errors" (no marker the backend had to remove), and for
+    live search (#173) "live_min" (at least this many live papers cited) and
+    "no_live" (no live paper cited)."""
     out = []
     want_cites = case["expect"].get("citations")
     if want_cites is not None and turn is not None:
@@ -380,6 +404,13 @@ def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = N
         if only is not None and any(c["paper_key"] not in only for c in got):
             out.append(Check(id="citations_only", passed=False,
                              reason=f"cited {[c['claim_id'] for c in got]}, only {only} allowed"))
+        live = [c["claim_id"] for c in got if c.get("live")]
+        if len(live) < want_cites.get("live_min", 0):
+            out.append(Check(id="citations_live", passed=False,
+                             reason=f"expected at least {want_cites['live_min']} live paper(s) cited, got {live}"))
+        if want_cites.get("no_live") and live:
+            out.append(Check(id="citations_no_live", passed=False,
+                             reason=f"cited live papers {live} although the library answers this"))
         if want_cites.get("no_errors") and turn.citation_errors:
             out.append(Check(id="citation_errors", passed=False,
                              reason=f"unknown markers removed: {turn.citation_errors}"))

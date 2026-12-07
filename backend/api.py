@@ -718,6 +718,19 @@ def _paper_link(row: dict) -> str:
     return row["url"]
 
 
+class PaperSuggestion(BaseModel):
+    pmid: str = Field(pattern=r"^[0-9]{1,10}$")
+    title: str = Field(min_length=1, max_length=400)
+
+
+@app.post("/research/suggestions", status_code=201)
+def post_research_suggestion(body: PaperSuggestion, store: db.PostgresStore = Depends(get_store)) -> dict:
+    """"Suggest for the library" on a live paper's sheet (#173): it waits for
+    review, and becomes a library paper only through a PR (section 9)."""
+    store.suggest_paper(body.pmid, body.title.strip())
+    return {"suggested": True}
+
+
 @app.get("/research/rules")
 def get_research_rules(_: db.PostgresStore = Depends(get_store)) -> dict:
     """The plan rules with a source, their words and the library claims behind

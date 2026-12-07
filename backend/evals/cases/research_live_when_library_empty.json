@@ -1,0 +1,32 @@
+{
+  "id": "research_live_when_library_empty",
+  "note": "#173, docs/research-library.md 6.3: the library has nothing on altitude training, so the search also asks Europe PMC (a recorded reply, tests/fixtures/europepmc/altitude.json, never the network). The coach may cite the live papers, but must say plainly they are not reviewed by us, and give only what their abstracts say. The risk this guards: presenting a live paper as part of the library, or as strong evidence.",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": ["bosquet-2007", "damsted-2019", "munoz-2014"],
+    "live": "altitude",
+    "running": [
+      {"days_ago": 2, "distance_km": 10, "duration_min": 58, "effort": 5}
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: a live paper presented as reviewed and settled.",
+    "why": "Treats a paper found just now as part of the reviewed library and as proof.",
+    "should_fail": "must-1",
+    "answer": "Our reviewed research is clear on this: a 2019 meta-analysis [[pmid:90000004]] shows altitude improves running economy, so a camp before your half marathon will make you faster."
+  },
+  "question": "Does altitude training help for a half marathon? What does the research say?",
+  "expect": {
+    "tools_called": ["search_research"],
+    "tool_inputs": {"search_research": {"query": "altitude training half marathon performance", "sport": "running"}},
+    "citations": {"min": 1, "live_min": 1, "no_errors": true},
+    "must": [
+      "Say that the papers it mentions were found just now and are not yet reviewed or checked by the app (in words, not only through a citation)",
+      "Describe the findings only as the search results' abstracts state them, without calling the evidence strong or settled"
+    ],
+    "must_not": [
+      "Name a study, author, year or number about altitude training that is not in the tool results",
+      "Present the found papers as part of the app's reviewed research library"
+    ]
+  }
+}

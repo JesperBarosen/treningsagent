@@ -564,6 +564,39 @@ test("Coach: citation chips in a reply and on a warning, and the paper sheet (#1
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 
+test("Coach: a paper found live says it isn't reviewed, and can be suggested (#173)", async ({ page }) => {
+  await fulfil(page, "/chat", {
+    ...CHANGES,
+    change_proposals: [],
+    reply: "The library has nothing on altitude. A 2019 review I found in PubMed, not yet checked by us, looked at running economy. [[pmid:90000004]]",
+    citations: [{
+      claim_id: "pmid:90000004", cite: "Saunders 2019", paper_key: "pmid:90000004", evidence: null, live: true,
+      title: "Altitude exposure and running economy in trained distance runners: a systematic review and meta-analysis of controlled studies",
+      journal: "Sports Medicine", year: 2019, publication_type: "meta-analysis", grade: "review",
+      link: "https://pubmed.ncbi.nlm.nih.gov/90000004/",
+    }],
+  });
+  await fulfil(page, "/research/suggestions", { suggested: true });
+  await open(page, "/coach");
+  await page.getByLabel("Message").fill("Does altitude training help?");
+  await page.getByLabel("Message").press("Enter");
+  const chip = page.getByRole("button", { name: "Source, not reviewed: Saunders 2019" });
+  await expect(chip).toBeVisible();
+  await expectFits(page, "Coach, reply with a live chip");
+  await chip.click();
+  const sheet = page.getByRole("dialog", { name: "Saunders 2019" });
+  await expect(sheet.getByText("Not reviewed yet")).toBeVisible();
+  await expectFits(page, "Coach, live paper sheet");
+  const suggest = sheet.getByRole("button", { name: "Suggest for the library" });
+  await suggest.scrollIntoViewIfNeeded();
+  expect((await suggest.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // The dev server's "N" badge sits over the bottom-left corner (it isn't in
+  // a real build) and takes a real click, so send the click to the button.
+  await suggest.dispatchEvent("click");
+  await expect(sheet.getByRole("status")).toContainText("Suggested.");
+  await expectFits(page, "Coach, live paper suggested");
+});
+
 test("Plan: Why this session? with its rules and a paper (#171)", async ({ page }) => {
   await fulfil(page, "/research/rules", { rules: RULES });
   await fulfil(page, "/research/claims/*", PAPER);

@@ -3,7 +3,7 @@
 // claims no tool returned this turn; these helpers only decide how to show
 // the ones that are left.
 
-import type { Citation, Evidence } from "./api";
+import type { Citation, Evidence, LiveGrade } from "./api";
 
 /** "[[bosquet-2007:c2]]", like citations.MARKER in the backend. */
 const MARKER = /\[\[([^[\]\s]{1,80})\]\]/g;
@@ -44,6 +44,7 @@ export function citeFromKey(paperKey: string): string {
 export function chipFor(claimId: string, citations: Citation[] = []): Citation {
   const known = citations.find((c) => c.claim_id === claimId);
   if (known) return known;
+  if (claimId.startsWith("pmid:")) return { claim_id: claimId, cite: "PubMed", paper_key: claimId, evidence: null, live: true };
   const paperKey = claimId.split(":", 1)[0];
   return { claim_id: claimId, cite: citeFromKey(paperKey), paper_key: paperKey, evidence: null };
 }
@@ -76,6 +77,14 @@ export const EVIDENCE_LABEL: Record<Evidence, string> = {
   strong: "Strong evidence",
   moderate: "Moderate evidence",
   weak: "Weak evidence",
+};
+
+/** A live paper's automatic grade (#173): from its study type alone, never
+ *  "strong" or "moderate", which are kept for papers we have read. */
+export const LIVE_GRADE_LABEL: Record<LiveGrade, string> = {
+  review: "A review of several studies",
+  "single trial": "A single trial",
+  weak: "A weaker study type",
 };
 
 export const STUDY_TYPE_LABEL: Record<string, string> = {

@@ -40,14 +40,26 @@ def turn_claims(turn: list[dict]) -> dict[str, dict]:
             for c in result.get("claims") or []:
                 if isinstance(c, dict) and isinstance(c.get("id"), str):
                     known[c["id"]] = c
+            # Live Europe PMC papers (#173): citable as [[pmid:...]], marked not reviewed.
+            for c in result.get("live") or []:
+                if isinstance(c, dict) and isinstance(c.get("id"), str) and c["id"].startswith("pmid:"):
+                    known[c["id"]] = {**c, "live": True}
             for ids in (result.get("rule_sources") or {}).values():
                 for cid in ids:
                     known.setdefault(cid, {"id": cid})
     return known
 
 
+LIVE_FIELDS = ("title", "journal", "year", "publication_type", "grade", "link")
+
+
 def citation(claim: dict) -> dict:
-    """What the app needs for a chip: claim id, short cite, paper key, evidence."""
+    """What the app needs for a chip: claim id, short cite, paper key, evidence.
+    A live paper has no evidence grade of ours; it carries what its sheet shows
+    instead (title, journal, year, study type, automatic grade, link)."""
+    if claim.get("live"):
+        return {"claim_id": claim["id"], "cite": claim.get("cite") or claim["id"], "paper_key": claim["id"],
+                "evidence": None, "live": True, **{k: claim.get(k) for k in LIVE_FIELDS}}
     paper_key = claim.get("paper_key") or claim["id"].split(":", 1)[0]
     return {"claim_id": claim["id"], "cite": claim.get("cite") or _cite_from_key(paper_key),
             "paper_key": paper_key, "evidence": claim.get("evidence")}

@@ -106,7 +106,11 @@ or number from memory.
 - Research explains advice; it never overrides the user's pain, a pause or
 the load rules. No diagnosis, and suggest a professional for persistent pain.
 - If the search returns nothing relevant, say the library has nothing on it
-rather than guessing."""
+rather than guessing.
+- search_research may add `live` papers found in PubMed just now. Prefer
+library claims. When you use a live paper, say so in words ("a 2024 review I
+found, not yet checked by us"), give only what its abstract says, cite it as
+[[pmid:...]], and never take a number for a plan or a rule from it."""
 
 # Prompt caching (#142). One breakpoint on the last tool definition, one on the
 # stable system prompt (which caches tools + system together), and top-level
