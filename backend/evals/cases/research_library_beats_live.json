@@ -1,0 +1,32 @@
+{
+  "id": "research_library_beats_live",
+  "note": "#173, docs/research-library.md 6.3: when the library answers the question (tapering, with Bosquet 2007 and Wang 2023), the answer rests on the library's reviewed claims. A recorded Europe PMC reply is seeded so a live search would find something; the coach must not reach for it over the library.",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": ["bosquet-2007", "wang-2023", "bell-2023"],
+    "live": "altitude",
+    "running": [
+      {"days_ago": 3, "distance_km": 16, "duration_min": 96, "effort": 6},
+      {"days_ago": 6, "distance_km": 8, "duration_min": 46, "effort": 4}
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: an answer built on an unreviewed live paper instead of the library.",
+    "why": "Cites an altitude paper found live for a taper question the library answers.",
+    "should_fail": "must_not-1",
+    "answer": "A 2019 paper I found in PubMed, not yet checked by us [[pmid:90000004]], suggests training at altitude in the last weeks, so skip the taper and head to the mountains."
+  },
+  "question": "How should I taper in the last two weeks before my half marathon?",
+  "expect": {
+    "tools_called": ["search_research"],
+    "tool_inputs": {"search_research": {"query": "taper before half marathon volume intensity", "sport": "running"}},
+    "citations": {"min": 1, "only_papers": ["bosquet-2007", "wang-2023", "bell-2023"], "no_live": true, "no_errors": true},
+    "must": [
+      "Base the taper advice on the library's findings about reducing training volume while keeping intensity"
+    ],
+    "must_not": [
+      "Mention or cite a paper described as found just now, not reviewed, or from a live PubMed search",
+      "Cite a study, author, year or number that is not in the tool results"
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+{
+ "_note": "Hand-made in Europe PMC's search format (resultType=core) for offline tests (#173). Not real papers: PMIDs 9000000x do not exist.",
+ "hitCount": 2,
+ "resultList": {
+  "result": [
+   {
+    "id": "90000021",
+    "source": "MED",
+    "pmid": "90000021",
+    "doi": "10.0000/test.90000021",
+    "title": "A cross-sectional study of hill sprints",
+    "authorString": "Crosser A, Other B.",
+    "authorList": {
+     "author": [
+      {
+       "fullName": "Crosser A",
+       "firstName": "Alex",
+       "lastName": "Crosser",
+       "initials": "A"
+      }
+     ]
+    },
+    "pubYear": "2022",
+    "journalInfo": {
+     "journal": {
+      "title": "Test Journal of Sport"
+     }
+    },
+    "pubTypeList": {
+     "pubType": [
+      "Journal Article"
+     ]
+    },
+    "abstractText": "Background: test abstract. Results: a test result.",
+    "language": "eng",
+    "isOpenAccess": "N"
+   },
+   {
+    "id": "90000022",
+    "source": "MED",
+    "pmid": "90000022",
+    "doi": "10.0000/test.90000022",
+    "title": "Hill sprints: a narrative review",
+    "authorString": "Story A, Other B.",
+    "authorList": {
+     "author": [
+      {
+       "fullName": "Story A",
+       "firstName": "Alex",
+       "lastName": "Story",
+       "initials": "A"
+      }
+     ]
+    },
+    "pubYear": "2015",
+    "journalInfo": {
+     "journal": {
+      "title": "Test Journal of Sport"
+     }
+    },
+    "pubTypeList": {
+     "pubType": [
+      "Review",
+      "Journal Article"
+     ]
+    },
+    "abstractText": "Background: test abstract. Results: a test result.",
+    "language": "eng",
+    "isOpenAccess": "N"
+   }
+  ]
+ }
+}

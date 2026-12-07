@@ -1200,7 +1200,9 @@ SEARCH_RESEARCH = {
         "'what does research say about...', 'is it bad to...', and to explain advice. Not needed to "
         "explain a plan rule: plan results already carry `rule_sources`. Cite a claim by writing "
         "[[its id]] right after the sentence it supports, e.g. [[bosquet-2007:c2]]; only ids "
-        "returned in this turn are valid. If `claims` is empty, say the library has nothing on it."
+        "returned in this turn are valid. If `claims` is empty, say the library has nothing on it. "
+        "When the library has little, `live` may add up to three PubMed papers found just now: not "
+        "reviewed, cited as [[pmid:...]], and never a source for a number in a plan or a rule."
     ),
     "input_schema": {
         "type": "object",

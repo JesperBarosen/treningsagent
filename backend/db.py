@@ -790,6 +790,28 @@ class PostgresStore:
                 " from public.research_claims c join public.research_papers p on p.key = c.paper_key"
                 " where c.id = any(%s)", (list(ids),)).fetchall()
 
+    def claim_live_search(self, limit: int, since: datetime) -> bool:
+        """Record one live Europe PMC search (#173) unless the user already made
+        `limit` since `since`. False when the cap is reached, or before
+        migration 20261206120000_research_live_search.sql has run."""
+        try:
+            with self._as_user() as conn:
+                conn.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{self.user_id}:live",))
+                n = conn.execute("select count(*) as n from public.research_live_searches"
+                                 " where created_at > %s", (since,)).fetchone()["n"]
+                if n >= limit:
+                    return False
+                conn.execute("insert into public.research_live_searches default values")
+                return True
+        except psycopg.errors.UndefinedTable:
+            return False
+
+    def suggest_paper(self, pmid: str, title: str) -> None:
+        """A live result the user wants in the library: it waits for review (#173)."""
+        with self._as_user() as conn:
+            conn.execute("insert into public.research_suggestions (pmid, title) values (%s, %s)"
+                         " on conflict (user_id, pmid) do nothing", (pmid, title))
+
     def research_paper(self, claim_id: str) -> dict | None:
         """One claim with its paper, for the paper sheet (#171): the claim, the
         paper's summary, evidence grade and reason, limits and its links."""

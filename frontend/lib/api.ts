@@ -293,8 +293,25 @@ export type ChatResponse = {
 
 export type Evidence = "strong" | "moderate" | "weak";
 
-/** One cited claim: what a chip needs. */
-export type Citation = { claim_id: string; cite: string; paper_key: string; evidence: Evidence | null };
+/** One cited claim: what a chip needs. A live paper (#173), found in PubMed
+ *  just now and not reviewed by us, has an id like "pmid:12345678", no
+ *  evidence grade of ours, and carries what its sheet shows instead. */
+export type Citation = {
+  claim_id: string;
+  cite: string;
+  paper_key: string;
+  evidence: Evidence | null;
+  live?: boolean;
+  title?: string | null;
+  journal?: string | null;
+  year?: number | null;
+  publication_type?: string | null;
+  /** Graded automatically from the study type alone. */
+  grade?: LiveGrade | null;
+  link?: string | null;
+};
+
+export type LiveGrade = "review" | "single trial" | "weak";
 
 /** A claim and its paper, for the paper sheet (GET /research/claims/{id}). */
 export type PaperSheetData = {
@@ -320,6 +337,11 @@ export type PaperSheetData = {
 
 export function getResearchClaim(claimId: string, signal?: AbortSignal): Promise<PaperSheetData> {
   return request(`/research/claims/${encodeURIComponent(claimId)}`, { signal });
+}
+
+/** "Suggest for the library" on a live paper: it waits for review (#173). */
+export function suggestPaper(pmid: string, title: string): Promise<{ suggested: boolean }> {
+  return request("/research/suggestions", { method: "POST", body: JSON.stringify({ pmid, title }) });
 }
 
 /** The plan rules that have a source: their words and the claims behind them. */

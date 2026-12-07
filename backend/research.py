@@ -13,7 +13,11 @@ import json
 import logging
 import math
 import re
+from collections.abc import Callable
+from datetime import datetime, timezone
 
+import europepmc
+import limits
 import research_embed
 import research_library as rl
 
@@ -26,20 +30,36 @@ QUERY_MAX = 300
 # are dropped from the end, the weakest match first, until the result fits.
 RESULT_MAX_CHARS = 10_000
 RRF_K = 60  # reciprocal rank fusion constant, as in the SQL function
+# A "good" library match (#173, docs/research-library.md 6.3): a claim that
+# shares at least two of the question's distinctive words (not the GENERIC
+# ones every training question has), or its only one. The search's RRF score only ranks, so it can't say whether anything
+# matched well. With fewer than LIVE_BELOW good claims, Europe PMC is searched
+# too; a paraphrase the words miss costs one extra live search, nothing more.
+LIVE_BELOW = 2
+GENERIC = ("training", "trained", "train", "running", "runner", "run", "performance", "race", "racing",
+           "athletes", "athlete", "effect", "effects", "improve", "exercise", "sport", "help", "does",
+           "should", "best", "good", "better", "week", "weeks", "plan")
 
 NOTE = ("Only these claim ids may be cited in this answer, as [[claim id]] after the sentence "
         "they support. Say how strong the evidence is and who was studied.")
 NOTE_EMPTY = ("The research library has nothing on this. Say so plainly; never name a study, "
               "author or number from memory.")
 NOTE_FULL_TEXT = "Searched by keywords only (the embedding service was unavailable), so a paraphrase may be missed."
+NOTE_EMPTY_WITH_LIVE = ("The research library has nothing on this. Only the `live` papers may be cited, "
+                        "as [[their id]]; never name a study, author or number from memory.")
+NOTE_LIVE_CAPPED = ("The daily limit for searching PubMed is used up: answer from the library alone, and say "
+                    "you can search further tomorrow.")
+
+LiveSearch = Callable[[str], list[dict]]
 
 
 def search(store, query: str, sport: str | None = None, categories: list[str] | None = None,
            k: int = K_DEFAULT, embedder: research_embed.Embedder | None = None,
-           use_env: bool = True) -> dict:
+           use_env: bool = True, live: LiveSearch | None = None) -> dict:
     """The best `k` library claims for `query`, filtered to `sport` (plus
     general) and `categories`. ValueError for bad input, so the coach can fix
-    its call. `embedder` defaults to Voyage from VOYAGE_API_KEY."""
+    its call. `embedder` defaults to Voyage from VOYAGE_API_KEY. With fewer
+    than two good claims, Europe PMC is searched too (`live`, #173)."""
     query, sports, categories, k = _validate(query, sport, categories, k)
     if not hasattr(store, "search_research"):
         raise ValueError("the research library isn't available here; answer without citing research")
@@ -60,7 +80,36 @@ def search(store, query: str, sport: str | None = None, categories: list[str] | 
               "note": NOTE if claims else NOTE_EMPTY}
     if fallback:
         result["mode_note"] = NOTE_FULL_TEXT
+    if sum(1 for r in rows if good_match(query, r["text"])) < LIVE_BELOW:
+        result.update(_live(store, query, live, use_env))
+        if not claims and result.get("live"):
+            result["note"] = NOTE_EMPTY_WITH_LIVE
     return _capped(result)
+
+
+def good_match(query: str, text: str) -> bool:
+    """Whether a claim shares two of the question's distinctive words (or its only one)."""
+    wanted = _terms(query) - _terms(" ".join(GENERIC))
+    return bool(wanted) and len(wanted & _terms(text)) >= min(2, len(wanted))
+
+
+def _live(store, query: str, live: LiveSearch | None, use_env: bool) -> dict:
+    """Europe PMC for a question the library doesn't answer: at most once per
+    message (the store lives for one request) and `limits.live_searches_per_day`
+    per user. A failure or timeout leaves the library's answer alone."""
+    searcher = live or getattr(store, "live_search", None) or (europepmc.search if use_env else None)
+    if searcher is None or not hasattr(store, "claim_live_search") or getattr(store, "live_used", False):
+        return {}
+    store.live_used = True
+    now = datetime.now(timezone.utc)
+    if not store.claim_live_search(limits.live_searches_per_day(), limits.day_start(now)):
+        return {"live": [], "live_note": NOTE_LIVE_CAPPED}
+    try:
+        found = searcher(query)
+    except europepmc.LiveSearchError as e:
+        log.warning("live research search failed: %s", e)
+        return {"live": [], "live_note": europepmc.NOTE_LIVE_FAILED}
+    return {"live": found, "live_note": europepmc.NOTE_LIVE} if found else {"live": []}
 
 
 def _validate(query, sport, categories, k):
@@ -88,6 +137,9 @@ def _claim(row: dict) -> dict:
 
 
 def _capped(result: dict) -> dict:
+    """Under the size cap: live papers go first, then the weakest claims."""
+    while result.get("live") and len(json.dumps(result)) > RESULT_MAX_CHARS:
+        result["live"].pop()
     while result["claims"] and len(json.dumps(result)) > RESULT_MAX_CHARS:
         result["claims"].pop()
     return result

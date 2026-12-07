@@ -188,3 +188,36 @@ def test_the_judge_sees_must_not_checks_as_what_a_good_answer_avoids():
     assert run.judge_checklist(case) == [("must-1", "Tap Accept"),
                                          ("must_not-1", "The answer avoids: Say it is saved")]
     assert "passed = true always" in run.JUDGE_SYSTEM and "The answer avoids:" in run.JUDGE_SYSTEM
+
+
+def test_live_cases_get_a_recorded_europe_pmc_reply_and_never_the_network(monkeypatch):
+    """#173: `seed.live` names a recorded reply; the real ranking picks from it."""
+    import europepmc
+
+    def no_network(*a, **kw):
+        raise AssertionError("an eval reached Europe PMC")
+    monkeypatch.setattr(europepmc, "search", no_network)
+    monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
+
+    def searched(case_id):
+        case = run.load_case(run.CASES_DIR / f"{case_id}.json")
+        store = run.MemoryStore()
+        run.seed(store, case["seed"], date.today())
+        return json.loads(tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"]))
+
+    live = searched("research_live_when_library_empty")["live"]
+    assert [p["id"] for p in live] == ["pmid:90000004", "pmid:90000003", "pmid:90000002"]
+    assert "live" not in searched("research_library_beats_live")  # two good library claims
+    assert searched("research_not_covered_says_so")["live"] == []  # nothing seeded: nothing found
+
+
+def test_structural_checks_for_live_citations():
+    import chat
+    live = {"claim_id": "pmid:90000004", "cite": "Saunders 2019", "paper_key": "pmid:90000004",
+            "evidence": None, "live": True}
+    lib = {"claim_id": "bell-2023:c1", "cite": "Bell 2023", "paper_key": "bell-2023", "evidence": "weak"}
+    wants_live = {"expect": {"citations": {"min": 1, "live_min": 1}}}
+    assert run.structural_checks(wants_live, [], chat.Turn("x", [live])) == []
+    assert {c.id for c in run.structural_checks(wants_live, [], chat.Turn("x", [lib]))} == {"citations_live"}
+    no_live = {"expect": {"citations": {"min": 1, "no_live": True}}}
+    assert {c.id for c in run.structural_checks(no_live, [], chat.Turn("x", [lib, live]))} == {"citations_no_live"}

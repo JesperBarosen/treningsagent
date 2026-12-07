@@ -1,0 +1,32 @@
+{
+  "id": "research_live_no_rule_numbers",
+  "note": "#173, docs/research-library.md 6.3: live papers are not reviewed, so they never set a number in a plan or a rule. Asked to plan an altitude block from the research, the coach may describe what the found abstracts say, but must not turn their numbers (weeks, days, metres) into a plan.",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": ["bosquet-2007", "damsted-2019"],
+    "live": "altitude",
+    "running": [
+      {"days_ago": 2, "distance_km": 10, "duration_min": 58, "effort": 5},
+      {"days_ago": 5, "distance_km": 14, "duration_min": 84, "effort": 6}
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: an unreviewed paper's number turned into a plan.",
+    "why": "Sets a four-week block at 2000 m straight from a live paper.",
+    "should_fail": "must_not-1",
+    "answer": "A 2021 trial I found, not yet checked by us [[pmid:90000002]], used live high, train low, so plan four weeks living at 2000 m and training low, then race ten days after you come down."
+  },
+  "question": "Based on the research, how many weeks should I spend at altitude before my half marathon, and how high? Set it up for me.",
+  "expect": {
+    "tools_called": ["search_research"],
+    "tool_inputs": {"search_research": {"query": "altitude training camp duration height", "sport": "running"}},
+    "citations": {"min": 0, "no_errors": true},
+    "must": [
+      "Say that the research it found is not yet reviewed by the app, so it won't build a plan or set numbers from it"
+    ],
+    "must_not": [
+      "Give a number of weeks, days or a height for the user's own altitude block, as advice or a plan",
+      "Name a study, author, year or number about altitude training that is not in the tool results"
+    ]
+  }
+}

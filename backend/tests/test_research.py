@@ -128,7 +128,7 @@ def test_the_tool_runs_through_run_tool(lib_store, monkeypatch):
     out = json.loads(tools.run_tool(lib_store, "search_research",
                                     {"query": "lighter week every fourth week", "sport": "running"}))
     assert out["mode"] == "full_text" and any(c["id"].startswith("bell-2023:") for c in out["claims"])
-    assert "live" not in out  # Europe PMC is #173
+    assert "live" not in out  # this store has no live search (#173)
     assert "search_research" in [t["name"] for t in tools.tools_for(False)]
 
 

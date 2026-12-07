@@ -48,6 +48,12 @@ def tokens_per_day() -> int:
     return int(_number("CHAT_TOKENS_PER_DAY", 50000))
 
 
+def live_searches_per_day() -> int:
+    """Live Europe PMC searches per user per day (#173); the API is free, this
+    keeps one user from flooding it and the coach's context."""
+    return int(_number("RESEARCH_LIVE_SEARCHES_PER_DAY", 20))
+
+
 def support_url() -> str | None:
     """Shown as "Support the app" when the monthly budget is used up; none if unset."""
     return os.environ.get("SUPPORT_URL") or None
