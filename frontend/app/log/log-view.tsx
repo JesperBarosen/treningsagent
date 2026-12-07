@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { asSession } from "@/components/draft-card";
 import { RefreshIcon } from "@/components/icons";
 import { takeRepeatIntent } from "@/components/log-shortcuts";
-import { PlanLinkNotice } from "@/components/plan-link-notice";
+import { SessionSummary } from "@/components/session-summary";
 import { SessionForm } from "@/components/session-form";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/states";
@@ -17,7 +16,7 @@ import {
   reportDraftSaved,
   subscribeChatDrafts,
 } from "@/lib/chat-drafts";
-import { sessionSummary, todayIso } from "@/lib/format";
+import { todayIso } from "@/lib/format";
 import { clearPlannedForForm, parseHandedPlanned, peekPlannedForForm, subscribeLogPlanned } from "@/lib/log-planned";
 import { plannedAsSession, plannedName } from "@/lib/plans";
 
@@ -34,6 +33,8 @@ export function LogView() {
   const [logged, setLogged] = useState<Session | null>(null);
   // The sport picked in the form, once it differs from the planned session's.
   const [pickedSport, setPickedSport] = useState<Sport | null>(null);
+  // The last 8 weeks, for the summary's wins.
+  const [history, setHistory] = useState<Session[]>([]);
 
   // Hand-offs from the chat's Review button and the Plan view's "Log this"
   // (browser storage, so read after hydration; the server render has none).
@@ -48,6 +49,7 @@ export function LogView() {
     const controller = new AbortController();
     getSessions(56, controller.signal)
       .then((sessions) => {
+        setHistory(sessions);
         const latest = sessions.at(-1) ?? null; // oldest first
         setLast(latest);
         // The Coach's "Repeat" shortcut (N3) opens the form prefilled with it.
@@ -110,19 +112,20 @@ export function LogView() {
       )}
 
       {logged && (
-        <div className="mt-4 space-y-2">
-          <p role="status" className="rounded-md bg-accent-soft px-4 py-3 text-sm">
-            Logged: {sessionSummary(logged)}.{" "}
-            <Link href="/sessions" className="font-medium text-accent underline">
-              See sessions
-            </Link>
-          </p>
-          <PlanLinkNotice key={logged.id} sessionId={logged.id} link={logged.plan_link} />
-        </div>
+        // The summary after a save (Summary.dc.html): the form waits behind "Log another".
+        <SessionSummary
+          session={logged}
+          history={history}
+          today={todayIso()}
+          onAnother={() => {
+            setLogged(null);
+            restart();
+          }}
+        />
       )}
 
       {/* The one card on the page: the form, flat on the surface colour. */}
-      <div className="mt-4 rounded-xl bg-surface p-4">
+      <div className={`mt-4 rounded-xl bg-surface p-4 ${logged ? "hidden" : ""}`}>
         <SessionForm
           key={key}
           session={prefill}
@@ -135,6 +138,7 @@ export function LogView() {
             const saved = await createSession(counts ? { ...input, planned_id: planned.id! } : input);
             if (handed) reportDraftSaved(handed.ref, saved);
             setLogged(saved);
+            setHistory((h) => [...h, saved]);
             setLast(saved);
             restart();
           }}

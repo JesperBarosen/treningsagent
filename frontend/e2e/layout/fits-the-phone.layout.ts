@@ -689,3 +689,30 @@ test("Exercises: the library, an exercise's log forms, and Save and − Set in t
   await expect(workout.getByRole("button", { name: /^Remove the last set of/ }).first()).toBeVisible();
   await expectFits(page, "Workout header with Save");
 });
+
+// --- The summary after a session ---
+
+test("After a session: the summary with its numbers, wins and the plan question fits, 44 px buttons", async ({ page }) => {
+  const day = iso(new Date());
+  const saved = { id: 990, sport: "running", date: day, duration_min: 78, effort: 6, distance_km: 21.1,
+    plan_link: { candidates: [{ ...PLAN.sessions[1], title: "Long run along the river and back over the bridge" }] } };
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  await page.route(`${API}/sessions*`, (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (req.method() === "POST") return route.fulfill({ status: 201, headers: cors, json: saved });
+    return route.fulfill({ headers: cors, json: DATA.sessions });
+  });
+  await open(page, "/log");
+  await page.getByRole("radio", { name: "Run", exact: true }).first().click();
+  await page.getByLabel("Duration (min)").fill("78");
+  await page.getByLabel("Distance (km)").fill("21.1");
+  await page.getByRole("button", { name: "Log session" }).click();
+  await expect(page.getByTestId("session-summary")).toBeVisible();
+  await expect(page.getByText("Longest run in 8 weeks")).toBeVisible();
+  await expectFits(page, "Summary after a session");
+  for (const name of ["Done", "Log another"]) {
+    const box = await page.getByTestId("session-summary").getByRole(name === "Done" ? "link" : "button", { name }).boundingBox();
+    expect(box!.height, name).toBeGreaterThanOrEqual(44);
+  }
+});
