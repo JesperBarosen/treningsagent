@@ -8,8 +8,9 @@
 ## Commits
 - Small commits with clear messages.
 - Before each commit, run the checks:
-  - Backend tests: `cd backend && uv run pytest`
+  - Backend tests: `backend\.venv\Scripts\python.exe -m pytest`, run in `backend` with `SUPABASE_URL=http://localhost:54321` set, as in CI. Windows application control blocks `uv run`, `pytest.exe` and a bare `python`. DB tests skip locally (no `TEST_DATABASE_URL`) and run in CI.
   - Frontend: `cd frontend && npm run typecheck && npm run lint && npm test`
+- Lock files (`backend/uv.lock`, `frontend/package-lock.json`) change only through the package manager (`uv add`, `npm install`), never by hand.
 
 ## Pull requests
 - When a part is done, push the branch and open a PR with `gh`.
@@ -50,3 +51,12 @@
 
 ## Language
 - The project language is English: code, commits, PRs and UI.
+
+## Claude Code setup
+`.claude/` holds rules that run every time instead of being remembered. Only `.claude/settings.json` is committed from the settings; `settings.local.json` stays local.
+- **Hooks** (`.claude/settings.json`, scripts in `.claude/hooks/`, run with Node in Git Bash):
+  - `guard.mjs` (before a tool runs) blocks editing or reading `.env` / `.env.*` (`.env.example` is fine), editing the lock files by hand, and `git commit` / `git push` on `main` or to `main`. The message names the rule above that it enforces.
+  - `check-file.mjs` (after an edit) runs ESLint on a changed `frontend/**/*.ts(x)` and `py_compile` on a changed `backend/**/*.py`, and reports errors without blocking. A worktree without `node_modules` or `.venv` uses the main folder's.
+  - Hook scripts take a JSON file as their first argument, for testing outside Claude Code.
+- **`/open-pr`** (`.claude/skills/open-pr/`): only the user starts it. Runs the checks for the parts that changed, pushes, fills in the PR template, proposes labels, milestone and board fields and waits for an OK, then creates the PR and puts it (or its issue) on the board. `/open-pr dry-run` stops after the proposal. `board.mjs` holds the board's ids.
+- **design-reviewer** (`.claude/agents/design-reviewer.md`): reviews a frontend diff against `frontend/DESIGN.md` and reports findings by file and line, read-only. Use it only when the user asks, e.g. "run the design reviewer on this branch".
