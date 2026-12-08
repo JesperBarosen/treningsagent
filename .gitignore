@@ -227,3 +227,6 @@ backend/.seed_ids.json
 
 # Copyrighted papers read for docs/design-research.md. The repo is public: never commit them.
 research/
+
+# Personal Claude Code settings. Only .claude/settings.json is shared.
+.claude/settings.local.json
