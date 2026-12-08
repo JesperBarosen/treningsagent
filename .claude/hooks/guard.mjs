@@ -1,0 +1,107 @@
+// PreToolUse guard: blocks tool calls that break a rule in CLAUDE.md.
+// - Edit/Write/MultiEdit/Read of .env and .env.* (.env.example is allowed)
+// - Edit/Write/MultiEdit of backend/uv.lock and frontend/package-lock.json
+// - git commit / git push on main, and git push to main from any branch
+// Exit 2 blocks the call and shows the message to Claude; exit 0 allows it.
+import path from "node:path";
+import { readInput, report, nativePath, git } from "./lib.mjs";
+
+const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit"]);
+const SHELL_TOOLS = new Set(["Bash", "PowerShell"]);
+const LOCK_FILES = ["backend/uv.lock", "frontend/package-lock.json"];
+
+const input = await readInput();
+const tool = input.tool_name;
+const toolInput = input.tool_input ?? {};
+
+if (EDIT_TOOLS.has(tool) || tool === "Read") checkFile(toolInput.file_path ?? "");
+if (SHELL_TOOLS.has(tool)) checkCommand(toolInput.command ?? "", input.cwd ?? process.cwd());
+process.exit(0);
+
+function checkFile(filePath) {
+  const p = nativePath(filePath).replace(/\\/g, "/");
+  const base = path.posix.basename(p);
+  if (/^\.env(\..+)?$/.test(base) && base !== ".env.example") {
+    report(
+      `Blocked: ${tool} on ${base}. CLAUDE.md, "Secrets": never print or commit secrets; ` +
+        `.env files stay private. Ask the user to change it themselves (.env.example is allowed).`,
+    );
+  }
+  if (EDIT_TOOLS.has(tool) && LOCK_FILES.some((lock) => p.toLowerCase().endsWith("/" + lock))) {
+    report(
+      `Blocked: ${tool} on ${base}. CLAUDE.md, "Commits": lock files change only through ` +
+        `the package manager (npm install, uv add), never by hand.`,
+    );
+  }
+}
+
+function checkCommand(command, startCwd) {
+  let cwd = nativePath(startCwd);
+  for (const segment of splitSegments(command)) {
+    const words = tokenize(segment);
+    while (words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0])) words.shift(); // FOO=bar git ...
+    if (!words.length) continue;
+    const first = words[0].toLowerCase();
+
+    if (["cd", "pushd", "set-location", "sl", "push-location"].includes(first)) {
+      const target = words.slice(1).find((w) => !w.startsWith("-"));
+      if (target) cwd = path.resolve(cwd, nativePath(target.replace(/^~/, process.env.HOME ?? "~")));
+      continue;
+    }
+    if (first !== "git" && first !== "git.exe") continue;
+
+    // Global options before the subcommand; -C changes the folder.
+    let dir = cwd;
+    let i = 1;
+    while (i < words.length && words[i].startsWith("-")) {
+      if (words[i] === "-C") {
+        dir = path.resolve(dir, nativePath(words[i + 1] ?? "."));
+        i += 2;
+      } else if (words[i] === "-c") i += 2;
+      else i += 1;
+    }
+    const sub = words[i];
+    if (sub !== "commit" && sub !== "push") continue;
+
+    const branch = git(dir, ["branch", "--show-current"]);
+    if (branch === "main") {
+      report(
+        `Blocked: git ${sub} on main (in ${dir}). CLAUDE.md, "Branches": every change goes on ` +
+          `its own branch from the latest main; never commit or push directly to main.`,
+      );
+    }
+    if (sub === "push" && words.slice(i + 1).some((w) => /(^|:)(refs\/heads\/)?main$/.test(w))) {
+      report(
+        `Blocked: git push to main. CLAUDE.md, "Branches": never commit or push directly to main; ` +
+          `open a PR instead.`,
+      );
+    }
+  }
+}
+
+// Split a shell line into commands on ; && || | and newlines, outside quotes.
+function splitSegments(command) {
+  const parts = [];
+  let cur = "";
+  let quote = null;
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      cur += c;
+    } else if (c === '"' || c === "'") {
+      quote = c;
+      cur += c;
+    } else if (c === ";" || c === "\n" || c === "|" || (c === "&" && command[i + 1] === "&")) {
+      if (command[i + 1] === c) i++;
+      parts.push(cur);
+      cur = "";
+    } else cur += c;
+  }
+  parts.push(cur);
+  return parts.map((s) => s.trim().replace(/^[({]\s*/, "")).filter(Boolean);
+}
+
+function tokenize(segment) {
+  return [...segment.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
+}
