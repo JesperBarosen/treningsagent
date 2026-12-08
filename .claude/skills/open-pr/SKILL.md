@@ -1,0 +1,70 @@
+---
+name: open-pr
+description: Check, push and open the pull request for the current branch, with the template, labels, milestone and project board set as CLAUDE.md requires.
+disable-model-invocation: true
+argument-hint: "[dry-run]"
+---
+
+Open the PR for the current branch the way CLAUDE.md's "Pull requests" and "Project board" sections require. With the argument `dry-run`, do steps 1 and 4 only, print the board commands with `--dry-run`, and create nothing.
+
+Helpers (paths from the repo root):
+- `node .claude/skills/open-pr/pr-facts.mjs`: JSON facts about the branch.
+- `node .claude/skills/open-pr/board.mjs`: the project board; `--dry-run` prints the gh commands.
+
+## 1. Facts
+
+Run `pr-facts.mjs` from the repo or worktree folder. Stop and tell the user when `onMain` is true or `uncommitted` lists anything: the PR is built from commits only. Done when you hold the changed files, the label proposal, the checks, `migrations` and the issue references.
+
+## 2. Checks
+
+Run every check the changed parts need, from `checks`, and stop at the first failure, showing its output:
+
+- **backend**: in `checks.backend.cwd`, with `SUPABASE_URL=http://localhost:54321`: `<checks.backend.python> -m pytest -q -p no:cacheprovider`. Use that Python path; `uv run`, `pytest.exe` and a bare `python` are blocked on this PC. DB tests skip locally (no `TEST_DATABASE_URL`) and run in CI.
+- **frontend**: in `checks.frontend.cwd`: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`. When `nodeModules` is false (a fresh worktree), first link `frontend/node_modules` to `mainNodeModules` as a junction, as the other worktrees do: PowerShell `New-Item -ItemType Junction -Path node_modules -Target <mainNodeModules>`.
+
+Done when every needed check passed. Note each command and its result for "How it was tested".
+
+## 3. Push
+
+`git push -u origin <branch>`. Done when the branch is on origin.
+
+## 4. Proposal: wait for the user's OK
+
+Work out, then show the user in one block:
+
+- **Title**: plain English, describes the change, no prefix or ticket code.
+- **Labels**: exactly one type label (`labels.type`; ask when it is null), the area labels from `labels.areas`, and `labels.sports`. Read the diff and adjust when the paths mislead (say why).
+- **Milestone**: the one from CLAUDE.md's list that fits the change. When none fits, ask; never leave it empty.
+- **Issue**: the issue this closes, from `closes`, `branchIssue` or the commits. Confirm the number with `gh issue view <n>`.
+- **Board**: closes an issue → the issue moves to `In review` and the PR stays off the board. Otherwise the PR goes on the board with Status `In review` and the Priority, Size and Phase you propose.
+- **Migration**: when `migrations` lists files, say in bold that each must be run in the Supabase SQL Editor before merge. Never run a migration yourself.
+- **Body**: the filled template (below).
+
+Wait for the user's explicit OK or corrections. In a dry run, end here after printing the board commands with `--dry-run`.
+
+### The body
+
+Fill in `.github/pull_request_template.md`, replacing its comments, from the commits and the diff:
+
+- **What**: a few bullets about the change.
+- **Why**: the problem or goal.
+- **How it was tested**: the commands from step 2 with their results, plus manual checks.
+- **Screenshots (UI only)**: keep for UI changes (light and dark, 375px and 1280px) and ask the user for them; delete the section otherwise.
+- **Follow-ups**: what is left, or "None".
+- `Closes #n` when it closes an issue; links to related issues otherwise. The migration warning, when there is one.
+- End with the attribution line for pull requests from the system prompt.
+
+## 5. Create
+
+Write the body to a file in the scratchpad, then:
+
+`gh pr create --title "<title>" --body-file <file> --assignee @me --milestone "<milestone>" --label "<type>" --label "<area>" ...`
+
+Done when gh prints the PR URL.
+
+## 6. Board
+
+- Closes an issue: `node .claude/skills/open-pr/board.mjs set <issue url> --status "In review"`.
+- Otherwise: `node .claude/skills/open-pr/board.mjs add <PR url> --status "In review" --priority "<P>" --size <S|M|L> --phase "<phase>"`.
+
+Done when board.mjs printed every field. Report the PR URL, labels, milestone, board fields and any migration to run. Leave the merge to the user.
