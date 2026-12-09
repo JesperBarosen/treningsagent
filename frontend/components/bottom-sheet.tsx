@@ -76,7 +76,7 @@ export function BottomSheet({
         aria-hidden="true"
         data-testid="sheet-backdrop"
         onClick={onClose}
-        className={`fixed inset-0 z-40 bg-canvas/40 transition-opacity ${timing(open)} ${open ? "opacity-100 starting:opacity-0" : "pointer-events-none opacity-0"}`}
+        className={`motion-fade fixed inset-0 z-40 bg-canvas/40 transition-opacity ${timing(open)} ${open ? "opacity-100 starting:opacity-0" : "pointer-events-none opacity-0"}`}
       />
       <div
         ref={sheetRef}
@@ -90,8 +90,11 @@ export function BottomSheet({
         // out has finished; without it the sheet vanishes the moment it closes.
         // `starting:` (@starting-style) slides in a sheet that mounts already open.
         // It moves with transform only: a solid surface, not one that fades as it goes.
-        className={`glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-xl p-4.5 shadow-sheet transition-[transform,visibility] ${timing(open)} ${
-          open ? "translate-y-0 starting:translate-y-[115%]" : "pointer-events-none invisible translate-y-[115%]"
+        // With reduced motion (`motion-fade`) it stays put and fades instead.
+        className={`motion-fade glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-xl p-4.5 shadow-sheet transition-[transform,visibility] ${timing(open)} ${
+          open
+            ? "translate-y-0 starting:translate-y-[115%] motion-reduce:starting:opacity-0"
+            : "pointer-events-none invisible translate-y-[115%] motion-reduce:opacity-0"
         }`}
       >
         <div className="flex items-center justify-between gap-2">
@@ -122,4 +125,4 @@ export function BottomSheet({
  *  in step with the sheet. No blur: the sheet's own backdrop blur already
  *  softens it, and blurring the whole page every frame is costly on a phone. */
 export const sheetBehind = (open: boolean) =>
-  `origin-top transition-[opacity,transform] ${timing(open)} ${open ? "scale-[0.96] opacity-40" : ""}`;
+  `motion-fade origin-top transition-[opacity,transform] ${timing(open)} ${open ? "scale-[0.96] opacity-40" : ""}`;

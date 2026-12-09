@@ -33,6 +33,7 @@ import {
   type History,
   type Workout,
 } from "@/lib/sets";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { usePresence } from "@/lib/presence";
 import { BottomSheet } from "./bottom-sheet";
 import { FIELD } from "./field";
@@ -847,7 +848,7 @@ export function WorkoutScreen({
  *  8 px and fade in (@starting-style) and sink back out the same way, as
  *  transitions, so a second Undo right after the first retargets smoothly. */
 const FLOAT_OUT_MS = 200;
-const FLOAT_MOTION = "transition-[opacity,transform] duration-200 ease-out-strong starting:translate-y-2 starting:opacity-0";
+const FLOAT_MOTION = "motion-fade transition-[opacity,transform] duration-200 ease-out-strong starting:translate-y-2 starting:opacity-0";
 const FLOAT_GONE = "translate-y-2 opacity-0";
 
 /** How long a removed row takes to slide out, then to close its gap. */
@@ -869,6 +870,7 @@ type SwipePhase = "idle" | "drag" | "out" | "collapse";
 function SwipeToRemove({ onRemove, children }: { onRemove: () => void; children: React.ReactNode }) {
   const [phase, setPhase] = useState<SwipePhase>("idle");
   const [past, setPast] = useState(false);
+  const reduced = usePrefersReducedMotion();
   const rowRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number; id: number; width: number; t: number; swiping: boolean } | null>(null);
   const swiped = useRef(false);
@@ -895,12 +897,13 @@ function SwipeToRemove({ onRemove, children }: { onRemove: () => void; children:
   };
 
   // React renders the new phase's transition class before the next frame, so
-  // the transform set here animates from wherever the finger let go.
+  // the transform set here animates from wherever the finger let go. With
+  // reduced motion the row stays where the finger left it and fades instead.
   const release = (remove: boolean) => {
     start.current = null;
     if (remove) {
       setPhase("out");
-      if (rowRef.current) rowRef.current.style.transform = "translateX(-100%)";
+      if (rowRef.current && !reduced) rowRef.current.style.transform = "translateX(-100%)";
     } else {
       setPhase("idle");
       setPast(false);
@@ -928,7 +931,12 @@ function SwipeToRemove({ onRemove, children }: { onRemove: () => void; children:
           ref={rowRef}
           style={{ touchAction: "pan-y" }}
           // No transition while the finger has it: the row tracks 1:1.
-          className={phase === "drag" ? "" : "transition-transform duration-[200ms] ease-out-strong"}
+          // Reduced motion: it snaps back, and fades out when removed.
+          className={
+            phase === "drag"
+              ? ""
+              : `motion-fade transition-transform duration-[200ms] ease-out-strong ${phase === "out" || phase === "collapse" ? "motion-reduce:opacity-0" : ""}`
+          }
           onPointerDown={(e) => {
             if (phase === "out" || phase === "collapse") return;
             if (e.pointerType === "mouse" && e.button !== 0) return;

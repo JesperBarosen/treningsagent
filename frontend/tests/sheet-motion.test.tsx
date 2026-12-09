@@ -60,8 +60,21 @@ describe("the bottom sheet's motion", () => {
       </BottomSheet>,
     );
     const sheet = screen.getByRole("dialog", { hidden: true });
-    expect(sheet.className).not.toMatch(/opacity/);
+    // Opacity only under reduced motion, where it fades instead of moving.
+    const fades = sheet.className.split(/\s+/).filter((c) => c.includes("opacity"));
+    expect(fades).toEqual(["motion-reduce:opacity-0"]);
     expect(sheetBehind(true)).not.toMatch(/blur|filter/);
+  });
+
+  it("opts the sheet, backdrop and page behind into the reduced-motion fade", () => {
+    render(
+      <BottomSheet open onClose={() => {}} title="Sheet">
+        <p>Body</p>
+      </BottomSheet>,
+    );
+    expect(screen.getByRole("dialog")).toHaveClass("motion-fade", "motion-reduce:starting:opacity-0");
+    expect(screen.getByTestId("sheet-backdrop")).toHaveClass("motion-fade");
+    expect(sheetBehind(true).split(" ")).toContain("motion-fade");
   });
 });
 

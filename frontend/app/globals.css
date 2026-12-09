@@ -1012,13 +1012,31 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  /* Reduced motion: everything is instant, except what opts into `motion-fade`
+     below. It has to be left out here: an !important in this earlier layer
+     would beat the utility's. */
   @media (prefers-reduced-motion: reduce) {
-    *,
+    *:not(.motion-fade),
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/* Reduced motion, gentler rather than none: the element keeps a short fade
+   but loses its movement (Tailwind's translate-* and scale-* set `translate`
+   and `scale`, starting: styles included). For things that appear and go
+   away: the bottom sheet, its backdrop, the page behind it, Undo and the
+   rest timer. Without reduced motion it does nothing. */
+@utility motion-fade {
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity, visibility !important;
+    transition-duration: 150ms !important;
+    transition-timing-function: ease-out !important;
+    translate: none !important;
+    scale: none !important;
   }
 }
 

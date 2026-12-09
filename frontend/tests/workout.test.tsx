@@ -469,6 +469,23 @@ describe("removing a set added by mistake", () => {
       await waitFor(() => expect(bench.getAllByRole("group")).toHaveLength(2));
     });
 
+    it("with reduced motion, fades a removed set where the finger left it instead of sliding it out", async () => {
+      const reduce = (query: string) =>
+        ({ matches: query.includes("reduced-motion"), media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList;
+      vi.stubGlobal("matchMedia", reduce);
+      try {
+        const { workout } = await openWorkout();
+        const bench = within(workout.getByRole("region", { name: "Bench press" }));
+        const row = setRow(workout);
+        swipe(row, -200, 1_000);
+        expect(row.parentElement!.style.transform).toBe("translateX(-200px)");
+        expect(row.parentElement).toHaveClass("motion-fade", "motion-reduce:opacity-0");
+        await waitFor(() => expect(bench.getAllByRole("group")).toHaveLength(2));
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it("doesn't count a twitch as a flick", async () => {
       const { workout } = await openWorkout();
       const bench = within(workout.getByRole("region", { name: "Bench press" }));
