@@ -76,7 +76,9 @@ export function BottomSheet({
         aria-hidden={!open}
         inert={!open}
         onKeyDown={trap}
-        className={`glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-xl p-4.5 shadow-sheet transition-[transform,opacity] duration-[460ms] ease-[cubic-bezier(.2,.9,.25,1)] ${
+        // `visibility` is in the transition so `invisible` waits until the slide
+        // out has finished; without it the sheet vanishes the moment it closes.
+        className={`glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-xl p-4.5 shadow-sheet transition-[transform,opacity,visibility] duration-[460ms] ease-[cubic-bezier(.2,.9,.25,1)] ${
           open ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-[115%] opacity-0"
         }`}
       >
