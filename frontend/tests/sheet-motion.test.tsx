@@ -53,6 +53,17 @@ describe("the bottom sheet's motion", () => {
     expect(SHEET_CLOSE_MS).toBe(220);
   });
 
+  it("transitions the properties Tailwind v4 actually sets: translate for the sheet, scale for the page behind", () => {
+    // translate-y-* and scale-* set `translate` and `scale`, not `transform`.
+    render(
+      <BottomSheet open onClose={() => {}} title="Sheet">
+        <p>Body</p>
+      </BottomSheet>,
+    );
+    expect(screen.getByRole("dialog")).toHaveClass("transition-[translate,visibility]");
+    expect(sheetBehind(true).split(" ")).toContain("transition-[opacity,scale]");
+  });
+
   it("moves the sheet with transform only, and never blurs the page behind", () => {
     render(
       <BottomSheet open={false} onClose={() => {}} title="Sheet">

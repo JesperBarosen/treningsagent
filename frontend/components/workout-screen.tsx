@@ -848,7 +848,7 @@ export function WorkoutScreen({
  *  8 px and fade in (@starting-style) and sink back out the same way, as
  *  transitions, so a second Undo right after the first retargets smoothly. */
 const FLOAT_OUT_MS = 200;
-const FLOAT_MOTION = "motion-fade transition-[opacity,transform] duration-200 ease-out-strong starting:translate-y-2 starting:opacity-0";
+const FLOAT_MOTION = "motion-fade transition-[opacity,translate] duration-200 ease-out-strong starting:translate-y-2 starting:opacity-0";
 const FLOAT_GONE = "translate-y-2 opacity-0";
 
 /** How long a removed row takes to slide out, then to close its gap. */

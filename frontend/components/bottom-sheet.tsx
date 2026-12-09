@@ -89,9 +89,11 @@ export function BottomSheet({
         // `visibility` is in the transition so `invisible` waits until the slide
         // out has finished; without it the sheet vanishes the moment it closes.
         // `starting:` (@starting-style) slides in a sheet that mounts already open.
-        // It moves with transform only: a solid surface, not one that fades as it goes.
+        // It moves with `translate` only: a solid surface, not one that fades as it goes.
+        // Tailwind v4's translate-y-* sets `translate`, not `transform`, so that is
+        // the property to transition (`transform` here would never animate).
         // With reduced motion (`motion-fade`) it stays put and fades instead.
-        className={`motion-fade glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-xl p-4.5 shadow-sheet transition-[transform,visibility] ${timing(open)} ${
+        className={`motion-fade glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-xl p-4.5 shadow-sheet transition-[translate,visibility] ${timing(open)} ${
           open
             ? "translate-y-0 starting:translate-y-[115%] motion-reduce:starting:opacity-0"
             : "pointer-events-none invisible translate-y-[115%] motion-reduce:opacity-0"
@@ -125,4 +127,4 @@ export function BottomSheet({
  *  in step with the sheet. No blur: the sheet's own backdrop blur already
  *  softens it, and blurring the whole page every frame is costly on a phone. */
 export const sheetBehind = (open: boolean) =>
-  `motion-fade origin-top transition-[opacity,transform] ${timing(open)} ${open ? "scale-[0.96] opacity-40" : ""}`;
+  `motion-fade origin-top transition-[opacity,scale] ${timing(open)} ${open ? "scale-[0.96] opacity-40" : ""}`;

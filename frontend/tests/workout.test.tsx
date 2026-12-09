@@ -217,8 +217,9 @@ describe("the workout screen in Log", () => {
     fireEvent.click(within(set1).getByRole("button", { name: "Tick set 1" }));
     const bar = workout.getByRole("status");
     const timer = workout.getByRole("timer", { name: "Rest" });
-    // They rise in from below (@starting-style).
-    expect(bar).toHaveClass("starting:translate-y-2", "starting:opacity-0");
+    // They rise in from below (@starting-style), transitioning `translate`,
+    // the property Tailwind v4's translate-y-* sets.
+    expect(bar).toHaveClass("starting:translate-y-2", "starting:opacity-0", "transition-[opacity,translate]");
 
     fireEvent.click(workout.getByRole("button", { name: "Undo" }));
     for (const el of [bar, timer]) {
