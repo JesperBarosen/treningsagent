@@ -200,6 +200,9 @@ describe("the workout screen in Log", () => {
     expect(within(set1).getByLabelText("Set 1, reps")).toHaveValue("8");
     expect(within(set1).getByText("PR")).toBeInTheDocument();
     expect(workout.getByRole("timer", { name: "Rest" })).toHaveTextContent("1:30");
+    // The bar shrinks with a transform, never its width.
+    expect(workout.getByTestId("rest-bar").style.transform).toBe("scaleX(1)");
+    expect(workout.getByTestId("rest-bar").style.width).toBe("");
     expect(workout.getByRole("status")).toHaveTextContent("Bench press, set 1 logged");
 
     fireEvent.click(workout.getByRole("button", { name: "Undo" }));

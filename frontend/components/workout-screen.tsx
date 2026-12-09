@@ -688,7 +688,12 @@ export function WorkoutScreen({
         )}
         {rest && restLeft !== null && (
           <div role="timer" aria-label="Rest" className="pointer-events-auto mx-auto w-full max-w-content overflow-hidden rounded-lg bg-surface shadow-sheet">
-            <div className="h-1 bg-accent transition-[width] duration-1000 ease-linear" style={{ width: `${Math.max(0, Math.min(100, (restLeft / rest.total) * 100))}%` }} />
+            {/* Full width, shrunk with scaleX: a transform, so the second-by-second step needs no layout. */}
+            <div
+              data-testid="rest-bar"
+              className="h-1 w-full origin-left bg-accent transition-transform duration-1000 ease-linear"
+              style={{ transform: `scaleX(${Math.max(0, Math.min(1, restLeft / rest.total))})` }}
+            />
             <div className="flex items-center gap-1 px-2 py-1.5">
               <p className="min-w-0 flex-1 pl-2 text-sm">
                 {restLeft > 0 ? (
