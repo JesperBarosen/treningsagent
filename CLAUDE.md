@@ -1,14 +1,21 @@
+# Treningsagent
+
+AI training agent for climbing and running: FastAPI + Claude tool use in `backend/`, Next.js 16 in `frontend/`, Supabase (migrations in `supabase/migrations/`). Setup and env vars: `README.md`. UI rules: `frontend/DESIGN.md`. Feature designs: `docs/`.
+
 # Working rules
 
 ## Branches
 - Every change goes on its own branch from the latest `main`, named after the feature (e.g. `dashboard`, `auth`, `deploy`).
 - Never commit or push directly to `main`.
 - Create every git worktree inside `C:\Users\jespe\kode\treningsagent-worktrees\<branch-name>` (e.g. `...\treningsagent-worktrees\fix\coach-scroll-jank`), never next to the repo. Don't switch branches in the main folder while the user may be testing there; use a worktree instead.
+- A new worktree has no `backend\.venv` or `frontend\node_modules`. Run `npm ci` in its `frontend` (a junction to the main folder's `node_modules` breaks Turbopack), use the main folder's venv Python for the backend, and ask the user to copy `frontend/.env.local` into the worktree. Remove the worktree after its PR is merged.
 
 ## Commits
 - Small commits with clear messages.
 - Before each commit, run the checks:
-  - Backend tests: `backend\.venv\Scripts\python.exe -m pytest`, run in `backend` with `SUPABASE_URL=http://localhost:54321` set, as in CI. Windows application control blocks `uv run`, `pytest.exe` and a bare `python`. DB tests skip locally (no `TEST_DATABASE_URL`) and run in CI.
+  - Backend tests, from the `backend` folder (main folder or worktree), Git Bash:
+    `SUPABASE_URL=http://localhost:54321 /c/Users/jespe/kode/treningsagent/backend/.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider`
+    Windows application control blocks `uv run`, `pytest.exe` and a bare `python`. DB tests skip locally (no `TEST_DATABASE_URL`) and run in CI.
   - Frontend: `cd frontend && npm run typecheck && npm run lint && npm test`
 - Lock files (`backend/uv.lock`, `frontend/package-lock.json`) change only through the package manager (`uv add`, `npm install`), never by hand.
 
@@ -58,5 +65,6 @@
   - `guard.mjs` (before a tool runs) blocks editing or reading `.env` / `.env.*` (`.env.example` is fine), editing the lock files by hand, and `git commit` / `git push` on `main` or to `main`. The message names the rule above that it enforces.
   - `check-file.mjs` (after an edit) runs ESLint on a changed `frontend/**/*.ts(x)` and `py_compile` on a changed `backend/**/*.py`, and reports errors without blocking. A worktree without `node_modules` or `.venv` uses the main folder's.
   - Hook scripts take a JSON file as their first argument, for testing outside Claude Code.
+  - `readonly-git.mjs` (design-reviewer only, set in its frontmatter) lets that agent's Bash run only one `git diff`, `git log` or `git show`.
 - **`/open-pr`** (`.claude/skills/open-pr/`): only the user starts it. Runs the checks for the parts that changed, pushes, fills in the PR template, proposes labels, milestone and board fields and waits for an OK, then creates the PR and puts it (or its issue) on the board. `/open-pr dry-run` stops after the proposal. `board.mjs` holds the board's ids.
 - **design-reviewer** (`.claude/agents/design-reviewer.md`): reviews a frontend diff against `frontend/DESIGN.md` and reports findings by file and line, read-only. Use it only when the user asks, e.g. "run the design reviewer on this branch".
