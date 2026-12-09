@@ -944,6 +944,9 @@
   /* The iOS-like drawer curve (`ease-drawer`): the bottom sheet, its backdrop
      and the page behind it share it (components/bottom-sheet.tsx). */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A strong ease-out (`ease-out-strong`) for things that answer a gesture:
+     a swiped row springing back, sliding out and closing its gap. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --animate-rise: rise 180ms ease-out;
   --animate-fade: fade 150ms ease-out;
 

@@ -402,22 +402,57 @@ describe("removing a set added by mistake", () => {
     expect(bench.getAllByRole("group")).toHaveLength(4);
   });
 
-  it("removes a set swiped far enough to the left, and keeps one swiped a little", async () => {
-    const { workout } = await openWorkout();
-    const row = () => workout.getByRole("group", { name: "Bench press, set 1" });
-    const swipe = (to: number) => {
-      const el = row().parentElement!;
-      fireEvent.pointerDown(el, { pointerId: 1, clientX: 300, clientY: 100, button: 0 });
-      fireEvent.pointerMove(el, { pointerId: 1, clientX: 300 + to / 2, clientY: 102 });
-      fireEvent.pointerMove(el, { pointerId: 1, clientX: 300 + to, clientY: 102 });
-      fireEvent.pointerUp(el, { pointerId: 1, clientX: 300 + to, clientY: 102 });
+  describe("swiping a set away", () => {
+    /** Swipe the set row `to` px sideways over `ms` milliseconds. */
+    const swipe = (row: HTMLElement, to: number, ms: number) => {
+      const el = row.parentElement!;
+      const now = vi.spyOn(performance, "now");
+      try {
+        now.mockReturnValue(1_000);
+        fireEvent.pointerDown(el, { pointerId: 1, clientX: 300, clientY: 100, button: 0 });
+        fireEvent.pointerMove(el, { pointerId: 1, clientX: 300 + to / 2, clientY: 102 });
+        fireEvent.pointerMove(el, { pointerId: 1, clientX: 300 + to, clientY: 102 });
+        now.mockReturnValue(1_000 + ms);
+        fireEvent.pointerUp(el, { pointerId: 1, clientX: 300 + to, clientY: 102 });
+      } finally {
+        now.mockRestore();
+      }
     };
-    const bench = within(workout.getByRole("region", { name: "Bench press" }));
-    swipe(-40);
-    expect(bench.getAllByRole("group")).toHaveLength(3);
-    swipe(-200);
-    expect(bench.getAllByRole("group")).toHaveLength(2);
-    expect(workout.getByRole("status")).toHaveTextContent("Set 1 of Bench press removed");
+    const setRow = (workout: ReturnType<typeof within>) => workout.getByRole("group", { name: "Bench press, set 1" });
+
+    it("keeps a set swiped a little, slowly, and springs it back", async () => {
+      const { workout } = await openWorkout();
+      const bench = within(workout.getByRole("region", { name: "Bench press" }));
+      swipe(setRow(workout), -40, 1_000);
+      expect(bench.getAllByRole("group")).toHaveLength(3);
+      expect(setRow(workout).parentElement!.style.transform).toBe("");
+    });
+
+    it("slides a set swiped far enough out, closes its gap, then removes it with Undo", async () => {
+      const { workout } = await openWorkout();
+      const bench = within(workout.getByRole("region", { name: "Bench press" }));
+      const row = setRow(workout);
+      swipe(row, -200, 1_000);
+      // Still there while it slides out.
+      expect(row.parentElement!.style.transform).toBe("translateX(-100%)");
+      expect(row.closest("[data-swipe]")).toHaveAttribute("data-swipe", "out");
+      await waitFor(() => expect(bench.getAllByRole("group")).toHaveLength(2));
+      expect(workout.getByRole("status")).toHaveTextContent("Set 1 of Bench press removed");
+    });
+
+    it("removes a set flicked quickly, however short the swipe", async () => {
+      const { workout } = await openWorkout();
+      const bench = within(workout.getByRole("region", { name: "Bench press" }));
+      swipe(setRow(workout), -40, 100); // 0.4 px/ms
+      await waitFor(() => expect(bench.getAllByRole("group")).toHaveLength(2));
+    });
+
+    it("doesn't count a twitch as a flick", async () => {
+      const { workout } = await openWorkout();
+      const bench = within(workout.getByRole("region", { name: "Bench press" }));
+      swipe(setRow(workout), -16, 10);
+      expect(bench.getAllByRole("group")).toHaveLength(3);
+    });
   });
 });
 

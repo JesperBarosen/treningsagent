@@ -824,65 +824,146 @@ export function WorkoutScreen({
   );
 }
 
+/** How long a removed row takes to slide out, then to close its gap. */
+const SWIPE_OUT_MS = 200;
+const SWIPE_COLLAPSE_MS = 200;
+/** A flick faster than this (px per ms) removes the set however short it is. */
+const FLICK = 0.11;
+/** A flick still has to be a real swipe, not a twitch. */
+const FLICK_MIN_PX = 24;
+
+type SwipePhase = "idle" | "drag" | "out" | "collapse";
+
 /** Swipe a set row left to remove it, as in most workout loggers. Past a third
- *  of the row it goes (with Undo); a shorter swipe springs back. Vertical
+ *  of the row, or with a quick flick, it slides out, its gap closes and the
+ *  set goes (with Undo); a slower, shorter swipe springs back. The row follows
+ *  the finger through a ref, so dragging doesn't re-render it. Vertical
  *  scrolling and taps on the boxes work as before. Without a swipe, the set's
  *  menu and the − Set button do the same. */
 function SwipeToRemove({ onRemove, children }: { onRemove: () => void; children: React.ReactNode }) {
-  const [dx, setDx] = useState(0);
-  const [width, setWidth] = useState(360);
-  const start = useRef<{ x: number; y: number; id: number; width: number; swiping: boolean } | null>(null);
-  const past = (x: number, width: number) => -x > Math.min(140, width / 3);
+  const [phase, setPhase] = useState<SwipePhase>("idle");
+  const [past, setPast] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const start = useRef<{ x: number; y: number; id: number; width: number; t: number; swiping: boolean } | null>(null);
+  const swiped = useRef(false);
+  const onRemoveRef = useRef(onRemove);
+  useEffect(() => {
+    onRemoveRef.current = onRemove;
+  }, [onRemove]);
+  const farEnough = (x: number, width: number) => -x > Math.min(140, width / 3);
+
+  // The row slides out, then the gap closes, then the set is removed.
+  useEffect(() => {
+    if (phase === "out") {
+      const t = setTimeout(() => setPhase("collapse"), SWIPE_OUT_MS);
+      return () => clearTimeout(t);
+    }
+    if (phase === "collapse") {
+      const t = setTimeout(() => onRemoveRef.current(), SWIPE_COLLAPSE_MS);
+      return () => clearTimeout(t);
+    }
+  }, [phase]);
+
+  const move = (x: number) => {
+    if (rowRef.current) rowRef.current.style.transform = x ? `translateX(${x}px)` : "";
+  };
+
+  // React renders the new phase's transition class before the next frame, so
+  // the transform set here animates from wherever the finger let go.
+  const release = (remove: boolean) => {
+    start.current = null;
+    if (remove) {
+      setPhase("out");
+      if (rowRef.current) rowRef.current.style.transform = "translateX(-100%)";
+    } else {
+      setPhase("idle");
+      setPast(false);
+      move(0);
+    }
+  };
+
   return (
-    <div className="relative overflow-hidden rounded-md">
-      <div
-        aria-hidden="true"
-        className={`absolute inset-0 flex items-center justify-end rounded-md pr-4 text-sm font-bold ${dx < 0 ? "visible" : "invisible"} ${
-          past(dx, width) ? "bg-danger text-on-accent" : "bg-danger-soft text-danger"
-        }`}
-      >
-        Remove
-      </div>
-      <div
-        style={{ transform: dx ? `translateX(${dx}px)` : undefined, touchAction: "pan-y" }}
-        className={dx === 0 ? "transition-transform duration-200" : ""}
-        onPointerDown={(e) => {
-          if (e.pointerType === "mouse" && e.button !== 0) return;
-          start.current = { x: e.clientX, y: e.clientY, id: e.pointerId, width: e.currentTarget.offsetWidth || 360, swiping: false };
-          setWidth(start.current.width);
-        }}
-        onPointerMove={(e) => {
-          const s = start.current;
-          if (!s || s.id !== e.pointerId) return;
-          const x = e.clientX - s.x;
-          const y = e.clientY - s.y;
-          if (!s.swiping) {
-            if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) {
-              start.current = null; // a scroll
+    // Collapsing: the grid row goes from 1fr to 0fr, the measured-height
+    // exception without measuring.
+    <div
+      data-swipe={phase}
+      className={`grid transition-[grid-template-rows] duration-[200ms] ease-out-strong ${phase === "collapse" ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}
+    >
+      <div className="relative min-h-0 overflow-hidden rounded-md">
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 flex items-center justify-end rounded-md pr-4 text-sm font-bold ${phase === "idle" ? "invisible" : "visible"} ${
+            past || phase === "out" || phase === "collapse" ? "bg-danger text-on-accent" : "bg-danger-soft text-danger"
+          }`}
+        >
+          Remove
+        </div>
+        <div
+          ref={rowRef}
+          style={{ touchAction: "pan-y" }}
+          // No transition while the finger has it: the row tracks 1:1.
+          className={phase === "drag" ? "" : "transition-transform duration-[200ms] ease-out-strong"}
+          onPointerDown={(e) => {
+            if (phase === "out" || phase === "collapse") return;
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            swiped.current = false;
+            start.current = {
+              x: e.clientX,
+              y: e.clientY,
+              id: e.pointerId,
+              width: e.currentTarget.offsetWidth || 360,
+              t: performance.now(),
+              swiping: false,
+            };
+          }}
+          onPointerMove={(e) => {
+            const s = start.current;
+            // One finger only: a second pointer can't take over the drag.
+            if (!s || s.id !== e.pointerId) return;
+            const x = e.clientX - s.x;
+            const y = e.clientY - s.y;
+            if (!s.swiping) {
+              if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) {
+                start.current = null; // a scroll
+                return;
+              }
+              if (x > -12 || Math.abs(x) < Math.abs(y)) return;
+              s.swiping = true;
+              swiped.current = true;
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              setPhase("drag");
+            }
+            const dx = Math.min(0, x);
+            move(dx);
+            const isPast = farEnough(dx, s.width);
+            if (isPast !== past) setPast(isPast);
+          }}
+          onPointerUp={(e) => {
+            const s = start.current;
+            if (!s || s.id !== e.pointerId) return;
+            if (!s.swiping) {
+              start.current = null;
               return;
             }
-            if (x > -12 || Math.abs(x) < Math.abs(y)) return;
-            s.swiping = true;
-            e.currentTarget.setPointerCapture?.(e.pointerId);
-          }
-          setDx(Math.min(0, x));
-        }}
-        onPointerUp={(e) => {
-          const s = start.current;
-          start.current = null;
-          if (s?.swiping && past(e.clientX - s.x, s.width)) onRemove();
-          setDx(0);
-        }}
-        onPointerCancel={() => {
-          start.current = null;
-          setDx(0);
-        }}
-        onClickCapture={(e) => {
-          // A swipe that ends on a button is not a tap.
-          if (dx !== 0) e.stopPropagation();
-        }}
-      >
-        {children}
+            const dx = Math.min(0, e.clientX - s.x);
+            const elapsed = Math.max(1, performance.now() - s.t);
+            const flick = -dx >= FLICK_MIN_PX && -dx / elapsed > FLICK;
+            release(farEnough(dx, s.width) || flick);
+          }}
+          onPointerCancel={() => {
+            if (start.current?.swiping) release(false);
+            start.current = null;
+          }}
+          onClickCapture={(e) => {
+            // A swipe that ends on a button is not a tap.
+            if (swiped.current) {
+              swiped.current = false;
+              e.stopPropagation();
+            }
+          }}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );
