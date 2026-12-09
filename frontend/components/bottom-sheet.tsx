@@ -3,6 +3,10 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { CloseIcon } from "./icons";
 
+/** How long the sheet takes to slide out. Something that unmounts the sheet
+ *  when it closes waits this long first (`usePresence`). */
+export const SHEET_CLOSE_MS = 460;
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** A rounded glass sheet that slides up from the bottom (redesign 2026-11-30,
@@ -66,7 +70,7 @@ export function BottomSheet({
         aria-hidden="true"
         data-testid="sheet-backdrop"
         onClick={onClose}
-        className={`fixed inset-0 z-40 bg-canvas/40 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed inset-0 z-40 bg-canvas/40 transition-opacity duration-300 ${open ? "opacity-100 starting:opacity-0" : "pointer-events-none opacity-0"}`}
       />
       <div
         ref={sheetRef}
@@ -78,8 +82,11 @@ export function BottomSheet({
         onKeyDown={trap}
         // `visibility` is in the transition so `invisible` waits until the slide
         // out has finished; without it the sheet vanishes the moment it closes.
+        // `starting:` (@starting-style) slides in a sheet that mounts already open.
         className={`glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-xl p-4.5 shadow-sheet transition-[transform,opacity,visibility] duration-[460ms] ease-[cubic-bezier(.2,.9,.25,1)] ${
-          open ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-[115%] opacity-0"
+          open
+            ? "translate-y-0 opacity-100 starting:translate-y-[115%] starting:opacity-0"
+            : "pointer-events-none invisible translate-y-[115%] opacity-0"
         }`}
       >
         <div className="flex items-center justify-between gap-2">

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { ApiError, getResearchClaim, suggestPaper, type Citation, type PaperSheetData } from "@/lib/api";
 import { EVIDENCE_LABEL, LIVE_GRADE_LABEL, STUDY_TYPE_LABEL } from "@/lib/citations";
-import { BottomSheet } from "./bottom-sheet";
+import { usePresence } from "@/lib/presence";
+import { BottomSheet, SHEET_CLOSE_MS } from "./bottom-sheet";
 import { Button, Skeleton } from "./states";
 
 // Citation chips and the paper sheet (#171, docs/research-library.md 7.2).
@@ -205,19 +206,23 @@ function sentence(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** The sheet a chip opens. Mount it only while a chip is open, so a page
- *  without one has no extra dialog in it. */
-export function PaperSheet({ citation, onClose }: { citation: Citation; onClose: () => void }) {
-  if (citation.live) {
+/** The sheet a chip opens: open while `citation` is set. After it closes it
+ *  keeps the last paper long enough to slide out, then unmounts, so a page
+ *  without an open chip has no extra dialog in it. */
+export function PaperSheet({ citation, onClose }: { citation: Citation | null; onClose: () => void }) {
+  const { shown } = usePresence(citation, SHEET_CLOSE_MS);
+  if (!shown) return null;
+  const open = citation !== null;
+  if (shown.live) {
     return (
-      <BottomSheet open onClose={onClose} title={citation.cite} subtitle="Found in PubMed, not reviewed">
-        <LivePaperDetails citation={citation} />
+      <BottomSheet open={open} onClose={onClose} title={shown.cite} subtitle="Found in PubMed, not reviewed">
+        <LivePaperDetails citation={shown} />
       </BottomSheet>
     );
   }
   return (
-    <BottomSheet open onClose={onClose} title={citation.cite} subtitle="From the research library">
-      <PaperDetails claimId={citation.claim_id} />
+    <BottomSheet open={open} onClose={onClose} title={shown.cite} subtitle="From the research library">
+      <PaperDetails claimId={shown.claim_id} />
     </BottomSheet>
   );
 }
