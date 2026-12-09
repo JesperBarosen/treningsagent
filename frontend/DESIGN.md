@@ -57,7 +57,9 @@ says why in its PR.
   never below 500. Tabular figures on numbers only, never on the body, inputs
   or running text.
 - **Motion only when it means something.** The orb, the bottom sheet's slide,
-  and a short tick when a session is marked done (`animate-check`). Today
+  a short tick when a session is marked done (`animate-check`), and in a
+  workout the Undo bar and rest timer rising in and a swiped set sliding
+  away. Today
   fades in once, 150 ms, on first load. No staggered pop-ins, no replays on a
   tab re-tap, no hover growth, no scroll-triggered animation, no blinking
   dots or pulsing skeletons.
@@ -379,11 +381,28 @@ One of each, shared by every page (fix/you-subpages-style):
   `HIT_AREA_Y` (`components/states.tsx`).
 - Focus: `focus-visible` ring, 2px `--focus` with 2px offset in the canvas
   colour. Never remove an outline without replacing it.
-- Motion: see "Defaults we avoid". What is left: the orb; the bottom sheet's
-  slide (460ms), with the page behind it fading to 0.4, blurring 3px and
-  shrinking to 0.96 (`sheetBehind`); `animate-check` (280ms) on the tick of a
-  session marked done; and Today's 150ms fade on first load. With reduced
-  motion all of these are instant and the orb is still.
+- Motion: see "Defaults we avoid". What is left:
+  - the orb;
+  - the bottom sheet's slide, with transform only, and its backdrop and the
+    page behind it (fading to 0.4 and shrinking to 0.96, `sheetBehind`, no
+    blur) in step: 340ms to open, 220ms to close, all on `ease-drawer`
+    (`cubic-bezier(0.32, 0.72, 0, 1)`). A sheet that mounts already open
+    slides in with `starting:` (@starting-style); one that unmounts on close
+    waits `SHEET_CLOSE_MS` first (`usePresence`, `lib/presence.ts`);
+  - in a workout: the Undo bar and rest timer rise 8px and fade in and out
+    (200ms, `ease-out-strong`, `cubic-bezier(0.23, 1, 0.32, 1)`), as
+    transitions so a quick second Undo retargets; a swiped set follows the
+    finger 1:1, springs back (200ms), or past a third of the row or on a
+    flick (over 0.11 px/ms) slides out and closes its gap (200ms each); the
+    rest bar shrinks with `scaleX`, linear, a step a second;
+  - `animate-check` (280ms) on the tick of a session marked done;
+  - Today's 150ms fade on first load.
+
+  Only transform and opacity move, except the swiped row's gap (grid rows
+  1fr to 0fr). With reduced motion everything is instant and the orb is
+  still, except what has `motion-fade`: the sheet, its backdrop, the page
+  behind, Undo and the rest timer keep a 150ms opacity fade without moving,
+  and a removed set fades where the finger left it.
 - Icons that carry meaning have labels; decorative ones are `aria-hidden`.
 - Live regions: new chat replies are announced (`aria-live="polite"`).
 - Discreet mode (`lib/discreet.ts`): the eye is a 44px button in every page's
