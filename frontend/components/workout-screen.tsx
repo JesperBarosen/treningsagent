@@ -245,7 +245,9 @@ export function ExercisesField({
   );
 }
 
-type Undo = { text: string; before: Workout };
+/** `pending`: the set a swipe is still sliding away. Undo then cancels the
+ *  removal instead of restoring a workout that never lost the set. */
+type Undo = { text: string; before: Workout; pending?: string };
 
 export function WorkoutScreen({
   f,
@@ -370,13 +372,32 @@ export function WorkoutScreen({
     if (rest) setRest({ end: Math.max(now(), rest.end + by * 1000), total: Math.max(15, rest.total + by) });
   }
 
+  const removedText = (ex: DraftExercise, row: DraftSet) => `Set ${setLabel(ex.sets, ex.sets.indexOf(row))} of ${name(ex.exercise)} removed`;
+  const withoutSet = (ex: DraftExercise, row: DraftSet): Workout => ({
+    ...w,
+    exercises: w.exercises.map((e) => (e.id === ex.id ? { ...e, sets: e.sets.filter((s) => s.id !== row.id) } : e)),
+  });
+
   function removeSet(ex: DraftExercise, row: DraftSet) {
-    const index = ex.sets.indexOf(row);
     if (problem?.row === row.id) setProblem(null);
-    update(
-      { ...w, exercises: w.exercises.map((e) => (e.id === ex.id ? { ...e, sets: e.sets.filter((s) => s.id !== row.id) } : e)) },
-      `Set ${setLabel(ex.sets, index)} of ${name(ex.exercise)} removed`,
-    );
+    update(withoutSet(ex, row), removedText(ex, row));
+  }
+
+  // A swiped set: Undo shows the moment the finger lets go, while the row
+  // slides away; the set itself goes when the row has (commitSwipe). Undo in
+  // between cancels the removal and brings the row back (`revived`).
+  const pendingSwipes = useRef(new Set<string>());
+  const [revived, setRevived] = useState<Record<string, number>>({});
+
+  function startSwipe(ex: DraftExercise, row: DraftSet) {
+    pendingSwipes.current.add(row.id);
+    setUndo({ text: removedText(ex, row), before: w, pending: row.id });
+  }
+
+  function commitSwipe(ex: DraftExercise, row: DraftSet) {
+    if (!pendingSwipes.current.delete(row.id)) return; // undone meanwhile
+    if (problem?.row === row.id) setProblem(null);
+    update(withoutSet(ex, row)); // keeps the Undo bar startSwipe showed
   }
 
   function setKind(ex: DraftExercise, row: DraftSet, kind: string) {
@@ -549,7 +570,7 @@ export function WorkoutScreen({
                   const record = row.done && isRecord(history, ex.exercise, row);
                   return (
                     <div key={row.id}>
-                      <SwipeToRemove onRemove={() => removeSet(ex, row)}>
+                      <SwipeToRemove key={revived[row.id] ?? 0} onRelease={() => startSwipe(ex, row)} onRemove={() => commitSwipe(ex, row)}>
                       <div
                         role="group"
                         aria-label={`${name(ex.exercise)}, set ${label}`}
@@ -688,6 +709,11 @@ export function WorkoutScreen({
               type="button"
               onClick={() => {
                 if (!undo) return;
+                const pending = undo.pending;
+                if (pending && pendingSwipes.current.delete(pending)) {
+                  // Still sliding away: a fresh row takes its place, unswiped.
+                  setRevived((r) => ({ ...r, [pending]: (r[pending] ?? 0) + 1 }));
+                }
                 setW(undo.before);
                 onChange?.(undo.before);
                 setUndo(null);
@@ -851,9 +877,11 @@ const FLOAT_OUT_MS = 200;
 const FLOAT_MOTION = "motion-fade transition-[opacity,translate] duration-200 ease-out-strong starting:translate-y-2 starting:opacity-0";
 const FLOAT_GONE = "translate-y-2 opacity-0";
 
-/** How long a removed row takes to slide out, then to close its gap. */
-const SWIPE_OUT_MS = 200;
-const SWIPE_COLLAPSE_MS = 200;
+/** A removed row slides out for 200 ms (the class below); 120 ms in, while it
+ *  is still going, its gap starts closing, which takes 160 ms. The set is
+ *  removed at 280 ms, when both are done. */
+const SWIPE_COLLAPSE_AT_MS = 120;
+const SWIPE_COLLAPSE_MS = 160;
 /** A flick faster than this (px per ms) removes the set however short it is. */
 const FLICK = 0.11;
 /** A flick still has to be a real swipe, not a twitch. */
@@ -862,12 +890,13 @@ const FLICK_MIN_PX = 24;
 type SwipePhase = "idle" | "drag" | "out" | "collapse";
 
 /** Swipe a set row left to remove it, as in most workout loggers. Past a third
- *  of the row, or with a quick flick, it slides out, its gap closes and the
- *  set goes (with Undo); a slower, shorter swipe springs back. The row follows
- *  the finger through a ref, so dragging doesn't re-render it. Vertical
- *  scrolling and taps on the boxes work as before. Without a swipe, the set's
- *  menu and the − Set button do the same. */
-function SwipeToRemove({ onRemove, children }: { onRemove: () => void; children: React.ReactNode }) {
+ *  of the row, or with a quick flick, `onRelease` runs at once (Undo shows),
+ *  the row slides out while its gap closes, and `onRemove` runs when both are
+ *  done; a slower, shorter swipe springs back. The row follows the finger
+ *  through a ref, so dragging doesn't re-render it. Vertical scrolling and
+ *  taps on the boxes work as before. Without a swipe, the set's menu and the
+ *  − Set button do the same. */
+function SwipeToRemove({ onRelease, onRemove, children }: { onRelease: () => void; onRemove: () => void; children: React.ReactNode }) {
   const [phase, setPhase] = useState<SwipePhase>("idle");
   const [past, setPast] = useState(false);
   const reduced = usePrefersReducedMotion();
@@ -878,12 +907,13 @@ function SwipeToRemove({ onRemove, children }: { onRemove: () => void; children:
   useEffect(() => {
     onRemoveRef.current = onRemove;
   }, [onRemove]);
+
   const farEnough = (x: number, width: number) => -x > Math.min(140, width / 3);
 
-  // The row slides out, then the gap closes, then the set is removed.
+  // The row slides out, the gap starts closing partway through, then the set is removed.
   useEffect(() => {
     if (phase === "out") {
-      const t = setTimeout(() => setPhase("collapse"), SWIPE_OUT_MS);
+      const t = setTimeout(() => setPhase("collapse"), SWIPE_COLLAPSE_AT_MS);
       return () => clearTimeout(t);
     }
     if (phase === "collapse") {
@@ -902,6 +932,7 @@ function SwipeToRemove({ onRemove, children }: { onRemove: () => void; children:
   const release = (remove: boolean) => {
     start.current = null;
     if (remove) {
+      onRelease();
       setPhase("out");
       if (rowRef.current && !reduced) rowRef.current.style.transform = "translateX(-100%)";
     } else {
@@ -916,7 +947,7 @@ function SwipeToRemove({ onRemove, children }: { onRemove: () => void; children:
     // exception without measuring.
     <div
       data-swipe={phase}
-      className={`grid transition-[grid-template-rows] duration-[200ms] ease-out-strong ${phase === "collapse" ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}
+      className={`grid transition-[grid-template-rows] duration-[160ms] ease-out-strong ${phase === "collapse" ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}
     >
       <div className="relative min-h-0 overflow-hidden rounded-md">
         <div

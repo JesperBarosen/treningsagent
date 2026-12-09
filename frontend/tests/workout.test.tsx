@@ -451,16 +451,52 @@ describe("removing a set added by mistake", () => {
       expect(setRow(workout).parentElement!.style.transform).toBe("");
     });
 
-    it("slides a set swiped far enough out, closes its gap, then removes it with Undo", async () => {
+    it("shows Undo on release, slides the set out while its gap closes, and removes it at 280 ms", async () => {
       const { workout } = await openWorkout();
       const bench = within(workout.getByRole("region", { name: "Bench press" }));
       const row = setRow(workout);
-      swipe(row, -200, 1_000);
-      // Still there while it slides out.
-      expect(row.parentElement!.style.transform).toBe("translateX(-100%)");
-      expect(row.closest("[data-swipe]")).toHaveAttribute("data-swipe", "out");
-      await waitFor(() => expect(bench.getAllByRole("group")).toHaveLength(2));
-      expect(workout.getByRole("status")).toHaveTextContent("Set 1 of Bench press removed");
+      vi.useFakeTimers();
+      try {
+        swipe(row, -200, 1_000);
+        // Undo at once, while the row is still there sliding out.
+        expect(workout.getByRole("status")).toHaveTextContent("Set 1 of Bench press removed");
+        expect(bench.getAllByRole("group")).toHaveLength(3);
+        expect(row.parentElement!.style.transform).toBe("translateX(-100%)");
+        expect(row.closest("[data-swipe]")).toHaveAttribute("data-swipe", "out");
+
+        // 120 ms in, the gap starts closing while the slide finishes.
+        act(() => vi.advanceTimersByTime(120));
+        expect(row.closest("[data-swipe]")).toHaveAttribute("data-swipe", "collapse");
+        act(() => vi.advanceTimersByTime(159));
+        expect(bench.getAllByRole("group")).toHaveLength(3);
+        act(() => vi.advanceTimersByTime(1));
+        expect(bench.getAllByRole("group")).toHaveLength(2);
+        expect(workout.getByRole("status")).toHaveTextContent("Set 1 of Bench press removed");
+      } finally {
+        vi.useRealTimers();
+      }
+      // Undo after the removal brings the set back.
+      fireEvent.click(workout.getByRole("button", { name: "Undo" }));
+      expect(bench.getAllByRole("group")).toHaveLength(3);
+    });
+
+    it("cancels the removal when Undo is tapped while the set is still sliding out", async () => {
+      const { workout } = await openWorkout();
+      const bench = within(workout.getByRole("region", { name: "Bench press" }));
+      vi.useFakeTimers();
+      try {
+        swipe(setRow(workout), -200, 1_000);
+        act(() => vi.advanceTimersByTime(60));
+        fireEvent.click(workout.getByRole("button", { name: "Undo" }));
+        act(() => vi.advanceTimersByTime(500));
+        expect(bench.getAllByRole("group")).toHaveLength(3);
+        // A fresh row in its place, not one stuck off to the side.
+        const row = setRow(workout);
+        expect(row.closest("[data-swipe]")).toHaveAttribute("data-swipe", "idle");
+        expect(row.parentElement!.style.transform).toBe("");
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("removes a set flicked quickly, however short the swipe", async () => {
