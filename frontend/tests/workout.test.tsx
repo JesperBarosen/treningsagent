@@ -210,6 +210,28 @@ describe("the workout screen in Log", () => {
     expect(workout.queryByRole("timer")).toBeNull();
   });
 
+  it("slides the Undo bar and rest timer out before they go, hidden from assistive tech meanwhile", async () => {
+    const { workout } = await openWorkout();
+    const set1 = workout.getByRole("group", { name: "Bench press, set 1" });
+    fireEvent.change(within(set1).getByLabelText("Set 1, kg"), { target: { value: "105" } });
+    fireEvent.click(within(set1).getByRole("button", { name: "Tick set 1" }));
+    const bar = workout.getByRole("status");
+    const timer = workout.getByRole("timer", { name: "Rest" });
+    // They rise in from below (@starting-style).
+    expect(bar).toHaveClass("starting:translate-y-2", "starting:opacity-0");
+
+    fireEvent.click(workout.getByRole("button", { name: "Undo" }));
+    for (const el of [bar, timer]) {
+      expect(el).toBeInTheDocument();
+      expect(el).toHaveAttribute("data-leaving");
+      expect(el).toHaveAttribute("aria-hidden", "true");
+      expect(el).toHaveClass("translate-y-2", "opacity-0");
+    }
+    expect(workout.queryByRole("status")).toBeNull();
+    await waitFor(() => expect(bar).not.toBeInTheDocument());
+    expect(timer).not.toBeInTheDocument();
+  });
+
   it("won't tick a set with no reps anywhere", async () => {
     const { workout } = await openWorkout();
     const squat = workout.getByRole("group", { name: "Squat, set 1" });

@@ -33,6 +33,7 @@ import {
   type History,
   type Workout,
 } from "@/lib/sets";
+import { usePresence } from "@/lib/presence";
 import { BottomSheet } from "./bottom-sheet";
 import { FIELD } from "./field";
 import { Button } from "./states";
@@ -312,6 +313,10 @@ export function WorkoutScreen({
 
   // The rest is over: one buzz where the phone allows it, then the bar goes.
   const restLeft = rest ? Math.ceil((rest.end - tickAt) / 1000) : null;
+  // Undo and the rest timer stay on screen a moment after they go, to slide out.
+  const undoShown = usePresence(undo, FLOAT_OUT_MS);
+  const restShown = usePresence(rest, FLOAT_OUT_MS);
+  const shownLeft = restShown.shown ? Math.ceil((restShown.shown.end - tickAt) / 1000) : null;
   useEffect(() => {
     if (rest && restLeft !== null && restLeft <= 0) {
       navigator.vibrate?.(300);
@@ -669,12 +674,19 @@ export function WorkoutScreen({
 
       {/* Bottom: Undo, then the rest timer, above the home indicator. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {undo && (
-          <div role="status" className="pointer-events-auto mx-auto flex w-full max-w-content items-center gap-2 rounded-lg bg-ink py-1 pr-1 pl-4 text-sm text-canvas shadow-sheet">
-            <span className="min-w-0 flex-1 truncate">{undo.text}</span>
+        {undoShown.shown && (
+          <div
+            role="status"
+            data-leaving={undoShown.leaving ? "" : undefined}
+            aria-hidden={undoShown.leaving || undefined}
+            inert={undoShown.leaving}
+            className={`pointer-events-auto mx-auto flex w-full max-w-content items-center gap-2 rounded-lg bg-ink py-1 pr-1 pl-4 text-sm text-canvas shadow-sheet ${FLOAT_MOTION} ${undoShown.leaving ? FLOAT_GONE : ""}`}
+          >
+            <span className="min-w-0 flex-1 truncate">{undoShown.shown.text}</span>
             <button
               type="button"
               onClick={() => {
+                if (!undo) return;
                 setW(undo.before);
                 onChange?.(undo.before);
                 setUndo(null);
@@ -686,19 +698,26 @@ export function WorkoutScreen({
             </button>
           </div>
         )}
-        {rest && restLeft !== null && (
-          <div role="timer" aria-label="Rest" className="pointer-events-auto mx-auto w-full max-w-content overflow-hidden rounded-lg bg-surface shadow-sheet">
+        {restShown.shown && shownLeft !== null && (
+          <div
+            role="timer"
+            aria-label="Rest"
+            data-leaving={restShown.leaving ? "" : undefined}
+            aria-hidden={restShown.leaving || undefined}
+            inert={restShown.leaving}
+            className={`pointer-events-auto mx-auto w-full max-w-content overflow-hidden rounded-lg bg-surface shadow-sheet ${FLOAT_MOTION} ${restShown.leaving ? FLOAT_GONE : ""}`}
+          >
             {/* Full width, shrunk with scaleX: a transform, so the second-by-second step needs no layout. */}
             <div
               data-testid="rest-bar"
               className="h-1 w-full origin-left bg-accent transition-transform duration-1000 ease-linear"
-              style={{ transform: `scaleX(${Math.max(0, Math.min(1, restLeft / rest.total))})` }}
+              style={{ transform: `scaleX(${Math.max(0, Math.min(1, shownLeft / restShown.shown.total))})` }}
             />
             <div className="flex items-center gap-1 px-2 py-1.5">
               <p className="min-w-0 flex-1 pl-2 text-sm">
-                {restLeft > 0 ? (
+                {shownLeft > 0 ? (
                   <>
-                    Rest <span className="text-lg font-bold tabular-nums">{clock(restLeft)}</span>
+                    Rest <span className="text-lg font-bold tabular-nums">{clock(shownLeft)}</span>
                   </>
                 ) : (
                   <span className="font-bold text-accent">Rest is over. Next set!</span>
@@ -823,6 +842,13 @@ export function WorkoutScreen({
     </div>
   );
 }
+
+/** The Undo bar and the rest timer float above the bottom edge. They rise
+ *  8 px and fade in (@starting-style) and sink back out the same way, as
+ *  transitions, so a second Undo right after the first retargets smoothly. */
+const FLOAT_OUT_MS = 200;
+const FLOAT_MOTION = "transition-[opacity,transform] duration-200 ease-out-strong starting:translate-y-2 starting:opacity-0";
+const FLOAT_GONE = "translate-y-2 opacity-0";
 
 /** How long a removed row takes to slide out, then to close its gap. */
 const SWIPE_OUT_MS = 200;
