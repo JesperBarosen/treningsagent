@@ -941,6 +941,9 @@
   --radius-xl: 16px;
 
   --container-content: 42rem;
+  /* The iOS-like drawer curve (`ease-drawer`): the bottom sheet, its backdrop
+     and the page behind it share it (components/bottom-sheet.tsx). */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --animate-rise: rise 180ms ease-out;
   --animate-fade: fade 150ms ease-out;
 

@@ -378,7 +378,8 @@ describe("the Today screen", () => {
     expect(within(sheet).getByRole("button", { name: "Close" })).toHaveFocus();
     expect(within(sheet).getByRole("button", { name: "Start session" })).toBeInTheDocument();
     const behind = opener.closest("[inert]");
-    expect(behind).toHaveClass("opacity-40", "blur-[3px]", "scale-[0.96]");
+    expect(behind).toHaveClass("opacity-40", "scale-[0.96]");
+    expect(behind?.className).not.toMatch(/blur/);
 
     // Tab stays inside: from the last item back to the first.
     within(sheet).getByRole("button", { name: "Start session" }).focus();

@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { BottomSheet, SHEET_CLOSE_MS } from "@/components/bottom-sheet";
+import { BottomSheet, SHEET_CLOSE_MS, sheetBehind } from "@/components/bottom-sheet";
 import { PaperSheet } from "@/components/paper-sheet";
 import type { Citation } from "@/lib/api";
 
@@ -31,8 +31,37 @@ describe("the bottom sheet's motion", () => {
         <p>Body</p>
       </BottomSheet>,
     );
-    expect(screen.getByRole("dialog")).toHaveClass("starting:translate-y-[115%]", "starting:opacity-0");
+    expect(screen.getByRole("dialog")).toHaveClass("starting:translate-y-[115%]");
     expect(screen.getByTestId("sheet-backdrop")).toHaveClass("starting:opacity-0");
+  });
+
+  it("opens in 340 ms and closes in 220 ms on the drawer curve, sheet, backdrop and page behind alike", () => {
+    const sheet = (open: boolean) => (
+      <BottomSheet open={open} onClose={() => {}} title="Sheet">
+        <p>Body</p>
+      </BottomSheet>
+    );
+    const { rerender } = render(sheet(true));
+    const dialog = screen.getByRole("dialog");
+    const backdrop = screen.getByTestId("sheet-backdrop");
+    for (const el of [dialog, backdrop]) expect(el).toHaveClass("ease-drawer", "duration-[340ms]");
+    expect(sheetBehind(true)).toMatch(/ease-drawer duration-\[340ms\]/);
+
+    rerender(sheet(false));
+    for (const el of [dialog, backdrop]) expect(el).toHaveClass("ease-drawer", "duration-[220ms]");
+    expect(sheetBehind(false)).toMatch(/ease-drawer duration-\[220ms\]/);
+    expect(SHEET_CLOSE_MS).toBe(220);
+  });
+
+  it("moves the sheet with transform only, and never blurs the page behind", () => {
+    render(
+      <BottomSheet open={false} onClose={() => {}} title="Sheet">
+        <p>Body</p>
+      </BottomSheet>,
+    );
+    const sheet = screen.getByRole("dialog", { hidden: true });
+    expect(sheet.className).not.toMatch(/opacity/);
+    expect(sheetBehind(true)).not.toMatch(/blur|filter/);
   });
 });
 
