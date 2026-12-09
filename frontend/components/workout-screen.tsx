@@ -695,7 +695,8 @@ export function WorkoutScreen({
       </div>
 
       {/* Bottom: Undo, then the rest timer, above the home indicator. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {/* No flex gap: the gap above the rest timer is inside its slot, so it closes with it. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {undoShown.shown && (
           <div
             role="status"
@@ -726,41 +727,43 @@ export function WorkoutScreen({
           </div>
         )}
         {restShown.shown && shownLeft !== null && (
-          <div
-            role="timer"
-            aria-label="Rest"
-            data-leaving={restShown.leaving ? "" : undefined}
-            aria-hidden={restShown.leaving || undefined}
-            inert={restShown.leaving}
-            className={`pointer-events-auto mx-auto w-full max-w-content overflow-hidden rounded-lg bg-surface shadow-sheet ${FLOAT_MOTION} ${restShown.leaving ? FLOAT_GONE : ""}`}
-          >
-            {/* Full width, shrunk with scaleX: a transform, so the second-by-second step needs no layout. */}
+          <RestSlot leaving={restShown.leaving}>
             <div
-              data-testid="rest-bar"
-              className="h-1 w-full origin-left bg-accent transition-transform duration-1000 ease-linear"
-              style={{ transform: `scaleX(${Math.max(0, Math.min(1, shownLeft / restShown.shown.total))})` }}
-            />
-            <div className="flex items-center gap-1 px-2 py-1.5">
-              <p className="min-w-0 flex-1 pl-2 text-sm">
-                {shownLeft > 0 ? (
-                  <>
-                    Rest <span className="text-lg font-bold tabular-nums">{clock(shownLeft)}</span>
-                  </>
-                ) : (
-                  <span className="font-bold text-accent">Rest is over. Next set!</span>
-                )}
-              </p>
-              <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
-                −15
-              </button>
-              <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
-                +15
-              </button>
-              <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-sm font-bold text-accent">
-                Skip
-              </button>
+              role="timer"
+              aria-label="Rest"
+              data-leaving={restShown.leaving ? "" : undefined}
+              aria-hidden={restShown.leaving || undefined}
+              inert={restShown.leaving}
+              className={`pointer-events-auto mx-auto w-full max-w-content overflow-hidden rounded-lg bg-surface shadow-sheet ${FLOAT_MOTION} ${restShown.leaving ? FLOAT_GONE : ""}`}
+            >
+              {/* Full width, shrunk with scaleX: a transform, so the second-by-second step needs no layout. */}
+              <div
+                data-testid="rest-bar"
+                className="h-1 w-full origin-left bg-accent transition-transform duration-1000 ease-linear"
+                style={{ transform: `scaleX(${Math.max(0, Math.min(1, shownLeft / restShown.shown.total))})` }}
+              />
+              <div className="flex items-center gap-1 px-2 py-1.5">
+                <p className="min-w-0 flex-1 pl-2 text-sm">
+                  {shownLeft > 0 ? (
+                    <>
+                      Rest <span className="text-lg font-bold tabular-nums">{clock(shownLeft)}</span>
+                    </>
+                  ) : (
+                    <span className="font-bold text-accent">Rest is over. Next set!</span>
+                  )}
+                </p>
+                <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
+                  −15
+                </button>
+                <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
+                  +15
+                </button>
+                <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-sm font-bold text-accent">
+                  Skip
+                </button>
+              </div>
             </div>
-          </div>
+          </RestSlot>
         )}
       </div>
 
@@ -876,6 +879,30 @@ export function WorkoutScreen({
 const FLOAT_OUT_MS = 200;
 const FLOAT_MOTION = "motion-fade transition-[opacity,translate] duration-200 ease-out-strong starting:translate-y-2 starting:opacity-0";
 const FLOAT_GONE = "translate-y-2 opacity-0";
+
+/** The rest timer's place in the bottom stack. Its height grows from 0 when
+ *  the timer comes (@starting-style) and closes while it goes, gap included,
+ *  so the Undo bar above it moves with it instead of jumping. It clips only
+ *  while it moves, so the timer's shadow shows the rest of the time. */
+function RestSlot({ leaving, children }: { leaving: boolean; children: React.ReactNode }) {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(true), FLOAT_OUT_MS);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div
+      data-testid="rest-slot"
+      className={`grid transition-[grid-template-rows] duration-200 ease-out-strong ${
+        leaving ? "grid-rows-[0fr]" : "grid-rows-[1fr] starting:grid-rows-[0fr]"
+      }`}
+    >
+      <div className={`min-h-0 ${leaving || !settled ? "overflow-hidden" : ""}`}>
+        <div className="pt-2">{children}</div>
+      </div>
+    </div>
+  );
+}
 
 /** A removed row slides out for 200 ms (the class below); 120 ms in, while it
  *  is still going, its gap starts closing, which takes 160 ms. The set is

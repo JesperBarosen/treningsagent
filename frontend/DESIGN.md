@@ -391,10 +391,13 @@ One of each, shared by every page (fix/you-subpages-style):
     waits `SHEET_CLOSE_MS` first (`usePresence`, `lib/presence.ts`);
   - in a workout: the Undo bar and rest timer rise 8px and fade in and out
     (200ms, `ease-out-strong`, `cubic-bezier(0.23, 1, 0.32, 1)`), as
-    transitions so a quick second Undo retargets; a swiped set follows the
-    finger 1:1, springs back (200ms), or past a third of the row or on a
-    flick (over 0.11 px/ms) slides out and closes its gap (200ms each); the
-    rest bar shrinks with `scaleX`, linear, a step a second;
+    transitions so a quick second Undo retargets; the rest timer's slot
+    grows and closes with it (200ms, gap included), so the Undo bar above
+    moves instead of jumping; a swiped set follows the finger 1:1, springs
+    back (200ms), or past a third of the row or on a flick (over 0.11 px/ms)
+    shows Undo at once and slides out (200ms) while its gap closes (from
+    120ms, 160ms), gone at 280ms; the rest bar shrinks with `scaleX`,
+    linear, a step a second;
   - `animate-check` (280ms) on the tick of a session marked done;
   - Today's 150ms fade on first load.
 

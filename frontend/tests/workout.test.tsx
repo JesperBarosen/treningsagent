@@ -210,6 +210,29 @@ describe("the workout screen in Log", () => {
     expect(workout.queryByRole("timer")).toBeNull();
   });
 
+  it("closes the rest timer's slot, gap included, so the Undo bar above it moves down instead of jumping", async () => {
+    const { workout } = await openWorkout();
+    const set1 = workout.getByRole("group", { name: "Bench press, set 1" });
+    fireEvent.change(within(set1).getByLabelText("Set 1, kg"), { target: { value: "105" } });
+    fireEvent.click(within(set1).getByRole("button", { name: "Tick set 1" }));
+    const slot = workout.getByTestId("rest-slot");
+    // It grows in from nothing, and the gap above the timer is inside it.
+    expect(slot).toHaveClass("grid-rows-[1fr]", "starting:grid-rows-[0fr]", "transition-[grid-template-rows]");
+    expect(within(slot).getByRole("timer").parentElement).toHaveClass("pt-2");
+    expect(slot.parentElement!.className).not.toMatch(/\bgap-/);
+    // Clipped only while it moves, so the timer's shadow shows once it's in.
+    expect(slot.firstElementChild).toHaveClass("overflow-hidden");
+    await waitFor(() => expect(slot.firstElementChild).not.toHaveClass("overflow-hidden"));
+
+    // Skip the rest while Undo is still up: the slot closes under it.
+    fireEvent.click(workout.getByRole("button", { name: "Skip" }));
+    expect(workout.getByRole("status")).toHaveTextContent("Bench press, set 1 logged");
+    expect(slot).toHaveClass("grid-rows-[0fr]");
+    expect(slot.firstElementChild).toHaveClass("overflow-hidden");
+    await waitFor(() => expect(slot).not.toBeInTheDocument());
+    expect(workout.getByRole("status")).toBeInTheDocument();
+  });
+
   it("slides the Undo bar and rest timer out before they go, hidden from assistive tech meanwhile", async () => {
     const { workout } = await openWorkout();
     const set1 = workout.getByRole("group", { name: "Bench press, set 1" });
