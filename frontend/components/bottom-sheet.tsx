@@ -102,7 +102,7 @@ export function BottomSheet({
         <div className="flex items-center justify-between gap-2">
           <span className="w-11 shrink-0" aria-hidden="true" />
           <div className="min-w-0 text-center">
-            <h2 id={`${id}-title`} className="text-lg font-semibold">
+            <h2 id={`${id}-title`} className="text-lg font-bold">
               {title}
             </h2>
             {subtitle && <p className="text-meta text-ink-muted">{subtitle}</p>}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { GradeDot } from "@/components/grade";
 import { ChipRow } from "@/components/chip-row";
-import { ChartIcon, ChevronIcon, PauseIcon } from "@/components/icons";
+import { ChartIcon, ChevronIcon, PauseIcon, SpinnerIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { GoalsSection } from "@/components/goals-panel";
 import { PauseBanner } from "@/components/pause-panel";
@@ -82,18 +82,7 @@ export function SportFilterControl({ value }: { value: SportFilter }) {
 export function LoadingIndicator() {
   return (
     <span role="status" className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        data-testid="spinner"
-        className="size-4 animate-spin motion-reduce:hidden"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      >
-        <path d="M12 3a9 9 0 1 0 9 9" />
-      </svg>
+      <SpinnerIcon size={16} data-testid="spinner" className="animate-spin motion-reduce:hidden" />
       <span className="sr-only motion-reduce:not-sr-only">Loading…</span>
     </span>
   );
@@ -692,7 +681,7 @@ function PaceCard({ running, className }: { running: Progression["running"]; cla
             return (
               <section key={band} aria-labelledby={`band-${band}`} className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 id={`band-${band}`} className="text-sm font-semibold">
+                  <h3 id={`band-${band}`} className="text-sm font-bold">
                     {BAND_LABELS[band]}
                   </h3>
                   <TrendChip trend={trend.trend} missing={trendGap(trend, PACE_NOUN)} />

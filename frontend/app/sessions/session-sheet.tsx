@@ -259,7 +259,7 @@ function Details({
       {s.climbs && s.climbs.length > 0 && (
         <section className="mt-5" aria-labelledby="climbs-title">
           <div className="mb-2 flex items-baseline justify-between">
-            <h3 id="climbs-title" className="font-semibold">
+            <h3 id="climbs-title" className="font-bold">
               Climbs
             </h3>
             <ClimbLegend />

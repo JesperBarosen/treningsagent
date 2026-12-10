@@ -105,7 +105,7 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
   return (
     <div className="space-y-4 text-[0.9375rem] leading-relaxed" data-testid="paper-details">
       <section>
-        <h3 className="text-meta text-ink-muted">What it found</h3>
+        <h3 className="label-caps">What it found</h3>
         <p className="mt-1">{p.claim}</p>
       </section>
       <section className="rounded-md bg-sunken px-3.5 py-3">
@@ -113,7 +113,7 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
         <p className="mt-0.5 text-sm text-ink-muted">{p.evidence_reason}</p>
       </section>
       <section>
-        <h3 className="text-meta text-ink-muted">The study</h3>
+        <h3 className="label-caps">The study</h3>
         <p className="mt-1 font-semibold">{p.title}</p>
         <p className="text-sm text-ink-muted">
           {p.journal}, {p.year}
@@ -122,7 +122,7 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
         <p className="mt-2">{p.summary}</p>
       </section>
       <section>
-        <h3 className="text-meta text-ink-muted">What it can&apos;t tell you</h3>
+        <h3 className="label-caps">What it can&apos;t tell you</h3>
         <p className="mt-1">{p.limits}</p>
       </section>
       <a
@@ -163,13 +163,13 @@ export function LivePaperDetails({ citation }: { citation: Citation }) {
         </p>
       </section>
       <section>
-        <h3 className="text-meta text-ink-muted">The study</h3>
+        <h3 className="label-caps">The study</h3>
         {citation.title && <p className="mt-1 font-semibold">{citation.title}</p>}
         {meta.length > 0 && <p className="text-sm text-ink-muted">{meta.join(" · ")}</p>}
       </section>
       {citation.grade && (
         <section>
-          <h3 className="text-meta text-ink-muted">Automatic grade</h3>
+          <h3 className="label-caps">Automatic grade</h3>
           <p className="mt-1">{LIVE_GRADE_LABEL[citation.grade]}</p>
           <p className="text-sm text-ink-muted">From the study type alone, not from reading it.</p>
         </section>

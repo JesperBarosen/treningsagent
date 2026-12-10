@@ -160,7 +160,7 @@ function Block({ session }: { session?: PlannedSession }) {
   if (isGrey(look)) {
     return (
       <span aria-hidden="true" data-look={look} className={`${shape} bg-sunken text-ink-muted`}>
-        <SportGlyph sport={session.sport} size={16} strokeWidth={2.2} />
+        <SportGlyph sport={session.sport} size={16} />
       </span>
     );
   }
@@ -171,7 +171,7 @@ function Block({ session }: { session?: PlannedSession }) {
       style={{ "--sport": SPORT_COLOUR[session.sport] } as CSSProperties}
       className={`${shape} sport-block text-canvas`}
     >
-      <SportGlyph sport={session.sport} size={16} strokeWidth={2.2} />
+      <SportGlyph sport={session.sport} size={16} />
     </span>
   );
 }
@@ -282,7 +282,7 @@ function CheckBox({
       aria-label={done ? "Done" : (STATE_LABEL[s.state ?? "upcoming"] ?? "Planned")}
       className="-my-1.5 grid size-11 shrink-0 place-items-center"
     >
-      <span className={box}>{done && <CheckIcon size={16} strokeWidth={3} />}</span>
+      <span className={box}>{done && <CheckIcon size={16} />}</span>
     </span>
   );
 }

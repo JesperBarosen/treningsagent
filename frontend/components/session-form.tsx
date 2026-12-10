@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DateInput } from "@/components/date-input";
 import { climbLabel, GradeDot, triesWord } from "@/components/grade";
-import { BoltIcon, CheckIcon, ChevronIcon, CloseIcon, PinIcon, PlusIcon, SportBadge } from "@/components/icons";
+import { BoltIcon, CheckIcon, ChevronIcon, CloseIcon, MinusIcon, PinIcon, PlusIcon, SportBadge } from "@/components/icons";
 import { FIELD } from "@/components/field";
 import { Figures } from "@/components/figures";
 import { Segmented } from "@/components/segmented";
@@ -729,7 +729,7 @@ function GymPicker({
         className="m-0 mt-auto max-h-[80dvh] w-full max-w-none overflow-y-auto rounded-t-lg bg-elevated px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-ink/40 sm:m-auto sm:max-w-md sm:rounded-lg"
       >
         <div className="mb-2 flex items-center justify-between">
-          <h2 id="gym-sheet-title" className="font-display text-lg font-semibold">
+          <h2 id="gym-sheet-title" className="font-display text-lg font-bold">
             Where did you climb?
           </h2>
           <button
@@ -893,9 +893,9 @@ function ClimbsField({
                   type="button"
                   onClick={() => onAttempts(i, -1)}
                   aria-label={`Fewer tries on ${c.grade}`}
-                  className="grid size-11 place-items-center rounded-md text-lg hover:bg-sunken"
+                  className="grid size-11 place-items-center rounded-md hover:bg-sunken"
                 >
-                  −
+                  <MinusIcon size={20} />
                 </button>
                 {/* The unit sits under the number, so the counter can't be read as a grade
                     or a set count, and the row stays one line at 375 px. <output> also
@@ -915,9 +915,9 @@ function ClimbsField({
                   type="button"
                   onClick={() => onAttempts(i, 1)}
                   aria-label={`More tries on ${c.grade}`}
-                  className="grid size-11 place-items-center rounded-md text-lg hover:bg-sunken"
+                  className="grid size-11 place-items-center rounded-md hover:bg-sunken"
                 >
-                  +
+                  <PlusIcon size={20} />
                 </button>
                 <button
                   type="button"

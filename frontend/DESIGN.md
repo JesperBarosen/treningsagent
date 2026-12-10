@@ -37,7 +37,12 @@ says why in its PR.
   thin `--line` dividers or by whitespace, never one card per item, and never
   a card inside a card.
 - **Plain icons.** Icons in lists are line icons in `--ink-muted`, with no
-  tinted square or circle behind them.
+  tinted square or circle behind them. Every line icon is drawn 1.75px wide at
+  every size (`Icon` in `components/icons.tsx`); one that looks weak gets
+  bigger, never heavier (`tests/icons.test.tsx`).
+- **Icons, not typed symbols.** A symbol that works as a button or marks a row
+  (−, +, ✓, ×, ☰) is an icon from `icons.tsx`. Symbols in running text stay:
+  "Minutes × effort", "−15" (`tests/icons.test.tsx`).
 - **Buttons are rounded rectangles, not capsules:** 12px (`rounded-md`) for
   buttons and inputs, 16px (`rounded-xl`) for the composer, sheets and the one
   hero card. Only filter chips are fully round (Sessions' sport filter, the
@@ -54,7 +59,8 @@ says why in its PR.
 - **Shared controls, not one-offs:** one segmented control, one filter chip
   row, one stepper, one "⋯" row menu (see "Inputs and controls").
 - **Type with weight, not thinness.** Schibsted Grotesk; headlines 700/800,
-  never below 500. Tabular figures on numbers only, never on the body, inputs
+  never below 500, and every heading names its weight
+  (`tests/headings.test.ts`). Tabular figures on numbers only, never on the body, inputs
   or running text.
 - **Motion only when it means something.** The orb, the bottom sheet's slide,
   a short tick when a session is marked done (`animate-check`), and in a
@@ -66,7 +72,9 @@ says why in its PR.
 - **Copy says something about training.** No em dashes, no
   "unlock/boost/supercharge", no three-word slogans, no rhetorical questions.
   Concrete words from the data ("How did the 8 km easy run feel?", "3
-  sessions · load 900"). No "Hi <name>" greeting on Today or Coach.
+  sessions · load 900"). No "Hi <name>" greeting on Today or Coach. No emoji
+  and no exclamation marks (`tests/copy.test.ts`), which the coach's prompt
+  asks for too. What the user types is theirs.
 - **Edge cases are part of the design.** Every list handles long names (two
   lines, then an ellipsis: `line-clamp-2`), zero items (a calm line and one
   action), loading (skeletons in the real row shape, not spinners), an API
@@ -254,7 +262,7 @@ smears big titles on iOS). `tests/style-guard.test.tsx` checks all three.
 
 | Step | Tailwind | Size / line | Use |
 | --- | --- | --- | --- |
-| label | `label-caps` | 12 / 16, 500, uppercase, tracked, muted | section and stat labels on Today, Plan and the Log form: the one small label style |
+| label | `label-caps` | 12 / 16, 500, uppercase, tracked, muted | section and stat labels on every page and inside sheets: the one small label style |
 | caption | `text-xs` | 12 / 16 | chart ticks, chips, legends, weekday initials |
 | meta | `text-meta` | 13 / 18 | captions that carry information: dates, weekly totals, trend lines, form hints |
 | small | `text-sm` | 14 / 20 | secondary text, chips, buttons |
@@ -264,8 +272,11 @@ smears big titles on iOS). `tests/style-guard.test.tsx` checks all three.
 | display | `text-2xl` … `text-[2rem]` | 28–32 | big stats, page titles, Today's date, the hero's session |
 
 Weights: 400 body, 500 labels and list rows, 700 headings and buttons, 800
-page titles and the hero. Headlines never go below 500 (Schibsted's 600
-falls to 700). Small characters lose the most legibility, especially light on
+page titles and the hero. A heading (`h1`–`h6`) is one of three: a section label
+(`label-caps`, 500), a heading (700, `font-bold`) or a page title or hero (800,
+`font-extrabold`). Never `font-semibold`: Schibsted's 600 falls to 700. The one
+exception is the muted 500 line above the running timer, where the time is the
+hero. Small characters lose the most legibility, especially light on
 dark (Piepenbrock et al. 2013/2014), so information never goes below 13 px;
 the 12 px label style is for names, never for the numbers they name.
 

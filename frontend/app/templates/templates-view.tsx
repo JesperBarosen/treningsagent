@@ -43,14 +43,14 @@ const BUILT_IN: Record<Sport, string> = {
   strength: "Core fields only",
   other: "Core fields only",
 };
-const TYPE_INFO: Record<FieldType, { icon: string; name: string; about: string }> = {
-  number: { icon: "12", name: "Number", about: "One value with a unit: kg, mm, s, km, %" },
-  select: { icon: "☰", name: "Select", about: "Pick one or several from your options" },
-  boolean: { icon: "✓", name: "Yes or no", about: "A switch, e.g. “Any finger pain?”" },
-  text: { icon: "Aa", name: "Text", about: "A short note in its own field" },
-  sets: { icon: "×", name: "Sets × reps × load", about: "Rows of sets, reps or seconds, load and up to 2 extra columns" },
-  climbs: { icon: "▲", name: "Climbs", about: "Grade chips with your gyms. Climb templates only" },
-  exercises: { icon: "≡", name: "Exercises", about: "Your exercise list. Logging opens a workout screen with a row per set" },
+const TYPE_INFO: Record<FieldType, { name: string; about: string }> = {
+  number: { name: "Number", about: "One value with a unit: kg, mm, s, km, %" },
+  select: { name: "Select", about: "Pick one or several from your options" },
+  boolean: { name: "Yes or no", about: "A switch, e.g. “Any finger pain?”" },
+  text: { name: "Text", about: "A short note in its own field" },
+  sets: { name: "Sets × reps × load", about: "Rows of sets, reps or seconds, load and up to 2 extra columns" },
+  climbs: { name: "Climbs", about: "Grade chips with your gyms. Climb templates only" },
+  exercises: { name: "Exercises", about: "Your exercise list. Logging opens a workout screen with a row per set" },
 };
 
 type FieldDraft = TemplateField & { uid: string; saved: boolean };

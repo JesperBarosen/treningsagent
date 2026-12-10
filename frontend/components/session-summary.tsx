@@ -93,14 +93,14 @@ export function SessionSummary({
 
       {wins.length > 0 && (
         <section aria-labelledby="wins-title">
-          <h3 id="wins-title" className="text-meta text-ink-muted">
+          <h3 id="wins-title" className="label-caps">
             Wins
           </h3>
           <ul className="mt-1.5 divide-y divide-line border-y border-line">
             {wins.map((w) => (
               <li key={w} className="flex min-h-12 items-center gap-3 py-2 text-[0.9375rem]">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
-                  <CheckIcon size={14} strokeWidth={3} />
+                  <CheckIcon size={14} />
                 </span>
                 {w}
               </li>

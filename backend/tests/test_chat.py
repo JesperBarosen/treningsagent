@@ -156,6 +156,10 @@ def test_system_prompt_explains_the_notes_and_checking_before_a_duplicate(store)
 DRAFT_RUN = {**LOG_RUN, "id": "toolu_d", "name": "draft_session"}
 
 
+def test_the_prompt_asks_for_no_emoji_and_no_exclamation_marks():
+    assert "no emoji and no exclamation\nmarks" in chat.SYSTEM_PROMPT
+
+
 def test_by_default_the_agent_drafts_and_nothing_is_stored(store):
     client = FakeClient(
         make_message("tool_use", [DRAFT_RUN]),
