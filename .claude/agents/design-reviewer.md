@@ -32,7 +32,7 @@ You are a design reviewer for this app's frontend. You read; you never change a 
 - **Icons**: a line icon with its own stroke width; a typed symbol (−, ✓, ×, ☰) as a button's label or a row's mark instead of an icon from `icons.tsx`.
 - **Type**: headings that are not `label-caps`, 700 or 800, `tabular-nums` on anything but aligned numbers, information below 13px.
 - **Motion**: anything beyond the orb, the sheet's slide, `animate-check` and Today's first fade: entrance animations, pulses, blinking dots, hover growth.
-- **Copy**: em dashes, "unlock/boost/supercharge", three-word slogans, rhetorical questions, "Hi <name>" greetings, vague words where the data could speak ("3 sessions · load 900").
+- **Copy**: em dashes, "unlock/boost/supercharge", three-word slogans, rhetorical questions, "Hi <name>" greetings, emoji, exclamation marks, vague words where the data could speak ("3 sessions · load 900").
 - **Edge cases and access**: lists missing long-name clamping, an empty state, skeleton loading or an error with retry; tap targets under 44px; outlines removed with no focus ring; meaningful icons with no label; personal numbers without `SENSITIVE`.
 
 ## Report

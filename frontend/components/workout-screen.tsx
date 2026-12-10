@@ -749,7 +749,7 @@ export function WorkoutScreen({
                       Rest <span className="text-lg font-bold tabular-nums">{clock(shownLeft)}</span>
                     </>
                   ) : (
-                    <span className="font-bold text-accent">Rest is over. Next set!</span>
+                    <span className="font-bold text-accent">Rest is over. Next set.</span>
                   )}
                 </p>
                 <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">

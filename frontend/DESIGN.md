@@ -67,7 +67,9 @@ says why in its PR.
 - **Copy says something about training.** No em dashes, no
   "unlock/boost/supercharge", no three-word slogans, no rhetorical questions.
   Concrete words from the data ("How did the 8 km easy run feel?", "3
-  sessions · load 900"). No "Hi <name>" greeting on Today or Coach.
+  sessions · load 900"). No "Hi <name>" greeting on Today or Coach. No emoji
+  and no exclamation marks (`tests/copy.test.ts`), which the coach's prompt
+  asks for too. What the user types is theirs.
 - **Edge cases are part of the design.** Every list handles long names (two
   lines, then an ellipsis: `line-clamp-2`), zero items (a calm line and one
   action), loading (skeletons in the real row shape, not spinners), an API
