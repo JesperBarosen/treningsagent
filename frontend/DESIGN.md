@@ -198,7 +198,8 @@ V-L1). Only the chart tokens change; sport icons keep copper and teal.
 
 Every pair passes for protan, deutan **and tritan**, clearly further apart than
 the standard palette, with 15+ for normal vision and 3:1 on the surface
-(`tests/chart-prefs.test.tsx`). The Account page's swatches use the same values.
+(`tests/chart-prefs.test.tsx`). The Account page's swatches use the same values,
+and its standard swatches follow the palette picked on You → Colours.
 The same page sets the Dashboard on a phone to "Summary first" (default) or
 "Everything open".
 
