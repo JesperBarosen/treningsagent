@@ -72,7 +72,7 @@ export function ChartSettings() {
   const density = useSyncExternalStore(subscribeChartPrefs, readDensity, () => "summary" as const);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <fieldset className="min-w-0">
         <legend className="label-caps mb-2">Chart colours</legend>
         <div className="space-y-2">

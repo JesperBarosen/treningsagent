@@ -283,9 +283,27 @@ the 12 px label style is for names, never for the numbers they name.
 ## Spacing
 
 Tailwind's 4px scale, used in a small set: 1 (4), 2 (8), 3 (12), 4 (16),
-5 (20), 6 (24), 8 (32), 12 (48). Page gutter is 16px on mobile, 24px from
+5 (20), 6 (24), 8 (32), 12 (48). No half steps (`gap-1.5`), no steps in
+between (`mt-7`) and no pixel values: `tests/spacing.test.ts` fails on them.
+An offset that has to match another element, such as a checkbox centred on its
+label's first line, goes on that test's list with its reason. Page gutter is 16px on mobile, 24px from
 `sm`. Content is capped at 42rem (`max-w-content`) so chat lines stay readable
 on desktop.
+
+Space shows what belongs together. **The gap around a group is at least twice
+the gap inside it**, so gaps climb a ladder that doubles at each step:
+
+| Gap | Tailwind | Between |
+| --- | --- | --- |
+| 4px | `gap-1`, `mt-1` | two lines of one thing: a title and its subtitle, a label and its field, an icon and its word |
+| 8px | `gap-2`, `mt-2` | items in one group: chips, buttons side by side, a section label and its content |
+| 16px | `gap-4`, `mt-4` | groups in a section: form fields, or the content above and below a button |
+| 32px | `gap-8`, `mt-8` | sections |
+
+A divider between two sections sits in the middle of their gap: 16px above it
+and 16px below. The other steps (12, 20, 24, 48) are for padding inside a
+control, a card or a row, and for the gap between an icon or bar and a row's
+text.
 
 ## Radius
 

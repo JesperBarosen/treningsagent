@@ -28,11 +28,11 @@ const row = "flex min-h-14 w-full items-center gap-4 text-left";
 function Group({ title, rows, children }: { title: string; rows: Row[]; children?: React.ReactNode }) {
   const id = `you-${title.toLowerCase()}`;
   return (
-    <section aria-labelledby={id} className="mt-6">
+    <section aria-labelledby={id} className="mt-8">
       <h2 id={id} className="label-caps">
         {title}
       </h2>
-      <ul className="mt-1 divide-y divide-line border-b border-line">
+      <ul className="mt-2 divide-y divide-line border-b border-line">
         {rows.map(({ href, label, Icon }) => (
           <li key={href}>
             <Link href={href} className={row}>

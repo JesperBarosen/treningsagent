@@ -154,9 +154,9 @@ export function TodayView() {
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-5 w-20" />
         <Skeleton className="h-9 w-48" />
-        <Skeleton className="h-60 rounded-xl" />
-        <Skeleton className="h-16" />
-        <Skeleton className="h-14" />
+        <Skeleton className="mt-8 h-60 rounded-xl" />
+        <Skeleton className="mt-8 h-16" />
+        <Skeleton className="mt-8 h-14" />
       </div>
     );
   }
@@ -212,7 +212,7 @@ export function TodayView() {
   return (
     <div className="animate-fade motion-reduce:animate-none">
       <div inert={sheet !== null || why !== null} className={sheetBehind(sheet !== null || why !== null)}>
-        <div className="flex flex-col gap-5 pb-8">
+        <div className="flex flex-col gap-8 pb-8">
           {header}
           {/* The optional first-login step (#137), until it's saved or skipped once. */}
           <ProfileStep />

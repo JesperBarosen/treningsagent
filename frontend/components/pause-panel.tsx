@@ -90,7 +90,7 @@ export function PauseBanner({
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
-      <section aria-label="Edit break" className="mb-4">
+      <section aria-label="Edit break" className="mb-8">
         <PauseForm
           pause={pause}
           onCancel={() => setEditing(false)}
@@ -103,7 +103,7 @@ export function PauseBanner({
     );
   }
   return (
-    <section aria-label="On a break" className="mb-4 border-l-2 border-accent pl-3">
+    <section aria-label="On a break" className="mb-8 border-l-2 border-accent pl-3">
       <p className="font-bold">On a break</p>
       <p {...SENSITIVE} className="text-sm text-ink-muted">
         {pauseSummary(pause)}
@@ -113,7 +113,7 @@ export function PauseBanner({
       {ending ? (
         <ResumeChoice onDone={onEnded} />
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="ghost" onClick={() => setEditing(true)} className="-ml-1 bg-elevated">
             Edit
           </Button>

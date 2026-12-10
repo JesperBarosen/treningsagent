@@ -34,7 +34,7 @@ export function PlanDays({
   const [openNext, setOpenNext] = useState(false);
   const { days, next } = timeline(plan, today);
   return (
-    <div className="mt-5">
+    <div className="mt-4">
       <Rail days={days} onLog={onLog} onStart={onStart} onWhy={onWhy} label="This week" />
       {next && (
         <>

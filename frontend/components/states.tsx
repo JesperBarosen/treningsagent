@@ -24,7 +24,7 @@ export function EmptyState({
       </div>
       <h2 className="font-display text-lg font-bold">{title}</h2>
       {children && <div className="mt-1 max-w-xs text-sm text-ink-muted">{children}</div>}
-      {action && <div className="mt-5">{action}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

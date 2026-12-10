@@ -20,7 +20,7 @@ const dayName = (d: Weekday) => d.charAt(0).toUpperCase() + d.slice(1);
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = `pf-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
-    <section aria-labelledby={id} className="space-y-5 border-t border-line pt-5">
+    <section aria-labelledby={id} className="space-y-4 border-t border-line pt-4">
       <h2 id={id} className="label-caps">
         {title}
       </h2>
@@ -94,7 +94,7 @@ export function ProfileForm({
   };
 
   return (
-    <form onSubmit={submit} className="min-w-0 space-y-6" aria-label="Training profile">
+    <form onSubmit={submit} className="min-w-0 space-y-4" aria-label="Training profile">
       <Section title="Training">
         <div>
           <span className={LABEL}>

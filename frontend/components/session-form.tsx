@@ -358,7 +358,7 @@ export function SessionForm({
     .map((w) => ({ ...w, t: templates.find((t) => t.id === w.templateId && !t.archived) }))
     .filter((w) => w.t && templateId === null);
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       {savedForms.map(({ t, done, total }) => (
         <div key={t!.id} role="status" className="flex items-center gap-3 rounded-lg bg-accent-soft px-4 py-3">
           <p className="min-w-0 flex-1 text-sm">

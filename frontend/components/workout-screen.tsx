@@ -530,7 +530,7 @@ export function WorkoutScreen({
 
         {w.exercises.length === 0 && <p className="py-6 text-center text-sm text-ink-muted">No exercises yet. Search for one with Add exercise below.</p>}
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
           {w.exercises.map((ex) => (
             <section key={ex.id} aria-label={name(ex.exercise)}>
               <div className="mb-1 flex items-center gap-1">
@@ -689,7 +689,7 @@ export function WorkoutScreen({
           ))}
         </div>
 
-        <Button variant="ghost" onClick={() => setAdding(true)} className="mt-6 w-full border border-dashed border-control text-accent">
+        <Button variant="ghost" onClick={() => setAdding(true)} className="mt-8 w-full border border-dashed border-control text-accent">
           <PlusIcon size={16} /> Add exercise
         </Button>
       </div>

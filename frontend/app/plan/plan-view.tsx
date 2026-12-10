@@ -191,7 +191,7 @@ export function PlanView() {
         }
       />
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-y border-line py-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-y border-line py-3">
         <p className="min-w-0 text-sm">
           {goal ? <>Goal: {goalLine(goal)} · </> : null}
           <span className="text-ink-muted">
@@ -245,7 +245,7 @@ export function PlanView() {
       )}
 
       {actionError && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p role="alert" className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
           {actionError}
         </p>
       )}
@@ -320,7 +320,7 @@ export function PlanCalendar({
       <div
         role="radiogroup"
         aria-label="Week"
-        className="scrollbar-none -mx-4 mt-3 flex min-w-0 gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+        className="scrollbar-none -mx-4 mt-4 flex min-w-0 gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
       >
         {weekMeta.map((w) => (
           <button
@@ -337,7 +337,7 @@ export function PlanCalendar({
         ))}
       </div>
 
-      <ol aria-label={`Week ${shown}`} className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface px-3">
+      <ol aria-label={`Week ${shown}`} className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface px-3">
         {days.map((d) => (
           <DayRow
             key={d}

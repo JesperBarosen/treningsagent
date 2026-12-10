@@ -300,7 +300,7 @@ function SummaryTiles({ load, progression, sport }: SummaryProps) {
     },
   ];
   return (
-    <section aria-labelledby="summary-title" className="mb-6 md:hidden">
+    <section aria-labelledby="summary-title" className="mb-8 md:hidden">
       <h2 id="summary-title" className="sr-only">
         Summary
       </h2>

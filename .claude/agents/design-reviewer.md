@@ -26,7 +26,8 @@ You are a design reviewer for this app's frontend. You read; you never change a 
 - **One accent**: a second accent colour, violet or purple anywhere outside the purple grade, the accent used as decoration rather than for actions, focus, today and running.
 - **Glow and glass**: glow, `drop-shadow` or radial light on anything but the coach orb; blur or glass on anything that does not float (tab bar, bottom sheet, Coach composer, popovers).
 - **Gradients**: any gradient on data, charts, cards or screens.
-- **Spacing** off the 4px set (1, 2, 3, 4, 5, 6, 8, 12) and arbitrary pixel values (`p-[13px]`, `gap-7`, `mt-10`).
+- **Spacing** off the 4px set (1, 2, 3, 4, 5, 6, 8, 12) and arbitrary pixel values (`p-[13px]`, `gap-7`, `mt-10`, `gap-1.5`).
+- **Proximity**: gaps off the ladder (4 in a pair, 8 in a group, 16 between groups, 32 between sections); a group whose outer gap is less than twice its inner one; a divider without 16px on both sides.
 - **Shape and hierarchy**: pill buttons (`rounded-full` on anything but filter chips, dots and today's circle); radii off the table; a card per list item or a card inside a card; equal boxes side by side; icons in tinted squares or circles; an app bar instead of `PageHeader`.
 - **Shared controls**: a one-off segmented control, chip row, stepper, row menu, button or field where `components/segmented.tsx`, `chip-row.tsx`, `stepper.tsx`, `row-menu.tsx`, `states.tsx` (`Button`) or `field.ts` fits; inputs with their own border colour.
 - **Icons**: a line icon with its own stroke width; a typed symbol (−, ✓, ×, ☰) as a button's label or a row's mark instead of an icon from `icons.tsx`.

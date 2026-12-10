@@ -150,7 +150,7 @@ export function TemplatesView() {
       </p>
       {error && <ErrorState offline={false} message={error} onRetry={() => load()} />}
       {!data && !error && (
-        <div className="mt-6 space-y-3" aria-label="Loading your log forms">
+        <div className="mt-8 space-y-3" aria-label="Loading your log forms">
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex gap-3 py-2">
               <Skeleton className="w-1 self-stretch" />
@@ -165,11 +165,11 @@ export function TemplatesView() {
       {data && live.length === 0 && archived.length === 0 && <Starters starters={data.starters} onAdded={() => load()} />}
       {data &&
         SPORTS.map((sport) => (
-          <section key={sport} className="mt-6" aria-labelledby={`sport-${sport}`}>
+          <section key={sport} className="mt-8" aria-labelledby={`sport-${sport}`}>
             <h2 id={`sport-${sport}`} className="label-caps">
               {SPORT_LABEL[sport]}
             </h2>
-            <ul className="mt-1 divide-y divide-line border-b border-line">
+            <ul className="mt-2 divide-y divide-line border-b border-line">
               <li className="flex min-h-16 items-center gap-3 py-2">
                 <SportBar sport={sport} />
                 <span className="min-w-0 flex-1">
@@ -200,7 +200,7 @@ export function TemplatesView() {
             </ul>
           </section>
         ))}
-      <ul className="mt-6 border-y border-line">
+      <ul className="mt-8 border-y border-line">
         <li>
           <Link href="/gyms" className="flex min-h-14 items-center gap-4">
             <PinIcon size={20} className="shrink-0 text-ink-muted" />
@@ -210,7 +210,7 @@ export function TemplatesView() {
         </li>
       </ul>
       {archived.length > 0 && (
-        <details className="mt-6">
+        <details className="mt-8">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-muted">Archived ({archived.length})</summary>
           <ul className="divide-y divide-line border-y border-line">
             {archived.map((t) => (
@@ -240,12 +240,12 @@ function Starters({ starters, onAdded }: { starters: { name: string; sport: Spor
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <section className="mt-6 border-y border-line py-5" aria-labelledby="starters-title">
+    <section className="mt-8 border-y border-line py-4" aria-labelledby="starters-title">
       <h2 id="starters-title" className="label-caps">
         Start from a template
       </h2>
       <p className="mt-2 text-sm text-ink-muted">Add any of these and change them as you like.</p>
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Starters">
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Starters">
         {starters.map((s) => (
           <button
             key={s.name}
@@ -388,7 +388,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
   return (
     <form
       id="template-form"
-      className="mx-auto flex max-w-content flex-col gap-5 pb-12"
+      className="mx-auto flex max-w-content flex-col gap-4 pb-12"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -400,7 +400,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
       <header
         data-testid="editor-header"
         data-scrolled={scrolled ? "" : undefined}
-        className={`sticky top-0 z-20 -mx-4 -mt-5 flex items-center gap-2 border-b bg-canvas px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:-mx-6 sm:px-6 ${
+        className={`sticky top-0 z-20 -mx-4 -mt-4 flex items-center gap-2 border-b bg-canvas px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:-mx-6 sm:px-6 ${
           scrolled ? "border-line" : "border-transparent"
         }`}
       >
@@ -477,12 +477,12 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
         </fieldset>
       )}
 
-      <section aria-labelledby="fields-title">
+      <section aria-labelledby="fields-title" className="mt-4">
         <h2 id="fields-title" className="label-caps">
           Fields
         </h2>
         {live.length > 0 && (
-          <ul className="mt-1 divide-y divide-line border-y border-line">
+          <ul className="mt-2 divide-y divide-line border-y border-line">
             {live.map((f, i) => (
               <FieldCard
                 key={f.uid}

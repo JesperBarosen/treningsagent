@@ -167,7 +167,7 @@ export function SessionsView() {
         onStep={step}
       />
 
-      <div className="mt-3 flex">
+      <div className="mt-4 flex">
         <ChipRow label="Show" testId="sport-filter" options={FILTERS} value={filter} onChange={setFilter} />
       </div>
 
@@ -493,7 +493,7 @@ function DayList({
   const load = list.reduce((sum, s) => sum + (s.load ?? 0), 0);
 
   return (
-    <section aria-labelledby="day-title" className="border-t border-line pt-3">
+    <section aria-labelledby="day-title" className="border-t border-line pt-4">
       <div className="flex items-center justify-between gap-2">
         <h2 id="day-title" className="label-caps">
           {week ? `Week of ${longDay(weekStart(day))}` : longDay(day)}

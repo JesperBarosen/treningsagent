@@ -87,7 +87,7 @@ export function ExercisesView() {
       </p>
       {error && <ErrorState offline={false} message={error} onRetry={() => load()} />}
       {!exercises && !error && (
-        <div className="mt-6 space-y-3" aria-label="Loading your exercises">
+        <div className="mt-4 space-y-3" aria-label="Loading your exercises">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-12 w-full" />
           ))}
@@ -134,13 +134,13 @@ export function ExercisesView() {
             <button
               type="button"
               onClick={() => setEditing({ exercise: null, name: query.trim(), templateIds: [] })}
-              className="mt-3 flex min-h-12 w-full items-center gap-2 rounded-md border border-dashed border-line px-3 font-medium text-accent"
+              className="mt-4 flex min-h-12 w-full items-center gap-2 rounded-md border border-dashed border-line px-3 font-medium text-accent"
             >
               <PlusIcon size={18} /> Make “{query.trim()}”
             </button>
           )}
           {archived.length > 0 && (
-            <section className="mt-6">
+            <section className="mt-8">
               <button
                 type="button"
                 aria-expanded={showArchived}

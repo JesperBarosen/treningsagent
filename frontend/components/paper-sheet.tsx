@@ -106,7 +106,7 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
     <div className="space-y-4 text-[0.9375rem] leading-relaxed" data-testid="paper-details">
       <section>
         <h3 className="label-caps">What it found</h3>
-        <p className="mt-1">{p.claim}</p>
+        <p className="mt-2">{p.claim}</p>
       </section>
       <section className="rounded-md bg-sunken px-4 py-3">
         <p className="font-semibold">{EVIDENCE_LABEL[p.evidence]}</p>
@@ -114,7 +114,7 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
       </section>
       <section>
         <h3 className="label-caps">The study</h3>
-        <p className="mt-1 font-semibold">{p.title}</p>
+        <p className="mt-2 font-semibold">{p.title}</p>
         <p className="text-sm text-ink-muted">
           {p.journal}, {p.year}
           {facts.length > 0 && ` · ${facts.join(" · ")}`}
@@ -123,7 +123,7 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
       </section>
       <section>
         <h3 className="label-caps">What it can&apos;t tell you</h3>
-        <p className="mt-1">{p.limits}</p>
+        <p className="mt-2">{p.limits}</p>
       </section>
       <a
         href={p.link}
@@ -164,13 +164,13 @@ export function LivePaperDetails({ citation }: { citation: Citation }) {
       </section>
       <section>
         <h3 className="label-caps">The study</h3>
-        {citation.title && <p className="mt-1 font-semibold">{citation.title}</p>}
+        {citation.title && <p className="mt-2 font-semibold">{citation.title}</p>}
         {meta.length > 0 && <p className="text-sm text-ink-muted">{meta.join(" · ")}</p>}
       </section>
       {citation.grade && (
         <section>
           <h3 className="label-caps">Automatic grade</h3>
-          <p className="mt-1">{LIVE_GRADE_LABEL[citation.grade]}</p>
+          <p className="mt-2">{LIVE_GRADE_LABEL[citation.grade]}</p>
           <p className="text-sm text-ink-muted">From the study type alone, not from reading it.</p>
         </section>
       )}

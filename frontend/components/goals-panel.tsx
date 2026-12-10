@@ -497,7 +497,7 @@ export function GoalsSection({
     (g) => g.status !== "dropped" && (sport === "all" || g.kind === kind || String(g.id) === linked),
   );
   return (
-    <section aria-labelledby="goals-title" className="mb-4">
+    <section aria-labelledby="goals-title" className="mb-8">
       <div className="mb-2 flex items-center justify-between">
         <h2 id="goals-title" className="label-caps">
           Goals

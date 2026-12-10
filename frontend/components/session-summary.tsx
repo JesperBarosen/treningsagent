@@ -69,7 +69,7 @@ export function SessionSummary({
   const title = link?.linked?.title ?? sportName(session);
 
   return (
-    <section aria-labelledby="summary-title" className="mt-4 flex flex-col gap-5" data-testid="session-summary">
+    <section aria-labelledby="summary-title" className="mt-4 flex flex-col gap-4" data-testid="session-summary">
       <div>
         <p className="label-caps text-accent">{dayLine(shown)}</p>
         <h2 id="summary-title" className="mt-1 text-[2rem] leading-tight font-extrabold tracking-tight text-balance">
@@ -92,7 +92,7 @@ export function SessionSummary({
       </dl>
 
       {wins.length > 0 && (
-        <section aria-labelledby="wins-title">
+        <section aria-labelledby="wins-title" className="my-4">
           <h3 id="wins-title" className="label-caps">
             Wins
           </h3>
