@@ -279,7 +279,9 @@ page titles and the hero. A heading (`h1`–`h6`) is one of three: a section lab
 exception is the muted 500 line above the running timer, where the time is the
 hero. Small characters lose the most legibility, especially light on
 dark (Piepenbrock et al. 2013/2014), so information never goes below 13 px;
-the 12 px label style is for names, never for the numbers they name.
+the 12 px label style is for names, never for the numbers they name. Nothing
+goes below 12 px (`tests/text-size.test.ts`), except the week labels under a
+proposed plan's bars, where twelve have to share a phone's width.
 
 ## Spacing
 

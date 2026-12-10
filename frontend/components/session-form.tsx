@@ -902,12 +902,12 @@ function ClimbsField({
                     announces the new count after − or +. */}
                 <output
                   aria-label={c.attempts == null ? "Tries not set" : `${c.attempts} ${triesWord(c.attempts)}`}
-                  className="flex w-6 flex-col items-center leading-none"
+                  className="flex w-8 flex-col items-center leading-none"
                 >
                   <span aria-hidden="true" className="text-sm tabular-nums">
                     {c.attempts ?? "–"}
                   </span>
-                  <span aria-hidden="true" className="mt-1 text-[10px] text-ink-muted">
+                  <span aria-hidden="true" className="mt-1 text-meta leading-none text-ink-muted">
                     {triesWord(c.attempts)}
                   </span>
                 </output>

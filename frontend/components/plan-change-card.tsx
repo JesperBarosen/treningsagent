@@ -175,7 +175,7 @@ export function PlanChangeCard({
 function ChangeLine({ change }: { change: PlanChangeProposal["changes"][number] }) {
   return (
     <span className="min-w-0 flex-1 text-sm">
-      <span className="mr-2 inline-flex h-5 items-center rounded-full bg-sunken px-2 align-[1px] text-[11px] font-semibold text-ink-muted">
+      <span className="mr-2 inline-flex h-5 items-center rounded-full bg-sunken px-2 align-[1px] text-meta font-semibold text-ink-muted">
         {change.label}
       </span>
       <span {...(HAS_NUMBERS.has(change.type) ? SENSITIVE : {})}>{change.description}</span>
