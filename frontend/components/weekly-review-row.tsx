@@ -50,7 +50,7 @@ export function WeeklyReviewRow({ load }: { load: TrainingLoad | null }) {
       </div>
       <Link
         href="/review"
-        className="inline-flex min-h-11 shrink-0 items-center rounded-md bg-elevated px-3.5 text-sm font-bold text-accent"
+        className="inline-flex min-h-11 shrink-0 items-center rounded-md bg-elevated px-3 text-sm font-bold text-accent"
       >
         Look back
       </Link>

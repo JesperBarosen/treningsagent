@@ -87,7 +87,7 @@ export function ProposalPreview() {
       />
 
       {(plan.rationale || said.length > 0) && (
-        <div className="mt-4 space-y-1.5 border-y border-line py-3 text-sm">
+        <div className="mt-4 space-y-2 border-y border-line py-3 text-sm">
           {plan.rationale && <p>{plan.rationale}</p>}
           {said.length > 0 && (
             <p className="text-ink-muted">
@@ -110,7 +110,7 @@ export function ProposalPreview() {
       />
 
       {error && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p role="alert" className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}

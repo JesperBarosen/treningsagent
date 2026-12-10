@@ -71,7 +71,7 @@ export function DraftCard({
       {valueParts(session).length > 0 && (
         // A template's values, one compact line each (#102, A2 variant A); the
         // template's name is the title above. Review shows the whole form.
-        <ul aria-label={`${draft.template ?? "Template"} values`} className="mt-1.5 pl-11">
+        <ul aria-label={`${draft.template ?? "Template"} values`} className="mt-2 pl-11">
           {valueParts(session).map((part, i) => (
             <ValueLine key={i} part={part} as="li" className="text-sm text-ink tabular-nums" />
           ))}
@@ -79,7 +79,7 @@ export function DraftCard({
       )}
       <TagList tags={draft.tags} className="mt-2 pl-11" />
       {draft.climbs && draft.climbs.length > 0 && (
-        <div className="mt-2.5 pl-11">
+        <div className="mt-2 pl-11">
           <ClimbChips climbs={draft.climbs} max={6} />
         </div>
       )}

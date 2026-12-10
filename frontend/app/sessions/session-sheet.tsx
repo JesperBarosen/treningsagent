@@ -149,7 +149,7 @@ function SheetActions({
   }
 
   return (
-    <div className="mt-6 border-t border-line pt-4">
+    <div className="mt-4 border-t border-line pt-4">
       {error && (
         <p role="alert" className="mb-3 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
           {error}
@@ -225,7 +225,7 @@ function Details({
         </button>
       </div>
 
-      <dl {...SENSITIVE} className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 min-[400px]:grid-cols-3">
+      <dl {...SENSITIVE} className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 min-[400px]:grid-cols-3">
         {stats.map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dt className="label-caps">{label}</dt>
@@ -257,7 +257,7 @@ function Details({
       )}
 
       {s.climbs && s.climbs.length > 0 && (
-        <section className="mt-5" aria-labelledby="climbs-title">
+        <section className="mt-8" aria-labelledby="climbs-title">
           <div className="mb-2 flex items-baseline justify-between">
             <h3 id="climbs-title" className="font-bold">
               Climbs

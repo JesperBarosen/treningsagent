@@ -20,7 +20,7 @@ export const FIELD_BARE =
   "min-h-12 w-full min-w-0 flex-1 bg-transparent px-3 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none";
 
 /** The small uppercase label above a field or a section (label-caps). */
-export const LABEL = "label-caps mb-1.5 block";
+export const LABEL = "label-caps mb-1 block";
 
 /** Helper text under a field: muted, one or two short sentences. */
-export const HELP = "mt-1.5 text-meta text-ink-muted";
+export const HELP = "mt-1 text-meta text-ink-muted";

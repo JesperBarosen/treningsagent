@@ -64,7 +64,7 @@ export function TabBar() {
             <Link
               href={href}
               aria-current={isCurrent(href, pathname) ? "page" : undefined}
-              className="group flex h-(--tab-bar-h) flex-col items-center justify-center gap-0.5 text-xs font-medium text-ink-muted aria-[current=page]:text-accent"
+              className="group flex h-(--tab-bar-h) flex-col items-center justify-center gap-1 text-xs font-medium text-ink-muted aria-[current=page]:text-accent"
             >
               <span className="grid h-7 w-12 place-items-center">
                 <Icon size={20} />

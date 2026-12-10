@@ -11,7 +11,7 @@ export function BreakSection({ className = "" }: { className?: string }) {
       <h2 id="break-title" className="label-caps">
         A break from training
       </h2>
-      <p className="mt-2 mb-3 text-sm text-ink-muted">
+      <p className="mt-2 mb-4 text-sm text-ink-muted">
         For injury, illness or travel. During a break, trends and the load ratio leave those days out instead of
         reading them as a drop.
       </p>

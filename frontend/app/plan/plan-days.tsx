@@ -34,7 +34,7 @@ export function PlanDays({
   const [openNext, setOpenNext] = useState(false);
   const { days, next } = timeline(plan, today);
   return (
-    <div className="mt-5">
+    <div className="mt-4">
       <Rail days={days} onLog={onLog} onStart={onStart} onWhy={onWhy} label="This week" />
       {next && (
         <>
@@ -120,7 +120,7 @@ function Row({
           </span>
         </>
       )}
-      <div className="flex flex-col items-start pt-1.5">
+      <div className="flex flex-col items-start pt-2">
         {first && (
           <>
             <span
@@ -179,10 +179,10 @@ function Block({ session }: { session?: PlannedSession }) {
 function RestCard({ today }: { today: boolean }) {
   return (
     <div
-      className={`rounded-lg px-3.5 py-3 ${today ? "border border-accent bg-elevated" : "border border-dashed border-line"}`}
+      className={`rounded-lg px-4 py-3 ${today ? "border border-accent bg-elevated" : "border border-dashed border-line"}`}
     >
       <p className="text-[1.0625rem] font-semibold text-ink-muted">Rest</p>
-      <p className="mt-0.5 text-sm text-ink-muted">Recovery counts</p>
+      <p className="mt-1 text-sm text-ink-muted">Recovery counts</p>
     </div>
   );
 }
@@ -210,7 +210,7 @@ function SessionCard({
   const status = STATUS_WORD[look];
   return (
     <div
-      className={`flex items-start justify-between gap-2.5 rounded-lg py-3 pr-1.5 pl-3.5 ${
+      className={`flex items-start justify-between gap-3 rounded-lg py-3 pr-2 pl-4 ${
         today ? "border border-accent bg-elevated" : "border border-line bg-surface"
       }`}
     >
@@ -222,12 +222,12 @@ function SessionCard({
           {done && <span className="sr-only"> (done)</span>}
         </p>
         {target && (
-          <p {...SENSITIVE} className="mt-0.5 text-sm leading-snug text-ink-muted">
+          <p {...SENSITIVE} className="mt-1 text-sm leading-snug text-ink-muted">
             {target}
           </p>
         )}
         {s.done && (
-          <p {...SENSITIVE} className="mt-0.5 text-sm text-ink-muted">
+          <p {...SENSITIVE} className="mt-1 text-sm text-ink-muted">
             Logged: {s.done.duration_min} min · effort {s.done.effort}
             {s.done.distance_km ? ` · ${s.done.distance_km} km` : ""}
           </p>
@@ -237,7 +237,7 @@ function SessionCard({
           <button
             type="button"
             onClick={() => onStart(s)}
-            className="mt-2.5 inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-[0.9375rem] font-semibold text-on-accent"
+            className="mt-4 inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-[0.9375rem] font-semibold text-on-accent"
           >
             Start
           </button>
@@ -270,7 +270,7 @@ function CheckBox({
         type="button"
         onClick={() => onLog(s)}
         aria-label={`Log this: ${s.title}`}
-        className="-my-1.5 grid size-11 shrink-0 place-items-center rounded-md"
+        className="-my-2 grid size-11 shrink-0 place-items-center rounded-md"
       >
         <span aria-hidden="true" className={box} />
       </button>
@@ -280,7 +280,7 @@ function CheckBox({
     <span
       role="img"
       aria-label={done ? "Done" : (STATE_LABEL[s.state ?? "upcoming"] ?? "Planned")}
-      className="-my-1.5 grid size-11 shrink-0 place-items-center"
+      className="-my-2 grid size-11 shrink-0 place-items-center"
     >
       <span className={box}>{done && <CheckIcon size={16} />}</span>
     </span>

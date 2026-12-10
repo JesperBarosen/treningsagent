@@ -108,14 +108,14 @@ export function LoggedSessionCard({
       </div>
       {valueParts(session).length > 0 && (
         // A templated session's values, as in Sessions (#111).
-        <ul aria-label={`${session.template ?? "Template"} values`} className="mt-1.5 pl-11">
+        <ul aria-label={`${session.template ?? "Template"} values`} className="mt-2 pl-11">
           {valueParts(session).map((part, i) => (
             <ValueLine key={i} part={part} as="li" className="text-sm text-ink tabular-nums" />
           ))}
         </ul>
       )}
       {session.climbs && session.climbs.length > 0 && (
-        <div className="mt-2.5 pl-11">
+        <div className="mt-2 pl-11">
           <ClimbChips climbs={session.climbs} max={6} />
         </div>
       )}
@@ -206,7 +206,7 @@ export function SessionRow({
           <p className="line-clamp-2 min-w-0 font-bold break-words">{sportName(session)}</p>
           {showDate && <p className={`shrink-0 text-meta ${today ? "" : "text-ink-muted"}`}>{dayLabel(session.date)}</p>}
         </div>
-        <p {...SENSITIVE} className={`mt-0.5 text-sm tabular-nums ${today ? "" : "text-ink-muted"}`}>
+        <p {...SENSITIVE} className={`mt-1 text-sm tabular-nums ${today ? "" : "text-ink-muted"}`}>
           {stats(session).join(" · ")}
         </p>
         {session.climbs && session.climbs.length > 0 && (

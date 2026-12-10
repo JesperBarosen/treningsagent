@@ -18,7 +18,7 @@ import {
 function Swatches({ palette }: { palette: ChartPalette }) {
   const { light, dark } = PALETTE_PREVIEW[palette];
   return (
-    <span aria-hidden="true" className="mt-1 flex gap-1.5">
+    <span aria-hidden="true" className="mt-1 flex gap-2">
       {light.map((c, i) => (
         <span key={c} className="relative inline-block h-3 w-6 overflow-hidden rounded-sm ring-1 ring-control">
           {/* Light half and dark half, so both themes are previewed. */}
@@ -72,7 +72,7 @@ export function ChartSettings() {
   const density = useSyncExternalStore(subscribeChartPrefs, readDensity, () => "summary" as const);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <fieldset className="min-w-0">
         <legend className="label-caps mb-2">Chart colours</legend>
         <div className="space-y-2">

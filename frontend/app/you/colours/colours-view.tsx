@@ -27,7 +27,7 @@ function Swatch({ id }: { id: PaletteId }) {
 
 function Dots({ id }: { id: PaletteId }) {
   return (
-    <span data-palette-swatch={id} aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
+    <span data-palette-swatch={id} aria-hidden="true" className="flex shrink-0 items-center gap-2">
       {["--accent", "--climb", "--chart-strength"].map((v) => (
         <span key={v} data-swatch-dot="" className="size-2.5 rounded-full" style={{ background: `var(${v})` }} />
       ))}

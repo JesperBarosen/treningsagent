@@ -52,7 +52,7 @@ export function ReviewSkeleton() {
   return (
     <div className="mx-auto max-w-content pb-12">
       <PageHeader title="Your week" back="/" />
-      <div className="mt-6">
+      <div className="mt-8">
         <LoadingReview />
       </div>
     </div>
@@ -111,7 +111,7 @@ export function ReviewView({ week: weekParam }: { week?: string }) {
           </>
         }
       />
-      <div className="mt-6">
+      <div className="mt-8">
         {state.status === "loading" && <LoadingReview />}
         {state.status === "error" && (
           <ErrorState

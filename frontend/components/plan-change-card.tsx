@@ -84,7 +84,7 @@ export function PlanChangeCard({
       </div>
 
       {reviewing && !done ? (
-        <fieldset className="mt-2.5 min-w-0">
+        <fieldset className="mt-3 min-w-0">
           <legend className="sr-only">Changes to apply</legend>
           <ul className="space-y-1">
             {proposal.changes.map((c) => (
@@ -106,7 +106,7 @@ export function PlanChangeCard({
           </ul>
         </fieldset>
       ) : (
-        <ul className="mt-2.5 space-y-2 pl-11" aria-label="Changes">
+        <ul className="mt-3 space-y-2 pl-11" aria-label="Changes">
           {shown.map((c) => (
             <li key={c.index} className="flex items-start gap-2">
               {done && <CheckIcon size={16} className="mt-0.5 shrink-0 text-accent" />}
@@ -175,7 +175,7 @@ export function PlanChangeCard({
 function ChangeLine({ change }: { change: PlanChangeProposal["changes"][number] }) {
   return (
     <span className="min-w-0 flex-1 text-sm">
-      <span className="mr-1.5 inline-flex h-5 items-center rounded-full bg-sunken px-2 align-[1px] text-[11px] font-semibold text-ink-muted">
+      <span className="mr-2 inline-flex h-5 items-center rounded-full bg-sunken px-2 align-[1px] text-[11px] font-semibold text-ink-muted">
         {change.label}
       </span>
       <span {...(HAS_NUMBERS.has(change.type) ? SENSITIVE : {})}>{change.description}</span>

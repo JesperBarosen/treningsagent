@@ -191,14 +191,14 @@ export function PlanView() {
         }
       />
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-y border-line py-2.5">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-y border-line py-3">
         <p className="min-w-0 text-sm">
           {goal ? <>Goal: {goalLine(goal)} · </> : null}
           <span className="text-ink-muted">
             {weeksLeft(plan.end_date, today) === 1 ? "1 week left" : `${weeksLeft(plan.end_date, today)} weeks left`}
           </span>
         </p>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           {streakLine && (
             // Weeks in a row with 80 % of the plan done (lib/streak.ts). Shown only once there is one.
             <span
@@ -245,13 +245,13 @@ export function PlanView() {
       )}
 
       {actionError && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p role="alert" className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
           {actionError}
         </p>
       )}
 
       {confirming ? (
-        <div role="alertdialog" aria-label={CONFIRM[confirming].yes} className="mt-4 rounded-lg border border-line bg-surface p-3.5">
+        <div role="alertdialog" aria-label={CONFIRM[confirming].yes} className="mt-4 rounded-lg border border-line bg-surface p-4">
           <p className="text-sm">{CONFIRM[confirming].question}</p>
           <div className="mt-3 flex gap-2">
             <Button onClick={() => act(plan, confirming)} disabled={busy} className="flex-1">
@@ -320,7 +320,7 @@ export function PlanCalendar({
       <div
         role="radiogroup"
         aria-label="Week"
-        className="scrollbar-none -mx-4 mt-3 flex min-w-0 gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+        className="scrollbar-none -mx-4 mt-4 flex min-w-0 gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
       >
         {weekMeta.map((w) => (
           <button
@@ -329,7 +329,7 @@ export function PlanCalendar({
             role="radio"
             aria-checked={w.index === shown}
             onClick={() => setWeek(w.index)}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-control bg-surface px-3.5 text-sm font-medium whitespace-nowrap aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-control bg-surface px-3 text-sm font-medium whitespace-nowrap aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent"
           >
             {weekChip(w)}
             {w.index === current && <span className="sr-only"> (this week)</span>}
@@ -337,7 +337,7 @@ export function PlanCalendar({
         ))}
       </div>
 
-      <ol aria-label={`Week ${shown}`} className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface px-3">
+      <ol aria-label={`Week ${shown}`} className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface px-3">
         {days.map((d) => (
           <DayRow
             key={d}
@@ -370,7 +370,7 @@ function DayRow({
   return (
     <li
       aria-current={today ? "date" : undefined}
-      className={`-mx-3 flex min-h-14 gap-3 px-3 py-2.5 ${today ? "bg-accent-soft/60" : ""}`}
+      className={`-mx-3 flex min-h-14 gap-3 px-3 py-3 ${today ? "bg-accent-soft/60" : ""}`}
     >
       <div className="w-10 shrink-0 pt-1 text-xs text-ink-muted">
         {date.toLocaleDateString("en-GB", DAY_FMT)}
@@ -410,7 +410,7 @@ function PlannedRow({
         ? "bg-sunken text-accent"
         : "bg-sunken text-ink-muted";
   return (
-    <div className="flex min-h-11 items-center gap-2.5">
+    <div className="flex min-h-11 items-center gap-2">
       <SportBadge sport={s.sport} size="sm" />
       <div className="min-w-0 flex-1">
         <p className={`text-sm font-semibold ${state === "not_done" || state === "skipped" ? "text-ink-muted" : ""}`}>

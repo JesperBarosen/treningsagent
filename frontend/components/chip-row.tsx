@@ -51,7 +51,7 @@ export function ChipRow<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-full bg-elevated px-2.5 text-[0.8125rem] font-medium whitespace-nowrap text-ink aria-checked:bg-accent-soft aria-checked:font-semibold`}
+          className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-full bg-elevated px-2 text-[0.8125rem] font-medium whitespace-nowrap text-ink aria-checked:bg-accent-soft aria-checked:font-semibold`}
         >
           {o.label}
         </button>

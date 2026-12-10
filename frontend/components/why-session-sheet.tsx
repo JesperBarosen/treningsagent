@@ -77,13 +77,13 @@ export function WhySessionSheet({
           <PaperDetails claimId={paper.claim_id} />
         </>
       ) : (
-        <div className="space-y-3 text-[0.9375rem] leading-relaxed" data-testid="why-session">
+        <div className="space-y-4 text-[0.9375rem] leading-relaxed" data-testid="why-session">
           <p>{why.purpose}</p>
           {why.week && <p>{why.week}</p>}
           {shown.length > 0 && (
-            <section className="border-t border-line pt-3">
+            <section className="border-t border-line pt-4">
               <h3 className="label-caps">The rules behind it</h3>
-              <ul className="mt-1.5 space-y-3">
+              <ul className="mt-2 space-y-3">
                 {shown.map((rule) => (
                   <li key={rule.code} className="text-sm">
                     {ruleSentence(rule.text)}
@@ -111,7 +111,7 @@ export function WhyTitle({ s, onWhy }: { s: PlannedSession; onWhy: (s: PlannedSe
       className="relative text-left before:absolute before:inset-x-0 before:-inset-y-2.5"
     >
       {s.title}
-      <InfoIcon size={15} className="ml-1.5 inline align-[-0.125em] text-ink-muted" />
+      <InfoIcon size={15} className="ml-1 inline align-[-0.125em] text-ink-muted" />
     </button>
   );
 }

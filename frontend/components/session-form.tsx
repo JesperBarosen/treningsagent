@@ -92,7 +92,7 @@ export function nextOutcome(c: FormClimb): FormClimb {
 const field =
   FIELD;
 // One small uppercase label style, shared with Today and Plan (label-caps).
-const label = "label-caps mb-1.5 block";
+const label = "label-caps mb-1 block";
 /** The log form behind the Strength tile: the first strength one with exercises. */
 function strengthFormOf(templates: Template[]): Template | null {
   return templates.find((t) => t.sport === "strength" && !t.archived && t.fields.some((f) => f.type === "exercises" && !f.archived)) ?? null;
@@ -105,9 +105,9 @@ const MAIN_SPORTS: { value: Sport; label: string }[] = [
   { value: "strength", label: "Strength" },
 ];
 const bigTile =
-  "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md bg-elevated px-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
+  "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-md bg-elevated px-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
 const chipTile =
-  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-1.5 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
+  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
 /** Two equal columns that can shrink below their content's width. */
 const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3";
 
@@ -358,7 +358,7 @@ export function SessionForm({
     .map((w) => ({ ...w, t: templates.find((t) => t.id === w.templateId && !t.archived) }))
     .filter((w) => w.t && templateId === null);
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       {savedForms.map(({ t, done, total }) => (
         <div key={t!.id} role="status" className="flex items-center gap-3 rounded-lg bg-accent-soft px-4 py-3">
           <p className="min-w-0 flex-1 text-sm">
@@ -399,7 +399,7 @@ export function SessionForm({
           </div>
           {(forms.length > 0 || showOther || !templatesLoaded) && (
             <div>
-              <span className="mb-1.5 block text-meta text-ink-muted">Your log forms</span>
+              <span className="mb-1 block text-meta text-ink-muted">Your log forms</span>
               <div className="flex flex-wrap gap-2">
                 {forms.map((t) => (
                   <button
@@ -650,7 +650,7 @@ function TagsField({ tags, onToggle }: { tags: Tag[]; onToggle: (t: Tag) => void
               type="button"
               aria-pressed={on}
               onClick={() => onToggle(t)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-elevated px-3.5 text-sm font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-elevated px-3 text-sm font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
             >
               {on && <CheckIcon size={16} className="-ml-1" />}
               {TAG_LABELS[t]}
@@ -852,7 +852,7 @@ function ClimbsField({
             type="button"
             onClick={() => onAdd(c)}
             aria-label={`Add ${c.grade}${c.range ? `, about ${c.range}` : ""}`}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-control bg-sunken px-3 text-sm font-medium capitalize"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-control bg-sunken px-3 text-sm font-medium capitalize"
           >
             <GradeDot grade={c.grade} colour={c.colour} size={12} />
             {c.grade}
@@ -907,7 +907,7 @@ function ClimbsField({
                   <span aria-hidden="true" className="text-sm tabular-nums">
                     {c.attempts ?? "–"}
                   </span>
-                  <span aria-hidden="true" className="mt-0.5 text-[10px] text-ink-muted">
+                  <span aria-hidden="true" className="mt-1 text-[10px] text-ink-muted">
                     {triesWord(c.attempts)}
                   </span>
                 </output>

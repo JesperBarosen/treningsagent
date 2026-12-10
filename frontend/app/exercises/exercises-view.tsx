@@ -76,7 +76,7 @@ export function ExercisesView() {
           <button
             type="button"
             onClick={() => setEditing({ exercise: null, name: query.trim(), templateIds: [] })}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-elevated px-3.5 text-sm font-bold text-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-bold text-accent"
           >
             <PlusIcon size={18} /> New
           </button>
@@ -87,7 +87,7 @@ export function ExercisesView() {
       </p>
       {error && <ErrorState offline={false} message={error} onRetry={() => load()} />}
       {!exercises && !error && (
-        <div className="mt-6 space-y-3" aria-label="Loading your exercises">
+        <div className="mt-4 space-y-3" aria-label="Loading your exercises">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-12 w-full" />
           ))}
@@ -134,13 +134,13 @@ export function ExercisesView() {
             <button
               type="button"
               onClick={() => setEditing({ exercise: null, name: query.trim(), templateIds: [] })}
-              className="mt-3 flex min-h-12 w-full items-center gap-2 rounded-md border border-dashed border-line px-3 font-medium text-accent"
+              className="mt-4 flex min-h-12 w-full items-center gap-2 rounded-md border border-dashed border-line px-3 font-medium text-accent"
             >
               <PlusIcon size={18} /> Make “{query.trim()}”
             </button>
           )}
           {archived.length > 0 && (
-            <section className="mt-6">
+            <section className="mt-8">
               <button
                 type="button"
                 aria-expanded={showArchived}
@@ -243,15 +243,15 @@ function ExerciseSheet({
               maxLength={40}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               placeholder="e.g. Hip thrust"
-              className={`${FIELD} mt-1.5`}
+              className={`${FIELD} mt-1`}
             />
           </label>
           <fieldset>
             <legend className={LABEL}>Log forms</legend>
             {templates.length === 0 ? (
-              <p className={`${HELP} mt-1.5`}>Make a log form first under You → Log forms.</p>
+              <p className={`${HELP} mt-1`}>Make a log form first under You → Log forms.</p>
             ) : (
-              <ul className="mt-1.5 divide-y divide-line rounded-md border border-line">
+              <ul className="mt-1 divide-y divide-line rounded-md border border-line">
                 {templates.map((t) => {
                   const on = draft.templateIds.includes(t.id);
                   return (
@@ -272,7 +272,7 @@ function ExerciseSheet({
                 })}
               </ul>
             )}
-            <p className={`${HELP} mt-1.5`}>A log form without an Exercises field gets one.</p>
+            <p className={`${HELP} mt-1`}>A log form without an Exercises field gets one.</p>
           </fieldset>
           {error && (
             <p role="alert" className="text-sm text-danger">

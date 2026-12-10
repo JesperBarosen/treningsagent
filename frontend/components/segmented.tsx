@@ -77,7 +77,7 @@ export function Segmented<T extends string>({
             tabIndex={on || (index < 0 && i === 0) ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className="relative flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-sm px-2 text-sm font-medium text-ink-muted aria-checked:font-semibold aria-checked:text-ink"
+            className="relative flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-sm px-2 text-sm font-medium text-ink-muted aria-checked:font-semibold aria-checked:text-ink"
           >
             {o.mark && (
               <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-sm" style={{ backgroundColor: o.mark }} />

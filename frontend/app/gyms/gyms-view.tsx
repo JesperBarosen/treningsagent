@@ -100,7 +100,7 @@ export function GymsView() {
             type="button"
             aria-label="Add gym"
             onClick={() => setDraft(emptyDraft())}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-elevated px-3.5 text-sm font-bold text-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-bold text-accent"
           >
             <PlusIcon size={18} /> Add
           </button>
@@ -118,7 +118,7 @@ export function GymsView() {
       )}
       {live.length > 0 && <GymList gyms={live} onOpen={(g) => setDraft(toDraft(g))} />}
       {archived.length > 0 && (
-        <details className="mt-6">
+        <details className="mt-8">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-muted">
             Archived ({archived.length})
           </summary>
@@ -131,7 +131,7 @@ export function GymsView() {
 
 function GymList({ gyms, onOpen }: { gyms: Gym[]; onOpen: (g: Gym) => void }) {
   return (
-    <ul className="mt-6 divide-y divide-line border-y border-line">
+    <ul className="mt-4 divide-y divide-line border-y border-line">
       {gyms.map((g) => (
         <li key={g.id}>
           <button type="button" onClick={() => onOpen(g)} className="flex min-h-16 w-full items-center gap-3 text-left">
