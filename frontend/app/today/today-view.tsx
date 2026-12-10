@@ -311,7 +311,7 @@ function Hero({
               {s.title}
             </span>
             {line && (
-              <span {...SENSITIVE} className="mt-1.5 line-clamp-2 block text-ink-muted">
+              <span {...SENSITIVE} className="mt-1 line-clamp-2 block text-ink-muted">
                 {line}
               </span>
             )}
@@ -327,7 +327,7 @@ function Hero({
             </span>
           )}
         </button>
-        <div className="flex gap-2.5">
+        <div className="flex gap-2">
           <button
             type="button"
             onClick={() => onStart(s)}
@@ -462,14 +462,14 @@ function WeekStrip({ days, streak }: { days: StripDay[]; streak: string | null }
           Full plan
         </Link>
       </div>
-      <ol className="grid grid-cols-7 gap-1.5 text-center">
+      <ol className="grid grid-cols-7 gap-2 text-center">
         {days.map((d) => (
           <li
             key={d.date}
             aria-current={d.today ? "date" : undefined}
             aria-label={`${d.weekday} ${d.day}${d.today ? ", today" : ""}: ${d.sport && d.look !== "rest" ? `${d.sport}, ` : ""}${DAY_LOOK[d.look]}`}
             data-look={d.look}
-            className="flex flex-col items-center gap-1.5"
+            className="flex flex-col items-center gap-1"
           >
             <span aria-hidden="true" className={`text-xs ${d.today ? "font-bold text-accent" : "text-ink-muted"}`}>
               {d.weekday}
@@ -495,7 +495,7 @@ function WeekStrip({ days, streak }: { days: StripDay[]; streak: string | null }
   );
 }
 
-const statShell = "flex min-h-11 min-w-0 flex-1 flex-col gap-0.5 py-3 text-left";
+const statShell = "flex min-h-11 min-w-0 flex-1 flex-col gap-1 py-3 text-left";
 
 /** The goal countdown and the week load as one line of two stats with a thin
  *  divider between them, not two cards. Each opens its sheet when it has data. */
@@ -592,7 +592,7 @@ function TodaySheet({
       {content && (
         <>
           {content.stats.length > 0 && (
-            <dl {...SENSITIVE} className="grid grid-cols-2 py-1.5">
+            <dl {...SENSITIVE} className="grid grid-cols-2 py-2">
               {content.stats.map((s, i) => (
                 <div
                   key={s.label}

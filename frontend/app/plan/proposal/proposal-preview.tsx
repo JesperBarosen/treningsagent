@@ -87,7 +87,7 @@ export function ProposalPreview() {
       />
 
       {(plan.rationale || said.length > 0) && (
-        <div className="mt-4 space-y-1.5 border-y border-line py-3 text-sm">
+        <div className="mt-4 space-y-2 border-y border-line py-3 text-sm">
           {plan.rationale && <p>{plan.rationale}</p>}
           {said.length > 0 && (
             <p className="text-ink-muted">

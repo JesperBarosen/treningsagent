@@ -18,7 +18,7 @@ import {
 function Swatches({ palette }: { palette: ChartPalette }) {
   const { light, dark } = PALETTE_PREVIEW[palette];
   return (
-    <span aria-hidden="true" className="mt-1 flex gap-1.5">
+    <span aria-hidden="true" className="mt-1 flex gap-2">
       {light.map((c, i) => (
         <span key={c} className="relative inline-block h-3 w-6 overflow-hidden rounded-sm ring-1 ring-control">
           {/* Light half and dark half, so both themes are previewed. */}

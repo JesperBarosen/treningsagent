@@ -34,7 +34,7 @@ export function DiscreetToggle() {
       aria-pressed={on}
       aria-label={label}
       title={label}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md text-ink-muted transition hover:bg-sunken hover:text-ink aria-pressed:bg-accent-soft aria-pressed:text-accent ${
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md text-ink-muted transition hover:bg-sunken hover:text-ink aria-pressed:bg-accent-soft aria-pressed:text-accent ${
         on ? "sm:px-3" : ""
       }`}
     >

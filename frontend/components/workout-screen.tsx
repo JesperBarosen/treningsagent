@@ -172,7 +172,7 @@ export function ExercisesField({
   const paused = Boolean(workout?.pausedAt);
   return (
     <fieldset className="min-w-0">
-      <legend className="label-caps mb-1.5 block">
+      <legend className="label-caps mb-1 block">
         {f.label} {!f.required && <span className="font-normal text-ink-muted">(optional)</span>}
       </legend>
       {inProgress ? (
@@ -553,7 +553,7 @@ export function WorkoutScreen({
                 </button>
               </div>
 
-              <div className={`grid ${cols} items-center gap-x-1.5 px-1 pb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase`} aria-hidden="true">
+              <div className={`grid ${cols} items-center gap-x-1 px-1 pb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase`} aria-hidden="true">
                 <span className="text-center">Set</span>
                 <span>Previous</span>
                 <span className="text-center">{f.load_unit ?? "Load"}</span>
@@ -575,7 +575,7 @@ export function WorkoutScreen({
                         role="group"
                         aria-label={`${name(ex.exercise)}, set ${label}`}
                         data-done={row.done ? "" : undefined}
-                        className={`grid ${cols} items-center gap-x-1.5 rounded-md px-1 py-1 transition-colors ${row.done ? "bg-accent-soft" : "bg-canvas"}`}
+                        className={`grid ${cols} items-center gap-x-1 rounded-md px-1 py-1 transition-colors ${row.done ? "bg-accent-soft" : "bg-canvas"}`}
                       >
                         {/* The set's type: a native picker, so one thumb tap opens it. */}
                         <label className="relative grid h-11 place-items-center rounded-md bg-elevated text-sm font-bold tabular-nums">
@@ -583,7 +583,7 @@ export function WorkoutScreen({
                             {label}
                           </span>
                           {record && (
-                            <span className="absolute -top-1.5 -right-1.5 rounded-sm bg-accent px-1 py-0.5 text-[0.625rem] leading-none font-bold text-on-accent">
+                            <span className="absolute -top-1.5 -right-1.5 rounded-sm bg-accent px-1 py-1 text-[0.625rem] leading-none font-bold text-on-accent">
                               PR
                             </span>
                           )}
@@ -671,7 +671,7 @@ export function WorkoutScreen({
                     type="button"
                     aria-label={`Remove the last set of ${name(ex.exercise)}`}
                     onClick={() => removeSet(ex, ex.sets[ex.sets.length - 1])}
-                    className="flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-elevated px-4 text-sm font-bold text-ink-muted"
+                    className="flex min-h-11 items-center justify-center gap-1 rounded-md bg-elevated px-4 text-sm font-bold text-ink-muted"
                   >
                     <MinusIcon size={16} /> Set
                   </button>
@@ -680,7 +680,7 @@ export function WorkoutScreen({
                   type="button"
                   disabled={ex.sets.length >= 30}
                   onClick={() => addSet(ex)}
-                  className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-elevated text-sm font-bold text-accent disabled:opacity-40"
+                  className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md bg-elevated text-sm font-bold text-accent disabled:opacity-40"
                 >
                   <PlusIcon size={16} /> Add set
                 </button>
@@ -742,7 +742,7 @@ export function WorkoutScreen({
                 className="h-1 w-full origin-left bg-accent transition-transform duration-1000 ease-linear"
                 style={{ transform: `scaleX(${Math.max(0, Math.min(1, shownLeft / restShown.shown.total))})` }}
               />
-              <div className="flex items-center gap-1 px-2 py-1.5">
+              <div className="flex items-center gap-1 px-2 py-2">
                 <p className="min-w-0 flex-1 pl-2 text-sm">
                   {shownLeft > 0 ? (
                     <>
@@ -752,10 +752,10 @@ export function WorkoutScreen({
                     <span className="font-bold text-accent">Rest is over. Next set.</span>
                   )}
                 </p>
-                <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
+                <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2 text-sm font-semibold tabular-nums">
                   −15
                 </button>
-                <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
+                <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2 text-sm font-semibold tabular-nums">
                   +15
                 </button>
                 <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-sm font-bold text-accent">
@@ -856,7 +856,7 @@ export function WorkoutScreen({
         {historyList.length ? (
           <ul className="flex flex-col divide-y divide-line" {...SENSITIVE}>
             {historyList.map((h, i) => (
-              <li key={`${h.date}-${i}`} className="py-2.5">
+              <li key={`${h.date}-${i}`} className="py-3">
                 <p className="text-meta text-ink-muted">{new Date(`${h.date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</p>
                 <p className="text-sm tabular-nums">
                   {h.sets.map((s) => `${s.kind === "warmup" ? "W " : ""}${setText(s)}${s.rpe != null ? ` @${s.rpe}` : ""}`).join(", ")}

@@ -619,7 +619,7 @@ export function Chat() {
               type="button"
               onClick={() => quickReply(q)}
               disabled={sending}
-              className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-line bg-elevated px-3.5 text-sm font-medium whitespace-nowrap text-ink disabled:opacity-40`}
+              className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-line bg-elevated px-3 text-sm font-medium whitespace-nowrap text-ink disabled:opacity-40`}
             >
               {q.label}
             </button>
@@ -628,7 +628,7 @@ export function Chat() {
         {/* One glass bar, 56 px, with the send button inside it. */}
         <form
           onSubmit={onSubmit}
-          className="glass flex min-h-14 items-end gap-2 rounded-xl py-1.5 pr-1.5 pl-4 focus-within:border-accent"
+          className="glass flex min-h-14 items-end gap-2 rounded-xl py-1 pr-1 pl-4 focus-within:border-accent"
         >
           <label htmlFor="message" className="sr-only">
             Message
@@ -641,13 +641,13 @@ export function Chat() {
             onKeyDown={onKeyDown}
             rows={1}
             placeholder="Ran 10 km in 50 min, effort 6"
-            className="field-sizing-content max-h-36 min-h-11 flex-1 resize-none bg-transparent py-2.5 text-base placeholder:text-ink-muted focus:outline-none focus-visible:outline-none"
+            className="field-sizing-content max-h-36 min-h-12 flex-1 resize-none bg-transparent py-3 text-base placeholder:text-ink-muted focus:outline-none focus-visible:outline-none"
           />
           <button
             type="submit"
             disabled={sending || !draft.trim()}
             aria-label="Send"
-            className="grid size-11 shrink-0 place-items-center rounded-md bg-accent text-on-accent transition disabled:opacity-35"
+            className="grid size-12 shrink-0 place-items-center rounded-md bg-accent text-on-accent transition disabled:opacity-35"
           >
             <SendIcon size={20} />
           </button>
@@ -729,7 +729,7 @@ function WaitingChip({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls="waiting-proposals"
-        className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-line bg-elevated py-1.5 pr-4 pl-1.5 text-meta text-ink"
+        className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-line bg-elevated py-1 pr-4 pl-2 text-meta text-ink"
       >
         {pending.length > 0 && (
           <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-xs font-bold text-on-accent">
@@ -780,7 +780,7 @@ function Message({
   if (item.role === "user") {
     return (
       <div className="flex justify-end">
-        <p {...SENSITIVE} className="max-w-[85%] rounded-lg rounded-br-sm bg-sunken px-4 py-2.5 whitespace-pre-wrap">
+        <p {...SENSITIVE} className="max-w-[85%] rounded-lg rounded-br-sm bg-sunken px-4 py-3 whitespace-pre-wrap">
           <span className="sr-only">You: </span>
           {item.text}
         </p>
@@ -807,7 +807,7 @@ function Message({
     );
   }
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       {item.logged.map((s) => (
         <LoggedSessionCard
           key={s.id}

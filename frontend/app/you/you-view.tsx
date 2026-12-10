@@ -78,7 +78,7 @@ export function YouView() {
         type="button"
         onClick={signOut}
         disabled={busy}
-        className="mt-10 inline-flex min-h-11 items-center text-sm font-medium text-ink-muted disabled:opacity-40"
+        className="mt-8 inline-flex min-h-11 items-center text-sm font-medium text-ink-muted disabled:opacity-40"
       >
         {busy ? "Signing out" : "Sign out"}
       </button>

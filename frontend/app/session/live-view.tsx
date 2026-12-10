@@ -137,7 +137,7 @@ export function LiveView() {
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="label-caps text-accent">{type ? RUN_TYPE_LABEL[type] : live.planned.title}</p>
-          <h1 className="mt-0.5 line-clamp-2 text-base font-medium text-ink-muted">
+          <h1 className="mt-1 line-clamp-2 text-base font-medium text-ink-muted">
             {live.planned.target?.workout || targetText(live.planned.target ?? {}) || live.planned.title}
           </h1>
         </div>
@@ -152,7 +152,7 @@ export function LiveView() {
 
       {reps.length > 1 && (
         // One bar per rep: done in accent, the current one filling up, the rest flat.
-        <ol aria-label="Reps" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${reps.length}, minmax(0, 1fr))` }}>
+        <ol aria-label="Reps" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${reps.length}, minmax(0, 1fr))` }}>
           {reps.map((r) => {
             const at = live.steps.indexOf(r);
             const fill = at < live.index ? 1 : at === live.index ? stepProgress(live, now) : 0;
@@ -169,7 +169,7 @@ export function LiveView() {
         </ol>
       )}
 
-      <section aria-label="Now" className="flex flex-col items-center gap-1.5">
+      <section aria-label="Now" className="flex flex-col items-center gap-2">
         <p className={`label-caps ${isWork ? "text-accent" : "text-ink-muted"}`} data-testid="step-label">
           {paused ? "Paused" : step.label}
           {!paused && step.kind === "rest" && ` · ${step.detail}`}
@@ -178,7 +178,7 @@ export function LiveView() {
           <span className="block text-[clamp(3.25rem,10dvh,4.5rem)] leading-none font-semibold tracking-tight tabular-nums" data-testid="clock">
             <Figures>{remaining === null ? clock(stepElapsed(live, now)) : clock(remaining, true)}</Figures>
           </span>
-          <span className="mt-1.5 block text-[0.9375rem] text-ink-muted">
+          <span className="mt-1 block text-[0.9375rem] text-ink-muted">
             {remaining === null ? (isWork ? step.detail : "so far") : following ? `until ${short(following)}` : "to go"}
           </span>
         </Ring>
@@ -201,8 +201,8 @@ export function LiveView() {
 
       <div className="flex-1" />
 
-      <div className="flex flex-col gap-2.5">
-        <div className="grid grid-cols-2 gap-2.5">
+      <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => act((l) => addTime(l))}

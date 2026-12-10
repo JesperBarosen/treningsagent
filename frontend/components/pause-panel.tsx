@@ -244,14 +244,14 @@ export function PauseForm({
               onChange={(e) => setBodyPart(e.target.value)}
               maxLength={60}
               placeholder="e.g. left knee"
-              className={`${field} mt-1.5`}
+              className={`${field} mt-1`}
             />
           </label>
           <fieldset className="min-w-0">
             <legend className="text-sm font-medium">
               Pain right now, 0–10 <span className="font-normal text-ink-muted">(optional)</span>
             </legend>
-            <div role="radiogroup" aria-label="Pain from 0 to 10" className="mt-1.5 flex flex-wrap gap-1.5">
+            <div role="radiogroup" aria-label="Pain from 0 to 10" className="mt-2 flex flex-wrap gap-2">
               {Array.from({ length: 11 }, (_, n) => (
                 <button
                   key={n}
@@ -280,7 +280,7 @@ export function PauseForm({
               onChange={(e) => setNote(e.target.value)}
               maxLength={500}
               rows={2}
-              className={`${field} mt-1.5 resize-none py-2`}
+              className={`${field} mt-1 resize-none py-2`}
             />
           </label>
           <div>
@@ -293,7 +293,7 @@ export function PauseForm({
               onChange={setUntil}
               optional
               min={pause?.start_date}
-              className="mt-1.5"
+              className="mt-1"
             />
           </div>
         </>

@@ -83,12 +83,12 @@ export function PlanProposalCard({
         </div>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap gap-1.5 pl-11">
-        <span className="inline-flex h-6 items-center rounded-full bg-sunken px-2.5 text-xs font-semibold text-ink-muted">
+      <div className="mt-3 flex flex-wrap gap-2 pl-11">
+        <span className="inline-flex h-6 items-center rounded-full bg-sunken px-2 text-xs font-semibold text-ink-muted">
           {perWeek} sessions a week
         </span>
         {bySport && (
-          <span className="inline-flex h-6 items-center rounded-full bg-sunken px-2.5 text-xs font-semibold text-ink-muted">
+          <span className="inline-flex h-6 items-center rounded-full bg-sunken px-2 text-xs font-semibold text-ink-muted">
             {bySport}
           </span>
         )}
@@ -96,7 +96,7 @@ export function PlanProposalCard({
 
       {/* Planned volume per week: filled bars; a lighter week in accent with a dashed edge. */}
       <div className="mt-3 pl-11">
-        <div {...SENSITIVE} className="flex h-14 items-end gap-1.5" aria-hidden="true" data-testid="week-bars">
+        <div {...SENSITIVE} className="flex h-14 items-end gap-1" aria-hidden="true" data-testid="week-bars">
           {plan.weekly.map((w, i) => (
             <span
               key={w.index}
@@ -108,7 +108,7 @@ export function PlanProposalCard({
             />
           ))}
         </div>
-        <ol className="mt-1 flex gap-1.5 text-[11px] text-ink-muted" aria-label="Weeks">
+        <ol className="mt-1 flex gap-1 text-[11px] text-ink-muted" aria-label="Weeks">
           {plan.weekly.map((w, i) => (
             <li
               key={w.index}
@@ -128,13 +128,13 @@ export function PlanProposalCard({
       {plan.rationale && <p className="mt-3 pl-11 text-sm">{plan.rationale}</p>}
       {said.length > 0 && (
         // What the user said that shaped the plan (#135), in their words.
-        <p className="mt-1.5 pl-11 text-sm text-ink-muted">
+        <p className="mt-2 pl-11 text-sm text-ink-muted">
           Based on what you said: {said.map((s) => `“${s}”`).join(", ")}
         </p>
       )}
 
       {onCite && sources.length > 0 && (
-        <p className="mt-1.5 pl-11">
+        <p className="mt-2 pl-11">
           <SourceChips label="Built on" citations={sources.map((id) => chipFor(id))} onOpen={onCite} />
         </p>
       )}

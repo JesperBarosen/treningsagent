@@ -47,7 +47,7 @@ export function LogShortcuts() {
   }, []);
 
   const chip =
-    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-4 text-sm font-semibold whitespace-nowrap";
+    "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-4 text-sm font-semibold whitespace-nowrap";
   return (
     <div className="mb-2 flex gap-2" role="group" aria-label="Log shortcuts">
       {last && (

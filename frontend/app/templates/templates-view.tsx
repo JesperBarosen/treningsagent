@@ -138,7 +138,7 @@ export function TemplatesView() {
             type="button"
             aria-label="New template"
             onClick={() => setDraft(builtInDraft("other"))}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-elevated px-3.5 text-sm font-bold text-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-bold text-accent"
           >
             <PlusIcon size={18} /> New
           </button>
@@ -252,7 +252,7 @@ function Starters({ starters, onAdded }: { starters: { name: string; sport: Spor
             type="button"
             aria-pressed={picked.includes(s.name)}
             onClick={() => setPicked((p) => (p.includes(s.name) ? p.filter((x) => x !== s.name) : [...p, s.name]))}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-elevated px-3.5 text-sm font-medium aria-pressed:bg-accent-soft aria-pressed:font-semibold"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-elevated px-3 text-sm font-medium aria-pressed:bg-accent-soft aria-pressed:font-semibold"
           >
             {s.name}
           </button>
@@ -427,7 +427,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
         />
         {/* Only near the limit. */}
         {left <= 5 && (
-          <p id="template-name-count" className="mt-1.5 text-right text-meta text-ink-muted">
+          <p id="template-name-count" className="mt-1 text-right text-meta text-ink-muted">
             <span className="tabular-nums">
               {draft.name.length}/{TEMPLATE_NAME_MAX}
             </span>
@@ -502,7 +502,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
           type="button"
           onClick={() => sheet.current?.showModal()}
           disabled={live.length >= 20}
-          className="mt-1 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-bold text-accent disabled:text-faint"
+          className="mt-1 -ml-1 inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-sm font-bold text-accent disabled:text-faint"
         >
           <PlusIcon size={16} /> Add field
         </button>
@@ -815,7 +815,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
             type="button"
             disabled={(f.options ?? []).filter((x) => !x.archived).length >= 12}
             onClick={() => onChange({ options: [...(f.options ?? []), { value: "", label: "" }] })}
-            className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-accent disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent disabled:opacity-40"
           >
             <PlusIcon size={16} /> Add option
           </button>
@@ -890,7 +890,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
               <button
                 type="button"
                 onClick={() => onChange({ extras: [...(f.extras ?? []), { key: "", label: "" }] })}
-                className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-accent"
+                className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent"
               >
                 <PlusIcon size={16} /> Add column
               </button>
@@ -949,7 +949,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
               type="button"
               disabled={shown >= 40}
               onClick={() => onChange({ options: [...(f.options ?? []), { value: "", label: "" }] })}
-              className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-accent disabled:opacity-40"
+              className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent disabled:opacity-40"
             >
               <PlusIcon size={16} /> Add exercise
             </button>

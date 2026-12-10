@@ -14,9 +14,9 @@ import { ExercisesField } from "./workout-screen";
 export type FormValues = Record<string, TemplateValue | null>;
 
 const field = FIELD;
-const label = "label-caps mb-1.5 block";
+const label = "label-caps mb-1 block";
 const chip =
-  "inline-flex min-h-11 items-center rounded-md border border-line bg-elevated px-3.5 text-sm font-medium text-ink aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent";
+  "inline-flex min-h-11 items-center rounded-md border border-line bg-elevated px-3 text-sm font-medium text-ink aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent";
 
 function Optional({ f }: { f: TemplateField }) {
   return f.required ? null : <span className="font-normal text-ink-muted">(optional)</span>;
@@ -67,7 +67,7 @@ function MeasuresField({ f, value, onChange }: { f: TemplateField; value: Templa
         {measures.map((m) => (
           <label key={m.key} className="flex min-w-0 flex-col">
             {/* The unit is a name, not a value: it stays visible in discreet mode. */}
-            <span aria-hidden="true" title={m.label} className="mb-0.5 truncate text-xs text-ink-muted">
+            <span aria-hidden="true" title={m.label} className="mb-1 truncate text-xs text-ink-muted">
               {m.label}
             </span>
             <span className={`${FIELD_BOX} pr-2`}>
@@ -228,7 +228,7 @@ export function Stepper({
   const shown = value === undefined ? "" : signed && value > 0 ? `+${value}` : String(value);
   return (
     <div>
-      <span className="mb-0.5 block text-xs text-ink-muted">{text}</span>
+      <span className="mb-1 block text-xs text-ink-muted">{text}</span>
       <div className={FIELD_BOX}>
         <button type="button" aria-label={`Less ${text.toLowerCase()}`} onClick={() => onChange(clamp((value ?? 0) - step))} className="grid h-11 w-10 shrink-0 place-items-center text-ink-muted">
           <MinusIcon size={20} />
@@ -265,7 +265,7 @@ function SetsField({ f, value, onChange }: { f: TemplateField; value: TemplateVa
         {f.label} <Optional f={f} />
       </legend>
       {rows.map((r, i) => (
-        <div key={i} role="group" aria-label={`${f.label}, group ${i + 1}`} className="rounded-lg border border-line bg-surface p-2.5">
+        <div key={i} role="group" aria-label={`${f.label}, group ${i + 1}`} className="rounded-lg border border-line bg-surface p-3">
           <div className="mb-1 flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Group {i + 1}</span>
             <button
@@ -299,7 +299,7 @@ function SetsField({ f, value, onChange }: { f: TemplateField; value: TemplateVa
       <button
         type="button"
         onClick={() => onChange([...rows, rows.length ? { ...rows[rows.length - 1] } : blank])}
-        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-dashed border-control text-sm font-bold text-accent"
+        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-dashed border-control text-sm font-bold text-accent"
       >
         <PlusIcon size={16} /> {rows.length ? "Add group" : `Add ${f.label.toLowerCase()}`}
       </button>

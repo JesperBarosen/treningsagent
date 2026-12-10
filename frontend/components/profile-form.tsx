@@ -105,7 +105,7 @@ export function ProfileForm({
 
         <fieldset className="min-w-0">
           <legend className={LABEL}>Days you can train</legend>
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-7 gap-1">
             {WEEKDAYS.map((d) => (
               <button
                 key={d}
@@ -222,7 +222,7 @@ export function ProfileForm({
                       )}
                     </span>
                     {inj.note && (
-                      <span {...SENSITIVE} className="mt-0.5 line-clamp-2 text-sm text-ink-muted break-words">
+                      <span {...SENSITIVE} className="mt-1 line-clamp-2 text-sm text-ink-muted break-words">
                         {inj.note}
                       </span>
                     )}

@@ -96,7 +96,7 @@ export function SessionSummary({
           <h3 id="wins-title" className="label-caps">
             Wins
           </h3>
-          <ul className="mt-1.5 divide-y divide-line border-y border-line">
+          <ul className="mt-2 divide-y divide-line border-y border-line">
             {wins.map((w) => (
               <li key={w} className="flex min-h-12 items-center gap-3 py-2 text-[0.9375rem]">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
@@ -111,7 +111,7 @@ export function SessionSummary({
 
       <PlanLinkNotice key={session.id} sessionId={session.id} link={session.plan_link} onChange={(_, next) => setLink(next)} />
 
-      <div className="flex gap-2.5">
+      <div className="flex gap-2">
         <Link
           href="/"
           className="inline-flex min-h-12 flex-1 items-center justify-center rounded-md bg-accent px-5 text-[0.9375rem] font-bold text-on-accent"

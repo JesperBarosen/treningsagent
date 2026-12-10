@@ -100,7 +100,7 @@ export function GymsView() {
             type="button"
             aria-label="Add gym"
             onClick={() => setDraft(emptyDraft())}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-elevated px-3.5 text-sm font-bold text-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-bold text-accent"
           >
             <PlusIcon size={18} /> Add
           </button>
