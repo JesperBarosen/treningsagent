@@ -692,7 +692,7 @@ function PaceCard({ running, className }: { running: Progression["running"]; cla
             return (
               <section key={band} aria-labelledby={`band-${band}`} className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 id={`band-${band}`} className="text-sm font-semibold">
+                  <h3 id={`band-${band}`} className="text-sm font-bold">
                     {BAND_LABELS[band]}
                   </h3>
                   <TrendChip trend={trend.trend} missing={trendGap(trend, PACE_NOUN)} />

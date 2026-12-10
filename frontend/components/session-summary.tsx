@@ -93,7 +93,7 @@ export function SessionSummary({
 
       {wins.length > 0 && (
         <section aria-labelledby="wins-title">
-          <h3 id="wins-title" className="text-meta text-ink-muted">
+          <h3 id="wins-title" className="label-caps">
             Wins
           </h3>
           <ul className="mt-1.5 divide-y divide-line border-y border-line">

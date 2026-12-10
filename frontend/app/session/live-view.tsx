@@ -137,7 +137,7 @@ export function LiveView() {
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="label-caps text-accent">{type ? RUN_TYPE_LABEL[type] : live.planned.title}</p>
-          <h1 className="mt-0.5 line-clamp-2 text-base text-ink-muted">
+          <h1 className="mt-0.5 line-clamp-2 text-base font-medium text-ink-muted">
             {live.planned.target?.workout || targetText(live.planned.target ?? {}) || live.planned.title}
           </h1>
         </div>

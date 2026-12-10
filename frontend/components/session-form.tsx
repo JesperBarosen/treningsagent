@@ -729,7 +729,7 @@ function GymPicker({
         className="m-0 mt-auto max-h-[80dvh] w-full max-w-none overflow-y-auto rounded-t-lg bg-elevated px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-ink/40 sm:m-auto sm:max-w-md sm:rounded-lg"
       >
         <div className="mb-2 flex items-center justify-between">
-          <h2 id="gym-sheet-title" className="font-display text-lg font-semibold">
+          <h2 id="gym-sheet-title" className="font-display text-lg font-bold">
             Where did you climb?
           </h2>
           <button

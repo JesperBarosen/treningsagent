@@ -82,7 +82,7 @@ export function WhySessionSheet({
           {why.week && <p>{why.week}</p>}
           {shown.length > 0 && (
             <section className="border-t border-line pt-3">
-              <h3 className="text-meta text-ink-muted">The rules behind it</h3>
+              <h3 className="label-caps">The rules behind it</h3>
               <ul className="mt-1.5 space-y-3">
                 {shown.map((rule) => (
                   <li key={rule.code} className="text-sm">

@@ -54,7 +54,8 @@ says why in its PR.
 - **Shared controls, not one-offs:** one segmented control, one filter chip
   row, one stepper, one "⋯" row menu (see "Inputs and controls").
 - **Type with weight, not thinness.** Schibsted Grotesk; headlines 700/800,
-  never below 500. Tabular figures on numbers only, never on the body, inputs
+  never below 500, and every heading names its weight
+  (`tests/headings.test.ts`). Tabular figures on numbers only, never on the body, inputs
   or running text.
 - **Motion only when it means something.** The orb, the bottom sheet's slide,
   a short tick when a session is marked done (`animate-check`), and in a
@@ -254,7 +255,7 @@ smears big titles on iOS). `tests/style-guard.test.tsx` checks all three.
 
 | Step | Tailwind | Size / line | Use |
 | --- | --- | --- | --- |
-| label | `label-caps` | 12 / 16, 500, uppercase, tracked, muted | section and stat labels on Today, Plan and the Log form: the one small label style |
+| label | `label-caps` | 12 / 16, 500, uppercase, tracked, muted | section and stat labels on every page and inside sheets: the one small label style |
 | caption | `text-xs` | 12 / 16 | chart ticks, chips, legends, weekday initials |
 | meta | `text-meta` | 13 / 18 | captions that carry information: dates, weekly totals, trend lines, form hints |
 | small | `text-sm` | 14 / 20 | secondary text, chips, buttons |
@@ -264,8 +265,11 @@ smears big titles on iOS). `tests/style-guard.test.tsx` checks all three.
 | display | `text-2xl` … `text-[2rem]` | 28–32 | big stats, page titles, Today's date, the hero's session |
 
 Weights: 400 body, 500 labels and list rows, 700 headings and buttons, 800
-page titles and the hero. Headlines never go below 500 (Schibsted's 600
-falls to 700). Small characters lose the most legibility, especially light on
+page titles and the hero. A heading (`h1`–`h6`) is one of three: a section label
+(`label-caps`, 500), a heading (700, `font-bold`) or a page title or hero (800,
+`font-extrabold`). Never `font-semibold`: Schibsted's 600 falls to 700. The one
+exception is the muted 500 line above the running timer, where the time is the
+hero. Small characters lose the most legibility, especially light on
 dark (Piepenbrock et al. 2013/2014), so information never goes below 13 px;
 the 12 px label style is for names, never for the numbers they name.
 
