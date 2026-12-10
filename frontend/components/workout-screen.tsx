@@ -33,6 +33,8 @@ import {
   type History,
   type Workout,
 } from "@/lib/sets";
+import { usePrefersReducedMotion } from "@/lib/motion";
+import { usePresence } from "@/lib/presence";
 import { BottomSheet } from "./bottom-sheet";
 import { FIELD } from "./field";
 import { Button } from "./states";
@@ -243,7 +245,9 @@ export function ExercisesField({
   );
 }
 
-type Undo = { text: string; before: Workout };
+/** `pending`: the set a swipe is still sliding away. Undo then cancels the
+ *  removal instead of restoring a workout that never lost the set. */
+type Undo = { text: string; before: Workout; pending?: string };
 
 export function WorkoutScreen({
   f,
@@ -312,6 +316,10 @@ export function WorkoutScreen({
 
   // The rest is over: one buzz where the phone allows it, then the bar goes.
   const restLeft = rest ? Math.ceil((rest.end - tickAt) / 1000) : null;
+  // Undo and the rest timer stay on screen a moment after they go, to slide out.
+  const undoShown = usePresence(undo, FLOAT_OUT_MS);
+  const restShown = usePresence(rest, FLOAT_OUT_MS);
+  const shownLeft = restShown.shown ? Math.ceil((restShown.shown.end - tickAt) / 1000) : null;
   useEffect(() => {
     if (rest && restLeft !== null && restLeft <= 0) {
       navigator.vibrate?.(300);
@@ -364,13 +372,32 @@ export function WorkoutScreen({
     if (rest) setRest({ end: Math.max(now(), rest.end + by * 1000), total: Math.max(15, rest.total + by) });
   }
 
+  const removedText = (ex: DraftExercise, row: DraftSet) => `Set ${setLabel(ex.sets, ex.sets.indexOf(row))} of ${name(ex.exercise)} removed`;
+  const withoutSet = (ex: DraftExercise, row: DraftSet): Workout => ({
+    ...w,
+    exercises: w.exercises.map((e) => (e.id === ex.id ? { ...e, sets: e.sets.filter((s) => s.id !== row.id) } : e)),
+  });
+
   function removeSet(ex: DraftExercise, row: DraftSet) {
-    const index = ex.sets.indexOf(row);
     if (problem?.row === row.id) setProblem(null);
-    update(
-      { ...w, exercises: w.exercises.map((e) => (e.id === ex.id ? { ...e, sets: e.sets.filter((s) => s.id !== row.id) } : e)) },
-      `Set ${setLabel(ex.sets, index)} of ${name(ex.exercise)} removed`,
-    );
+    update(withoutSet(ex, row), removedText(ex, row));
+  }
+
+  // A swiped set: Undo shows the moment the finger lets go, while the row
+  // slides away; the set itself goes when the row has (commitSwipe). Undo in
+  // between cancels the removal and brings the row back (`revived`).
+  const pendingSwipes = useRef(new Set<string>());
+  const [revived, setRevived] = useState<Record<string, number>>({});
+
+  function startSwipe(ex: DraftExercise, row: DraftSet) {
+    pendingSwipes.current.add(row.id);
+    setUndo({ text: removedText(ex, row), before: w, pending: row.id });
+  }
+
+  function commitSwipe(ex: DraftExercise, row: DraftSet) {
+    if (!pendingSwipes.current.delete(row.id)) return; // undone meanwhile
+    if (problem?.row === row.id) setProblem(null);
+    update(withoutSet(ex, row)); // keeps the Undo bar startSwipe showed
   }
 
   function setKind(ex: DraftExercise, row: DraftSet, kind: string) {
@@ -543,7 +570,7 @@ export function WorkoutScreen({
                   const record = row.done && isRecord(history, ex.exercise, row);
                   return (
                     <div key={row.id}>
-                      <SwipeToRemove onRemove={() => removeSet(ex, row)}>
+                      <SwipeToRemove key={revived[row.id] ?? 0} onRelease={() => startSwipe(ex, row)} onRemove={() => commitSwipe(ex, row)}>
                       <div
                         role="group"
                         aria-label={`${name(ex.exercise)}, set ${label}`}
@@ -668,13 +695,26 @@ export function WorkoutScreen({
       </div>
 
       {/* Bottom: Undo, then the rest timer, above the home indicator. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {undo && (
-          <div role="status" className="pointer-events-auto mx-auto flex w-full max-w-content items-center gap-2 rounded-lg bg-ink py-1 pr-1 pl-4 text-sm text-canvas shadow-sheet">
-            <span className="min-w-0 flex-1 truncate">{undo.text}</span>
+      {/* No flex gap: the gap above the rest timer is inside its slot, so it closes with it. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {undoShown.shown && (
+          <div
+            role="status"
+            data-leaving={undoShown.leaving ? "" : undefined}
+            aria-hidden={undoShown.leaving || undefined}
+            inert={undoShown.leaving}
+            className={`pointer-events-auto mx-auto flex w-full max-w-content items-center gap-2 rounded-lg bg-ink py-1 pr-1 pl-4 text-sm text-canvas shadow-sheet ${FLOAT_MOTION} ${undoShown.leaving ? FLOAT_GONE : ""}`}
+          >
+            <span className="min-w-0 flex-1 truncate">{undoShown.shown.text}</span>
             <button
               type="button"
               onClick={() => {
+                if (!undo) return;
+                const pending = undo.pending;
+                if (pending && pendingSwipes.current.delete(pending)) {
+                  // Still sliding away: a fresh row takes its place, unswiped.
+                  setRevived((r) => ({ ...r, [pending]: (r[pending] ?? 0) + 1 }));
+                }
                 setW(undo.before);
                 onChange?.(undo.before);
                 setUndo(null);
@@ -686,30 +726,44 @@ export function WorkoutScreen({
             </button>
           </div>
         )}
-        {rest && restLeft !== null && (
-          <div role="timer" aria-label="Rest" className="pointer-events-auto mx-auto w-full max-w-content overflow-hidden rounded-lg bg-surface shadow-sheet">
-            <div className="h-1 bg-accent transition-[width] duration-1000 ease-linear" style={{ width: `${Math.max(0, Math.min(100, (restLeft / rest.total) * 100))}%` }} />
-            <div className="flex items-center gap-1 px-2 py-1.5">
-              <p className="min-w-0 flex-1 pl-2 text-sm">
-                {restLeft > 0 ? (
-                  <>
-                    Rest <span className="text-lg font-bold tabular-nums">{clock(restLeft)}</span>
-                  </>
-                ) : (
-                  <span className="font-bold text-accent">Rest is over. Next set!</span>
-                )}
-              </p>
-              <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
-                −15
-              </button>
-              <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
-                +15
-              </button>
-              <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-sm font-bold text-accent">
-                Skip
-              </button>
+        {restShown.shown && shownLeft !== null && (
+          <RestSlot leaving={restShown.leaving}>
+            <div
+              role="timer"
+              aria-label="Rest"
+              data-leaving={restShown.leaving ? "" : undefined}
+              aria-hidden={restShown.leaving || undefined}
+              inert={restShown.leaving}
+              className={`pointer-events-auto mx-auto w-full max-w-content overflow-hidden rounded-lg bg-surface shadow-sheet ${FLOAT_MOTION} ${restShown.leaving ? FLOAT_GONE : ""}`}
+            >
+              {/* Full width, shrunk with scaleX: a transform, so the second-by-second step needs no layout. */}
+              <div
+                data-testid="rest-bar"
+                className="h-1 w-full origin-left bg-accent transition-transform duration-1000 ease-linear"
+                style={{ transform: `scaleX(${Math.max(0, Math.min(1, shownLeft / restShown.shown.total))})` }}
+              />
+              <div className="flex items-center gap-1 px-2 py-1.5">
+                <p className="min-w-0 flex-1 pl-2 text-sm">
+                  {shownLeft > 0 ? (
+                    <>
+                      Rest <span className="text-lg font-bold tabular-nums">{clock(shownLeft)}</span>
+                    </>
+                  ) : (
+                    <span className="font-bold text-accent">Rest is over. Next set!</span>
+                  )}
+                </p>
+                <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
+                  −15
+                </button>
+                <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2.5 text-sm font-semibold tabular-nums">
+                  +15
+                </button>
+                <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-sm font-bold text-accent">
+                  Skip
+                </button>
+              </div>
             </div>
-          </div>
+          </RestSlot>
         )}
       </div>
 
@@ -819,65 +873,189 @@ export function WorkoutScreen({
   );
 }
 
-/** Swipe a set row left to remove it, as in most workout loggers. Past a third
- *  of the row it goes (with Undo); a shorter swipe springs back. Vertical
- *  scrolling and taps on the boxes work as before. Without a swipe, the set's
- *  menu and the − Set button do the same. */
-function SwipeToRemove({ onRemove, children }: { onRemove: () => void; children: React.ReactNode }) {
-  const [dx, setDx] = useState(0);
-  const [width, setWidth] = useState(360);
-  const start = useRef<{ x: number; y: number; id: number; width: number; swiping: boolean } | null>(null);
-  const past = (x: number, width: number) => -x > Math.min(140, width / 3);
+/** The Undo bar and the rest timer float above the bottom edge. They rise
+ *  8 px and fade in (@starting-style) and sink back out the same way, as
+ *  transitions, so a second Undo right after the first retargets smoothly. */
+const FLOAT_OUT_MS = 200;
+const FLOAT_MOTION = "motion-fade transition-[opacity,translate] duration-200 ease-out-strong starting:translate-y-2 starting:opacity-0";
+const FLOAT_GONE = "translate-y-2 opacity-0";
+
+/** The rest timer's place in the bottom stack. Its height grows from 0 when
+ *  the timer comes (@starting-style) and closes while it goes, gap included,
+ *  so the Undo bar above it moves with it instead of jumping. It clips only
+ *  while it moves, so the timer's shadow shows the rest of the time. */
+function RestSlot({ leaving, children }: { leaving: boolean; children: React.ReactNode }) {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(true), FLOAT_OUT_MS);
+    return () => clearTimeout(t);
+  }, []);
   return (
-    <div className="relative overflow-hidden rounded-md">
-      <div
-        aria-hidden="true"
-        className={`absolute inset-0 flex items-center justify-end rounded-md pr-4 text-sm font-bold ${dx < 0 ? "visible" : "invisible"} ${
-          past(dx, width) ? "bg-danger text-on-accent" : "bg-danger-soft text-danger"
-        }`}
-      >
-        Remove
+    <div
+      data-testid="rest-slot"
+      className={`grid transition-[grid-template-rows] duration-200 ease-out-strong ${
+        leaving ? "grid-rows-[0fr]" : "grid-rows-[1fr] starting:grid-rows-[0fr]"
+      }`}
+    >
+      <div className={`min-h-0 ${leaving || !settled ? "overflow-hidden" : ""}`}>
+        <div className="pt-2">{children}</div>
       </div>
-      <div
-        style={{ transform: dx ? `translateX(${dx}px)` : undefined, touchAction: "pan-y" }}
-        className={dx === 0 ? "transition-transform duration-200" : ""}
-        onPointerDown={(e) => {
-          if (e.pointerType === "mouse" && e.button !== 0) return;
-          start.current = { x: e.clientX, y: e.clientY, id: e.pointerId, width: e.currentTarget.offsetWidth || 360, swiping: false };
-          setWidth(start.current.width);
-        }}
-        onPointerMove={(e) => {
-          const s = start.current;
-          if (!s || s.id !== e.pointerId) return;
-          const x = e.clientX - s.x;
-          const y = e.clientY - s.y;
-          if (!s.swiping) {
-            if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) {
-              start.current = null; // a scroll
+    </div>
+  );
+}
+
+/** A removed row slides out for 200 ms (the class below); 120 ms in, while it
+ *  is still going, its gap starts closing, which takes 160 ms. The set is
+ *  removed at 280 ms, when both are done. */
+const SWIPE_COLLAPSE_AT_MS = 120;
+const SWIPE_COLLAPSE_MS = 160;
+/** A flick faster than this (px per ms) removes the set however short it is. */
+const FLICK = 0.11;
+/** A flick still has to be a real swipe, not a twitch. */
+const FLICK_MIN_PX = 24;
+
+type SwipePhase = "idle" | "drag" | "out" | "collapse";
+
+/** Swipe a set row left to remove it, as in most workout loggers. Past a third
+ *  of the row, or with a quick flick, `onRelease` runs at once (Undo shows),
+ *  the row slides out while its gap closes, and `onRemove` runs when both are
+ *  done; a slower, shorter swipe springs back. The row follows the finger
+ *  through a ref, so dragging doesn't re-render it. Vertical scrolling and
+ *  taps on the boxes work as before. Without a swipe, the set's menu and the
+ *  − Set button do the same. */
+function SwipeToRemove({ onRelease, onRemove, children }: { onRelease: () => void; onRemove: () => void; children: React.ReactNode }) {
+  const [phase, setPhase] = useState<SwipePhase>("idle");
+  const [past, setPast] = useState(false);
+  const reduced = usePrefersReducedMotion();
+  const rowRef = useRef<HTMLDivElement>(null);
+  const start = useRef<{ x: number; y: number; id: number; width: number; t: number; swiping: boolean } | null>(null);
+  const swiped = useRef(false);
+  const onRemoveRef = useRef(onRemove);
+  useEffect(() => {
+    onRemoveRef.current = onRemove;
+  }, [onRemove]);
+
+  const farEnough = (x: number, width: number) => -x > Math.min(140, width / 3);
+
+  // The row slides out, the gap starts closing partway through, then the set is removed.
+  useEffect(() => {
+    if (phase === "out") {
+      const t = setTimeout(() => setPhase("collapse"), SWIPE_COLLAPSE_AT_MS);
+      return () => clearTimeout(t);
+    }
+    if (phase === "collapse") {
+      const t = setTimeout(() => onRemoveRef.current(), SWIPE_COLLAPSE_MS);
+      return () => clearTimeout(t);
+    }
+  }, [phase]);
+
+  const move = (x: number) => {
+    if (rowRef.current) rowRef.current.style.transform = x ? `translateX(${x}px)` : "";
+  };
+
+  // React renders the new phase's transition class before the next frame, so
+  // the transform set here animates from wherever the finger let go. With
+  // reduced motion the row stays where the finger left it and fades instead.
+  const release = (remove: boolean) => {
+    start.current = null;
+    if (remove) {
+      onRelease();
+      setPhase("out");
+      if (rowRef.current && !reduced) rowRef.current.style.transform = "translateX(-100%)";
+    } else {
+      setPhase("idle");
+      setPast(false);
+      move(0);
+    }
+  };
+
+  return (
+    // Collapsing: the grid row goes from 1fr to 0fr, the measured-height
+    // exception without measuring.
+    <div
+      data-swipe={phase}
+      className={`grid transition-[grid-template-rows] duration-[160ms] ease-out-strong ${phase === "collapse" ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}
+    >
+      <div className="relative min-h-0 overflow-hidden rounded-md">
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 flex items-center justify-end rounded-md pr-4 text-sm font-bold ${phase === "idle" ? "invisible" : "visible"} ${
+            past || phase === "out" || phase === "collapse" ? "bg-danger text-on-accent" : "bg-danger-soft text-danger"
+          }`}
+        >
+          Remove
+        </div>
+        <div
+          ref={rowRef}
+          style={{ touchAction: "pan-y" }}
+          // No transition while the finger has it: the row tracks 1:1.
+          // Reduced motion: it snaps back, and fades out when removed.
+          className={
+            phase === "drag"
+              ? ""
+              : `motion-fade transition-transform duration-[200ms] ease-out-strong ${phase === "out" || phase === "collapse" ? "motion-reduce:opacity-0" : ""}`
+          }
+          onPointerDown={(e) => {
+            if (phase === "out" || phase === "collapse") return;
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            swiped.current = false;
+            start.current = {
+              x: e.clientX,
+              y: e.clientY,
+              id: e.pointerId,
+              width: e.currentTarget.offsetWidth || 360,
+              t: performance.now(),
+              swiping: false,
+            };
+          }}
+          onPointerMove={(e) => {
+            const s = start.current;
+            // One finger only: a second pointer can't take over the drag.
+            if (!s || s.id !== e.pointerId) return;
+            const x = e.clientX - s.x;
+            const y = e.clientY - s.y;
+            if (!s.swiping) {
+              if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) {
+                start.current = null; // a scroll
+                return;
+              }
+              if (x > -12 || Math.abs(x) < Math.abs(y)) return;
+              s.swiping = true;
+              swiped.current = true;
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              setPhase("drag");
+            }
+            const dx = Math.min(0, x);
+            move(dx);
+            const isPast = farEnough(dx, s.width);
+            if (isPast !== past) setPast(isPast);
+          }}
+          onPointerUp={(e) => {
+            const s = start.current;
+            if (!s || s.id !== e.pointerId) return;
+            if (!s.swiping) {
+              start.current = null;
               return;
             }
-            if (x > -12 || Math.abs(x) < Math.abs(y)) return;
-            s.swiping = true;
-            e.currentTarget.setPointerCapture?.(e.pointerId);
-          }
-          setDx(Math.min(0, x));
-        }}
-        onPointerUp={(e) => {
-          const s = start.current;
-          start.current = null;
-          if (s?.swiping && past(e.clientX - s.x, s.width)) onRemove();
-          setDx(0);
-        }}
-        onPointerCancel={() => {
-          start.current = null;
-          setDx(0);
-        }}
-        onClickCapture={(e) => {
-          // A swipe that ends on a button is not a tap.
-          if (dx !== 0) e.stopPropagation();
-        }}
-      >
-        {children}
+            const dx = Math.min(0, e.clientX - s.x);
+            const elapsed = Math.max(1, performance.now() - s.t);
+            const flick = -dx >= FLICK_MIN_PX && -dx / elapsed > FLICK;
+            release(farEnough(dx, s.width) || flick);
+          }}
+          onPointerCancel={() => {
+            if (start.current?.swiping) release(false);
+            start.current = null;
+          }}
+          onClickCapture={(e) => {
+            // A swipe that ends on a button is not a tap.
+            if (swiped.current) {
+              swiped.current = false;
+              e.stopPropagation();
+            }
+          }}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

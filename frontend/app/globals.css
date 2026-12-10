@@ -941,6 +941,12 @@
   --radius-xl: 16px;
 
   --container-content: 42rem;
+  /* The iOS-like drawer curve (`ease-drawer`): the bottom sheet, its backdrop
+     and the page behind it share it (components/bottom-sheet.tsx). */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A strong ease-out (`ease-out-strong`) for things that answer a gesture:
+     a swiped row springing back, sliding out and closing its gap. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --animate-rise: rise 180ms ease-out;
   --animate-fade: fade 150ms ease-out;
 
@@ -1006,13 +1012,31 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  /* Reduced motion: everything is instant, except what opts into `motion-fade`
+     below. It has to be left out here: an !important in this earlier layer
+     would beat the utility's. */
   @media (prefers-reduced-motion: reduce) {
-    *,
+    *:not(.motion-fade),
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/* Reduced motion, gentler rather than none: the element keeps a short fade
+   but loses its movement (Tailwind's translate-* and scale-* set `translate`
+   and `scale`, starting: styles included). For things that appear and go
+   away: the bottom sheet, its backdrop, the page behind it, Undo and the
+   rest timer. Without reduced motion it does nothing. */
+@utility motion-fade {
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity, visibility !important;
+    transition-duration: 150ms !important;
+    transition-timing-function: ease-out !important;
+    translate: none !important;
+    scale: none !important;
   }
 }
 

@@ -200,11 +200,60 @@ describe("the workout screen in Log", () => {
     expect(within(set1).getByLabelText("Set 1, reps")).toHaveValue("8");
     expect(within(set1).getByText("PR")).toBeInTheDocument();
     expect(workout.getByRole("timer", { name: "Rest" })).toHaveTextContent("1:30");
+    // The bar shrinks with a transform, never its width.
+    expect(workout.getByTestId("rest-bar").style.transform).toBe("scaleX(1)");
+    expect(workout.getByTestId("rest-bar").style.width).toBe("");
     expect(workout.getByRole("status")).toHaveTextContent("Bench press, set 1 logged");
 
     fireEvent.click(workout.getByRole("button", { name: "Undo" }));
     expect(workout.getByRole("group", { name: "Bench press, set 1" })).not.toHaveAttribute("data-done");
     expect(workout.queryByRole("timer")).toBeNull();
+  });
+
+  it("closes the rest timer's slot, gap included, so the Undo bar above it moves down instead of jumping", async () => {
+    const { workout } = await openWorkout();
+    const set1 = workout.getByRole("group", { name: "Bench press, set 1" });
+    fireEvent.change(within(set1).getByLabelText("Set 1, kg"), { target: { value: "105" } });
+    fireEvent.click(within(set1).getByRole("button", { name: "Tick set 1" }));
+    const slot = workout.getByTestId("rest-slot");
+    // It grows in from nothing, and the gap above the timer is inside it.
+    expect(slot).toHaveClass("grid-rows-[1fr]", "starting:grid-rows-[0fr]", "transition-[grid-template-rows]");
+    expect(within(slot).getByRole("timer").parentElement).toHaveClass("pt-2");
+    expect(slot.parentElement!.className).not.toMatch(/\bgap-/);
+    // Clipped only while it moves, so the timer's shadow shows once it's in.
+    expect(slot.firstElementChild).toHaveClass("overflow-hidden");
+    await waitFor(() => expect(slot.firstElementChild).not.toHaveClass("overflow-hidden"));
+
+    // Skip the rest while Undo is still up: the slot closes under it.
+    fireEvent.click(workout.getByRole("button", { name: "Skip" }));
+    expect(workout.getByRole("status")).toHaveTextContent("Bench press, set 1 logged");
+    expect(slot).toHaveClass("grid-rows-[0fr]");
+    expect(slot.firstElementChild).toHaveClass("overflow-hidden");
+    await waitFor(() => expect(slot).not.toBeInTheDocument());
+    expect(workout.getByRole("status")).toBeInTheDocument();
+  });
+
+  it("slides the Undo bar and rest timer out before they go, hidden from assistive tech meanwhile", async () => {
+    const { workout } = await openWorkout();
+    const set1 = workout.getByRole("group", { name: "Bench press, set 1" });
+    fireEvent.change(within(set1).getByLabelText("Set 1, kg"), { target: { value: "105" } });
+    fireEvent.click(within(set1).getByRole("button", { name: "Tick set 1" }));
+    const bar = workout.getByRole("status");
+    const timer = workout.getByRole("timer", { name: "Rest" });
+    // They rise in from below (@starting-style), transitioning `translate`,
+    // the property Tailwind v4's translate-y-* sets.
+    expect(bar).toHaveClass("starting:translate-y-2", "starting:opacity-0", "transition-[opacity,translate]");
+
+    fireEvent.click(workout.getByRole("button", { name: "Undo" }));
+    for (const el of [bar, timer]) {
+      expect(el).toBeInTheDocument();
+      expect(el).toHaveAttribute("data-leaving");
+      expect(el).toHaveAttribute("aria-hidden", "true");
+      expect(el).toHaveClass("translate-y-2", "opacity-0");
+    }
+    expect(workout.queryByRole("status")).toBeNull();
+    await waitFor(() => expect(bar).not.toBeInTheDocument());
+    expect(timer).not.toBeInTheDocument();
   });
 
   it("won't tick a set with no reps anywhere", async () => {
@@ -399,22 +448,110 @@ describe("removing a set added by mistake", () => {
     expect(bench.getAllByRole("group")).toHaveLength(4);
   });
 
-  it("removes a set swiped far enough to the left, and keeps one swiped a little", async () => {
-    const { workout } = await openWorkout();
-    const row = () => workout.getByRole("group", { name: "Bench press, set 1" });
-    const swipe = (to: number) => {
-      const el = row().parentElement!;
-      fireEvent.pointerDown(el, { pointerId: 1, clientX: 300, clientY: 100, button: 0 });
-      fireEvent.pointerMove(el, { pointerId: 1, clientX: 300 + to / 2, clientY: 102 });
-      fireEvent.pointerMove(el, { pointerId: 1, clientX: 300 + to, clientY: 102 });
-      fireEvent.pointerUp(el, { pointerId: 1, clientX: 300 + to, clientY: 102 });
+  describe("swiping a set away", () => {
+    /** Swipe the set row `to` px sideways over `ms` milliseconds. */
+    const swipe = (row: HTMLElement, to: number, ms: number) => {
+      const el = row.parentElement!;
+      const now = vi.spyOn(performance, "now");
+      try {
+        now.mockReturnValue(1_000);
+        fireEvent.pointerDown(el, { pointerId: 1, clientX: 300, clientY: 100, button: 0 });
+        fireEvent.pointerMove(el, { pointerId: 1, clientX: 300 + to / 2, clientY: 102 });
+        fireEvent.pointerMove(el, { pointerId: 1, clientX: 300 + to, clientY: 102 });
+        now.mockReturnValue(1_000 + ms);
+        fireEvent.pointerUp(el, { pointerId: 1, clientX: 300 + to, clientY: 102 });
+      } finally {
+        now.mockRestore();
+      }
     };
-    const bench = within(workout.getByRole("region", { name: "Bench press" }));
-    swipe(-40);
-    expect(bench.getAllByRole("group")).toHaveLength(3);
-    swipe(-200);
-    expect(bench.getAllByRole("group")).toHaveLength(2);
-    expect(workout.getByRole("status")).toHaveTextContent("Set 1 of Bench press removed");
+    const setRow = (workout: ReturnType<typeof within>) => workout.getByRole("group", { name: "Bench press, set 1" });
+
+    it("keeps a set swiped a little, slowly, and springs it back", async () => {
+      const { workout } = await openWorkout();
+      const bench = within(workout.getByRole("region", { name: "Bench press" }));
+      swipe(setRow(workout), -40, 1_000);
+      expect(bench.getAllByRole("group")).toHaveLength(3);
+      expect(setRow(workout).parentElement!.style.transform).toBe("");
+    });
+
+    it("shows Undo on release, slides the set out while its gap closes, and removes it at 280 ms", async () => {
+      const { workout } = await openWorkout();
+      const bench = within(workout.getByRole("region", { name: "Bench press" }));
+      const row = setRow(workout);
+      vi.useFakeTimers();
+      try {
+        swipe(row, -200, 1_000);
+        // Undo at once, while the row is still there sliding out.
+        expect(workout.getByRole("status")).toHaveTextContent("Set 1 of Bench press removed");
+        expect(bench.getAllByRole("group")).toHaveLength(3);
+        expect(row.parentElement!.style.transform).toBe("translateX(-100%)");
+        expect(row.closest("[data-swipe]")).toHaveAttribute("data-swipe", "out");
+
+        // 120 ms in, the gap starts closing while the slide finishes.
+        act(() => vi.advanceTimersByTime(120));
+        expect(row.closest("[data-swipe]")).toHaveAttribute("data-swipe", "collapse");
+        act(() => vi.advanceTimersByTime(159));
+        expect(bench.getAllByRole("group")).toHaveLength(3);
+        act(() => vi.advanceTimersByTime(1));
+        expect(bench.getAllByRole("group")).toHaveLength(2);
+        expect(workout.getByRole("status")).toHaveTextContent("Set 1 of Bench press removed");
+      } finally {
+        vi.useRealTimers();
+      }
+      // Undo after the removal brings the set back.
+      fireEvent.click(workout.getByRole("button", { name: "Undo" }));
+      expect(bench.getAllByRole("group")).toHaveLength(3);
+    });
+
+    it("cancels the removal when Undo is tapped while the set is still sliding out", async () => {
+      const { workout } = await openWorkout();
+      const bench = within(workout.getByRole("region", { name: "Bench press" }));
+      vi.useFakeTimers();
+      try {
+        swipe(setRow(workout), -200, 1_000);
+        act(() => vi.advanceTimersByTime(60));
+        fireEvent.click(workout.getByRole("button", { name: "Undo" }));
+        act(() => vi.advanceTimersByTime(500));
+        expect(bench.getAllByRole("group")).toHaveLength(3);
+        // A fresh row in its place, not one stuck off to the side.
+        const row = setRow(workout);
+        expect(row.closest("[data-swipe]")).toHaveAttribute("data-swipe", "idle");
+        expect(row.parentElement!.style.transform).toBe("");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("removes a set flicked quickly, however short the swipe", async () => {
+      const { workout } = await openWorkout();
+      const bench = within(workout.getByRole("region", { name: "Bench press" }));
+      swipe(setRow(workout), -40, 100); // 0.4 px/ms
+      await waitFor(() => expect(bench.getAllByRole("group")).toHaveLength(2));
+    });
+
+    it("with reduced motion, fades a removed set where the finger left it instead of sliding it out", async () => {
+      const reduce = (query: string) =>
+        ({ matches: query.includes("reduced-motion"), media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList;
+      vi.stubGlobal("matchMedia", reduce);
+      try {
+        const { workout } = await openWorkout();
+        const bench = within(workout.getByRole("region", { name: "Bench press" }));
+        const row = setRow(workout);
+        swipe(row, -200, 1_000);
+        expect(row.parentElement!.style.transform).toBe("translateX(-200px)");
+        expect(row.parentElement).toHaveClass("motion-fade", "motion-reduce:opacity-0");
+        await waitFor(() => expect(bench.getAllByRole("group")).toHaveLength(2));
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("doesn't count a twitch as a flick", async () => {
+      const { workout } = await openWorkout();
+      const bench = within(workout.getByRole("region", { name: "Bench press" }));
+      swipe(setRow(workout), -16, 10);
+      expect(bench.getAllByRole("group")).toHaveLength(3);
+    });
   });
 });
 

@@ -3,6 +3,16 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { CloseIcon } from "./icons";
 
+/** How long the sheet takes to slide out. Something that unmounts the sheet
+ *  when it closes waits this long first (`usePresence`). */
+export const SHEET_CLOSE_MS = 220;
+
+/** One timing for the sheet, its backdrop and the page behind, all on the
+ *  drawer curve (`ease-drawer`): opening is the user's choice and takes
+ *  340 ms; closing is the app answering and is quicker. The duration class
+ *  of the state being entered is the one the browser uses. */
+const timing = (open: boolean) => `ease-drawer ${open ? "duration-[340ms]" : "duration-[220ms]"}`;
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** A rounded glass sheet that slides up from the bottom (redesign 2026-11-30,
@@ -66,7 +76,7 @@ export function BottomSheet({
         aria-hidden="true"
         data-testid="sheet-backdrop"
         onClick={onClose}
-        className={`fixed inset-0 z-40 bg-canvas/40 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`motion-fade fixed inset-0 z-40 bg-canvas/40 transition-opacity ${timing(open)} ${open ? "opacity-100 starting:opacity-0" : "pointer-events-none opacity-0"}`}
       />
       <div
         ref={sheetRef}
@@ -76,8 +86,17 @@ export function BottomSheet({
         aria-hidden={!open}
         inert={!open}
         onKeyDown={trap}
-        className={`glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-xl p-4.5 shadow-sheet transition-[transform,opacity] duration-[460ms] ease-[cubic-bezier(.2,.9,.25,1)] ${
-          open ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-[115%] opacity-0"
+        // `visibility` is in the transition so `invisible` waits until the slide
+        // out has finished; without it the sheet vanishes the moment it closes.
+        // `starting:` (@starting-style) slides in a sheet that mounts already open.
+        // It moves with `translate` only: a solid surface, not one that fades as it goes.
+        // Tailwind v4's translate-y-* sets `translate`, not `transform`, so that is
+        // the property to transition (`transform` here would never animate).
+        // With reduced motion (`motion-fade`) it stays put and fades instead.
+        className={`motion-fade glass-sheet fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-3.5 overflow-y-auto rounded-xl p-4.5 shadow-sheet transition-[translate,visibility] ${timing(open)} ${
+          open
+            ? "translate-y-0 starting:translate-y-[115%] motion-reduce:starting:opacity-0"
+            : "pointer-events-none invisible translate-y-[115%] motion-reduce:opacity-0"
         }`}
       >
         <div className="flex items-center justify-between gap-2">
@@ -104,6 +123,8 @@ export function BottomSheet({
   );
 }
 
-/** Classes for the page behind an open sheet: it fades, blurs and shrinks a little. */
+/** Classes for the page behind an open sheet: it fades and shrinks a little,
+ *  in step with the sheet. No blur: the sheet's own backdrop blur already
+ *  softens it, and blurring the whole page every frame is costly on a phone. */
 export const sheetBehind = (open: boolean) =>
-  `origin-top transition-[opacity,filter,transform] duration-[380ms] ease-out ${open ? "scale-[0.96] opacity-40 blur-[3px]" : ""}`;
+  `motion-fade origin-top transition-[opacity,scale] ${timing(open)} ${open ? "scale-[0.96] opacity-40" : ""}`;

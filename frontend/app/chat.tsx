@@ -570,7 +570,7 @@ export function Chat() {
         </ol>
       </div>
 
-      {paper && <PaperSheet citation={paper} onClose={() => setPaper(null)} />}
+      <PaperSheet citation={paper} onClose={() => setPaper(null)} />
 
       <SessionSheet
         session={editing}
