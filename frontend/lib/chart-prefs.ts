@@ -5,6 +5,8 @@
 // per device in localStorage. The palette is set as data-chart-palette on
 // <html> before the first paint (globals.css swaps the chart tokens).
 
+import { DEFAULT_PALETTE, type PaletteId } from "@/lib/palettes";
+
 export type ChartPalette = "standard" | "cvd";
 export type DashboardDensity = "summary" | "full";
 
@@ -14,20 +16,35 @@ const CHANGE_EVENT = "treningsagent:chart-prefs";
 const ATTR = "data-chart-palette";
 
 export const PALETTE_LABELS: Record<ChartPalette, { title: string; hint: string }> = {
-  standard: { title: "Standard", hint: "Spruce for running, ochre for climbing." },
+  standard: { title: "Standard", hint: "The colours of the palette you picked." },
   cvd: {
     title: "Colour-blind friendly",
-    hint: "Blue for running, orange for climbing. Easier to tell apart with any type of colour blindness.",
+    hint: "Orange for running, blue for climbing. Easier to tell apart with any type of colour blindness.",
   },
 };
 
-/** Running and climbing colours of each palette, for the preview swatches on the
- *  Account page (the live tokens follow the active palette, so they can't show
- *  the other one). tests/chart-prefs.test.ts keeps these equal to globals.css. */
-export const PALETTE_PREVIEW: Record<ChartPalette, { light: [string, string]; dark: [string, string] }> = {
-  standard: { light: ["#b8581c", "#00808a"], dark: ["#f08060", "#2fb3b6"] },
-  cvd: { light: ["#e5753c", "#0046ee"], dark: ["#f25a00", "#616eff"] },
+type Preview = { light: [string, string]; dark: [string, string] };
+
+/** Running and climbing chart colours, for the preview swatches on the Account
+ *  page (the live tokens follow the active choice, so they can't show the other
+ *  one). The standard charts take theirs from the app's palette (You → Colours);
+ *  Papir is light only, so its dark half is Alpenglød's.
+ *  tests/chart-prefs.test.tsx keeps all of these equal to globals.css. */
+const STANDARD_PREVIEW: Record<PaletteId, Preview> = {
+  alpenglod: { light: ["#b8581c", "#00808a"], dark: ["#f08060", "#2fb3b6"] },
+  fjord: { light: ["#005cec", "#98590d"], dark: ["#5b9bff", "#f2b366"] },
+  gran: { light: ["#1f7748", "#72430a"], dark: ["#4fd18b", "#f0a74f"] },
+  myr: { light: ["#856313", "#296e98"], dark: ["#e3b23c", "#8cc0e0"] },
+  tjaere: { light: ["#cc1835", "#377149"], dark: ["#f39aa8", "#baddc5"] },
+  kobber: { light: ["#1e708c", "#9d5627"], dark: ["#b9e2f0", "#d38450"] },
+  papir: { light: ["#b5381a", "#1d6b74"], dark: ["#f08060", "#2fb3b6"] },
 };
+const CVD_PREVIEW: Preview = { light: ["#e5753c", "#0046ee"], dark: ["#f25a00", "#616eff"] };
+
+/** The colours charts get with a chart palette, in the app's palette. */
+export function palettePreview(chart: ChartPalette, app: PaletteId = DEFAULT_PALETTE): Preview {
+  return chart === "cvd" ? CVD_PREVIEW : STANDARD_PREVIEW[app];
+}
 
 export const DENSITY_LABELS: Record<DashboardDensity, { title: string; hint: string }> = {
   summary: { title: "Summary first", hint: "Three numbers and a sentence, with each chart one tap away." },

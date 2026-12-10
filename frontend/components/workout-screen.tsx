@@ -583,7 +583,7 @@ export function WorkoutScreen({
                             {label}
                           </span>
                           {record && (
-                            <span className="absolute -top-1.5 -right-1.5 rounded-sm bg-accent px-1 py-1 text-[0.625rem] leading-none font-bold text-on-accent">
+                            <span className="absolute -top-1.5 -right-1.5 rounded-sm bg-accent px-1 py-1 text-meta leading-none font-bold text-on-accent">
                               PR
                             </span>
                           )}

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { AUTH_URL, sessionCookie } from "./mock-auth";
 
 // #110: no page may be wider than a phone screen (375 and 390 px). A page that
@@ -98,6 +98,17 @@ async function expectFits(page: Page, where: string) {
     return { scrollWidth: root.scrollWidth, clientWidth: width, culprits: culprits.slice(0, 6) };
   });
   expect(result.scrollWidth, `${where} is wider than the screen:\n${result.culprits.join("\n")}`).toBeLessThanOrEqual(result.clientWidth);
+}
+
+/** Waits until nothing that moves the element is animating, so its box is where it
+ *  stays. Only its own and its ancestors' animations: its children's, such as a
+ *  countdown bar, can run for minutes without moving it. */
+async function atRest(target: Locator) {
+  await target.evaluate(async (el) => {
+    const moving: Animation[] = [];
+    for (let e: Element | null = el; e; e = e.parentElement) moving.push(...e.getAnimations());
+    await Promise.allSettled(moving.map((a) => a.finished));
+  });
 }
 
 async function open(page: Page, url: string) {
@@ -674,7 +685,9 @@ test("Log: the workout screen covers the app and every set row fits", async ({ p
   expect(tick.height).toBeGreaterThanOrEqual(44);
   await workout.getByRole("button", { name: "Tick set W" }).first().dispatchEvent("click");
   await workout.getByRole("button", { name: "Tick set 1" }).first().dispatchEvent("click");
-  const timer = (await workout.getByRole("timer", { name: "Rest" }).boundingBox())!;
+  const rest = workout.getByRole("timer", { name: "Rest" });
+  await atRest(rest); // it grows and rises into place
+  const timer = (await rest.boundingBox())!;
   expect(timer.y + timer.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   await expectFits(page, "Workout screen with the rest timer");
 });
