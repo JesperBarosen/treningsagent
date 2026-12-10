@@ -37,7 +37,12 @@ says why in its PR.
   thin `--line` dividers or by whitespace, never one card per item, and never
   a card inside a card.
 - **Plain icons.** Icons in lists are line icons in `--ink-muted`, with no
-  tinted square or circle behind them.
+  tinted square or circle behind them. Every line icon is drawn 1.75px wide at
+  every size (`Icon` in `components/icons.tsx`); one that looks weak gets
+  bigger, never heavier (`tests/icons.test.tsx`).
+- **Icons, not typed symbols.** A symbol that works as a button or marks a row
+  (−, +, ✓, ×, ☰) is an icon from `icons.tsx`. Symbols in running text stay:
+  "Minutes × effort", "−15" (`tests/icons.test.tsx`).
 - **Buttons are rounded rectangles, not capsules:** 12px (`rounded-md`) for
   buttons and inputs, 16px (`rounded-xl`) for the composer, sheets and the one
   hero card. Only filter chips are fully round (Sessions' sport filter, the

@@ -484,7 +484,7 @@ function WeekStrip({ days, streak }: { days: StripDay[]; streak: string | null }
               {d.day}
               {d.look === "done" && (
                 <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-sm bg-ink text-canvas">
-                  <CheckIcon size={10} />
+                  <CheckIcon size={12} />
                 </span>
               )}
             </span>

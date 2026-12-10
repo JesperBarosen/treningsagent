@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { PLAIN_MEASURE, type MeasureValues, type SetRow, type Template, type TemplateField, type TemplateValue } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
 import { FIELD, FIELD_BOX } from "./field";
-import { CloseIcon, PlusIcon } from "./icons";
+import { CloseIcon, MinusIcon, PlusIcon } from "./icons";
 import { ExercisesField } from "./workout-screen";
 
 // A template's own fields in the Log form (#101, docs/custom-log-forms.md 6.3,
@@ -230,8 +230,8 @@ export function Stepper({
     <div>
       <span className="mb-0.5 block text-xs text-ink-muted">{text}</span>
       <div className={FIELD_BOX}>
-        <button type="button" aria-label={`Less ${text.toLowerCase()}`} onClick={() => onChange(clamp((value ?? 0) - step))} className="grid h-11 w-10 shrink-0 place-items-center text-lg text-ink-muted">
-          −
+        <button type="button" aria-label={`Less ${text.toLowerCase()}`} onClick={() => onChange(clamp((value ?? 0) - step))} className="grid h-11 w-10 shrink-0 place-items-center text-ink-muted">
+          <MinusIcon size={20} />
         </button>
         <input
           aria-label={text}
@@ -245,8 +245,8 @@ export function Stepper({
           {...SENSITIVE}
         />
         {unit && <span className="pr-1 text-xs text-ink-muted">{unit}</span>}
-        <button type="button" aria-label={`More ${text.toLowerCase()}`} onClick={() => onChange(clamp((value ?? 0) + step))} className="grid h-11 w-10 shrink-0 place-items-center text-lg text-ink-muted">
-          +
+        <button type="button" aria-label={`More ${text.toLowerCase()}`} onClick={() => onChange(clamp((value ?? 0) + step))} className="grid h-11 w-10 shrink-0 place-items-center text-ink-muted">
+          <PlusIcon size={20} />
         </button>
       </div>
     </div>

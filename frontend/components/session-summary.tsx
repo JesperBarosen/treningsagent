@@ -100,7 +100,7 @@ export function SessionSummary({
             {wins.map((w) => (
               <li key={w} className="flex min-h-12 items-center gap-3 py-2 text-[0.9375rem]">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
-                  <CheckIcon size={14} strokeWidth={3} />
+                  <CheckIcon size={14} />
                 </span>
                 {w}
               </li>
