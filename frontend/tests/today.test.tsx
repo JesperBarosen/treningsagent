@@ -252,10 +252,10 @@ describe("the Today screen", () => {
     expect(screen.getByText("treningsagent")).toHaveClass("text-ink-muted"); // the small wordmark, only here
     expect(screen.queryByText(/Morning|Afternoon|Evening|Ada/)).toBeNull();
     const hero = screen.getByRole("region", { name: "Easy run" });
-    // The one card: the only rounded-xl block, on elevated, flat (no glow, no border).
-    const cards = [...document.querySelectorAll(".rounded-xl")].filter((e) => !e.closest("[role=dialog]"));
+    // The one card: the only rounded-lg block, on elevated, flat (no glow, no border).
+    const cards = [...document.querySelectorAll(".rounded-lg")].filter((e) => !e.closest("[role=dialog]"));
     expect(cards).toHaveLength(1); // the sheet, closed but mounted, is not on the page
-    expect(hero).toHaveClass("rounded-xl", "bg-elevated");
+    expect(hero).toHaveClass("rounded-lg", "bg-elevated");
     expect(hero.className).not.toMatch(/border|shadow/);
   });
 

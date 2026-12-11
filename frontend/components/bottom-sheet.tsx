@@ -93,7 +93,7 @@ export function BottomSheet({
         // Tailwind v4's translate-y-* sets `translate`, not `transform`, so that is
         // the property to transition (`transform` here would never animate).
         // With reduced motion (`motion-fade`) it stays put and fades instead.
-        className={`motion-fade glass-sheet fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-4 overflow-y-auto rounded-xl p-4 shadow-sheet transition-[translate,visibility] ${timing(open)} ${
+        className={`motion-fade glass-sheet fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-4 overflow-y-auto rounded-lg p-4 shadow-sheet transition-[translate,visibility] ${timing(open)} ${
           open
             ? "translate-y-0 starting:translate-y-[115%] motion-reduce:starting:opacity-0"
             : "pointer-events-none invisible translate-y-[115%] motion-reduce:opacity-0"
