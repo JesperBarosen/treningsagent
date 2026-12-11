@@ -2,8 +2,16 @@ import type { ReactNode } from "react";
 import { API_URL } from "@/lib/api";
 import { OfflineIcon, RefreshIcon } from "./icons";
 
-export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`rounded-md bg-sunken ${className}`} />;
+const SKELETON_RADIUS = { md: "rounded-md", lg: "rounded-lg" };
+
+export function Skeleton({
+  radius = "md",
+  className = "",
+}: {
+  radius?: keyof typeof SKELETON_RADIUS;
+  className?: string;
+}) {
+  return <div aria-hidden="true" className={`${SKELETON_RADIUS[radius]} bg-sunken ${className}`} />;
 }
 
 export function EmptyState({
