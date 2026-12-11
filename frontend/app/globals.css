@@ -935,10 +935,14 @@
 
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
-  /* The composer, the bottom sheet and the one hero card per screen. Buttons
-     and inputs are rounded-md (12 px), never capsules (DESIGN.md). */
-  --radius-xl: 16px;
+  /* Containers: cards, bubbles, the composer, sheets and the hero card. Buttons
+     and inputs are rounded-md (12 px), never capsules (DESIGN.md). Tailwind's
+     own bigger steps (rounded-xl and up) are switched off. */
+  --radius-lg: 14px;
+  --radius-xl: initial;
+  --radius-2xl: initial;
+  --radius-3xl: initial;
+  --radius-4xl: initial;
 
   --container-content: 42rem;
   /* The iOS-like drawer curve (`ease-drawer`): the bottom sheet, its backdrop

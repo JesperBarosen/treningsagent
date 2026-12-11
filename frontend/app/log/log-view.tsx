@@ -125,7 +125,7 @@ export function LogView() {
       )}
 
       {/* The one card on the page: the form, flat on the surface colour. */}
-      <div className={`mt-4 rounded-xl bg-surface p-4 ${logged ? "hidden" : ""}`}>
+      <div className={`mt-4 rounded-lg bg-surface p-4 ${logged ? "hidden" : ""}`}>
         <SessionForm
           key={key}
           session={prefill}

@@ -628,7 +628,7 @@ export function Chat() {
         {/* One glass bar, 56 px, with the send button inside it. */}
         <form
           onSubmit={onSubmit}
-          className="glass flex min-h-14 items-end gap-2 rounded-xl py-1 pr-1 pl-4 focus-within:border-accent"
+          className="glass flex min-h-14 items-end gap-2 rounded-lg py-1 pr-1 pl-4 focus-within:border-accent"
         >
           <label htmlFor="message" className="sr-only">
             Message
@@ -692,7 +692,7 @@ function CoachHome({ question, active, onTalk }: { question: string; active: boo
             onClick={onTalk}
             aria-label="Write or dictate to your coach"
             title="Write or dictate to your coach"
-            className="absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border border-line bg-elevated text-ink"
+            className="absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-lg border border-line bg-elevated text-ink"
           >
             <MicIcon size={24} />
           </button>
