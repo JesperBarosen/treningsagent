@@ -51,6 +51,39 @@ are in `DESIGN.md`, "Inputs and controls".
 | Plan proposal | `app/plan/proposal` | a proposed plan before it is accepted |
 | Colours | `app/you/colours/colours-view.tsx` | the palette picker |
 
+## Theme
+
+An explicit choice is saved in
+localStorage and set as `data-theme` on `<html>` by an inline script before the
+first paint (`lib/theme.ts`), and it also sets the browser's `theme-color`.
+
+## Colour tokens
+
+Alpenglød's values. What each token is for is in `DESIGN.md`, "Colour".
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--canvas` | `#F6F3EF` warm off-white | `#121010` warm near-black |
+| `--surface` | `#FFFFFF` | `#1A1716` |
+| `--elevated` | `#FFFFFF` | `#231F1D` |
+| `--sunken` | `#ECE7E1` | `#231F1D` |
+| `--line` | `#DDD5CC` | `#332D2A` |
+| `--control` | `#847A71` | `#857A72` |
+| `--ink` | `#1C1714` | `#F2EDE7` |
+| `--ink-muted` | `#4D443D` | `#B3AAA2` |
+| `--accent` | `#9A4D14` copper | `#FF9B7A` apricot |
+| `--on-accent` | `#FFFFFF` | `#2A0D04` |
+| `--accent-soft` | `#FBE7D9` | `#3B241C` |
+| `--climb` | `#006E78` glacier | `#5FD4D6` |
+| `--climb-soft` | `#DCF1F1` | `#10302F` |
+| `--danger` | `#A3133F` raspberry | `#FF7A9A` |
+| `--danger-soft` | `#FDE8EE` | `#3A1A22` |
+| `--grade-ring` | `#847A71` | `#857A72` |
+| `--focus` | = accent | = accent |
+| `--faint` | `#847A71` | `#7D746D` |
+| `--day-run` | `#7D3D0F` | `#FF9B7A` |
+| `--day-climb` | `#005860` | `#5FD4D6` |
+
 ## Palettes
 
 The palettes are chosen on You → Colours (`app/you/colours`, `lib/palettes.ts`)
@@ -127,6 +160,29 @@ Marks: bars at most 24px wide with a rounded 4px top and a square baseline, a
 2px surface gap between stacked segments, 2px lines, dots of at least 8px with a
 2px surface ring, and solid hairline gridlines in `--line`.
 
+## Grade colours
+
+| Grade | Token | Hex |
+| --- | --- | --- |
+| yellow | `--grade-yellow` | `#F2C230` |
+| green | `--grade-green` | `#3FAE5F` |
+| blue | `--grade-blue` | `#2F6FD6` |
+| purple | `--grade-purple` | `#9440B8` |
+| red | `--grade-red` | `#C0302F` |
+| black | `--grade-black` | `#1A1A1A` |
+| white | `--grade-white` | `#FFFFFF` |
+
+Green, purple and red are re-stepped from the gym's paint for the screen
+(`docs/design-visual.md` V-S3), and `tests/grade-colours.test.ts` checks them.
+
+On the climb chip:
+
+- **flash** (sent, 1 attempt): solid chip with a bolt icon.
+- **sent**: solid chip with a check icon.
+- **tried** (not sent): dashed outline, muted text, no icon. Grey, never red.
+
+On Sessions the legend sits behind a small info button, in a popover.
+
 ## The coach orb
 
 The coach's sign (`components/coach-orb.tsx`, ported from
@@ -153,3 +209,15 @@ Its colours are the same in both themes, since it is a lit object, like the grad
 - **`CoachOrbMark`**: the orb as a small still mark (32 px; 30 in the tab bar)
   for the Coach tab and the coach's suggestions. Its lines use `currentColor`,
   so it follows the tab's state.
+
+## Workout motion
+
+In a workout: the Undo bar and rest timer rise 8px and fade in and out
+(200ms, `ease-out-strong`, `cubic-bezier(0.23, 1, 0.32, 1)`), as
+transitions so a quick second Undo retargets; the rest timer's slot
+grows and closes with it (200ms, gap included), so the Undo bar above
+moves instead of jumping; a swiped set follows the finger 1:1, springs
+back (200ms), or past a third of the row or on a flick (over 0.11 px/ms)
+shows Undo at once and slides out (200ms) while its gap closes (from
+120ms, 160ms), gone at 280ms; the rest bar shrinks with `scaleX`,
+linear, a step a second.

@@ -14,8 +14,9 @@ with `@theme`). The default Tailwind palette is switched off
 `bg-blue-500` does not exist here. Never put a hex value in a component.
 
 This file holds the rules. [`docs/design/reference.md`](../docs/design/reference.md)
-describes what exists: the components, the palettes' values, the chart colours
-and how the orb is drawn. If the two disagree, this file wins.
+describes what exists: the components, the colours' values, how the theme is
+stored, how the orb is drawn and the workout's timings. If the two disagree,
+this file wins.
 
 ## Defaults we avoid
 
@@ -83,34 +84,35 @@ says why in its PR.
 
 Light and dark follow the system setting (`prefers-color-scheme`) until the
 user picks Light or Dark on the You tab (or the theme switch in the desktop top
-bar, `components/theme-toggle.tsx`). An explicit choice is saved in
-localStorage and set as `data-theme` on `<html>` by an inline script before the
-first paint (`lib/theme.ts`), and it also sets the browser's `theme-color`.
+bar, `components/theme-toggle.tsx`). How the choice is stored:
+[Theme](../docs/design/reference.md#theme).
 The dark tokens appear twice in `globals.css`, for `data-theme="dark"` and for
 a dark OS; a test keeps the two in step.
 
-| Token | Tailwind | Light | Dark | Use |
-| --- | --- | --- | --- | --- |
-| `--canvas` | `bg-canvas` | `#F6F3EF` warm off-white | `#121010` warm near-black | page background |
-| `--surface` | `bg-surface` | `#FFFFFF` | `#1A1716` | the one card on a screen, the Log form |
-| `--elevated` | `bg-elevated` | `#FFFFFF` | `#231F1D` | the hero card, inputs, chips, sheets: one step above the page, since dark mode cannot use shadows for depth |
-| `--sunken` | `bg-sunken` | `#ECE7E1` | `#231F1D` | user bubbles, skeletons, grey timeline blocks |
-| `--line` | `border-line` | `#DDD5CC` | `#332D2A` | dividers between rows, decorative hairlines (never a control's only edge) |
-| `--control` | `border-control` | `#847A71` | `#857A72` | edges of text fields, segmented toggles and outlined buttons |
-| `--ink` | `text-ink` | `#1C1714` | `#F2EDE7` | primary text |
-| `--ink-muted` | `text-ink-muted` | `#4D443D` | `#B3AAA2` | secondary text and list icons |
-| `--accent` | `bg-accent`, `text-accent` | `#9A4D14` copper | `#FF9B7A` apricot | the one accent: primary actions, focus, today, running |
-| `--on-accent` | `text-on-accent` | `#FFFFFF` | `#2A0D04` | text on accent |
-| `--accent-soft` | `bg-accent-soft` | `#FBE7D9` | `#3B241C` | selected chips, the discreet eye when on |
-| `--climb` | `text-climb` | `#006E78` glacier | `#5FD4D6` | climbing (sport colour) |
-| `--climb-soft` | `bg-climb-soft` | `#DCF1F1` | `#10302F` | climbing icon backgrounds |
-| `--danger` | `text-danger` | `#A3133F` raspberry | `#FF7A9A` | errors (raspberry, so they never read as the copper accent) |
-| `--danger-soft` | `bg-danger-soft` | `#FDE8EE` | `#3A1A22` | error banners |
-| `--grade-ring` | `ring-grade-ring` | `#847A71` | `#857A72` | the ring round every grade dot |
-| `--focus` | `ring-focus` | = accent | = accent | 2px focus ring, 2px offset |
-| `--faint` | `text-faint` | `#847A71` | `#7D746D` | quiet numbers that carry no information on their own: future days in the calendar, a disabled button's text |
-| `--day-run` | (via `SPORT_TEXT`) | `#7D3D0F` | `#FF9B7A` | a calendar day's number on a running tint |
-| `--day-climb` | (via `SPORT_TEXT`) | `#005860` | `#5FD4D6` | the same for climbing |
+| Token | Tailwind | Use |
+| --- | --- | --- |
+| `--canvas` | `bg-canvas` | page background |
+| `--surface` | `bg-surface` | the one card on a screen, the Log form |
+| `--elevated` | `bg-elevated` | the hero card, inputs, chips, sheets: one step above the page, since dark mode cannot use shadows for depth |
+| `--sunken` | `bg-sunken` | user bubbles, skeletons, grey timeline blocks |
+| `--line` | `border-line` | dividers between rows, decorative hairlines (never a control's only edge) |
+| `--control` | `border-control` | edges of text fields, segmented toggles and outlined buttons |
+| `--ink` | `text-ink` | primary text |
+| `--ink-muted` | `text-ink-muted` | secondary text and list icons |
+| `--accent` | `bg-accent`, `text-accent` | the one accent: primary actions, focus, today, running |
+| `--on-accent` | `text-on-accent` | text on accent |
+| `--accent-soft` | `bg-accent-soft` | selected chips, the discreet eye when on |
+| `--climb` | `text-climb` | climbing (sport colour) |
+| `--climb-soft` | `bg-climb-soft` | climbing icon backgrounds |
+| `--danger` | `text-danger` | errors (raspberry, so they never read as the copper accent) |
+| `--danger-soft` | `bg-danger-soft` | error banners |
+| `--grade-ring` | `ring-grade-ring` | the ring round every grade dot |
+| `--focus` | `ring-focus` | 2px focus ring, 2px offset |
+| `--faint` | `text-faint` | quiet numbers that carry no information on their own: future days in the calendar, a disabled button's text |
+| `--day-run` | (via `SPORT_TEXT`) | a calendar day's number on a running tint |
+| `--day-climb` | (via `SPORT_TEXT`) | the same for climbing |
+
+The Light and Dark values: [Colour tokens](../docs/design/reference.md#colour-tokens).
 
 Two sport colours, copper/apricot for running and glacier teal for climbing,
 are used for icons and chart series. Neither is a gym grade colour, and the
@@ -133,10 +135,10 @@ system's Increase Contrast setting (`prefers-contrast: more`), `--line` and
 
 ### Palettes
 
-Seven palettes, picked on You → Colours. Alpenglød is the default; the tokens
-above are its values. Running always uses the accent. The gym's grades and
-"other" training are the same in every palette. A new colour token is added to
-every palette (`tests/palettes.test.ts`).
+Seven palettes, picked on You → Colours. Alpenglød is the default; its values
+are under [Colour tokens](../docs/design/reference.md#colour-tokens). Running
+always uses the accent. The gym's grades and "other" training are the same in
+every palette. A new colour token is added to every palette (`tests/palettes.test.ts`).
 
 ### Charts
 
@@ -156,29 +158,14 @@ same in both themes (they are physical holds), shown as a dot inside a chip,
 always next to the grade's name, so colour is never the only signal. The
 purple grade is the one purple in the app, because the holds are purple.
 
-| Grade | Token | Hex |
-| --- | --- | --- |
-| yellow | `--grade-yellow` | `#F2C230` |
-| green | `--grade-green` | `#3FAE5F` |
-| blue | `--grade-blue` | `#2F6FD6` |
-| purple | `--grade-purple` | `#9440B8` |
-| red | `--grade-red` | `#C0302F` |
-| black | `--grade-black` | `#1A1A1A` |
-| white | `--grade-white` | `#FFFFFF` |
-
-Green, purple and red are re-stepped from the gym's paint for the screen
-(`docs/design-visual.md` V-S3), and `tests/grade-colours.test.ts` checks them.
 Every dot gets a 1px `--grade-ring`, which keeps white visible on white and
 black on the warm black without changing the hold's colour.
 
-Climb outcome is shown on the chip, not by colour. Chips stay small and solid:
+Climb outcome is shown on the chip, not by colour. Chips stay small and solid. A
+climb that was tried but not sent is grey, never red. Each chip has an
+`aria-label` such as "blue boulder, flashed".
 
-- **flash** (sent, 1 attempt): solid chip with a bolt icon.
-- **sent**: solid chip with a check icon.
-- **tried** (not sent): dashed outline, muted text, no icon. Grey, never red.
-
-Each chip has an `aria-label` such as "blue boulder, flashed". On Sessions the
-legend sits behind a small info button, in a popover.
+The order, the values and the chips: [Grade colours](../docs/design/reference.md#grade-colours).
 
 ## Type
 
@@ -288,15 +275,10 @@ move:
   (`cubic-bezier(0.32, 0.72, 0, 1)`). A sheet that mounts already open
   slides in with `starting:` (@starting-style); one that unmounts on close
   waits `SHEET_CLOSE_MS` first (`usePresence`, `lib/presence.ts`);
-- in a workout: the Undo bar and rest timer rise 8px and fade in and out
-  (200ms, `ease-out-strong`, `cubic-bezier(0.23, 1, 0.32, 1)`), as
-  transitions so a quick second Undo retargets; the rest timer's slot
-  grows and closes with it (200ms, gap included), so the Undo bar above
-  moves instead of jumping; a swiped set follows the finger 1:1, springs
-  back (200ms), or past a third of the row or on a flick (over 0.11 px/ms)
-  shows Undo at once and slides out (200ms) while its gap closes (from
-  120ms, 160ms), gone at 280ms; the rest bar shrinks with `scaleX`,
-  linear, a step a second;
+- in a workout: the Undo bar and rest timer rise and fade in and out; the rest
+  timer's slot grows and closes with it; a swiped set follows the finger and
+  slides out while its gap closes; the rest bar shrinks. Timings:
+  [Workout motion](../docs/design/reference.md#workout-motion);
 - `animate-check` (280ms) on the tick of a session marked done;
 - Today's 150ms fade on first load.
 
