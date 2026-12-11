@@ -154,7 +154,7 @@ export function TodayView() {
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-5 w-20" />
         <Skeleton className="h-9 w-48" />
-        <Skeleton className="mt-8 h-60 rounded-lg" />
+        <Skeleton radius="lg" className="mt-8 h-60" />
         <Skeleton className="mt-8 h-16" />
         <Skeleton className="mt-8 h-14" />
       </div>
