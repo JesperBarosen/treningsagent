@@ -69,6 +69,7 @@ AI training agent for climbing and running: FastAPI + Claude tool use in `backen
 - **Hooks** (`.claude/settings.json`, scripts in `.claude/hooks/`, run with Node in Git Bash):
   - `guard.mjs` (before a tool runs) blocks editing or reading `.env` / `.env.*` (`.env.example` is fine), editing the lock files by hand, and `git commit` / `git push` on `main` or to `main`. The message names the rule above that it enforces.
   - `check-file.mjs` (after an edit) runs ESLint on a changed `frontend/**/*.ts(x)` and `py_compile` on a changed `backend/**/*.py`, and reports errors without blocking. A worktree without `node_modules` or `.venv` uses the main folder's.
+  - `playbook-reminder.mjs` (after an edit, and when a session starts) reminds the user to log a changed skill, agent, hook or `settings.json` in their own `claude-code-playbook.md`: once per item per session, then a summary at the next session start. It never blocks.
   - Hook scripts take a JSON file as their first argument, for testing outside Claude Code.
   - `readonly-git.mjs` (design-reviewer only, set in its frontmatter) lets that agent's Bash run only one `git diff`, `git log` or `git show`.
 - **`/open-pr`** (`.claude/skills/open-pr/`): only the user starts it. Runs the checks for the parts that changed, pushes, fills in the PR template, proposes labels, milestone and board fields and waits for an OK, then creates the PR and puts it (or its issue) on the board. `/open-pr dry-run` stops after the proposal. `board.mjs` holds the board's ids.
