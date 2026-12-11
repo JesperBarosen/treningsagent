@@ -2,7 +2,6 @@
 name: design-reviewer
 description: Reviews a frontend diff against frontend/DESIGN.md and reports findings by file and line, changing nothing. Use only when the user explicitly asks for a design review; never on your own initiative.
 tools: Read, Grep, Glob, Bash
-model: sonnet
 hooks:
   PreToolUse:
     - matcher: "Bash"
