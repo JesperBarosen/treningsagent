@@ -138,9 +138,9 @@ describe("the summary", () => {
     expect(screen.getByText(/Logged: Run/)).toBeInTheDocument();
     expect(await screen.findByText("Longest run in 8 weeks")).toBeInTheDocument();
     // The form waits, hidden, behind Log another.
-    expect(screen.getByRole("radio", { name: /run/i }).closest(".rounded-xl")).toHaveClass("hidden");
+    expect(screen.getByRole("radio", { name: /run/i }).closest(".rounded-lg")).toHaveClass("hidden");
     await user.click(screen.getByRole("button", { name: "Log another" }));
     expect(screen.queryByTestId("session-summary")).toBeNull();
-    expect(screen.getByRole("radio", { name: /run/i }).closest(".rounded-xl")).not.toHaveClass("hidden");
+    expect(screen.getByRole("radio", { name: /run/i }).closest(".rounded-lg")).not.toHaveClass("hidden");
   });
 });

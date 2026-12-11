@@ -522,7 +522,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
         ref={sheet}
         aria-labelledby="add-field-title"
         onClick={(e) => e.target === sheet.current && sheet.current?.close()}
-        className="glass-sheet m-0 mt-auto w-full max-w-none rounded-t-xl px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-canvas/60 sm:m-auto sm:max-w-md sm:rounded-xl"
+        className="glass-sheet m-0 mt-auto w-full max-w-none rounded-t-lg px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-canvas/60 sm:m-auto sm:max-w-md sm:rounded-lg"
       >
         <div className="mb-2 flex items-center justify-between">
           <h2 id="add-field-title" className="text-lg font-bold">

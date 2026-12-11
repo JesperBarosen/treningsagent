@@ -48,8 +48,8 @@ says why in its PR.
   (−, +, ✓, ×, ☰) is an icon from `icons.tsx`. Symbols in running text stay:
   "Minutes × effort", "−15" (`tests/icons.test.tsx`).
 - **Buttons are rounded rectangles, not capsules:** 12px (`rounded-md`) for
-  buttons and inputs, 16px (`rounded-xl`) for the composer, sheets and the one
-  hero card. Only filter chips are fully round (Sessions' sport filter, the
+  buttons and inputs, 14px (`rounded-lg`) for cards, the composer, sheets and the
+  one hero card. Only filter chips are fully round (Sessions' sport filter, the
   Plan's week chips, the Dashboard's sport filter).
 - **One clear hierarchy per screen.** One element is clearly the biggest; the
   rest are visibly smaller. No two or more equal boxes side by side just to
@@ -248,8 +248,7 @@ text.
 | --- | --- | --- | --- |
 | `--radius-sm` | `rounded-sm` | 8px | segment options inside a segmented control, small badges |
 | `--radius-md` | `rounded-md` | 12px | buttons, inputs, chips, icon buttons |
-| `--radius-lg` | `rounded-lg` | 18px | chat cards and bubbles |
-| `--radius-xl` | `rounded-xl` | 16px | the composer, the bottom sheet, the one hero card |
+| `--radius-lg` | `rounded-lg` | 14px | cards and bubbles, the composer, the bottom sheet, the one hero card |
 | `--radius-full` | `rounded-full` | round | filter chips only; also dots, and today's circle in the calendar |
 
 ## Elevation
