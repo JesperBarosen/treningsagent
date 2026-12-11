@@ -1,6 +1,11 @@
 # Treningsagent
 
-AI training agent for climbing and running: FastAPI + Claude tool use in `backend/`, Next.js 16 in `frontend/`, Supabase (migrations in `supabase/migrations/`). Setup and env vars: `README.md`. UI rules: `frontend/DESIGN.md`. Feature designs: `docs/`.
+AI training agent for climbing and running: FastAPI + Claude tool use in `backend/`, Next.js 16 in `frontend/`, Supabase (migrations in `supabase/migrations/`). Setup and env vars: `README.md`. Feature designs: `docs/`.
+
+## Design
+- Read `frontend/DESIGN.md` before any UI choice. It holds the rules; `docs/design/reference.md` only describes what exists.
+- Use only the tokens in `frontend/app/globals.css`, never a hex value in a component.
+- When UI work is finished, suggest running the design-reviewer before `/open-pr`. Don't start it yourself.
 
 # Working rules
 
