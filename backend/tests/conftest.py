@@ -410,6 +410,7 @@ class FakeClient:
         # their cache_control, the top-level cache_control): prompt caching #142.
         self.calls: list[dict] = []
         self.messages = self  # so client.messages.create(...) works
+        self.beta = self  # and client.beta.messages.create(...)
 
     def create(self, **kwargs):
         self.requests.append(json.loads(json.dumps(kwargs["messages"])))  # snapshot

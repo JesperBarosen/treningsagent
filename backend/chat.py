@@ -122,6 +122,36 @@ found, not yet checked by us"), give only what its abstract says, cite it as
 # on Claude Haiku 5.5).
 CACHE = {"type": "ephemeral"}
 
+# The conversation is an append-only log: `messages` (the session) is never
+# edited, and the API decides what Claude reads from it (context editing).
+# Server-side edits change only what Claude reads, so they never invalidate a
+# thinking block (preserved thinking, Claude Haiku 5.5) and the client keeps
+# the full, unmodified history.
+#
+# Thinking is the exception, handled in request_view() instead of here:
+# turn_context() (date, pause, profile) is part of `system`, and the tool list
+# follows auto_save, so both can change between turns. A thinking block is
+# bound to the `system`, `tools` and messages before it, and the API checks
+# every block that is *sent*, also one clear_thinking_20251015 would clear: a
+# changed system then fails the request with 400 "bound to a different
+# conversation" (checked against the real API, Dec 2026). Leaving earlier
+# turns' blocks out of the request is allowed and avoids that.
+CONTEXT_BETA = "context-management-2025-06-27"
+CONTEXT_MANAGEMENT = {"edits": [
+    # Old tool results, only in unusually long chats. The tools and system
+    # prompt are ~15k tokens and a typical chat adds a few thousand, so 60k
+    # means 40k+ tokens of conversation, about ten times a normal chat. Keep
+    # the 6 newest tool uses, so a multi-step turn keeps its own results.
+    # A clear invalidates the cached conversation from the first cleared
+    # result on, so clear at least 15k tokens at a time: the cache write of
+    # the rest (1.25x) pays for itself within a step or two at 15k fewer
+    # input tokens per request.
+    {"type": "clear_tool_uses_20250919",
+     "trigger": {"type": "input_tokens", "value": 60000},
+     "keep": {"type": "tool_uses", "value": 6},
+     "clear_at_least": {"type": "input_tokens", "value": 15000}},
+]}
+
 # How sessions get stored, by the user's setting (N4, docs/design-proposals-2.md).
 LOGGING_AUTO = "Log sessions the user describes with log_session."
 LOGGING_DRAFT = (
@@ -190,12 +220,16 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
 
     Appends Claude's replies and the tool results to `messages` as plain,
     JSON-serializable dicts, so the history can be sent over HTTP and replayed.
+    Messages already in `messages` are never changed: the history is an
+    append-only log, and CONTEXT_MANAGEMENT decides on the server what Claude
+    reads. The one exception is a refusal, which removes this turn from the end.
     Returns Claude's final text and its citations. Citation markers for claims
-    no tool returned in this turn are removed, from the reply and from the
-    history, and logged with the final model call as citation errors (#170).
+    no tool returned in this turn are removed from the reply (the history keeps
+    Claude's text as returned) and logged with the final model call as
+    citation errors (#170).
     """
     turn_start = len(messages) - 1  # index of the user message that started this turn
-    _strip_old_thinking(messages, turn_start)
+    earlier = request_view(messages[:turn_start])
     # Read once per turn, so every step of the turn sends the same prefix.
     system = system_blocks(store, auto_save)
     offered = cached_tools(tools.tools_for(auto_save))
@@ -204,15 +238,17 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
 
     for _ in range(MAX_STEPS):
         start = time.perf_counter()
-        response = client.messages.create(
+        response = client.beta.messages.create(
             model=MODEL,
             max_tokens=16000,
             system=system,
             tools=offered,
-            messages=messages,
+            messages=[*earlier, *messages[turn_start:]],
             # Automatic caching: the breakpoint moves to the last block as the
             # conversation grows, so the next step reads this one's prefix.
             cache_control=CACHE,
+            betas=[CONTEXT_BETA],
+            context_management=CONTEXT_MANAGEMENT,
         )
         seconds = time.perf_counter() - start
 
@@ -240,13 +276,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             if block.type != "tool_use":
                 continue
             log.info("tool %s(%s)", block.name, block.input)
-            try:
-                if block.name in refused:
-                    raise ValueError(f"{block.name} is not available: the user saves "
-                                     "sessions themselves. Call draft_session instead.")
-                content, is_error = tools.run_tool(store, block.name, block.input), False
-            except (ValueError, TypeError) as e:
-                content, is_error = f"Error: {e}", True  # let Claude correct itself
+            content, is_error = _run_tool(store, block.name, block.input, refused)
             results.append({"type": "tool_result", "tool_use_id": block.id,
                             "content": content, "is_error": is_error})
         messages.append({"role": "user", "content": results})
@@ -254,48 +284,70 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     return Turn(f"(stopped after {MAX_STEPS} tool rounds)")
 
 
-def _with_citations(store: tools.Store, messages: list, turn_start: int) -> Turn:
-    """Check the final message's citation markers against this turn's tool
-    results. Text blocks in the history are cleaned in place, so the next turn
-    never sees a marker that was removed."""
-    final = messages[-1]
-    known = citations.turn_claims(messages[turn_start:])
-    cited, errors, cleaned = [], [], []
-    for block in final["content"]:
-        if block.get("type") == "text":
-            text, ok, bad = citations.clean(block["text"], known)
-            block = {**block, "text": text}
-            cited += [c for c in ok if c not in cited]
-            errors += [e for e in bad if e not in errors]
-        cleaned.append(block)
-    final["content"] = cleaned
-    if errors:
-        log.warning("citation errors: %s", errors)
-    reply = "".join(b["text"] for b in cleaned if b.get("type") == "text")
-    return Turn(reply, citations.resolve(store, known, cited), errors)
-
-
 THINKING_TYPES = {"thinking", "redacted_thinking"}
 
 
-def _strip_old_thinking(messages: list, turn_start: int) -> None:
-    """Drop thinking blocks from assistant messages before `turn_start`, in place.
+def request_view(earlier: list) -> list:
+    """The earlier turns as Claude gets them: the same messages, with their
+    thinking blocks left out of the copy that is sent. `earlier` itself is
+    never changed, so the stored history keeps every block as returned.
 
-    The API only needs thinking blocks within the current tool-use turn, where
-    they must be sent back unchanged. In earlier turns they are dead weight, and
-    a client-held history may carry signatures that no longer validate.
+    Within the turn in progress thinking goes back unchanged, as it must. The
+    API allows leaving out the oldest blocks, and the view is the same on
+    every request of a conversation, so it stays cached.
     """
-    for i, message in enumerate(messages[:turn_start]):
+    view = []
+    for message in earlier:
         content = message.get("content")
-        if message.get("role") != "assistant" or not isinstance(content, list):
-            continue
-        kept = [b for b in content if b.get("type") not in THINKING_TYPES]
-        if kept and len(kept) != len(content):  # never leave an assistant message empty
-            messages[i] = {**message, "content": kept}
+        if message.get("role") == "assistant" and isinstance(content, list):
+            kept = [b for b in content if b.get("type") not in THINKING_TYPES]
+            if kept and len(kept) != len(content):  # never send an empty assistant message
+                message = {**message, "content": kept}
+        view.append(message)
+    return view
+
+
+def _run_tool(store: tools.Store, name: str, tool_input: dict,
+              refused: set[str]) -> tuple[str, bool]:
+    """One tool call's result as (content, is_error). Every exception becomes
+    an error result, so one failing tool (a database error, a bug) never
+    crashes the turn: Claude sees the error and can say what didn't work."""
+    try:
+        if name in refused:
+            raise ValueError(f"{name} is not available: the user saves "
+                             "sessions themselves. Call draft_session instead.")
+        return tools.run_tool(store, name, tool_input), False
+    except (ValueError, TypeError) as e:
+        return f"Error: {e}", True  # bad input: let Claude correct itself
+    except Exception:
+        # Not Claude's fault, and the message may hold internals: log it in
+        # full, and tell Claude only that the tool failed.
+        log.exception("tool %s failed", name)
+        return (f"Error: {name} failed because of a problem on our side, not "
+                "your input. Tell the user it didn't work this time."), True
+
+
+def _with_citations(store: tools.Store, messages: list, turn_start: int) -> Turn:
+    """Check the final message's citation markers against this turn's tool
+    results, and clean only the reply sent to the user. The history keeps
+    Claude's text as returned, so it stays an append-only log; a marker removed
+    here can't be reused later, because each turn accepts only claims from its
+    own tool results (citations.turn_claims)."""
+    known = citations.turn_claims(messages[turn_start:])
+    cited, errors, parts = [], [], []
+    for block in messages[-1]["content"]:
+        if block.get("type") == "text":
+            text, ok, bad = citations.clean(block["text"], known)
+            parts.append(text)
+            cited += [c for c in ok if c not in cited]
+            errors += [e for e in bad if e not in errors]
+    if errors:
+        log.warning("citation errors: %s", errors)
+    return Turn("".join(parts), citations.resolve(store, known, cited), errors)
 
 
 def _log_model_call(store: tools.Store, conversation_id: str,
-                    response: anthropic.types.Message, seconds: float,
+                    response: anthropic.types.beta.BetaMessage, seconds: float,
                     citation_errors: list[str] = ()) -> None:
     usage = response.usage
     extra = {"citation_errors": list(citation_errors)} if citation_errors else {}
