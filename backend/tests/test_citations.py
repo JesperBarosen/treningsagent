@@ -51,10 +51,19 @@ def test_unknown_markers_are_stripped_and_logged(lib_store):
     out, messages = turn(lib_store, "Tapering helps [[made-up-2020:c1]]. Rest too [[bell-2023:c9]].", SEARCH)
     assert out.reply == "Tapering helps. Rest too."
     assert out.citations == [] and out.citation_errors == ["made-up-2020:c1", "bell-2023:c9"]
-    # Logged with the final model call only, and the history is cleaned too.
+    # Logged with the final model call only. The history keeps Claude's text
+    # as returned: it is an append-only log, and only the reply is cleaned.
     assert lib_store.model_calls[-1]["citation_errors"] == ["made-up-2020:c1", "bell-2023:c9"]
     assert "citation_errors" not in lib_store.model_calls[0]
-    assert messages[-1]["content"][0]["text"] == "Tapering helps. Rest too."
+    assert messages[-1]["content"][0]["text"] == "Tapering helps [[made-up-2020:c1]]. Rest too [[bell-2023:c9]]."
+
+
+def test_a_removed_marker_left_in_the_history_is_removed_again_next_turn(lib_store):
+    _, earlier = turn(lib_store, "Tapering helps [[made-up-2020:c1]].", SEARCH)
+    client = FakeClient(make_message("end_turn", [{"type": "text", "text": "Yes [[made-up-2020:c1]]."}]))
+    messages = [*earlier, {"role": "user", "content": "Sure?"}]
+    out = chat.run_turn_full(client, lib_store, messages, "c1")
+    assert out.reply == "Yes." and out.citation_errors == ["made-up-2020:c1"]
 
 
 def test_a_claim_cited_twice_is_listed_once(lib_store):

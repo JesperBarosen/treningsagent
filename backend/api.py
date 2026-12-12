@@ -54,8 +54,9 @@ app.add_middleware(
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
     # The `history` returned by the previous /chat call, unchanged. The server
-    # keeps no conversation state. Thinking blocks from earlier turns are
-    # stripped before each call (chat.run_turn), so they are optional here.
+    # keeps no conversation state and never edits earlier messages: it only
+    # appends, and the API's context editing decides what Claude reads
+    # (chat.CONTEXT_MANAGEMENT). Send thinking blocks back as they are.
     history: list[dict] = []
     # Returned by the first /chat call; send it back to group cost per conversation.
     conversation_id: uuid.UUID | None = None

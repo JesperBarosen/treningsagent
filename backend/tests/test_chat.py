@@ -4,7 +4,7 @@ import json
 
 import chat
 import tools
-from conftest import FakeClient, make_message
+from conftest import FakeClient, FakeStore, make_message
 
 CONVERSATION_ID = "11111111-1111-1111-1111-111111111111"
 
@@ -66,34 +66,86 @@ def thinking(text: str) -> dict:
     return {"type": "thinking", "thinking": text, "signature": f"sig-{text}"}
 
 
-def test_thinking_is_kept_only_within_the_current_turn(store):
-    earlier = [
-        {"role": "user", "content": "Ran yesterday"},
-        {"role": "assistant", "content": [thinking("old"), {**LOG_RUN, "id": "toolu_0"}]},
-        {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_0",
-                                      "content": "ok", "is_error": False}]},
-        {"role": "assistant", "content": [thinking("old2"),
-                                          {"type": "redacted_thinking", "data": "x"},
-                                          {"type": "text", "text": "Logged."}]},
-    ]
+EARLIER_WITH_THINKING = [
+    {"role": "user", "content": "Ran yesterday"},
+    {"role": "assistant", "content": [thinking("old"), {**LOG_RUN, "id": "toolu_0"}]},
+    {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_0",
+                                  "content": "ok", "is_error": False}]},
+    {"role": "assistant", "content": [thinking("old2"),
+                                      {"type": "redacted_thinking", "data": "x"},
+                                      {"type": "text", "text": "Logged [[made-up-2020:c1]]."}]},
+]
+
+
+def test_earlier_messages_are_never_changed(store):
+    """The history is an append-only log: a turn with thinking, a tool round
+    and a removed citation leaves every earlier message exactly as it was, and
+    every request sends them unchanged."""
     client = FakeClient(
         make_message("tool_use", [thinking("new"), LOG_RUN]),
-        make_message("end_turn", [{"type": "text", "text": "Logged again."}]),
+        make_message("end_turn", [{"type": "text", "text": "Again [[made-up-2020:c1]]."}]),
     )
-    messages = [*earlier, {"role": "user", "content": "Ran 30 min, effort 5"}]
+    before = json.loads(json.dumps(EARLIER_WITH_THINKING))
+    messages = [*json.loads(json.dumps(EARLIER_WITH_THINKING)),
+                {"role": "user", "content": "Ran 30 min, effort 5"}]
+    first = messages[:5]
 
+    reply = chat.run_turn(client, store, messages, CONVERSATION_ID)
+
+    assert messages[:4] == before
+    assert all(a is b for a, b in zip(messages[:5], first))  # same objects, not copies
+    assert messages[4] == {"role": "user", "content": "Ran 30 min, effort 5"}
+    assert all(r[:4] == before for r in client.requests)
+    # The reply is cleaned; the history keeps Claude's text as returned.
+    assert reply == "Again."
+    assert messages[-1]["content"] == [{"type": "text", "text": "Again [[made-up-2020:c1]]."}]
+
+
+def test_context_editing_is_left_to_the_api(store):
+    client = FakeClient(
+        make_message("tool_use", [thinking("new"), LOG_RUN]),
+        make_message("end_turn", [{"type": "text", "text": "Done."}]),
+    )
+    messages = [*json.loads(json.dumps(EARLIER_WITH_THINKING)),
+                {"role": "user", "content": "Ran 30 min, effort 5"}]
     chat.run_turn(client, store, messages, CONVERSATION_ID)
 
-    def thinking_in(history):
-        return [b.get("thinking", b["type"]) for m in history if m["role"] == "assistant"
-                for b in m["content"] if b["type"] in chat.THINKING_TYPES]
+    for call in client.calls:
+        assert call["betas"] == ["context-management-2025-06-27"]
+        edits = call["context_management"]["edits"]
+        # The thinking edit must come first; tool results are cleared only in long chats.
+        assert [e["type"] for e in edits] == ["clear_thinking_20251015", "clear_tool_uses_20250919"]
+        assert edits[0]["keep"] == {"type": "thinking_turns", "value": 1}
+        assert edits[1]["clear_at_least"]["type"] == "input_tokens"
+        assert edits[1]["trigger"]["value"] > 30000
+    # This turn's thinking goes back with its tool result, as returned.
+    assert client.requests[1][-2]["content"][0] == thinking("new")
 
-    # Earlier turns lose their thinking on the first call; this turn's thinking
-    # goes back unchanged with its tool results on the second.
-    assert thinking_in(client.requests[0]) == []
-    assert thinking_in(client.requests[1]) == ["new"]
-    assert messages[1]["content"] == [{**LOG_RUN, "id": "toolu_0"}]
-    assert messages[3]["content"] == [{"type": "text", "text": "Logged."}]
+
+class BrokenStore(FakeStore):
+    """A store whose write fails, as with a database outage."""
+
+    def insert_session(self, row, climbs=()):
+        raise RuntimeError("connection to server lost: secret-host:5432")
+
+
+def test_any_tool_exception_becomes_an_error_result(caplog):
+    client = FakeClient(
+        make_message("tool_use", [LOG_RUN]),
+        make_message("end_turn", [{"type": "text", "text": "That didn't work."}]),
+    )
+    messages = [{"role": "user", "content": "Ran 30 min, effort 5"}]
+    broken = BrokenStore()
+
+    with caplog.at_level("ERROR", logger="chat"):
+        reply = chat.run_turn(client, broken, messages, CONVERSATION_ID, auto_save=True)
+
+    assert reply == "That didn't work."  # the turn went on
+    result = client.requests[1][-1]["content"][0]
+    assert result["is_error"] and "log_session failed" in result["content"]
+    assert "secret-host" not in result["content"]  # internals stay in the log
+    record = next(r for r in caplog.records if r.name == "chat")
+    assert record.exc_info and record.exc_info[0] is RuntimeError  # with its traceback
 
 
 def test_every_model_call_is_logged(store):
