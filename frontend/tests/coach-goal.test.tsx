@@ -1,6 +1,6 @@
 // #83: the active goal as one line in Coach's "This week" glance, linking to
 // the goal on the Dashboard.
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal, GradeGoal, PaceGoal, TrainingLoad } from "@/lib/api";
 
@@ -78,7 +78,7 @@ describe("the Dashboard end of the link", () => {
     render(<GoalsSection />);
     const card = await screen.findByRole("listitem", { name: /7–15 km/ });
     expect(card).toHaveAttribute("id", "goal-2");
-    expect(scroll).toHaveBeenCalled();
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
     window.history.replaceState(null, "", "/");
   });
 });
