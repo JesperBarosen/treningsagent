@@ -79,8 +79,7 @@ EARLIER_WITH_THINKING = [
 
 def test_earlier_messages_are_never_changed(store):
     """The history is an append-only log: a turn with thinking, a tool round
-    and a removed citation leaves every earlier message exactly as it was, and
-    every request sends them unchanged."""
+    and a removed citation leaves every earlier message exactly as it was."""
     client = FakeClient(
         make_message("tool_use", [thinking("new"), LOG_RUN]),
         make_message("end_turn", [{"type": "text", "text": "Again [[made-up-2020:c1]]."}]),
@@ -95,13 +94,12 @@ def test_earlier_messages_are_never_changed(store):
     assert messages[:4] == before
     assert all(a is b for a, b in zip(messages[:5], first))  # same objects, not copies
     assert messages[4] == {"role": "user", "content": "Ran 30 min, effort 5"}
-    assert all(r[:4] == before for r in client.requests)
     # The reply is cleaned; the history keeps Claude's text as returned.
     assert reply == "Again."
     assert messages[-1]["content"] == [{"type": "text", "text": "Again [[made-up-2020:c1]]."}]
 
 
-def test_context_editing_is_left_to_the_api(store):
+def test_requests_leave_out_earlier_thinking_and_clear_old_tool_results(store):
     client = FakeClient(
         make_message("tool_use", [thinking("new"), LOG_RUN]),
         make_message("end_turn", [{"type": "text", "text": "Done."}]),
@@ -110,16 +108,23 @@ def test_context_editing_is_left_to_the_api(store):
                 {"role": "user", "content": "Ran 30 min, effort 5"}]
     chat.run_turn(client, store, messages, CONVERSATION_ID)
 
+    def thinking_in(history):
+        return [b.get("thinking", b["type"]) for m in history if m["role"] == "assistant"
+                for b in m["content"] if b["type"] in chat.THINKING_TYPES]
+
+    # Earlier turns' thinking is left out of every request (a changed system
+    # prompt would make it fail the API's prefix check); this turn's goes back
+    # unchanged with its tool result. Both requests send the same earlier part.
+    assert thinking_in(client.requests[0]) == []
+    assert thinking_in(client.requests[1]) == ["new"]
+    assert client.requests[0][:4] == client.requests[1][:4] == chat.request_view(EARLIER_WITH_THINKING)
+    assert thinking_in(messages) == ["old", "old2", "redacted_thinking", "new"]  # all kept in the history
     for call in client.calls:
         assert call["betas"] == ["context-management-2025-06-27"]
-        edits = call["context_management"]["edits"]
-        # The thinking edit must come first; tool results are cleared only in long chats.
-        assert [e["type"] for e in edits] == ["clear_thinking_20251015", "clear_tool_uses_20250919"]
-        assert edits[0]["keep"] == {"type": "thinking_turns", "value": 1}
-        assert edits[1]["clear_at_least"]["type"] == "input_tokens"
-        assert edits[1]["trigger"]["value"] > 30000
-    # This turn's thinking goes back with its tool result, as returned.
-    assert client.requests[1][-2]["content"][0] == thinking("new")
+        [edit] = call["context_management"]["edits"]
+        assert edit["type"] == "clear_tool_uses_20250919"
+        assert edit["clear_at_least"]["type"] == "input_tokens"
+        assert edit["trigger"]["value"] > 30000  # only unusually long chats
 
 
 class BrokenStore(FakeStore):

@@ -127,17 +127,17 @@ CACHE = {"type": "ephemeral"}
 # Server-side edits change only what Claude reads, so they never invalidate a
 # thinking block (preserved thinking, Claude Haiku 5.5) and the client keeps
 # the full, unmodified history.
+#
+# Thinking is the exception, handled in request_view() instead of here:
+# turn_context() (date, pause, profile) is part of `system`, and the tool list
+# follows auto_save, so both can change between turns. A thinking block is
+# bound to the `system`, `tools` and messages before it, and the API checks
+# every block that is *sent*, also one clear_thinking_20251015 would clear: a
+# changed system then fails the request with 400 "bound to a different
+# conversation" (checked against the real API, Dec 2026). Leaving earlier
+# turns' blocks out of the request is allowed and avoids that.
 CONTEXT_BETA = "context-management-2025-06-27"
 CONTEXT_MANAGEMENT = {"edits": [
-    # Must come first. Keep thinking only from the turn in progress: within a
-    # turn it goes back with the tool results, as it must. Earlier turns'
-    # thinking is cleared, as _strip_old_thinking used to do on the client:
-    # turn_context() (date, pause, profile, logging mode) is part of `system`
-    # and can change between turns, and a thinking block is bound to the
-    # `system` it was produced under, so older blocks would fail the prefix
-    # check (a possible 400 on Haiku 5.5). Clearing costs one cache write of
-    # the last turn's tail per new user message: a few hundred tokens.
-    {"type": "clear_thinking_20251015", "keep": {"type": "thinking_turns", "value": 1}},
     # Old tool results, only in unusually long chats. The tools and system
     # prompt are ~15k tokens and a typical chat adds a few thousand, so 60k
     # means 40k+ tokens of conversation, about ten times a normal chat. Keep
@@ -229,6 +229,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     citation errors (#170).
     """
     turn_start = len(messages) - 1  # index of the user message that started this turn
+    earlier = request_view(messages[:turn_start])
     # Read once per turn, so every step of the turn sends the same prefix.
     system = system_blocks(store, auto_save)
     offered = cached_tools(tools.tools_for(auto_save))
@@ -242,7 +243,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             max_tokens=16000,
             system=system,
             tools=offered,
-            messages=messages,
+            messages=[*earlier, *messages[turn_start:]],
             # Automatic caching: the breakpoint moves to the last block as the
             # conversation grows, so the next step reads this one's prefix.
             cache_control=CACHE,
@@ -281,6 +282,29 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         messages.append({"role": "user", "content": results})
 
     return Turn(f"(stopped after {MAX_STEPS} tool rounds)")
+
+
+THINKING_TYPES = {"thinking", "redacted_thinking"}
+
+
+def request_view(earlier: list) -> list:
+    """The earlier turns as Claude gets them: the same messages, with their
+    thinking blocks left out of the copy that is sent. `earlier` itself is
+    never changed, so the stored history keeps every block as returned.
+
+    Within the turn in progress thinking goes back unchanged, as it must. The
+    API allows leaving out the oldest blocks, and the view is the same on
+    every request of a conversation, so it stays cached.
+    """
+    view = []
+    for message in earlier:
+        content = message.get("content")
+        if message.get("role") == "assistant" and isinstance(content, list):
+            kept = [b for b in content if b.get("type") not in THINKING_TYPES]
+            if kept and len(kept) != len(content):  # never send an empty assistant message
+                message = {**message, "content": kept}
+        view.append(message)
+    return view
 
 
 def _run_tool(store: tools.Store, name: str, tool_input: dict,

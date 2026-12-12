@@ -58,8 +58,8 @@ def test_chat_returns_citations_for_this_turns_claims(make_app, store, monkeypat
 
 
 def test_history_is_sent_back_and_returned_unchanged(make_app):
-    """Earlier thinking is kept in the history; the API's context editing
-    decides what Claude reads (chat.CONTEXT_MANAGEMENT)."""
+    """Earlier thinking stays in the history; only the request leaves it out
+    (chat.request_view)."""
     http, fake = make_app(make_message("end_turn", [{"type": "text", "text": "Second"}]))
     history = [{"role": "user", "content": "Hello"},
                {"role": "assistant", "content": [THINKING, {"type": "text", "text": "Hi!"}]}]
@@ -68,7 +68,11 @@ def test_history_is_sent_back_and_returned_unchanged(make_app):
     res = http.post("/chat", json={"message": "Again", "history": history,
                                    "conversation_id": conversation_id})
 
-    assert fake.requests[0] == [*history, {"role": "user", "content": "Again"}]
+    assert fake.requests[0] == [
+        {"role": "user", "content": "Hello"},
+        {"role": "assistant", "content": [{"type": "text", "text": "Hi!"}]},
+        {"role": "user", "content": "Again"},
+    ]
     assert res.json()["history"][:2] == history
     assert res.json()["conversation_id"] == conversation_id
 
