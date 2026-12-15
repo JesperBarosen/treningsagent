@@ -18,7 +18,7 @@ Up to <N> minutes and about <M> % of my usage. Use it if it makes the result bet
 Issue, branch and worktree, and files worth reading first.
 
 ## Memory (always on big tasks)
-Before you start, read the memory files that bear on this task (CLAUDE.md, PROGRESS.md, docs/notes/, the lessons). Treat what they say as theories: check each one you rely on against the code, tests or logs, and tell me which ones turned out wrong or stale. Write a memory note when I ask for one, or when something is clearly worth remembering for a later session. That judgement is yours.
+Before you start, read the memory files that bear on this task (CLAUDE.md, docs/, and PROGRESS.md or docs/lessons.md when they exist). Treat what they say as theories: check each one you rely on against the code, tests or logs, and tell me which ones turned out wrong or stale. Write a memory note when I ask for one, or when something is clearly worth remembering for a later session. That judgement is yours.
 
 ## Hard limits (always, with the reason)
 - Never print, log or commit secrets, and never open .env (the repo is public).

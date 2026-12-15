@@ -31,8 +31,8 @@ Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAP
 3. `get_store` in `backend/api.py` verifies the token, opens a Postgres connection and checks that the email is on the invite list.
 4. `limits.check_chat` runs before Claude is called: global month budget, global day budget, the user's tokens today, the user's messages in the last hour. A hit returns HTTP 429 with a `limit` name.
 5. `chat.run_turn_full` runs the loop (next section) and returns the reply, the updated history and the citations.
-6. `post_chat` returns the reply plus structured items pulled from the tool results: `drafts`, `proposals`, `change_proposals`, `profile_updates`, `logged_sessions`, `citations`.
-7. `chat.tsx` shows the reply with cards for each item. The history goes to `localStorage` (`frontend/lib/chat-storage.ts`), keyed by user.
+6. `post_chat` returns the reply plus lists taken from the tool results of this turn: `drafts`, `proposals`, `change_proposals`, `profile_updates`, `logged_sessions` and `citations`. Each list is something the app can show as a card or chip.
+7. `chat.tsx` shows the reply with a card for each item. The history goes to `localStorage` (`frontend/lib/chat-storage.ts`), keyed by user.
 8. A `[[claim-id]]` marker in the reply becomes a source chip (`frontend/lib/citations.ts`, `chipFor`). Tapping a chip opens the claim and its paper.
 
 The server keeps no conversation. The client sends the history on every call.
@@ -41,7 +41,7 @@ The server keeps no conversation. The client sends the history on every call.
 
 `run_turn_full` in `backend/chat.py` is a plain `for` loop, at most `MAX_STEPS = 10` rounds. Each round calls `client.messages.create`. If `stop_reason` is `tool_use`, it runs every requested tool with `tools.run_tool`, appends the results as one user message and loops. Otherwise it returns the text. A tool error (`ValueError`) goes back to Claude as an `is_error` result, so it can correct its call. Every call logs tokens and latency to `model_calls`. That table feeds the cost limits.
 
-Also in the loop: the reply is checked so that a `[[claim]]` marker survives only if a tool returned that claim in this turn (`citations.py`). The stable system prompt and the tool list carry cache breakpoints. The per-turn context (today's date, pause, training profile) comes after them, so it does not break the cache.
+Two more things happen in the loop. First, a `[[claim]]` marker stays in the reply only if a tool returned that claim in this turn (`citations.py`), so Claude cannot invent a source. Second, the fixed system prompt and the tool list are cached, to cut cost. Today's date, an active pause and the training profile are added after the cached part, so they do not break the cache.
 
 **Why no framework.** The loop is about 50 lines. Plain code makes every step visible and testable: the tests pass a fake client and a fake store. A framework would add a layer to learn and debug, and the app needs no feature from it.
 
@@ -72,7 +72,7 @@ Design: `docs/research-library.md`.
 
 ## Limits and cost
 
-`backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (9 USD a month, 1 USD a day), 50,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. Logging a session by hand skips these checks. The model is Haiku for cost. A turn is one request, so Vercel's 300 s limit (`backend/vercel.json`) bounds the worst case (`docs/deploy.md`).
+`backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (9 USD a month, 1 USD a day), 50,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it is bounded by Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`). A normal turn takes a few seconds (`docs/deploy.md`).
 
 ## Testing
 
