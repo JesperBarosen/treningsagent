@@ -51,6 +51,23 @@ export function outsideLearned(text) {
   return text.slice(0, s) + text.slice(e + LEARNED_END.length);
 }
 
+export const isAllowedPath = (rel) => ALLOW.some((re) => re.test(rel));
+
+// Anything in the worktree that changed outside the allowlist (the dreamer wrote it directly,
+// or a tool did) is undone, so "git add -A" can only ever commit allowed paths.
+export function revertStray(root) {
+  const stray = [];
+  const status = git(root, ["status", "--porcelain", "-uall"]) ?? "";
+  for (const line of status.split("\n").filter(Boolean)) {
+    const rel = line.slice(3).replace(/^"|"$/g, "");
+    if (rel.startsWith(".dream/") || isAllowedPath(rel) || rel === "evals/agent-team/history.jsonl") continue;
+    stray.push(rel);
+    if (line.startsWith("??")) fs.rmSync(path.join(root, rel), { recursive: true, force: true });
+    else git(root, ["checkout", "--", rel]);
+  }
+  return stray;
+}
+
 function walk(dir, base = dir) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
@@ -242,6 +259,7 @@ function main() {
     today: a.today ?? new Date().toISOString().slice(0, 10),
     agentCalls,
   });
+  for (const rel of revertStray(root)) report.rejected.push({ path: rel, reason: "changed outside the allowlist: reverted" });
   fs.mkdirSync(path.join(root, ".dream"), { recursive: true });
   fs.writeFileSync(path.join(root, ".dream", "apply-report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(

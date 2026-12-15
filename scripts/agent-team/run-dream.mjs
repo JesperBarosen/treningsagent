@@ -145,7 +145,8 @@ function main() {
       dreamOk = true;
     } else {
       const r = run("claude", ["-p", "/dream", "--agent", "dreamer", "--permission-mode", "dontAsk",
-        "--allowedTools", "Read,Grep,Glob,Write(.dream/**),Bash(git log:*),Bash(git show:*),Bash(git diff:*)",
+        // An Edit rule covers Write too. "Write(.dream/**)" is denied in dontAsk mode (checked 15 Dec).
+        "--allowedTools", "Read,Grep,Glob,Edit(.dream/**),Bash(git log:*),Bash(git show:*),Bash(git diff:*)",
         "--max-budget-usd", budget, "--max-turns", "80", "--output-format", "json"], { cwd: wt, timeout: 45 * 60 * 1000 });
       if (r.error) log(`dream: the dreamer did not run: ${r.error.message}`);
       try {
@@ -156,8 +157,13 @@ function main() {
       dreamOk = !r.error && dreamJson.subtype === "success";
       log(`dream: dreamer ${dreamJson.subtype ?? "failed"}, ${dreamJson.num_turns ?? "?"} turns, $${(dreamJson.total_cost_usd ?? 0).toFixed(2)} of $${budget}`);
     }
-    fs.writeFileSync(path.join(wt, ".dream", "dream-run.json"), JSON.stringify({ cost: dreamJson.total_cost_usd ?? null, turns: dreamJson.num_turns ?? null, subtype: dreamJson.subtype ?? null, budget }, null, 2));
-    if (!fs.existsSync(path.join(wt, ".dream", "staging")) && !dreamOk) throw new StopRun("the dreamer failed and staged nothing");
+    const denials = Array.isArray(dreamJson.permission_denials) ? dreamJson.permission_denials : [];
+    fs.writeFileSync(path.join(wt, ".dream", "dream-run.json"), JSON.stringify({ cost: dreamJson.total_cost_usd ?? null, turns: dreamJson.num_turns ?? null, subtype: dreamJson.subtype ?? null, budget, permissionDenials: denials.map((d) => `${d.tool_name}: ${d.tool_input?.file_path ?? ""}`), result: String(dreamJson.result ?? "").slice(0, 1500) }, null, 2));
+    if (denials.length) log(`dream: ${denials.length} tool call(s) were denied, first: ${denials[0].tool_name} ${denials[0].tool_input?.file_path ?? ""}`);
+    // "success" with no report and nothing staged means the dreamer could not write: never read it as "no change".
+    if (!fs.existsSync(path.join(wt, ".dream", "report.md")) && !fs.existsSync(path.join(wt, ".dream", "staging"))) {
+      throw new StopRun("the dreamer wrote no report and staged nothing (see .dream/dream-run.json)");
+    }
 
     // Apply. A crash here must not look like "no change".
     const ap = run("node", [path.join(wt, "scripts", "agent-team", "apply-dream.mjs")], { cwd: wt });

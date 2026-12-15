@@ -1,10 +1,11 @@
 // Run: node --test scripts/agent-team/
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { LEARNED_END, LEARNED_START, applyDream, outsideLearned, parseFrontmatter } from "./apply-dream.mjs";
+import { LEARNED_END, LEARNED_START, applyDream, outsideLearned, parseFrontmatter, revertStray } from "./apply-dream.mjs";
 import { checkText, shingles } from "./privacy-check.mjs";
 
 function setup() {
@@ -125,6 +126,26 @@ test("orphan topics are reported", () => {
   const s = setup();
   s.put(s.root, ".claude/agent-memory/reviewer/topics/lonely.md", topic("lonely"));
   assert.equal(s.run().orphans.length, 1);
+});
+
+test("stray changes outside the allowlist are reverted", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stray-"));
+  const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
+  const g = (...a) => spawnSync("git", ["-C", dir, ...a], { encoding: "utf8", env });
+  g("init", "-q", "-b", "main");
+  fs.mkdirSync(path.join(dir, "backend"));
+  fs.writeFileSync(path.join(dir, "backend", "chat.py"), "ok = 1\n");
+  g("add", "-A");
+  g("commit", "-q", "-m", "base");
+  fs.writeFileSync(path.join(dir, "backend", "chat.py"), "ok = 0\n"); // modified
+  fs.writeFileSync(path.join(dir, "backend", "new.py"), "x\n"); // untracked
+  fs.mkdirSync(path.join(dir, ".claude", "agent-memory", "reviewer", "topics"), { recursive: true });
+  fs.writeFileSync(path.join(dir, ".claude", "agent-memory", "reviewer", "topics", "a.md"), "allowed\n");
+  const stray = revertStray(dir).sort();
+  assert.deepEqual(stray, ["backend/chat.py", "backend/new.py"]);
+  assert.equal(fs.readFileSync(path.join(dir, "backend", "chat.py"), "utf8"), "ok = 1\n");
+  assert.equal(fs.existsSync(path.join(dir, "backend", "new.py")), false);
+  assert.ok(fs.existsSync(path.join(dir, ".claude", "agent-memory", "reviewer", "topics", "a.md")));
 });
 
 test("helpers", () => {
