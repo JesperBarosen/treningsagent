@@ -143,7 +143,7 @@ test("stray changes outside the allowlist are reverted", () => {
   fs.writeFileSync(path.join(dir, ".claude", "agent-memory", "reviewer", "topics", "a.md"), "allowed\n");
   const stray = revertStray(dir).sort();
   assert.deepEqual(stray, ["backend/chat.py", "backend/new.py"]);
-  assert.equal(fs.readFileSync(path.join(dir, "backend", "chat.py"), "utf8"), "ok = 1\n");
+  assert.equal(fs.readFileSync(path.join(dir, "backend", "chat.py"), "utf8").replace(/\r\n/g, "\n"), "ok = 1\n"); // git may add CRLF on Windows
   assert.equal(fs.existsSync(path.join(dir, "backend", "new.py")), false);
   assert.ok(fs.existsSync(path.join(dir, ".claude", "agent-memory", "reviewer", "topics", "a.md")));
 });

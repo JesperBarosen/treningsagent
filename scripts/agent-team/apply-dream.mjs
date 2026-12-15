@@ -59,10 +59,12 @@ export function revertStray(root) {
   const stray = [];
   const status = git(root, ["status", "--porcelain", "-uall"]) ?? "";
   for (const line of status.split("\n").filter(Boolean)) {
-    const rel = line.slice(3).replace(/^"|"$/g, "");
+    const m = /^([ MADRCU?!]{1,2})\s+(.*)$/.exec(line); // git() trims, so the first line may lack its leading space
+    if (!m) continue;
+    const rel = m[2].replace(/^"|"$/g, "");
     if (rel.startsWith(".dream/") || isAllowedPath(rel) || rel === "evals/agent-team/history.jsonl") continue;
     stray.push(rel);
-    if (line.startsWith("??")) fs.rmSync(path.join(root, rel), { recursive: true, force: true });
+    if (m[1].trim() === "??") fs.rmSync(path.join(root, rel), { recursive: true, force: true });
     else git(root, ["checkout", "--", rel]);
   }
   return stray;

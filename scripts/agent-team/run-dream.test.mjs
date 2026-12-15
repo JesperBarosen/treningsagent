@@ -84,6 +84,28 @@ fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nOne reviewe
   assert.equal(git("branch", "--list", "dream/*").stdout.trim().split("\n").length, 1, "no second branch");
 });
 
+test("a dreamer that writes nothing stops the run and the inbox comes back", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "rundream-empty-"));
+  const repo = path.join(tmp, "proj");
+  const inbox = path.join(tmp, "inbox");
+  for (const d of [repo, inbox, path.join(tmp, "projects"), path.join(repo, "scripts", "agent-team")]) fs.mkdirSync(d, { recursive: true });
+  for (const f of fs.readdirSync(here).filter((n) => n.endsWith(".mjs") && !n.endsWith(".test.mjs"))) fs.copyFileSync(path.join(here, f), path.join(repo, "scripts", "agent-team", f));
+  const env = { ...process.env, AGENT_INBOX_DIR: inbox, DREAM_PROJECTS_DIR: path.join(tmp, "projects"), GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
+  const git = (...a) => spawnSync("git", ["-C", repo, ...a], { encoding: "utf8", env });
+  git("init", "-q", "-b", "main");
+  git("add", "-A");
+  git("commit", "-q", "-m", "base");
+  const note = formatNote({ type: "mistake", evidence: "a/b.ts:3", text: "A note that must survive an empty dream." }, "rev-1");
+  fs.writeFileSync(path.join(inbox, "reviewer.md"), note);
+  const fake = path.join(tmp, "idle.mjs");
+  fs.writeFileSync(fake, "// does nothing, like a dreamer whose writes were denied\n");
+  const r = spawnSync("node", [path.join(repo, "scripts", "agent-team", "run-dream.mjs"), "--base", "main", "--no-eval"], { cwd: repo, encoding: "utf8", env: { ...env, DREAM_FAKE_DREAMER: fake } });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /wrote no report and staged nothing/);
+  assert.equal(fs.readFileSync(path.join(inbox, "reviewer.md"), "utf8"), note);
+  assert.equal(fs.existsSync(path.join(inbox, "state.json")), false);
+});
+
 test("a crash in apply-dream stops the run: no commit, the inbox comes back", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "rundream-fail-"));
   const repo = path.join(tmp, "proj");
@@ -103,7 +125,7 @@ test("a crash in apply-dream stops the run: no commit, the inbox comes back", ()
   const note = formatNote({ type: "mistake", evidence: "a/b.ts:3", text: "A note that must survive a crashed dream." }, "rev-202612150900-ab");
   fs.writeFileSync(path.join(inbox, "reviewer.md"), note);
   const fake = path.join(tmp, "sabotage.mjs"); // breaks the apply step, as a crash would
-  fs.writeFileSync(fake, `import fs from "node:fs"; import path from "node:path"; fs.writeFileSync(path.join(process.argv[2], "scripts", "agent-team", "apply-dream.mjs"), "throw new Error('boom');");`);
+  fs.writeFileSync(fake, `import fs from "node:fs"; import path from "node:path"; const wt = process.argv[2]; fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nx\\n"); fs.writeFileSync(path.join(wt, "scripts", "agent-team", "apply-dream.mjs"), "throw new Error('boom');");`);
   const r = spawnSync("node", [path.join(repo, "scripts", "agent-team", "run-dream.mjs"), "--base", "main", "--no-eval"], { cwd: repo, encoding: "utf8", env: { ...env, DREAM_FAKE_DREAMER: fake } });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /STOPPED: apply-dream failed/);
