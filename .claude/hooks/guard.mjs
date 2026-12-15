@@ -1,8 +1,10 @@
 // PreToolUse guard: blocks tool calls that break a rule in CLAUDE.md.
 // - Edit/Write/MultiEdit/Read of .env and .env.* (.env.example is allowed)
 // - Edit/Write/MultiEdit of backend/uv.lock and frontend/package-lock.json
+// - Edit/Write/MultiEdit under .claude/agent-memory/ unless the branch is dream/*
 // - git commit / git push on main, and git push to main from any branch
 // Exit 2 blocks the call and shows the message to Claude; exit 0 allows it.
+import fs from "node:fs";
 import path from "node:path";
 import { readInput, report, nativePath, git } from "./lib.mjs";
 
@@ -27,10 +29,25 @@ function checkFile(filePath) {
         `.env files stay private. Ask the user to change it themselves (.env.example is allowed).`,
     );
   }
+  checkMemory(p);
   if (EDIT_TOOLS.has(tool) && LOCK_FILES.some((lock) => p.toLowerCase().endsWith("/" + lock))) {
     report(
       `Blocked: ${tool} on ${base}. CLAUDE.md, "Commits": lock files change only through ` +
         `the package manager (npm install, uv add), never by hand.`,
+    );
+  }
+}
+
+function checkMemory(p) {
+  if (!EDIT_TOOLS.has(tool) || !/\/\.claude\/agent-memory(-local)?\//i.test(p)) return;
+  let dir = path.dirname(p);
+  while (!fs.existsSync(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir);
+  const branch = git(dir, ["branch", "--show-current"]) ?? "";
+  if (!branch.startsWith("dream/")) {
+    report(
+      `Blocked: ${tool} on ${path.posix.basename(p)} under .claude/agent-memory/. docs/agent-team.md, "Memory": ` +
+        `agent memory changes only on dream/* branches, through /dream. During a session write a note ` +
+        `with node scripts/agent-team/inbox.mjs instead.`,
     );
   }
 }
