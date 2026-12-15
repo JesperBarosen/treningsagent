@@ -109,7 +109,7 @@ Design and reasons: [agent-team.md](agent-team.md). "Reusable" means it can move
 | `scripts/register-dream-task.ps1` | Registers the Sunday 20:00 task. `-Off`, `-On`, `-Unregister`, `-WhatIf` | `powershell -File scripts/register-dream-task.ps1 -WhatIf` | The transcripts live on this PC, so a local task | Windows only |
 | guard: memory rule | Blocks edits under `.claude/agent-memory/` off `dream/*` | Automatic | Memory changes only through the dream, behind evals | Yes |
 | `settings.json`: `env` and `permissions` | Serial agents (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=1`); the inbox command needs no prompt | Automatic | Parallel agents are the default and would double the cost | Yes |
-| `agent-team` CI job | Runs `node --test .claude/hooks scripts/agent-team` | Automatic on every PR | The hooks and scripts run unwatched, so they need tests | Yes |
+| `agent-team` CI job | Runs `node --test ".claude/hooks/**/*.test.mjs" "scripts/agent-team/**/*.test.mjs"` | Automatic on every PR | The hooks and scripts run unwatched, so they need tests | Yes |
 
 The hooks take a JSON file as their first argument, so they can be tested outside Claude Code. The tests are in `.claude/hooks/*.test.mjs`; run them with `node --test`.
 

@@ -70,7 +70,7 @@ jobs:
         with:
           node-version: 24
       - name: Hook and agent-team script tests
-        run: node --test .claude/hooks scripts/agent-team
+        run: node --test ".claude/hooks/**/*.test.mjs" "scripts/agent-team/**/*.test.mjs"
 
   database:
     runs-on: ubuntu-latest
