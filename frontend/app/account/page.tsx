@@ -8,7 +8,7 @@ import { SetPasswordForm } from "./set-password-form";
 
 export const metadata: Metadata = { title: "Account" };
 
-const section = "border-t border-line py-6";
+const section = "border-t border-line py-4";
 
 /** Account (restyled in fix/you-subpages-style): sections under small labels
  *  with dividers, no cards. The break lives on You only; here it is a link. */
@@ -17,7 +17,7 @@ export default function AccountPage() {
     <div className="mx-auto max-w-content pb-12">
       <PageHeader title="Account" back="/you" />
 
-      <section aria-labelledby="password-title" className="mt-6 py-6">
+      <section aria-labelledby="password-title" className="mt-8 pb-4">
         <h2 id="password-title" className="label-caps">
           Set password
         </h2>
@@ -32,7 +32,7 @@ export default function AccountPage() {
         <h2 id="break-link-title" className="label-caps">
           A break from training
         </h2>
-        <Link href="/you" className="mt-1 flex min-h-14 items-center gap-4">
+        <Link href="/you" className="mt-2 flex min-h-14 items-center gap-4">
           <PauseIcon size={20} className="shrink-0 text-ink-muted" />
           <span className="flex-1 font-medium">Start or end a break on You</span>
           <ChevronIcon size={18} className="text-ink-muted" />
@@ -40,14 +40,14 @@ export default function AccountPage() {
       </section>
 
       <section aria-labelledby="chat-title" className={section}>
-        <h2 id="chat-title" className="label-caps mb-3">
+        <h2 id="chat-title" className="label-caps mb-2">
           Coach
         </h2>
         <AutoSaveSetting />
       </section>
 
       <section aria-labelledby="charts-title" className={section}>
-        <h2 id="charts-title" className="label-caps mb-3">
+        <h2 id="charts-title" className="label-caps mb-2">
           Charts and Dashboard
         </h2>
         <ChartSettings />

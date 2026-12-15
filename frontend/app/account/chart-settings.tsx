@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import {
   DENSITY_LABELS,
   PALETTE_LABELS,
-  PALETTE_PREVIEW,
+  palettePreview,
   readDensity,
   readPalette,
   saveDensity,
@@ -13,12 +13,13 @@ import {
   type ChartPalette,
   type DashboardDensity,
 } from "@/lib/chart-prefs";
+import { DEFAULT_PALETTE, readAppPalette, subscribeAppPalette, type PaletteId } from "@/lib/palettes";
 
 /** Running and climbing in a palette, light half and dark half. */
-function Swatches({ palette }: { palette: ChartPalette }) {
-  const { light, dark } = PALETTE_PREVIEW[palette];
+function Swatches({ palette, app }: { palette: ChartPalette; app: PaletteId }) {
+  const { light, dark } = palettePreview(palette, app);
   return (
-    <span aria-hidden="true" className="mt-1 flex gap-1.5">
+    <span aria-hidden="true" className="mt-1 flex gap-2">
       {light.map((c, i) => (
         <span key={c} className="relative inline-block h-3 w-6 overflow-hidden rounded-sm ring-1 ring-control">
           {/* Light half and dark half, so both themes are previewed. */}
@@ -69,16 +70,17 @@ function Choice<T extends string>({
 /** Chart colours and Dashboard density (#61, design-visual V-L1). This device only. */
 export function ChartSettings() {
   const palette = useSyncExternalStore(subscribeChartPrefs, readPalette, () => "standard" as const);
+  const app = useSyncExternalStore(subscribeAppPalette, readAppPalette, () => DEFAULT_PALETTE);
   const density = useSyncExternalStore(subscribeChartPrefs, readDensity, () => "summary" as const);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <fieldset className="min-w-0">
         <legend className="label-caps mb-2">Chart colours</legend>
         <div className="space-y-2">
           {(Object.keys(PALETTE_LABELS) as ChartPalette[]).map((p) => (
             <Choice key={p} name="chart-palette" value={p} current={palette} onPick={savePalette} {...PALETTE_LABELS[p]}>
-              <Swatches palette={p} />
+              <Swatches palette={p} app={app} />
             </Choice>
           ))}
         </div>

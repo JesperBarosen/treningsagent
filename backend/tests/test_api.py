@@ -57,7 +57,9 @@ def test_chat_returns_citations_for_this_turns_claims(make_app, store, monkeypat
     assert store.model_calls[-1]["citation_errors"] == ["fake-2020:c1"]
 
 
-def test_history_is_sent_back_without_earlier_thinking(make_app):
+def test_history_is_sent_back_and_returned_unchanged(make_app):
+    """Earlier thinking stays in the history; only the request leaves it out
+    (chat.request_view)."""
     http, fake = make_app(make_message("end_turn", [{"type": "text", "text": "Second"}]))
     history = [{"role": "user", "content": "Hello"},
                {"role": "assistant", "content": [THINKING, {"type": "text", "text": "Hi!"}]}]
@@ -71,6 +73,7 @@ def test_history_is_sent_back_without_earlier_thinking(make_app):
         {"role": "assistant", "content": [{"type": "text", "text": "Hi!"}]},
         {"role": "user", "content": "Again"},
     ]
+    assert res.json()["history"][:2] == history
     assert res.json()["conversation_id"] == conversation_id
 
 

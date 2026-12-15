@@ -94,7 +94,7 @@ function GradeSteps({ goal }: { goal: GradeGoal }) {
   const where = reachedWith(goal);
   return (
     <>
-      <div className="mt-3 flex items-center gap-1.5" aria-hidden="true">
+      <div className="mt-3 flex items-center gap-2" aria-hidden="true">
         {Array.from({ length: p.of }, (_, i) => (
           <span key={i} className={i < p.steps ? "" : "opacity-30"}>
             {legacy ? (
@@ -306,7 +306,7 @@ export function AddGoalForm({
   const uid = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const field = `${FIELD} mt-1.5`;
+  const field = `${FIELD} mt-1`;
   const target = parsePace(pace);
 
   async function submit(e: FormEvent) {
@@ -413,7 +413,7 @@ export function AddGoalForm({
         <label htmlFor={`${uid}-by`} className="label-caps">
           By <span className="normal-case tracking-normal">(optional)</span>
         </label>
-        <DateInput id={`${uid}-by`} value={date} onChange={setDate} optional className="mt-1.5" />
+        <DateInput id={`${uid}-by`} value={date} onChange={setDate} optional className="mt-1" />
       </div>
 
       {error && (
@@ -497,7 +497,7 @@ export function GoalsSection({
     (g) => g.status !== "dropped" && (sport === "all" || g.kind === kind || String(g.id) === linked),
   );
   return (
-    <section aria-labelledby="goals-title" className="mb-4">
+    <section aria-labelledby="goals-title" className="mb-8">
       <div className="mb-2 flex items-center justify-between">
         <h2 id="goals-title" className="label-caps">
           Goals

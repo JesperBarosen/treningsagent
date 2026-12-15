@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { ApiError, getResearchClaim, suggestPaper, type Citation, type PaperSheetData } from "@/lib/api";
 import { EVIDENCE_LABEL, LIVE_GRADE_LABEL, STUDY_TYPE_LABEL } from "@/lib/citations";
-import { BottomSheet } from "./bottom-sheet";
+import { usePresence } from "@/lib/presence";
+import { BottomSheet, SHEET_CLOSE_MS } from "./bottom-sheet";
 import { Button, Skeleton } from "./states";
 
 // Citation chips and the paper sheet (#171, docs/research-library.md 7.2).
@@ -20,7 +21,7 @@ export function CitationChip({ citation, onOpen }: { citation: Citation; onOpen:
       onClick={() => onOpen(citation)}
       aria-label={citation.live ? `Source, not reviewed: ${citation.cite}` : `Source: ${citation.cite}`}
       data-testid="citation-chip"
-      className="relative mx-0.5 inline-flex h-6 items-center rounded-sm bg-sunken px-1.5 align-[0.1em] text-xs leading-none font-bold whitespace-nowrap text-ink-muted transition before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-ink"
+      className="relative mx-1 inline-flex h-6 items-center rounded-sm bg-sunken px-2 align-[0.1em] text-xs leading-none font-bold whitespace-nowrap text-ink-muted transition before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-ink"
     >
       {citation.cite}
       {citation.live && <span className="ml-1 font-normal">· not reviewed</span>}
@@ -75,7 +76,7 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
 
   if (load.state === "loading") {
     return (
-      <div aria-busy="true" aria-label="Loading the paper" className="space-y-2.5">
+      <div aria-busy="true" aria-label="Loading the paper" className="space-y-3">
         <Skeleton className="h-5 w-3/4" />
         <Skeleton className="h-16" />
         <Skeleton className="h-10" />
@@ -104,16 +105,16 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
   return (
     <div className="space-y-4 text-[0.9375rem] leading-relaxed" data-testid="paper-details">
       <section>
-        <h3 className="text-meta text-ink-muted">What it found</h3>
-        <p className="mt-1">{p.claim}</p>
+        <h3 className="label-caps">What it found</h3>
+        <p className="mt-2">{p.claim}</p>
       </section>
-      <section className="rounded-md bg-sunken px-3.5 py-3">
+      <section className="rounded-md bg-sunken px-4 py-3">
         <p className="font-bold">{EVIDENCE_LABEL[p.evidence]}</p>
-        <p className="mt-0.5 text-sm text-ink-muted">{p.evidence_reason}</p>
+        <p className="mt-1 text-sm text-ink-muted">{p.evidence_reason}</p>
       </section>
       <section>
-        <h3 className="text-meta text-ink-muted">The study</h3>
-        <p className="mt-1 font-bold">{p.title}</p>
+        <h3 className="label-caps">The study</h3>
+        <p className="mt-2 font-bold">{p.title}</p>
         <p className="text-sm text-ink-muted">
           {p.journal}, {p.year}
           {facts.length > 0 && ` · ${facts.join(" · ")}`}
@@ -121,8 +122,8 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
         <p className="mt-2">{p.summary}</p>
       </section>
       <section>
-        <h3 className="text-meta text-ink-muted">What it can&apos;t tell you</h3>
-        <p className="mt-1">{p.limits}</p>
+        <h3 className="label-caps">What it can&apos;t tell you</h3>
+        <p className="mt-2">{p.limits}</p>
       </section>
       <a
         href={p.link}
@@ -155,21 +156,21 @@ export function LivePaperDetails({ citation }: { citation: Citation }) {
 
   return (
     <div className="space-y-4 text-[0.9375rem] leading-relaxed" data-testid="live-paper-details">
-      <section className="rounded-md bg-sunken px-3.5 py-3">
+      <section className="rounded-md bg-sunken px-4 py-3">
         <p className="font-bold">Not reviewed yet</p>
-        <p className="mt-0.5 text-sm text-ink-muted">
+        <p className="mt-1 text-sm text-ink-muted">
           The coach found this in PubMed just now. We haven&apos;t read it, so it never sets a number in your plan.
         </p>
       </section>
       <section>
-        <h3 className="text-meta text-ink-muted">The study</h3>
-        {citation.title && <p className="mt-1 font-bold">{citation.title}</p>}
+        <h3 className="label-caps">The study</h3>
+        {citation.title && <p className="mt-2 font-bold">{citation.title}</p>}
         {meta.length > 0 && <p className="text-sm text-ink-muted">{meta.join(" · ")}</p>}
       </section>
       {citation.grade && (
         <section>
-          <h3 className="text-meta text-ink-muted">Automatic grade</h3>
-          <p className="mt-1">{LIVE_GRADE_LABEL[citation.grade]}</p>
+          <h3 className="label-caps">Automatic grade</h3>
+          <p className="mt-2">{LIVE_GRADE_LABEL[citation.grade]}</p>
           <p className="text-sm text-ink-muted">From the study type alone, not from reading it.</p>
         </section>
       )}
@@ -205,19 +206,23 @@ function sentence(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** The sheet a chip opens. Mount it only while a chip is open, so a page
- *  without one has no extra dialog in it. */
-export function PaperSheet({ citation, onClose }: { citation: Citation; onClose: () => void }) {
-  if (citation.live) {
+/** The sheet a chip opens: open while `citation` is set. After it closes it
+ *  keeps the last paper long enough to slide out, then unmounts, so a page
+ *  without an open chip has no extra dialog in it. */
+export function PaperSheet({ citation, onClose }: { citation: Citation | null; onClose: () => void }) {
+  const { shown } = usePresence(citation, SHEET_CLOSE_MS);
+  if (!shown) return null;
+  const open = citation !== null;
+  if (shown.live) {
     return (
-      <BottomSheet open onClose={onClose} title={citation.cite} subtitle="Found in PubMed, not reviewed">
-        <LivePaperDetails citation={citation} />
+      <BottomSheet open={open} onClose={onClose} title={shown.cite} subtitle="Found in PubMed, not reviewed">
+        <LivePaperDetails citation={shown} />
       </BottomSheet>
     );
   }
   return (
-    <BottomSheet open onClose={onClose} title={citation.cite} subtitle="From the research library">
-      <PaperDetails claimId={citation.claim_id} />
+    <BottomSheet open={open} onClose={onClose} title={shown.cite} subtitle="From the research library">
+      <PaperDetails claimId={shown.claim_id} />
     </BottomSheet>
   );
 }

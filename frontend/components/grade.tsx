@@ -51,7 +51,7 @@ export function ClimbChip({ climb }: { climb: Climb }) {
       role="img"
       aria-label={climbLabel(climb)}
       title={climbLabel(climb)}
-      className={`inline-flex h-7 items-center gap-1.5 rounded-full border pr-2 pl-2 text-xs font-medium capitalize ${
+      className={`inline-flex h-7 items-center gap-1 rounded-full border pr-2 pl-2 text-xs font-medium capitalize ${
         tried
           ? "border-dashed border-grade-ring text-ink-muted"
           : "border-line bg-sunken text-ink"
@@ -73,7 +73,7 @@ export function ClimbChips({ climbs, max }: { climbs: Climb[]; max?: number }) {
   const shown = max ? sorted.slice(0, max) : sorted;
   const hidden = sorted.length - shown.length;
   return (
-    <ul className="flex flex-wrap gap-1.5" aria-label="Climbs">
+    <ul className="flex flex-wrap gap-2" aria-label="Climbs">
       {shown.map((c, i) => (
         <li key={i}>
           <ClimbChip climb={c} />

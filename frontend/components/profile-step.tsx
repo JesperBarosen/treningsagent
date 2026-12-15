@@ -31,8 +31,8 @@ export function ProfileStep() {
   }
 
   return (
-    <section aria-labelledby="profile-step-title" className="border-b border-line pb-5">
-      <div className="mb-3 flex items-start gap-3">
+    <section aria-labelledby="profile-step-title" className="-mb-4 border-b border-line pb-4">
+      <div className="mb-4 flex items-start gap-3">
         <UserIcon size={20} className="mt-1 shrink-0 text-ink-muted" />
         <div className="min-w-0">
           <h2 id="profile-step-title" className="font-display text-lg font-bold">

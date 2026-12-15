@@ -63,7 +63,7 @@ export function SetPasswordForm() {
           aria-describedby="password-hint"
           className={FIELD}
         />
-        <p id="password-hint" className={`mt-1.5 text-meta ${tooShort ? "text-danger" : "text-ink-muted"}`}>
+        <p id="password-hint" className={`mt-1 text-meta ${tooShort ? "text-danger" : "text-ink-muted"}`}>
           At least {MIN_PASSWORD_LENGTH} characters.
         </p>
       </div>

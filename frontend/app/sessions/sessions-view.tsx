@@ -102,7 +102,7 @@ export function SessionsView() {
       actions={
         <Link
           href="/log"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-elevated px-3.5 text-sm font-bold text-accent"
+          className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-bold text-accent"
         >
           <PlusIcon size={18} /> Log
         </Link>
@@ -167,7 +167,7 @@ export function SessionsView() {
         onStep={step}
       />
 
-      <div className="mt-3 flex">
+      <div className="mt-4 flex">
         <ChipRow label="Show" testId="sport-filter" options={FILTERS} value={filter} onChange={setFilter} />
       </div>
 
@@ -267,7 +267,7 @@ function MonthCalendar({
           onClick={() => onStep(-1)}
           disabled={!canPrev}
           aria-label={`Previous month, ${monthName(prev)}`}
-          className="inline-flex min-h-11 min-w-16 items-center gap-0.5 rounded-md text-sm text-ink-muted disabled:invisible"
+          className="inline-flex min-h-11 min-w-16 items-center gap-1 rounded-md text-sm text-ink-muted disabled:invisible"
         >
           <ChevronIcon size={16} className="rotate-180" /> {monthName(prev, true)}
         </button>
@@ -284,7 +284,7 @@ function MonthCalendar({
           onClick={() => onStep(1)}
           disabled={!canNext}
           aria-label={`Next month, ${monthName(next)}`}
-          className="inline-flex min-h-11 min-w-16 items-center justify-end gap-0.5 rounded-md text-sm text-ink-muted disabled:invisible"
+          className="inline-flex min-h-11 min-w-16 items-center justify-end gap-1 rounded-md text-sm text-ink-muted disabled:invisible"
         >
           {monthName(next, true)} <ChevronIcon size={16} />
         </button>
@@ -493,7 +493,7 @@ function DayList({
   const load = list.reduce((sum, s) => sum + (s.load ?? 0), 0);
 
   return (
-    <section aria-labelledby="day-title" className="border-t border-line pt-3">
+    <section aria-labelledby="day-title" className="border-t border-line pt-4">
       <div className="flex items-center justify-between gap-2">
         <h2 id="day-title" className="label-caps">
           {week ? `Week of ${longDay(weekStart(day))}` : longDay(day)}

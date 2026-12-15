@@ -154,7 +154,7 @@ describe("the segmented control", () => {
     expect(fill).toHaveClass("duration-150", "motion-reduce:transition-none");
   });
 
-  it("marks the selected segment with ink at 600, the rest muted, every segment 44 px", () => {
+  it("marks the selected segment with bold ink, the rest muted, every segment 44 px", () => {
     setup();
     const [link, password] = screen.getAllByRole("radio");
     expect(link).toHaveAttribute("aria-checked", "true");

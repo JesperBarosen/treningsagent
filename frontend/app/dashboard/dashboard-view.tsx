@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { GradeDot } from "@/components/grade";
 import { ChipRow } from "@/components/chip-row";
-import { ChartIcon, ChevronIcon, PauseIcon } from "@/components/icons";
+import { ChartIcon, ChevronIcon, PauseIcon, SpinnerIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { GoalsSection } from "@/components/goals-panel";
 import { PauseBanner } from "@/components/pause-panel";
@@ -81,19 +81,8 @@ export function SportFilterControl({ value }: { value: SportFilter }) {
  *  still "Loading…". Screen readers hear "Loading…" either way. */
 export function LoadingIndicator() {
   return (
-    <span role="status" className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        data-testid="spinner"
-        className="size-4 animate-spin motion-reduce:hidden"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      >
-        <path d="M12 3a9 9 0 1 0 9 9" />
-      </svg>
+    <span role="status" className="inline-flex items-center gap-1 text-sm text-ink-muted">
+      <SpinnerIcon size={16} data-testid="spinner" className="animate-spin motion-reduce:hidden" />
       <span className="sr-only motion-reduce:not-sr-only">Loading…</span>
     </span>
   );
@@ -311,7 +300,7 @@ function SummaryTiles({ load, progression, sport }: SummaryProps) {
     },
   ];
   return (
-    <section aria-labelledby="summary-title" className="mb-6 md:hidden">
+    <section aria-labelledby="summary-title" className="mb-8 md:hidden">
       <h2 id="summary-title" className="sr-only">
         Summary
       </h2>
@@ -457,13 +446,13 @@ export function TrendChip({ trend, missing }: { trend: TrendWord; missing?: stri
   const look = trend === "improving" ? "bg-accent-soft text-accent" : "bg-sunken text-ink-muted";
   if (trend === "not enough data") {
     return (
-      <span className={`inline-flex min-h-6 min-w-0 items-center rounded-md px-2.5 py-0.5 text-right text-xs font-medium ${look}`}>
+      <span className={`inline-flex min-h-6 min-w-0 items-center rounded-md px-2 py-1 text-right text-xs font-medium ${look}`}>
         {missing ?? TOO_EARLY}
       </span>
     );
   }
   return (
-    <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${look}`}>
+    <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap ${look}`}>
       {TREND_TEXT[trend]}
     </span>
   );
@@ -482,7 +471,7 @@ function NumbersTable({ caption, head, rows }: { caption: string; head: string[]
           <thead>
             <tr className="border-b border-line text-xs text-ink-muted">
               {head.map((h, i) => (
-                <th key={h} scope="col" className={`py-1.5 font-medium ${i > 0 ? "text-right" : ""}`}>
+                <th key={h} scope="col" className={`py-2 font-medium ${i > 0 ? "text-right" : ""}`}>
                   {h}
                 </th>
               ))}
@@ -493,11 +482,11 @@ function NumbersTable({ caption, head, rows }: { caption: string; head: string[]
               <tr key={i} className="border-b border-line last:border-0">
                 {r.map((cell, j) =>
                   j === 0 ? (
-                    <th key={j} scope="row" className="py-1.5 font-normal">
+                    <th key={j} scope="row" className="py-2 font-normal">
                       {cell}
                     </th>
                   ) : (
-                    <td key={j} className="py-1.5 text-right">
+                    <td key={j} className="py-2 text-right">
                       {cell}
                     </td>
                   ),
@@ -515,7 +504,7 @@ function Legend({ items }: { items: { swatch: ReactNode; label: string }[] }) {
   return (
     <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
       {items.map((i) => (
-        <li key={i.label} className="inline-flex items-center gap-1.5">
+        <li key={i.label} className="inline-flex items-center gap-1">
           {i.swatch}
           {i.label}
         </li>
@@ -589,7 +578,7 @@ function RatioCard({ load, sport = "all" }: { load: TrainingLoad; sport?: SportF
       title="Acute:chronic ratio"
       subtitle={sport === "all" ? "Last 7 days vs last 28 days, all sports" : `Last 7 days vs last 28 days, ${sport} only`}
       aside={
-        <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-line px-2.5 text-xs font-medium whitespace-nowrap text-ink-muted">
+        <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-line px-2 text-xs font-medium whitespace-nowrap text-ink-muted">
           Rough signal
         </span>
       }
@@ -742,7 +731,7 @@ function scaleColour(climbing: Progression["climbing"], grade: Grade | null): st
 function GradeName({ grade, colour }: { grade: Grade | null; colour?: string | null }) {
   if (!grade) return <span className="text-ink-muted">None yet</span>;
   return (
-    <span className="inline-flex items-center gap-1.5 capitalize">
+    <span className="inline-flex items-center gap-1 capitalize">
       <GradeDot grade={grade} colour={colour} />
       {grade}
     </span>
@@ -781,7 +770,7 @@ function GradeCard({ climbing, className }: { climbing: Progression["climbing"];
             ].map(({ label, t, noun }) => (
               <div key={label}>
                 <dt className="text-meta text-ink-muted">{label}</dt>
-                <dd className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <GradeName grade={t.recent_grade} colour={scaleColour(climbing, t.recent_grade)} />
                   <span className="text-meta text-ink-muted">last 2 wks, was</span>
                   <GradeName grade={t.baseline_grade} colour={scaleColour(climbing, t.baseline_grade)} />
@@ -852,7 +841,7 @@ function SendRateCard({ climbing }: { climbing: Progression["climbing"] }) {
             const t = climbing.trends.send_rate_by_grade[g]!;
             return (
               <li key={g}>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
+                <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="text-sm font-medium">
                     <GradeName grade={g} colour={scaleColour(climbing, g)} />
                   </span>

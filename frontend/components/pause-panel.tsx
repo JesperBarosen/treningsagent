@@ -90,7 +90,7 @@ export function PauseBanner({
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
-      <section aria-label="Edit break" className="mb-4">
+      <section aria-label="Edit break" className="mb-8">
         <PauseForm
           pause={pause}
           onCancel={() => setEditing(false)}
@@ -103,7 +103,7 @@ export function PauseBanner({
     );
   }
   return (
-    <section aria-label="On a break" className="mb-4 border-l-2 border-accent pl-3">
+    <section aria-label="On a break" className="mb-8 border-l-2 border-accent pl-3">
       <p className="font-bold">On a break</p>
       <p {...SENSITIVE} className="text-sm text-ink-muted">
         {pauseSummary(pause)}
@@ -113,7 +113,7 @@ export function PauseBanner({
       {ending ? (
         <ResumeChoice onDone={onEnded} />
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="ghost" onClick={() => setEditing(true)} className="-ml-1 bg-elevated">
             Edit
           </Button>
@@ -244,14 +244,14 @@ export function PauseForm({
               onChange={(e) => setBodyPart(e.target.value)}
               maxLength={60}
               placeholder="e.g. left knee"
-              className={`${field} mt-1.5`}
+              className={`${field} mt-1`}
             />
           </label>
           <fieldset className="min-w-0">
             <legend className="text-sm font-medium">
               Pain right now, 0–10 <span className="font-normal text-ink-muted">(optional)</span>
             </legend>
-            <div role="radiogroup" aria-label="Pain from 0 to 10" className="mt-1.5 flex flex-wrap gap-1.5">
+            <div role="radiogroup" aria-label="Pain from 0 to 10" className="mt-2 flex flex-wrap gap-2">
               {Array.from({ length: 11 }, (_, n) => (
                 <button
                   key={n}
@@ -280,7 +280,7 @@ export function PauseForm({
               onChange={(e) => setNote(e.target.value)}
               maxLength={500}
               rows={2}
-              className={`${field} mt-1.5 resize-none py-2`}
+              className={`${field} mt-1 resize-none py-2`}
             />
           </label>
           <div>
@@ -293,7 +293,7 @@ export function PauseForm({
               onChange={setUntil}
               optional
               min={pause?.start_date}
-              className="mt-1.5"
+              className="mt-1"
             />
           </div>
         </>

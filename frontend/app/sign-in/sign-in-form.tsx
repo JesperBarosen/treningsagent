@@ -106,7 +106,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
 
       <Segmented
         label="Sign-in method"
-        className="mt-6"
+        className="mt-8"
         options={METHODS}
         value={method}
         onChange={(m) => {
@@ -115,7 +115,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
         }}
       />
 
-      <form onSubmit={onSubmit} className="mt-5 flex flex-col">
+      <form onSubmit={onSubmit} className="mt-4 flex flex-col">
         <label htmlFor="email" className={LABEL}>
           Email
         </label>
@@ -152,7 +152,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
             {status.message}
           </p>
         )}
-        <Button type="submit" className="mt-5 min-h-13 w-full text-base" disabled={status.kind === "sending"}>
+        <Button type="submit" className="mt-4 min-h-13 w-full text-base" disabled={status.kind === "sending"}>
           {method === "link"
             ? status.kind === "sending"
               ? "Sending"

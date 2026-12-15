@@ -1,6 +1,6 @@
 // #61 (design-visual V-L1): a colour-blind friendly chart palette and the
 // Dashboard density, chosen on the Account page and saved per device.
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ChartSettings } from "@/app/account/chart-settings";
@@ -8,12 +8,13 @@ import {
   CHART_PREFS_SCRIPT,
   DENSITY_KEY,
   PALETTE_KEY,
-  PALETTE_PREVIEW,
+  palettePreview,
   readDensity,
   readPalette,
   saveDensity,
   savePalette,
 } from "@/lib/chart-prefs";
+import { PALETTE_IDS, saveAppPalette } from "@/lib/palettes";
 import { deltaE } from "./colour-check";
 import { ratio, THEMES, tokens } from "./token-utils";
 
@@ -55,8 +56,16 @@ describe("colour-blind friendly palette in globals.css", () => {
 
   it("keeps the Account page previews equal to the tokens", () => {
     const pick = (t: Record<string, string>) => [t["chart-run"], t["chart-climb"]];
-    expect(PALETTE_PREVIEW.standard).toEqual({ light: pick(tokens(THEMES.light)), dark: pick(tokens(THEMES.dark)) });
-    expect(PALETTE_PREVIEW.cvd).toEqual({ light: pick(tokens(CVD.light)), dark: pick(tokens(CVD.dark)) });
+    const standard = { light: pick(tokens(THEMES.light)), dark: pick(tokens(THEMES.dark)) };
+    expect(palettePreview("standard")).toEqual(standard);
+    for (const id of PALETTE_IDS) {
+      expect(palettePreview("cvd", id)).toEqual({ light: pick(tokens(CVD.light)), dark: pick(tokens(CVD.dark)) });
+      if (id === "alpenglod") continue;
+      const chart = (theme: string) => pick(tokens(`:root[data-palette="${id}"]${theme}:not([data-chart-palette="cvd"])`));
+      // Papir is light only: dark shows Alpenglød's.
+      const expected = id === "papir" ? { light: chart('[data-theme="light"]'), dark: standard.dark } : { light: chart(""), dark: chart('[data-theme="dark"]') };
+      expect(palettePreview("standard", id), id).toEqual(expected);
+    }
   });
 });
 
@@ -93,6 +102,18 @@ describe("chart preferences", () => {
     localStorage.setItem(PALETTE_KEY, "cvd");
     new Function(CHART_PREFS_SCRIPT)();
     expect(document.documentElement).toHaveAttribute("data-chart-palette", "cvd");
+  });
+
+  it("previews the standard charts in the app's palette, and follows a change of it", () => {
+    render(<ChartSettings />);
+    const swatch = (name: RegExp) =>
+      screen.getByRole("radio", { name }).closest("label")!.querySelector<HTMLElement>("span[style]")!.style.background;
+    const cvd = swatch(/^Colour-blind friendly/);
+    expect(swatch(/^Standard/)).toBe("rgb(184, 88, 28)"); // Alpenglød's copper
+    act(() => saveAppPalette("fjord"));
+    expect(swatch(/^Standard/)).toBe("rgb(0, 92, 236)"); // Fjord's blue
+    expect(swatch(/^Colour-blind friendly/)).toBe(cvd);
+    act(() => saveAppPalette("alpenglod"));
   });
 
   it("lets people pick both on the Account page", async () => {

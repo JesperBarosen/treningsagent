@@ -1,17 +1,22 @@
 import type { SVGProps } from "react";
 import type { Sport } from "@/lib/api";
 
-type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+type IconProps = Omit<SVGProps<SVGSVGElement>, "strokeWidth"> & { size?: number };
+
+/** Every line icon's stroke on screen, in px, whatever its size (DESIGN.md, Icons). */
+const ICON_STROKE = 1.75;
+/** The grid every icon is drawn on. */
+const GRID = 24;
 
 function Icon({ size = 20, children, ...props }: IconProps) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox={`0 0 ${GRID} ${GRID}`}
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={(ICON_STROKE * GRID) / size}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -68,14 +73,14 @@ export const SendIcon = (p: IconProps) => (
 );
 
 export const BoltIcon = (p: IconProps) => (
-  <Icon {...p} strokeWidth={0} fill="currentColor">
+  <Icon {...p} stroke="none" fill="currentColor">
     <path d="M13.2 2 5 13.4h5.6L9.8 22 18 10.6h-5.6L13.2 2Z" />
   </Icon>
 );
 
 /** A microphone: on the coach orb, where it opens the keyboard (no voice yet). */
 export const MicIcon = (p: IconProps) => (
-  <Icon {...p} strokeWidth={2}>
+  <Icon {...p}>
     <rect x="9" y="3" width="6" height="11" rx="3" />
     <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
   </Icon>
@@ -83,13 +88,13 @@ export const MicIcon = (p: IconProps) => (
 
 /** A four-point spark: "Talk to your coach". */
 export const SparkIcon = (p: IconProps) => (
-  <Icon {...p} strokeWidth={0} fill="currentColor">
+  <Icon {...p} stroke="none" fill="currentColor">
     <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" />
   </Icon>
 );
 
 export const CheckIcon = (p: IconProps) => (
-  <Icon {...p} strokeWidth={2.4}>
+  <Icon {...p}>
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </Icon>
 );
@@ -166,8 +171,10 @@ export const PauseIcon = (p: IconProps) => (
 
 /** Three dots: a row's "More" menu. */
 export const MoreIcon = (p: IconProps) => (
-  <Icon {...p} strokeWidth={2.6}>
-    <path d="M5 12h.01M12 12h.01M19 12h.01" />
+  <Icon {...p} stroke="none" fill="currentColor">
+    <circle cx="5" cy="12" r="1.6" />
+    <circle cx="12" cy="12" r="1.6" />
+    <circle cx="19" cy="12" r="1.6" />
   </Icon>
 );
 
@@ -190,7 +197,7 @@ export const OfflineIcon = (p: IconProps) => (
 export const ChartIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4 20h16" />
-    <path d="M7 16v-4M12 16V8M17 16V5" strokeWidth={2.4} />
+    <path d="M7 16v-4M12 16V8M17 16V5" />
   </Icon>
 );
 
@@ -303,6 +310,13 @@ export const UserIcon = (p: IconProps) => (
 export const MoonIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
+  </Icon>
+);
+
+/** Three quarters of a ring, for spinning: loading. */
+export const SpinnerIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3a9 9 0 1 0 9 9" />
   </Icon>
 );
 

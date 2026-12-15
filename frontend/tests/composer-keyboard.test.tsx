@@ -104,7 +104,7 @@ describe("Coach as a fixed-height column", () => {
     // behind it; the send button sits inside it.
     expect(composer).toHaveClass("flex-none");
     const bar = composer.querySelector("form")!;
-    expect(bar).toHaveClass("glass", "min-h-14", "rounded-xl");
+    expect(bar).toHaveClass("glass", "min-h-14", "rounded-lg");
     expect(within(bar).getByRole("button", { name: "Send" })).toHaveClass("bg-accent", "rounded-md");
     expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(false);
   });

@@ -58,7 +58,7 @@ export function SessionSheet({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()} // backdrop click
       aria-labelledby="session-title"
-      className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-xl bg-elevated text-ink shadow-sheet backdrop:bg-canvas/60 sm:m-auto sm:max-w-lg sm:rounded-xl"
+      className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-lg bg-elevated text-ink shadow-sheet backdrop:bg-canvas/60 sm:m-auto sm:max-w-lg sm:rounded-lg"
     >
       {session && (
         <SheetBody
@@ -149,7 +149,7 @@ function SheetActions({
   }
 
   return (
-    <div className="mt-6 border-t border-line pt-4">
+    <div className="mt-4 border-t border-line pt-4">
       {error && (
         <p role="alert" className="mb-3 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
           {error}
@@ -225,7 +225,7 @@ function Details({
         </button>
       </div>
 
-      <dl {...SENSITIVE} className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 min-[400px]:grid-cols-3">
+      <dl {...SENSITIVE} className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 min-[400px]:grid-cols-3">
         {stats.map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dt className="label-caps">{label}</dt>
@@ -257,7 +257,7 @@ function Details({
       )}
 
       {s.climbs && s.climbs.length > 0 && (
-        <section className="mt-5" aria-labelledby="climbs-title">
+        <section className="mt-8" aria-labelledby="climbs-title">
           <div className="mb-2 flex items-baseline justify-between">
             <h3 id="climbs-title" className="font-bold">
               Climbs

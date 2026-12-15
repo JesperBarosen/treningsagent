@@ -36,7 +36,7 @@ export function ProfileView() {
   return (
     <div className="mx-auto max-w-content pb-12">
       <PageHeader title="Training profile" back="/you" />
-      <p className="mt-2 mb-6 text-ink-muted">
+      <p className="mt-2 mb-8 text-ink-muted">
         What the coach knows about you. Everything is optional, and the coach asks less when it knows more.
       </p>
       {load.kind === "loading" && (
