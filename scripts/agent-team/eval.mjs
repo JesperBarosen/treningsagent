@@ -169,7 +169,7 @@ function main() {
     console.log("date        agent      memory        cases  pass  turns  sec  tokens   cost$");
     for (const r of rows) console.log(`${r.date}  ${r.agent.padEnd(9)}  ${r.memory.padEnd(12)}  ${String(r.cases).padStart(5)}  ${r.pass.padStart(4)}  ${String(r.turns).padStart(5)}  ${String(r.seconds).padStart(3)}  ${String(r.tokens).padStart(7)}  ${r.cost}`);
   } else if (cmd === "run") {
-    const res = scoreAgent({ root, dir: path.resolve(a.dir ?? root), agent: a.agent, only: a.case ? [a.case] : null, ref: "new" });
+    const res = scoreAgent({ root, dir: path.resolve(a.dir ?? root), agent: a.agent, only: a.case ? [a.case] : null, ref: typeof a.ref === "string" ? a.ref : "new" });
     for (const r of res) console.log(`${r.pass ? "PASS" : "FAIL"} ${r.case}${r.cached ? " (cached)" : ""} ${r.failed.join("; ")}`);
   } else if (cmd === "compare") {
     const oldDir = path.resolve(a.old);

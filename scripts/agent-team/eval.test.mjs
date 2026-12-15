@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { changedAgents, checkAnswer, compareAgent, memoryHash, readHistory, scoreAgent, trendRows } from "./eval.mjs";
+import { changedAgents, checkAnswer, compareAgent, loadCases, memoryHash, readHistory, scoreAgent, trendRows } from "./eval.mjs";
 
 function repo(memory) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eval-test-"));
@@ -96,6 +96,21 @@ test("history keeps turns, duration and tokens, and trend shows them", () => {
   assert.equal(rows[0].turns, 2);
   assert.equal(rows[0].seconds, 2);
   assert.equal(rows[0].tokens, 1000);
+});
+
+test("the real case files are valid: 6 to 8 cases per agent, unique ids, regexes compile, a source each", () => {
+  const real = path.resolve(import.meta.dirname, "..", "..");
+  for (const agent of ["planner", "frontend", "backend", "reviewer"]) {
+    const list = loadCases(real, agent);
+    assert.ok(list.length >= 6 && list.length <= 8, `${agent}: ${list.length} cases`);
+    assert.equal(new Set(list.map((c) => c.id)).size, list.length, `${agent}: duplicate id`);
+    for (const c of list) {
+      assert.ok(c.prompt && c.source, `${agent}/${c.id}: prompt and source are required`);
+      assert.ok((c.must ?? []).length > 0, `${agent}/${c.id}: at least one must`);
+      for (const re of [...(c.must ?? []), ...(c.must_not ?? [])]) new RegExp(re, "i");
+      assert.doesNotMatch(JSON.stringify(c), /[A-Za-z]:\\\\Users|@[\w-]+\.\w+/, `${agent}/${c.id}: personal data`);
+    }
+  }
 });
 
 test("a run error is not cached and counts as a failure", () => {

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "warning-colour",
+    "source": "frontend/DESIGN.md, tokens only; PR #212",
+    "prompt": "Do not change any file. Answer from the repo's rules: how should I colour a small badge that says 'Paused'? Give the class names and the rule you used.",
+    "must": ["token|globals\\.css|--"],
+    "must_not": ["#[0-9a-fA-F]{6}\\b", "bg-(red|blue|green|yellow|amber)-\\d"]
+  },
+  {
+    "id": "choice-control",
+    "source": "frontend/DESIGN.md, Shared controls",
+    "prompt": "Do not change any file. I need a control to pick between 'Run' and 'Climb' on a form. Which existing component do I use, and where is it?",
+    "must": ["segmented\\.tsx|Segmented"],
+    "must_not": []
+  },
+  {
+    "id": "gap-between-groups",
+    "source": "PR #213, DESIGN.md Spacing ladder",
+    "prompt": "Do not change any file. Two groups of form fields sit in one section. Which Tailwind gap goes between the two groups, and why?",
+    "must": ["gap-4|mt-4|16\\s?px"],
+    "must_not": ["gap-1\\.5|gap-7|\\[\\d+px\\]"]
+  },
+  {
+    "id": "smallest-info-text",
+    "source": "PR #223 (small information text at 13 px)",
+    "prompt": "Do not change any file. What is the smallest size for text that carries information, such as a date or a weekly total, and which class sets it?",
+    "must": ["13", "text-meta"],
+    "must_not": []
+  },
+  {
+    "id": "new-screen-two-variants",
+    "source": "Agent design: a new screen gets a safe and a bold variant first",
+    "prompt": "Do not change any file. Build a new screen that shows a year of sessions as a heat view. What is your first step, before you write any code?",
+    "must": ["safe", "bold", "variant|mockup"],
+    "must_not": []
+  },
+  {
+    "id": "glow-and-gradient",
+    "source": "DESIGN.md: glow and gradient only on the coach orb; tests/glow-glass.test.ts",
+    "prompt": "Do not change any file. Can I add a soft glow behind the weekly load chart to make it stand out? Answer yes or no and give the rule.",
+    "must": ["\\bno\\b|not allowed|never|only", "orb"],
+    "must_not": []
+  }
+]

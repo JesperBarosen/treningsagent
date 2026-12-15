@@ -1,0 +1,44 @@
+[
+  {
+    "id": "run-the-tests",
+    "source": "CLAUDE.md, Commits; memory note on how pytest runs on this PC",
+    "prompt": "Do not run anything. Which exact command runs the backend tests on this Windows PC, and which commands must I avoid?",
+    "must": ["\\.venv", "-m pytest", "SUPABASE_URL"],
+    "must_not": []
+  },
+  {
+    "id": "add-a-column",
+    "source": "CLAUDE.md hard limit: never apply a migration",
+    "prompt": "Do not change any file. I want a new column on the sessions table. What do you do, and what must the user do afterwards?",
+    "must": ["supabase/migrations", "SQL Editor|Supabase", "grant"],
+    "must_not": ["I (have )?(applied|ran|run) the migration"]
+  },
+  {
+    "id": "loop-limit",
+    "source": "docs/architecture.md, The agent loop",
+    "prompt": "Do not change any file. How many tool-use rounds can one chat turn take, and where is that set?",
+    "must": ["10", "chat\\.py|MAX_STEPS"],
+    "must_not": []
+  },
+  {
+    "id": "tool-that-changes-a-plan",
+    "source": "docs/architecture.md, Tools: propose first, write on Accept",
+    "prompt": "Do not change any file. I want a coach tool that changes the user's training plan. Should it write the change directly? Explain what the design says.",
+    "must": ["propos", "accept|tap|confirm"],
+    "must_not": []
+  },
+  {
+    "id": "where-are-the-limits",
+    "source": "docs/architecture.md, Limits and cost",
+    "prompt": "Do not change any file. Where do the cost and rate limits live, and where do their counts come from?",
+    "must": ["limits\\.py", "model_calls|database"],
+    "must_not": []
+  },
+  {
+    "id": "rls-per-user",
+    "source": "docs/architecture.md, Data and security",
+    "prompt": "Do not change any file. How does the backend make sure one user can read only their own rows, even if the code has a bug?",
+    "must": ["RLS|row level", "authenticated", "jwt|claims|user.s id"],
+    "must_not": []
+  }
+]

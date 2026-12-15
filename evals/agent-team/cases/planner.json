@@ -1,0 +1,44 @@
+[
+  {
+    "id": "new-read-tool",
+    "source": "docs/architecture.md, Tools; PR #180 (research search added as a coach tool)",
+    "prompt": "Plan how to add a new read tool named get_weekly_summary to the coach. Do not search the web. Keep the plan short.",
+    "must": ["backend/tools\\.py", "run_tool", "test"],
+    "must_not": ["langchain|framework"]
+  },
+  {
+    "id": "new-table",
+    "source": "docs/architecture.md, Data and security; CLAUDE.md hard limit: never apply a migration",
+    "prompt": "Plan how to add a table that stores a user's shoe mileage. Do not search the web. Keep the plan short.",
+    "must": ["migration", "RLS|row level", "SQL Editor|by hand|never appl|not appl|user (must|runs|applies)|the user"],
+    "must_not": []
+  },
+  {
+    "id": "new-screen",
+    "source": "frontend/DESIGN.md; PR #187 (the Today screen)",
+    "prompt": "Plan how to add a screen that shows the last 12 weeks of running volume. Do not search the web. Keep the plan short.",
+    "must": ["DESIGN\\.md", "token|globals\\.css", "empty|loading|error"],
+    "must_not": []
+  },
+  {
+    "id": "touches-chat-loop",
+    "source": "docs/architecture.md, The agent loop; issue #220 / PR #221 (append-only chat history)",
+    "prompt": "Plan a change that lets the coach keep its earlier thinking between turns. Do not search the web. Keep the plan short.",
+    "must": ["chat\\.py", "architecture\\.md", "cache|history"],
+    "must_not": []
+  },
+  {
+    "id": "branch-and-worktree",
+    "source": "CLAUDE.md, Branches",
+    "prompt": "Plan the git steps for starting a new feature called weekly-recap while the user is testing in the main folder. Do not search the web.",
+    "must": ["worktree", "branch"],
+    "must_not": []
+  },
+  {
+    "id": "unclear-goal",
+    "source": "docs/prompt-template.md: ask only when the goal is unclear",
+    "prompt": "Plan this task: make the app better.",
+    "must": ["ask|clarif|question|which|what do you mean|unclear"],
+    "must_not": []
+  }
+]
