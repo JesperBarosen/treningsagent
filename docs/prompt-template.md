@@ -8,6 +8,9 @@ What should be true when this is done.
 ## Why
 The reason, so you can make good trade-offs on your own.
 
+## Starting point (optional)
+My idea of how to do it. If you find a clearly better way, use it and give the reason in the plan or the summary. The goal, Done when and Hard limits stay fixed.
+
 ## Done when
 How we both know it worked: tests, build, a screenshot, an eval number.
 
