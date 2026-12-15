@@ -2,6 +2,11 @@
 
 AI training agent for climbing and running: FastAPI + Claude tool use in `backend/`, Next.js 16 in `frontend/`, Supabase (migrations in `supabase/migrations/`). Setup and env vars: `README.md`. UI rules: `frontend/DESIGN.md`. Feature designs: `docs/`.
 
+# Architecture and prompts
+
+- Read `docs/architecture.md` before you change how the parts talk to each other (frontend, API, agent loop, tools, database, Claude, Europe PMC). Update it in the same PR.
+- Every task follows @docs/prompt-template.md.
+
 # Working rules
 
 ## Branches
