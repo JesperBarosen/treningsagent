@@ -154,7 +154,8 @@ function main() {
       } catch {
         log(`dream: dreamer output was not JSON: ${output(r).slice(0, 300)}`);
       }
-      dreamOk = !r.error && dreamJson.subtype === "success";
+      // A denied tool call means some work was lost: the run is not clean, whatever the subtype says.
+      dreamOk = !r.error && dreamJson.subtype === "success" && !(Array.isArray(dreamJson.permission_denials) && dreamJson.permission_denials.length);
       log(`dream: dreamer ${dreamJson.subtype ?? "failed"}, ${dreamJson.num_turns ?? "?"} turns, $${(dreamJson.total_cost_usd ?? 0).toFixed(2)} of $${budget}`);
     }
     const denials = Array.isArray(dreamJson.permission_denials) ? dreamJson.permission_denials : [];
