@@ -86,6 +86,31 @@ Planned:
 | `/open-pr`: screenshots and a real run | `chore/pr-evidence` | Dark screenshots at 375/1280 px in the PR, and one real run for hooks, skills and scripts |
 | `database-reviewer` (agent from ECC, Sonnet) | `chore/db-reviewer` | Checks migrations and RLS before `/open-pr` |
 
+### Agent-team tools: what, how to run, why, reusable
+
+Design and reasons: [agent-team.md](agent-team.md). "Reusable" means it can move to the toolkit repo as it is, or with small changes.
+
+| Tool | What it does | How to run it | Why | Reusable |
+|---|---|---|---|---|
+| `planner` agent | Plans before a choice that touches more than one part. Read-only plus web | `@agent-planner <task>` | A wrong plan costs the most, so Opus with no write tools | Yes: change the doc paths |
+| `frontend` agent | Builds UI to `DESIGN.md`. A new screen gets a safe and a bold mockup first | `@agent-frontend <task>` | Written rules let Sonnet do it. The pick is saved as a taste signal | Pattern yes, rules no |
+| `backend` agent | Builds routes, tools, tests, migration files. Never applies a migration | `@agent-backend <task>`; ask for Opus on `chat.py` | Sonnet for clear work, Opus where mistakes are costly | Pattern yes |
+| `reviewer` agent | Fresh-context review of a diff: bugs, `CLAUDE.md`, `DESIGN.md` | `@agent-reviewer <branch>` | Replaces `design-reviewer`. A strong model that has not seen the author's reasoning | Yes |
+| `dreamer` agent | Builds memory from the inbox and a digest. Stages files in `.dream/` | Only inside `/dream` | Memory is read by every later session, so Opus | Yes |
+| `inbox` skill | The format and command for an agent's lesson | Preloaded into the four agents | One format with required evidence keeps notes checkable | Yes |
+| `/dream` | Starts the dream, or consolidates inside a prepared run | `/dream`, `/dream --backfill --since YYYY-MM-DD` | One entry for the weekly task and for by hand | Yes |
+| `/scout` | Saves design principles, never layouts, to `docs/design/inspiration.md` | `/scout [focus]`, about monthly | Gives `frontend` a source of ideas beyond the rules | Yes |
+| `scripts/agent-team/inbox.mjs` | Writes a validated note outside the repo. `used` records helped or wrong | `node scripts/agent-team/inbox.mjs add --agent ... --evidence ...` | A script, not free text, so a note without evidence is refused | Yes |
+| `scripts/agent-team/digest.mjs` | Shrinks transcripts to prompts, conclusions, errors and agent calls | Run by `run-dream.mjs` | 47 MB of transcript became under 100 KB, so the dream stays cheap | Yes, if the transcript format is unchanged |
+| `scripts/agent-team/apply-dream.mjs` | Copies staged files in behind an allowlist, privacy check and link check. Updates `last-used`, archives stale notes | Run by `run-dream.mjs` | `.claude/` is a protected path, and code is easier to test than a prompt | Yes |
+| `scripts/agent-team/privacy-check.mjs` | Rejects personal paths, emails, secrets, transcript names and copied text | `node scripts/agent-team/privacy-check.mjs [--source digest.md] <files>` | The repo is public | Yes |
+| `scripts/agent-team/eval.mjs` | Compares old and new memory per agent, caches results, keeps turns, time and tokens. `trend` shows them | `node scripts/agent-team/eval.mjs compare\|run\|trend` | A memory change stays only if its agent does not get worse | Yes: change the cases |
+| `scripts/agent-team/run-dream.mjs` | The whole dream: worktree, digest, dreamer, apply, eval, one local commit | `node scripts/agent-team/run-dream.mjs [--backfill --since DATE] [--no-eval]` | One script owns the budget, the branch and the off switch | Yes |
+| `scripts/register-dream-task.ps1` | Registers the Sunday 20:00 task. `-Off`, `-On`, `-Unregister`, `-WhatIf` | `powershell -File scripts/register-dream-task.ps1 -WhatIf` | The transcripts live on this PC, so a local task | Windows only |
+| guard: memory rule | Blocks edits under `.claude/agent-memory/` off `dream/*` | Automatic | Memory changes only through the dream, behind evals | Yes |
+| `settings.json`: `env` and `permissions` | Serial agents (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=1`); the inbox command needs no prompt | Automatic | Parallel agents are the default and would double the cost | Yes |
+| `agent-team` CI job | Runs `node --test .claude/hooks scripts/agent-team` | Automatic on every PR | The hooks and scripts run unwatched, so they need tests | Yes |
+
 The hooks take a JSON file as their first argument, so they can be tested outside Claude Code. The tests are in `.claude/hooks/*.test.mjs`; run them with `node --test`.
 
 **Remember:** skills and agents load only when a session starts. Start `claude` in the folder whose `.claude/` has them: main after the merge, or the worktree before it.

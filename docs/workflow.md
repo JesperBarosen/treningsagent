@@ -40,6 +40,7 @@ Write a prompt with **Goal, Why, Done when, Budget** (see `docs/prompt-template.
 
 ## 4. Let it work
 - With the agent team (part 5, built in the `chore/agent-team` branch; see [agent team](agent-team.md)): the main session hands frontend and backend work to those agents. One agent at a time, never in parallel (that is where the quota goes).
+- Delegation: the main session plans small things itself. For a choice that touches more than one part, it calls `planner` first. It gives `frontend` or `backend` a goal, the files to read and what "done" means, then reads the agent's own report. `reviewer` runs on the whole branch before `/open-pr`.
 - The agents note what they judge worth keeping in their inbox as they work. Nobody needs to ask.
 - Changes to CLAUDE.md, agent files, hooks or settings: in the main session, and the user approves the diff. Auto mode blocks a subagent from making them.
 - Answer only when it asks about the goal or a choice that changes it.
@@ -77,7 +78,7 @@ git worktree remove <worktrees>\<type>\<name>
 ## 8. After
 - Added or changed a skill, hook, agent, plugin or MCP? Add a line to the [playbook](claude-code-playbook.md).
 - Learned something? Add it to "Lessons for the next project" in the [playbook](claude-code-playbook.md).
-- Dream (part 5): runs weekly on the user's PC (Windows Task Scheduler, registered by `scripts/register-dream-task.ps1`) and opens a PR on `dream/<date>` with the agents' memory changes, before and after eval numbers per agent, and proposed rules or hooks. Read it when it arrives; merging is the approval, and single changes can be dropped. Run it by hand with `/dream` after a big task. Turn it off in Windows Task Scheduler.
+- Dream (part 5): runs weekly on the user's PC (Windows Task Scheduler, registered by `scripts/register-dream-task.ps1`) and makes one local commit on `dream/<date>` with the agents' memory changes, before and after eval numbers per agent, proposed rules or hooks, and proposed changes to `/dream` itself. Review it like a PR: `git show --stat` on the branch, read the report in the commit message, then `/open-pr`. Merging is the approval, and single changes can be dropped. Run it by hand with `/dream` after a big task. Turn it off with `scripts/register-dream-task.ps1 -Off`. See [agent-team.md](agent-team.md).
 - Once a month: `/scout` for new design principles in `docs/design/inspiration.md`.
 - Claude repeats the same mistake? Change the instruction, rerun the same task, keep the change only if it got better.
 
