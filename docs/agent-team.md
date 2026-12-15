@@ -119,6 +119,21 @@ Claude Code gives no way to read the weekly usage from a script. So `run-dream.m
 | The guard rule | Remove `checkMemory` in `.claude/hooks/guard.mjs`. |
 | The CI check | Remove the `agent-team` job in `.github/workflows/checks.yml`. |
 
+## Proof that the loop runs (15 December 2026)
+
+The loop ran end to end twice. `node scripts/agent-team/eval.mjs trend` shows every number below.
+
+1. **Inbox.** The `reviewer` reviewed the dream scripts and wrote 3 notes with `inbox.mjs add`.
+2. **Dream 1 (backfill from 1 December).** 29 sessions in the digest, the dreamer used 41 turns and $1.21. It made 10 topics for 3 agents and 1 learned rule. `apply-dream.mjs` accepted 13 files and rejected 1: the learned rule for `frontend` looked like a change outside its block, because a Windows checkout has CRLF line endings and the dreamer writes LF. The fix is in commit 3887d9e.
+3. **Eval.** For each agent the runner compared the old state (no memory) with the new state on 6 cases. Result: 100% against 100%. All three changes were kept, with the reason "new memory scores the same or better". The merge is `55fee10`.
+4. **Review round 2.** The `reviewer`, now with its own memory, reviewed the whole branch. It cited the note `child-process-fail-closed` and found two more bugs of that kind (`run-dream.mjs`, `apply-dream.mjs`) and a third in `eval.mjs`. It marked the note "helped". The fixes are in commit 6dec775.
+5. **Dream 2.** It read the new notes and the "helped" line, changed 1 topic, added 4 topics and made the first learned rule for `reviewer` (follow a run error to the decision it feeds). The eval for `frontend` first scored 83%. The runner reran the cases that differed, the drop did not repeat, and the change was kept. The other two agents scored 100% against 100%.
+
+Limits of this proof:
+- The eval cases are cheap and mostly pass with or without memory, so they show that memory does not make an agent worse. They do not yet show that it makes an agent better. The trend over several weeks will show that.
+- The first dream found no calls to the four new agents. Its evidence for `reviewer`, `frontend` and `backend` came from older sessions of the `design-reviewer` agent and from the main session.
+- Dream 2 did not read the 9 oldest sessions, but they count as processed. Dream 3 will not read them either. Fix this before the weekly run: `run-dream.mjs` should keep the ids of unread sessions out of `processed.txt`.
+
 ## Choices that differ from the first design
 
 - **No `isolation: worktree`.** It branches from `main` and has no `node_modules`.
