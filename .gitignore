@@ -230,3 +230,6 @@ research/
 
 # Personal Claude Code settings. Only .claude/settings.json is shared.
 .claude/settings.local.json
+
+# Working folder of a dream run (inputs, staging, report). Never committed.
+.dream/

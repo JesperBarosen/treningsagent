@@ -5,7 +5,17 @@ AI training agent for climbing and running: FastAPI + Claude tool use in `backen
 ## Design
 - Read `frontend/DESIGN.md` before any UI choice. It holds the rules; `docs/design/reference.md` only describes what exists.
 - Use only the tokens in `frontend/app/globals.css`, never a hex value in a component.
-- When UI work is finished, suggest running the design-reviewer before `/open-pr`. Don't start it yourself.
+- When UI work is finished, suggest running the `reviewer` before `/open-pr`. Don't start it yourself.
+
+# Agent team
+
+Four agents with their own memory, a weekly dream and evals. Design and reasons: `docs/agent-team.md`.
+
+- **Who does what.** `planner` (Opus, read-only) plans before a choice that touches more than one part. `frontend` (Sonnet) does `frontend/`. `backend` (Sonnet) does `backend/` and migration files; pass `model: opus` when the task touches `backend/chat.py` or the plan rules. `reviewer` (Opus, read-only) reviews a diff with fresh context. Small edits stay in the main session.
+- **One agent at a time**, never in parallel (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=1` in `.claude/settings.json`). Give each a goal, the files to read and what "done" means. Read its own report, not a summary of it.
+- **Edit `CLAUDE.md`, `.claude/agents/`, hooks and `settings.json` in the main session**, not in an agent. Auto mode can block a subagent there.
+- **Agent memory** (`.claude/agent-memory/`) changes only on `dream/*` branches, through `/dream` (the guard blocks other edits). During a session an agent writes only to its inbox: `node scripts/agent-team/inbox.mjs add ...` (skill `inbox`). Never copy raw transcript text into the repo.
+- **Dream PRs** are reviewed by the user like any PR. Evals (`node scripts/agent-team/eval.mjs trend`) show whether memory helped.
 
 # Architecture and prompts
 
@@ -72,10 +82,12 @@ AI training agent for climbing and running: FastAPI + Claude tool use in `backen
 ## Claude Code setup
 `.claude/` holds rules that run every time instead of being remembered. Only `.claude/settings.json` is committed from the settings; `settings.local.json` stays local.
 - **Hooks** (`.claude/settings.json`, scripts in `.claude/hooks/`, run with Node in Git Bash):
-  - `guard.mjs` (before a tool runs) blocks editing or reading `.env` / `.env.*` (`.env.example` is fine), editing the lock files by hand, and `git commit` / `git push` on `main` or to `main`. The message names the rule above that it enforces.
+  - `guard.mjs` (before a tool runs) blocks editing or reading `.env` / `.env.*` (`.env.example` is fine), editing the lock files by hand, editing `.claude/agent-memory/` off a `dream/*` branch, and `git commit` / `git push` on `main` or to `main`. The message names the rule above that it enforces.
   - `check-file.mjs` (after an edit) runs ESLint on a changed `frontend/**/*.ts(x)` and `py_compile` on a changed `backend/**/*.py`, and reports errors without blocking. A worktree without `node_modules` or `.venv` uses the main folder's.
-  - `playbook-reminder.mjs` (after an edit, and when a session starts) reminds the user to log a changed skill, agent, hook or `settings.json` in their own `claude-code-playbook.md`: once per item per session, then a summary at the next session start. It never blocks.
+  - `playbook-reminder.mjs` (after an edit, and when a session starts) reminds Claude to log a changed skill, agent, hook or `settings.json` in `docs/claude-code-playbook.md`: once per item per session, then a summary at the next session start. It never blocks.
   - Hook scripts take a JSON file as their first argument, for testing outside Claude Code.
-  - `readonly-git.mjs` (design-reviewer only, set in its frontmatter) lets that agent's Bash run only one `git diff`, `git log` or `git show`.
+  - `readonly-git.mjs` (planner, reviewer and dreamer, set in their frontmatter) lets that agent's Bash run only one `git diff`, `git log`, `git show` or `inbox.mjs` call.
+  - Test the hooks and the agent-team scripts with `node --test .claude/hooks scripts/agent-team`.
 - **`/open-pr`** (`.claude/skills/open-pr/`): only the user starts it. Runs the checks for the parts that changed, pushes, fills in the PR template, proposes labels, milestone and board fields and waits for an OK, then creates the PR and puts it (or its issue) on the board. `/open-pr dry-run` stops after the proposal. `board.mjs` holds the board's ids.
-- **design-reviewer** (`.claude/agents/design-reviewer.md`): reviews a frontend diff against `frontend/DESIGN.md` and reports findings by file and line, read-only. Use it only when the user asks, e.g. "run the design reviewer on this branch".
+- **Agents** (`.claude/agents/`): `planner`, `frontend`, `backend`, `reviewer` and `dreamer`. The `reviewer` reviews a branch diff against `CLAUDE.md` and, for `frontend/`, against `frontend/DESIGN.md`; it reports findings by file and line, read-only. Use it only when the user asks, e.g. "run the reviewer on this branch".
+- **`/dream`** (`.claude/skills/dream/`): only the user starts it, or the weekly task (`scripts/register-dream-task.ps1`). Builds memory on a local `dream/<date>` branch. **`/scout`** saves design principles to `docs/design/inspiration.md`, about once a month.

@@ -91,7 +91,9 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
         continue;
       }
     }
-    const findings = checkText(text, source);
+    // An agent file is checked only inside its learned block: the rest is unchanged by rule 3.
+    const toCheck = /^\.claude\/agents\//.test(rel) ? text.slice(text.indexOf(LEARNED_START), text.indexOf(LEARNED_END)) : text;
+    const findings = checkText(toCheck, source);
     if (findings.length) {
       reject(`privacy: ${findings.join("; ")}`);
       continue;
