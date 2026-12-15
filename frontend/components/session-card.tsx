@@ -101,7 +101,7 @@ export function LoggedSessionCard({
           <p className="flex items-center gap-1 text-meta font-medium text-accent">
             <CheckIcon size={12} /> {edited ? "Edited" : "Logged"} · {dayLabel(session.date)}
           </p>
-          <p {...SENSITIVE} className="truncate text-sm font-semibold tabular-nums">
+          <p {...SENSITIVE} className="truncate text-sm font-bold tabular-nums">
             {sessionSummary(session)}
           </p>
         </div>

@@ -233,7 +233,7 @@ function Details({
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-xs text-ink-muted">Load = minutes × effort (session-RPE).</p>
+      <p className="mt-2 text-meta text-ink-muted">Load = minutes × effort (session-RPE).</p>
 
       {s.fields && s.fields.length > 0 && (
         // A template's values (#101): labels stay visible in discreet mode, values blur (Q6).
@@ -290,7 +290,7 @@ function ClimbRow({ climb: c }: { climb: Climb }) {
           <span className="capitalize">{c.grade}</span>
           {c.gym && <span className="font-normal text-ink-muted"> · {c.gym}</span>}
         </p>
-        <p className="text-xs text-ink-muted">
+        <p className="text-meta text-ink-muted">
           {STYLE_NAMES[c.style]}
           {c.attempts ? ` · ${c.attempts} ${c.attempts === 1 ? "attempt" : "attempts"}` : ""}
           {c.notes ? ` · ${c.notes}` : ""}
@@ -298,7 +298,7 @@ function ClimbRow({ climb: c }: { climb: Climb }) {
       </div>
       <span
         aria-hidden="true"
-        className={`inline-flex items-center gap-1 text-xs font-medium ${
+        className={`inline-flex items-center gap-1 text-meta font-medium ${
           outcome === "tried" ? "text-ink-muted" : "text-accent"
         }`}
       >

@@ -205,7 +205,7 @@ export function Dashboard({
         action={
           <Link
             href="/log"
-            className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
+            className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent"
           >
             Log a session
           </Link>
@@ -223,7 +223,7 @@ export function Dashboard({
         action={
           <Link
             href="/coach"
-            className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
+            className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent"
           >
             Log your first session
           </Link>
@@ -446,7 +446,7 @@ export function TrendChip({ trend, missing }: { trend: TrendWord; missing?: stri
   const look = trend === "improving" ? "bg-accent-soft text-accent" : "bg-sunken text-ink-muted";
   if (trend === "not enough data") {
     return (
-      <span className={`inline-flex min-h-6 min-w-0 items-center rounded-md px-2 py-1 text-right text-xs font-medium ${look}`}>
+      <span className={`inline-flex min-h-6 min-w-0 items-center rounded-md px-2 py-1 text-right text-meta font-medium ${look}`}>
         {missing ?? TOO_EARLY}
       </span>
     );
@@ -537,12 +537,12 @@ function LoadCard({ load, sport, className }: { load: TrainingLoad; sport: Sport
       <dl {...SENSITIVE} className="mb-3 flex gap-6">
         <div>
           <dt className="text-meta text-ink-muted">This week so far</dt>
-          <dd className="font-display text-2xl font-semibold">{nf.format(thisWeek?.load ?? 0)}</dd>
+          <dd className="font-display text-2xl font-bold">{nf.format(thisWeek?.load ?? 0)}</dd>
         </div>
         {lastWeek && (
           <div>
             <dt className="text-meta text-ink-muted">Last week</dt>
-            <dd className="font-display text-2xl font-semibold text-ink-muted">{nf.format(lastWeek.load)}</dd>
+            <dd className="font-display text-2xl font-bold text-ink-muted">{nf.format(lastWeek.load)}</dd>
           </div>
         )}
       </dl>
@@ -585,12 +585,12 @@ function RatioCard({ load, sport = "all" }: { load: TrainingLoad; sport?: SportF
     >
       {view.kind === "paused" ? (
         <div>
-          <p className="font-display text-2xl font-semibold text-ink-muted">Paused</p>
+          <p className="font-display text-2xl font-bold text-ink-muted">Paused</p>
           <p className="mt-1 text-sm text-ink-muted">Not counted while you&apos;re on a break.</p>
         </div>
       ) : view.kind === "not enough data" ? (
         <div>
-          <p className="font-display text-2xl font-semibold text-ink-muted">{ratioGap(view.historyDays).need}</p>
+          <p className="font-display text-2xl font-bold text-ink-muted">{ratioGap(view.historyDays).need}</p>
           <p className="mt-1 text-sm text-ink-muted">
             {ratioGap(view.historyDays).sofar && `${ratioGap(view.historyDays).sofar}. `}
             It compares this week with your usual, so it needs a few weeks first.
@@ -598,7 +598,7 @@ function RatioCard({ load, sport = "all" }: { load: TrainingLoad; sport?: SportF
         </div>
       ) : (
         <div>
-          <p {...SENSITIVE} className="font-display text-[3rem] leading-none font-semibold">
+          <p {...SENSITIVE} className="font-display text-[3rem] leading-none font-bold">
             {view.ratio.toFixed(2)}
           </p>
           {/* No band is shaded (#150): only 1, where the last 7 days match the last 28. */}
@@ -642,7 +642,7 @@ function RatioCard({ load, sport = "all" }: { load: TrainingLoad; sport?: SportF
           <dd className="font-medium tabular-nums">{nf.format(load.chronic_28d_avg)}</dd>
         </div>
       </dl>
-      <p className="mt-3 text-xs text-ink-muted">{RATIO_CAVEAT}</p>
+      <p className="mt-3 text-meta text-ink-muted">{RATIO_CAVEAT}</p>
     </Card>
   );
 }

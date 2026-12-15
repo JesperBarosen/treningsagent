@@ -246,7 +246,7 @@ function WeekNumbers({ review: r }: { review: WeekReviewData }) {
         <span className="sr-only">Coach: </span>
         {r.sentence}
       </p>
-      <p className="text-xs text-ink-muted">Trends compare the last 2 weeks with the 4 before, like the Dashboard.</p>
+      <p className="text-meta text-ink-muted">Trends compare the last 2 weeks with the 4 before, like the Dashboard.</p>
     </>
   );
 }

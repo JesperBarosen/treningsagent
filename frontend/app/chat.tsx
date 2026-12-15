@@ -793,7 +793,7 @@ function Message({
   if (item.role === "error") {
     return (
       <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm">
-        <p className="font-semibold text-danger">
+        <p className="font-bold text-danger">
           {item.offline ? "Can't reach the backend" : "That didn't go through"}
         </p>
         <p className="mt-1 text-ink-muted">
@@ -895,13 +895,13 @@ function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) 
   const { title, text } = limitMessage(limit);
   return (
     <div role="status" className="rounded-lg border border-line bg-surface p-4 text-sm">
-      <p className="font-semibold">{title}</p>
+      <p className="font-bold">{title}</p>
       <p className="mt-1 text-ink-muted">{text}</p>
       <p {...SENSITIVE} className="mt-2 truncate text-ink">&ldquo;{message}&rdquo;</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Link
           href="/log"
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
+          className="inline-flex min-h-11 items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken"
         >
           Log a session
         </Link>
@@ -910,7 +910,7 @@ function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) 
             href={limit.support_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent transition hover:opacity-90"
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent transition hover:opacity-90"
           >
             {SUPPORT_LABEL}
           </a>

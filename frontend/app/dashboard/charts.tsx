@@ -69,14 +69,14 @@ function TooltipCard({ title, rows }: { title: string; rows: { key: ReactNode; n
   return (
     <div
       {...HIDE_IN_DISCREET}
-      className="rounded-md border border-line bg-elevated px-3 py-2 text-xs shadow-sheet"
+      className="rounded-md border border-line bg-elevated px-3 py-2 text-meta shadow-sheet"
     >
       <p className="mb-1 font-medium text-ink-muted">{title}</p>
       <ul className="space-y-1">
         {rows.map((r) => (
           <li key={r.name} className="flex items-center gap-2">
             {r.key}
-            <span className="font-semibold text-ink tabular-nums">{r.value}</span>
+            <span className="font-bold text-ink tabular-nums">{r.value}</span>
             <span className="text-ink-muted">{r.name}</span>
           </li>
         ))}

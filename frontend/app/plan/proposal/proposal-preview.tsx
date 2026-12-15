@@ -33,7 +33,7 @@ export function ProposalPreview() {
           action={
             <Link
               href="/coach"
-              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
+              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent"
             >
               Back to the coach
             </Link>
@@ -127,7 +127,7 @@ export function ProposalPreview() {
           Dismiss
         </button>
       </div>
-      <p className="mt-2 text-center text-xs text-ink-muted">Nothing is saved until you tap Accept.</p>
+      <p className="mt-2 text-center text-meta text-ink-muted">Nothing is saved until you tap Accept.</p>
     </div>
   );
 }

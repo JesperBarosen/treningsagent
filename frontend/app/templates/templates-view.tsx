@@ -252,7 +252,7 @@ function Starters({ starters, onAdded }: { starters: { name: string; sport: Spor
             type="button"
             aria-pressed={picked.includes(s.name)}
             onClick={() => setPicked((p) => (p.includes(s.name) ? p.filter((x) => x !== s.name) : [...p, s.name]))}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-elevated px-3 text-sm font-medium aria-pressed:bg-accent-soft aria-pressed:font-semibold"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-elevated px-3 text-sm font-medium aria-pressed:bg-accent-soft aria-pressed:font-bold"
           >
             {s.name}
           </button>
@@ -815,7 +815,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
             type="button"
             disabled={(f.options ?? []).filter((x) => !x.archived).length >= 12}
             onClick={() => onChange({ options: [...(f.options ?? []), { value: "", label: "" }] })}
-            className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-accent disabled:opacity-40"
           >
             <PlusIcon size={16} /> Add option
           </button>
@@ -890,7 +890,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
               <button
                 type="button"
                 onClick={() => onChange({ extras: [...(f.extras ?? []), { key: "", label: "" }] })}
-                className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent"
+                className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-accent"
               >
                 <PlusIcon size={16} /> Add column
               </button>
@@ -949,7 +949,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
               type="button"
               disabled={shown >= 40}
               onClick={() => onChange({ options: [...(f.options ?? []), { value: "", label: "" }] })}
-              className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent disabled:opacity-40"
+              className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-accent disabled:opacity-40"
             >
               <PlusIcon size={16} /> Add exercise
             </button>

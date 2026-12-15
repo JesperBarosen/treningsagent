@@ -23,7 +23,7 @@ function Optional({ f }: { f: TemplateField }) {
 }
 
 function Help({ f }: { f: TemplateField }) {
-  return f.help ? <p className="mt-1 text-xs text-ink-muted">{f.help}</p> : null;
+  return f.help ? <p className="mt-1 text-meta text-ink-muted">{f.help}</p> : null;
 }
 
 /** "71.5" -> 71.5, "" -> null; anything else keeps the text for the check to report. */
@@ -67,7 +67,7 @@ function MeasuresField({ f, value, onChange }: { f: TemplateField; value: Templa
         {measures.map((m) => (
           <label key={m.key} className="flex min-w-0 flex-col">
             {/* The unit is a name, not a value: it stays visible in discreet mode. */}
-            <span aria-hidden="true" title={m.label} className="mb-1 truncate text-xs text-ink-muted">
+            <span aria-hidden="true" title={m.label} className="mb-1 truncate text-meta text-ink-muted">
               {m.label}
             </span>
             <span className={`${FIELD_BOX} pr-2`}>
@@ -174,7 +174,7 @@ function BooleanField({ f, value, onChange }: { f: TemplateField; value: Templat
             role="radio"
             aria-checked={value === b}
             onClick={() => onChange(value === b && !f.required ? null : b)}
-            className="min-h-11 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:font-semibold aria-checked:text-ink"
+            className="min-h-11 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:font-bold aria-checked:text-ink"
           >
             {b ? "Yes" : "No"}
           </button>
@@ -228,7 +228,7 @@ export function Stepper({
   const shown = value === undefined ? "" : signed && value > 0 ? `+${value}` : String(value);
   return (
     <div>
-      <span className="mb-1 block text-xs text-ink-muted">{text}</span>
+      <span className="mb-1 block text-meta text-ink-muted">{text}</span>
       <div className={FIELD_BOX}>
         <button type="button" aria-label={`Less ${text.toLowerCase()}`} onClick={() => onChange(clamp((value ?? 0) - step))} className="grid h-11 w-10 shrink-0 place-items-center text-ink-muted">
           <MinusIcon size={20} />
@@ -241,7 +241,7 @@ export function Stepper({
             const n = parseNumber(e.target.value.replace("+", ""));
             onChange(typeof n === "number" ? n : undefined);
           }}
-          className="w-full min-w-0 bg-transparent text-center font-semibold"
+          className="w-full min-w-0 bg-transparent text-center font-bold"
           {...SENSITIVE}
         />
         {unit && <span className="pr-1 text-xs text-ink-muted">{unit}</span>}
@@ -267,7 +267,7 @@ function SetsField({ f, value, onChange }: { f: TemplateField; value: TemplateVa
       {rows.map((r, i) => (
         <div key={i} role="group" aria-label={`${f.label}, group ${i + 1}`} className="rounded-lg border border-line bg-surface p-3">
           <div className="mb-1 flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Group {i + 1}</span>
+            <span className="text-xs font-bold tracking-wide text-ink-muted uppercase">Group {i + 1}</span>
             <button
               type="button"
               aria-label={`Remove group ${i + 1}`}
@@ -304,7 +304,7 @@ function SetsField({ f, value, onChange }: { f: TemplateField; value: TemplateVa
         <PlusIcon size={16} /> {rows.length ? "Add group" : `Add ${f.label.toLowerCase()}`}
       </button>
       {rows.length > 0 && (
-        <p {...SENSITIVE} className="text-xs text-ink-muted tabular-nums">
+        <p {...SENSITIVE} className="text-meta text-ink-muted tabular-nums">
           {setsTotal(rows, f)}
         </p>
       )}

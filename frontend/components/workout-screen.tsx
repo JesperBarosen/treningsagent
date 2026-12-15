@@ -179,7 +179,7 @@ export function ExercisesField({
         <div className="rounded-lg bg-accent-soft px-4 py-3">
           <div className="flex items-center gap-3">
             <p className="min-w-0 flex-1 text-sm">
-              <span className="font-semibold">{paused ? "Workout saved." : "Workout in progress."}</span>{" "}
+              <span className="font-bold">{paused ? "Workout saved." : "Workout in progress."}</span>{" "}
               <span className="tabular-nums">
                 {counts!.done} of {counts!.total} sets ticked
               </span>
@@ -191,7 +191,7 @@ export function ExercisesField({
           {paused && (
             <p className="mt-1 text-meta text-ink-muted">
               The clock is stopped. It stays saved on this phone for {SAVED_DAYS} days.{" "}
-              <button type="button" onClick={discard} className="font-semibold text-ink-muted underline">
+              <button type="button" onClick={discard} className="font-bold text-ink-muted underline">
                 Discard
               </button>
             </p>
@@ -461,7 +461,7 @@ export function WorkoutScreen({
   }
   const historyList = historyOf ? (history.get(historyOf) ?? []).slice(0, 6) : [];
   const cols = f.rpe ? "grid-cols-[2.5rem_minmax(0,1fr)_4.25rem_3.5rem_3.25rem_2.75rem]" : "grid-cols-[2.5rem_minmax(0,1fr)_4.75rem_4rem_2.75rem]";
-  const box = "h-11 w-full min-w-0 rounded-md bg-elevated text-center text-base font-semibold text-ink tabular-nums placeholder:font-normal placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  const box = "h-11 w-full min-w-0 rounded-md bg-elevated text-center text-base font-bold text-ink tabular-nums placeholder:font-normal placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
   return (
     <div
@@ -553,7 +553,7 @@ export function WorkoutScreen({
                 </button>
               </div>
 
-              <div className={`grid ${cols} items-center gap-x-1 px-1 pb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase`} aria-hidden="true">
+              <div className={`grid ${cols} items-center gap-x-1 px-1 pb-1 text-xs font-bold tracking-wide text-ink-muted uppercase`} aria-hidden="true">
                 <span className="text-center">Set</span>
                 <span>Previous</span>
                 <span className="text-center">{f.load_unit ?? "Load"}</span>
@@ -752,10 +752,10 @@ export function WorkoutScreen({
                     <span className="font-bold text-accent">Rest is over. Next set.</span>
                   )}
                 </p>
-                <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2 text-sm font-semibold tabular-nums">
+                <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2 text-sm font-bold tabular-nums">
                   −15
                 </button>
-                <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2 text-sm font-semibold tabular-nums">
+                <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2 text-sm font-bold tabular-nums">
                   +15
                 </button>
                 <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-sm font-bold text-accent">
@@ -810,7 +810,7 @@ export function WorkoutScreen({
             <li className="px-2 py-3 text-sm text-ink-muted">No exercises in this log form yet. Type a name to make one.</li>
           )}
           {more.length > 0 && onCreate && (
-            <li className="px-2 pt-3 pb-1 text-meta font-semibold text-ink-muted uppercase" aria-hidden="true">
+            <li className="px-2 pt-3 pb-1 text-meta font-bold text-ink-muted uppercase" aria-hidden="true">
               More from your exercises
             </li>
           )}

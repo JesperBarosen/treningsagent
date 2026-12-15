@@ -105,9 +105,9 @@ const MAIN_SPORTS: { value: Sport; label: string }[] = [
   { value: "strength", label: "Strength" },
 ];
 const bigTile =
-  "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-md bg-elevated px-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
+  "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-md bg-elevated px-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-bold";
 const chipTile =
-  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
+  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-bold";
 /** Two equal columns that can shrink below their content's width. */
 const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3";
 
@@ -362,7 +362,7 @@ export function SessionForm({
       {savedForms.map(({ t, done, total }) => (
         <div key={t!.id} role="status" className="flex items-center gap-3 rounded-lg bg-accent-soft px-4 py-3">
           <p className="min-w-0 flex-1 text-sm">
-            <span className="font-semibold">Saved workout: {t!.name}.</span>{" "}
+            <span className="font-bold">Saved workout: {t!.name}.</span>{" "}
             <span className="tabular-nums">
               {done} of {total} sets ticked
             </span>
@@ -545,7 +545,7 @@ export function SessionForm({
               onChange={(e) => setEffort(Number(e.target.value))}
               className="h-11 w-full accent-accent"
             />
-            <div className="flex justify-between text-xs text-ink-muted" aria-hidden="true">
+            <div className="flex justify-between text-meta text-ink-muted" aria-hidden="true">
               <span>Very easy</span>
               <span>Max</span>
             </div>
@@ -756,7 +756,7 @@ function GymPicker({
                 <PinIcon size={18} className="shrink-0 text-climb" />
                 <span className="flex-1">
                   <span className="block font-medium">{g.name}</span>
-                  <span className="flex items-center gap-1 text-xs text-ink-muted">
+                  <span className="flex items-center gap-1 text-meta text-ink-muted">
                     {activeColours(g).map((c) => (
                       <GradeDot key={c.name} grade={c.name} colour={c.colour} size={8} />
                     ))}
@@ -779,7 +779,7 @@ function GymPicker({
             >
               <span className="flex-1">
                 <span className="block font-medium">Outdoors or a board</span>
-                <span className="block text-xs text-ink-muted">V or Font grades, no gym</span>
+                <span className="block text-meta text-ink-muted">V or Font grades, no gym</span>
               </span>
               {outdoors && <CheckIcon size={16} className="text-accent" />}
             </button>
@@ -857,7 +857,7 @@ function ClimbsField({
             <GradeDot grade={c.grade} colour={c.colour} size={12} />
             {c.grade}
             {c.range && (
-              <span {...SENSITIVE} className="text-xs font-normal text-ink-muted normal-case">
+              <span {...SENSITIVE} className="text-meta font-normal text-ink-muted normal-case">
                 {c.range}
               </span>
             )}
@@ -880,7 +880,7 @@ function ClimbsField({
                   <GradeDot grade={c.grade} colour={c.colour} size={14} />
                   <span className="flex-1 text-sm font-medium capitalize">{c.grade}</span>
                   <span
-                    className={`inline-flex items-center gap-1 text-xs font-medium ${
+                    className={`inline-flex items-center gap-1 text-meta font-medium ${
                       outcome === "tried" ? "text-ink-muted" : "text-accent"
                     }`}
                   >

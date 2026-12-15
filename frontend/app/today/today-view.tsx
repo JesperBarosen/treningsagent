@@ -453,7 +453,7 @@ function WeekStrip({ days, streak }: { days: StripDay[]; streak: string | null }
             This week
           </h2>
           {streak && (
-            <span data-testid="today-streak" className="truncate text-xs font-bold text-accent tabular-nums">
+            <span data-testid="today-streak" className="truncate text-meta font-bold text-accent tabular-nums">
               {streak}
             </span>
           )}

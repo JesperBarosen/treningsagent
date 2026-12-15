@@ -200,9 +200,13 @@ smears big titles on iOS). `tests/style-guard.test.tsx` checks all three.
 Weights: 400 body, 500 labels and list rows, 700 headings and buttons, 800
 page titles and the hero. A heading (`h1`–`h6`) is one of three: a section label
 (`label-caps`, 500), a heading (700, `font-bold`) or a page title or hero (800,
-`font-extrabold`). Never `font-semibold`: Schibsted's 600 falls to 700. The one
-exception is the muted 500 line above the running timer, where the time is the
-hero. The smallest sizes allowed are under "Accessibility".
+`font-extrabold`). The one exception is the muted 500 line above the running
+timer, where the time is the hero. The smallest sizes allowed are under "Accessibility".
+
+**Never `font-semibold`, on any text.** The font loads 400, 500, 700 and 800 only,
+so a 600 is faked or falls to 700 depending on the browser. Where something
+needs more weight than 500, use `font-bold` (700). `tests/weights.test.ts`
+fails on `font-semibold` anywhere under `app/`, `components/` or `lib/`.
 
 ## Spacing
 
@@ -233,7 +237,7 @@ text.
 
 | Token | Tailwind | Value | Use |
 | --- | --- | --- | --- |
-| `--radius-sm` | `rounded-sm` | 8px | segment options inside a segmented control, small badges |
+| `--radius-sm` | `rounded-sm` | 8px | segment options inside a segmented control, the calendar's day squares, small badges |
 | `--radius-md` | `rounded-md` | 12px | buttons, inputs, chips, icon buttons |
 | `--radius-lg` | `rounded-lg` | 14px | cards and bubbles, the composer, the bottom sheet, the one hero card |
 | `--radius-full` | `rounded-full` | round | filter chips only; also dots, and today's circle in the calendar |
