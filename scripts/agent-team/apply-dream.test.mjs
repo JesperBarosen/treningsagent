@@ -46,6 +46,14 @@ test("accepts a topic and the index, rejects other paths", () => {
   assert.ok(fs.existsSync(path.join(s.root, ".claude/agent-memory/reviewer/topics/hex-colour.md")));
 });
 
+test("a file staged as claude/... lands in .claude/...", () => {
+  const s = setup();
+  s.put(s.staging, "claude/agent-memory/reviewer/topics/hex-colour.md", topic("hex-colour"));
+  const r = s.run();
+  assert.deepEqual(r.accepted, [".claude/agent-memory/reviewer/topics/hex-colour.md"]);
+  assert.ok(fs.existsSync(path.join(s.root, ".claude/agent-memory/reviewer/topics/hex-colour.md")));
+});
+
 test("an agent file may change only inside the learned block", () => {
   const s = setup();
   s.put(s.root, ".claude/agents/reviewer.md", agentFile("old"));

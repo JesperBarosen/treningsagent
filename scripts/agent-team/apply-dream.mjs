@@ -90,13 +90,16 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
 
   // 1. Allowlist, learned-block rule and privacy, file by file.
   const candidates = new Map();
-  for (const rel of walk(staging)) {
+  // A path with ".claude" in it is protected, even under .dream/, so the dreamer stages
+  // ".claude/x" as "claude/x". Both spellings are accepted here.
+  for (const stagedRel of walk(staging)) {
+    const rel = stagedRel.replace(/^claude\//, ".claude/");
     const reject = (reason) => report.rejected.push({ path: rel, reason });
     if (!ALLOW.some((re) => re.test(rel))) {
       reject("path is not allowed");
       continue;
     }
-    const text = fs.readFileSync(path.join(staging, rel), "utf8");
+    const text = fs.readFileSync(path.join(staging, stagedRel), "utf8");
     if (/^\.claude\/agents\//.test(rel)) {
       const current = fs.existsSync(path.join(root, rel)) ? fs.readFileSync(path.join(root, rel), "utf8") : "";
       const before = outsideLearned(current);
