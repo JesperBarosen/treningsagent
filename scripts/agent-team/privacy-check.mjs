@@ -9,7 +9,7 @@ const PATTERNS = [
   ["personal path", /[A-Za-z]:[\\/]+Users[\\/]+\w+|\/Users\/\w+|\/home\/\w+/],
   ["email address", /[\w.+-]+@[\w-]+\.[\w.-]+/],
   ["secret-like string", /\bsk-[A-Za-z0-9_-]{16,}|\beyJ[A-Za-z0-9_-]{20,}|\b(api[_-]?key|secret|token|password)\s*[:=]\s*["']?[A-Za-z0-9_\-./+]{12,}/i],
-  ["transcript file", /\.jsonl\b|\.claude[\\/]projects[\\/][A-Za-z]--/],
+  ["transcript file", /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jsonl|\.claude[\\/]projects[\\/][A-Za-z]--/],
 ];
 const SHINGLE = 12;
 

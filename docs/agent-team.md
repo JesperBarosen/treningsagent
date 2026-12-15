@@ -1,0 +1,132 @@
+# The agent team
+
+Four agents help build this app. Each has its own memory. A weekly job, the dream, turns what the agents learned into better memory. Evals decide whether a memory change stays. This page explains the setup, the reasons, and how to turn each part off.
+
+Related: [claude-code-playbook.md](claude-code-playbook.md) (every tool, one line each), [workflow.md](workflow.md) (how a task flows), [toolkit-plan.md](toolkit-plan.md) (the reusable version), [skills-guide.md](skills-guide.md) (skills per agent).
+
+## Contents
+
+- [Who does what](#who-does-what)
+- [The work split](#the-work-split)
+- [Memory and dreaming](#memory-and-dreaming)
+- [How the agents get better, and how to see it](#how-the-agents-get-better-and-how-to-see-it)
+- [What costs quota, and the caps](#what-costs-quota-and-the-caps)
+- [Safety rules](#safety-rules)
+- [How to turn each part off](#how-to-turn-each-part-off)
+- [Choices that differ from the first design](#choices-that-differ-from-the-first-design)
+
+## Who does what
+
+| Agent | Model | Tools | Job | Why this model and these tools |
+| --- | --- | --- | --- | --- |
+| `planner` | Opus | Read, Grep, Glob, read-only Bash, WebSearch, WebFetch | Plans before a choice that touches more than one part. Keeps good sources. | A wrong plan costs the most, so it gets the strongest model. It cannot write, so it cannot start the work by accident. Web tools are only here. |
+| `frontend` | Sonnet | Read, Edit, Write, Grep, Glob, Bash | Builds screens to `frontend/DESIGN.md`. For a new screen it first returns a safe and a bold mockup. | The rules are written down, so a cheaper model follows them. The pick between the two mockups is saved as a taste signal. |
+| `backend` | Sonnet (Opus for `backend/chat.py` and the plan rules) | Read, Edit, Write, Grep, Glob, Bash | Builds routes, tools, tests and migration files. Never applies a migration. | Most backend work is clear. The agent loop and the plan rules are where a mistake is costly, so the main session passes `model: opus` there. |
+| `reviewer` | Opus | Read, Grep, Glob, read-only Bash | Reviews a diff with a fresh context: bugs, `CLAUDE.md` rules, and `DESIGN.md` for frontend changes. Replaces `design-reviewer`. | A second opinion is worth most when it is strong and has not seen the author's reasoning. It cannot edit, so it only reports. |
+| `dreamer` | Opus | Read, Write (only in `.dream/`), Grep, Glob, read-only Bash | Turns inbox notes and a transcript digest into memory. Runs only inside the dream. | Memory is read by every later session, so quality matters more than cost here. |
+
+Every agent except the dreamer has `memory: project`: its memory is `.claude/agent-memory/<agent>/MEMORY.md` plus topic files. Claude Code loads the first 200 lines of `MEMORY.md` into the agent's context. The agents have no `Agent` tool, so they cannot start other agents.
+
+## The work split
+
+- **The main session plans and decides.** It keeps small edits for itself. For a choice that touches more than one part, it calls `planner` first.
+- **It delegates a clear task** to `frontend` or `backend`, with a goal, the files to read and a definition of done. Then it reads the agent's own report, not a summary of it.
+- **`reviewer` runs before `/open-pr`**, on the whole branch diff. The user starts it.
+- **Agents never run in parallel.** `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=1` in `.claude/settings.json` enforces this. Two agents on one branch would edit the same files, and each would pay for its own context.
+- **Agents work in the session's worktree.** They do not use `isolation: worktree`: that option branches from `main`, so the agent would not see the feature branch.
+- **Files that steer Claude** (`CLAUDE.md`, `.claude/agents/`, hooks, `settings.json`) are edited in the main session. Auto mode can block a subagent that edits them.
+
+## Memory and dreaming
+
+```mermaid
+flowchart TD
+    task["Agent works on a task"] -->|"inbox.mjs add / used<br/>(evidence required)"| inbox[("Inbox<br/>~/.claude/agent-inbox<br/>outside the repo")]
+    transcripts[("Transcripts<br/>~/.claude/projects<br/>only on this PC")] -->|"digest.mjs<br/>drops tool output"| digest["Digest<br/>about 100 KB"]
+    sched["Windows Task Scheduler<br/>weekly, or /dream by hand"] --> run["run-dream.mjs<br/>off switch, usage gate, worktree dream/date"]
+    inbox --> run
+    digest --> run
+    run -->|"claude -p /dream<br/>budget capped"| dreamer["Dreamer agent<br/>checks each claim against the code"]
+    dreamer -->|"stages files in .dream/"| apply["apply-dream.mjs<br/>allowlist, privacy check, link check"]
+    apply --> eval{"eval.mjs<br/>old memory vs new memory<br/>per changed agent"}
+    eval -->|"not worse"| keep["Kept"]
+    eval -->|"worse, twice"| drop["Reverted"]
+    keep --> commit["One local commit on dream/date"]
+    drop --> commit
+    commit -->|"user reviews, /open-pr"| main["main: agents read the new memory"]
+    main --> task
+```
+
+**Three layers.**
+
+1. **Events**: inbox notes and the transcript digest. They are evidence, not memory.
+2. **Knowledge**: `.claude/agent-memory/<agent>/MEMORY.md` is an index. Each lesson is a topic file `topics/<id>.md` with `id`, `type`, `confidence`, `last-used` and `evidence`. Topic files link to related topics, so the index and the topics form a small wiki. Old notes go to `archive.md`.
+3. **Procedures**: the `learned` block inside an agent file, and project skills. A note becomes a rule only with evidence from two sessions or PRs, or after the same mistake twice. Changes to `CLAUDE.md`, hooks and `settings.json` are only proposals in the dream report, because one agent's evals cannot gate them.
+
+**The inbox.** During a session an agent writes only to `~/.claude/agent-inbox/treningsagent/<agent>.md`, by `node scripts/agent-team/inbox.mjs add`. The script refuses a note without evidence (`file:line`, a PR, a commit or a test) and records the type (`mistake`, `pattern`, `preference`, `source`) and a confidence. When an agent uses a memory note, it records `--helped` or `--wrong`. The agent decides what is worth a note. Zero is fine.
+
+**The dream.** `run-dream.mjs` does these steps:
+
+1. Stop if the off switch is set or the usage gate says the week is nearly used.
+2. Make a worktree on `dream/<date>` from `origin/main`.
+3. Copy the inbox in and build the digest. The digest keeps prompts, conclusions, tool errors, hook blocks, corrections and agent calls, newest first, up to a character budget. It skips sessions of the dreamer and of the evals.
+4. Start the dreamer headless (`claude -p "/dream" --agent dreamer`) with a dollar cap. The dreamer writes only inside `.dream/`: `.claude/` is a protected path, and a model should not write there unchecked.
+5. `apply-dream.mjs` copies the staged files into the repo. It rejects any path outside an allowlist, any change to an agent file outside its `learned` block, any personal path, email, secret or 12 words copied from the digest, and any broken link.
+6. `eval.mjs` compares old and new memory for each agent that changed. A change whose agent scores worse is reverted.
+7. One commit. The report is the commit message. It has a section "Proposed changes to /dream", so the dream instructions improve over time. Nothing is pushed.
+
+**Newest evidence wins.** When two notes disagree, the dreamer keeps the newer one that it could check, and changes or removes the older topic. **A note nobody used** for 8 weeks moves to the archive, but only if its agent was called at least 3 times in that time: a quiet agent keeps its notes.
+
+**Design inspiration.** `/scout` (by hand, about monthly) reads up to six design sites and saves principles, never layouts, to `docs/design/inspiration.md`. `frontend` reads it before a new screen.
+
+## How the agents get better, and how to see it
+
+More use means more notes, and the dream turns checked notes into topics and rules. Each agent then starts from what the project has already taught it.
+
+To see that it works, run `node scripts/agent-team/eval.mjs trend`. It prints, per day, agent and memory version: the pass rate of that agent's cases, the average turns, seconds and tokens, and the cost. A rising or steady pass rate with falling turns and tokens means the memory helps. Every dream commit adds its eval lines to `evals/agent-team/history.jsonl`, so the trend is part of the history of the repo.
+
+The evals are six cases for each agent in `evals/agent-team/cases/`, built from repo rules and merged PRs. A check is code: every `must` regex matches the answer and no `must_not` regex does. A memory change is kept only if its agent does not score worse with the new memory than with the old one. A one-off drop is rerun for both variants, and the change is reverted only if the drop repeats. Results are cached by case, agent file and memory, so the old variant is usually free.
+
+## What costs quota, and the caps
+
+| Part | When | Cost control |
+| --- | --- | --- |
+| Agents in normal work | When called | Sonnet for building. Opus only for planning and review. No parallel agents. |
+| Digest | Each dream | Plain code. No model. Capped at 250,000 characters. |
+| Dreamer | Each dream | `--max-budget-usd`: 2 for a weekly run, 4 for a backfill. A budget stop still leaves the staged files, newest first. |
+| Evals | Only for agents whose memory changed | Cache, regex checks (no judge model), a turn cap, and a per-case budget. |
+| `/scout` | By hand | At most six pages. |
+
+Claude Code gives no way to read the weekly usage from a script. So `run-dream.mjs` reads an optional `usage.json` in the inbox folder (written by a statusline script, if the user adds one) and skips the run when 90% or more of the week is used. The hard caps are the dollar budgets.
+
+## Safety rules
+
+- **Agent memory changes only on `dream/*` branches.** The guard hook blocks other edits.
+- **No raw transcript text in the repo.** The digest stays outside the repo, and the privacy check rejects copied text.
+- **Nothing is pushed or merged by the dream.** The user reviews the commit and runs `/open-pr`.
+- **Read-only agents** have `Write` and `Edit` removed, and their Bash runs through `readonly-git.mjs`.
+- **No migration is applied** by any agent.
+
+## How to turn each part off
+
+| Part | How |
+| --- | --- |
+| The weekly dream, for now | `powershell -File scripts/register-dream-task.ps1 -Off` (creates the OFF file). `-On` removes it. |
+| The weekly dream, for good | `powershell -File scripts/register-dream-task.ps1 -Unregister` |
+| One dream's evals | `node scripts/agent-team/run-dream.mjs --no-eval` |
+| An agent's memory | Delete the agent's `memory:` line in `.claude/agents/<agent>.md`. |
+| An agent's notes | Remove `inbox` from its `skills:` list. |
+| Serial agents | Remove the `env` entry in `.claude/settings.json`. |
+| The guard rule | Remove `checkMemory` in `.claude/hooks/guard.mjs`. |
+| The CI check | Remove the `agent-team` job in `.github/workflows/checks.yml`. |
+
+## Choices that differ from the first design
+
+- **No `isolation: worktree`.** It branches from `main` and has no `node_modules`.
+- **`disallowedTools` on `planner` and `reviewer`.** `memory: project` adds Write and Edit to an agent's tools.
+- **The dreamer stages files and plain code applies them.** `.claude/` is a protected path, and code is easier to test than a prompt.
+- **A digest instead of raw transcripts.** The transcripts since 1 December are 47 MB; the digest is under 100 KB.
+- **Inbox through a script**, so every note has evidence and a type.
+- **Evals use regex checks and a cache**, so they are cheap and do not flip at random.
+- **Archive by use and by calls**, so a quiet agent does not lose its notes.
+- **`CLAUDE.md` and hook changes are proposals**, because one agent's evals cannot gate them.
+- **`/scout` is manual.** Many showcase sites block automated fetching, so a scheduled run would fail unseen.
