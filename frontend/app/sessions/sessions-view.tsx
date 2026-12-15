@@ -382,7 +382,7 @@ function DayButton({
         aria-hidden="true"
         data-day-shape={sessions.length || today || planned ? "" : undefined}
         style={style}
-        className={`relative grid size-9 place-items-center rounded-[10px] text-sm tabular-nums ${look}`}
+        className={`relative grid size-9 place-items-center rounded-sm text-sm tabular-nums ${look}`}
       >
         {parseDay(iso).getDate()}
         {sports.length > 2 && !today && (

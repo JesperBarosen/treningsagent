@@ -89,7 +89,7 @@ describe("the Sessions screen", () => {
     await user().click(screen.getByRole("button", { name: /Previous month, November/ }));
     const run = screen.getByRole("button", { name: "30 November, 1 running session" });
     const shape = run.querySelector("[data-day-shape]") as HTMLElement;
-    expect(shape).toHaveClass("size-9", "rounded-[10px]", "font-bold");
+    expect(shape).toHaveClass("size-9", "rounded-sm", "font-bold");
     expect(shape.style.backgroundColor).toContain("var(--chart-run) 22%");
     expect(shape.style.color).toBe("var(--day-run)");
     expect(run).toHaveAttribute("data-sports", "1");
