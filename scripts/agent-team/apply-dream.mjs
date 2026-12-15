@@ -105,8 +105,9 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
     const text = fs.readFileSync(path.join(staging, stagedRel), "utf8");
     if (/^\.claude\/agents\//.test(rel)) {
       const current = fs.existsSync(path.join(root, rel)) ? fs.readFileSync(path.join(root, rel), "utf8") : "";
-      const before = outsideLearned(current);
-      const after = outsideLearned(text);
+      // A Windows checkout has CRLF (core.autocrlf), the dreamer writes LF: compare without the difference.
+      const before = outsideLearned(current.replace(/\r\n/g, "\n"));
+      const after = outsideLearned(text.replace(/\r\n/g, "\n"));
       if (before === null || after === null) {
         reject("agent file has no learned block");
         continue;

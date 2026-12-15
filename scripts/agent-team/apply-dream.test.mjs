@@ -94,6 +94,15 @@ test("an agent file may change only inside the learned block", () => {
   assert.match(r.rejected[0].reason, /outside the learned block/);
 });
 
+test("a checkout with CRLF line endings does not reject a learned-block change", () => {
+  const s = setup();
+  s.put(s.root, ".claude/agents/reviewer.md", agentFile("old").replace(/\n/g, "\r\n")); // as a Windows checkout
+  s.put(s.staging, "claude/agents/reviewer.md", agentFile("- a new rule. (topic)")); // as the dreamer writes it
+  const r = s.run();
+  assert.deepEqual(r.rejected, []);
+  assert.equal(r.accepted.length, 1);
+});
+
 test("privacy: personal path, email, secret and copied transcript text are rejected", () => {
   const s = setup();
   const copied = "please make the card radius smaller on the dashboard and keep the spacing the same everywhere";
