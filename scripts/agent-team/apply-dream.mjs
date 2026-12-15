@@ -6,8 +6,9 @@
 //
 // Rules, in order:
 //  1. Only on a dream/* branch.
-//  2. Only allowlisted paths (agent memory, the learned block of an agent file, project skills
-//     except /dream, the four docs notes). Everything else is rejected and named in the report.
+//  2. Only allowlisted paths: .claude/agent-memory/**, .claude/agents/<agent>.md (learned block
+//     only, rule 3) and the four docs notes. Everything else (skills, hooks, settings, CLAUDE.md,
+//     code) is rejected and named in the report.
 //  3. An agent file may change only between <!-- learned:start --> and <!-- learned:end -->.
 //  4. No personal path, email, secret, or 12 words copied from the transcript digest.
 //  5. A topic file needs id, type and last-used; MEMORY.md stays within 200 lines;
@@ -23,10 +24,12 @@ import { parseInbox } from "./inbox.mjs";
 export const LEARNED_START = "<!-- learned:start -->";
 export const LEARNED_END = "<!-- learned:end -->";
 const A = AGENTS.join("|");
+// The only .claude paths: the agents' memory, and an agent file (only inside its learned block,
+// checked below). Skills, hooks, settings and CLAUDE.md are not listed: a dream proposes
+// changes to them in its report.
 const ALLOW = [
   new RegExp(`^\\.claude/agent-memory/(${A})/(MEMORY\\.md|archive\\.md|topics/[a-z0-9-]+\\.md)$`),
   new RegExp(`^\\.claude/agents/(${A})\\.md$`),
-  /^\.claude\/skills\/(?!dream\/)[a-z0-9-]+\/[\w./-]+\.md$/, // text only: a skill's scripts are code, so they need a human
   /^docs\/(claude-code-playbook|workflow|toolkit-plan|skills-guide)\.md$/,
 ];
 const STALE_DAYS = 56;
@@ -113,7 +116,7 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
         continue;
       }
     }
-    // An agent file is checked only inside its learned block: the rest is unchanged by rule 3.
+    // An agent file is checked only inside its learned block: the rest is unchanged by the rule above.
     const toCheck = /^\.claude\/agents\//.test(rel) ? text.slice(text.indexOf(LEARNED_START), text.indexOf(LEARNED_END)) : text;
     const findings = checkText(toCheck, source);
     if (findings.length) {

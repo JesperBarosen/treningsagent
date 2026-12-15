@@ -60,7 +60,7 @@ flowchart TD
 
 1. **Events**: inbox notes and the transcript digest. They are evidence, not memory.
 2. **Knowledge**: `.claude/agent-memory/<agent>/MEMORY.md` is an index. Each lesson is a topic file `topics/<id>.md` with `id`, `type`, `confidence`, `last-used` and `evidence`. Topic files link to related topics, so the index and the topics form a small wiki. Old notes go to `archive.md`.
-3. **Procedures**: the `learned` block inside an agent file, and project skills. A note becomes a rule only with evidence from two sessions or PRs, or after the same mistake twice. Changes to `CLAUDE.md`, hooks and `settings.json` are only proposals in the dream report, because one agent's evals cannot gate them.
+3. **Procedures**: the `learned` block inside an agent file. A note becomes a rule only with evidence from two sessions or PRs, or after the same mistake twice. Changes to skills, `CLAUDE.md`, hooks and `settings.json` are only proposals in the dream report, because one agent's evals cannot gate them and `apply-dream.mjs` rejects them.
 
 **The inbox.** During a session an agent writes only to `~/.claude/agent-inbox/treningsagent/<agent>.md`, by `node scripts/agent-team/inbox.mjs add`. The script refuses a note without evidence (`file:line`, a PR, a commit or a test) and records the type (`mistake`, `pattern`, `preference`, `source`) and a confidence. When an agent uses a memory note, it records `--helped` or `--wrong`. The agent decides what is worth a note. Zero is fine.
 

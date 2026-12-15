@@ -19,13 +19,13 @@ It checks the off switch, makes a worktree on `dream/<date>`, builds the digest,
 
 Inputs, all read-only: `.dream/context.json` (date, mode), `.dream/input/digest.md` (a filtered digest of transcripts, newest first), `.dream/input/digest-stats.json`, `.dream/input/inbox/<agent>.md` (notes the agents wrote), and the repo itself (current memory in `.claude/agent-memory/`).
 
-Output, the only place you write: `.dream/staging/<repo-relative path>` (a file there replaces the repo file) and `.dream/report.md`. `apply-dream.mjs` copies the staged files and rejects any path outside its allowlist, any text with a personal path, email, secret or 12 words copied from the digest, and any broken link.
+Output, the only place you write: `.dream/staging/<repo-relative path>` (a file there replaces the repo file) and `.dream/report.md`. **Write `.claude/` paths without the dot:** stage `.claude/agent-memory/reviewer/MEMORY.md` as `.dream/staging/claude/agent-memory/reviewer/MEMORY.md`. A path with `.claude` in it is protected and your write would be denied. `apply-dream.mjs` maps `claude/` back to `.claude/`. Use the Write tool; Bash cannot write. `apply-dream.mjs` copies the staged files and rejects any path outside its allowlist, any text with a personal path, email, secret or 12 words copied from the digest, and any broken link.
 
 ### Three layers
 
 1. **Events** (the inbox and the digest) are evidence. They are not memory.
 2. **Knowledge**: `.claude/agent-memory/<agent>/MEMORY.md` is an index; each lesson is a topic file `topics/<id>.md`.
-3. **Procedures**: the `learned` block inside `.claude/agents/<agent>.md`, and project skills. Only knowledge that proved itself becomes a procedure.
+3. **Procedures**: the `learned` block inside `.claude/agents/<agent>.md`. Only knowledge that proved itself becomes a procedure. Skills, hooks, settings and `CLAUDE.md` are never changed by a dream; they are only proposed in the report.
 
 ### Steps
 
@@ -50,8 +50,8 @@ Output, the only place you write: `.dream/staging/<repo-relative path>` (a file 
    ```
 
    Link to related topics of the same agent (`other-id.md`) or of another agent (`../../<agent>/topics/<id>.md`). Every topic links to at least one related topic when the agent has two or more. Then rewrite that agent's `MEMORY.md` as an index: one line per topic, `- [Title](topics/<id>.md) — one-line hook`, grouped under headings, at most 150 lines. Merge duplicates. Write each agent's full `MEMORY.md`, not a patch.
-5. **Write procedures.** A knowledge note becomes a rule in an agent's learned block only with evidence from at least two sessions or PRs, or after the same mistake appeared twice. Copy the agent file to staging with only the text between `<!-- learned:start -->` and `<!-- learned:end -->` changed. One line per rule: `- <imperative rule>. (topic-id)`. At most 10 rules per agent; drop the weakest first. You may also update a project skill (not `/dream`) or the four notes in `docs/` (`claude-code-playbook.md`, `workflow.md`, `toolkit-plan.md`, `skills-guide.md`) when the evidence shows a line there is wrong or missing.
-6. **Do not change** `CLAUDE.md`, hooks, `settings.json`, `frontend/DESIGN.md` or this skill. Propose such changes in the report instead (step 7). One agent's evals cannot gate them.
+5. **Write procedures.** A knowledge note becomes a rule in an agent's learned block only with evidence from at least two sessions or PRs, or after the same mistake appeared twice. Copy the agent file to staging with only the text between `<!-- learned:start -->` and `<!-- learned:end -->` changed. One line per rule: `- <imperative rule>. (topic-id)`. At most 10 rules per agent; drop the weakest first. You may also update the four notes in `docs/` (`claude-code-playbook.md`, `workflow.md`, `toolkit-plan.md`, `skills-guide.md`) when the evidence shows a line there is wrong or missing.
+6. **Do not change** any project skill (`.claude/skills/`, including this one), `CLAUDE.md`, hooks, `settings.json` or `frontend/DESIGN.md`. Propose such changes in the report instead (step 7). One agent's evals cannot gate them, and `apply-dream.mjs` rejects them.
 7. **Write `.dream/report.md`** with these headings, in this order. It becomes the commit message, so keep it under 120 lines:
    - `# Dream <date>`: one paragraph, what changed and why.
    - `## Evidence used`: counts of inbox notes and digest sessions read, and anything the digest budget left out.

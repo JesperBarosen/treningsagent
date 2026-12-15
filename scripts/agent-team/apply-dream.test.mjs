@@ -38,12 +38,37 @@ test("accepts a topic and the index, rejects other paths", () => {
   s.put(s.staging, "backend/chat.py", "x = 1");
   s.put(s.staging, ".claude/settings.json", "{}");
   s.put(s.staging, ".claude/skills/dream/SKILL.md", "x");
-  s.put(s.staging, ".claude/skills/open-pr/board.mjs", "export {}"); // skill code needs a human
-  s.put(s.staging, ".claude/skills/inbox/SKILL.md", "# text is fine");
+  s.put(s.staging, ".claude/skills/open-pr/board.mjs", "export {}");
+  s.put(s.staging, ".claude/skills/inbox/SKILL.md", "# a text skill is rejected too");
   const r = s.run();
-  assert.equal(r.accepted.length, 3);
-  assert.deepEqual(r.rejected.map((x) => x.path).sort(), [".claude/settings.json", ".claude/skills/dream/SKILL.md", ".claude/skills/open-pr/board.mjs", "backend/chat.py"]);
+  assert.equal(r.accepted.length, 2);
+  assert.deepEqual(r.rejected.map((x) => x.path).sort(), [".claude/settings.json", ".claude/skills/dream/SKILL.md", ".claude/skills/inbox/SKILL.md", ".claude/skills/open-pr/board.mjs", "backend/chat.py"]);
   assert.ok(fs.existsSync(path.join(s.root, ".claude/agent-memory/reviewer/topics/hex-colour.md")));
+});
+
+test("skills, settings, hooks and CLAUDE.md are rejected, in both spellings", () => {
+  const s = setup();
+  const steering = [
+    "claude/skills/open-pr/SKILL.md",
+    ".claude/skills/open-pr/SKILL.md",
+    "claude/skills/dream/SKILL.md",
+    "claude/settings.json",
+    "claude/settings.local.json",
+    "claude/hooks/guard.mjs",
+    "claude/hooks/guard.test.mjs",
+    "CLAUDE.md",
+    "frontend/CLAUDE.md",
+    "claude/agent-memory/reviewer/notes.txt", // memory folder, but not an allowed file name
+    "claude/agent-memory/other-agent/MEMORY.md", // not one of the four agents
+  ];
+  for (const rel of steering) s.put(s.staging, rel, "changed");
+  const r = s.run();
+  assert.deepEqual(r.accepted, []);
+  assert.equal(r.rejected.length, steering.length);
+  for (const x of r.rejected) assert.equal(x.reason, "path is not allowed", x.path);
+  for (const rel of ["CLAUDE.md", ".claude/skills/open-pr/SKILL.md", ".claude/settings.json", ".claude/hooks/guard.mjs"]) {
+    assert.equal(fs.existsSync(path.join(s.root, rel)), false, `${rel} must not be written`);
+  }
 });
 
 test("a file staged as claude/... lands in .claude/...", () => {
