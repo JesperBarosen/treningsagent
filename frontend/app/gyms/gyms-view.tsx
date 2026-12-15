@@ -138,7 +138,7 @@ function GymList({ gyms, onOpen }: { gyms: Gym[]; onOpen: (g: Gym) => void }) {
             <PinIcon size={20} className="shrink-0 text-ink-muted" />
             <span className="min-w-0 flex-1">
               <span className="block font-medium">{g.name}</span>
-              <span className="flex items-center gap-1 text-xs text-ink-muted">
+              <span className="flex items-center gap-1 text-meta text-ink-muted">
                 {activeColours(g).map((c) => (
                   <GradeDot key={c.name} grade={c.name} colour={c.colour} size={10} />
                 ))}
@@ -246,7 +246,7 @@ function GymEditor({ draft: start, onCancel, onSaved }: { draft: Draft; onCancel
         {active.map((c, i) => (
           <div key={c.id ?? `new-${i}`} className="border-b border-line py-2">
             <div className="flex items-center gap-1">
-              <span className="w-5 shrink-0 text-center text-xs text-ink-muted tabular-nums">{i + 1}</span>
+              <span className="w-5 shrink-0 text-center text-meta text-ink-muted tabular-nums">{i + 1}</span>
               <label className="sr-only" htmlFor={`swatch-${i}`}>
                 Swatch for colour {i + 1}
               </label>
@@ -334,7 +334,7 @@ function GymEditor({ draft: start, onCancel, onSaved }: { draft: Draft; onCancel
         </ul>
       )}
 
-      <p className="text-xs text-ink-muted">
+      <p className="text-meta text-ink-muted">
         Ranges are approximate. They let a blue here be compared with a blue at another gym, a V4 outdoors or a 6B on the board.
       </p>
       {error && (

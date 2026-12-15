@@ -108,7 +108,7 @@ export function PlanProposalCard({
             />
           ))}
         </div>
-        <ol className="mt-1 flex gap-1.5 text-[11px] text-ink-muted" aria-label="Weeks">
+        <ol className="mt-1 flex gap-1.5 text-xs text-ink-muted" aria-label="Weeks">
           {plan.weekly.map((w, i) => (
             <li
               key={w.index}

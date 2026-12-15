@@ -39,7 +39,7 @@ export function DiscreetToggle() {
       }`}
     >
       {on ? <EyeOffIcon size={20} /> : <EyeIcon size={20} />}
-      {on && <span className="hidden text-xs font-bold sm:inline">Discreet</span>}
+      {on && <span className="hidden text-sm font-bold sm:inline">Discreet</span>}
     </button>
   );
 }

@@ -372,7 +372,7 @@ function DayRow({
       aria-current={today ? "date" : undefined}
       className={`-mx-3 flex min-h-14 gap-3 px-3 py-2.5 ${today ? "bg-accent-soft/60" : ""}`}
     >
-      <div className="w-10 shrink-0 pt-1 text-xs text-ink-muted">
+      <div className="w-10 shrink-0 pt-1 text-meta text-ink-muted">
         {date.toLocaleDateString("en-GB", DAY_FMT)}
         <span className={`block font-display text-base font-bold ${today ? "text-accent" : "text-ink"}`}>
           {date.getUTCDate()}
@@ -417,12 +417,12 @@ function PlannedRow({
           {onWhy ? <WhyTitle s={s} onWhy={onWhy} /> : s.title}
         </p>
         {target && (
-          <p {...SENSITIVE} className="text-xs text-ink-muted tabular-nums">
+          <p {...SENSITIVE} className="text-meta text-ink-muted tabular-nums">
             {target}
           </p>
         )}
         {s.done && (
-          <Link {...SENSITIVE} href="/sessions" className="text-xs text-accent tabular-nums underline-offset-2 hover:underline">
+          <Link {...SENSITIVE} href="/sessions" className="text-meta text-accent tabular-nums underline-offset-2 hover:underline">
             Logged: {s.done.duration_min} min · effort {s.done.effort}
             {s.done.distance_km ? ` · ${s.done.distance_km} km` : ""}
           </Link>
@@ -438,7 +438,7 @@ function PlannedRow({
           type="button"
           onClick={() => onLog(s)}
           aria-label={`Log this: ${s.title}`}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-control px-3 text-xs font-bold whitespace-nowrap text-accent hover:bg-sunken"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-control px-3 text-sm font-bold whitespace-nowrap text-accent hover:bg-sunken"
         >
           Log this
         </button>

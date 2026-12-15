@@ -545,7 +545,7 @@ export function SessionForm({
               onChange={(e) => setEffort(Number(e.target.value))}
               className="h-11 w-full accent-accent"
             />
-            <div className="flex justify-between text-xs text-ink-muted" aria-hidden="true">
+            <div className="flex justify-between text-meta text-ink-muted" aria-hidden="true">
               <span>Very easy</span>
               <span>Max</span>
             </div>
@@ -756,7 +756,7 @@ function GymPicker({
                 <PinIcon size={18} className="shrink-0 text-climb" />
                 <span className="flex-1">
                   <span className="block font-medium">{g.name}</span>
-                  <span className="flex items-center gap-1 text-xs text-ink-muted">
+                  <span className="flex items-center gap-1 text-meta text-ink-muted">
                     {activeColours(g).map((c) => (
                       <GradeDot key={c.name} grade={c.name} colour={c.colour} size={8} />
                     ))}
@@ -779,7 +779,7 @@ function GymPicker({
             >
               <span className="flex-1">
                 <span className="block font-medium">Outdoors or a board</span>
-                <span className="block text-xs text-ink-muted">V or Font grades, no gym</span>
+                <span className="block text-meta text-ink-muted">V or Font grades, no gym</span>
               </span>
               {outdoors && <CheckIcon size={16} className="text-accent" />}
             </button>
@@ -857,7 +857,7 @@ function ClimbsField({
             <GradeDot grade={c.grade} colour={c.colour} size={12} />
             {c.grade}
             {c.range && (
-              <span {...SENSITIVE} className="text-xs font-normal text-ink-muted normal-case">
+              <span {...SENSITIVE} className="text-meta font-normal text-ink-muted normal-case">
                 {c.range}
               </span>
             )}
@@ -880,7 +880,7 @@ function ClimbsField({
                   <GradeDot grade={c.grade} colour={c.colour} size={14} />
                   <span className="flex-1 text-sm font-medium capitalize">{c.grade}</span>
                   <span
-                    className={`inline-flex items-center gap-1 text-xs font-medium ${
+                    className={`inline-flex items-center gap-1 text-meta font-medium ${
                       outcome === "tried" ? "text-ink-muted" : "text-accent"
                     }`}
                   >
@@ -907,7 +907,7 @@ function ClimbsField({
                   <span aria-hidden="true" className="text-sm tabular-nums">
                     {c.attempts ?? "–"}
                   </span>
-                  <span aria-hidden="true" className="mt-0.5 text-[10px] text-ink-muted">
+                  <span aria-hidden="true" className="mt-0.5 text-xs text-ink-muted">
                     {triesWord(c.attempts)}
                   </span>
                 </output>

@@ -127,7 +127,7 @@ export function ProposalPreview() {
           Dismiss
         </button>
       </div>
-      <p className="mt-2 text-center text-xs text-ink-muted">Nothing is saved until you tap Accept.</p>
+      <p className="mt-2 text-center text-meta text-ink-muted">Nothing is saved until you tap Accept.</p>
     </div>
   );
 }

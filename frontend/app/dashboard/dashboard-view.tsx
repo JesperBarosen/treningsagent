@@ -653,7 +653,7 @@ function RatioCard({ load, sport = "all" }: { load: TrainingLoad; sport?: SportF
           <dd className="font-medium tabular-nums">{nf.format(load.chronic_28d_avg)}</dd>
         </div>
       </dl>
-      <p className="mt-3 text-xs text-ink-muted">{RATIO_CAVEAT}</p>
+      <p className="mt-3 text-meta text-ink-muted">{RATIO_CAVEAT}</p>
     </Card>
   );
 }
