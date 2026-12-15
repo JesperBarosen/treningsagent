@@ -1,0 +1,191 @@
+// The dream, start to finish. Run by Task Scheduler every Sunday, or by hand through /dream.
+//
+//   node scripts/agent-team/run-dream.mjs [--backfill] [--since YYYY-MM-DD] [--base <ref>]
+//        [--budget <usd>] [--digest-chars <n>] [--no-eval] [--keep-worktree]
+//
+// 1. Stop if the off switch is set or the usage gate says the week is nearly used.
+// 2. Make a worktree on a new dream/<date> branch from --base (default origin/main).
+// 3. Copy the inbox in and build the transcript digest (the transcripts stay on this PC).
+// 4. Start the dreamer headless. It writes only to .dream/ in that worktree.
+// 5. apply-dream.mjs copies the staged files in, behind its checks.
+// 6. eval.mjs compares the old and the new memory for each agent that changed;
+//    a change whose agent scores worse (twice) is reverted.
+// 7. One commit. Processed inbox notes and transcripts are marked done.
+// Nothing is pushed. The user reviews the branch and runs /open-pr.
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { AGENTS, day, git, inboxDir, parseArgs, readJson, repoRoot, writeJson } from "./lib.mjs";
+
+const LOG = () => path.join(inboxDir(), "dream.log");
+const log = (msg) => {
+  const line = `${new Date().toISOString()} ${msg}`;
+  console.log(msg);
+  try {
+    fs.mkdirSync(inboxDir(), { recursive: true });
+    fs.appendFileSync(LOG(), line + "\n");
+  } catch {
+    /* logging must never stop the run */
+  }
+};
+
+// Off switch: a file or an env var. Usage gate: usage.json is optional input from a statusline script.
+export function shouldSkip(dir = inboxDir(), env = process.env, now = Date.now()) {
+  if (env.DREAM_OFF === "1" || fs.existsSync(path.join(dir, "OFF"))) return "the off switch is set (remove the OFF file or run register-dream-task.ps1 -On)";
+  const usage = readJson(path.join(dir, "usage.json"), null);
+  if (usage && now - Date.parse(usage.at) < 24 * 3600 * 1000 && usage.seven_day_used_percentage >= 90) {
+    return `the usage gate: ${usage.seven_day_used_percentage}% of the week is used (limit 90%)`;
+  }
+  return null;
+}
+
+export function worktreePath(mainFolder, date, n = 1) {
+  const base = path.join(path.dirname(mainFolder), `${path.basename(mainFolder)}-worktrees`, "dream", n === 1 ? date : `${date}-${n}`);
+  return base;
+}
+
+export function commitMessage(report, date) {
+  const lines = report.split(/\r?\n/);
+  const para = lines.slice(1).find((l) => l.trim() && !l.startsWith("#")) ?? "";
+  let first = para.replace(/\s+/g, " ").split(/(?<=\.)\s/)[0].replace(/\.$/, "");
+  if (first.length > 60) first = first.slice(0, 60).replace(/\s+\S*$/, "");
+  const subject = `Dream ${date}: ${first || "update agent memory"}`;
+  return `${subject}\n\n${report.trim()}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n`;
+}
+
+function run(cmd, args, opts = {}) {
+  return spawnSync(cmd, args, { encoding: "utf8", input: "", ...opts });
+}
+
+function gitOk(dir, args) {
+  const r = run("git", ["-C", dir, ...args]);
+  if (r.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${(r.stderr || r.stdout).trim()}`);
+  return r.stdout.trim();
+}
+
+function main() {
+  const a = parseArgs(process.argv.slice(2));
+  const root = repoRoot();
+  const common = git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  const mainFolder = common ? path.dirname(common) : root;
+  const today = day();
+
+  const skip = shouldSkip();
+  if (skip) return log(`dream skipped: ${skip}`);
+
+  run("git", ["-C", mainFolder, "fetch", "origin", "--quiet"]);
+  const base = typeof a.base === "string" ? a.base : "origin/main";
+  const baseSha = gitOk(root, ["rev-parse", base]);
+
+  // Worktree and branch.
+  let n = 1;
+  while (fs.existsSync(worktreePath(mainFolder, today, n)) || git(root, ["rev-parse", "--verify", "-q", `refs/heads/dream/${today}${n > 1 ? `-${n}` : ""}`])) n++;
+  const branch = `dream/${today}${n > 1 ? `-${n}` : ""}`;
+  const wt = worktreePath(mainFolder, today, n);
+  gitOk(root, ["worktree", "add", "-b", branch, wt, baseSha]);
+  log(`dream: worktree ${wt} on ${branch} from ${base}`);
+
+  const state = readJson(path.join(inboxDir(), "state.json"), { lastDream: null, processed: [] });
+  const input = path.join(wt, ".dream", "input");
+  fs.mkdirSync(path.join(input, "inbox"), { recursive: true });
+
+  // Inbox in (copies; the originals move only after a successful commit).
+  const inboxFiles = AGENTS.map((ag) => path.join(inboxDir(), `${ag}.md`)).filter((f) => fs.existsSync(f));
+  for (const f of inboxFiles) fs.copyFileSync(f, path.join(input, "inbox", path.basename(f)));
+
+  // Digest.
+  const since = typeof a.since === "string" ? a.since : state.lastDream;
+  const dg = run("node", [path.join(wt, "scripts", "agent-team", "digest.mjs"), "--out", input, "--budget", String(a["digest-chars"] ?? 250000), "--processed", state.processed.join(","), ...(since ? ["--since", since] : [])], { cwd: wt });
+  log((dg.stdout || dg.stderr).trim());
+  const stats = readJson(path.join(input, "digest-stats.json"), { included: [], skippedSelf: [], agentCalls: {}, left: 0 });
+
+  if (!inboxFiles.length && !stats.included.length) {
+    log("dream: nothing new (no inbox notes, no new sessions)");
+    gitOk(root, ["worktree", "remove", "--force", wt]);
+    gitOk(root, ["branch", "-D", branch]);
+    return;
+  }
+  writeJson(path.join(wt, ".dream", "context.json"), { date: today, mode: a.backfill ? "backfill" : "weekly", since: since ?? null, base, sessions: stats.included.length, inboxNotes: inboxFiles.length, digestLeftOver: stats.left });
+
+  // Dreamer.
+  const budget = String(a.budget ?? (a.backfill ? 4 : 2));
+  let dreamJson = {};
+  if (process.env.DREAM_FAKE_DREAMER) {
+    run("node", [process.env.DREAM_FAKE_DREAMER, wt], { cwd: wt }); // tests only
+  } else {
+    const r = run("claude", ["-p", "/dream", "--agent", "dreamer", "--permission-mode", "dontAsk",
+      "--allowedTools", "Read,Grep,Glob,Write(.dream/**),Bash(git log:*),Bash(git show:*),Bash(git diff:*)",
+      "--max-budget-usd", budget, "--max-turns", "80", "--output-format", "json"], { cwd: wt, timeout: 45 * 60 * 1000 });
+    try {
+      dreamJson = JSON.parse(r.stdout);
+    } catch {
+      log(`dream: dreamer output was not JSON: ${(r.stderr || r.stdout || "").slice(0, 300)}`);
+    }
+    log(`dream: dreamer ${dreamJson.subtype ?? "failed"}, ${dreamJson.num_turns ?? "?"} turns, $${(dreamJson.total_cost_usd ?? 0).toFixed(2)} of $${budget}`);
+  }
+  fs.writeFileSync(path.join(wt, ".dream", "dream-run.json"), JSON.stringify({ cost: dreamJson.total_cost_usd ?? null, turns: dreamJson.num_turns ?? null, subtype: dreamJson.subtype ?? null, budget }, null, 2));
+
+  // Apply.
+  const ap = run("node", [path.join(wt, "scripts", "agent-team", "apply-dream.mjs")], { cwd: wt });
+  log((ap.stdout || ap.stderr).trim());
+  const applied = readJson(path.join(wt, ".dream", "apply-report.json"), { accepted: [], rejected: [] });
+
+  // Eval.
+  let verdicts = [];
+  if (!a["no-eval"] && applied.accepted.length) {
+    const old = path.join(path.dirname(wt), `eval-old-${path.basename(wt)}`);
+    gitOk(root, ["worktree", "add", "--detach", old, baseSha]);
+    const ev = run("node", [path.join(wt, "scripts", "agent-team", "eval.mjs"), "compare", "--old", old, "--new", wt, "--out", path.join(wt, ".dream", "verdict.json")], { cwd: wt, timeout: 60 * 60 * 1000 });
+    log((ev.stdout || ev.stderr).trim());
+    verdicts = readJson(path.join(wt, ".dream", "verdict.json"), []);
+    for (const v of verdicts.filter((x) => !x.keep)) {
+      for (const p of [`.claude/agent-memory/${v.agent}`, `.claude/agents/${v.agent}.md`]) {
+        const had = run("git", ["-C", wt, "ls-tree", baseSha, p]).stdout.trim(); // empty: the path is new in this dream
+        fs.rmSync(path.join(wt, p), { recursive: true, force: true });
+        if (had) gitOk(wt, ["checkout", baseSha, "--", p]);
+      }
+      log(`dream: reverted ${v.agent} (${v.reason})`);
+    }
+    run("git", ["-C", root, "worktree", "remove", "--force", old]);
+  }
+
+  // Report and commit.
+  let report = fs.existsSync(path.join(wt, ".dream", "report.md")) ? fs.readFileSync(path.join(wt, ".dream", "report.md"), "utf8") : `# Dream ${today}\n\nThe dreamer wrote no report.\n`;
+  report += `\n## Run facts\n\n- Dreamer: ${dreamJson.subtype ?? "n/a"}, ${dreamJson.num_turns ?? "?"} turns, $${(dreamJson.total_cost_usd ?? 0).toFixed(2)} of $${budget}.\n- Digest: ${stats.included.length} sessions, ${stats.left} left for the next dream.\n`;
+  report += `\n## Apply\n\n- Accepted ${applied.accepted.length} files. Rejected ${applied.rejected.length}${applied.rejected.map((r) => `\n  - ${r.path}: ${r.reason}`).join("")}\n- Archived: ${(applied.archived ?? []).join(", ") || "none"}. Orphans: ${(applied.orphans ?? []).join(", ") || "none"}.\n`;
+  report += `\n## Eval verdict\n\n${verdicts.length ? verdicts.map((v) => `- ${v.agent}: ${v.keep ? "kept" : "reverted"}. Old ${Math.round(v.old * 100)}%, new ${Math.round(v.new * 100)}% on ${v.cases} cases ($${v.cost.toFixed(2)}). ${v.reason}.`).join("\n") : "- No agent memory changed, or evals were skipped."}\n`;
+  fs.writeFileSync(path.join(wt, ".dream", "report.md"), report);
+
+  // .dream/ is the run's working folder. A base without the .gitignore line still must not commit it.
+  const exclude = path.resolve(wt, gitOk(wt, ["rev-parse", "--git-path", "info/exclude"]));
+  fs.mkdirSync(path.dirname(exclude), { recursive: true });
+  if (!fs.existsSync(exclude) || !/^\.dream\/$/m.test(fs.readFileSync(exclude, "utf8"))) fs.appendFileSync(exclude, "\n.dream/\n");
+  gitOk(wt, ["add", "-A"]);
+  const changed = gitOk(wt, ["diff", "--cached", "--name-only"]);
+  if (!changed) {
+    log("dream: no change to commit");
+  } else {
+    const msgFile = path.join(wt, ".dream", "commit-message.txt");
+    fs.writeFileSync(msgFile, commitMessage(report, today));
+    gitOk(wt, ["commit", "-q", "-F", msgFile]);
+    log(`dream: committed on ${branch} (${gitOk(wt, ["rev-parse", "--short", "HEAD"])})`);
+  }
+
+  // Mark inputs done.
+  const done = path.join(inboxDir(), "done", today + (n > 1 ? `-${n}` : ""));
+  fs.mkdirSync(done, { recursive: true });
+  for (const f of inboxFiles) fs.renameSync(f, path.join(done, path.basename(f)));
+  writeJson(path.join(inboxDir(), "state.json"), { lastDream: today, processed: [...new Set([...state.processed, ...stats.included.map((s) => s.id), ...stats.skippedSelf])] });
+
+  if (!a["keep-worktree"]) log(`dream: review with: git -C "${wt}" show --stat HEAD`);
+  log(`dream: done. Report: ${path.join(wt, ".dream", "report.md")}`);
+}
+
+if (import.meta.main) {
+  try {
+    main();
+  } catch (e) {
+    log(`dream: FAILED: ${e.message}`);
+    process.exit(1);
+  }
+}

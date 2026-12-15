@@ -178,7 +178,7 @@ function main() {
   const mainFolder = common ? path.dirname(common) : root;
   const prefix = a.prefix ?? path.resolve(mainFolder).replace(/[^A-Za-z0-9]/g, "-");
   const result = buildDigest({
-    projectsDir: a.projects ?? path.join(os.homedir(), ".claude", "projects"),
+    projectsDir: a.projects ?? process.env.DREAM_PROJECTS_DIR ?? path.join(os.homedir(), ".claude", "projects"),
     prefix,
     since: a.since,
     budget: Number(a.budget ?? 250000),
