@@ -1,0 +1,92 @@
+# Architecture
+
+How the parts talk to each other. Read this before you change that, and update it in the same PR. Design details stay in the linked docs.
+
+## Overview
+
+```mermaid
+flowchart LR
+    phone["Phone or browser<br/>(installed web app)"]
+    next["Next.js on Vercel<br/>pages, session cookie"]
+    api["FastAPI on Vercel<br/>backend/api.py"]
+    claude["Claude API<br/>claude-haiku-5-5"]
+    db[("Supabase Postgres<br/>auth, RLS, pgvector")]
+    pmc["Europe PMC<br/>live paper search"]
+
+    phone -->|"loads pages"| next
+    phone -->|"sign in"| db
+    phone -->|"JSON + Bearer token"| api
+    api -->|"verify token (JWKS)"| db
+    api -->|"queries as the user"| db
+    api -->|"tool-use loop"| claude
+    api -->|"only if the library is thin"| pmc
+```
+
+Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAPI backend directly: `NEXT_PUBLIC_API_URL` in `frontend/lib/api.ts`. Next.js serves pages and refreshes the sign-in cookie in `frontend/proxy.ts`. It does not proxy API calls. Supabase Auth signs the user in. The backend verifies the token against the project's public keys, so it holds no shared secret (`backend/auth.py`).
+
+## One chat message
+
+1. The user sends a message in `frontend/app/chat.tsx`. It calls `sendChat` in `frontend/lib/api.ts` with the message, the whole `history`, the `conversation_id` and the `auto_save` setting.
+2. `request()` adds `Authorization: Bearer <token>` and posts to `/chat`.
+3. `get_store` in `backend/api.py` verifies the token, opens a Postgres connection and checks that the email is on the invite list.
+4. `limits.check_chat` runs before Claude is called: global month budget, global day budget, the user's tokens today, the user's messages in the last hour. A hit returns HTTP 429 with a `limit` name.
+5. `chat.run_turn_full` runs the loop (next section) and returns the reply, the updated history and the citations.
+6. `post_chat` returns the reply plus structured items pulled from the tool results: `drafts`, `proposals`, `change_proposals`, `profile_updates`, `logged_sessions`, `citations`.
+7. `chat.tsx` shows the reply with cards for each item. The history goes to `localStorage` (`frontend/lib/chat-storage.ts`), keyed by user.
+8. A `[[claim-id]]` marker in the reply becomes a source chip (`frontend/lib/citations.ts`, `chipFor`). Tapping a chip opens the claim and its paper.
+
+The server keeps no conversation. The client sends the history on every call.
+
+## The agent loop
+
+`run_turn_full` in `backend/chat.py` is a plain `for` loop, at most `MAX_STEPS = 10` rounds. Each round calls `client.messages.create`. If `stop_reason` is `tool_use`, it runs every requested tool with `tools.run_tool`, appends the results as one user message and loops. Otherwise it returns the text. A tool error (`ValueError`) goes back to Claude as an `is_error` result, so it can correct its call. Every call logs tokens and latency to `model_calls`. That table feeds the cost limits.
+
+Also in the loop: the reply is checked so that a `[[claim]]` marker survives only if a tool returned that claim in this turn (`citations.py`). The stable system prompt and the tool list carry cache breakpoints. The per-turn context (today's date, pause, training profile) comes after them, so it does not break the cache.
+
+**Why no framework.** The loop is about 50 lines. Plain code makes every step visible and testable: the tests pass a fake client and a fake store. A framework would add a layer to learn and debug, and the app needs no feature from it.
+
+## Tools
+
+Defined in `backend/tools.py`, dispatched by `run_tool`.
+
+- **Read tools** return data and change nothing: `get_history`, `get_training_load`, `calculate_progression`, `get_goals`, `get_tag_patterns`, `list_templates`, `get_plan`, `search_research`.
+- **Propose tools** change nothing. They return a proposal, the app shows a card, and only the user's tap on Accept or Save writes, through a normal API route: `draft_session` (to `POST /sessions`), `propose_program`, `propose_plan_change`, `propose_profile_update`.
+- **Direct writes**: `set_goal` and `link_planned_session` write at once. `log_session` also writes at once, but is offered only when the user turned on "Save chat sessions without asking" (`tools_for(auto_save)`). With the setting off, `log_session` is refused in the loop.
+
+## Data and security
+
+- Schema lives in `supabase/migrations/`. Every table has row level security (RLS) on, with policies for the operations the app needs.
+- The first migration removes default grants. Each later migration grants only the columns and operations it needs (for example `select, insert` on `sessions`). The research tables are read-only for the app.
+- `PostgresStore` in `backend/db.py` runs every query inside a transaction as role `authenticated`, with the user's id in `request.jwt.claims`. RLS then limits every query to that user's rows, even if the code has a bug.
+- The backend never applies migrations. Run a new one in Supabase by hand. CI applies all of them to a fresh local database.
+- Closed beta: only emails in `beta_invites` can use any endpoint. CORS allows only the frontend origin(s) (`ALLOWED_ORIGINS`).
+
+## Research
+
+Design: `docs/research-library.md`.
+
+- **Library**: papers are YAML files in `research-library/papers/`, loaded by `backend/research_load.py` into `research_papers`, `research_claims` and `rule_sources`. Claims have Voyage embeddings (`backend/research_embed.py`).
+- **Search**: `research.search` runs hybrid search in Postgres (full text plus vectors). Without an embedding it falls back to full text.
+- **Live search**: when fewer than two claims match well (`LIVE_BELOW = 2`), the backend asks Europe PMC once per message (`backend/europepmc.py`: 3 s timeout, top 3, filtered, abstract wrapped as untrusted data). It is capped per user per day. The system prompt tells Claude to say these papers are unchecked.
+- **Chips**: the reply cites `[[claim-id]]` or `[[pmid:...]]`. The frontend turns each into a chip.
+
+## Limits and cost
+
+`backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (9 USD a month, 1 USD a day), 50,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. Logging a session by hand skips these checks. The model is Haiku for cost. A turn is one request, so Vercel's 300 s limit (`backend/vercel.json`) bounds the worst case (`docs/deploy.md`).
+
+## Testing
+
+- Backend: `pytest` in `backend/tests/`. Most tests use a fake store and need no database. Database and RLS tests (`test_db_*.py`) skip without `TEST_DATABASE_URL` and run in CI.
+- Frontend: Vitest in `frontend/tests/`. Playwright layout tests in `frontend/e2e/layout/` check that screens fit a phone.
+- Evals: `backend/evals/` asks real questions through the real loop and has Haiku grade the answers. It costs money, so it is not in CI.
+- CI: `.github/workflows/checks.yml` runs backend tests, frontend lint, typecheck and tests, and the database tests on a fresh local Supabase.
+
+## Three trade-offs
+
+1. **No agent framework.** Pro: small, readable, easy to test. Con: caching, retries and the loop limit are ours to maintain.
+2. **The client holds the history.** Pro: the backend is stateless, which suits serverless, and needs no conversation table. Con: each request grows with the chat, and a user can edit their own history. That harms only their own chat, because RLS guards the data.
+3. **Propose first, write on Accept.** Pro: the agent cannot change a plan or profile by mistake, and the prompt can say so plainly. Con: one more tap, and a few tools (`set_goal`, `link_planned_session`, `log_session` with auto-save) still write directly, so the rule has exceptions.
+
+## Related docs
+
+`docs/deploy.md` (hosting and limits), `docs/research-library.md` (research design), `docs/training-plans.md` (plan rules), `docs/custom-log-forms.md` (templates), `frontend/DESIGN.md` (UI rules).
