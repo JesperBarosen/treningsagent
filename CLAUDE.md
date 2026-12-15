@@ -7,6 +7,11 @@ AI training agent for climbing and running: FastAPI + Claude tool use in `backen
 - Use only the tokens in `frontend/app/globals.css`, never a hex value in a component.
 - When UI work is finished, suggest running the design-reviewer before `/open-pr`. Don't start it yourself.
 
+# Architecture and prompts
+
+- Read `docs/architecture.md` before you change how the parts talk to each other (frontend, API, agent loop, tools, database, Claude, Europe PMC). Update it in the same PR.
+- Every task follows @docs/prompt-template.md.
+
 # Working rules
 
 ## Branches
