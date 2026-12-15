@@ -118,6 +118,7 @@ test("when claude cannot run at all, the verdict is drop, not keep", () => {
   const dead = () => ({ answer: "", isError: true, cost: 0 });
   const v = compareAgent({ root: r, oldDir: repo("a").dir, newDir: repo("b").dir, agent: "reviewer", runner: dead });
   assert.equal(v.keep, false);
+  assert.equal(v.error, true, "run-dream stops on an error: it is not a verdict");
   assert.match(v.reason, /did not run/);
 });
 

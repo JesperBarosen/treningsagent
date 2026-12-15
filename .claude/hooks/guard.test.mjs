@@ -53,6 +53,19 @@ test("agent memory: blocked off dream/*, allowed on dream/*", () => {
   assert.equal(exitCode({ tool_name: "Edit", cwd: dream, tool_input: { file_path: rel } }), 0);
 });
 
+test("a shell command that writes to agent memory is blocked off dream/*", () => {
+  const feature = repoOn("feature-x");
+  const dream = repoOn("dream/2026-12-15");
+  const mem = ".claude/agent-memory/reviewer/MEMORY.md";
+  for (const c of [`echo hi >> ${mem}`, `rm -rf .claude/agent-memory/reviewer`, `sed -i s/a/b/ ${mem}`, `mv x ${mem}`, `cp x .claude\\agent-memory\\reviewer\\MEMORY.md`, `Set-Content -Path ${mem} -Value x`, `git checkout main -- .claude/agent-memory`]) {
+    assert.equal(exitCode(bash(c, feature)), 2, c);
+    assert.equal(exitCode(bash(c, dream)), 0, `${c} on dream/*`);
+  }
+  for (const c of [`cat ${mem}`, `cat ${mem} 2>&1`, `git log --oneline -- .claude/agent-memory`, `git diff main -- .claude/agent-memory`, `ls .claude/agent-memory`]) {
+    assert.equal(exitCode(bash(c, feature)), 0, c);
+  }
+});
+
 test("git commit and push on main are blocked, on a branch they pass", () => {
   const main = repoOn("main");
   const feature = repoOn("feature-x");

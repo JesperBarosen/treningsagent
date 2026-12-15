@@ -74,7 +74,7 @@ flowchart TD
 6. `eval.mjs` compares old and new memory for each agent that changed. A change whose agent scores worse is reverted.
 7. One commit. The report is the commit message. It has a section "Proposed changes to /dream", so the dream instructions improve over time. Nothing is pushed.
 
-**Newest evidence wins.** When two notes disagree, the dreamer keeps the newer one that it could check, and changes or removes the older topic. **A note nobody used** for 8 weeks moves to the archive, but only if its agent was called at least 3 times in that time: a quiet agent keeps its notes.
+**Newest evidence wins.** When two notes disagree, the dreamer keeps the newer one that it could check, and changes or removes the older topic. **A note nobody used** for 8 weeks moves to the archive, but only if its agent was called at least 3 times in the sessions that dream reads (the digest counts the calls, so a weekly dream sees one week): a quiet agent keeps its notes. A running count over the whole 8 weeks is not built yet.
 
 **Design inspiration.** `/scout` (by hand, about monthly) reads up to six design sites and saves principles, never layouts, to `docs/design/inspiration.md`. `frontend` reads it before a new screen.
 

@@ -44,7 +44,7 @@ export function formatNote(a, id, now = new Date()) {
 
 export function formatUsed(a, now = new Date()) {
   const verdict = a.wrong ? "wrong" : "helped";
-  return `\n- used ${now.toISOString()} | note:${a.note} | ${verdict}${a.text ? ` | ${a.text.trim()}` : ""}\n`;
+  return `\n- used ${now.toISOString()} | note:${a.note} | ${verdict}${a.text ? ` | ${a.text.trim().replace(/\s*[\r\n]+\s*/g, " ")}` : ""}\n`;
 }
 
 // Parse an inbox file into notes and "used" lines. Unknown lines are ignored.
@@ -82,7 +82,7 @@ function main() {
   } else if (command === "used") {
     const errors = [];
     if (!AGENTS.includes(a.agent)) errors.push(`--agent must be one of ${AGENTS.join(", ")}`);
-    if (typeof a.note !== "string") errors.push("--note <id> is required");
+    if (typeof a.note !== "string" || !/^[\w-]+$/.test(a.note)) errors.push("--note <topic-id> is required (letters, digits, hyphens)");
     if (!a.helped && !a.wrong) errors.push("--helped or --wrong is required");
     if (errors.length) fail(errors);
     fs.mkdirSync(inboxDir(), { recursive: true });

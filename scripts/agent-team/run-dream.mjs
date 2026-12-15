@@ -110,12 +110,24 @@ function main() {
   const input = path.join(wt, ".dream", "input");
   fs.mkdirSync(path.join(input, "inbox"), { recursive: true });
 
+  // A run that was killed (a time limit, a power cut) leaves its notes in processing/: put them back first.
+  const processingRoot = path.join(inboxDir(), "processing");
+  for (const old of fs.existsSync(processingRoot) ? fs.readdirSync(processingRoot) : []) {
+    restoreInbox(path.join(processingRoot, old));
+    fs.rmSync(path.join(processingRoot, old), { recursive: true, force: true });
+  }
+
   // Inbox: move the files away first, so a note written during the run is never lost.
-  const processing = path.join(inboxDir(), "processing", branch.replace("/", "-"));
+  const processing = path.join(processingRoot, branch.replace("/", "-"));
   const inboxFiles = AGENTS.map((ag) => path.join(inboxDir(), `${ag}.md`)).filter((f) => fs.existsSync(f));
   fs.mkdirSync(processing, { recursive: true });
-  for (const f of inboxFiles) fs.renameSync(f, path.join(processing, path.basename(f)));
-  for (const f of fs.readdirSync(processing)) fs.copyFileSync(path.join(processing, f), path.join(input, "inbox", f));
+  try {
+    for (const f of inboxFiles) fs.renameSync(f, path.join(processing, path.basename(f)));
+    for (const f of fs.readdirSync(processing)) fs.copyFileSync(path.join(processing, f), path.join(input, "inbox", f));
+  } catch (e) {
+    restoreInbox(processing);
+    throw e;
+  }
 
   try {
     // Digest. The processed list goes in a file: on Windows a command line holds 32,767 characters.
@@ -182,9 +194,12 @@ function main() {
         log(output(ev));
         verdicts = readJson(path.join(wt, ".dream", "verdict.json"), null);
         if (ev.status !== 0 || ev.error || !Array.isArray(verdicts)) throw new StopRun("the eval crashed, timed out or left no verdict");
+        // A check that could not run says nothing about the memory: stop, never turn it into a decision.
+        const broken = verdicts.filter((x) => x.error);
+        if (broken.length) throw new StopRun(`the eval could not run for ${broken.map((x) => x.agent).join(", ")}`);
         for (const v of verdicts.filter((x) => !x.keep)) {
           for (const p of [`.claude/agent-memory/${v.agent}`, `.claude/agents/${v.agent}.md`]) {
-            const had = run("git", ["-C", wt, "ls-tree", baseSha, p]).stdout.trim(); // empty: the path is new in this dream
+            const had = gitOk(wt, ["ls-tree", baseSha, p]); // empty: the path is new in this dream. A git error stops the run.
             fs.rmSync(path.join(wt, p), { recursive: true, force: true });
             if (had) gitOk(wt, ["checkout", baseSha, "--", p]);
           }
@@ -198,7 +213,7 @@ function main() {
     // Report and commit.
     let report = fs.existsSync(path.join(wt, ".dream", "report.md")) ? fs.readFileSync(path.join(wt, ".dream", "report.md"), "utf8") : `# Dream ${today}\n\nThe dreamer wrote no report.\n`;
     report += `\n## Run facts\n\n- Dreamer: ${dreamJson.subtype ?? "n/a"}, ${dreamJson.num_turns ?? "?"} turns, $${(dreamJson.total_cost_usd ?? 0).toFixed(2)} of $${budget}.\n- Digest: ${stats.included.length} sessions, ${stats.left} left for the next dream.\n`;
-    if (!dreamOk) report += `- The dreamer did not finish cleanly, so the inbox and the sessions stay open for the next dream.\n`;
+    if (!dreamOk) report += `- The dreamer did not finish cleanly, so the inbox and the sessions stay open for the next dream. That dream must check for topics that already exist here, so it does not write them twice.\n`;
     report += `\n## Apply\n\n- Accepted ${applied.accepted.length} files. Rejected ${applied.rejected.length}${applied.rejected.map((r) => `\n  - ${r.path}: ${r.reason}`).join("")}\n- Archived: ${(applied.archived ?? []).join(", ") || "none"}. Orphans: ${(applied.orphans ?? []).join(", ") || "none"}.\n`;
     if ((applied.warnings ?? []).length) report += `- Warnings:${applied.warnings.map((w) => `\n  - ${w}`).join("")}\n`;
     report += `\n## Eval verdict\n\n${verdicts.length ? verdicts.map((v) => `- ${v.agent}: ${v.keep ? "kept" : "reverted"}. Old ${Math.round(v.old * 100)}%, new ${Math.round(v.new * 100)}% on ${v.cases} cases ($${v.cost.toFixed(2)}). ${v.reason}.`).join("\n") : "- No agent memory changed, or evals were skipped."}\n`;

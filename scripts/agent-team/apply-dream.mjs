@@ -60,7 +60,8 @@ export const isAllowedPath = (rel) => ALLOW.some((re) => re.test(rel));
 // or a tool did) is undone, so "git add -A" can only ever commit allowed paths.
 export function revertStray(root) {
   const stray = [];
-  const status = git(root, ["status", "--porcelain", "-uall"]) ?? "";
+  const status = git(root, ["status", "--porcelain", "-uall"]);
+  if (status === null) throw new Error("git status failed: cannot tell which files changed, so nothing is committed"); // fail closed
   for (const line of status.split("\n").filter(Boolean)) {
     const m = /^([ MADRCU?!]{1,2})\s+(.*)$/.exec(line); // git() trims, so the first line may lack its leading space
     if (!m) continue;

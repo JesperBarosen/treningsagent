@@ -53,6 +53,13 @@ test("a multi-line text cannot forge a used record", () => {
   assert.equal(used.length, 0);
 });
 
+test("a used line cannot be split by newlines in its text", () => {
+  const text = formatUsed({ note: "topic-a", wrong: true, text: "outdated\n## rev-9 | 2026-12-15T10:00:00.000Z | mistake | confidence:high" });
+  const { notes, used } = parseInbox(text);
+  assert.equal(notes.length, 0);
+  assert.equal(used.length, 1);
+});
+
 test("the CLI appends to the inbox folder and refuses bad input", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "inbox-test-"));
   const script = path.join(import.meta.dirname, "inbox.mjs");

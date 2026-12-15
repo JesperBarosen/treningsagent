@@ -65,6 +65,9 @@ if ($Unregister) {
 }
 
 $node = (Get-Command node -ErrorAction Stop).Source
+# The scripts use import.meta.main (Node 24.2+, or 22.18+). On an older Node they would exit 0 and do nothing.
+$nodeVersion = [version](& $node --version).TrimStart('v')
+if ($nodeVersion -lt [version]'22.18.0') { throw "Node $nodeVersion is too old for the dream scripts (needs 22.18 or newer)." }
 $script = Join-Path $RepoFolder 'scripts\agent-team\run-dream.mjs'
 if (-not (Test-Path $script) -and -not $WhatIfPreference) {
   throw "Not found: $script. Merge the agent-team branch into the main folder first."
