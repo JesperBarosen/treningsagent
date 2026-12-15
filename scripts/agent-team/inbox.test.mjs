@@ -1,0 +1,59 @@
+// Run: node --test scripts/agent-team/
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { formatNote, formatUsed, newId, parseInbox, validateNote } from "./inbox.mjs";
+
+const good = {
+  agent: "reviewer",
+  type: "mistake",
+  confidence: "high",
+  evidence: "frontend/app/chat.tsx:42",
+  text: "A hex colour sat in a component instead of a token.",
+};
+
+test("a complete note is valid", () => assert.deepEqual(validateNote(good), []));
+
+test("a note with no evidence is refused", () => {
+  assert.equal(validateNote({ ...good, evidence: "I saw it somewhere" }).length, 1);
+  assert.equal(validateNote({ ...good, evidence: undefined }).length, 1);
+});
+
+test("evidence forms: PR, commit, test", () => {
+  for (const evidence of ["PR #223", "7b306f8", "test:semibold-copy", "tests/test_x.py::test_y"]) {
+    assert.deepEqual(validateNote({ ...good, evidence }), [], evidence);
+  }
+});
+
+test("bad agent, type, confidence and short text are listed", () => {
+  const errors = validateNote({ ...good, agent: "x", type: "y", confidence: "z", text: "short" });
+  assert.equal(errors.length, 4);
+});
+
+test("format then parse round-trips, with a used line", () => {
+  const id = newId("reviewer", new Date("2026-12-15T14:32:00Z"));
+  assert.match(id, /^rev-202612151432-\w\w$/);
+  const text = formatNote(good, id) + formatUsed({ note: id, helped: true });
+  const { notes, used } = parseInbox(text);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].id, id);
+  assert.equal(notes[0].type, "mistake");
+  assert.equal(notes[0].evidence, good.evidence);
+  assert.equal(notes[0].text, good.text);
+  assert.deepEqual(used.map((u) => [u.note, u.verdict]), [[id, "helped"]]);
+});
+
+test("the CLI appends to the inbox folder and refuses bad input", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "inbox-test-"));
+  const script = path.join(import.meta.dirname, "inbox.mjs");
+  const run = (...args) => spawnSync("node", [script, ...args], { encoding: "utf8", env: { ...process.env, AGENT_INBOX_DIR: dir } });
+  const ok = run("add", "--agent", "backend", "--type", "pattern", "--evidence", "backend/chat.py:10", "--text", "Run the fake client test first.");
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(fs.readFileSync(path.join(dir, "backend.md"), "utf8"), /pattern/);
+  const bad = run("add", "--agent", "backend", "--type", "pattern", "--text", "No evidence given here at all.");
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /evidence/);
+});
