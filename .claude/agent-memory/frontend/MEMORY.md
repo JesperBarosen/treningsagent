@@ -7,4 +7,4 @@
 ## Tests
 
 - [Find elements in tests by role or test id](topics/test-selectors.md) — style classes change; roles and test ids do not
-- [Wait for effects in tests](topics/waitfor-effects.md) — use waitFor or findBy for anything after a fetch or an effect
+- [Wait for effects and timers in tests](topics/waitfor-effects.md) — use waitFor or findBy after an effect; advance timers before a "did not happen" check

@@ -36,4 +36,5 @@ You review the changes on a branch. You read; you never change a file. Bash runs
 These are added by the weekly dream, from evidence. Do not edit them.
 
 <!-- learned:start -->
+- In an unattended script, follow each crash, timeout or run error to the decision it feeds, and ask that it stop the run instead of giving a verdict. (child-process-fail-closed)
 <!-- learned:end -->
