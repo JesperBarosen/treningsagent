@@ -446,7 +446,7 @@ export function TrendChip({ trend, missing }: { trend: TrendWord; missing?: stri
   const look = trend === "improving" ? "bg-accent-soft text-accent" : "bg-sunken text-ink-muted";
   if (trend === "not enough data") {
     return (
-      <span className={`inline-flex min-h-6 min-w-0 items-center rounded-md px-2 py-1 text-right text-xs font-medium ${look}`}>
+      <span className={`inline-flex min-h-6 min-w-0 items-center rounded-md px-2 py-1 text-right text-meta font-medium ${look}`}>
         {missing ?? TOO_EARLY}
       </span>
     );
