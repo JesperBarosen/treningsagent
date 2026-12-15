@@ -61,6 +61,17 @@ jobs:
       - name: Tests
         run: npm test
 
+  agent-team:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Hook and agent-team script tests
+        run: node --test ".claude/hooks/**/*.test.mjs" "scripts/agent-team/**/*.test.mjs"
+
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 15

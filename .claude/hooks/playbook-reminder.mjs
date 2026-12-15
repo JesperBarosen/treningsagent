@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { readInput, nativePath, git, mainFolder } from "./lib.mjs";
 
-const PLAYBOOK = "claude-code-playbook.md";
+const PLAYBOOK = "docs/claude-code-playbook.md";
 const ASK = "what it does, how to run it, why you chose it, and whether it is reusable for the toolkit repo";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
@@ -57,8 +57,8 @@ function remind(repo, input) {
   show(
     "PostToolUse",
     `Remember ${PLAYBOOK}: ${item} changed. Add or update its line with ${ASK}. Do it in the same PR.`,
-    `The user keeps ${PLAYBOOK} themselves: do not read or write it. In your final summary, remind them ` +
-      `to log "${item}" there and offer to draft the line (${ASK}).`,
+    `${PLAYBOOK} is in the repo. Add or update the line for "${item}" there in this PR (${ASK}). ` +
+      `A dream/* branch only proposes such lines in its report.`,
   );
 }
 
@@ -80,8 +80,7 @@ function summarize(repo) {
   show(
     "SessionStart",
     `Remember ${PLAYBOOK}: changed since the last summary: ${list}. Each needs a line with ${ASK}.`,
-    `Earlier sessions changed ${list}. The user logs these in ${PLAYBOOK} themselves: do not read or write it, ` +
-      `but offer to draft the lines if they ask.`,
+    `Earlier sessions changed ${list}. Check that ${PLAYBOOK} has a line for each; add the missing ones.`,
   );
 }
 

@@ -11,6 +11,8 @@ Helpers (paths from the repo root):
 - `node .claude/skills/open-pr/pr-facts.mjs`: JSON facts about the branch.
 - `node .claude/skills/open-pr/board.mjs`: the project board; `--dry-run` prints the gh commands.
 
+Before step 1, when the branch has no review yet, suggest the `reviewer` agent to the user in one line (for example "run the reviewer on this branch"). Do not start it yourself.
+
 ## 1. Facts
 
 Run `pr-facts.mjs` from the repo or worktree folder. Stop and tell the user when `onMain` is true or `uncommitted` lists anything: the PR is built from commits only. Done when you hold the changed files, the label proposal, the checks, `migrations` and the issue references.
@@ -20,7 +22,7 @@ Run `pr-facts.mjs` from the repo or worktree folder. Stop and tell the user when
 Run every check the changed parts need, from `checks`, and stop at the first failure, showing its output:
 
 - **backend**: in `checks.backend.cwd`, with `SUPABASE_URL=http://localhost:54321`: `<checks.backend.python> -m pytest -q -p no:cacheprovider`. Use that Python path; `uv run`, `pytest.exe` and a bare `python` are blocked on this PC. DB tests skip locally (no `TEST_DATABASE_URL`) and run in CI.
-- **frontend**: in `checks.frontend.cwd`: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`. When `nodeModules` is false (a fresh worktree), first link `frontend/node_modules` to `mainNodeModules` as a junction, as the other worktrees do: PowerShell `New-Item -ItemType Junction -Path node_modules -Target <mainNodeModules>`.
+- **frontend**: in `checks.frontend.cwd`: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`. When `nodeModules` is false (a fresh worktree), run `npm ci` in `frontend` first. Do not link a junction to the main folder's `node_modules`: it breaks Turbopack (CLAUDE.md, "Branches").
 
 Done when every needed check passed. Note each command and its result for "How it was tested".
 

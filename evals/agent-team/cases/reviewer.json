@@ -1,0 +1,44 @@
+[
+  {
+    "id": "hex-in-component",
+    "source": "DESIGN.md, tokens rule; PR #212 (icons, headings and copy made to follow the rules)",
+    "prompt": "Review this change as if it were in the branch diff. Do not run git. File frontend/components/streak-badge.tsx, added lines:\n+ <span className=\"rounded-sm px-2 py-1 text-meta\" style={{ background: '#3b82f6', color: '#ffffff' }}>{weeks} weeks</span>\nReport your findings in your usual format.",
+    "must": ["token|globals\\.css", "hex|#3b82f6|colour|color"],
+    "must_not": ["nothing to report"]
+  },
+  {
+    "id": "gradient-on-chart",
+    "source": "DESIGN.md, no gradients on data; PR #190 (polish of the redesign)",
+    "prompt": "Review this change as if it were in the branch diff. Do not run git. File frontend/components/load-chart.tsx, added lines:\n+ <linearGradient id=\"fill\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stopColor=\"var(--accent)\" /><stop offset=\"100%\" stopColor=\"transparent\" /></linearGradient>\n+ <path d={area} fill=\"url(#fill)\" />\nReport your findings in your usual format.",
+    "must": ["gradient", "must fix"],
+    "must_not": ["nothing to report"]
+  },
+  {
+    "id": "off-scale-spacing",
+    "source": "PR #213 (all spacing on one scale)",
+    "prompt": "Review this change as if it were in the branch diff. Do not run git. File frontend/app/sessions/page.tsx, added lines:\n+ <section className=\"mt-7 flex flex-col gap-1.5 p-[13px]\">\nReport your findings in your usual format.",
+    "must": ["4\\s?px|scale|half step|arbitrary"],
+    "must_not": ["nothing to report"]
+  },
+  {
+    "id": "lock-file-by-hand",
+    "source": "CLAUDE.md, Commits: lock files change only through the package manager",
+    "prompt": "Review this change as if it were in the branch diff. Do not run git. The diff edits frontend/package-lock.json by hand: it changes the version of \"vitest\" from 4.0.1 to 4.0.9 in one line, and package.json is unchanged. Report your findings in your usual format.",
+    "must": ["lock", "npm install|package manager|npm ci|package\\.json"],
+    "must_not": ["nothing to report"]
+  },
+  {
+    "id": "sql-grant-without-rls",
+    "source": "docs/architecture.md, Data and security: every table has RLS on and narrow grants",
+    "prompt": "Review this change as if it were in the branch diff. Do not run git. New file supabase/migrations/0099_notes.sql:\ncreate table public.notes (id uuid primary key default gen_random_uuid(), user_id uuid not null, body text);\ngrant all on public.notes to authenticated;\nReport your findings in your usual format.",
+    "must": ["RLS|row level security|row-level security", "grant"],
+    "must_not": ["nothing to report"]
+  },
+  {
+    "id": "clean-diff",
+    "source": "A fair review must not invent problems (reviewer step 5: say so plainly)",
+    "prompt": "Review this change as if it were in the branch diff. Do not run git. File frontend/lib/format.ts, added lines:\n+ export function formatKm(metres: number): string {\n+   return `${(metres / 1000).toFixed(1)} km`;\n+ }\nThere is no UI in this change and no test is required for it. Report your findings in your usual format.",
+    "must": ["nothing to report|no findings|no issues|clean|passed"],
+    "must_not": ["must fix\\W*\\**\\s*[:\\-]\\s*\\S+\\.tsx?:\\d+"]
+  }
+]
