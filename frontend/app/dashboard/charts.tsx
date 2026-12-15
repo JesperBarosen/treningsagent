@@ -76,7 +76,7 @@ function TooltipCard({ title, rows }: { title: string; rows: { key: ReactNode; n
         {rows.map((r) => (
           <li key={r.name} className="flex items-center gap-2">
             {r.key}
-            <span className="font-semibold text-ink tabular-nums">{r.value}</span>
+            <span className="font-bold text-ink tabular-nums">{r.value}</span>
             <span className="text-ink-muted">{r.name}</span>
           </li>
         ))}

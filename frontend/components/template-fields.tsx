@@ -174,7 +174,7 @@ function BooleanField({ f, value, onChange }: { f: TemplateField; value: Templat
             role="radio"
             aria-checked={value === b}
             onClick={() => onChange(value === b && !f.required ? null : b)}
-            className="min-h-11 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:font-semibold aria-checked:text-ink"
+            className="min-h-11 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:font-bold aria-checked:text-ink"
           >
             {b ? "Yes" : "No"}
           </button>
@@ -241,7 +241,7 @@ export function Stepper({
             const n = parseNumber(e.target.value.replace("+", ""));
             onChange(typeof n === "number" ? n : undefined);
           }}
-          className="w-full min-w-0 bg-transparent text-center font-semibold"
+          className="w-full min-w-0 bg-transparent text-center font-bold"
           {...SENSITIVE}
         />
         {unit && <span className="pr-1 text-xs text-ink-muted">{unit}</span>}
@@ -267,7 +267,7 @@ function SetsField({ f, value, onChange }: { f: TemplateField; value: TemplateVa
       {rows.map((r, i) => (
         <div key={i} role="group" aria-label={`${f.label}, group ${i + 1}`} className="rounded-lg border border-line bg-surface p-2.5">
           <div className="mb-1 flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Group {i + 1}</span>
+            <span className="text-xs font-bold tracking-wide text-ink-muted uppercase">Group {i + 1}</span>
             <button
               type="button"
               aria-label={`Remove group ${i + 1}`}

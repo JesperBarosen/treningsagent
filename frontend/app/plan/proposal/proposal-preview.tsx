@@ -33,7 +33,7 @@ export function ProposalPreview() {
           action={
             <Link
               href="/coach"
-              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
+              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent"
             >
               Back to the coach
             </Link>

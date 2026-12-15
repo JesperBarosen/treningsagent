@@ -227,7 +227,7 @@ export function PauseForm({
               role="radio"
               aria-checked={reason === r}
               onClick={() => setReason(r)}
-              className="min-h-11 rounded-md bg-elevated px-3 font-medium aria-checked:bg-accent-soft aria-checked:font-semibold"
+              className="min-h-11 rounded-md bg-elevated px-3 font-medium aria-checked:bg-accent-soft aria-checked:font-bold"
             >
               {REASON_LABEL[r]}
             </button>

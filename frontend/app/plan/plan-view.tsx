@@ -374,7 +374,7 @@ function DayRow({
     >
       <div className="w-10 shrink-0 pt-1 text-xs text-ink-muted">
         {date.toLocaleDateString("en-GB", DAY_FMT)}
-        <span className={`block font-display text-base font-semibold ${today ? "text-accent" : "text-ink"}`}>
+        <span className={`block font-display text-base font-bold ${today ? "text-accent" : "text-ink"}`}>
           {date.getUTCDate()}
         </span>
       </div>
@@ -413,7 +413,7 @@ function PlannedRow({
     <div className="flex min-h-11 items-center gap-2.5">
       <SportBadge sport={s.sport} size="sm" />
       <div className="min-w-0 flex-1">
-        <p className={`text-sm font-semibold ${state === "not_done" || state === "skipped" ? "text-ink-muted" : ""}`}>
+        <p className={`text-sm font-bold ${state === "not_done" || state === "skipped" ? "text-ink-muted" : ""}`}>
           {onWhy ? <WhyTitle s={s} onWhy={onWhy} /> : s.title}
         </p>
         {target && (

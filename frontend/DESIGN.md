@@ -262,10 +262,14 @@ smears big titles on iOS). `tests/style-guard.test.tsx` checks all three.
 | display | `text-2xl` … `text-[2rem]` | 28–32 | big stats, page titles, Today's date, the hero's session |
 
 Weights: 400 body, 500 labels and list rows, 700 headings and buttons, 800
-page titles and the hero. Headlines never go below 500 (Schibsted's 600
-falls to 700). Small characters lose the most legibility, especially light on
+page titles and the hero. Headlines never go below 500. Small characters lose the most legibility, especially light on
 dark (Piepenbrock et al. 2013/2014), so information never goes below 13 px;
 the 12 px label style is for names, never for the numbers they name.
+
+**Never `font-semibold`, on any text.** The font loads 400, 500, 700 and 800 only,
+so a 600 is faked or falls to 700 depending on the browser. Where something
+needs more weight than 500, use `font-bold` (700). `tests/weights.test.ts`
+fails on `font-semibold` anywhere under `app/`, `components/` or `lib/`.
 
 ## Spacing
 
@@ -353,7 +357,7 @@ One of each, shared by every page (fix/you-subpages-style):
 - **Segmented control** (`components/segmented.tsx`): a 12px track on elevated
   with 4px padding and `overflow: hidden`, equal segments at least 44px tall,
   and the selected one filled with `--accent-soft` at 8px, so the inner
-  corners follow the outer ones. The selected text is ink at 600, the rest
+  corners follow the outer ones. The selected text is ink at 700, the rest
   muted. The fill slides in 150ms, instantly with reduced motion. A radio
   group: the arrow keys choose. A segment can carry a small colour mark (the
   template editor's sport). Used by sign in, the Plan's Days/Weeks, the

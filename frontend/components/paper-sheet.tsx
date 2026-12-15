@@ -20,7 +20,7 @@ export function CitationChip({ citation, onOpen }: { citation: Citation; onOpen:
       onClick={() => onOpen(citation)}
       aria-label={citation.live ? `Source, not reviewed: ${citation.cite}` : `Source: ${citation.cite}`}
       data-testid="citation-chip"
-      className="relative mx-0.5 inline-flex h-6 items-center rounded-sm bg-sunken px-1.5 align-[0.1em] text-xs leading-none font-semibold whitespace-nowrap text-ink-muted transition before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-ink"
+      className="relative mx-0.5 inline-flex h-6 items-center rounded-sm bg-sunken px-1.5 align-[0.1em] text-xs leading-none font-bold whitespace-nowrap text-ink-muted transition before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-ink"
     >
       {citation.cite}
       {citation.live && <span className="ml-1 font-normal">· not reviewed</span>}
@@ -108,12 +108,12 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
         <p className="mt-1">{p.claim}</p>
       </section>
       <section className="rounded-md bg-sunken px-3.5 py-3">
-        <p className="font-semibold">{EVIDENCE_LABEL[p.evidence]}</p>
+        <p className="font-bold">{EVIDENCE_LABEL[p.evidence]}</p>
         <p className="mt-0.5 text-sm text-ink-muted">{p.evidence_reason}</p>
       </section>
       <section>
         <h3 className="text-meta text-ink-muted">The study</h3>
-        <p className="mt-1 font-semibold">{p.title}</p>
+        <p className="mt-1 font-bold">{p.title}</p>
         <p className="text-sm text-ink-muted">
           {p.journal}, {p.year}
           {facts.length > 0 && ` · ${facts.join(" · ")}`}
@@ -156,14 +156,14 @@ export function LivePaperDetails({ citation }: { citation: Citation }) {
   return (
     <div className="space-y-4 text-[0.9375rem] leading-relaxed" data-testid="live-paper-details">
       <section className="rounded-md bg-sunken px-3.5 py-3">
-        <p className="font-semibold">Not reviewed yet</p>
+        <p className="font-bold">Not reviewed yet</p>
         <p className="mt-0.5 text-sm text-ink-muted">
           The coach found this in PubMed just now. We haven&apos;t read it, so it never sets a number in your plan.
         </p>
       </section>
       <section>
         <h3 className="text-meta text-ink-muted">The study</h3>
-        {citation.title && <p className="mt-1 font-semibold">{citation.title}</p>}
+        {citation.title && <p className="mt-1 font-bold">{citation.title}</p>}
         {meta.length > 0 && <p className="text-sm text-ink-muted">{meta.join(" · ")}</p>}
       </section>
       {citation.grade && (

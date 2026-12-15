@@ -144,7 +144,7 @@ export function LiveView() {
         <button
           type="button"
           onClick={() => act(end)}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-control bg-elevated px-4 text-[0.9375rem] font-semibold"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-control bg-elevated px-4 text-[0.9375rem] font-bold"
         >
           End
         </button>
@@ -175,7 +175,7 @@ export function LiveView() {
           {!paused && step.kind === "rest" && ` · ${step.detail}`}
         </p>
         <Ring progress={step.seconds === null ? null : stepProgress(live, now)} work={isWork}>
-          <span className="block text-[clamp(3.25rem,10dvh,4.5rem)] leading-none font-semibold tracking-tight tabular-nums" data-testid="clock">
+          <span className="block text-[clamp(3.25rem,10dvh,4.5rem)] leading-none font-bold tracking-tight tabular-nums" data-testid="clock">
             <Figures>{remaining === null ? clock(stepElapsed(live, now)) : clock(remaining, true)}</Figures>
           </span>
           <span className="mt-1.5 block text-[0.9375rem] text-ink-muted">
@@ -188,13 +188,13 @@ export function LiveView() {
       <dl className="grid grid-cols-2 gap-3">
         <div className="rounded-lg bg-surface px-4 py-3">
           <dt className="text-meta text-ink-muted">Total</dt>
-          <dd className="text-[1.75rem] leading-tight font-semibold tabular-nums">
+          <dd className="text-[1.75rem] leading-tight font-bold tabular-nums">
             <Figures>{clock(totalElapsed(live, now))}</Figures>
           </dd>
         </div>
         <div className="min-w-0 rounded-lg bg-surface px-4 py-3">
           <dt className="text-meta text-ink-muted">Next</dt>
-          <dd className="truncate text-[0.9375rem] font-semibold">{following ? following.label : "The end"}</dd>
+          <dd className="truncate text-[0.9375rem] font-bold">{following ? following.label : "The end"}</dd>
           {following && <dd className="truncate text-sm text-ink-muted">{following.detail}</dd>}
         </div>
       </dl>
@@ -207,14 +207,14 @@ export function LiveView() {
             type="button"
             onClick={() => act((l) => addTime(l))}
             disabled={step.seconds === null || paused}
-            className="inline-flex min-h-14 items-center justify-center rounded-md border border-control bg-elevated text-base font-semibold disabled:opacity-40"
+            className="inline-flex min-h-14 items-center justify-center rounded-md border border-control bg-elevated text-base font-bold disabled:opacity-40"
           >
             +30 s
           </button>
           <button
             type="button"
             onClick={() => act(paused ? resume : pause)}
-            className="inline-flex min-h-14 items-center justify-center rounded-md border border-control bg-elevated text-base font-semibold"
+            className="inline-flex min-h-14 items-center justify-center rounded-md border border-control bg-elevated text-base font-bold"
           >
             {paused ? "Resume" : "Pause"}
           </button>
@@ -274,14 +274,14 @@ function Finished({ live, onLog, onDiscard }: { live: Live; onLog: () => void; o
       <dl className="grid grid-cols-2 gap-3">
         <div className="rounded-lg bg-surface px-4 py-3">
           <dt className="text-meta text-ink-muted">Time</dt>
-          <dd className="text-[1.75rem] leading-tight font-semibold tabular-nums">
+          <dd className="text-[1.75rem] leading-tight font-bold tabular-nums">
             <Figures>{clock(totalElapsed(live, live.finishedAt ?? 0))}</Figures>
           </dd>
         </div>
         {reps > 0 && (
           <div className="rounded-lg bg-surface px-4 py-3">
             <dt className="text-meta text-ink-muted">Reps</dt>
-            <dd className="text-[1.75rem] leading-tight font-semibold tabular-nums">
+            <dd className="text-[1.75rem] leading-tight font-bold tabular-nums">
               {done} of {reps}
             </dd>
           </div>

@@ -158,7 +158,7 @@ describe("the segmented control", () => {
     setup();
     const [link, password] = screen.getAllByRole("radio");
     expect(link).toHaveAttribute("aria-checked", "true");
-    for (const r of [link, password]) expect(r).toHaveClass("min-h-11", "aria-checked:font-semibold", "aria-checked:text-ink", "text-ink-muted");
+    for (const r of [link, password]) expect(r).toHaveClass("min-h-11", "aria-checked:font-bold", "aria-checked:text-ink", "text-ink-muted");
   });
 
   it("moves the fill to the chosen segment, and the arrow keys choose", () => {

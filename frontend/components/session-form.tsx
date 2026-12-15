@@ -105,9 +105,9 @@ const MAIN_SPORTS: { value: Sport; label: string }[] = [
   { value: "strength", label: "Strength" },
 ];
 const bigTile =
-  "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md bg-elevated px-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
+  "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md bg-elevated px-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-bold";
 const chipTile =
-  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-1.5 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
+  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-1.5 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-bold";
 /** Two equal columns that can shrink below their content's width. */
 const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3";
 
@@ -362,7 +362,7 @@ export function SessionForm({
       {savedForms.map(({ t, done, total }) => (
         <div key={t!.id} role="status" className="flex items-center gap-3 rounded-lg bg-accent-soft px-4 py-3">
           <p className="min-w-0 flex-1 text-sm">
-            <span className="font-semibold">Saved workout: {t!.name}.</span>{" "}
+            <span className="font-bold">Saved workout: {t!.name}.</span>{" "}
             <span className="tabular-nums">
               {done} of {total} sets ticked
             </span>
@@ -729,7 +729,7 @@ function GymPicker({
         className="m-0 mt-auto max-h-[80dvh] w-full max-w-none overflow-y-auto rounded-t-lg bg-elevated px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-ink/40 sm:m-auto sm:max-w-md sm:rounded-lg"
       >
         <div className="mb-2 flex items-center justify-between">
-          <h2 id="gym-sheet-title" className="font-display text-lg font-semibold">
+          <h2 id="gym-sheet-title" className="font-display text-lg font-bold">
             Where did you climb?
           </h2>
           <button
