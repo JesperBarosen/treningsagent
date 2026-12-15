@@ -77,8 +77,38 @@ fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nOne reviewe
   assert.equal(fs.existsSync(path.join(inbox, "reviewer.md")), false, "inbox moved to done");
   assert.ok(fs.existsSync(path.join(inbox, "state.json")));
 
+  assert.ok(fs.existsSync(path.join(inbox, "done")), "processed inbox is kept in done/");
   const second = run();
   assert.equal(second.status, 0);
   assert.match(second.stdout, /nothing new/);
   assert.equal(git("branch", "--list", "dream/*").stdout.trim().split("\n").length, 1, "no second branch");
+});
+
+test("a crash in apply-dream stops the run: no commit, the inbox comes back", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "rundream-fail-"));
+  const repo = path.join(tmp, "proj");
+  const inbox = path.join(tmp, "inbox");
+  const projects = path.join(tmp, "projects");
+  for (const d of [repo, inbox, projects, path.join(repo, "scripts", "agent-team")]) fs.mkdirSync(d, { recursive: true });
+  for (const f of fs.readdirSync(here).filter((n) => n.endsWith(".mjs") && !n.endsWith(".test.mjs"))) {
+    fs.copyFileSync(path.join(here, f), path.join(repo, "scripts", "agent-team", f));
+  }
+  fs.writeFileSync(path.join(repo, ".gitignore"), ".dream/\n");
+  const env = { ...process.env, AGENT_INBOX_DIR: inbox, DREAM_PROJECTS_DIR: projects, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
+  const git = (...a) => spawnSync("git", ["-C", repo, ...a], { encoding: "utf8", env });
+  git("init", "-q", "-b", "main");
+  git("add", "-A");
+  git("commit", "-q", "-m", "base");
+
+  const note = formatNote({ type: "mistake", evidence: "a/b.ts:3", text: "A note that must survive a crashed dream." }, "rev-202612150900-ab");
+  fs.writeFileSync(path.join(inbox, "reviewer.md"), note);
+  const fake = path.join(tmp, "sabotage.mjs"); // breaks the apply step, as a crash would
+  fs.writeFileSync(fake, `import fs from "node:fs"; import path from "node:path"; fs.writeFileSync(path.join(process.argv[2], "scripts", "agent-team", "apply-dream.mjs"), "throw new Error('boom');");`);
+  const r = spawnSync("node", [path.join(repo, "scripts", "agent-team", "run-dream.mjs"), "--base", "main", "--no-eval"], { cwd: repo, encoding: "utf8", env: { ...env, DREAM_FAKE_DREAMER: fake } });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /STOPPED: apply-dream failed/);
+  assert.equal(fs.readFileSync(path.join(inbox, "reviewer.md"), "utf8"), note, "the note is back, unchanged");
+  assert.equal(fs.existsSync(path.join(inbox, "state.json")), false, "nothing was marked done");
+  const branch = git("branch", "--list", "dream/*", "--format=%(refname:short)").stdout.trim();
+  assert.equal(git("rev-list", "--count", `main..${branch}`).stdout.trim(), "0", "no commit on the dream branch");
 });

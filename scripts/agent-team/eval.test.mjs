@@ -113,6 +113,14 @@ test("the real case files are valid: 6 to 8 cases per agent, unique ids, regexes
   }
 });
 
+test("when claude cannot run at all, the verdict is drop, not keep", () => {
+  const r = root(cases);
+  const dead = () => ({ answer: "", isError: true, cost: 0 });
+  const v = compareAgent({ root: r, oldDir: repo("a").dir, newDir: repo("b").dir, agent: "reviewer", runner: dead });
+  assert.equal(v.keep, false);
+  assert.match(v.reason, /did not run/);
+});
+
 test("a run error is not cached and counts as a failure", () => {
   const r = root(cases);
   const res = scoreAgent({ root: r, dir: repo("x").dir, agent: "reviewer", runner: () => ({ answer: "", isError: true, cost: 0 }) });

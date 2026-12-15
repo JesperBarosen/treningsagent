@@ -26,7 +26,7 @@ const A = AGENTS.join("|");
 const ALLOW = [
   new RegExp(`^\\.claude/agent-memory/(${A})/(MEMORY\\.md|archive\\.md|topics/[a-z0-9-]+\\.md)$`),
   new RegExp(`^\\.claude/agents/(${A})\\.md$`),
-  /^\.claude\/skills\/(?!dream\/)[a-z0-9-]+\/[\w./-]+$/,
+  /^\.claude\/skills\/(?!dream\/)[a-z0-9-]+\/[\w./-]+\.md$/, // text only: a skill's scripts are code, so they need a human
   /^docs\/(claude-code-playbook|workflow|toolkit-plan|skills-guide)\.md$/,
 ];
 const STALE_DAYS = 56;
@@ -152,6 +152,7 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
       }
     }
     archiveStale(memDir, agent, today, agentCalls[agent] ?? 0, report);
+    warnDeadLinks(memDir, agent, report);
     reportOrphans(memDir, agent, report);
   }
   for (const [id, n] of used.wrong) report.warnings.push(`note ${id} was marked wrong ${n}x: review it`);
@@ -192,6 +193,16 @@ export function archiveStale(memDir, agent, today, calls, report) {
       fs.writeFileSync(index, kept.join("\n"));
     }
     report.archived.push(`${agent}/${data.id}`);
+  }
+}
+
+// Archiving removes a topic after the link check ran: warn about links that now point nowhere.
+function warnDeadLinks(memDir, agent, report) {
+  const files = [path.join(memDir, "MEMORY.md"), ...(fs.existsSync(path.join(memDir, "topics")) ? fs.readdirSync(path.join(memDir, "topics")).map((n) => path.join(memDir, "topics", n)) : [])];
+  for (const f of files.filter((x) => fs.existsSync(x))) {
+    for (const l of linksOf(fs.readFileSync(f, "utf8"))) {
+      if (l.endsWith(".md") && !fs.existsSync(path.resolve(path.dirname(f), l))) report.warnings.push(`${agent}: ${path.basename(f)} links to missing ${l}`);
+    }
   }
 }
 

@@ -73,7 +73,7 @@ if (-not (Test-Path $script) -and -not $WhatIfPreference) {
 $action = New-ScheduledTaskAction -Execute $node -Argument "`"$script`"" -WorkingDirectory $RepoFolder
 $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At $Time
 # Run only when the user is logged in (the transcripts are on this PC), and catch up after a missed start.
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 2) -DontStopOnIdleEnd -AllowStartIfOnBatteries
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 3) -DontStopOnIdleEnd -AllowStartIfOnBatteries
 
 if ($PSCmdlet.ShouldProcess($TaskName, "Register: every Sunday at $Time run $node `"$script`" in $RepoFolder")) {
   Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `

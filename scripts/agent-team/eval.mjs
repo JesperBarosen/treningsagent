@@ -123,6 +123,8 @@ export function compareAgent({ root, oldDir, newDir, agent, runner, now }) {
   const oldFirst = run(oldDir, "old");
   const newFirst = run(newDir, "new");
   const verdict = { agent, old: rate(oldFirst), new: rate(newFirst), cases: oldFirst.length, cost: [...oldFirst, ...newFirst].filter((r) => !r.cached).reduce((s, r) => s + r.cost, 0), retried: [] };
+  // If claude could not run, every case is a run error: that says nothing about the memory.
+  if (newFirst.length && newFirst.every((r) => r.failed.includes("run error"))) return { ...verdict, keep: false, reason: "the eval did not run (every case was a run error)" };
   if (verdict.new >= verdict.old) return { ...verdict, keep: true, reason: verdict.new > verdict.old ? "new memory scores higher" : "new memory scores the same or better" };
 
   const differing = newFirst.filter((n) => oldFirst.find((o) => o.case === n.case)?.pass && !n.pass).map((n) => n.case);

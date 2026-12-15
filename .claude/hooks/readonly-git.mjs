@@ -27,6 +27,7 @@ if (!inbox && !gitRead) {
   report(
     `Blocked: this agent is read-only. Bash may run only one "git diff", "git log" or "git show" ` +
       `command, or "node scripts/agent-team/inbox.mjs add|used", without pipes, redirects or ` +
-      `--output. Use Read, Grep and Glob for everything else.`,
+      `--output. Do not use ; | & < > or backticks, even inside an inbox --text. Use Read, Grep and Glob ` +
+      `for everything else.`,
   );
 }

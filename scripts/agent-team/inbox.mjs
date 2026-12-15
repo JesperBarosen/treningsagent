@@ -3,8 +3,9 @@
 //
 //   node scripts/agent-team/inbox.mjs add --agent reviewer --type mistake --confidence med \
 //        --evidence "frontend/app/chat.tsx:42" --text "What happened and what to do next time."
-//   node scripts/agent-team/inbox.mjs used --agent reviewer --note rev-202612151432-ab --helped
-//   node scripts/agent-team/inbox.mjs used --agent reviewer --note rev-202612151432-ab --wrong --text "Why"
+//   node scripts/agent-team/inbox.mjs used --agent reviewer --note <topic-id> --helped
+//   node scripts/agent-team/inbox.mjs used --agent reviewer --note <topic-id> --wrong --text "Why"
+// <topic-id> is the name of a topic file in your memory, without ".md".
 //
 // The script refuses a note with no evidence, so the dreamer can check every claim.
 import fs from "node:fs";
@@ -37,7 +38,7 @@ export function newId(agent, now = new Date()) {
 export function formatNote(a, id, now = new Date()) {
   return (
     `\n## ${id} | ${now.toISOString()} | ${a.type} | confidence:${a.confidence ?? "med"}\n` +
-    `Evidence: ${a.evidence}\n${a.text.trim()}\n`
+    `Evidence: ${String(a.evidence).replace(/\s+/g, " ")}\n${a.text.trim().replace(/\s*[\r\n]+\s*/g, " ")}\n` // one line: a text line must not look like a record
   );
 }
 

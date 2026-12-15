@@ -51,6 +51,7 @@ test("system reminders are removed from prompts", () => {
 test("dreamer and eval sessions are skipped", () => {
   assert.equal(digestSession([user("[agent-eval] what is the radius?"), assistant([{ type: "text", text: "x" }])]), null);
   assert.equal(digestSession([user("/dream"), assistant([{ type: "text", text: "x" }])]), null);
+  assert.equal(digestSession([user("<command-message>dream</command-message>\n<command-name>/dream</command-name>"), assistant([{ type: "text", text: "x" }])]), null);
 });
 
 test("broken lines do not stop the parser", () => {

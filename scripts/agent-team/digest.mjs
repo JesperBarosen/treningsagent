@@ -15,7 +15,8 @@ import os from "node:os";
 import path from "node:path";
 import { AGENTS, parseArgs, repoRoot, git } from "./lib.mjs";
 
-const SELF_TAGS = [/^\[agent-eval\]/, /^\[dream\]/, /^\/dream\b/];
+// A slash command may be saved as plain text or as <command-name>/dream</command-name>.
+const SELF_TAGS = [/^\[agent-eval\]/, /^\[dream\]/, /^\/dream\b/, /<command-name>\s*\/?dream\s*<\/command-name>/];
 const CORRECTION = /^\s*(no[,. !]|nei\b|don'?t\b|do not\b|stop\b|wrong\b|that'?s not\b|instead\b|why did you\b|you (forgot|missed|should)\b)/i;
 const clip = (s, n) => (s.length > n ? s.slice(0, n) + "…" : s).replace(/\s+/g, " ").trim();
 
@@ -86,12 +87,14 @@ export function digestSession(entries, id = "unknown") {
           else if (b.is_error) events.push(`TOOL ERROR (${tool}): ${clip(body, 200)}`);
         }
       }
-      const text = stripInjected(textOf(c));
-      if (!text) continue;
+      const raw = textOf(c);
+      const text = stripInjected(raw);
+      if (!text && !raw.trim()) continue;
       if (firstPrompt === null) {
-        firstPrompt = text;
-        if (SELF_TAGS.some((re) => re.test(text))) return null;
+        firstPrompt = text || raw;
+        if (SELF_TAGS.some((re) => re.test(raw.trim()) || re.test(text))) return null;
       }
+      if (!text) continue;
       flushAssistant();
       const corr = sawAssistantSinceUser && CORRECTION.test(text) ? " [correction?]" : "";
       events.push(`USER${corr}: ${clip(text, 500)}`);
@@ -182,7 +185,10 @@ function main() {
     prefix,
     since: a.since,
     budget: Number(a.budget ?? 250000),
-    processed: new Set(String(a.processed ?? "").split(",").filter(Boolean)),
+    processed: new Set([
+      ...String(a.processed ?? "").split(",").filter(Boolean),
+      ...(typeof a["processed-file"] === "string" && fs.existsSync(a["processed-file"]) ? fs.readFileSync(a["processed-file"], "utf8").split(/\r?\n/).filter(Boolean) : []),
+    ]),
     minAgeMin: Number(a["min-age"] ?? 30),
   });
   const outDir = a.out ?? ".dream/input";

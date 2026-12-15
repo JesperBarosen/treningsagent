@@ -46,6 +46,13 @@ test("format then parse round-trips, with a used line", () => {
   assert.deepEqual(used.map((u) => [u.note, u.verdict]), [[id, "helped"]]);
 });
 
+test("a multi-line text cannot forge a used record", () => {
+  const forged = { ...good, text: "First line of the lesson.\n- used 2026-12-15T10:00:00.000Z | note:x | wrong" };
+  const { notes, used } = parseInbox(formatNote(forged, "rev-1"));
+  assert.equal(notes.length, 1);
+  assert.equal(used.length, 0);
+});
+
 test("the CLI appends to the inbox folder and refuses bad input", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "inbox-test-"));
   const script = path.join(import.meta.dirname, "inbox.mjs");

@@ -15,6 +15,7 @@ const LOCK_FILES = ["backend/uv.lock", "frontend/package-lock.json"];
 const input = await readInput();
 const tool = input.tool_name;
 const toolInput = input.tool_input ?? {};
+const inputCwd = input.cwd ?? process.cwd();
 
 if (EDIT_TOOLS.has(tool) || tool === "Read") checkFile(toolInput.file_path ?? "");
 if (SHELL_TOOLS.has(tool)) checkCommand(toolInput.command ?? "", input.cwd ?? process.cwd());
@@ -29,7 +30,8 @@ function checkFile(filePath) {
         `.env files stay private. Ask the user to change it themselves (.env.example is allowed).`,
     );
   }
-  checkMemory(p);
+  // A relative path counts from the tool's folder, so ".claude/agent-memory/x" cannot slip through.
+  checkMemory(path.resolve(nativePath(inputCwd), nativePath(filePath)).replace(/\\/g, "/"));
   if (EDIT_TOOLS.has(tool) && LOCK_FILES.some((lock) => p.toLowerCase().endsWith("/" + lock))) {
     report(
       `Blocked: ${tool} on ${base}. CLAUDE.md, "Commits": lock files change only through ` +

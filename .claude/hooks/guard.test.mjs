@@ -47,6 +47,10 @@ test("agent memory: blocked off dream/*, allowed on dream/*", () => {
   assert.equal(exitCode(edit(path.join(feature, rel), "Write")), 2);
   assert.equal(exitCode(edit(path.join(dream, rel))), 0);
   assert.equal(exitCode({ tool_name: "Read", tool_input: { file_path: path.join(feature, rel) } }), 0);
+  // A relative path counts from cwd.
+  assert.equal(exitCode({ tool_name: "Edit", cwd: feature, tool_input: { file_path: rel } }), 2);
+  assert.equal(exitCode({ tool_name: "Edit", cwd: feature, tool_input: { file_path: "frontend/../" + rel } }), 2);
+  assert.equal(exitCode({ tool_name: "Edit", cwd: dream, tool_input: { file_path: rel } }), 0);
 });
 
 test("git commit and push on main are blocked, on a branch they pass", () => {
