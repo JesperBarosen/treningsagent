@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { commitMessage, shouldSkip, worktreePath } from "./run-dream.mjs";
+import { commitMessage, processedAfter, shouldSkip, unreadIds, worktreePath } from "./run-dream.mjs";
 import { formatNote } from "./inbox.mjs";
 
 const here = import.meta.dirname;
@@ -32,6 +32,26 @@ test("worktree path and commit message", () => {
   assert.match(worktreePath("C:/k/proj", "2026-12-15", 2).replace(/\\/g, "/"), /2026-12-15-2$/);
   const m = commitMessage("# Dream 2026-12-15\n\nThree reviewer topics added from two sessions. More text.\n\n## Knowledge\n- x\n", "2026-12-15");
   assert.match(m, /^Dream 2026-12-15: Three reviewer topics added from two sessions\n\n# Dream/);
+});
+
+test("sessions the dreamer did not read stay open for the next dream", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "unread-"));
+  const file = path.join(dir, "unread.txt");
+  const stats = { included: [{ id: "s1" }, { id: "s2" }, { id: "s3" }], skippedSelf: ["self1"] };
+
+  // No file: the dreamer read everything.
+  assert.equal(unreadIds(file, stats.included).size, 0);
+  assert.deepEqual(processedAfter(["old"], stats, unreadIds(file, stats.included)), ["old", "s1", "s2", "s3", "self1"]);
+
+  // A file: s3 stays open. An id that was not in the digest, and blank or CRLF lines, change nothing.
+  fs.writeFileSync(file, "s3\r\n\r\nnot-in-digest\r\n");
+  const unread = unreadIds(file, stats.included);
+  assert.deepEqual([...unread], ["s3"]);
+  const after = processedAfter(["old"], stats, unread);
+  assert.deepEqual(after, ["old", "s1", "s2", "self1"]);
+
+  // The next dream sees s3 again, because it is not in the processed list.
+  assert.equal(after.includes("s3"), false);
 });
 
 test("a full run on a throwaway repo: worktree, inbox, fake dreamer, apply, commit, done markers", () => {

@@ -61,7 +61,7 @@ Output, the only place you write: `.dream/staging/<repo-relative path>` (a file 
    - `## Proposed changes to CLAUDE.md, hooks and settings`: a proposal only, with the evidence. Write "None" if there is none.
    - `## Proposed changes to /dream`: what in this run failed, was slow or weak (a step that cost much for little, a format that agents misused, a check that rejected good work, something you had to guess), and the exact edit to this skill that would fix it. A proposal only. Write "None" if the run went well.
    - `## Next`: what the next dream should look at.
-8. **Stay in budget.** Do not read files you do not need. If you run low, finish the report and stage what you have, newest evidence first.
+8. **Stay in budget.** Do not read files you do not need. If you run low, finish the report and stage what you have, newest evidence first. Write the id of every digest session you did not read, one per line, to `.dream/unread.txt` (use Edit; the file may be new). Those sessions stay open for the next dream. Skip the file if you read all of them.
 
 ### Never
 

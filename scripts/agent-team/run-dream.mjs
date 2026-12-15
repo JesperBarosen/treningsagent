@@ -71,6 +71,22 @@ function gitOk(dir, args) {
 }
 
 // Put processed inbox files back, in front of any note written meanwhile.
+// The ids the dreamer says it did not read (one per line in .dream/unread.txt). Only ids that were
+// in the digest count. A missing file means it read everything.
+export function unreadIds(file, included) {
+  if (!fs.existsSync(file)) return new Set();
+  const inDigest = new Set(included.map((s) => s.id));
+  const listed = fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  return new Set(listed.filter((id) => inDigest.has(id)));
+}
+
+// What state.json records as processed: the old list, the sessions the dreamer read and the
+// sessions it skipped on purpose. A session it left unread stays open for the next dream.
+export function processedAfter(processed, stats, unread) {
+  const read = stats.included.map((s) => s.id).filter((id) => !unread.has(id));
+  return [...new Set([...processed, ...read, ...stats.skippedSelf])];
+}
+
 export function restoreInbox(processingDir, dir = inboxDir()) {
   if (!fs.existsSync(processingDir)) return;
   for (const f of fs.readdirSync(processingDir)) {
@@ -239,7 +255,9 @@ function main() {
       fs.mkdirSync(done, { recursive: true });
       for (const f of fs.readdirSync(processing)) fs.renameSync(path.join(processing, f), path.join(done, f));
       fs.rmSync(processing, { recursive: true, force: true });
-      writeJson(path.join(inboxDir(), "state.json"), { lastDream: today, processed: [...new Set([...processed, ...stats.included.map((s) => s.id), ...stats.skippedSelf])] });
+      const unread = unreadIds(path.join(wt, ".dream", "unread.txt"), stats.included);
+      if (unread.size) log(`dream: ${unread.size} session(s) the dreamer did not read stay open for the next dream`);
+      writeJson(path.join(inboxDir(), "state.json"), { lastDream: today, processed: processedAfter(processed, stats, unread) });
     } else {
       restoreInbox(processing);
       log("dream: the dreamer did not finish cleanly: inbox restored, sessions stay open");

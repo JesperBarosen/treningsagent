@@ -132,7 +132,7 @@ The loop ran end to end twice. `node scripts/agent-team/eval.mjs trend` shows ev
 Limits of this proof:
 - The eval cases are cheap and mostly pass with or without memory, so they show that memory does not make an agent worse. They do not yet show that it makes an agent better. The trend over several weeks will show that.
 - The first dream found no calls to the four new agents. Its evidence for `reviewer`, `frontend` and `backend` came from older sessions of the `design-reviewer` agent and from the main session.
-- Dream 2 did not read the 9 oldest sessions, but they count as processed. Dream 3 will not read them either. Fix this before the weekly run: `run-dream.mjs` should keep the ids of unread sessions out of `processed.txt`.
+- Dream 2 did not read the 9 oldest sessions, but they counted as processed, so no later dream reads them. The fix is built now: the dreamer lists the sessions it did not read in `.dream/unread.txt`, and `run-dream.mjs` leaves those ids out of `state.json`. Those 9 sessions stay lost, because dream 2 ran before the fix.
 
 ## Choices that differ from the first design
 
