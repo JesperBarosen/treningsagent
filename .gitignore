@@ -233,3 +233,6 @@ research/
 
 # Working folder of a dream run (inputs, staging, report). Never committed.
 .dream/
+
+# Evidence from the qa and reviewer agents (screenshots, reports, throwaway flows).
+.qa/
