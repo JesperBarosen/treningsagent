@@ -14,6 +14,8 @@ Copy the skeleton. Keep every section. The example contract shows the level of d
 <What is true when the session is done, and why.>
 
 ## Branches, in order
+Stacked in this session's one worktree. The base is `origin/main` or an earlier branch of the session.
+
 | Branch | Base | Builder | Status |
 | --- | --- | --- | --- |
 

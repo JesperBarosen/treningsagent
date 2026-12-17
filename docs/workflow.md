@@ -39,10 +39,11 @@ Write a prompt with **Goal, Why, Done when, Budget** (see `docs/prompt-template.
 - No fixed steps, no review after every step, no "double-check", no brainstorm, no severity tags.
 
 ### A whole session: /okt
-For a session with several branches, give the prompt to the skill: `/okt <Goal, Why, Done when, Budget>`.
-- It writes `docs/sessions/okt-<n>.md` with a contract per branch and stops. Read that file, change what is wrong, and say go.
+For a session with several branches, start the worktree with `Start-Okt` (it copies the env files), then give the prompt to the skill: `/okt <Goal, Why, Done when, Budget>`.
+- One worktree holds the whole session. The feature branches are stacked inside it with `git switch -c`.
+- It writes `docs/sessions/okt-<n>.md` (untracked until the end, then committed on `okt/<n>`) with a contract per branch and stops. Read that file, change what is wrong, and say go.
 - Then it builds one branch at a time. `reviewer` and `qa` grade the contract. You get commits, not pushes.
-- At the end, do what "Do first" at the top of the file says, then run `/open-pr` in each branch in that order.
+- At the end, do what "Do first" at the top of the file says, then `git switch` to each branch in that order and run `/open-pr`.
 - Steps 5 and 6 below are inside `/okt`. Steps 7 and 8 stay yours.
 
 ## 4. Let it work

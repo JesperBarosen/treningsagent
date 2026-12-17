@@ -21,40 +21,43 @@ They apply in every session, so the prompt does not repeat them.
 - Stop every server you start.
 - When the same check fails twice, stop and show the error.
 
-## Files of a session
+## One worktree per session
+
+The whole session runs in the worktree the user started with `Start-Okt`: it copies the env files, so evals and the real app can run there. The guard blocks copying them, so a worktree you make would fail every such check. Do not create other worktrees. If the current folder is the main folder, stop and ask the user to start the session with `Start-Okt`.
+
+Feature branches are stacked inside this worktree with `git switch -c`.
 
 | File | Holds |
 | --- | --- |
-| `docs/sessions/okt-<n>.md` on branch `okt/<n>` | The plan, the contracts and the progress. The single source of truth |
-| `docs/sessions/log.md` on the same branch | One line per session |
-| `<feature worktree>/frontend/.qa/<branch>/` | Evidence (gitignored): check logs, `reviewer.md`, `qa.md`, `shots/`. In `<branch>`, write `/` as `-` |
+| `docs/sessions/okt-<n>.md`, **untracked until the end** | The plan, the contracts and the progress. The single source of truth |
+| `frontend/.qa/<branch>/` (gitignored) | Evidence: check logs, `reviewer.md`, `qa.md`, `shots/`. In `<branch>`, write `/` as `-` |
 
-`<main>` is the main folder (the parent of `git rev-parse --path-format=absolute --git-common-dir`). Every worktree goes in `<main>-worktrees/<branch>`.
+The okt file stays untracked so that it follows you from branch to branch. Never add it to a commit on a feature branch: stage files by name, not with `git add -A`.
 
 **After a compaction, or in a new session, read the okt file before any other step.** Its Progress section says where you are.
 
 ## 1. Plan
 
-1. `git fetch origin`. Pick `<n>`: one more than the highest number in `docs/sessions/` and in the `okt/*` branches.
-2. `git worktree add <main>-worktrees/okt/<n> -b okt/<n> origin/main`.
+1. `git fetch origin`. Check that the worktree has no uncommitted change. Pick `<n>`: one more than the highest number in `docs/sessions/` and in the `okt/*` branches.
+2. When `frontend/node_modules` is missing, run `npm ci` in `frontend` (no junction).
 3. Read the memory indexes: `CLAUDE.md`, the list of `docs/`, each `.claude/agent-memory/*/MEMORY.md` and the last lines of `docs/sessions/log.md`. Open more only when a branch needs it. Treat every note as a theory and check what you rely on against the code.
 4. Read the code far enough to write the contracts. Use `planner` when two designs compete across several parts.
 5. Write the okt file from [template.md](template.md). Each branch gets a base, the files to read, and Done-when criteria with a tag:
    - `[check]`: a command decides. Prefer a test that fails before the change and passes after it.
    - `[qa]`: a screen, the data, the viewports and a result that can be measured.
-   - `[eval]`: an eval case id. It needs keys in a `.env` at the worktree root, so say in Risks whether it can run here.
+   - `[eval]`: an eval case id. It writes rows to the database and costs money, so name only the cases the change needs.
    A criterion that no program and no `qa` flow can decide is not a criterion: rewrite it, or move it to "Only you can check".
    A new screen needs a picked variant in the contract. With no pick, the branch builds the two mockups only and stops.
-6. Commit the okt file. Show the user its path and the choices that matter most, then **end your turn**. The user reviews the file, may edit it, and says to go. Start no build before that. After the go, read the file again: the user may have changed it.
+6. Show the user its path and the choices that matter most, then **end your turn**. The user reviews the file, may edit it, and says to go. Start no build before that. After the go, read the file again: the user may have changed it.
 
 ## 2. Build, one branch at a time
 
 Never two agents at once. For each branch, in the order of the plan:
 
 1. **Usage.** Read `~/.claude/agent-inbox/treningsagent/usage.json` (the status line writes it). At 90 % of the week or more, go to step 3 now. When the file is missing or older than one hour, ask the user for `/usage`.
-2. **Worktree.** `git worktree add <main>-worktrees/<branch> -b <branch> <base>`. Frontend: `npm ci` in its `frontend` (no junction). `qa` and the reviewer need it too.
+2. **Branch.** `git switch -c <branch> <base>`. The base is `origin/main`, or the earlier branch of this session that this one builds on. Run `npm ci` again only when the lock file differs from the last branch.
 3. **Builder.** Start a fresh `frontend` or `backend` agent (`model: opus` when the branch touches `backend/chat.py` or the plan rules). Give it only:
-   - the worktree path: all reads, edits and commands happen there
+   - the worktree path and the branch: all reads, edits and commands happen there, and it does not switch branches
    - the contract, word for word, and the files to read
    - "The plan is approved. Do not make mockups. Do not commit. Write the tests the contract names."
    - in a fix round also: the FAIL and must-fix lines, and the paths of `reviewer.md` and `qa.md`
@@ -62,10 +65,10 @@ Never two agents at once. For each branch, in the order of the plan:
 5. **Reviewer.** Start `reviewer` with: the okt file path and the branch's section, the worktree path, the base, the changed file list, the check results and the evidence folder.
 6. **qa.** Start `qa` with the same, plus the venv Python path. Skip it only when the contract has no `[qa]` or `[eval]` criterion.
 7. **Verdict.**
-   - Any FAIL or must-fix: fix round (step 3), then steps 4 to 6 again. At most 2 fix rounds. After that, leave the branch uncommitted, write "stopped" with the open findings in Progress, and go to the next branch that does not build on it.
+   - Any FAIL or must-fix: fix round (step 3), then steps 4 to 6 again. At most 2 fix rounds. After that, commit the work as `WIP: <branch> stopped`, so that it does not follow you to the next branch. Write "stopped" with the open findings in Progress, and go to the next branch that does not build on it.
    - A FAIL that says `could not check` for a reason no builder can fix (no key, no database): no fix round. The branch can pass "with unchecked criteria". List each one under "Do first" with the command.
-   - All PASS: commit in the worktree (subject line and a short body).
-8. **Progress.** Add the report to the okt file and commit it:
+   - All PASS: commit (subject line and a short body). Leave the okt file out.
+8. **Progress.** Add the report to the okt file:
 
 ```
 ### <branch>: passed | passed with unchecked criteria | stopped (commit <hash>)
@@ -81,7 +84,8 @@ Never two agents at once. For each branch, in the order of the plan:
 ## 3. End
 
 1. Write "Do first" at the top of the okt file and say the same in the chat: migrations to run, the `/open-pr` order (each feature branch before the branches that build on it, `okt/<n>` last), and the checks only the user can run. Then per branch: result, evidence, choices, stale memory.
-2. Add one line to `docs/sessions/log.md`: date, session, branches passed/stopped, usage before and after, wall time, fix rounds, criteria that failed first time, findings per evaluator.
+2. `git switch -c okt/<n> origin/main`. The untracked okt file comes along. Add one line to `docs/sessions/log.md` (create it with the header below when `main` has none): date, session, branches passed/stopped, usage before and after, wall time, fix rounds, criteria that failed first time, findings per evaluator.
+   `| Date | Session | Passed / stopped | Usage | Time | Fix rounds | Failed first | Findings reviewer / qa |`
 3. Save one inbox note per lesson (skill `inbox`, the agent that the lesson is for). No lesson, no note.
-4. Run `node scripts/agent-team/privacy-check.mjs` on the okt file and the log, fix what it finds, and commit.
-5. Confirm that no server runs. Keep the worktrees of passed branches for `/open-pr`; list the worktrees of stopped branches and ask before you remove one that holds uncommitted work.
+4. Run the privacy check on the two files (`node scripts/agent-team/privacy-check.mjs <files>`; run it before the switch to `origin/main` when `main` does not have the script), fix what it finds, and commit the two files on `okt/<n>`.
+5. Switch back to the last feature branch. Confirm that no server runs and that no work is uncommitted. `/open-pr` runs in this worktree: `git switch <branch>`, then `/open-pr`.
