@@ -37,7 +37,7 @@ Click a section to jump to it.
 | `/context` | Shows how full the context window is in the current session |
 | `/compact [focus]` | Summarizes the conversation so far. Add a focus, e.g. `/compact keep the API changes and the test commands`. Also runs by itself when the window fills up (autocompact; the exact threshold, once noted as 400k, is unverified). See "Long tasks" below |
 | `/clear [name]` | Starts the conversation over. Do this between unrelated tasks; it saves quota. A name argument that labels the session you leave, so `/resume` finds it later, is unverified |
-| `/agents` | Lists the agents (planner, frontend, backend, reviewer, dreamer) |
+| `/agents` | Lists the agents (planner, frontend, backend, reviewer, qa, dreamer) |
 | `/plugin` | Installs, disables and manages plugins |
 | `/add-dir <path>` | Gives access to one more folder, for example a worktree. Never grant access everywhere |
 | `/memory` | Opens the loaded CLAUDE.md files |
@@ -61,6 +61,11 @@ Click a section to jump to it.
 |---|---|
 | `/open-pr` | Runs the checks, pushes, fills in the PR template and proposes labels, milestone and board fields. **Waits for OK** before creating anything. Reminds about migrations but never runs them. Only the user starts it |
 | `/open-pr dry-run` | Shows what it would do, without creating anything |
+| `/okt <session prompt>` | One session from a plan with checkable contracts to committed branches: it writes `docs/sessions/okt-<n>.md`, waits for my go, then runs a fresh builder per branch, and `reviewer` and `qa` grade each criterion. Only I start it. Why: one long session fills its context and nobody tests the running app. General, but the `qa` part is for web apps (`.claude/skills/okt/`) |
+| `qa` agent | Skeptical tester of behaviour: builds the app, runs the contract's flows in dark mode at 375 and 1280 px, saves screenshots, grades PASS or FAIL. Sonnet, never edits code. Run: ask for it, or `/okt` does. Why: a diff review cannot see a button below the fold. The bar is general; the Playwright setup is per project (`.claude/agents/qa.md`) |
+| `evidence-guard.mjs` hook | Lets `reviewer` and `qa` write only inside `.qa/`, and never edit. Runs by itself from their frontmatter. Why: an evaluator that can fix the code grades its own work. General |
+| `statusline.mjs` | Status line with the model and usage; saves the weekly usage to `~/.claude/agent-inbox/treningsagent/usage.json` for `/okt` and the dream. Why: Claude cannot run `/usage`. General, apart from the inbox path |
+| `pr-screenshots.mjs` | Publishes `qa`'s screenshots to the orphan branch `pr-screenshots` and prints a table for the PR. Run by `/open-pr` after my OK; without `--push` it only lists. Why: screenshots by hand were the slow part of a UI PR. General |
 | `@agent-reviewer <file or branch>` | Fresh-eyes review of a diff: correctness bugs, CLAUDE.md rules, and for frontend diffs every rule in DESIGN.md (4px scale, tokens, one accent, glow only on the orb, copy rules). Report only, with file:line. Opus, read-only (`.claude/agents/reviewer.md`). Replaced the earlier design-reviewer; the Sonnet test of that agent on 11 Dec was inconclusive (see Lessons) |
 
 The files live in `.claude/`:

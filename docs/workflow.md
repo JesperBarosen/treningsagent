@@ -38,6 +38,13 @@ Write a prompt with **Goal, Why, Done when, Budget** (see `docs/prompt-template.
 - Budget unsure? Ask Claude first: "How much time and usage do you think this needs?"
 - No fixed steps, no review after every step, no "double-check", no brainstorm, no severity tags.
 
+### A whole session: /okt
+For a session with several branches, give the prompt to the skill: `/okt <Goal, Why, Done when, Budget>`.
+- It writes `docs/sessions/okt-<n>.md` with a contract per branch and stops. Read that file, change what is wrong, and say go.
+- Then it builds one branch at a time. `reviewer` and `qa` grade the contract. You get commits, not pushes.
+- At the end, do what "Do first" at the top of the file says, then run `/open-pr` in each branch in that order.
+- Steps 5 and 6 below are inside `/okt`. Steps 7 and 8 stay yours.
+
 ## 4. Let it work
 - With the agent team (part 5, built in the `chore/agent-team` branch; see [agent team](agent-team.md)): the main session hands frontend and backend work to those agents. One agent at a time, never in parallel (that is where the quota goes).
 - Delegation: the main session plans small things itself. For a choice that touches more than one part, it calls `planner` first. It gives `frontend` or `backend` a goal, the files to read and what "done" means, then reads the agent's own report. `reviewer` runs on the whole branch before `/open-pr`.
