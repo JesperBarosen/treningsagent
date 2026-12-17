@@ -67,7 +67,7 @@ Never two agents at once. For each branch, in the order of the plan:
 7. **Verdict.**
    - Any FAIL or must-fix: fix round (step 3), then steps 4 to 6 again. At most 2 fix rounds. After that, commit the work as `WIP: <branch> stopped`, so that it does not follow you to the next branch. Write "stopped" with the open findings in Progress, and go to the next branch that does not build on it.
    - A FAIL that says `could not check` for a reason no builder can fix (no key, no database): no fix round. The branch can pass "with unchecked criteria". List each one under "Do first" with the command.
-   - `Also seen` faults and reviewer **consider** notes: when this branch caused the fault, add a criterion for it to the contract (mark it "added after round <n>") and run a fix round. When the fault is older than the branch, list it in Progress as a follow-up and do not fix it.
+   - `Also seen` faults and reviewer **consider** notes: when this branch caused a fault that blocks or misleads the user, add a criterion for it to the contract (mark it "added after round <n>") and run a fix round. A cosmetic fault, a style opinion and a fault older than the branch go in Progress as follow-ups.
    - All PASS: commit (subject line and a short body). Leave the okt file out.
 8. **Progress.** Add the report to the okt file:
 
@@ -79,6 +79,8 @@ Never two agents at once. For each branch, in the order of the plan:
 - Choices: <choices the builder or you made that the plan did not>
 - Stale memory: <notes that were wrong, or "none">
 ```
+
+**Keep your shell at the worktree root** (use a subshell for `cd`): an agent starts where your shell is. Run `git branch --show-current` before each commit: a harness or doc change does not belong on a feature branch.
 
 **Keep your context small.** Read the agents' returned lines and files you need for a decision, never their transcripts. Eval output and screenshots stay in files. Open a screenshot only when you doubt a grade.
 

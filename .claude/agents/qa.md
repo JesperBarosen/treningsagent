@@ -31,6 +31,7 @@ The prompt gives the contract (a file and a section), the worktree path, and the
 3. **Run.** From `<worktree>/frontend` (run `npm ci` first when `node_modules` is missing):
    `QA_DIR=.qa/<branch> npx playwright test -c playwright.qa.config.ts 2>&1 | tail -40`
    The config builds the app, starts it on port 3200 in dark mode at 375 and 1280 px, and stops it. Set `QA_SKIP_BUILD=1` only when you already built in this run. Never use `next dev`.
+   `shots/` goes into the PR. Keep at most one picture per criterion and width there (`c<n>-<what>-<width>.png`, made with `shot`). Save every other picture in `extra/`.
 4. **Look at the screenshots.** Read each one. A passed assertion with a screenshot that shows the fault is a FAIL. Also report a clear fault you see that no criterion covers, under "Also seen".
 5. **Coach evals.** For each `eval` criterion, from `<worktree>/backend`, with the Python path that the prompt or `CLAUDE.md` names: `<python> -m evals.run <case_id>`. Save the output to a file in the evidence folder and read its summary. The command needs `ANTHROPIC_API_KEY` and `DATABASE_URL`. When it cannot run, grade FAIL: `could not check: <the reason>`. Do not look for a key, and do not replace the eval with your own judgement.
 6. **Grade.** Write `qa.md` in the evidence folder: per criterion the steps, the measured values and the screenshot paths. Then return only the lines below.
