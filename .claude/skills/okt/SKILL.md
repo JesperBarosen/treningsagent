@@ -39,7 +39,7 @@ The okt file stays untracked so that it follows you from branch to branch. Never
 ## 1. Plan
 
 1. `git fetch origin`. Check that the worktree has no uncommitted change. Pick `<n>`: one more than the highest number in `docs/sessions/` and in the `okt/*` branches.
-2. When `frontend/node_modules` is missing, run `npm ci` in `frontend` (no junction).
+2. When `frontend/node_modules` is missing, run `npm ci` in `frontend` (no junction). Add the line `.qa/` to the file that `git rev-parse --git-path info/exclude` names, when it is not there: an older branch does not ignore the evidence yet, and `/open-pr` stops on it.
 3. Read the memory indexes: `CLAUDE.md`, the list of `docs/`, each `.claude/agent-memory/*/MEMORY.md` and the last lines of `docs/sessions/log.md`. Open more only when a branch needs it. Treat every note as a theory and check what you rely on against the code.
 4. Read the code far enough to write the contracts. Use `planner` when two designs compete across several parts.
 5. Write the okt file from [template.md](template.md). Each branch gets a base, the files to read, and Done-when criteria with a tag:
