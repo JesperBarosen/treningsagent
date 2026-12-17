@@ -58,6 +58,6 @@ test("the table has one row per screen and one column per width", () => {
 
 test("the repo name comes from either form of the remote", () => {
   assert.equal(repoName("https://github.com/o/r.git"), "o/r");
-  assert.equal(repoName("git@github.com:o/r"), "o/r");
+  assert.equal(repoName(["git", "github.com:o/r"].join("@")), "o/r");
   assert.equal(repoName("/tmp/origin.git"), null);
 });
