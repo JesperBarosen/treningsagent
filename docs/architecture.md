@@ -78,7 +78,7 @@ Design: `docs/research-library.md`.
 
 - Backend: `pytest` in `backend/tests/`. Most tests use a fake store and need no database. Database and RLS tests (`test_db_*.py`) skip without `TEST_DATABASE_URL` and run in CI.
 - Frontend: Vitest in `frontend/tests/`. Playwright layout tests in `frontend/e2e/layout/` check that screens fit a phone.
-- Evals: `backend/evals/` asks real questions through the real loop and has Haiku grade the answers. It costs money, so it is not in CI.
+- Evals: `backend/evals/` asks real questions through the real loop and has Haiku grade the answers. It costs money, so it is not in CI. Each run writes `backend/evals/results/<date>-<label>.json` (`--label` is required, an existing file is never overwritten, a crashed run is marked `complete: false`; tokens, tool calls, ms per tool, latency, cost; `python -m evals.compare a.json b.json` prints the before/after table). `python -m evals.retrieval` scores `research.search` against graded gold claims with no LLM (`backend/evals/retrieval/README.md`).
 - CI: `.github/workflows/checks.yml` runs backend tests, frontend lint, typecheck and tests, and the database tests on a fresh local Supabase.
 
 ## Three trade-offs

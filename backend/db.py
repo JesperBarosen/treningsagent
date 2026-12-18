@@ -774,7 +774,7 @@ class PostgresStore:
             conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
             return conn.execute(
                 "select claim_id as id, paper_key, cite, evidence, study_type, population,"
-                " claim_text as text from public.search_research_claims("
+                " claim_text as text, score from public.search_research_claims("
                 "%s, %s::extensions.vector, %s, %s, %s)",
                 (query, vector, sports, categories, k)).fetchall()
 
