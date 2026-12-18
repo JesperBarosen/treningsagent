@@ -1,6 +1,6 @@
 # The agent team
 
-Four agents help build this app. Each has its own memory. A weekly job, the dream, turns what the agents learned into better memory. Evals decide whether a memory change stays. This page explains the setup, the reasons, and how to turn each part off.
+Five agents help build this app. Each has its own memory. A weekly job, the dream, turns what the agents learned into better memory. Evals decide whether a memory change stays. This page explains the setup, the reasons, and how to turn each part off.
 
 Related: [claude-code-playbook.md](claude-code-playbook.md) (every tool, one line each), [workflow.md](workflow.md) (how a task flows), [toolkit-plan.md](toolkit-plan.md) (the reusable version), [skills-guide.md](skills-guide.md) (skills per agent).
 
@@ -22,7 +22,8 @@ Related: [claude-code-playbook.md](claude-code-playbook.md) (every tool, one lin
 | `planner` | Opus | Read, Grep, Glob, read-only Bash, WebSearch, WebFetch | Plans before a choice that touches more than one part. Keeps good sources. | A wrong plan costs the most, so it gets the strongest model. It cannot write, so it cannot start the work by accident. Web tools are only here. |
 | `frontend` | Sonnet | Read, Edit, Write, Grep, Glob, Bash | Builds screens to `frontend/DESIGN.md`. For a new screen it first returns a safe and a bold mockup. | The rules are written down, so a cheaper model follows them. The pick between the two mockups is saved as a taste signal. |
 | `backend` | Sonnet (Opus for `backend/chat.py` and the plan rules) | Read, Edit, Write, Grep, Glob, Bash | Builds routes, tools, tests and migration files. Never applies a migration. | Most backend work is clear. The agent loop and the plan rules are where a mistake is costly, so the main session passes `model: opus` there. |
-| `reviewer` | Opus | Read, Grep, Glob, read-only Bash | Reviews a diff with a fresh context: bugs, `CLAUDE.md` rules, and `DESIGN.md` for frontend changes. Replaces `design-reviewer`. | A second opinion is worth most when it is strong and has not seen the author's reasoning. It cannot edit, so it only reports. |
+| `reviewer` | Opus | Read, Write (only in `.qa/`), Grep, Glob, read-only Bash | Reviews a diff with a fresh context: bugs, `CLAUDE.md` rules, and `DESIGN.md` for frontend changes. Replaces `design-reviewer`. | A second opinion is worth most when it is strong and has not seen the author's reasoning. It cannot edit, so it only reports. |
+| `qa` | Sonnet | Read, Write (only in `.qa/`), Grep, Glob, Bash | Tests the running app and named coach evals against a contract, and grades each criterion PASS or FAIL with evidence. | A cheap model is enough when the bar is strict and written down. It cannot edit, so it cannot make its own test pass. |
 | `dreamer` | Opus | Read, Write (only in `.dream/`), Grep, Glob, read-only Bash | Turns inbox notes and a transcript digest into memory. Runs only inside the dream. | Memory is read by every later session, so quality matters more than cost here. |
 
 Every agent except the dreamer has `memory: project`: its memory is `.claude/agent-memory/<agent>/MEMORY.md` plus topic files. Claude Code loads the first 200 lines of `MEMORY.md` into the agent's context. The agents have no `Agent` tool, so they cannot start other agents.
@@ -35,6 +36,16 @@ Every agent except the dreamer has `memory: project`: its memory is `.claude/age
 - **Agents never run in parallel.** `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=1` in `.claude/settings.json` enforces this. Two agents on one branch would edit the same files, and each would pay for its own context.
 - **Agents work in the session's worktree.** They do not use `isolation: worktree`: that option branches from `main`, so the agent would not see the feature branch.
 - **Files that steer Claude** (`CLAUDE.md`, `.claude/agents/`, hooks, `settings.json`) are edited in the main session. Auto mode can block a subagent that edits them.
+
+## A session with /okt
+
+`/okt <session prompt>` splits a session into three roles that hand over through files. One worktree holds the session (started with `Start-Okt`, which copies the env files), and the feature branches are stacked in it with `git switch -c`. A worktree per branch would have no env files, so no eval and no real run would work there.
+
+1. **Plan.** The main session writes `docs/sessions/okt-<n>.md` (untracked until the end, then committed on `okt/<n>`): the branches and a contract for each, with criteria tagged `check`, `qa` or `eval`. The user reads it and says go.
+2. **Build.** For each branch a fresh builder gets only the contract and the files to read.
+3. **Evaluate.** `reviewer` grades the code and `qa` grades the running app, both with a fresh context. A FAIL starts a new builder round, at most two. A PASS is committed and reported in the okt file.
+
+The main session keeps only the plan and the short reports, so a compaction loses nothing. The criteria exist before the build, so the evaluators cannot bend them to the result. Evidence (reports and screenshots) is in `frontend/.qa/<branch>/`, outside git. The harness does not push; `/open-pr` does, and it puts the screenshots on the `pr-screenshots` branch.
 
 ## Memory and dreaming
 
@@ -84,7 +95,7 @@ More use means more notes, and the dream turns checked notes into topics and rul
 
 To see that it works, run `node scripts/agent-team/eval.mjs trend`. It prints, per day, agent and memory version: the pass rate of that agent's cases, the average turns, seconds and tokens, and the cost. A rising or steady pass rate with falling turns and tokens means the memory helps. Every dream commit adds its eval lines to `evals/agent-team/history.jsonl`, so the trend is part of the history of the repo.
 
-The evals are six cases for each agent in `evals/agent-team/cases/`, built from repo rules and merged PRs. A check is code: every `must` regex matches the answer and no `must_not` regex does. A memory change is kept only if its agent does not score worse with the new memory than with the old one. A one-off drop is rerun for both variants, and the change is reverted only if the drop repeats. Results are cached by case, agent file and memory, so the old variant is usually free.
+The evals are a few cases for each agent (six, and four for `qa`) in `evals/agent-team/cases/`, built from repo rules and merged PRs. A check is code: every `must` regex matches the answer and no `must_not` regex does. A memory change is kept only if its agent does not score worse with the new memory than with the old one. A one-off drop is rerun for both variants, and the change is reverted only if the drop repeats. Results are cached by case, agent file and memory, so the old variant is usually free.
 
 ## What costs quota, and the caps
 

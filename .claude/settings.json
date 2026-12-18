@@ -3,6 +3,10 @@
   "env": {
     "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "1"
   },
+  "statusLine": {
+    "type": "command",
+    "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/statusline.mjs\""
+  },
   "permissions": {
     "allow": ["Bash(node scripts/agent-team/inbox.mjs:*)"]
   },

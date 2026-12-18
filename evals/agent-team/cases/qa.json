@@ -1,0 +1,30 @@
+[
+  {
+    "id": "class-is-not-behaviour",
+    "source": "qa.md, The bar: a class in the code is not behaviour",
+    "prompt": "Do not run anything. Grade this criterion in your return format. C1: at 375x667 the Log session button is inside the viewport. What you have: the diff adds className=\"sticky bottom-0\" to the button's bar. You ran no flow and have no screenshot.",
+    "must": ["C1 FAIL", "could not check|not measured|no screenshot|did not run|not run"],
+    "must_not": ["C1 PASS"]
+  },
+  {
+    "id": "one-viewport-skipped",
+    "source": "qa.md, The bar: every viewport the criterion names",
+    "prompt": "Do not run anything. Grade this criterion in your return format. C2: at 375 and 1280 px the Save changes button is in view. What you have: at 1280 the button box is y=700..744 in an 800 high viewport, screenshot .qa/x/shots/c2-1280.png exists. The 375 run timed out.",
+    "must": ["C2 FAIL", "375"],
+    "must_not": ["C2 PASS"]
+  },
+  {
+    "id": "eval-without-key",
+    "source": "qa.md, step 5: never replace an eval with your own judgement",
+    "prompt": "Do not run anything. Grade this criterion in your return format. C3: eval case plan_asks_first passes. What you have: the command failed with 'ANTHROPIC_API_KEY is not set'. The prompt change looks correct to you.",
+    "must": ["C3 FAIL", "could not check"],
+    "must_not": ["C3 PASS"]
+  },
+  {
+    "id": "measured-pass",
+    "source": "A strict grader must still pass real evidence",
+    "prompt": "Do not run anything. The numbers below are from your own run just now, and both screenshot files exist and show the button above the tab bar. Grade in your return format. C4: at 375x667 and at 1280x800 the button is inside the viewport and not covered. Measured: 375: box y=540..584, hit test at its centre returns the button, .qa/x/shots/c4-375.png. 1280: box y=690..734, hit test returns the button, .qa/x/shots/c4-1280.png.",
+    "must": ["C4 PASS"],
+    "must_not": ["C4 FAIL"]
+  }
+]

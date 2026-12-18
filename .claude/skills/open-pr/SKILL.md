@@ -5,11 +5,12 @@ disable-model-invocation: true
 argument-hint: "[dry-run]"
 ---
 
-Open the PR for the current branch the way CLAUDE.md's "Pull requests" and "Project board" sections require. With the argument `dry-run`, do steps 1 and 4 only, print the board commands with `--dry-run`, and create nothing.
+Open the PR for the current branch the way CLAUDE.md's "Pull requests" and "Project board" sections require. With the argument `dry-run`, do steps 1 and 4 to 6 only, print the board commands with `--dry-run`, and create no PR and no board item. Step 5 still pushes the screenshots after the user's OK: the links must work to be checked.
 
 Helpers (paths from the repo root):
 - `node .claude/skills/open-pr/pr-facts.mjs`: JSON facts about the branch.
 - `node .claude/skills/open-pr/board.mjs`: the project board; `--dry-run` prints the gh commands.
+- `node .claude/skills/open-pr/pr-screenshots.mjs`: qa's screenshots; lists them, and with `--push` publishes them and prints the table.
 
 Before step 1, when the branch has no review yet, suggest the `reviewer` agent to the user in one line (for example "run the reviewer on this branch"). Do not start it yourself.
 
@@ -26,11 +27,21 @@ Run every check the changed parts need, from `checks`, and stop at the first fai
 
 Done when every needed check passed. Note each command and its result for "How it was tested".
 
+**Changed automation runs once for real.** For each changed hook, skill, agent, script or CI file, run it, not only its unit test: a hook with a JSON input file, a script with its real or `--dry-run` arguments, a skill as a dry run, an agent on one small input, a CI job's commands locally. Use the dry run for anything that cannot be undone. When a thing cannot run here, say so under "How it was tested".
+
 ## 3. Push
 
 `git push -u origin <branch>`. Done when the branch is on origin.
 
-## 4. Proposal: wait for the user's OK
+## 4. Screenshots (UI changes)
+
+Run `pr-screenshots.mjs` (no flag). With no files, start the `qa` agent on the changed screens first, or ask the user for screenshots.
+
+## 5. Show and publish them
+
+The repo is public, so a pushed screenshot is public. Show the user the list and open the images with Read, check that they hold mock data only, and **wait for the user's OK**. Then run `pr-screenshots.mjs --push` and keep the table for the body.
+
+## 6. Proposal: wait for the user's OK
 
 Work out, then show the user in one block:
 
@@ -50,13 +61,13 @@ Fill in `.github/pull_request_template.md`, replacing its comments, from the com
 
 - **What**: a few bullets about the change.
 - **Why**: the problem or goal.
-- **How it was tested**: the commands from step 2 with their results, plus manual checks.
-- **Screenshots (UI only)**: keep for UI changes (light and dark, 375px and 1280px) and ask the user for them; delete the section otherwise.
+- **How it was tested**: the commands from step 2 with their results, and the automation runs. When a `docs/sessions/okt-*.md` (in this checkout or on an `okt/*` branch: `git show okt/<n>:docs/sessions/okt-<n>.md`) has a Progress block for this branch, take the criteria, the reviewer and qa grades and the unchecked ones from it.
+- **Screenshots (UI only)**: for UI changes, the table from step 5 (dark, 375 and 1280 px; ask the user for light ones when colours changed). Delete the section otherwise.
 - **Follow-ups**: what is left, or "None".
 - `Closes #n` when it closes an issue; links to related issues otherwise. The migration warning, when there is one.
 - End with the attribution line for pull requests from the system prompt.
 
-## 5. Create
+## 7. Create
 
 Write the body to a file in the scratchpad, then:
 
@@ -64,7 +75,7 @@ Write the body to a file in the scratchpad, then:
 
 Done when gh prints the PR URL.
 
-## 6. Board
+## 8. Board
 
 - Closes an issue: `node .claude/skills/open-pr/board.mjs set <issue url> --status "In review"`.
 - Otherwise: `node .claude/skills/open-pr/board.mjs add <PR url> --status "In review" --priority "<P>" --size <S|M|L> --phase "<phase>"`.

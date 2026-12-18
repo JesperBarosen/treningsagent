@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The qa agent's throwaway flows and evidence.
+    ".qa/**",
   ]),
 ]);
 

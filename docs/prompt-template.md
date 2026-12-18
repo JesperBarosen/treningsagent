@@ -32,3 +32,16 @@ Before you start, read the memory files that bear on this task (CLAUDE.md, docs/
 - If the same check fails twice, stop and show the error (a third try rarely helps).
 
 Ask only when the goal is unclear or a choice would change it.
+
+## A session prompt for /okt
+
+Start the session with `Start-Okt`, so the worktree has the env files. `/okt` holds the procedure and the Hard limits, so the prompt holds only this. The `qa` agent can only test what a flow or a program can decide, so write Done when that way.
+
+```
+/okt
+## Goal
+## Why
+## Starting point (optional)
+## Done when
+## Budget
+```

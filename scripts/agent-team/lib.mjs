@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const AGENTS = ["planner", "frontend", "backend", "reviewer"];
+export const AGENTS = ["planner", "frontend", "backend", "reviewer", "qa"];
 export const NOTE_TYPES = ["mistake", "pattern", "preference", "source"];
 export const CONFIDENCE = ["low", "med", "high"];
 
