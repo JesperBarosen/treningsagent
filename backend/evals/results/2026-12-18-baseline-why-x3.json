@@ -1,0 +1,177 @@
+{
+  "date": "2026-12-18",
+  "label": "baseline-why-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases": [
+    {
+      "id": "research_used_for_why",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "citations",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 284,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 1,
+              "result_chars": 1367,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 13925,
+              "cache_read": 0,
+              "output_tokens": 217,
+              "latency_ms": 1671
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 789,
+              "cache_read": 13925,
+              "output_tokens": 538,
+              "latency_ms": 3135
+            }
+          ],
+          "totals": {
+            "tokens_in": 28645,
+            "input_tokens": 6,
+            "cache_write": 14714,
+            "cache_read": 13925,
+            "output_tokens": 755,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 4806,
+            "tool_ms": 285,
+            "latency_ms": 6136,
+            "cost": 0.0026816
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 438,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 1,
+              "result_chars": 1367,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13925,
+              "output_tokens": 241,
+              "latency_ms": 1360
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 813,
+              "cache_read": 13925,
+              "output_tokens": 566,
+              "latency_ms": 3348
+            }
+          ],
+          "totals": {
+            "tokens_in": 28669,
+            "input_tokens": 6,
+            "cache_write": 813,
+            "cache_read": 27850,
+            "output_tokens": 807,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 4708,
+            "tool_ms": 439,
+            "latency_ms": 5580,
+            "cost": 0.001328825
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 65,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 0,
+              "result_chars": 1367,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13925,
+              "output_tokens": 236,
+              "latency_ms": 1413
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 808,
+              "cache_read": 13925,
+              "output_tokens": 554,
+              "latency_ms": 3146
+            }
+          ],
+          "totals": {
+            "tokens_in": 28664,
+            "input_tokens": 6,
+            "cache_write": 808,
+            "cache_read": 27850,
+            "output_tokens": 790,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 4559,
+            "tool_ms": 65,
+            "latency_ms": 4956,
+            "cost": 0.0011004
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 2,
+    "cost": 0.005110825,
+    "tokens_in": 85978,
+    "input_tokens": 18,
+    "cache_write": 16335,
+    "cache_read": 69625,
+    "output_tokens": 2352,
+    "model_calls": 6,
+    "tool_calls": 6,
+    "model_ms": 14073,
+    "tool_ms": 789,
+    "latency_ms": 16672
+  }
+}
