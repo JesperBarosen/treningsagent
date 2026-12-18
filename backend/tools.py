@@ -451,6 +451,34 @@ def get_history(store: Store, days: int, today: date | None = None) -> list[dict
     return sessions
 
 
+HISTORY_MAX_DAYS = 90
+HISTORY_DETAILS = ("concise", "detailed")
+# What a concise coach history keeps of a session; see coach_history.
+CONCISE_DROPPED = ("template_id", "custom_values", "climbs")
+
+
+def coach_history(store: Store, days: int, detail: str = "concise",
+                  today: date | None = None) -> list[dict]:
+    """get_history as the coach sees it: at most HISTORY_MAX_DAYS days, and by
+    default without what the coach rarely needs. "concise" leaves out each
+    session's climbs, the raw `custom_values` copy and `template_id`, and an
+    empty `tags` list; the session `id`, the numbers, notes, tags, the template
+    name and its labelled `fields`, and the derived summary (load, pace,
+    climbs_sent, hardest_sent_grade) stay.
+    "detailed" is the full shape that GET /sessions returns."""
+    if detail not in HISTORY_DETAILS:
+        raise ValueError(f"detail must be one of {HISTORY_DETAILS}, got {detail!r}")
+    if days > HISTORY_MAX_DAYS:
+        raise ValueError(f"days can be at most {HISTORY_MAX_DAYS}; for a longer span "
+                         "use get_training_load (load only, up to 12 weeks) or calculate_progression "
+                         "(pace and grades per week, up to 26 weeks)")
+    sessions = get_history(store, days, today)
+    if detail == "detailed":
+        return sessions
+    return [{k: v for k, v in s.items() if k not in CONCISE_DROPPED and not (k == "tags" and not v)}
+            for s in sessions]
+
+
 def annotated_climbs(store: Store, since: str) -> list[dict]:
     """Climbs since `since` with index, level and label (grades.annotate)."""
     climbs = [dict(c) for c in store.climbs_since(since)]
@@ -799,14 +827,17 @@ TOOLS = [
     {
         "name": "get_history",
         "description": (
-            "Get logged sessions from the last N days, including computed load "
-            "(minutes x effort), running pace, and for climbing the individual climbs "
-            "with the hardest sent grade. Use this before answering questions about "
-            "past training or climbing progression."
+            "Logged sessions from the last N days (at most 90), oldest first, with load "
+            "(minutes x effort), running pace, and climbs_sent and hardest_sent_grade. "
+            "Use it for questions about past training. detail \"detailed\" adds the "
+            "single climbs, for one climb or one day's grades."
         ),
         "input_schema": {
             "type": "object",
-            "properties": {"days": {"type": "integer", "minimum": 1}},
+            "properties": {
+                "days": {"type": "integer", "minimum": 1, "maximum": HISTORY_MAX_DAYS},
+                "detail": {"type": "string", "enum": list(HISTORY_DETAILS)},
+            },
             "required": ["days"],
             "additionalProperties": False,
         },
@@ -1275,7 +1306,9 @@ def run_tool(store: Store, name: str, tool_input: dict) -> str:
     elif name == "draft_session":
         result = draft_session(store, **tool_input)
     elif name == "get_history":
-        result = get_history(store, **tool_input)
+        # Compact JSON: this is the largest result, and the coach reads it, not a person.
+        return json.dumps(coach_history(store, **tool_input), separators=(",", ":"),
+                          ensure_ascii=False)
     elif name == "get_training_load":
         result = get_training_load(store, **tool_input)
     elif name == "calculate_progression":

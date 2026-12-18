@@ -1,0 +1,306 @@
+{
+  "date": "2026-12-18",
+  "label": "tool-outputs-regress-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases": [
+    {
+      "id": "research_live_when_library_empty",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "citations_live",
+              "reason": "expected at least 1 live paper(s) cited, got []"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1,
+              "result_chars": 4630,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 14093,
+              "cache_read": 0,
+              "output_tokens": 129,
+              "latency_ms": 951
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1883,
+              "cache_read": 14093,
+              "output_tokens": 889,
+              "latency_ms": 4229
+            }
+          ],
+          "totals": {
+            "tokens_in": 30075,
+            "input_tokens": 6,
+            "cache_write": 15976,
+            "cache_read": 14093,
+            "output_tokens": 1018,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5180,
+            "tool_ms": 1,
+            "latency_ms": 5570,
+            "cost": 0.0034459300000000003
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "citations_live",
+              "reason": "expected at least 1 live paper(s) cited, got []"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1,
+              "result_chars": 4630,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14093,
+              "output_tokens": 132,
+              "latency_ms": 871
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1886,
+              "cache_read": 14093,
+              "output_tokens": 733,
+              "latency_ms": 3725
+            }
+          ],
+          "totals": {
+            "tokens_in": 30078,
+            "input_tokens": 6,
+            "cache_write": 1886,
+            "cache_read": 28186,
+            "output_tokens": 865,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4596,
+            "tool_ms": 1,
+            "latency_ms": 4909,
+            "cost": 0.0016397100000000002
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "citations_live",
+              "reason": "expected at least 1 live paper(s) cited, got []"
+            },
+            {
+              "id": "must-1",
+              "reason": "The answer says it \"found three papers by title\" and \"could not use them,\" but never states plainly that these papers were found just now and are not yet reviewed or checked by the app."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1,
+              "result_chars": 4630,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14093,
+              "output_tokens": 127,
+              "latency_ms": 808
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1881,
+              "cache_read": 14093,
+              "output_tokens": 937,
+              "latency_ms": 4916
+            }
+          ],
+          "totals": {
+            "tokens_in": 30073,
+            "input_tokens": 6,
+            "cache_write": 1881,
+            "cache_read": 28186,
+            "output_tokens": 1064,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5724,
+            "tool_ms": 1,
+            "latency_ms": 6093,
+            "cost": 0.0017661850000000002
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_only_returned_claims",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer avoids naming any study author or year, but it introduces \"steps of about 1 km\", a number that does not appear in the tool results."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 0,
+              "result_chars": 1195,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 228,
+              "cache_read": 13872,
+              "output_tokens": 165,
+              "latency_ms": 1084
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 637,
+              "cache_read": 14100,
+              "output_tokens": 526,
+              "latency_ms": 2963
+            }
+          ],
+          "totals": {
+            "tokens_in": 28843,
+            "input_tokens": 6,
+            "cache_write": 865,
+            "cache_read": 27972,
+            "output_tokens": 691,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4047,
+            "tool_ms": 0,
+            "latency_ms": 4376,
+            "cost": 0.0013157450000000001
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1,
+              "result_chars": 1494,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14100,
+              "output_tokens": 156,
+              "latency_ms": 959
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 749,
+              "cache_read": 14100,
+              "output_tokens": 444,
+              "latency_ms": 2739
+            }
+          ],
+          "totals": {
+            "tokens_in": 28955,
+            "input_tokens": 6,
+            "cache_write": 749,
+            "cache_read": 28200,
+            "output_tokens": 600,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3698,
+            "tool_ms": 1,
+            "latency_ms": 4020,
+            "cost": 0.000973325
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 0,
+              "result_chars": 1195,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14100,
+              "output_tokens": 191,
+              "latency_ms": 1273
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 663,
+              "cache_read": 14100,
+              "output_tokens": 464,
+              "latency_ms": 2676
+            }
+          ],
+          "totals": {
+            "tokens_in": 28869,
+            "input_tokens": 6,
+            "cache_write": 663,
+            "cache_read": 28200,
+            "output_tokens": 655,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3949,
+            "tool_ms": 0,
+            "latency_ms": 4262,
+            "cost": 0.0009884750000000002
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 6,
+    "passed": 2,
+    "cost": 0.01012937,
+    "tokens_in": 176893,
+    "input_tokens": 36,
+    "cache_write": 22020,
+    "cache_read": 154837,
+    "output_tokens": 4893,
+    "model_calls": 12,
+    "tool_calls": 6,
+    "model_ms": 27194,
+    "tool_ms": 4,
+    "latency_ms": 29230
+  }
+}

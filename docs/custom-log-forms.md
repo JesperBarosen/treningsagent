@@ -454,7 +454,7 @@ Both gain two optional properties, and climbs gain a grade system:
 - The static tool schema can't describe each user's fields, so `values` is a plain object and `forms.py` validates it. A validation error comes back as the tool result, naming the field; the model fixes it or asks.
 - The same rules as today: only what the user said, never guessed numbers, one call per session.
 - `draft_session` returns the draft with labels and units filled in, so the draft card can render it without another request.
-- `get_history` returns `template` (name) and `values` with labels and units, so the coach can say "your hangs went from +6 to +10 kg".
+- `get_history` returns `template` (name) and `values` with labels and units, so the coach can say "your hangs went from +6 to +10 kg". The coach's `get_history` is concise by default: it keeps `template` and the labelled `fields` but drops the raw `custom_values` and `template_id`, and lists climbs only with `detail: "detailed"`. `GET /sessions` keeps the full shape.
 
 ### 7.3 Draft card
 

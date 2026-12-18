@@ -147,7 +147,7 @@ for the checklist, the environment variables and the limits.
 | Tool | Use |
 | --- | --- |
 | `log_session` | Store a run or a climbing session. A climbing session can include its individual climbs in the same call. |
-| `get_history` | Sessions from the last N days, with load, running pace, and each session's climbs, number sent and hardest sent grade. |
+| `get_history` | Sessions from the last N days (at most 90), with load, running pace, number sent and hardest sent grade. Concise by default: the single climbs come only with `detail: "detailed"`, while `GET /sessions` keeps the full shape. |
 | `get_training_load` | Load per day and per week across sports, plus the acute:chronic workload ratio. |
 | `calculate_progression` | "Am I improving?" Weekly running and climbing numbers with a trend per metric. |
 
