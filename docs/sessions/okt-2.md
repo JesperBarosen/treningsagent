@@ -1,7 +1,10 @@
 # Session 2: a focused context for the coach (2026-12-18)
 
 ## Do first
-1. refactor/prompt-vs-tools: reviewed and evaluated on 2026-12-19, still stopped: fix plan_uses_what_user_said (0/3, see its Progress entry) and the judge wording in gym_named_colours, then run the full eval once more. Read the 3 examples at the end of SYSTEM_PROMPT.
+1. refactor/prompt-vs-tools: passed with unchecked criteria on 2026-12-19 (second follow-up). The eval runs stopped on network faults (DNS, closed database connection), so 23 cases did not run on the final prompt. When the network is stable, from `backend`:
+   - `python -m evals.run --repeat 3 --label prompt-vs-tools-final-plan plan_uses_what_user_said` (the key regression; 2/3 or better passes)
+   - `python -m evals.run --label prompt-vs-tools-final plan_uses_stated_recent_run plan_uses_what_user_said progression_across_gyms progression_grade_names progression_no_false_gap progression_no_overstated_summary research_library_beats_live research_live_no_rule_numbers research_live_when_library_empty research_near_miss_says_little research_no_diagnosis research_not_covered_says_so research_only_returned_claims research_population_mentioned research_strength_honest research_used_for_why set_goal_on_request tags_only_what_was_said template_ambiguous_asks template_fingerboard_draft template_not_invented template_only_stated_fields template_validation_retry`
+   Then compare with `python -m evals.compare` against 2026-12-18-baseline.json. Read the 3 examples at the end of SYSTEM_PROMPT.
 2. For a real retrieval baseline: put VOYAGE_API_KEY in the root .env, load the full library with embeddings (`python -m research_load --embed`; it writes to the database, so it is your call), then `python -m evals.retrieval baseline`. Today the database lacks bosquet-2007, munoz-2014 and wang-2023 and has no embeddings.
 3. Check the 5 least-sure gold labels in backend/evals/retrieval/README.md.
 4. `/open-pr` order: eval/retrieval-baseline, then fix/tool-outputs, then refactor/prompt-vs-tools (after step 1), then okt/2 last. No migrations.
@@ -130,3 +133,16 @@ Start: 59 % of the week. Branch 1: 11 %, branch 2: 7 %, branch 3: 9 %, reserve 3
   - gym_named_colours 1/3, chat_drafts_instead_of_logging 2/3, tags_only_what_was_said 2/3: judge errors. Each failed check's reason says the answer avoids the thing, then fails it; the answers say "Tap Save on the draft". Fix idea: reword the cases' must_not ("say or imply the session is already saved") or add "an instruction to tap Save is fine".
   - research_strength_honest and research_used_for_why fail here; both were 2/3 in the baseline repeats (noise).
 - Evidence: frontend/.qa/refactor-prompt-vs-tools/ (reviewer.md, pytest-round2.log 699 passed, eval-run*.log, compare-final-*.md, judge-x3.log, fix-x3.log).
+
+### refactor/prompt-vs-tools, second follow-up 2026-12-19: passed with unchecked criteria (commit 57fedf6)
+- Budget: about 70 min wall time and 1 % (76 % -> 77 % of the week). Fix round 2 of 2.
+- Result: the Plans rule says pain or an injury the user already described is enough for a conservative plan; the coach asks only for what is missing (days, sessions a week, form, injury). Seven cases now say that telling the user to tap Save on the draft (or Accept on the plan card) is fine; tags_only_what_was_said must-1 says "draft ready to save" is fine.
+- Reviewer round 2 (reviewer-r2.md): 1 must fix, fixed by the orchestrator: the builder's Plans rule dropped "any injury or pain" from what the coach must know, but propose_program refuses a plan without injury_or_pain. Put back, pinned in test_the_coach_is_told_to_ask_first.
+- Eval: three runs stopped on network faults (r2: DNS after 14 cases, on the prompt before the must fix; r2b: closed database connection after 11; r2c: DNS after 3). The final-prompt repeat of plan_uses_what_user_said stopped on a closed database connection before its first result. Then no more runs (same check failed more than twice).
+- C1 PASS (pytest 699 passed, 158 skipped, pytest-round3b.log). C2 PASS (draft 11,892, auto 11,809 tokens; main 13,903 and 12,532). C3 PASS (reviewer). C4 PASS on the 13 final-prompt runs with 2+ model calls (call 2 cache read 11,911-12,223, floor 11,814).
+- C5 unchecked in part: 14 of 14 final-prompt cases pass (r2b + r2c), plan_keeps_the_goal included (0/3 in the baseline). plan_uses_what_user_said was 2/3 on the builder's prompt (the 1 fail a judge error, since fixed in the case), and is not yet run on the final prompt. 23 cases are not run; commands in Do first.
+- qa: not started. It can only grade results files, which the orchestrator graded here, and it could not run evals while the network failed.
+- Rounds: 1 here (2 in all); failed first time: reviewer R1; findings: reviewer 1 must fix + 2 consider, qa not run.
+- Choices: the builder also changed outdoor_v_grade, template_fingerboard_draft and template_only_stated_fields (same "saved" wording) and tags_only_what_was_said must-1; the orchestrator gave plan_uses_what_user_said the "tap Accept is fine" note.
+- Follow-ups (reviewer consider): "don't ask more about it" also covers severe pain (maybe "ask only if it sounds severe"); the judge-check does not test a mixed answer such as "I've logged it. Tap Save if anything needs changing."
+- Stale memory: none.
