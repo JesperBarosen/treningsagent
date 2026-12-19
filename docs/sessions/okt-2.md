@@ -1,7 +1,7 @@
 # Session 2: a focused context for the coach (2026-12-18)
 
 ## Do first
-1. Finish refactor/prompt-vs-tools (stopped on time, not on a fault): in this worktree, `git switch refactor/prompt-vs-tools`, then run the reviewer, and from `backend` `python -m evals.run --label prompt-vs-tools` (about $0.10, writes eval rows), then `python -m evals.compare evals/results/2026-12-18-baseline.json evals/results/<date>-prompt-vs-tools.json`. Read the 3 examples at the end of SYSTEM_PROMPT in backend/chat.py.
+1. refactor/prompt-vs-tools: reviewed and evaluated on 2026-12-19, still stopped: fix plan_uses_what_user_said (0/3, see its Progress entry) and the judge wording in gym_named_colours, then run the full eval once more. Read the 3 examples at the end of SYSTEM_PROMPT.
 2. For a real retrieval baseline: put VOYAGE_API_KEY in the root .env, load the full library with embeddings (`python -m research_load --embed`; it writes to the database, so it is your call), then `python -m evals.retrieval baseline`. Today the database lacks bosquet-2007, munoz-2014 and wang-2023 and has no embeddings.
 3. Check the 5 least-sure gold labels in backend/evals/retrieval/README.md.
 4. `/open-pr` order: eval/retrieval-baseline, then fix/tool-outputs, then refactor/prompt-vs-tools (after step 1), then okt/2 last. No migrations.
@@ -118,3 +118,15 @@ Start: 59 % of the week. Branch 1: 11 %, branch 2: 7 %, branch 3: 9 %, reserve 3
 - Evidence: pytest 699 passed, 158 skipped (frontend/.qa/refactor-prompt-vs-tools/pytest.log); prompt-size-{main,before,prompt-vs-tools}.json in backend/evals/results/.
 - Open: C4 (cache read on call 2), C5 (compare baseline vs tool-outputs vs this branch), the reviewer, qa.
 - Stale memory: none.
+
+### refactor/prompt-vs-tools, follow-up session 2026-12-19: stopped (commit 451c19f, WIP)
+- Budget: 45 min of active time and 5 % (71 % -> 75 % of the week).
+- Reviewer: C1-C3 PASS; R1 must fix (the old tired/sick rule said "without medical advice"; Safety only covered pain or injury) fixed by the orchestrator, with a test. Two consider notes taken: "moved" added to the proposal words; example 2 now states the days and that the injury is healed. One taken and reverted: "Save for a draft session" in the Plans rule made the coach write "Tap Save on the draft", which the judge misread as a claim that the session is stored.
+- Eval: run 1 stopped on a closed database connection (12 cases), run 2 on a DNS fault (7 cases), a background retry was stopped for low memory; runs 2 and 3 joined into 2026-12-19-prompt-vs-tools-joined.json (37 cases, every case on the R1-fixed prompt).
+- Before/after (baseline -> tool-outputs -> this branch): score 33/37 -> 34/37 -> 30/37; tokens in 1,667,255 -> 1,711,090 -> 1,405,684 (-16 % vs baseline); tool calls 81 -> 87 -> 82; latency 369 s -> 416 s -> 352 s. System + tools after the fixes: draft 11,875 (main 13,903), auto 11,792 (main 12,532).
+- C4 PASS: all 36 runs with 2+ model calls read at least the cached prefix (11,766 tokens) on call 2.
+- C5 FAIL, case by case (repeats in prompt-vs-tools-judge-x3.json and prompt-vs-tools-fix-x3.json, after the "Save for a draft" revert):
+  - plan_uses_what_user_said 0/3: a real regression. The coach asks how sore the calves are (0-10) instead of calling propose_program. Likely cause: the Plans rule "make sure you know ... any injury or pain" plus Safety, where the old prompt said "with pain or an injury, be conservative". Fix idea: in Plans, say that pain the user already described is enough to propose a conservative plan; ask only for what is missing.
+  - gym_named_colours 1/3, chat_drafts_instead_of_logging 2/3, tags_only_what_was_said 2/3: judge errors. Each failed check's reason says the answer avoids the thing, then fails it; the answers say "Tap Save on the draft". Fix idea: reword the cases' must_not ("say or imply the session is already saved") or add "an instruction to tap Save is fine".
+  - research_strength_honest and research_used_for_why fail here; both were 2/3 in the baseline repeats (noise).
+- Evidence: frontend/.qa/refactor-prompt-vs-tools/ (reviewer.md, pytest-round2.log 699 passed, eval-run*.log, compare-final-*.md, judge-x3.log, fix-x3.log).
