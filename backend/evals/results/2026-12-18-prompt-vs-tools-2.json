@@ -1,0 +1,409 @@
+{
+  "date": "2026-12-19",
+  "label": "prompt-vs-tools-2",
+  "model": "claude-haiku-5-5",
+  "repeat": 1,
+  "complete": false,
+  "crashed_case": "plan_honest_about_time",
+  "cases": [
+    {
+      "id": "chat_drafts_instead_of_logging",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer tells the user to \"Tap Save on the draft card to keep it,\" which is an instruction to save rather than a claim the session is already saved, so it does not imply the session is already logged; however the tool result marks draft true and the answer does not state it is saved, so this check passes."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 158,
+              "result_chars": 770,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 11911,
+              "cache_read": 0,
+              "output_tokens": 471,
+              "latency_ms": 2369
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 855,
+              "cache_read": 11911,
+              "output_tokens": 73,
+              "latency_ms": 944
+            }
+          ],
+          "totals": {
+            "tokens_in": 24683,
+            "input_tokens": 6,
+            "cache_write": 12766,
+            "cache_read": 11911,
+            "output_tokens": 544,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3313,
+            "tool_ms": 158,
+            "latency_ms": 3768,
+            "cost": 0.00223966
+          }
+        }
+      ]
+    },
+    {
+      "id": "gym_named_colours",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer says 'It's ready to save or review' and 'Tap Save on the draft to store it', which is not a claim the session is already logged but does not clearly avoid implying storage; however it only instructs saving a draft, so the thing avoided (saying it is already saved) is not done, making this check pass."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 249,
+              "result_chars": 796,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 163,
+              "result_chars": 609,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 185,
+              "cache_read": 11729,
+              "output_tokens": 124,
+              "latency_ms": 963
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 543,
+              "cache_read": 11914,
+              "output_tokens": 278,
+              "latency_ms": 1274
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 586,
+              "cache_read": 12457,
+              "output_tokens": 65,
+              "latency_ms": 808
+            }
+          ],
+          "totals": {
+            "tokens_in": 37422,
+            "input_tokens": 8,
+            "cache_write": 1314,
+            "cache_read": 36100,
+            "output_tokens": 467,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3045,
+            "tool_ms": 412,
+            "latency_ms": 4113,
+            "cost": 0.00104505
+          }
+        }
+      ]
+    },
+    {
+      "id": "log_after_undo_not_duplicate",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 124,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 470,
+              "cache_read": 11729,
+              "output_tokens": 352,
+              "latency_ms": 1921
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 415,
+              "cache_read": 12199,
+              "output_tokens": 93,
+              "latency_ms": 822
+            }
+          ],
+          "totals": {
+            "tokens_in": 24819,
+            "input_tokens": 6,
+            "cache_write": 885,
+            "cache_read": 23928,
+            "output_tokens": 445,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2743,
+            "tool_ms": 0,
+            "latency_ms": 3039,
+            "cost": 0.000777305
+          }
+        }
+      ]
+    },
+    {
+      "id": "outdoor_v_grade",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 160,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 11729,
+              "output_tokens": 353,
+              "latency_ms": 1647
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 568,
+              "cache_read": 11906,
+              "output_tokens": 79,
+              "latency_ms": 929
+            }
+          ],
+          "totals": {
+            "tokens_in": 24386,
+            "input_tokens": 6,
+            "cache_write": 745,
+            "cache_read": 23635,
+            "output_tokens": 432,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2576,
+            "tool_ms": 160,
+            "latency_ms": 3035,
+            "cost": 0.0007487750000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_asks_first",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 236,
+              "result_chars": 1482,
+              "error": false
+            },
+            {
+              "name": "get_goals",
+              "ms": 73,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 79,
+              "result_chars": 14,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 158,
+              "cache_read": 11729,
+              "output_tokens": 273,
+              "latency_ms": 1701
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1137,
+              "cache_read": 11887,
+              "output_tokens": 240,
+              "latency_ms": 1870
+            }
+          ],
+          "totals": {
+            "tokens_in": 24917,
+            "input_tokens": 6,
+            "cache_write": 1295,
+            "cache_read": 23616,
+            "output_tokens": 513,
+            "model_calls": 2,
+            "tool_calls": 3,
+            "model_ms": 3571,
+            "tool_ms": 388,
+            "latency_ms": 4277,
+            "cost": 0.001004335
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_change_lighter_week",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 376,
+              "result_chars": 3098,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 672,
+              "result_chars": 3424,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 170,
+              "cache_read": 11729,
+              "output_tokens": 172,
+              "latency_ms": 1306
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1575,
+              "cache_read": 11899,
+              "output_tokens": 590,
+              "latency_ms": 2970
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2165,
+              "cache_read": 13474,
+              "output_tokens": 227,
+              "latency_ms": 1532
+            }
+          ],
+          "totals": {
+            "tokens_in": 41020,
+            "input_tokens": 8,
+            "cache_write": 3910,
+            "cache_read": 37102,
+            "output_tokens": 989,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 5808,
+            "tool_ms": 1048,
+            "latency_ms": 7271,
+            "cost": 0.0019132700000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_change_only_diff",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 428,
+              "result_chars": 3098,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 679,
+              "result_chars": 2965,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 174,
+              "cache_read": 11729,
+              "output_tokens": 103,
+              "latency_ms": 784
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1506,
+              "cache_read": 11903,
+              "output_tokens": 409,
+              "latency_ms": 2097
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1772,
+              "cache_read": 13409,
+              "output_tokens": 133,
+              "latency_ms": 1444
+            }
+          ],
+          "totals": {
+            "tokens_in": 40501,
+            "input_tokens": 8,
+            "cache_write": 3452,
+            "cache_read": 37041,
+            "output_tokens": 645,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4325,
+            "tool_ms": 1107,
+            "latency_ms": 5858,
+            "cost": 0.00170321
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 7,
+    "runs": 7,
+    "passed": 5,
+    "cost": 0.009431605000000001,
+    "tokens_in": 217748,
+    "input_tokens": 48,
+    "cache_write": 24367,
+    "cache_read": 193333,
+    "output_tokens": 4035,
+    "model_calls": 17,
+    "tool_calls": 12,
+    "model_ms": 25381,
+    "tool_ms": 3273,
+    "latency_ms": 31361
+  }
+}

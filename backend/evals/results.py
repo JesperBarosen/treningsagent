@@ -6,11 +6,14 @@ verdicts only: answer text only where a judge reason quotes it, no user ids,
 no tool inputs. A file is never overwritten.
 
     {"date", "label", "model", "repeat", "complete", "crashed_case",
-     "cases": [{"id", "runs": [run, ...]}],
+     "cases_asked", "cases": [{"id", "runs": [run, ...]}],
      "totals": {...}}
 
 `complete` is false when a case crashed (`crashed_case` is its id); a file
-without the key counts as complete.
+without the key counts as complete. `cases_asked` lists the case ids the run
+was asked for (null: all), so `evals.run --resume` runs the same set. A
+resumed run is the one time a file is replaced, by one that holds every run
+the old file held.
 
 A run: passed, failed_checks [{id, reason}], tool_calls in order
 [{name, ms, result_chars, error}], model_calls [{input_tokens, cache_write,
@@ -86,7 +89,7 @@ def run_record(passed: bool, checks: list, tool_calls: list[dict], model_calls: 
 
 
 def build(label: str, model: str, repeat: int, cases: list[dict], today: date | None = None,
-          crashed_case: str | None = None) -> dict:
+          crashed_case: str | None = None, cases_asked: list[str] | None = None) -> dict:
     """The whole file. `cases` is [{"id", "runs": [run_record, ...]}]. With
     `crashed_case` the file is marked incomplete."""
     runs = [r for c in cases for r in c["runs"]]
@@ -98,13 +101,25 @@ def build(label: str, model: str, repeat: int, cases: list[dict], today: date | 
         totals[key] = sum(r["totals"][key] for r in runs)
     return {"date": (today or date.today()).isoformat(), "label": label, "model": model,
             "repeat": repeat, "complete": crashed_case is None, "crashed_case": crashed_case,
-            "cases": cases, "totals": totals}
+            "cases_asked": cases_asked, "cases": cases, "totals": totals}
+
+
+def _clean(label: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", label).strip("-") or "run"
 
 
 def path_for(label: str, today: date | None = None, directory: Path | None = None) -> Path:
     """`<dir>/<date>-<label>.json`, the label cleaned to letters, digits, dot, dash and underscore."""
-    clean = re.sub(r"[^A-Za-z0-9._-]+", "-", label).strip("-") or "run"
-    return (directory or RESULTS_DIR) / f"{(today or date.today()).isoformat()}-{clean}.json"
+    return (directory or RESULTS_DIR) / f"{(today or date.today()).isoformat()}-{_clean(label)}.json"
+
+
+def find(label: str, today: date | None = None, directory: Path | None = None) -> Path | None:
+    """The label's file from today, else its newest file, else None."""
+    path = path_for(label, today, directory)
+    if path.exists():
+        return path
+    found = sorted((directory or RESULTS_DIR).glob(f"????-??-??-{_clean(label)}.json"))
+    return found[-1] if found else None
 
 
 def write(data: dict, path: Path) -> Path:
@@ -112,4 +127,14 @@ def write(data: dict, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8") as f:
         f.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    return path
+
+
+def replace(data: dict, path: Path) -> Path:
+    """Replaces the file a resumed run started from (evals.run --resume). Only
+    for that: `data` holds every run the old file held. Written next to it
+    first, so a crash mid-write never loses the old file."""
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(path)
     return path

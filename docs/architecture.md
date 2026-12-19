@@ -41,7 +41,9 @@ The server keeps no conversation. The client sends the history on every call.
 
 `run_turn_full` in `backend/chat.py` is a plain `for` loop, at most `MAX_STEPS = 10` rounds. Each round calls `client.messages.create`. If `stop_reason` is `tool_use`, it runs every requested tool with `tools.run_tool`, appends the results as one user message and loops. Otherwise it returns the text. A tool error (`ValueError`) goes back to Claude as an `is_error` result, so it can correct its call. Every call logs tokens and latency to `model_calls`. That table feeds the cost limits.
 
-Two more things happen in the loop. First, a `[[claim]]` marker stays in the reply only if a tool returned that claim in this turn (`citations.py`), so Claude cannot invent a source. Second, the fixed system prompt and the tool list are cached, to cut cost. Today's date, an active pause and the training profile are added after the cached part, so they do not break the cache.
+Two more things happen in the loop. First, a `[[claim]]` marker stays in the reply only if a tool returned that claim in this turn (`citations.py`), so Claude cannot invent a source. Second, the fixed system prompt and the tool list are cached, to cut cost. The logging mode, today's date, an active pause and the training profile are added after the cached part, so they do not break the cache.
+
+**The coach's prompt says each rule once, where it is used.** `SYSTEM_PROMPT` holds the rules for every turn, in sections: Role (voice, calm wording), Tools (history notes, weekdays), Plans (ask first, never unasked, never change the goal, proposals need Accept), Research (never cite from memory) and Safety (the one medical rule), then three marked examples. A rule for one tool (how to fill it in, how to report its result, how to cite research) is in that tool's description. `tests/test_prompt_layout.py` checks this; `python -m evals.prompt_size` counts the system and tool tokens per mode.
 
 **Why no framework.** The loop is about 50 lines. Plain code makes every step visible and testable: the tests pass a fake client and a fake store. A framework would add a layer to learn and debug, and the app needs no feature from it.
 
@@ -51,7 +53,7 @@ Defined in `backend/tools.py`, dispatched by `run_tool`.
 
 - **Read tools** return data and change nothing: `get_history`, `get_training_load`, `calculate_progression`, `get_goals`, `get_tag_patterns`, `list_templates`, `get_plan`, `search_research`.
 - **Propose tools** change nothing. They return a proposal, the app shows a card, and only the user's tap on Accept or Save writes, through a normal API route: `draft_session` (to `POST /sessions`), `propose_program`, `propose_plan_change`, `propose_profile_update`.
-- **Direct writes**: `set_goal` and `link_planned_session` write at once. `log_session` also writes at once, but is offered only when the user turned on "Save chat sessions without asking" (`tools_for(auto_save)`). With the setting off, `log_session` is refused in the loop.
+- **Direct writes**: `set_goal` and `link_planned_session` write at once. `log_session` also writes at once, but is offered only when the user turned on "Save chat sessions without asking" (`tools_for(auto_save)`). With the setting off, `log_session` is not offered (a saved history that calls it is still accepted by the API) and a call to it is refused in the loop.
 
 ## Data and security
 
@@ -67,7 +69,7 @@ Design: `docs/research-library.md`.
 
 - **Library**: papers are YAML files in `research-library/papers/`, loaded by `backend/research_load.py` into `research_papers`, `research_claims` and `rule_sources`. Claims have Voyage embeddings (`backend/research_embed.py`).
 - **Search**: `research.search` runs hybrid search in Postgres (full text plus vectors). Without an embedding it falls back to full text.
-- **Live search**: when fewer than two claims match well (`LIVE_BELOW = 2`), the backend asks Europe PMC once per message (`backend/europepmc.py`: 3 s timeout, top 3, filtered, abstract wrapped as untrusted data). It is capped per user per day. The system prompt tells Claude to say these papers are unchecked.
+- **Live search**: when fewer than two claims match well (`LIVE_BELOW = 2`), the backend asks Europe PMC once per message (`backend/europepmc.py`: 3 s timeout, top 3, filtered, abstract wrapped as untrusted data). It is capped per user per day. The `search_research` description tells Claude to say these papers are unchecked.
 - **Chips**: the reply cites `[[claim-id]]` or `[[pmid:...]]`. The frontend turns each into a chip.
 
 ## Limits and cost
@@ -78,7 +80,7 @@ Design: `docs/research-library.md`.
 
 - Backend: `pytest` in `backend/tests/`. Most tests use a fake store and need no database. Database and RLS tests (`test_db_*.py`) skip without `TEST_DATABASE_URL` and run in CI.
 - Frontend: Vitest in `frontend/tests/`. Playwright layout tests in `frontend/e2e/layout/` check that screens fit a phone.
-- Evals: `backend/evals/` asks real questions through the real loop and has Haiku grade the answers. It costs money, so it is not in CI. Each run writes `backend/evals/results/<date>-<label>.json` (`--label` is required, an existing file is never overwritten, a crashed run is marked `complete: false`; tokens, tool calls, ms per tool, latency, cost; `python -m evals.compare a.json b.json` prints the before/after table). `python -m evals.retrieval` scores `research.search` against graded gold claims with no LLM (`backend/evals/retrieval/README.md`).
+- Evals: `backend/evals/` asks real questions through the real loop and has Haiku grade the answers. It costs money, so it is not in CI. Each run writes `backend/evals/results/<date>-<label>.json` (`--label` is required, an existing file is never overwritten, a crashed run is marked `complete: false`; a network or database fault runs the case once more, a second one stops the run, and `--resume <label>` finishes a stopped run in the same file; `known_bad` may be a list, and `--judge-check` grades each; tokens, tool calls, ms per tool, latency, cost; `python -m evals.compare a.json b.json` prints the before/after table). `python -m evals.retrieval` scores `research.search` against graded gold claims with no LLM (`backend/evals/retrieval/README.md`).
 - CI: `.github/workflows/checks.yml` runs backend tests, frontend lint, typecheck and tests, and the database tests on a fresh local Supabase.
 
 ## Three trade-offs

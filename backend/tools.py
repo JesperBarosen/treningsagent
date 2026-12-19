@@ -734,17 +734,23 @@ def _parse_date(value: str) -> date:
 
 
 # JSON schemas sent to Claude. The descriptions are prompts: they tell the
-# model when and how to call each tool.
+# model when and how to call each tool. Each rule is said once: a rule for one
+# tool goes in its description, a rule for every turn in chat.SYSTEM_PROMPT.
+
+# log_session's and draft_session's shared rules; only one of the two is offered.
+SESSION_RULES = (
+    "Call this when the user describes a workout they did. Only include fields the user "
+    "actually stated; never guess numbers, and if duration or effort is missing, ask for it. "
+    "Use running fields only for running. For climbing, list each climb the user mentions in "
+    "`climbs`, all in this one call. If the session fits one of the user's templates "
+    "(list_templates), pass its template_id and the fields they stated in `values`."
+)
+
 TOOLS = [
     {
         "name": "log_session",
         "description": (
-            "Store one completed training session. Call this when the user describes "
-            "a workout they did. Only include fields the user actually stated; never "
-            "guess numbers. Use running fields only for running. For climbing, list "
-            "each climb the user mentions in `climbs`, all in this one call. If the "
-            "session fits one of the user's templates (list_templates), pass its "
-            "template_id and the fields they stated in `values`. The result's plan_link "
+            "Store one completed training session. " + SESSION_RULES + " The result's plan_link "
             "says if it counted for a planned session, or lists candidates to ask about "
             "(see link_planned_session)."
         ),
@@ -882,9 +888,15 @@ TOOLS = [
             "`baseline_grade`: name grades only with those fields, never by mapping "
             "the numbers yourself. Use this whenever the user asks if they are "
             "improving, getting faster or stronger, or how they are progressing. Quote "
-            "the actual numbers. Prefer pace per distance band over overall pace, which "
-            "mixes short and long runs. If a trend is 'not enough data', say so plainly "
-            "and do not guess. Never claim progress the numbers do not show."
+            "the actual numbers: recent vs baseline, and how many sessions they rest on. "
+            "Compare pace within the same distance band, not overall pace, which mixes "
+            "short and long runs. If a trend is 'not enough data', say so plainly and do "
+            "not guess. Never claim progress the numbers do not show. A sport's heading or "
+            "summary must not go beyond its metrics: first check every trend for that "
+            "sport, each distance band and grade included; if any is declining or not "
+            "enough data, say 'mixed' or name the exceptions (e.g. 'Climbing: mixed; harder "
+            "sends, but red and black send rates lack data'), never 'improving on every "
+            "measure', 'across the board' or an unqualified 'yes'."
         ),
         "input_schema": {
             "type": "object",
@@ -967,7 +979,8 @@ LIST_TEMPLATES = {
         "key, label, type, unit and options) and gyms (each with its colours easiest first "
         "and their approximate V range), and the gym used last. Call it before logging or "
         "drafting anything that isn't a plain run or climb (fingerboard, strength, intervals, "
-        "mobility...), or when the user names a gym or a colour you don't know. If one "
+        "mobility...), or when the user names a gym, a colour you don't know, or a V or Font "
+        "grade. If one "
         "template clearly fits, use it; if two could fit, ask which; if none fits, log "
         "without a template. Tell the user which template you used."
     ),
@@ -1002,18 +1015,13 @@ _TARGET = {
 PROPOSE_PROGRAM = {
     "name": "propose_program",
     "description": (
-        "Propose a training plan of 4-12 weeks, ONLY when the user asks for a plan. Nothing is "
-        "stored: the app shows it as a card with Accept, Dismiss and View plan, and only the "
-        "user's Accept saves it, whatever their settings. So call it a proposal; never say it is "
-        "saved, scheduled or set up. Start on a Monday. BEFORE calling it you need, from the user "
-        "or their training profile (never guessed): sessions_per_week, available_days, and "
-        "injury_or_pain ('none' if they said none). Left out, the profile's values are used, so ask "
-        "only for what neither gives; check current form with get_training_load or get_history. If any is missing, "
-        "ask for all of it in one short message instead of calling. Put what the user said that "
-        "shaped the plan in user_said (short quotes, e.g. 'I have sore calves', '3 days a week'); "
-        "the card shows them, and the rationale must reflect them. With injury or pain, be "
-        "conservative, never diagnose, and suggest a physiotherapist if it persists. Every session "
-        "needs duration_min and effort; every run a session_type. START NEAR CURRENT FORM: week 1's "
+        "Propose a training plan of 4-12 weeks. The app shows it as a card with Accept, Dismiss "
+        "and View plan. Start on a Monday. sessions_per_week, available_days and injury_or_pain "
+        "('none' if they said none) come from the user or their training profile, never guessed; "
+        "left out, the profile's values are used, so ask only for what neither gives. Put what "
+        "the user said that shaped the plan in user_said (short quotes, e.g. 'I have sore "
+        "calves', '3 days a week'); the card shows them, and the rationale must reflect them. "
+        "Every session needs duration_min and effort; every run a session_type. START NEAR CURRENT FORM: week 1's "
         "long run about the recent longest run and its volume about the recent weekly average "
         "(`capacity` gives the 'at least' values); the load rules cap increases, they are never a "
         "reason to start lower. Runs the user says they did in the last 30 days but didn't log go in "
@@ -1028,16 +1036,15 @@ PROPOSE_PROGRAM = {
         "and L8 has no number for quality sessions per week. A taper (L3, P34/P35) is at most 2 weeks "
         "of kind taper before the goal date, averaging at most 60% of the last full week's running, "
         "each week no longer than the one before, with the same runs per week and a short quality "
-        "session kept. NEVER change the user's goal (e.g. half marathon to 5 km) without asking: "
-        "if it can't be fully reached, propose the best plan toward it and say what is realistic. "
-        "With a goal_id whose date is 4-12 weeks away, "
+        "session kept. With a goal_id whose date is 4-12 weeks away, "
         "leave out weeks: the goal's date sets the end. One plan at a time: if the user has "
         "one, this fails; to change their plan, use propose_plan_change instead. The server checks "
         "the sourced load rules (`rules_applied`: L1a longest run, L1b weekly running increase, "
         "L2 lighter week every 4th week, L3 taper) and refuses a proposal that breaks one, listing why "
         "and the `capacity` the rules allow: then change the plan, never the rules. If the "
-        "goal can't be fully built up in time within the rules, say so plainly and propose "
-        "what the rules allow. Put the key reasons in `rationale` (max 300 characters), citing "
+        "goal can't be fully reached in time within the rules, keep the goal, propose the best "
+        "plan toward it and say plainly what is realistic. Put the key reasons in `rationale` "
+        "(max 300 characters), and name them in your reply too, citing "
         "the rule and principle, e.g. 'runs grow at most 10% (L1a, P31)'. Rules marked needs "
         "source (combining sports, finger load) have no number: don't invent one. Call "
         "list_templates first for templated sessions such as hangboard."
@@ -1062,8 +1069,9 @@ PROPOSE_PROGRAM = {
             "available_days": {"type": "array", "items": {"type": "string"},
                                "description": "Weekday names the user can train, e.g. ['tuesday', 'thursday', 'saturday']"},
             "injury_or_pain": {"type": "string",
-                               "description": "What the user said about injury or pain, or 'none'; an "
-                                              "active injury pause is checked automatically"},
+                               "description": "What the user said about injury or pain, or 'none' (also "
+                                              "when they say it is gone); an active injury pause is "
+                                              "checked automatically"},
             "user_said": {"type": "array", "items": {"type": "string"}, "maxItems": 5,
                           "description": "Short quotes from the user that shaped the plan"},
             "pain_level": {"type": "integer", "minimum": 0, "maximum": 10,
@@ -1130,15 +1138,13 @@ PROPOSE_PLAN_CHANGE = {
         "and per session remove or a lower duration_min, distance_km or effort: fewer or shorter "
         "sessions at the same or lower effort, no number for how much lighter), shift (days: every "
         "remaining open session that many days later, e.g. after a pause). Done sessions (a logged "
-        "session counts for them) can't be moved, removed or made lighter. Nothing is stored: the app "
-        "shows only the changes with Accept, Review (pick some) and Not now, and only the user's Accept "
-        "applies them, whatever their settings. So call it a proposal; never say it is changed, moved "
-        "or saved. The server runs the new plan's guardrails (L1a, L1b, L2, days, sessions a week) on "
+        "session counts for them) can't be moved, removed or made lighter. The app shows only the "
+        "changes, with Accept, Review (pick some) and Not now. The server runs the new plan's "
+        "guardrails (L1a, L1b, L2, days, sessions a week) on "
         "the plan after the changes and refuses a change that adds a rule break: then tell the user "
         "plainly what can't be done, or propose a smaller change, never change the rules. If the user "
-        "names a day that isn't in their usual days, pass available_days including it. NEVER change "
-        "their goal without asking. Put a calm one-line reason in `reason` (it is shown on the card), "
-        "never judgemental: no 'behind', 'missed' or 'failed'."
+        "names a day that isn't in their usual days, pass available_days including it. Put a calm "
+        "one-line reason in `reason` (it is shown on the card)."
     ),
     "input_schema": {
         "type": "object",
@@ -1174,11 +1180,9 @@ PROPOSE_PROFILE_UPDATE = {
     "description": (
         "Propose a change to the user's training profile (shown in the system prompt), e.g. "
         "after they say 'I can only train twice a week now' or 'my knee hurts, about 4 out of 10'. "
-        "Nothing is stored: the app shows the change with Save and Dismiss, and only the user's "
-        "Save stores it, whatever their settings. Include only the fields that change, with what "
-        "the user said; never guess. injuries replaces the whole list, so include the ones that "
-        "stay. Never diagnose: record the body part, pain 0-10 and their own words. Afterwards "
-        "say the change is ready to save, never that it is saved."
+        "The app shows the change with Save and Dismiss. Include only the fields that change, "
+        "with what the user said; never guess. injuries replaces the whole list, so include the "
+        "ones that stay. For an injury, record the body part, pain 0-10 and their own words."
     ),
     "input_schema": {
         "type": "object",
@@ -1230,10 +1234,18 @@ SEARCH_RESEARCH = {
         "with its evidence grade, study type and who was studied. Use it for 'why?' questions, "
         "'what does research say about...', 'is it bad to...', and to explain advice. Not needed to "
         "explain a plan rule: plan results already carry `rule_sources`. Cite a claim by writing "
-        "[[its id]] right after the sentence it supports, e.g. [[bosquet-2007:c2]]; only ids "
-        "returned in this turn are valid. If `claims` is empty, say the library has nothing on it. "
-        "When the library has little, `live` may add up to three PubMed papers found just now: not "
-        "reviewed, cited as [[pmid:...]], and never a source for a number in a plan or a rule."
+        "[[its id]] right after the sentence it supports, e.g. 'A taper of about two weeks worked "
+        "best [[bosquet-2007:c2]].'; only ids returned in this turn are valid. Say how strong the "
+        "evidence is in plain words ('one large study found', 'one small study', 'reviews "
+        "disagree', 'expert opinion, not tested'), never 'science proves', or 'studies show' for "
+        "a single study or weak evidence. Say who was studied when it differs from the user ('in "
+        "trained athletes', 'in elite runners'). If no claim answers the question (`claims` is "
+        "empty, or they are about another question, population or variable), say the library "
+        "has nothing on it, or little, rather than guessing. When the library has little, `live` "
+        "may add up to three PubMed papers found just now. Prefer library claims; when you use a "
+        "live paper, say so in words ('a 2024 review I found, not yet checked by us'), give only "
+        "what its abstract says, cite it as [[pmid:...]], and never take a number for a plan or "
+        "a rule from it."
     ),
     "input_schema": {
         "type": "object",
@@ -1259,33 +1271,23 @@ DRAFT_SESSION = {
     "name": "draft_session",
     "description": (
         "Prepare one completed training session the user described, for them to confirm. "
-        "Nothing is stored: the app shows it as a draft with Save and Review buttons. "
-        "Call this when the user describes a workout they did. Only include fields the user "
-        "actually stated; never guess numbers. Use running fields only for running. For "
-        "climbing, list each climb the user mentions in `climbs`, all in this one call. "
-        "Afterwards say the session is ready to save or review; never say it is logged."
+        "The app shows it as a draft with Save and Review buttons; nothing is stored until "
+        "the user saves it. " + SESSION_RULES + " Afterwards say the "
+        "session is ready to save or review; never say it is logged."
     ),
     "input_schema": TOOLS[0]["input_schema"],  # exactly log_session's fields and rules
-}
-
-LOG_SESSION_DISABLED = {
-    **TOOLS[0],
-    "description": (
-        "Not available: in this app the user saves sessions themselves. Use draft_session "
-        "for a session the user describes."
-    ),
 }
 
 
 def tools_for(auto_save: bool) -> list[dict]:
     """The tools offered for one chat turn. With auto_save (the user's setting
     "Save chat sessions without asking") the agent stores sessions itself, as
-    before N4. Otherwise it drafts them; log_session stays defined, because
-    earlier turns in a saved history may call it, but it is marked unavailable
-    and run_turn refuses it."""
+    before N4. Otherwise it drafts them, and log_session is not offered: the
+    API accepts earlier turns in a saved history that call it (checked against
+    the real API, Dec 2026), and run_turn refuses a new call to it."""
     if auto_save:
         return TOOLS
-    return [LOG_SESSION_DISABLED, DRAFT_SESSION, *TOOLS[1:]]
+    return [DRAFT_SESSION, *TOOLS[1:]]
 
 
 def run_tool(store: Store, name: str, tool_input: dict) -> str:

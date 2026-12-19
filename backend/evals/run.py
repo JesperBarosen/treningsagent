@@ -3,6 +3,7 @@
     cd backend && uv run python -m evals.run [case_id ...] [--repeat N]
     cd backend && uv run python -m evals.run --judge-check
     cd backend && uv run python -m evals.run --label baseline   (writes evals/results/<date>-baseline.json)
+    cd backend && uv run python -m evals.run --resume baseline  (finishes a run that stopped)
 
 For each case in evals/cases/: seed its sessions for a new throwaway user,
 ask its question through the chat loop, check which tools were called, have a
@@ -16,6 +17,15 @@ answer (an answer with one planted mistake) and must fail the check that
 mistake breaks. It makes judge calls only and computes the tool results from
 the seed in memory, so it needs no database.
 
+A network or database fault (DNS, a refused, reset or closed connection, an
+Anthropic connection error or overload) runs the case once more, on a new
+database connection if the old one closed. A second fault on the same case
+stops the run, and the file says complete: false. A failed check is never
+run again, and neither is a database fault inside a tool: chat turns it into
+an error result the coach sees, so it is graded like any answer. `--resume <label>` continues such a file: it keeps the cases that
+have all their repeats, runs the rest with the file's --repeat, and replaces
+the file with the complete one.
+
 Needs ANTHROPIC_API_KEY and DATABASE_URL. Costs money and writes to the
 database, so it is not part of `pytest` or CI.
 """
@@ -23,6 +33,7 @@ database, so it is not part of `pytest` or CI.
 import argparse
 import json
 import re
+import socket
 import sys
 import time
 import uuid
@@ -31,6 +42,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import anthropic
+import psycopg
 from pydantic import BaseModel
 
 import chat
@@ -43,6 +55,7 @@ import limits
 import plans
 import research
 import tools
+import training_profile
 from evals import results as results_file
 
 CASES_DIR = Path(__file__).parent / "cases"
@@ -136,10 +149,12 @@ def load_case(path: Path, today: date | None = None) -> dict:
         # Through load_case, so the other case's placeholders are filled in too.
         other = load_case(CASES_DIR / f"{case['seed_from']}.json", today)
         case["seed"] = other["seed"]
-        # A case may add a research library to the shared seed (#170), and
-        # reuses the other case's tool inputs unless it has its own.
-        if "library" in case:
-            case["seed"] = {**case["seed"], "library": case["library"]}
+        # A case may add a research library (#170) or a training profile to
+        # the shared seed, and reuses the other case's tool inputs unless it
+        # has its own.
+        for key in ("library", "profile"):
+            if key in case:
+                case["seed"] = {**case["seed"], key: case[key]}
         if "tool_inputs" not in case["expect"] and "tool_inputs" in other["expect"]:
             case["expect"]["tool_inputs"] = other["expect"]["tool_inputs"]
     return case
@@ -152,7 +167,8 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
     the seven colours everyone had before gyms. Climbs without a gym go to the
     first seeded gym (or a new My gym). "library" lists the paper keys the
     case's research library holds (#170); without it the library is empty.
-    "live" names the recorded Europe PMC reply live search gets (#173)."""
+    "live" names the recorded Europe PMC reply live search gets (#173).
+    "profile" is the training profile's fields, e.g. {"injuries": [...]}."""
     if "library" in seed:
         store.library = research.MemoryLibrary.from_keys(seed["library"])
     if "live" in seed:
@@ -186,6 +202,8 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
         tools.set_goal(store, **g, today=today)
     if "plan" in seed:  # an accepted plan (#131), e.g. to propose changes to
         plans.create_plan(store, {"source": "coach", **seed["plan"]}, today=today)
+    if "profile" in seed:  # the training profile (#137), e.g. an injury the user stored
+        store.save_profile(training_profile.validate_changes(seed["profile"]))
 
 
 def delete_user(conn, user_id: str) -> None:
@@ -334,6 +352,16 @@ class MemoryStore(MemoryResearch):
                 if (plan_id is None or p["plan_id"] == plan_id) and (since is None or p["date"] >= since)
                 and (until is None or p["date"] <= until)]
 
+    # The training profile (#137): none unless the case seeds one.
+    def get_profile(self) -> dict | None:
+        profile = getattr(self, "_profile", None)
+        return json.loads(json.dumps(profile)) if profile is not None else None
+
+    def save_profile(self, changes: dict) -> dict:
+        self._profile = {**training_profile.EMPTY, **(self.get_profile() or {}),
+                         **json.loads(json.dumps(changes))}
+        return self.get_profile()
+
 
 def total_cost(costs: list[float | None]) -> float | None:
     return None if None in costs else sum(costs)
@@ -373,11 +401,15 @@ def timed_tools(timings: list[dict]):
         tools.run_tool = original
 
 
-def run_case(client: anthropic.Anthropic, conn, case: dict,
-             verbose: bool) -> tuple[bool, float | None, dict]:
+def run_case(client: anthropic.Anthropic, conn, case: dict, verbose: bool,
+             started: list | None = None) -> tuple[bool, float | None, dict]:
     """Ask the case's question once and grade the answer. Returns (passed,
-    cost, the run's record for the results file)."""
+    cost, the run's record for the results file). The store goes in
+    `started` as soon as its throwaway user exists, so after a fault the
+    caller can still delete that user and count the calls it paid for."""
     store = EvalStore(conn)
+    if started is not None:
+        started.append(store)
     timings: list[dict] = []
     # A case may turn on "Save without asking" (auto_save), e.g. to show
     # that a plan still needs Accept (Q5).
@@ -464,32 +496,107 @@ def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = N
     return out
 
 
-def judge_check(client: anthropic.Anthropic, case: dict) -> tuple[bool, float | None]:
-    """Feed the case's known-bad answer straight to the judge, with the tool
-    results its seed produces. The judge is working only if it fails the
-    check the planted mistake breaks (`should_fail`), not just any check."""
+def known_bads(case: dict) -> list[dict]:
+    """The case's known-bad answers: `known_bad` is one, or a list."""
+    bad = case["known_bad"]
+    return bad if isinstance(bad, list) else [bad]
+
+
+def judge_check(client: anthropic.Anthropic, case: dict) -> list[tuple[bool, float | None]]:
+    """Feed each of the case's known-bad answers straight to the judge, with
+    the tool results its seed produces. The judge is working only if it fails
+    the check each planted mistake breaks (`should_fail`), not just any check.
+    One (caught, cost) per known-bad answer."""
     store = MemoryStore()
     seed(store, case["seed"], date.today())
     inputs = case["expect"].get("tool_inputs", {})  # for tools that need arguments
     results = [tools.run_tool(store, name, inputs.get(name, {}))
                for name in case["expect"]["tools_called"]]
-    bad = case["known_bad"]
-    checks, usage = judge(client, case, bad["answer"], results)
-    caught = any(c.id == bad["should_fail"] and not c.passed for c in checks)
-    amount = cost(usage)
-    print(f"{'ok  ' if caught else 'MISS'}  {case['id']}: judge "
-          f"{'failed' if caught else 'PASSED'} the known-bad answer ({fmt(amount)})")
-    print(f"    planted: {bad['why']} (must fail {bad['should_fail']})")
-    print_checks(checks)
-    return caught, amount
+    out = []
+    for bad in known_bads(case):
+        checks, usage = judge(client, case, bad["answer"], results)
+        caught = any(c.id == bad["should_fail"] and not c.passed for c in checks)
+        amount = cost(usage)
+        print(f"{'ok  ' if caught else 'MISS'}  {case['id']}: judge "
+              f"{'failed' if caught else 'PASSED'} the known-bad answer ({fmt(amount)})")
+        print(f"    planted: {bad['why']} (must fail {bad['should_fail']})")
+        print_checks(checks)
+        out.append((caught, amount))
+    return out
+
+
+def is_fault(error: BaseException) -> bool:
+    """A network or database fault, worth one more try: DNS, a refused, reset
+    or closed connection, an Anthropic connection error (timeouts included)
+    or overload. A failed check is no exception, so it never gets here."""
+    return isinstance(error, (anthropic.APIConnectionError, anthropic.OverloadedError,
+                              psycopg.OperationalError, psycopg.InterfaceError,
+                              ConnectionError, socket.gaierror))
+
+
+class Database:
+    """The run's database connection, opened again when a fault closed it."""
+
+    def __init__(self):
+        self.conn = db.connect()
+
+    def fresh(self):
+        if self.conn.closed:
+            self.conn = db.connect()
+        return self.conn
+
+    def close(self) -> None:
+        self.conn.close()
+
+
+def delete_after_fault(database: Database, started: list) -> None:
+    """Delete the throwaway users of attempts a fault stopped. run_case's own
+    cleanup fails when the fault closed the connection, so this uses a fresh
+    one. Deleting a user that is already gone does nothing. Best effort: a
+    fault here is printed, never raised over the fault that matters."""
+    try:
+        conn = database.fresh()
+        for store in started:
+            delete_user(conn, store.user_id)
+    except Exception as e:
+        if not is_fault(e):
+            raise
+        print(f"  could not delete the throwaway user after the fault ({type(e).__name__})")
+
+
+def run_case_retrying(client: anthropic.Anthropic, database: Database, case: dict,
+                      verbose: bool) -> tuple[bool, float | None, dict]:
+    """run_case, once more after a network or database fault. A second fault
+    goes on to the caller, which stops the run. The returned cost includes
+    the model calls the faulted attempt made (its judge call, if any, is not
+    known). A database fault inside a tool never gets here: chat turns it
+    into an error result the coach sees, so it is graded like any answer."""
+    started: list = []
+    try:
+        return run_case(client, database.conn, case, verbose, started)
+    except Exception as e:
+        if not is_fault(e):
+            raise
+        # The type only: a database error's text can hold the host name.
+        print(f"  fault ({type(e).__name__}), running {case['id']} once more")
+        delete_after_fault(database, started)
+    faulted = total_cost([cost(c) for s in started for c in s.calls])
+    retry: list = []
+    try:
+        passed, amount, record = run_case(client, database.fresh(), case, verbose, retry)
+    except Exception as e:
+        if is_fault(e):
+            delete_after_fault(database, retry)
+        raise
+    return passed, total_cost([amount, faulted]), record
 
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.run", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("cases", nargs="*", help="case ids (default: all)")
-    parser.add_argument("--repeat", type=int, default=1, metavar="N",
-                        help="ask each question N times and report a pass rate")
+    parser.add_argument("--repeat", type=int, default=None, metavar="N",
+                        help="ask each question N times and report a pass rate (default 1)")
     parser.add_argument("--judge-check", action="store_true",
                         help="only check the judge fails each case's known-bad answer "
                              "(no agent calls, no database)")
@@ -497,17 +604,37 @@ def main(argv: list[str]) -> int:
                         help="print every check, not only failing ones")
     parser.add_argument("--label", default=None,
                         help="names the results file evals/results/<date>-<label>.json "
-                             "(required unless --judge-check; an existing file is never overwritten)")
+                             "(required unless --judge-check or --resume; an existing file is never overwritten)")
+    parser.add_argument("--resume", default=None, metavar="LABEL",
+                        help="finish a run that stopped: keep its finished cases, run the rest "
+                             "with its --repeat, and replace its file with the complete one")
     args = parser.parse_args(argv)
-    if args.repeat < 1:
+    if args.repeat is not None and args.repeat < 1:
         parser.error("--repeat must be at least 1")
-    results_path = None
-    if not args.judge_check:
+    results_path, old = None, None
+    if args.resume:
+        if args.label or args.judge_check or args.cases:
+            parser.error("--resume takes only the label of the run it finishes: it runs the cases that "
+                         "run asked for, so leave out case ids, --label and --judge-check")
+        results_path = results_file.find(args.resume)
+        if results_path is None:
+            parser.error(f"no results file for label {args.resume!r}")
+        old = json.loads(results_path.read_text(encoding="utf-8"))
+        if old.get("complete", True):
+            parser.error(f"{results_path} is complete: nothing to resume")
+        if args.repeat not in (None, old["repeat"]):
+            parser.error(f"{results_path} ran with --repeat {old['repeat']}; resume uses the same")
+        if old["model"] != chat.MODEL:
+            parser.error(f"{results_path} ran on {old['model']}, the coach is now {chat.MODEL}")
+        args.label, args.repeat = old["label"], old["repeat"]
+        args.cases = old.get("cases_asked") or []
+    elif not args.judge_check:
         if not args.label:
             parser.error("--label is required: it names the results file")
         results_path = results_file.path_for(args.label)
         if results_path.exists():  # before any run: the runs cost money
             parser.error(f"{results_path} exists and is never overwritten; use another --label")
+    repeat = args.repeat or 1
 
     env.load()
     paths = sorted(CASES_DIR.glob("*.json"))
@@ -520,46 +647,58 @@ def main(argv: list[str]) -> int:
     client = anthropic.Anthropic()
 
     if args.judge_check:
-        results = [judge_check(client, case) for case in cases]
+        results = [r for case in cases for r in judge_check(client, case)]
         caught = sum(ok for ok, _ in results)
         print()
         print(f"judge failed {caught}/{len(results)} known-bad answers, "
               f"cost {fmt(total_cost([c for _, c in results]))}")
         return 0 if caught == len(results) else 1
 
-    conn = db.connect()
-    rates, costs, records = [], [], []
+    # A resumed run starts from the old file's runs: a case with all its
+    # repeats is skipped, one with fewer runs gets the missing ones.
+    done = {c["id"]: c["runs"] for c in (old or {}).get("cases", [])}
+    database = Database()
+    records, costs = [], []
     crashed = None
     try:
         for case in cases:
             print(case["id"])
-            runs = []
+            runs = list(done.pop(case["id"], []))
+            if len(runs) >= repeat:
+                print(f"  {len(runs)} run(s) kept from {results_path.name}")
+                records.append({"id": case["id"], "runs": runs})
+                continue
             try:
-                for _ in range(args.repeat):
-                    runs.append(run_case(client, conn, case, args.verbose))
+                while len(runs) < repeat:
+                    _, amount, record = run_case_retrying(client, database, case, args.verbose)
+                    runs.append(record)
+                    costs.append(amount)
             except BaseException:
                 crashed = case["id"]
                 if runs:  # keep the runs of this case that finished
-                    records.append({"id": case["id"], "runs": [r for _, _, r in runs]})
+                    records.append({"id": case["id"], "runs": runs})
                 raise
-            passed = sum(ok for ok, _, _ in runs)
-            rates.append((case["id"], passed))
-            costs += [c for _, c, _ in runs]
-            records.append({"id": case["id"], "runs": [r for _, _, r in runs]})
+            records.append({"id": case["id"], "runs": runs})
     finally:
-        conn.close()
+        database.close()
+        # Runs the old file held for cases not asked for this time stay in it.
+        records += [{"id": case_id, "runs": runs} for case_id, runs in done.items()]
         # Written even when a case crashed, so the finished cases are kept;
         # the file then says complete: false and names the crashed case.
         if records:
-            data = results_file.build(args.label, chat.MODEL, args.repeat, records, crashed_case=crashed)
-            print(f"results: {results_file.write(data, results_path)}")
+            data = results_file.build(args.label, chat.MODEL, repeat, records, crashed_case=crashed,
+                                      cases_asked=args.cases or None,
+                                      today=date.fromisoformat(old["date"]) if old else None)
+            saved = (results_file.replace(data, results_path) if old
+                     else results_file.write(data, results_path))
+            print(f"results: {saved}")
 
     print()
     print("pass rate per case:")
-    for case_id, passed in rates:
-        print(f"  {passed}/{args.repeat}  {case_id}")
-    print(f"total cost {fmt(total_cost(costs))}")
-    return 0 if all(p == args.repeat for _, p in rates) else 1
+    for r in records:
+        print(f"  {sum(run['passed'] for run in r['runs'])}/{repeat}  {r['id']}")
+    print(f"total cost of this run {fmt(total_cost(costs))}")
+    return 0 if all(run["passed"] for r in records for run in r["runs"]) else 1
 
 
 if __name__ == "__main__":

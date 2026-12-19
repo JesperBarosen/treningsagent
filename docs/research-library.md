@@ -246,7 +246,7 @@ The frontend renders each marker as a small chip ("Bosquet 2007"). A live result
 
 Recommendation (Q4) is our own markers over the Claude API's document citations: the claims are already short, so we don't need character ranges, and sending documents on every turn would cost far more tokens.
 
-### 7.3 Wording rules (added to the system prompt)
+### 7.3 Wording rules (in the `search_research` description; "never from memory" and "never overrides" in the system prompt)
 
 - Cite only claims from this turn's tool results. Never name a study, author or number from memory.
 - Say how strong the evidence is in plain words: "one large study found", "reviews disagree", "expert opinion, not tested". Never "science proves" or "studies show" for a single weak paper.

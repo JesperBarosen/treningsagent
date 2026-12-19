@@ -132,12 +132,16 @@ def test_the_tool_runs_through_run_tool(lib_store, monkeypatch):
     assert "search_research" in [t["name"] for t in tools.tools_for(False)]
 
 
-def test_the_system_prompt_has_the_research_rules():
+def test_the_research_rules_are_in_the_prompt_and_the_tool():
+    """The global rules are in the prompt; how to cite is where it is used."""
     import chat
-    prompt = chat.SYSTEM_PROMPT
-    for phrase in ("search_research", "rule_sources", "[[bosquet-2007:c2]]", "from memory",
-                   "studies show", "who was studied", "never overrides", "nothing on it"):
+    prompt = " ".join(chat.SYSTEM_PROMPT.split())
+    for phrase in ("search_research", "from memory", "never overrides"):
         assert phrase in prompt, phrase
+    desc = tools.SEARCH_RESEARCH["description"]
+    for phrase in ("rule_sources", "[[bosquet-2007:c2]]", "studies show", "who was studied",
+                   "nothing on it", "[[pmid:...]]", "not yet checked by us"):
+        assert phrase in desc, phrase
 
 
 def test_plan_results_carry_rule_sources():

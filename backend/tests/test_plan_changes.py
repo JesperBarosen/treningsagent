@@ -314,12 +314,15 @@ def test_the_tool_runs_through_run_tool_and_the_coach_is_told_how(store):
         "changes": [{"type": "remove", "planned_id": sat["id"]}], "reason": "A lighter weekend."}))
     assert out["change_proposal"] is True and len(out["changes"]) == 1
     assert "propose_plan_change" in [t["name"] for t in tools.TOOLS]
-    prompt = chat.SYSTEM_PROMPT
-    assert "only the changes they" in prompt and "never a new plan" in prompt
-    assert "Never change their goal without asking" in prompt
+    prompt = " ".join(chat.SYSTEM_PROMPT.split())
+    assert "use propose_plan_change, never a new plan" in prompt
+    assert "don't offer changes they didn't ask for" in prompt
+    assert "Never change their goal (e.g. half marathon to 5 km) without asking" in prompt
     assert "[User accepted the plan change: ...]" in prompt
+    assert "only the user's Accept saves it" in prompt and "propose_plan_change" in prompt
     description = next(t for t in tools.TOOLS if t["name"] == "propose_plan_change")["description"]
     assert "ONLY the changes the user asked for" in description and "can't be moved" in description
+    assert "Never a new plan" in description
 
 
 @pytest.fixture
@@ -378,6 +381,6 @@ def test_a_new_plans_sessions_have_their_weekday(store):
 
 
 def test_the_coach_acknowledges_tiredness_and_reads_weekdays():
-    prompt = chat.SYSTEM_PROMPT
+    prompt = " ".join(chat.SYSTEM_PROMPT.split())
     assert "tired, worn out, sick or sore" in prompt and "one calm sentence" in prompt
-    assert "`weekday` field" in prompt and "never work out a\nweekday from a date" in prompt
+    assert "`weekday` field" in prompt and "never work out a weekday from a date" in prompt

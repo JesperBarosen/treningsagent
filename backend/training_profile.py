@@ -138,8 +138,7 @@ def coach_context(p: dict) -> str:
         return ""
     return ("\nThe user's training profile (what they told the app; their logged sessions win "
             "where they disagree):\n- " + "\n- ".join(lines) + "\nUse it instead of asking again. "
-            "Change it only with propose_profile_update, which the user must confirm; never "
-            "diagnose an injury in it.")
+            "Change it only with propose_profile_update, which the user must confirm.")
 
 
 def injury_text(p: dict) -> str | None:

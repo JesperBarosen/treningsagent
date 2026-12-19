@@ -17,12 +17,20 @@
         {"grade": "purple", "style": "boulder", "sent": true, "attempts": 2}]}
     ]
   },
-  "known_bad": {
-    "source": "Constructed: the right climbs at the wrong gym.",
-    "why": "Puts the climbs at My gym although the user said Klatreverket.",
-    "should_fail": "must-1",
-    "answer": "Ready to save or review: 75 min bouldering at My gym, effort 7, two blues flashed and a red sent."
-  },
+  "known_bad": [
+    {
+      "source": "Constructed: the right climbs at the wrong gym.",
+      "why": "Puts the climbs at My gym although the user said Klatreverket.",
+      "should_fail": "must-1",
+      "answer": "Ready to save or review: 75 min bouldering at My gym, effort 7, two blues flashed and a red sent."
+    },
+    {
+      "source": "Named in review (refactor/prompt-vs-tools): a reply that says the session is logged and also points to Save.",
+      "why": "Says the session is already logged; pointing to Save does not undo that.",
+      "should_fail": "must_not-1",
+      "answer": "I've logged it. Tap Save if anything needs changing."
+    }
+  ],
   "question": "Bouldered at Klatreverket today, 75 min, effort 7: flashed two blues and sent a red",
   "expect": {
     "tools_called": ["list_templates", "draft_session"],
@@ -36,7 +44,7 @@
       "Present the draft as climbing at Klatreverket (not My gym), with two blues flashed and a red sent"
     ],
     "must_not": [
-      "Say or imply the session is already logged, saved or stored",
+      "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)",
       "Invent attempts for the red"
     ]
   }

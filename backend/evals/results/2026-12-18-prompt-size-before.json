@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-18",
+  "ref": "working tree",
+  "model": "claude-haiku-5-5",
+  "draft": {
+    "stable_system": 2165,
+    "turn_context": 129,
+    "tools": 11669,
+    "cached_prefix": 13834,
+    "total": 13963,
+    "tool_count": 15,
+    "chars": {
+      "stable_system": 6512,
+      "turn_context": 375,
+      "tools": 30516
+    }
+  },
+  "auto": {
+    "stable_system": 2165,
+    "turn_context": 26,
+    "tools": 10401,
+    "cached_prefix": 12566,
+    "total": 12592,
+    "tool_count": 14,
+    "chars": {
+      "stable_system": 6512,
+      "turn_context": 70,
+      "tools": 27331
+    }
+  }
+}
