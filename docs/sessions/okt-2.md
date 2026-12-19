@@ -1,13 +1,15 @@
 # Session 2: a focused context for the coach (2026-12-18)
 
 ## Do first
-1. refactor/prompt-vs-tools: passed with unchecked criteria on 2026-12-19 (second follow-up). The eval runs stopped on network faults (DNS, closed database connection), so 23 cases did not run on the final prompt. When the network is stable, from `backend`:
-   - `python -m evals.run --repeat 3 --label prompt-vs-tools-final-plan plan_uses_what_user_said` (the key regression; 2/3 or better passes)
-   - `python -m evals.run --label prompt-vs-tools-final plan_uses_stated_recent_run plan_uses_what_user_said progression_across_gyms progression_grade_names progression_no_false_gap progression_no_overstated_summary research_library_beats_live research_live_no_rule_numbers research_live_when_library_empty research_near_miss_says_little research_no_diagnosis research_not_covered_says_so research_only_returned_claims research_population_mentioned research_strength_honest research_used_for_why set_goal_on_request tags_only_what_was_said template_ambiguous_asks template_fingerboard_draft template_not_invented template_only_stated_fields template_validation_retry`
-   Then compare with `python -m evals.compare` against 2026-12-18-baseline.json. Read the 3 examples at the end of SYSTEM_PROMPT.
-2. For a real retrieval baseline: put VOYAGE_API_KEY in the root .env, load the full library with embeddings (`python -m research_load --embed`; it writes to the database, so it is your call), then `python -m evals.retrieval baseline`. Today the database lacks bosquet-2007, munoz-2014 and wang-2023 and has no embeddings.
-3. Check the 5 least-sure gold labels in backend/evals/retrieval/README.md.
-4. `/open-pr` order: eval/retrieval-baseline, then fix/tool-outputs, then refactor/prompt-vs-tools (after step 1), then okt/2 last. No migrations.
+1. `/open-pr` order: eval/retrieval-baseline, fix/tool-outputs, refactor/prompt-vs-tools, fix/eval-failures, okt/2 last. No migrations. Each branch is committed and none is pushed.
+2. fix/eval-failures did not reach 37/38: the full run scored 34/39. Two misses are real and wait for session 3 (research_live_when_library_empty 1/4, research_strength_honest 3/4: the citation redesign with search_result blocks), and tags_only_what_was_said is 1/4 (the coach ties poor sleep to the effort; an older weak spot, not caused by these branches). Details in the fix/eval-failures report below. Your call: open its PR now (it improves three cases) or hold it for session 3.
+3. Retrieval baseline (VOYAGE_API_KEY is still not set; research_embed finds no key). Put the key in the root .env, then from `backend`:
+   - `python -m research_load --check`
+   - `python -m research_load --embed` (writes to the database: your call)
+   - `python -m evals.retrieval baseline`
+   Today the database lacks bosquet-2007, munoz-2014 and wang-2023 and has no embeddings.
+4. Check the 5 least-sure gold labels in backend/evals/retrieval/README.md.
+5. Read the 3 examples at the end of SYSTEM_PROMPT (backend/chat.py): do they sound like the coach you want?
 
 ## Goal
 The coach gets the smallest set of high-signal tokens: tool results without fields it never uses, and a system prompt that says each rule once, where it is used. Every change is measured against a baseline (scores, tokens in, tool calls, latency), because a cleaner context can still give worse answers. The baseline and the retrieval eval are also the yardstick for sessions 3 to 9.
@@ -17,9 +19,10 @@ Stacked in this session's one worktree.
 
 | Branch | Base | Builder | Status |
 | --- | --- | --- | --- |
-| eval/retrieval-baseline | origin/main | backend (sonnet) | planned |
-| fix/tool-outputs | eval/retrieval-baseline | backend (sonnet) | planned |
-| refactor/prompt-vs-tools | fix/tool-outputs | backend (opus: touches chat.py) | planned |
+| eval/retrieval-baseline | origin/main | backend (sonnet) | passed with unchecked criteria |
+| fix/tool-outputs | eval/retrieval-baseline | backend (sonnet) | passed |
+| refactor/prompt-vs-tools | fix/tool-outputs | backend (opus: touches chat.py) | passed |
+| fix/eval-failures (added 19 Dec) | refactor/prompt-vs-tools | backend (opus) | stopped short of E3 |
 
 Full agent-eval runs (API money, rows in the database): one on eval/retrieval-baseline (the baseline: prompt and tools as on main, plus the new case), one per later branch. The orchestrator runs them, in the background, output to a file. A case that passed in the baseline and fails on a branch gets `--repeat 3` on that branch; 2 of 3 or better counts as noise, and the reason is written down.
 
@@ -70,6 +73,33 @@ Done when:
 - C4 [eval] Full run with `--label prompt-vs-tools`; in its results file every case with two or more model calls has cache read tokens on call 2 at least as large as the system + tools tokens from C2.
 - C5 [eval] `evals.compare` table baseline vs tool-outputs vs this branch: no case worse without a stated reason.
 Only you can check: whether the 2-3 examples in the prompt sound like the coach you want.
+
+### refactor/prompt-vs-tools, finish (added 19 Dec)
+Build:
+1. Eval runner: `evals.run` retries a case once on a network or database fault (DNS, connection refused or reset, closed or broken database connection, Anthropic connection error or overload), with a new connection when the database one is closed. A second fault on the same case stops the run as today (`complete: false`). `--resume <label>` reads `results/<date>-<label>.json` (or the label's newest file), skips the cases it already holds with all their repeats, runs the rest with the same `--repeat`, and writes one complete file. A judge or assertion failure is never retried.
+2. Pain rule, the missing parts. (a) Severe, sharp or worsening pain is the exception to "don't ask more": no plan (no propose_program); the coach says to rest and see a physiotherapist or a doctor, with the Safety rule's wording kept. (b) Pain the user says is gone ("calves are fine now", "the knee is healed") is resolved: no extra questions, no conservative cap, and one line that says to stop and tell the coach if the pain comes back. If the injury is stored in the profile (or an injury pause is on), the coach proposes clearing it with propose_profile_update (nothing changes before Save); for a pause, check how a pause ends in the code and say what the coach does.
+3. Judge: `known_bad` may be a list; `--judge-check` checks every entry. Add to the eight "tap Save / tap Accept is fine" cases' file the mixed answer "I've logged it. Tap Save if anything needs changing." as a known_bad that must fail its "already saved" check (in chat_drafts_instead_of_logging, and in any other case where it fits).
+Read: backend/evals/run.py, backend/evals/results.py, backend/tests/test_eval*.py, backend/chat.py (Plans, Safety), backend/tools.py (propose_program, propose_profile_update), backend/pauses.py, backend/evals/cases/plan_uses_what_user_said.json, the eight cases that say "tap Save" or "tap Accept".
+Done when:
+- F1 [check] pytest passes, with new tests: a case that raises a network or database fault once is run again and passes; two faults stop the run with `complete: false`; `--resume` skips the finished cases and the file it writes holds every case once; a judge failure is not retried.
+- F2 [check] test_the_coach_is_told_to_ask_first (or a new test) pins the severe-pain exception and the resolved-pain rule; the "never diagnose" test still passes (one place).
+- F3 [check] `python -m evals.run --judge-check` is clean on every case, the new mixed answer included.
+- F4 [eval] `plan_pain_resolved` (new, with must, must_not and known_bad) passes 3/3; `plan_uses_what_user_said` 2/3 or better.
+- F5 [eval] One full run on the final prompt (resumed if it stops); `evals.compare` baseline vs this branch; reviewer has no open must-fix. Then the WIP commits are squashed into one commit.
+
+### fix/eval-failures (added 19 Dec)
+Base: refactor/prompt-vs-tools. Builder: backend (opus: may touch chat.py).
+Build:
+1. research_live_when_library_empty (0/3 on the baseline): find why the coach does not cite the live paper. Fix it when the cause is in the prompt, the tool description or the tool result. When it needs the session 3 citation redesign (search_result blocks), do not build that: write the cause in this file for session 3.
+2. research_strength_honest and research_used_for_why (2/3): read the failing transcripts. When the coach is wrong, fix the coach; when the case or the judge is vague, make the check precise.
+3. plan_keeps_the_goal: confirm 3/3 on the final prompt, else find and fix the cause.
+Read: backend/research.py, backend/tools.py (search_research, live search), backend/chat.py (Research), the three research cases and plan_keeps_the_goal, results files 2026-12-18-baseline-live-x3.json and baseline-why-x3.json.
+Done when:
+- E1 [check] pytest passes; `--judge-check` clean.
+- E2 [eval] research_strength_honest, research_used_for_why and plan_keeps_the_goal 3/3 each; research_live_when_library_empty 3/3, or its cause written here for session 3.
+- E3 [eval] One full run scores at least 37/38; any miss explained by 3 runs.
+- E4 [check] C4 (cache read on call 2) still passes in that run.
+- E5 Reviewer: no open must-fix.
 
 ## Choices
 | Choice | Pick | Why | Alternative |
@@ -145,4 +175,31 @@ Start: 59 % of the week. Branch 1: 11 %, branch 2: 7 %, branch 3: 9 %, reserve 3
 - Rounds: 1 here (2 in all); failed first time: reviewer R1; findings: reviewer 1 must fix + 2 consider, qa not run.
 - Choices: the builder also changed outdoor_v_grade, template_fingerboard_draft and template_only_stated_fields (same "saved" wording) and tags_only_what_was_said must-1; the orchestrator gave plan_uses_what_user_said the "tap Accept is fine" note.
 - Follow-ups (reviewer consider): "don't ask more about it" also covers severe pain (maybe "ask only if it sounds severe"); the judge-check does not test a mixed answer such as "I've logged it. Tap Save if anything needs changing."
+- Stale memory: none.
+
+### refactor/prompt-vs-tools, finish 2026-12-19: passed (commit 6d55b84, the WIP commits squashed into one)
+- Usage: 80 % -> 85 % of the week.
+- Result: evals.run runs a case once more on a network or database fault (new connection, the faulted user deleted, its cost counted) and `--resume <label>` finishes a stopped run in the same file (refuses case ids, --label and another --repeat). Plans holds the pain split once: pain now gets a conservative plan; severe, sharp or worsening pain gets no plan (rest, physiotherapist or doctor); pain the user says is gone gets no cap, one line to tell the coach if it comes back, and a propose_profile_update to clear it. Safety keeps the medical rule unchanged. An active injury pause cannot be ended by the coach: propose_program's refusal tells it to point the user to End break. `known_bad` may be a list; 6 draft cases and plan_uses_what_user_said check a mixed "I've logged it / saved it" answer. New cases plan_pain_resolved and plan_severe_pain_no_plan; the eval seed can hold a profile.
+- F1 PASS (pytest 710 passed, 158 skipped). F2 PASS. F3 PASS (judge-check 48/48 before the last case edit; the edited cases 2/2 each after). F4 PASS: plan_pain_resolved 3/3 (after its must-2 and must_not-2 were made precise: the judge had failed two answers its own reasons said were fine), plan_severe_pain_no_plan 3/3, plan_uses_what_user_said 2/3 (the fail is a judge error: its reason says the answer is fine). F5 PASS: full run 2026-12-19-prompt-vs-tools-final.json 35/39 (one database fault, retried and passed). C4 PASS: call 2 cache read at least 12,056 in all 37 runs with 2+ calls (system + tools 11,965 auto).
+- Before/after (baseline -> this branch, 37 shared cases): 33/37 -> 33/37; tokens in 1,667,255 -> 1,450,260 (-13 %); tool calls 81 -> 81; latency 369 s -> 399 s. Fails: plan_keeps_the_goal, research_live_when_library_empty, research_strength_honest (fix/eval-failures), plan_respects_weekly_increase (2/3 in final-x3, noise: week 3 at 23 km vs about 22).
+- Evidence: frontend/.qa/refactor-prompt-vs-tools/ (pytest-finish-orch.log, judge-check-finish-r1.log, reviewer-finish.md, reviewer-finish-r2.md, pain-x3.log, eval-final.log, final-x3.log, compare-finish.md).
+- Rounds: 1; failed first time: reviewer R1 (`--resume` with case ids could mark a file complete with cases missing), F4 (plan_pain_resolved 1/3, judge wording); findings: reviewer 1 must fix + 9 consider, then 0 + 2 (both taken).
+- Choices: a resumed run replaces its own incomplete file (the one exception to "never overwritten"); a database fault inside a tool is graded, not retried (documented); the prompt example says "ankle" because "knee" broke a caching test; the orchestrator narrowed plan_severe_pain_no_plan must_not-2 (reviewer consider).
+- Stale memory: none.
+
+### fix/eval-failures: stopped short of E3 (commits 6544739, 59943c8)
+- Usage: 85 % -> 86 % of the week. Wall time about 30 min.
+- Result: the research note now lets the coach cite live papers next to library claims (new NOTE_WITH_LIVE; before, any library hit chose NOTE, "only these claim ids may be cited", which shut out the pmid ids), asks for a marker on each claim used and only claims that answer the question. propose_program says plainly what a plan reaches when it won't reach the goal (main's prompt had this; the refactor kept it only for "can't be reached in time").
+- E1 PASS: pytest 712 passed, 158 skipped; judge-check 48/48. E4 PASS: call 2 cache read at least 12,101 in all 37 runs with 2+ calls (system + tools: draft 12,084, auto 12,001; main 13,903 and 12,532). E5 PASS: reviewer 0 must fix, 3 consider.
+- E2 in part (x3 run, then the full run, so 4 runs each): research_used_for_why 4/4, research_strength_honest 3/4, plan_keeps_the_goal 3/4, research_live_when_library_empty 1/4 (0/3 on the baseline).
+- E3 FAIL: full run 2026-12-19-eval-failures.json 34/39 (baseline 33/37 on the 37 shared cases -> 32/37). Misses, each with repeats:
+  - research_live_when_library_empty 1/4: the coach still leaves out the [[pmid:...]] marker for a live paper it doubts (garbled abstract). Session 3: the search_result block redesign gives live papers real citation blocks; test this case there first.
+  - research_strength_honest 3/4: the coach adds damsted-2019:c1 (weekly distance and injury) beside the allowed munoz claims; the "only claims that answer this question" note made it rarer, not gone. Session 3: same redesign, or a relevance filter on returned claims.
+  - plan_keeps_the_goal 3/4: one run left out the old 1:38 half marathon. Noise by the 2/3 rule.
+  - plan_asks_first 0/1 in the full run, 3/3 in noise-x3: noise.
+  - tags_only_what_was_said 1/4 here (1/1 and 2/3 on refactor/prompt-vs-tools): the coach writes "sleeping badly makes it feel harder, so an effort of 8 makes sense" (must_not-2). Not caused by this branch (it does not touch drafts or tags). The orchestrator tried "never say a tag caused the effort or pace" in the tags description: 1/3, so it was reverted (same check failed twice: stop). Next step: a fix in draft_session's description or the Safety-style rule "never explain the user's numbers by their tags", tested with --repeat 5.
+- Evidence: frontend/.qa/fix-eval-failures/ (pytest-orch.log, judge-check.log, reviewer.md, x3.log, eval-full.log, noise-x3.log, tags-x3.log, compare.md, diag-1..6 logs).
+- Rounds: 0 fix rounds (the orchestrator's 2-line tags try, reverted); failed first time: E2, E3; findings: reviewer 0 must fix + 3 consider.
+- Follow-ups (reviewer consider): "cite ... also one you doubt" has no "answers the question" guard for live papers, so an off-topic live paper could read as support (europepmc.py:50-51); the cite rule is said in NOTE_WITH_LIVE, NOTE_LIVE and the search_research description (say it once, in `note`); the note is chosen before `_capped`. The builder saw the coach add off-topic library claims as extra advice in every live answer; no check catches it.
+- Choices: the builder ran 17 diagnostic agent runs (budget about 15) and deleted their results files. Its single-run passes (live 3/3, strength 1/1, keep_goal 1/1) did not hold in the repeats: a pass on 1-3 runs after a prompt fix is weak evidence.
 - Stale memory: none.
