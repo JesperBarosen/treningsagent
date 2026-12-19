@@ -1,0 +1,11 @@
+# Session log
+
+One line per `/okt` session. Usage is the share of the week before and after. "Failed first" lists the criteria that failed in the first round.
+
+| Date | Session | Passed / stopped | Usage | Time | Fix rounds | Failed first | Findings reviewer / qa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-17 | 1 | 1 / 0 | 47 % to 51 % | 36 min | 1 | none (C6, C7 added after round 1) | 1 must fix, 4 consider / 2 faults |
+| 2026-12-18 | 2 | 2 / 1 (stopped on time) | 59 % to 71 % | 3 h 40 min | 2 (1 per passed branch) | b1 C4 (no library in DB), C6; b2 C3 (30 % target), C4 | b1 4+0 must fix, 18 consider; b2 2+0 must fix, 8 consider / b1 0 faults; b2 3 FAIL |
+| 2026-12-19 | 2 (follow-up) | 0 / 1 (refactor/prompt-vs-tools still stopped) | 71 % to 75 % | 45 min active | 1 | C5 | 1 must fix, 11 consider / not run (orchestrator graded C4, C5) |
+| 2026-12-19 | 2 (follow-up 2) | 1 / 0 (refactor/prompt-vs-tools passed with unchecked C5) | 76 % to 77 % | 70 min | 1 | reviewer R1 (injury dropped from the Plans rule) | 1 must fix, 2 consider / not run (network faults; orchestrator graded C4) |
+| 2026-12-19 | 2 (finish) | 1 / 1 (refactor/prompt-vs-tools passed; fix/eval-failures stopped short of E3: 34/39) | 80 % to 87 % | 80 min | 1 | F4 (plan_pain_resolved 1/3, judge wording), reviewer R1 (--resume with case ids), E2, E3 | 1+0 must fix, 11 consider; 0 must fix, 3 consider / qa not run (orchestrator graded the results files) |
