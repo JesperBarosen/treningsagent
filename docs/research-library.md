@@ -228,12 +228,13 @@ For questions the library doesn't answer, `search_research` can also search **Eu
        "publication_type": "systematic_review", "journal": "...",
        "abstract": "Trimmed abstract, untrusted data."}
     ],
-    "note": "Only these ids may be cited in this answer. Live results are not reviewed."
+    "note": "Cite each claim or `live` paper you use as [[its id]]; only these ids are valid. Use only claims that answer this question.",
+    "live_note": "`live` holds papers found in PubMed just now. They are NOT reviewed by us: ..."
   }
 }
 ```
 
-`live` is empty unless the library came up short (section 6.3). The result is capped at about 2,500 tokens, so the per-message token limit is barely touched.
+`live` is empty unless the library came up short (section 6.3). The `note` asks for a marker on each claim used, not only allows one, and names the live ids when there are any: a note naming only the library claims kept the coach from citing a live paper, and the claims are often near misses (any query word matches), which the coach tended to cite as extra advice (`research.NOTE`, `NOTE_WITH_LIVE`, `NOTE_EMPTY_WITH_LIVE`). The result is capped at about 2,500 tokens, so the per-message token limit is barely touched.
 
 ### 7.2 Citation format
 

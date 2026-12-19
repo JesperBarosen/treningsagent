@@ -40,13 +40,23 @@ GENERIC = ("training", "trained", "train", "running", "runner", "run", "performa
            "athletes", "athlete", "effect", "effects", "improve", "exercise", "sport", "help", "does",
            "should", "best", "good", "better", "week", "weeks", "plan")
 
-NOTE = ("Only these claim ids may be cited in this answer, as [[claim id]] after the sentence "
-        "they support. Say how strong the evidence is and who was studied.")
+# Citing is asked for, not only allowed: without it the coach sometimes used a
+# claim with no marker (research_used_for_why). Claims are near misses as often
+# as answers (any query word matches), and the coach tended to cite them as
+# extra advice (research_strength_honest), so only claims that answer count.
+NOTE = ("Cite each claim you use as [[claim id]] after the sentence it supports; only these ids "
+        "are valid. Use only claims that answer this question, not ones on a side topic. Say how "
+        "strong the evidence is and who was studied.")
 NOTE_EMPTY = ("The research library has nothing on this. Say so plainly; never name a study, "
               "author or number from memory.")
 NOTE_FULL_TEXT = "Searched by keywords only (the embedding service was unavailable), so a paraphrase may be missed."
 NOTE_EMPTY_WITH_LIVE = ("The research library has nothing on this. Only the `live` papers may be cited, "
                         "as [[their id]]; never name a study, author or number from memory.")
+# Claims and live papers together: the note must not say only the claims may
+# be cited, or the coach leaves the live paper uncited (research_live_when_library_empty).
+NOTE_WITH_LIVE = ("Cite each claim or `live` paper you use as [[its id]] after the sentence it supports; "
+                  "only these ids are valid. Use only claims that answer this question, not ones on a "
+                  "side topic. Say how strong the evidence is and who was studied.")
 NOTE_LIVE_CAPPED = ("The daily limit for searching PubMed is used up: answer from the library alone, and say "
                     "you can search further tomorrow.")
 
@@ -82,8 +92,8 @@ def search(store, query: str, sport: str | None = None, categories: list[str] | 
         result["mode_note"] = NOTE_FULL_TEXT
     if sum(1 for r in rows if good_match(query, r["text"])) < LIVE_BELOW:
         result.update(_live(store, query, live, use_env))
-        if not claims and result.get("live"):
-            result["note"] = NOTE_EMPTY_WITH_LIVE
+        if result.get("live"):
+            result["note"] = NOTE_WITH_LIVE if claims else NOTE_EMPTY_WITH_LIVE
     return _capped(result)
 
 
