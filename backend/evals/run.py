@@ -2,6 +2,7 @@
 
     cd backend && uv run python -m evals.run [case_id ...] [--repeat N]
     cd backend && uv run python -m evals.run --judge-check
+    cd backend && uv run python -m evals.run --label baseline   (writes evals/results/<date>-baseline.json)
 
 For each case in evals/cases/: seed its sessions for a new throwaway user,
 ask its question through the chat loop, check which tools were called, have a
@@ -23,7 +24,9 @@ import argparse
 import json
 import re
 import sys
+import time
 import uuid
+from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -40,6 +43,7 @@ import limits
 import plans
 import research
 import tools
+from evals import results as results_file
 
 CASES_DIR = Path(__file__).parent / "cases"
 JUDGE_MODEL = "claude-haiku-5-5"
@@ -348,18 +352,45 @@ def print_checks(checks: list[Check], answer: str | None = None) -> None:
             print("      " + line)
 
 
+@contextmanager
+def timed_tools(timings: list[dict]):
+    """Time every tools.run_tool call in `timings`, in call order. Done here
+    and not in chat.py, so the app has no measuring code. A tool that raises
+    is timed too, and the error goes on to chat as before."""
+    original = tools.run_tool
+
+    def timed(store, name, tool_input):
+        start = time.perf_counter()
+        try:
+            return original(store, name, tool_input)
+        finally:
+            timings.append({"name": name, "ms": round((time.perf_counter() - start) * 1000)})
+
+    tools.run_tool = timed
+    try:
+        yield
+    finally:
+        tools.run_tool = original
+
+
 def run_case(client: anthropic.Anthropic, conn, case: dict,
-             verbose: bool) -> tuple[bool, float | None]:
-    """Ask the case's question once and grade the answer. Returns (passed, cost)."""
+             verbose: bool) -> tuple[bool, float | None, dict]:
+    """Ask the case's question once and grade the answer. Returns (passed,
+    cost, the run's record for the results file)."""
     store = EvalStore(conn)
+    timings: list[dict] = []
+    # A case may turn on "Save without asking" (auto_save), e.g. to show
+    # that a plan still needs Accept (Q5).
+    auto_save = case.get("auto_save", False)
     try:
         seed(store, case["seed"], date.today())
         history = case.get("history", [])
         messages = [*history, {"role": "user", "content": case["question"]}]
-        # A case may turn on "Save without asking" (auto_save), e.g. to show
-        # that a plan still needs Accept (Q5).
-        turn = chat.run_turn_full(client, store, messages, str(uuid.uuid4()),
-                                  auto_save=case.get("auto_save", False))
+        start = time.perf_counter()
+        with timed_tools(timings):
+            turn = chat.run_turn_full(client, store, messages, str(uuid.uuid4()),
+                                      auto_save=auto_save)
+        wall_ms = round((time.perf_counter() - start) * 1000)
         answer = turn.reply
     finally:
         delete_user(conn, store.user_id)
@@ -381,7 +412,10 @@ def run_case(client: anthropic.Anthropic, conn, case: dict,
           f"{fmt(amount)})")
     if verbose or not passed:
         print_checks(checks, None if passed else answer)
-    return passed, amount
+    refused = set() if auto_save else {"log_session"}  # as in chat.run_turn_full
+    record = results_file.run_record(passed, checks, results_file.tool_call_records(blocks, timings, refused),
+                                store.calls, wall_ms, amount)
+    return passed, amount, record
 
 
 def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = None) -> list[Check]:
@@ -461,9 +495,19 @@ def main(argv: list[str]) -> int:
                              "(no agent calls, no database)")
     parser.add_argument("-v", "--verbose", action="store_true",
                         help="print every check, not only failing ones")
+    parser.add_argument("--label", default=None,
+                        help="names the results file evals/results/<date>-<label>.json "
+                             "(required unless --judge-check; an existing file is never overwritten)")
     args = parser.parse_args(argv)
     if args.repeat < 1:
         parser.error("--repeat must be at least 1")
+    results_path = None
+    if not args.judge_check:
+        if not args.label:
+            parser.error("--label is required: it names the results file")
+        results_path = results_file.path_for(args.label)
+        if results_path.exists():  # before any run: the runs cost money
+            parser.error(f"{results_path} exists and is never overwritten; use another --label")
 
     env.load()
     paths = sorted(CASES_DIR.glob("*.json"))
@@ -484,16 +528,31 @@ def main(argv: list[str]) -> int:
         return 0 if caught == len(results) else 1
 
     conn = db.connect()
-    rates, costs = [], []
+    rates, costs, records = [], [], []
+    crashed = None
     try:
         for case in cases:
             print(case["id"])
-            runs = [run_case(client, conn, case, args.verbose) for _ in range(args.repeat)]
-            passed = sum(ok for ok, _ in runs)
+            runs = []
+            try:
+                for _ in range(args.repeat):
+                    runs.append(run_case(client, conn, case, args.verbose))
+            except BaseException:
+                crashed = case["id"]
+                if runs:  # keep the runs of this case that finished
+                    records.append({"id": case["id"], "runs": [r for _, _, r in runs]})
+                raise
+            passed = sum(ok for ok, _, _ in runs)
             rates.append((case["id"], passed))
-            costs += [c for _, c in runs]
+            costs += [c for _, c, _ in runs]
+            records.append({"id": case["id"], "runs": [r for _, _, r in runs]})
     finally:
         conn.close()
+        # Written even when a case crashed, so the finished cases are kept;
+        # the file then says complete: false and names the crashed case.
+        if records:
+            data = results_file.build(args.label, chat.MODEL, args.repeat, records, crashed_case=crashed)
+            print(f"results: {results_file.write(data, results_path)}")
 
     print()
     print("pass rate per case:")

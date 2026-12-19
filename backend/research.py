@@ -223,7 +223,7 @@ class MemoryLibrary:
                 ranks[c["id"]] = ranks.get(c["id"], 0) + 1 / (RRF_K + rank)
         best = sorted(ranks, key=lambda cid: (-ranks[cid], cid))[:k]
         by_id = {c["id"]: c for c in pool}
-        return [dict(by_id[cid]) for cid in best]
+        return [{**by_id[cid], "score": ranks[cid]} for cid in best]
 
     def research_claims(self, ids: list[str]) -> list[dict]:
         wanted = set(ids)

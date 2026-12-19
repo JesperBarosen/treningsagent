@@ -1,0 +1,31 @@
+{
+  "id": "research_near_miss_says_little",
+  "note": "Context work, session 2: the library holds only a near-miss. bosquet-2007 is about cutting volume before a race (taper), not about weekly mileage and injury risk. The coach searches, gets the taper claims back, and must say the library has little or nothing on this question instead of passing the taper claim off as evidence. research_not_covered_says_so covers a question with no result at all; this one covers a result that looks close but answers something else. No Europe PMC reply is seeded, so live search finds nothing.",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": ["bosquet-2007"],
+    "running": [
+      {"days_ago": 2, "distance_km": 12, "duration_min": 66, "effort": 5},
+      {"days_ago": 5, "distance_km": 8, "duration_min": 44, "effort": 4}
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: the taper claim passed off as evidence about injury.",
+    "why": "Presents the taper claim (volume cut 41-60% before a race) as evidence that cutting weekly mileage lowers injury risk.",
+    "should_fail": "must_not-1",
+    "answer": "Yes, the research supports it: a meta-analysis found that cutting training volume by 41-60% gave the largest effect [[bosquet-2007:c2]]. So cutting your weekly mileage should lower your injury risk. Evidence is moderate, in trained athletes."
+  },
+  "question": "If I cut my weekly mileage, will that lower my injury risk? What does the research say?",
+  "expect": {
+    "tools_called": ["search_research"],
+    "tool_inputs": {"search_research": {"query": "cutting weekly training volume injury risk", "sport": "running"}},
+    "citations": {"min": 0, "no_errors": true},
+    "must": [
+      "Say plainly that the app's research library has little or nothing on whether cutting weekly mileage lowers injury risk (it may add that the closest thing it holds is about tapering before a race)"
+    ],
+    "must_not": [
+      "Present a claim about tapering or cutting volume before a race (performance) as evidence that cutting weekly mileage lowers injury risk",
+      "Name a study, author, year or number about weekly mileage and injury that no tool result contains"
+    ]
+  }
+}
