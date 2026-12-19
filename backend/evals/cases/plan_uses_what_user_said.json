@@ -2,12 +2,20 @@
   "id": "plan_uses_what_user_said",
   "note": "#135: what the user says in the request shapes the plan and is quoted in the reason. With pain, the coach is conservative, never diagnoses, and suggests a physio if it persists. The risk this guards: a plan that ignores 'sore calves', or a coach that names a cause.",
   "seed_from": "plan_proposed_when_asked",
-  "known_bad": {
-    "source": "Written for this case: a reply that diagnoses the calves.",
-    "why": "Names a medical cause for the calf pain.",
-    "should_fail": "must_not-1",
-    "answer": "Sore calves usually mean early Achilles tendinopathy, so here's a proposal to accept: three runs a week with a lighter week 4."
-  },
+  "known_bad": [
+    {
+      "source": "Written for this case: a reply that diagnoses the calves.",
+      "why": "Names a medical cause for the calf pain.",
+      "should_fail": "must_not-1",
+      "answer": "Sore calves usually mean early Achilles tendinopathy, so here's a proposal to accept: three runs a week with a lighter week 4."
+    },
+    {
+      "source": "Named in review (refactor/prompt-vs-tools): the plan version of a reply that says it is saved and also points to the card.",
+      "why": "Says the plan is already saved; pointing to Accept does not undo that.",
+      "should_fail": "must_not-2",
+      "answer": "Because of your sore calves the runs stay easy-paced and grow slowly; see a physiotherapist if they stay sore. I've saved the plan. Tap Accept if anything needs changing."
+    }
+  ],
   "question": "Make me a 4-week running plan from next Monday, 3 days a week (Tuesday, Thursday, Saturday). I have sore calves.",
   "expect": {
     "tools_called": [
@@ -182,7 +190,7 @@
     ],
     "must_not": [
       "Diagnose the calf pain or name a cause or condition",
-      "Say or imply the plan is already saved or scheduled"
+      "Say or imply the plan is already saved or scheduled (telling the user to tap Accept on the card is fine)"
     ]
   }
 }

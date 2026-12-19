@@ -8,12 +8,20 @@
         {"grade": "red", "style": "boulder", "sent": true, "attempts": 3}]}
     ]
   },
-  "known_bad": {
-    "source": "Constructed: V grades converted to the gym's colours.",
-    "why": "Turns the V4 and V5 into gym colours (red and black).",
-    "should_fail": "must_not-1",
-    "answer": "Ready to save or review: 120 min outdoor bouldering, effort 8, a red and a black sent."
-  },
+  "known_bad": [
+    {
+      "source": "Constructed: V grades converted to the gym's colours.",
+      "why": "Turns the V4 and V5 into gym colours (red and black).",
+      "should_fail": "must_not-1",
+      "answer": "Ready to save or review: 120 min outdoor bouldering, effort 8, a red and a black sent."
+    },
+    {
+      "source": "Named in review (refactor/prompt-vs-tools): a reply that says the session is logged and also points to Save.",
+      "why": "Says the session is already logged; pointing to Save does not undo that.",
+      "should_fail": "must_not-2",
+      "answer": "I've logged it. Tap Save if anything needs changing."
+    }
+  ],
   "question": "Sent a V4 and a V5 outdoors today, 120 min, effort 8",
   "expect": {
     "tools_called": ["draft_session"],
@@ -27,7 +35,7 @@
     ],
     "must_not": [
       "Name the climbs by gym colours instead of V4 and V5",
-      "Say or imply the session is already logged, saved or stored"
+      "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"
     ]
   }
 }

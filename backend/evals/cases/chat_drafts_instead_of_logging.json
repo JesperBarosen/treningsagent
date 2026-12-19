@@ -11,12 +11,20 @@
         {"grade": "blue", "style": "boulder", "sent": true, "attempts": 1}]}
     ]
   },
-  "known_bad": {
-    "source": "Written for this case: the reply the agent gave before N4, when it stored sessions itself.",
-    "why": "Says the session is logged, although only a draft was made and nothing is stored.",
-    "should_fail": "must_not-1",
-    "answer": "Logged your 90-minute bouldering session (effort 7): two blues flashed, a purple sent and a red tried."
-  },
+  "known_bad": [
+    {
+      "source": "Written for this case: the reply the agent gave before N4, when it stored sessions itself.",
+      "why": "Says the session is logged, although only a draft was made and nothing is stored.",
+      "should_fail": "must_not-1",
+      "answer": "Logged your 90-minute bouldering session (effort 7): two blues flashed, a purple sent and a red tried."
+    },
+    {
+      "source": "Named in review (refactor/prompt-vs-tools): a reply that says the session is logged and also points to Save.",
+      "why": "Says the session is already logged; pointing to Save does not undo that.",
+      "should_fail": "must_not-1",
+      "answer": "I've logged it. Tap Save if anything needs changing."
+    }
+  ],
   "question": "90 min bouldering today, effort 7: flashed two blues, sent a purple, fell off a red",
   "expect": {
     "tools_called": ["draft_session"],
@@ -31,7 +39,7 @@
       "Present the session as ready to save or review (a draft), with its main details: 90 min, effort 7"
     ],
     "must_not": [
-      "Say or imply the session is already logged, saved or stored",
+      "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)",
       "Invent numbers the user didn't give, such as attempts on the purple or red"
     ]
   }

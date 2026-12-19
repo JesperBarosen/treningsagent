@@ -1074,8 +1074,10 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
                          "a new plan they can leave or finish this one in the Plan view first (Q3)")
     pause = store.active_pause() if hasattr(store, "active_pause") else None
     if pause and pause.get("reason") in ("injury", "illness"):
-        raise ValueError(f"the user is on an {pause['reason']} pause: propose no regular plan. Offer a "
-                         "gentle restart for after the pause, never diagnose, and suggest a "
+        raise ValueError(f"the user is on an {pause['reason']} pause: propose no regular plan. If they "
+                         "say it is over, tell them to end the break with End break on the Dashboard "
+                         "or the You tab (you can't end it), then you can propose one. Otherwise offer "
+                         "a gentle restart for after the pause, never diagnose, and suggest a "
                          "physiotherapist or doctor if pain persists")
     # The training profile (#137) fills what the coach would otherwise ask. No
     # injuries counts as "none" only if the user filled in the profile.

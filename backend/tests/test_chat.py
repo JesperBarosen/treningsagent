@@ -214,7 +214,7 @@ DRAFT_RUN = {**LOG_RUN, "id": "toolu_d", "name": "draft_session"}
 
 
 def test_the_prompt_asks_for_no_emoji_and_no_exclamation_marks():
-    assert "no emoji and no exclamation\nmarks" in chat.SYSTEM_PROMPT
+    assert "no emoji and no exclamation marks" in " ".join(chat.SYSTEM_PROMPT.split())
 
 
 def test_by_default_the_agent_drafts_and_nothing_is_stored(store):
@@ -232,8 +232,8 @@ def test_by_default_the_agent_drafts_and_nothing_is_stored(store):
     assert json.loads(result["content"]) == {"draft": True, "sport": "running",
                                               "date": "2026-11-10", "duration_min": 30,
                                               "effort": 5, "notes": None}
-    # log_session stays defined for old histories, next to draft_session.
-    assert "draft_session" in client.tools[0] and "log_session" in client.tools[0]
+    # log_session is not offered; old histories that call it still work (test below).
+    assert "draft_session" in client.tools[0] and "log_session" not in client.tools[0]
 
 
 def test_in_draft_mode_log_session_is_refused_and_stores_nothing(store):
@@ -269,8 +269,10 @@ def test_the_prompt_and_tools_follow_the_auto_save_setting(store):
         return " ".join(client.systems[0].split()), client.tools[0]
 
     system, offered = turn(auto_save=False)
-    assert "call draft_session" in system and "never that it is logged" in system
-    assert "[User saved the draft as: ...]" in system
+    assert "call draft_session" in system and "[User saved the draft as: ...]" in system
+    # What to say about a draft is in its tool description, said once.
+    assert "never say it is logged" in tools.DRAFT_SESSION["description"]
+    assert "logged" not in system
     system, offered = turn(auto_save=True)
     assert "Log sessions the user describes with log_session." in system
     assert "draft_session" not in offered

@@ -100,6 +100,7 @@ uv run python -m evals.run                          # all cases in evals/cases/
 uv run python -m evals.run progression_grade_names  # or just some
 uv run python -m evals.run --repeat 5               # pass rate per case, e.g. 4/5
 uv run python -m evals.run --judge-check            # check the judge itself
+uv run python -m evals.run --resume baseline        # finish a run that stopped on a fault
 ```
 
 Each case in `backend/evals/cases/` is a seed (sessions dated as days before
