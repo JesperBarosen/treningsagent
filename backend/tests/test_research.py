@@ -47,7 +47,7 @@ def test_hybrid_search_returns_claims_with_cite_evidence_and_study_type(lib_stor
     assert set(first) == {"id", "cite", "evidence", "study_type", "population", "text"}
     bosquet = next(c for c in out["claims"] if c["id"].startswith("bosquet-2007:"))
     assert bosquet["cite"] == "Bosquet 2007" and bosquet["study_type"] == "meta_analysis"
-    assert "Only these claim ids may be cited" in out["note"]
+    assert out["note"] == research.NOTE and "only these ids are valid" in out["note"]
 
 
 def test_rrf_puts_a_claim_found_both_ways_first():

@@ -141,8 +141,22 @@ def test_two_good_library_claims_mean_no_live_search():
 def test_weak_matches_still_go_live_and_library_claims_come_first():
     store = LiveStore(claims=[GOOD, WEAK])
     result = go(store)
-    assert len(result["claims"]) == 2 and result["note"] == research.NOTE
+    assert len(result["claims"]) == 2
     assert list(result).index("claims") < list(result).index("live")
+
+
+def test_with_claims_and_live_papers_the_note_lets_both_be_cited():
+    # The claims may be near misses: a note saying only they may be cited
+    # kept the coach from citing the live paper (research_live_when_library_empty).
+    result = go(LiveStore(claims=[WEAK]))
+    assert result["live"] and result["note"] == research.NOTE_WITH_LIVE
+    assert "Cite each claim or `live` paper you use" in result["note"]
+    assert "cite each one you mention as [[its id]], also one you doubt" in result["live_note"]
+
+
+def test_with_claims_and_no_live_papers_the_note_names_only_the_claims():
+    result = go(LiveStore(claims=[WEAK], live=lambda q: []))
+    assert result["live"] == [] and result["note"] == research.NOTE
 
 
 def test_at_most_one_live_search_per_message():
