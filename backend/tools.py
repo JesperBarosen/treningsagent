@@ -1258,7 +1258,8 @@ SEARCH_RESEARCH = {
                                                       "enum": list(research_library.CATEGORIES)},
                            "description": "Optional: narrow to these topics"},
             "k": {"type": "integer", "minimum": 1, "maximum": research.K_MAX,
-                  "description": f"How many claims (default {research.K_DEFAULT})"},
+                  "description": f"At most this many claims (default {research.K_DEFAULT}; never more than {research.MAX_CLAIMS}, "
+                                 "and fewer when fewer match well)"},
         },
         "required": ["query"],
         "additionalProperties": False,

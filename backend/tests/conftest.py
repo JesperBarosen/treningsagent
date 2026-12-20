@@ -7,6 +7,13 @@ from anthropic.types import Message
 import chat
 
 
+@pytest.fixture(autouse=True)
+def no_voyage_key(monkeypatch):
+    """No test calls Voyage by accident (a loaded .env would give search a key);
+    a test that wants the key sets it itself, or passes a fake client."""
+    monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
+
+
 class FakeStore:
     """In-memory stand-in for db.PostgresStore, so tests need no database."""
 

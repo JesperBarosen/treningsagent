@@ -31,6 +31,71 @@ and scores what comes back against graded gold labels.
 - Each row also holds the returned ids, their `score` (the search's RRF score,
   which the coach never sees) and the ids that pass `good_match`.
 
+## Rerank and the threshold
+
+With `VOYAGE_API_KEY`, `research.search` reranks 30 RRF candidates with Voyage and
+keeps claims at or over `research.RERANK_THRESHOLD`, at most 5, at most 2 per paper.
+The eval runs that path (a throwaway user has no profile, so no profile line) and
+writes the mode `rerank`. Each row records `candidates` (every candidate with its
+`rerank` score), `rerank_scores` for the returned claims, `left_out` and `rerank_ms`.
+
+    python -m evals.retrieval --sweep 0.4,0.5,0.6 --split tune [--model rerank-3-lite]
+
+`--sweep` asks Voyage once per query and prints the metrics for each T from those
+scores (no file written); `--threshold T` runs the normal eval with another T.
+
+**Chosen: rerank-3, T = 0.5** (picked on the tune split, 25 queries, then run once
+on check). Tune split, per T (rerank-3; "bait" = distractor queries with a bait claim
+in the top 5):
+
+| T | precision@5 | recall@5 | empty: nothing | bait in top 5 | claims returned |
+|---|---|---|---|---|---|
+| no threshold (best 5 by rerank) | 0.42 | 0.93 | 0.00 | 0.83 | 5.0 |
+| 0.40 | 0.58 | 0.93 | 0.60 | 0.83 | 3.4 |
+| 0.44 | 0.63 | 0.90 | 0.60 | 0.67 | 2.9 |
+| 0.46 | 0.70 | 0.88 | 0.80 | 0.67 | 2.5 |
+| 0.48 | 0.75 | 0.86 | 1.00 | 0.67 | 2.3 |
+| **0.50** | **0.76** | **0.79** | **1.00** | **0.50** | 2.1 |
+| 0.52 | 0.70 | 0.69 | 1.00 | 0.33 | 1.8 |
+| 0.56 | 0.60 | 0.55 | 1.00 | 0.33 | 1.5 |
+| 0.60 | 0.68 | 0.55 | 1.00 | 0.33 | 1.3 |
+| 0.70 | 0.58 | 0.37 | 1.00 | 0.00 | 0.7 |
+
+Why 0.5: it is the highest T that keeps recall@5 over 0.75 (0.52 and up lose recall
+fast, and precision falls with it) and it already returns nothing for every
+empty query on tune. Models compared on tune at their best T that keeps recall
+over 0.75: `rerank-3-lite` T 0.50: precision 0.64, empty 0.60, bait 1.00;
+`rerank-2.5-lite` T 0.50: 0.61, 0.80, 1.00; `rerank-2.5` T 0.50: 0.61, 0.80, 1.00;
+`rerank-3` T 0.50: 0.76, 1.00, 0.50. `rerank-3` was better on precision, empty and bait; its recall is in the same range. Both
+`rerank-3` and `rerank-3-lite` have 200 million free tokens; `rerank-2.5` and
+`rerank-2.5-lite` have none. The 0.5 only means something for `rerank-3`: scores
+of another model are on another scale, so a model change means a new sweep.
+
+**Result** (`evals/results/2026-12-20-retrieval-rerank-rerank-threshold.json`),
+before is the claim-context hybrid run:
+
+| split | | precision@5 | recall@5 | empty: nothing | bait in top 5 |
+|---|---|---|---|---|---|
+| all 37 | before | 0.41 | 0.88 | 0.00 | 0.67 |
+| all 37 | after | 0.77 | 0.79 | 0.88 | 0.44 |
+| check 12 | before | 0.47 | 0.83 | 0.00 | 0.67 |
+| check 12 | after | 0.80 | 0.81 | 0.67 | 0.33 |
+
+Targets (bait <= 0.25, empty >= 0.6, precision >= 0.6, recall >= 0.75): met on
+precision, recall and empty; **missed on bait** (0.44 on all 37, 0.33 on check).
+Why: a bait claim is a near-identical claim from a paper on another population or
+variable, and the reranker scores it like the right one (`d-longest-run-marathon-en`:
+right claim 0.61, bait 0.50; `d-cut-volume-return-en`: bait claims 0.67 and 0.66 where
+the only gold claim is not found at all). A threshold cannot separate scores that
+close: bait <= 0.25 needs T about 0.7, where recall falls to 0.37. What is left is
+the contexts' job (they name the population, and the coach says who was studied)
+and the citation branch. One empty query still returns claims
+(`d-polarized-climbers-no`: Muñoz 2014 on recreational runners scores 0.6 for a
+question on climbers).
+
+**Latency.** One rerank call per search takes about 0.3 s (37 queries: median 283 ms,
+p90 335 ms, max 454 ms); the timeout is 3 s, then the RRF order is used.
+
 ## Gold labels the builder was least sure of
 
 1. `d-cut-mileage-injury-en`: `fokkema-2020:c2` and `frandsen-2025:c2` as 2 (null

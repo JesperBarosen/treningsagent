@@ -12,6 +12,7 @@ flowchart LR
     claude["Claude API<br/>claude-haiku-5-5"]
     db[("Supabase Postgres<br/>auth, RLS, pgvector")]
     pmc["Europe PMC<br/>live paper search"]
+    voyage["Voyage AI<br/>embeddings, rerank"]
 
     phone -->|"loads pages"| next
     phone -->|"sign in"| db
@@ -20,6 +21,7 @@ flowchart LR
     api -->|"queries as the user"| db
     api -->|"tool-use loop"| claude
     api -->|"only if the library is thin"| pmc
+    api -->|"query embedding, rerank of 30 claims"| voyage
 ```
 
 Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAPI backend directly: `NEXT_PUBLIC_API_URL` in `frontend/lib/api.ts`. Next.js serves pages and refreshes the sign-in cookie in `frontend/proxy.ts`. It does not proxy API calls. Supabase Auth signs the user in. The backend verifies the token against the project's public keys, so it holds no shared secret (`backend/auth.py`).
@@ -61,6 +63,7 @@ Defined in `backend/tools.py`, dispatched by `run_tool`.
 - The first migration removes default grants. Each later migration grants only the columns and operations it needs (for example `select, insert` on `sessions`). The research tables are read-only for the app.
 - `PostgresStore` in `backend/db.py` runs every query inside a transaction as role `authenticated`, with the user's id in `request.jwt.claims`. RLS then limits every query to that user's rows, even if the code has a bug.
 - The backend never applies migrations. Run a new one in Supabase by hand. CI applies all of them to a fresh local database.
+- `search_research` sends the coach's question to Voyage (embedding and rerank), with one profile line for the rerank: weekly km and, only when it is a bare grade (6b, V5, a gym colour), the climbing level. Injuries, goals and free text never leave the app that way. All Voyage calls of one search share a budget of about 6 s; past it, live papers are not reranked.
 - Closed beta: only emails in `beta_invites` can use any endpoint. CORS allows only the frontend origin(s) (`ALLOWED_ORIGINS`).
 
 ## Research
@@ -68,8 +71,8 @@ Defined in `backend/tools.py`, dispatched by `run_tool`.
 Design: `docs/research-library.md`.
 
 - **Library**: papers are YAML files in `research-library/papers/`, loaded by `backend/research_load.py` into `research_papers`, `research_claims` and `rule_sources`. Each claim has a `context` (who was studied, what, which sport; drafted by `backend/research_context.py`, reviewed) that is embedded and full-text searched with its text and shown to the coach beside it. Claims have Voyage embeddings (`backend/research_embed.py`).
-- **Search**: `research.search` runs hybrid search in Postgres (full text plus vectors). Without an embedding it falls back to full text.
-- **Live search**: when fewer than two claims match well (`LIVE_BELOW = 2`), the backend asks Europe PMC once per message (`backend/europepmc.py`: 3 s timeout, top 3, filtered, abstract wrapped as untrusted data). It is capped per user per day. The `search_research` description tells Claude to say these papers are unchecked.
+- **Search**: `research.search` runs hybrid search in Postgres (full text plus vectors) for up to 30 candidates, then Voyage reranks them (`rerank-3`, `research_embed.py`, 3 s timeout) on context plus text and the question plus one profile line (weekly km, climbing level; never injuries). Claims at or over `RERANK_THRESHOLD` are kept, at most 5 and 2 per paper, and the result says how many were `left_out`. Without a key, or when Voyage fails, it is the RRF order filtered by `good_match`; without an embedding it falls back to full text. `mode` says which ran: `rerank`, `hybrid` or `full_text`.
+- **Live search**: when no claim passes the rerank threshold (without the rerank: fewer than two `good_match` claims, `LIVE_BELOW = 2`), the backend asks Europe PMC once per message (`backend/europepmc.py`: 3 s timeout, top 3, filtered, abstract wrapped as untrusted data), and the papers go through the same rerank and threshold. It is capped per user per day. The `search_research` description tells Claude to say these papers are unchecked.
 - **Chips**: the reply cites `[[claim-id]]` or `[[pmid:...]]`. The frontend turns each into a chip.
 
 ## Limits and cost

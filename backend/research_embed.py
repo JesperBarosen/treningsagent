@@ -28,6 +28,19 @@ TIMEOUT_S = 2.0  # a query embedding slower than this falls back to full text (6
 BATCH = 128      # texts per request when loading (the API allows up to 1,000)
 
 
+CONNECT_TIMEOUT_S = 1.0  # a host that doesn't answer fast is treated as down
+_clients: dict[float, httpx.Client] = {}
+
+
+def shared_client(timeout: float) -> httpx.Client:
+    """One client per timeout for the whole process: searches reuse its
+    connection (no new TLS handshake each time). `timeout` caps each phase
+    (write, read, pool); connecting gets a shorter limit."""
+    if timeout not in _clients:
+        _clients[timeout] = httpx.Client(timeout=httpx.Timeout(timeout, connect=min(CONNECT_TIMEOUT_S, timeout)))
+    return _clients[timeout]
+
+
 class EmbeddingError(Exception):
     """No key, a timeout or a bad response: the caller falls back or skips."""
 
@@ -45,7 +58,7 @@ class VoyageClient:
 
     def __init__(self, api_key: str, timeout: float = TIMEOUT_S, http: httpx.Client | None = None):
         self._key = api_key
-        self._http = http or httpx.Client(timeout=timeout)
+        self._http = http or shared_client(timeout)
 
     def embed(self, texts: list[str], input_type: str) -> list[list[float]]:
         """One vector per text, in order. input_type is "query" or "document"."""
@@ -72,3 +85,62 @@ def from_env() -> VoyageClient | None:
     """A client with VOYAGE_API_KEY, or None when the key isn't set."""
     key = os.environ.get("VOYAGE_API_KEY", "").strip()
     return VoyageClient(key) if key else None
+
+
+# --- Rerank (docs/research-library.md 6.2) -----------------------------------
+# Checked on docs.voyageai.com on 2026-12-20: rerank-3 and rerank-3-lite are
+# current (32k context) and the first 200 million tokens per account are free
+# for both (rerank-2.5 and 2.5-lite have none). rerank-3-lite is USD 0.02 per
+# million tokens, rerank-3 USD 0.05. rerank-3 won on the retrieval eval's tune
+# split (evals/retrieval/README.md). A search of 30 claims is about 3,000
+# tokens, so the free tokens cover ~65,000 searches.
+RERANK_MODEL = "rerank-3"
+RERANK_PRICE_USD_PER_MILLION_TOKENS = 0.05
+RERANK_URL = "https://api.voyageai.com/v1/rerank"
+RERANK_TIMEOUT_S = 3.0  # the coach waits for it; slower falls back to the RRF order
+
+
+class RerankError(Exception):
+    """No key, a timeout or a bad response: the caller keeps the RRF order."""
+
+
+class Reranker(Protocol):
+    model: str
+
+    def rerank(self, query: str, documents: list[str]) -> list[float]: ...
+
+
+class VoyageReranker:
+    """A small client for Voyage's rerank endpoint."""
+
+    def __init__(self, api_key: str, timeout: float = RERANK_TIMEOUT_S, http: httpx.Client | None = None,
+                 model: str = RERANK_MODEL):
+        self._key = api_key
+        self.model = model  # the retrieval eval compares models; the app uses RERANK_MODEL
+        self._http = http or shared_client(timeout)
+
+    def rerank(self, query: str, documents: list[str]) -> list[float]:
+        """One relevance score (0 to 1) per document, in the documents' order."""
+        if not documents:
+            return []
+        try:
+            response = self._http.post(RERANK_URL, headers={"Authorization": f"Bearer {self._key}"},
+                                       json={"model": self.model, "query": query, "documents": documents,
+                                             "truncation": True})
+            response.raise_for_status()
+            data = response.json()["data"]
+            scores: dict[int, float] = {int(d["index"]): float(d["relevance_score"]) for d in data}
+        except httpx.TimeoutException as e:
+            raise RerankError("Voyage rerank timed out") from e
+        except (httpx.HTTPError, KeyError, ValueError, TypeError) as e:
+            # Never include the request (it carries the key) in the message.
+            raise RerankError(f"Voyage rerank failed: {type(e).__name__}") from None
+        if sorted(scores) != list(range(len(documents))):
+            raise RerankError("Voyage rerank returned the wrong number of scores")
+        return [scores[i] for i in range(len(documents))]
+
+
+def reranker_from_env(model: str = RERANK_MODEL) -> VoyageReranker | None:
+    """A reranker with VOYAGE_API_KEY, or None when the key isn't set."""
+    key = os.environ.get("VOYAGE_API_KEY", "").strip()
+    return VoyageReranker(key, model=model) if key else None
