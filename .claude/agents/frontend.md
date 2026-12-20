@@ -31,4 +31,5 @@ You build the frontend of this app (Next.js 16, Tailwind, TypeScript). You work 
 These are added by the weekly dream, from evidence. Do not edit them.
 
 <!-- learned:start -->
+- Never pipe or type a script into Python; write a file and run it, or use node. (no-stdin-python)
 <!-- learned:end -->

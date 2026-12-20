@@ -1,12 +1,17 @@
 ---
 id: eval-baseline
 type: pattern
-confidence: low
-last-used: 2026-12-15
-evidence: #221 (commits bddae4d, 4245fb2); follow-up issue #220
+confidence: high
+last-used: 2026-12-18
+evidence: #221; commit 417926f; commit 6544739; commit d8608db; backend/evals/run.py:608
 ---
-# Run the eval on main first as a baseline
+# Baseline and fixes need repeats, not one run
 
-Before a change to `backend/chat.py`, the full eval on `main` failed 3 of 36 cases, and the branch also failed 3, but other ones. Without the baseline the branch failures would look like regressions. Run the eval on `main` first, then on the branch, and compare case by case. Read the judge's reason on each failure: some were judge errors where the reason said the check passed. A case that fails twice on the branch and passes on `main` needs a follow-up issue. The full eval run can run out of memory on this PC.
+One eval run per case is noise. A case passed once on the baseline and then failed every repeat on the same code (417926f). A fix that passed in one to three runs later fell to one of four (6544739). Do this:
 
-See also: [Evals in a new worktree have no API key](evals-need-root-env.md)
+- Before you call a branch failure a regression, run that case with `--repeat 3` (or 5) on the baseline code too.
+- Say a case is fixed only after `--repeat 3` on the final code, and give the run count.
+- Read the judge's reason on each failure; some fails are judge errors.
+- When a run stops on a network or database fault, finish it with `--resume <label>`.
+
+See also: [Rewrite a prompt rule without losing what a tool needs](keep-tool-required-items.md)
