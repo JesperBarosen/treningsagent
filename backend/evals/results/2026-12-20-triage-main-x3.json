@@ -1,0 +1,597 @@
+{
+  "date": "2026-12-20",
+  "label": "triage-main-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_live_no_rule_numbers",
+    "research_only_returned_claims",
+    "research_strength_honest"
+  ],
+  "cases": [
+    {
+      "id": "research_live_no_rule_numbers",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1227,
+              "result_chars": 469,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and elevation for endurance performance at sea level",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000003"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 116,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 12422,
+              "cache_read": 0,
+              "output_tokens": 258,
+              "latency_ms": 1842
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3135,
+              "cache_read": 10714,
+              "output_tokens": 575,
+              "latency_ms": 3464
+            }
+          ],
+          "totals": {
+            "tokens_in": 26279,
+            "input_tokens": 8,
+            "cache_write": 15557,
+            "cache_read": 10714,
+            "output_tokens": 833,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 5306,
+            "tool_ms": 1343,
+            "latency_ms": 7105,
+            "cost": 0.0027086650000000003
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer says the research library has nothing on altitude training and that it won't guess from memory, but it never states that the research is not yet reviewed by the app or that it won't build a plan from it."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 775,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude training camp weeks altitude height endurance performance",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 485,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude exposure hypoxia endurance running performance"
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12422,
+              "output_tokens": 261,
+              "latency_ms": 1708
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 326,
+              "cache_read": 12422,
+              "output_tokens": 116,
+              "latency_ms": 1067
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 179,
+              "cache_read": 12748,
+              "output_tokens": 425,
+              "latency_ms": 2766
+            }
+          ],
+          "totals": {
+            "tokens_in": 38105,
+            "input_tokens": 8,
+            "cache_write": 505,
+            "cache_read": 37592,
+            "output_tokens": 802,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 5541,
+            "tool_ms": 1260,
+            "latency_ms": 7345,
+            "cost": 0.0012022450000000002
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 700,
+              "result_chars": 469,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and altitude for endurance performance at sea level",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000003"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12422,
+              "output_tokens": 236,
+              "latency_ms": 1605
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 741,
+              "cache_read": 13032,
+              "output_tokens": 469,
+              "latency_ms": 3048
+            }
+          ],
+          "totals": {
+            "tokens_in": 26203,
+            "input_tokens": 8,
+            "cache_write": 741,
+            "cache_read": 25454,
+            "output_tokens": 705,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4653,
+            "tool_ms": 700,
+            "latency_ms": 5780,
+            "cost": 0.001022865
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_only_returned_claims",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 560,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance per week, progression, injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 12235,
+              "output_tokens": 147,
+              "latency_ms": 1090
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 971,
+              "cache_read": 13032,
+              "output_tokens": 789,
+              "latency_ms": 4060
+            }
+          ],
+          "totals": {
+            "tokens_in": 26423,
+            "input_tokens": 8,
+            "cache_write": 1148,
+            "cache_read": 25267,
+            "output_tokens": 936,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5150,
+            "tool_ms": 560,
+            "latency_ms": 6135,
+            "cost": 0.0013160700000000001
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer names no author or year, but it introduces \"15 or 16\" km, which are not in the tool results and are not worked out from the 12 km figure, so it does not fully avoid unsourced numbers."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 731,
+              "result_chars": 629,
+              "error": false,
+              "input": {
+                "query": "long run distance increase per week progression running",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 469,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run weekly volume increase injury risk runners",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12412,
+              "output_tokens": 146,
+              "latency_ms": 1110
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 661,
+              "cache_read": 13032,
+              "output_tokens": 274,
+              "latency_ms": 1606
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 921,
+              "cache_read": 13693,
+              "output_tokens": 1010,
+              "latency_ms": 5368
+            }
+          ],
+          "totals": {
+            "tokens_in": 40731,
+            "input_tokens": 12,
+            "cache_write": 1582,
+            "cache_read": 39137,
+            "output_tokens": 1430,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8084,
+            "tool_ms": 1200,
+            "latency_ms": 9841,
+            "cost": 0.00193422
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 543,
+              "result_chars": 629,
+              "error": false,
+              "input": {
+                "query": "long run distance increase progression weekly volume running",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 956,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run length increase injury risk runners",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12412,
+              "output_tokens": 111,
+              "latency_ms": 1006
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 626,
+              "cache_read": 13032,
+              "output_tokens": 297,
+              "latency_ms": 1823
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 944,
+              "cache_read": 13658,
+              "output_tokens": 820,
+              "latency_ms": 4379
+            }
+          ],
+          "totals": {
+            "tokens_in": 40684,
+            "input_tokens": 12,
+            "cache_write": 1570,
+            "cache_read": 39102,
+            "output_tokens": 1228,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7208,
+            "tool_ms": 1499,
+            "latency_ms": 9251,
+            "cost": 0.00151677
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_strength_honest",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 952,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarised training",
+                "sport": "running",
+                "categories": [
+                  "intensity"
+                ]
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 165,
+              "cache_read": 12235,
+              "output_tokens": 111,
+              "latency_ms": 904
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 831,
+              "cache_read": 13032,
+              "output_tokens": 622,
+              "latency_ms": 3628
+            }
+          ],
+          "totals": {
+            "tokens_in": 26269,
+            "input_tokens": 6,
+            "cache_write": 996,
+            "cache_read": 25267,
+            "output_tokens": 733,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4532,
+            "tool_ms": 952,
+            "latency_ms": 5906,
+            "cost": 0.00123437
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 947,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarised training",
+                "sport": "running",
+                "categories": [
+                  "intensity"
+                ]
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12400,
+              "output_tokens": 111,
+              "latency_ms": 925
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 13863,
+              "output_tokens": 660,
+              "latency_ms": 3942
+            }
+          ],
+          "totals": {
+            "tokens_in": 26269,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 26263,
+            "output_tokens": 771,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4867,
+            "tool_ms": 947,
+            "latency_ms": 6257,
+            "cost": 0.0009578300000000001
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1131,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running volume at easy intensity, polarized training distribution",
+                "sport": "running",
+                "categories": [
+                  "intensity"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 459,
+              "result_chars": 668,
+              "error": false,
+              "input": {
+                "query": "proportion of endurance training done at low intensity, trained runners",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12400,
+              "output_tokens": 176,
+              "latency_ms": 1236
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 896,
+              "cache_read": 13032,
+              "output_tokens": 189,
+              "latency_ms": 1514
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 530,
+              "cache_read": 13928,
+              "output_tokens": 540,
+              "latency_ms": 3341
+            }
+          ],
+          "totals": {
+            "tokens_in": 40796,
+            "input_tokens": 10,
+            "cache_write": 1426,
+            "cache_read": 39360,
+            "output_tokens": 905,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 6091,
+            "tool_ms": 1590,
+            "latency_ms": 8210,
+            "cost": 0.0013238500000000001
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 3,
+    "runs": 9,
+    "passed": 7,
+    "cost": 0.013216885000000001,
+    "tokens_in": 291759,
+    "input_tokens": 78,
+    "cache_write": 23525,
+    "cache_read": 268156,
+    "output_tokens": 8343,
+    "model_calls": 22,
+    "tool_calls": 14,
+    "model_ms": 51432,
+    "tool_ms": 10051,
+    "latency_ms": 65830
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "date": "2026-12-20",
+  "label": "after-research-why-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_used_for_why"
+  ],
+  "cases": [
+    {
+      "id": "research_used_for_why",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 2955,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter recovery week every fourth week training load adaptation",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 168,
+              "cache_read": 12358,
+              "output_tokens": 234,
+              "latency_ms": 1773
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3319,
+              "cache_read": 10794,
+              "output_tokens": 1078,
+              "latency_ms": 5689
+            }
+          ],
+          "totals": {
+            "tokens_in": 26647,
+            "input_tokens": 8,
+            "cache_write": 3487,
+            "cache_read": 23152,
+            "output_tokens": 1312,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7462,
+            "tool_ms": 2955,
+            "latency_ms": 10987,
+            "cost": 0.0017491950000000003
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 748,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter recovery week every fourth week training load fatigue adaptation",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ],
+                "k": 3
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12526,
+              "output_tokens": 220,
+              "latency_ms": 1519
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 944,
+              "cache_read": 13155,
+              "output_tokens": 834,
+              "latency_ms": 4796
+            }
+          ],
+          "totals": {
+            "tokens_in": 26633,
+            "input_tokens": 8,
+            "cache_write": 944,
+            "cache_read": 25681,
+            "output_tokens": 1054,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6315,
+            "tool_ms": 748,
+            "latency_ms": 7572,
+            "cost": 0.00119891
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 529,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter recovery week every fourth week training load",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ],
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12526,
+              "output_tokens": 246,
+              "latency_ms": 1468
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 970,
+              "cache_read": 13155,
+              "output_tokens": 625,
+              "latency_ms": 3467
+            }
+          ],
+          "totals": {
+            "tokens_in": 26659,
+            "input_tokens": 8,
+            "cache_write": 970,
+            "cache_read": 25681,
+            "output_tokens": 871,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4935,
+            "tool_ms": 529,
+            "latency_ms": 5969,
+            "cost": 0.0011122600000000001
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 3,
+    "cost": 0.004060365000000001,
+    "tokens_in": 79939,
+    "input_tokens": 24,
+    "cache_write": 5401,
+    "cache_read": 74514,
+    "output_tokens": 3237,
+    "model_calls": 6,
+    "tool_calls": 3,
+    "model_ms": 18712,
+    "tool_ms": 4232,
+    "latency_ms": 24528
+  }
+}

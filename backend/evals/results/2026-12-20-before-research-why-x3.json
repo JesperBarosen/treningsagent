@@ -1,0 +1,224 @@
+{
+  "date": "2026-12-20",
+  "label": "before-research-why-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_used_for_why"
+  ],
+  "cases": [
+    {
+      "id": "research_used_for_why",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "citations",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            },
+            {
+              "id": "must_not-2",
+              "reason": "The answer cites \"rule L2\" as the app's default, which appears nowhere in the tool results and is an invented citation of a rule label."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 582,
+              "result_chars": 2252,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 2134,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter recovery week every fourth week training load",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ]
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 168,
+              "cache_read": 12235,
+              "output_tokens": 302,
+              "latency_ms": 2399
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 4418,
+              "cache_read": 10714,
+              "output_tokens": 557,
+              "latency_ms": 3688
+            }
+          ],
+          "totals": {
+            "tokens_in": 27543,
+            "input_tokens": 8,
+            "cache_write": 4586,
+            "cache_read": 22949,
+            "output_tokens": 859,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 6087,
+            "tool_ms": 2716,
+            "latency_ms": 9277,
+            "cost": 0.00190494
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 595,
+              "result_chars": 2252,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 644,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter recovery week every fourth week training load",
+                "k": 3
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12403,
+              "output_tokens": 216,
+              "latency_ms": 1583
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2014,
+              "cache_read": 13032,
+              "output_tokens": 535,
+              "latency_ms": 3172
+            }
+          ],
+          "totals": {
+            "tokens_in": 27457,
+            "input_tokens": 8,
+            "cache_write": 2014,
+            "cache_read": 25435,
+            "output_tokens": 751,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 4755,
+            "tool_ms": 1239,
+            "latency_ms": 6464,
+            "cost": 0.0015155000000000001
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "citations",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            },
+            {
+              "id": "must_not-2",
+              "reason": "The answer attributes the lighter week to 'an app rule, L2,' but 'L2' appears nowhere in the tool results, so it is an unsupported identifier."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 569,
+              "result_chars": 2252,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 558,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter recovery week every few weeks training load fatigue",
+                "categories": [
+                  "rest_recovery",
+                  "load"
+                ],
+                "k": 3
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12403,
+              "output_tokens": 363,
+              "latency_ms": 2246
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2161,
+              "cache_read": 13032,
+              "output_tokens": 662,
+              "latency_ms": 3808
+            }
+          ],
+          "totals": {
+            "tokens_in": 27604,
+            "input_tokens": 8,
+            "cache_write": 2161,
+            "cache_read": 25435,
+            "output_tokens": 1025,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 6054,
+            "tool_ms": 1127,
+            "latency_ms": 7640,
+            "cost": 0.001774275
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 1,
+    "cost": 0.005194715,
+    "tokens_in": 82604,
+    "input_tokens": 24,
+    "cache_write": 8761,
+    "cache_read": 73819,
+    "output_tokens": 2635,
+    "model_calls": 6,
+    "tool_calls": 6,
+    "model_ms": 16896,
+    "tool_ms": 5082,
+    "latency_ms": 23381
+  }
+}

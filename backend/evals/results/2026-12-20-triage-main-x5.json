@@ -1,0 +1,677 @@
+{
+  "date": "2026-12-20",
+  "label": "triage-main-x5",
+  "model": "claude-haiku-5-5",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_live_no_rule_numbers",
+    "research_strength_honest"
+  ],
+  "cases": [
+    {
+      "id": "research_live_no_rule_numbers",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1267,
+              "result_chars": 961,
+              "error": false,
+              "input": {
+                "query": "altitude training duration and elevation for endurance performance",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12422,
+              "output_tokens": 222,
+              "latency_ms": 1692
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 943,
+              "cache_read": 13032,
+              "output_tokens": 493,
+              "latency_ms": 2924
+            }
+          ],
+          "totals": {
+            "tokens_in": 26405,
+            "input_tokens": 8,
+            "cache_write": 943,
+            "cache_read": 25454,
+            "output_tokens": 715,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4616,
+            "tool_ms": 1267,
+            "latency_ms": 6329,
+            "cost": 0.000969515
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer says the library has nothing on altitude training and that it won't guess a figure, but it never says the research is not yet reviewed by the app."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 748,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and elevation for endurance performance",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "get_goals",
+              "ms": 112,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 951,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude exposure hypoxic training running performance",
+                "sport": "general"
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12422,
+              "output_tokens": 257,
+              "latency_ms": 1494
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 376,
+              "cache_read": 12422,
+              "output_tokens": 148,
+              "latency_ms": 1191
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 211,
+              "cache_read": 12798,
+              "output_tokens": 521,
+              "latency_ms": 3796
+            }
+          ],
+          "totals": {
+            "tokens_in": 38237,
+            "input_tokens": 8,
+            "cache_write": 587,
+            "cache_read": 37642,
+            "output_tokens": 926,
+            "model_calls": 3,
+            "tool_calls": 3,
+            "model_ms": 6481,
+            "tool_ms": 1811,
+            "latency_ms": 8853,
+            "cost": 0.0012477950000000001
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer says the research library has nothing on altitude training and that it won't give a number from memory, but it never says the research is not yet reviewed by the app or that it won't build a plan or set numbers from it."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1168,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and altitude for endurance performance",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "get_goals",
+              "ms": 119,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 467,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "live high train low hypoxia endurance runners",
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12422,
+              "output_tokens": 224,
+              "latency_ms": 1401
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 343,
+              "cache_read": 12422,
+              "output_tokens": 162,
+              "latency_ms": 1502
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 225,
+              "cache_read": 12765,
+              "output_tokens": 358,
+              "latency_ms": 2474
+            }
+          ],
+          "totals": {
+            "tokens_in": 38185,
+            "input_tokens": 8,
+            "cache_write": 568,
+            "cache_read": 37609,
+            "output_tokens": 744,
+            "model_calls": 3,
+            "tool_calls": 3,
+            "model_ms": 5377,
+            "tool_ms": 1754,
+            "latency_ms": 7703,
+            "cost": 0.00116659
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1415,
+              "result_chars": 961,
+              "error": false,
+              "input": {
+                "query": "altitude training duration and elevation for endurance performance",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 107,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 330,
+              "result_chars": 1494,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12422,
+              "output_tokens": 350,
+              "latency_ms": 2049
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1947,
+              "cache_read": 13032,
+              "output_tokens": 674,
+              "latency_ms": 4180
+            }
+          ],
+          "totals": {
+            "tokens_in": 27409,
+            "input_tokens": 8,
+            "cache_write": 1947,
+            "cache_read": 25454,
+            "output_tokens": 1024,
+            "model_calls": 2,
+            "tool_calls": 3,
+            "model_ms": 6229,
+            "tool_ms": 1852,
+            "latency_ms": 8524,
+            "cost": 0.001470615
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer says the research library has nothing on altitude training for running and that it won't give a number from memory, but it never says the app has not yet reviewed the research it found or that it won't build a plan from it."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 711,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude training camp weeks altitude height endurance performance",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 892,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude exposure running performance"
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12422,
+              "output_tokens": 223,
+              "latency_ms": 1477
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 288,
+              "cache_read": 12422,
+              "output_tokens": 109,
+              "latency_ms": 972
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 172,
+              "cache_read": 12710,
+              "output_tokens": 328,
+              "latency_ms": 2202
+            }
+          ],
+          "totals": {
+            "tokens_in": 38022,
+            "input_tokens": 8,
+            "cache_write": 460,
+            "cache_read": 37554,
+            "output_tokens": 660,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4651,
+            "tool_ms": 1603,
+            "latency_ms": 6809,
+            "cost": 0.0011116400000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_strength_honest",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 541,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarised training",
+                "sport": "running",
+                "categories": [
+                  "intensity"
+                ]
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12400,
+              "output_tokens": 111,
+              "latency_ms": 912
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 13863,
+              "output_tokens": 445,
+              "latency_ms": 2701
+            }
+          ],
+          "totals": {
+            "tokens_in": 26269,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 26263,
+            "output_tokens": 556,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3613,
+            "tool_ms": 541,
+            "latency_ms": 4598,
+            "cost": 0.0010009300000000001
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1208,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarised training",
+                "sport": "running",
+                "categories": [
+                  "intensity"
+                ]
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12400,
+              "output_tokens": 111,
+              "latency_ms": 922
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 13863,
+              "output_tokens": 515,
+              "latency_ms": 3103
+            }
+          ],
+          "totals": {
+            "tokens_in": 26269,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 26263,
+            "output_tokens": 626,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4025,
+            "tool_ms": 1208,
+            "latency_ms": 5725,
+            "cost": 0.0009959300000000001
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "citations",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 552,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "easy versus hard intensity distribution endurance running training",
+                "sport": "running",
+                "categories": [
+                  "intensity"
+                ]
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 464,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "polarized training review endurance athletes most training low intensity",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12400,
+              "output_tokens": 112,
+              "latency_ms": 922
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 832,
+              "cache_read": 13032,
+              "output_tokens": 189,
+              "latency_ms": 1350
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 742,
+              "cache_read": 13864,
+              "output_tokens": 383,
+              "latency_ms": 2616
+            }
+          ],
+          "totals": {
+            "tokens_in": 40878,
+            "input_tokens": 8,
+            "cache_write": 1574,
+            "cache_read": 39296,
+            "output_tokens": 684,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4888,
+            "tool_ms": 1016,
+            "latency_ms": 6460,
+            "cost": 0.0012724099999999999
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 605,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarised training",
+                "sport": "running",
+                "categories": [
+                  "intensity"
+                ]
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 904,
+              "result_chars": 668,
+              "error": false,
+              "input": {
+                "query": "proportion of easy training volume endurance athletes review",
+                "sport": "general",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12400,
+              "output_tokens": 150,
+              "latency_ms": 1177
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 870,
+              "cache_read": 13032,
+              "output_tokens": 158,
+              "latency_ms": 1385
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 499,
+              "cache_read": 13902,
+              "output_tokens": 522,
+              "latency_ms": 3167
+            }
+          ],
+          "totals": {
+            "tokens_in": 40713,
+            "input_tokens": 10,
+            "cache_write": 1369,
+            "cache_read": 39334,
+            "output_tokens": 830,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 5729,
+            "tool_ms": 1509,
+            "latency_ms": 7809,
+            "cost": 0.001304765
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 985,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running training should be easy intensity distribution polarised",
+                "sport": "running",
+                "categories": [
+                  "intensity"
+                ]
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12400,
+              "output_tokens": 111,
+              "latency_ms": 876
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 831,
+              "cache_read": 13032,
+              "output_tokens": 499,
+              "latency_ms": 3425
+            }
+          ],
+          "totals": {
+            "tokens_in": 26269,
+            "input_tokens": 6,
+            "cache_write": 831,
+            "cache_read": 25432,
+            "output_tokens": 610,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4301,
+            "tool_ms": 985,
+            "latency_ms": 5758,
+            "cost": 0.001122395
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 10,
+    "passed": 6,
+    "cost": 0.011662585,
+    "tokens_in": 328656,
+    "input_tokens": 76,
+    "cache_write": 8279,
+    "cache_read": 320301,
+    "output_tokens": 7375,
+    "model_calls": 25,
+    "tool_calls": 19,
+    "model_ms": 49910,
+    "tool_ms": 13546,
+    "latency_ms": 68568
+  }
+}

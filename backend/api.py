@@ -132,7 +132,18 @@ def post_chat(
                         drafts=tool_results(messages[turn_start:], "draft_session"),
                         proposals=tool_results(messages[turn_start:], "propose_program"),
                         change_proposals=tool_results(messages[turn_start:], "propose_plan_change"),
-                        profile_updates=tool_results(messages[turn_start:], "propose_profile_update"))
+                        profile_updates=profile_updates(messages[turn_start:]))
+
+
+def profile_updates(turn: list[dict]) -> list[dict]:
+    """The profile changes propose_profile_update proposed in these messages,
+    once each: a second call with the same changes (e.g. made again next to a
+    retried propose_program) would show the user two identical Save cards."""
+    unique: list[dict] = []
+    for update in tool_results(turn, "propose_profile_update"):
+        if all(update.get("changes") != seen.get("changes") for seen in unique):
+            unique.append(update)
+    return unique
 
 
 def logged_sessions(turn: list[dict]) -> list[dict]:

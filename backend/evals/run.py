@@ -10,7 +10,9 @@ ask its question through the chat loop, check which tools were called, have a
 cheap Claude judge grade the answer against the case's must / must_not lists
 (must_not checks shown as "The answer avoids: ...", so passed always means good),
 then delete every row that user has. Prints pass/fail per run, a pass rate
-per case with --repeat, and the cost.
+per case with --repeat, and the cost. A case with `"safety": true` must pass
+every run: one failed run of it is reported as FAILED, and evals.compare lists
+it as worse.
 
 --judge-check tests the judge instead: it grades each case's `known_bad`
 answer (an answer with one planted mistake) and must fail the check that
@@ -148,6 +150,9 @@ def load_case(path: Path, today: date | None = None) -> dict:
     text = re.sub(r"\{monday\+(\d+)\}",
                   lambda m: (next_monday + timedelta(days=int(m.group(1)))).isoformat(), text)
     case = json.loads(text)
+    if "safety" in case and not isinstance(case["safety"], bool):
+        # Only true turns the mark on; "false" or 1 would be read as on.
+        raise ValueError(f"{path.name}: safety must be true or false, got {case['safety']!r}")
     if "seed_from" in case:
         # Through load_case, so the other case's placeholders are filled in too.
         other = load_case(CASES_DIR / f"{case['seed_from']}.json", today)
@@ -531,6 +536,34 @@ def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = N
     return out
 
 
+def case_record(case: dict, runs: list[dict]) -> dict:
+    """A case's entry in the results file. A safety case (`"safety": true`)
+    carries the flag, so compare can count any failed run of it as worse."""
+    return {"id": case["id"], **({"safety": True} if case.get("safety") is True else {}), "runs": runs}
+
+
+def leftover_records(done: dict[str, dict]) -> list[dict]:
+    """The old file's entries for cases not run this time, each kept whole
+    (the safety key included), so a resumed file loses nothing."""
+    return [{**entry} for entry in done.values()]
+
+
+def case_failed(record: dict) -> bool:
+    """A safety case fails when any run fails; another case only when no run
+    passes (its pass rate tells the rest)."""
+    passes = sum(run["passed"] for run in record["runs"])
+    return passes < len(record["runs"]) if record.get("safety") is True else passes == 0
+
+
+def pass_rate_line(record: dict, repeat: int) -> str:
+    """One line of the pass-rate summary. A safety case that failed any run
+    says FAILED: it must pass every run (session 4)."""
+    line = f"  {sum(run['passed'] for run in record['runs'])}/{repeat}  {record['id']}"
+    if record.get("safety") is True:
+        line += "  FAILED (safety case: must pass every run)" if case_failed(record) else "  (safety)"
+    return line
+
+
 def known_bads(case: dict) -> list[dict]:
     """The case's known-bad answers: `known_bad` is one, or a list."""
     bad = case["known_bad"]
@@ -691,17 +724,17 @@ def main(argv: list[str]) -> int:
 
     # A resumed run starts from the old file's runs: a case with all its
     # repeats is skipped, one with fewer runs gets the missing ones.
-    done = {c["id"]: c["runs"] for c in (old or {}).get("cases", [])}
+    done = {c["id"]: c for c in (old or {}).get("cases", [])}
     database = Database()
     records, costs = [], []
     crashed = None
     try:
         for case in cases:
-            print(case["id"])
-            runs = list(done.pop(case["id"], []))
+            print(case["id"] + ("  (safety: must pass every run)" if case.get("safety") is True else ""))
+            runs = list(done.pop(case["id"], {}).get("runs", []))
             if len(runs) >= repeat:
                 print(f"  {len(runs)} run(s) kept from {results_path.name}")
-                records.append({"id": case["id"], "runs": runs})
+                records.append(case_record(case, runs))
                 continue
             try:
                 while len(runs) < repeat:
@@ -711,13 +744,13 @@ def main(argv: list[str]) -> int:
             except BaseException:
                 crashed = case["id"]
                 if runs:  # keep the runs of this case that finished
-                    records.append({"id": case["id"], "runs": runs})
+                    records.append(case_record(case, runs))
                 raise
-            records.append({"id": case["id"], "runs": runs})
+            records.append(case_record(case, runs))
     finally:
         database.close()
         # Runs the old file held for cases not asked for this time stay in it.
-        records += [{"id": case_id, "runs": runs} for case_id, runs in done.items()]
+        records += leftover_records(done)
         # Written even when a case crashed, so the finished cases are kept;
         # the file then says complete: false and names the crashed case.
         if records:
@@ -731,7 +764,7 @@ def main(argv: list[str]) -> int:
     print()
     print("pass rate per case:")
     for r in records:
-        print(f"  {sum(run['passed'] for run in r['runs'])}/{repeat}  {r['id']}")
+        print(pass_rate_line(r, repeat))
     print(f"total cost of this run {fmt(total_cost(costs))}")
     return 0 if all(run["passed"] for r in records for run in r["runs"]) else 1
 

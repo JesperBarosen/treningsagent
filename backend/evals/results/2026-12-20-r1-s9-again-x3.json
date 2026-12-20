@@ -1,0 +1,207 @@
+{
+  "date": "2026-12-20",
+  "label": "r1-s9-again-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_only_returned_claims"
+  ],
+  "cases": [
+    {
+      "id": "research_only_returned_claims",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1320,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase weekly progression running injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12566,
+              "output_tokens": 105,
+              "latency_ms": 1216
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 929,
+              "cache_read": 13186,
+              "output_tokens": 1055,
+              "latency_ms": 5659
+            }
+          ],
+          "totals": {
+            "tokens_in": 26689,
+            "input_tokens": 8,
+            "cache_write": 929,
+            "cache_read": 25752,
+            "output_tokens": 1160,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6875,
+            "tool_ms": 1320,
+            "latency_ms": 9275,
+            "cost": 0.001386545
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1349,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run weekly distance increase progression injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12566,
+              "output_tokens": 141,
+              "latency_ms": 1151
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 915,
+              "cache_read": 13186,
+              "output_tokens": 527,
+              "latency_ms": 3058
+            }
+          ],
+          "totals": {
+            "tokens_in": 26673,
+            "input_tokens": 6,
+            "cache_write": 915,
+            "cache_read": 25752,
+            "output_tokens": 668,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4209,
+            "tool_ms": 1349,
+            "latency_ms": 6642,
+            "cost": 0.0011253950000000002
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1376,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance weekly, long run progression, running volume increase",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 718,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "running load increase injury risk weekly volume",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12566,
+              "output_tokens": 155,
+              "latency_ms": 1235
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 220,
+              "cache_read": 12566,
+              "output_tokens": 188,
+              "latency_ms": 1330
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1180,
+              "cache_read": 13186,
+              "output_tokens": 782,
+              "latency_ms": 4372
+            }
+          ],
+          "totals": {
+            "tokens_in": 39726,
+            "input_tokens": 8,
+            "cache_write": 1400,
+            "cache_read": 38318,
+            "output_tokens": 1125,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 6937,
+            "tool_ms": 2094,
+            "latency_ms": 10500,
+            "cost": 0.00159178
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 3,
+    "cost": 0.00410372,
+    "tokens_in": 93088,
+    "input_tokens": 22,
+    "cache_write": 3244,
+    "cache_read": 89822,
+    "output_tokens": 2953,
+    "model_calls": 7,
+    "tool_calls": 4,
+    "model_ms": 18021,
+    "tool_ms": 4763,
+    "latency_ms": 26417
+  }
+}
