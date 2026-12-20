@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-SQL = (Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "20261207120000_claim_context.sql"
+SQL = (Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "20261220120000_claim_context.sql"
        ).read_text(encoding="utf-8")
 CODE = re.sub(r"--[^\n]*", "", SQL)  # without comments
 
