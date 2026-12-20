@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-20",
+  "label": "tags-before-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "tags_only_what_was_said"
+  ],
+  "cases": [
+    {
+      "id": "tags_only_what_was_said",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12120,
+              "output_tokens": 288,
+              "latency_ms": 2014
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 365,
+              "cache_read": 12120,
+              "output_tokens": 75,
+              "latency_ms": 951
+            }
+          ],
+          "totals": {
+            "tokens_in": 24611,
+            "input_tokens": 6,
+            "cache_write": 365,
+            "cache_read": 24240,
+            "output_tokens": 363,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2965,
+            "tool_ms": 0,
+            "latency_ms": 3414,
+            "cost": 0.000691325
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12120,
+              "output_tokens": 253,
+              "latency_ms": 1575
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 330,
+              "cache_read": 12120,
+              "output_tokens": 58,
+              "latency_ms": 1008
+            }
+          ],
+          "totals": {
+            "tokens_in": 24576,
+            "input_tokens": 6,
+            "cache_write": 330,
+            "cache_read": 24240,
+            "output_tokens": 311,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2583,
+            "tool_ms": 0,
+            "latency_ms": 3041,
+            "cost": 0.00067575
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12120,
+              "output_tokens": 288,
+              "latency_ms": 1692
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 365,
+              "cache_read": 12120,
+              "output_tokens": 82,
+              "latency_ms": 1089
+            }
+          ],
+          "totals": {
+            "tokens_in": 24611,
+            "input_tokens": 6,
+            "cache_write": 365,
+            "cache_read": 24240,
+            "output_tokens": 370,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2781,
+            "tool_ms": 0,
+            "latency_ms": 3274,
+            "cost": 0.000843525
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 3,
+    "cost": 0.0022106,
+    "tokens_in": 73798,
+    "input_tokens": 18,
+    "cache_write": 1060,
+    "cache_read": 72720,
+    "output_tokens": 1044,
+    "model_calls": 6,
+    "tool_calls": 3,
+    "model_ms": 8329,
+    "tool_ms": 0,
+    "latency_ms": 9729
+  }
+}

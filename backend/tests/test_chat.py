@@ -272,6 +272,11 @@ def test_the_prompt_and_tools_follow_the_auto_save_setting(store):
     assert "call draft_session" in system and "[User saved the draft as: ...]" in system
     # What to say about a draft is in its tool description, said once.
     assert "never say it is logged" in tools.DRAFT_SESSION["description"]
+    # Tags are recorded, not used to explain the user's numbers (tags_only_what_was_said).
+    assert "never say or hint that a tag" in tools.DRAFT_SESSION["description"]
+    assert "never say or hint that a tag" in tools.TOOLS[0]["description"]  # log_session too
+    assert tools.SESSION_RULES.count("never say or hint that a tag") == 1
+    assert "explains the effort or pace" not in system
     assert "logged" not in system
     system, offered = turn(auto_save=True)
     assert "Log sessions the user describes with log_session." in system

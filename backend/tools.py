@@ -743,7 +743,8 @@ SESSION_RULES = (
     "actually stated; never guess numbers, and if duration or effort is missing, ask for it. "
     "Use running fields only for running. For climbing, list each climb the user mentions in "
     "`climbs`, all in this one call. If the session fits one of the user's templates "
-    "(list_templates), pass its template_id and the fields they stated in `values`."
+    "(list_templates), pass its template_id and the fields they stated in `values`. Record the user's tags as "
+    "given: never say or hint that a tag (such as poor sleep) explains the effort or pace."
 )
 
 TOOLS = [
