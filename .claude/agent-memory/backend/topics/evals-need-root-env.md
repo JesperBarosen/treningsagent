@@ -2,7 +2,7 @@
 id: evals-need-root-env
 type: source
 confidence: med
-last-used: 2026-12-15
+last-used: 2026-12-20
 evidence: backend/env.py:1-14; #221 (session on refactor/append-only-session)
 ---
 # Evals in a new worktree have no API key

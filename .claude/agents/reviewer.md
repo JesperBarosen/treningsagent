@@ -50,4 +50,6 @@ These are added by the weekly dream, from evidence. Do not edit them.
 
 <!-- learned:start -->
 - In an unattended script, follow each crash, timeout or run error to the decision it feeds, and ask that it stop the run instead of giving a verdict. (child-process-fail-closed)
+- In an eval diff, check that a missing, crashed or partial case can never read as a pass or as a complete file. (eval-results-that-mislead)
+- In a prompt diff that merges, moves or narrows a rule, list each old trigger and required item and check the new text still covers it. (prompt-refactor-drops-rules)
 <!-- learned:end -->
