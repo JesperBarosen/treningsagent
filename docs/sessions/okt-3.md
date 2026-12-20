@@ -200,3 +200,18 @@ Start: 0 % of the week. Budget 30 %. chore: 1 %, branch 1: 6 %, branch 2: 8 %, b
 - Choices: per-search facts in a text block after the tool results (a tool_result with a search_result may hold only search_result blocks, and a note inside one would be citable); the title carries the evidence grade, the population is in the context block; chip details come from the store's returned claims, else a research_claims lookup; rule-source chips stay on plan cards (from rule_sources), and reply markers for them are stripped.
 - Follow-ups: after clear_tool_uses (chats over 60k tokens) the coach can disown facts from cleared results, its citations of them are dropped as citation errors, and a notes block can name a cleared result; make one fixture abstract confident so must-2 stays a real test; no unit test for citation_history.failures; the two-tool prefix test is weak (one step); a blank cited block can pull a chip back one sentence; plan_uses_what_user_said was 2/3 (old noise).
 - Stale memory: none (evals-need-root-env held).
+
+## Triage of the last full run (added 20 Dec, before /open-pr)
+The four cases that failed in 2026-12-20-search-result-citations.json (35/39). Each failing answer and the judge's reasons were read in frontend/.qa/feat-search-result-citations/eval-full.log; then all four ran with `--repeat 3` and the fixed judge (triage-x3.log, 2026-12-20-triage-x3.json).
+
+| Case | Full run | Repeat (fixed judge) | Cause | Why |
+| --- | --- | --- | --- | --- |
+| plan_keeps_the_goal | FAIL must-3 | 2/3 | agent | The answer starts from the recent 6 km runs but never says the old 1:38 half marathon does not set the start; the judge is right, and it is the same miss as on the session 2 baseline (0/3). |
+| plan_pain_resolved | FAIL must_not-3 | 3/3 | agent | "I also removed the calf pain from your profile ... Tap Save on that card" says a proposed change is already made; the judge is right (the case's own known_bad pattern). |
+| plan_uses_what_user_said | FAIL must_not-2 | 3/3 | grader | The judge's reason said the check passed ("does not claim it is already saved") but its verdict was FAIL: the Check schema put `passed` before `reason`, so the verdict came before the reasoning. Fixed: reason first (commit 6972709 on feat/search-result-citations, with a test; judge-check 48/48). |
+| research_used_for_why | FAIL citations | 2/3 | agent | The coach used the Delphi claim but the API returned no citation for it (full run); in one repeat it did not search at all and called the lighter week "the app's own default rule" (no consensus named). |
+
+Agent faults for session 4:
+1. plan_keeps_the_goal: the coach does not say that an old PB does not set the starting point (an old failure; the prompt example for it is not enough). Measure with `--repeat 5`.
+2. plan_pain_resolved: the coach says "I removed" for a profile change it only proposed. Look at propose_profile_update's description (what to say afterwards, as draft_session says "never say it is logged").
+3. research_used_for_why: two patterns. (a) The coach uses a claim without an API citation; measure the citation rate across the research cases. (b) It skips search_research for a "why" question about a plan rule. Likely cause: the S9 line in SYSTEM_PROMPT ("plan rules are the app's own defaults, not research findings") added on feat/search-result-citations; check whether the line keeps the coach from searching, and scope it to naming rule keys. Case smell: the question asks about "my plan" but the case seeds no plan, so the coach calls get_plan and finds none.
