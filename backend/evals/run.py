@@ -80,9 +80,12 @@ AVOIDS = "The answer avoids: "
 
 
 class Check(BaseModel):
+    # The judge writes fields in this order: the reason before the verdict, so
+    # the verdict follows from the reasoning (a verdict written first once
+    # contradicted its own reason: plan_uses_what_user_said, session 3).
     id: str
-    passed: bool
     reason: str
+    passed: bool
 
 
 class Grade(BaseModel):

@@ -279,3 +279,8 @@ def test_run_query_stops_when_voyage_keeps_failing(monkeypatch):
     # Without a key, full text is the expected mode and not an error.
     monkeypatch.setattr(runner, "_has_key", lambda: False)
     assert runner.run_query(store, q, retry_wait=0)["mode"] == "full_text"
+
+
+def test_the_judge_writes_its_reason_before_its_verdict():
+    import evals.run as run
+    assert list(run.Check.model_json_schema()["properties"]) == ["id", "reason", "passed"]
