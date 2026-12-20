@@ -226,7 +226,7 @@ Built in the `chore/agent-team` branch; see [agent team](agent-team.md). The des
 - `/scout` once a month: frontend picks 5 sites from Awwwards, Godly and Land-book and writes one principle per site in `docs/design/inspiration.md` (what it does, why it works, which screen it fits, how it stays inside DESIGN.md). Never copies the look.
 - New screens: frontend makes a safe and a bold variant with screenshots. The user's pick is the label, so its memory learns that taste.
 
-**Memory notes are theories (20 Dec 2026):** the backend and frontend agents now check each note they rely on against the code and record `--helped` or `--wrong` through the inbox, as the reviewer already did. Why: before, only the reviewer recorded use, so the dream could not tell which builder notes helped. `/okt` also puts the line in every builder brief, because an agent file may be read only when a session starts.
+**Memory notes are theories (20 Dec 2026):** the backend and frontend agents now check each note they rely on against the code and record `--helped` or `--wrong` through the inbox, as the reviewer already did. Why: before, only the reviewer recorded use, so the dream could not tell which builder notes helped.
 
 **Two loops, both capped:** inner = one task until "Done when" holds, stop after the same failure twice; outer = one week: dream, eval, PR, merge. No unattended loops in between.
 
