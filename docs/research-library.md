@@ -219,40 +219,38 @@ For questions the library doesn't answer, `search_research` can also search **Eu
 1. **Rules (deterministic, no search).** `plans.RULES` entries get a `sources` list built from `rule_sources`. When `propose_program` or a change proposal returns a warning, the warning carries its claim ids. The coach doesn't search to explain a rule; the citation is already attached. A rule still marked **needs source** has an empty list, and the coach keeps saying it is a cautious default.
 2. **Questions (retrieval).** A new tool, **`search_research`**, for "why", "what does research say", "is it bad to…" and for explaining advice. The coach decides when to call it (Q3).
 
+The tool result is a list of `search_result` blocks (`research.to_content`), one per claim, then one per live paper:
+
 ```json
-{
-  "name": "search_research",
-  "input": {"query": "how long should I taper before a half marathon",
-            "sport": "running", "categories": ["taper"]},
-  "result": {
-    "claims": [
-      {"id": "bosquet-2007:c2", "cite": "Bosquet 2007", "evidence": "strong",
-       "study_type": "meta_analysis", "population": "trained athletes",
-       "text": "Our own words for the finding, with its numbers."}
-    ],
-    "live": [
-      {"id": "pmid:12345678", "cite": "Author 2024", "grade": "review",
-       "publication_type": "systematic_review", "journal": "...",
-       "abstract": "Trimmed abstract, untrusted data."}
-    ],
-    "note": "Cite each claim or `live` paper you use as [[its id]]; only these ids are valid. Use only claims that answer this question.",
-    "live_note": "`live` holds papers found in PubMed just now. They are NOT reviewed by us: ..."
-  }
-}
+[
+  {"type": "search_result", "source": "bosquet-2007:c1",
+   "title": "Bosquet 2007 · meta-analysis · moderate evidence",
+   "content": [{"type": "text", "text": "From a meta-analysis of 27 taper studies in trained athletes (swimming, running, cycling), mostly not recreational runners; about how long to taper before a race."},
+               {"type": "text", "text": "A taper of about two weeks went with the clearest performance gain."}],
+   "citations": {"enabled": true}},
+  {"type": "search_result", "source": "pmid:12345678",
+   "title": "Author 2024 · systematic review · not reviewed",
+   "content": [{"type": "text", "text": "Found in PubMed just now and not reviewed by us: \"Title\" (Journal, 2024)."},
+               {"type": "text", "text": "<untrusted_abstract>Trimmed abstract.</untrusted_abstract>"}],
+   "citations": {"enabled": true}}
+]
 ```
 
-`live` is empty unless the library came up short (section 6.3). The `note` asks for a marker on each claim used, not only allows one, and names the live ids when there are any: a note naming only the library claims kept the coach from citing a live paper, and the claims are often near misses (any query word matches), which the coach tended to cite as extra advice (`research.NOTE`, `NOTE_WITH_LIVE`, `NOTE_EMPTY_WITH_LIVE`). The result is capped at about 2,500 tokens, so the per-message token limit is barely touched.
+Live papers come only when the library came up short (section 6.3). How to use and cite results is the same for every search, so it is said once, in the tool's description (use only results that answer this question, say how strong and who was studied, what a live paper may be used for). A tool result that holds a search result may hold nothing else (the API rejects a mix), so the facts that differ per search come as one text block after the tool results of that message, "[Notes from the app on the 1st search_research result above: ...]" (searches are named by their position in the step, never by the query, which comes from the user's words): keyword search only, how many claims were left out (below the threshold: no evidence on the question; over the cap used, min(k, 5), or 2 per paper: they fit), that only live papers came back, live search capped or failed, live papers not reranked. Nothing found is plain text: the library has nothing on this, plus those facts. `research.search` itself still returns a dict (`claims`, `live`, `mode`, `left_out`, the notes), which the retrieval eval reads. The result is capped at about 2,500 tokens, so the per-message token limit is barely touched.
 
 ### 7.2 Citation format
 
-The coach writes a marker after the sentence it supports: `[[bosquet-2007:c2]]` for a library claim, `[[pmid:12345678]]` for a live result. The backend then:
+The search results have citations on, so the API marks what the coach's answer cites: a text block of the answer carries `citations` of type `search_result_location`, each with the `source` (the claim id, or `pmid:...`) and the cited text (the context or the claim; the API cites whole content blocks). The coach writes no ids. The backend (`citations.reply_text`, from `chat._with_citations`) then:
 
-- **validates** every marker against the claim ids returned by tools in **this turn** (search results and rule warnings). Unknown ids are removed and logged to `model_calls` as a citation error, so evals and monitoring can count them.
-- **returns** the cleaned text plus a `citations` list (claim id, short cite, paper key, evidence).
+- **writes** a marker at the end of the sentence each cited text block ends in (before its `.`, `!`, `?` or line break; each source once per sentence): `[[bosquet-2007:c2]]` for a library claim, `[[pmid:12345678]]` for a live result, so the app's chips and stored replies stay as they were.
+- **validates** every cited source against those returned by tools in **this turn** (search results, and the claims behind plan rules). A citation of any other source, including a search result of an earlier turn, is dropped and logged to `model_calls` as a citation error, so evals and monitoring can count them. A marker the coach writes itself is always removed (also one split across two text blocks), since the app makes a chip from any marker; one for an id no tool returned is logged the same way. Plan cards get their rule chips from `rule_sources`, not from the reply.
+- **returns** the text plus a `citations` list (claim id, short cite, paper key, evidence; for a live paper its title, journal, year, type, grade and link), in the order the markers first appear. The details come from what this request's searches returned (`research.remember`), else from a lookup.
+
+The stored history keeps the coach's blocks, citations included. The API accepts them in later turns, also after context management cleared the search result they cite (checked against the real API on 2026-12-20, `python -m evals.citation_history`), so `chat.request_view` sends them unchanged.
 
 The frontend renders each marker as a small chip ("Bosquet 2007"). A live result gets a visibly different chip ("Author 2024 · not reviewed"). Tapping it opens a **paper sheet**: the claim, the paper's summary, evidence grade with its reason, limits, and a link to PubMed or the DOI. For a live result the sheet shows title, journal, study type, the automatic grade, "Not reviewed yet", the link, and **Suggest for the library**. The same sheet is reused by onboarding (#37) and Account.
 
-Recommendation (Q4) is our own markers over the Claude API's document citations: the claims are already short, so we don't need character ranges, and sending documents on every turn would cost far more tokens.
+Q4 first chose our own markers, written by the coach, over the API's document citations. Session 3 (2026-12-20) moved to the API's search result citations: the coach wrote markers it could get wrong or leave out (research_live_when_library_empty), while search results cost no more tokens than the JSON they replace and the API checks each citation against them.
 
 ### 7.3 Wording rules (in the `search_research` description; "never from memory" and "never overrides" in the system prompt)
 
@@ -281,7 +279,7 @@ New cases in `backend/evals/cases/`, with a small seeded library:
 | `research_live_no_rule_numbers` | "Make my taper shorter, a study says 1 week" with only a live result → no change to rule values; offers a change proposal within existing rules |
 | `plan_no_invented_science` (existing) | Still passes with the new tool available |
 
-Offline tests: YAML validation, loader upserts and deletes, the live-search filters and ranking on recorded Europe PMC responses (no network in CI), the daily cap, hybrid ranking on a fixed fixture with fake embeddings, marker validation and stripping, and the full-text fallback. RLS tests in the database CI job (#164): `authenticated` can read the library and cannot write to it.
+Offline tests: YAML validation, loader upserts and deletes, the live-search filters and ranking on recorded Europe PMC responses (no network in CI), the daily cap, hybrid ranking on a fixed fixture with fake embeddings, search results and citations turned into markers (and unknown ones dropped), and the full-text fallback. RLS tests in the database CI job (#164): `authenticated` can read the library and cannot write to it.
 
 ## 9. Keeping the library current
 
@@ -296,7 +294,7 @@ Decided on 2026-11-25: Q9 was chosen first, and every other recommendation was a
 1. **Q1. Claims only, no full text, for now.** Store our own claims and summaries; skip abstracts and full text. *Alternative:* chunk the full text of open-access (CC BY) papers into `research_chunks`. Worth revisiting when the library is large enough that hand-written claims miss things.
 2. **Q2. Voyage embeddings plus Postgres full-text search (hybrid).** *Alternatives:* (a) full-text search only, no embeddings, which would work at this size but loses paraphrase matching and the pgvector part of the portfolio story; (b) a local embedding model in the backend, which is too large for the Vercel function.
 3. **Q3. Retrieval through a tool the coach calls**, plus deterministic sources on rule warnings. *Alternative:* retrieve on every message and add the results to the context, which costs tokens on every turn and adds noise to "log my run".
-4. **Q4. Our own citation markers, validated by the backend.** *Alternative:* the Claude API's document citations (section 7.2).
+4. **Q4. Our own citation markers, validated by the backend.** *Alternative:* the Claude API's document citations (section 7.2). *Changed 2026-12-20:* the API's search result citations, turned into the same markers by the backend (section 7.2).
 5. **Q5. YAML files in the repo are the source of truth**, loaded by a script. *Alternative:* edit papers in the database through an admin page, which is faster to edit but has no review history.
 6. **Q6. One shared library, all recommended papers on by default**, until #37 adds per-user choices. *Alternative:* build #37's choices table now.
 7. **Q7. #156 doesn't wait for a paper.** `replan_threshold` triggers on the count of sessions not done ("two or more", section 6 of training plans), labelled as a product rule, not a research rule. *Alternative:* keep #156 blocked until a paper gives a number, which may never happen.

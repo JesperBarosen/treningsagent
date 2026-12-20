@@ -163,7 +163,7 @@ def test_no_claim_over_the_threshold_runs_live_search_and_reranks_its_papers():
     out = run(store, reranker, threshold=0.5)
     assert out["claims"] == [] and out["mode"] == "rerank"
     assert [p["id"] for p in out["live"]] == ["pmid:1"]
-    assert out["note"] == research.NOTE_EMPTY_WITH_LIVE
+    assert research.NOTE_ONLY_LIVE in research.to_content(out)[-1]["text"]
     assert store.claimed == 1
     live_query, live_docs = reranker.calls[1]
     assert live_docs == ["Altitude and economy. Runners improved.", "Unrelated cooking. Pasta."]  # no wrapper tags
@@ -184,10 +184,10 @@ def test_live_papers_all_under_the_threshold_leave_an_empty_live_list_and_no_not
     store = Store([], live=lambda q: [live_paper("1", "Altitude", "Runners."), live_paper("2", "Cooking", "Pasta.")])
     out = run(store, FakeReranker({"Altitude": 0.8}))
     assert [p["id"] for p in out["live"]] == ["pmid:1"] and out["mode"] == "rerank"
-    assert out["note"] == research.NOTE_EMPTY_WITH_LIVE
+    assert research.NOTE_ONLY_LIVE in research.to_content(out)[-1]["text"]
     store = Store([row("a-2020:c1", "weak")], live=lambda q: [live_paper("1", "Cooking", "Pasta.")])
     out = run(store, FakeReranker(default=0.0), threshold=0.5)
-    assert out["live"] == [] and "live_note" not in out and out["note"] == research.NOTE_EMPTY
+    assert out["live"] == [] and "live_note" not in out and research.to_content(out).startswith(research.NOTE_EMPTY)
 
 
 def test_live_papers_are_not_reranked_when_voyage_has_used_the_budget(monkeypatch):
@@ -284,7 +284,7 @@ def test_the_fallback_still_goes_live_with_fewer_than_two_good_claims():
                   live=lambda q: [live_paper("1", "A", "a")])
     out = run(store, FakeReranker(error="Voyage rerank timed out"), query="altitude economy")
     assert [c["id"] for c in out["claims"]] == ["b-2020:c1"] and out["live"]  # one good claim: live too
-    assert out["note"] == research.NOTE_WITH_LIVE
+    assert research.NOTE_ONLY_LIVE not in json.dumps(research.to_content(out))  # claims too
 
 
 def test_the_mode_is_hybrid_when_the_embedding_worked_and_the_rerank_did_not():

@@ -106,7 +106,8 @@ ROUNDING_KM = 0.05  # tolerance for distances rounded to 0.1 km
 def rule_sources() -> dict[str, list[str]]:
     """The library claim ids behind each sourced rule, by rule code, e.g.
     {"L1a": ["frandsen-2025:c1"], ...}. Sent with plan proposals and changes,
-    so the coach can cite a rule's papers as [[claim id]] without searching (#170)."""
+    so the coach can explain a rule without searching and the app's plan cards
+    show the papers as chips (#170, #171)."""
     out: dict[str, list[str]] = {}
     for v in _SOURCED.values():
         out.setdefault(v["rule"], [])

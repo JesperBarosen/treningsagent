@@ -86,8 +86,9 @@ class ChatResponse(BaseModel):
     profile_updates: list[dict] = []
     # The research claims the reply cites as [[claim id]] markers (#170):
     # claim_id, cite ("Bosquet 2007"), paper_key and evidence, once each in
-    # the order they first appear. Markers for claims no tool returned this
-    # turn are already removed from `reply`.
+    # the order they first appear. The backend writes the markers from the
+    # API's citations; citations of sources no tool returned this turn are
+    # already dropped from `reply`.
     citations: list[dict] = []
 
 

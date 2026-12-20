@@ -1,0 +1,342 @@
+{
+  "date": "2026-12-20",
+  "label": "citations-first-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_live_when_library_empty",
+    "research_strength_honest"
+  ],
+  "cases": [
+    {
+      "id": "research_live_when_library_empty",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1548,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance half marathon running",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 170,
+              "cache_read": 12198,
+              "output_tokens": 82,
+              "latency_ms": 1025
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1338,
+              "cache_read": 12995,
+              "output_tokens": 1018,
+              "latency_ms": 5205
+            }
+          ],
+          "totals": {
+            "tokens_in": 26709,
+            "input_tokens": 8,
+            "cache_write": 1508,
+            "cache_read": 25193,
+            "output_tokens": 1100,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6230,
+            "tool_ms": 1548,
+            "latency_ms": 8340,
+            "cost": 0.00135013
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 733,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance running half marathon",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12368,
+              "output_tokens": 127,
+              "latency_ms": 1096
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1383,
+              "cache_read": 12995,
+              "output_tokens": 1138,
+              "latency_ms": 5511
+            }
+          ],
+          "totals": {
+            "tokens_in": 26754,
+            "input_tokens": 8,
+            "cache_write": 1383,
+            "cache_read": 25363,
+            "output_tokens": 1265,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6607,
+            "tool_ms": 733,
+            "latency_ms": 7816,
+            "cost": 0.0016945050000000002
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 710,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance half marathon",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12368,
+              "output_tokens": 81,
+              "latency_ms": 1052
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1337,
+              "cache_read": 12995,
+              "output_tokens": 1119,
+              "latency_ms": 5967
+            }
+          ],
+          "totals": {
+            "tokens_in": 26708,
+            "input_tokens": 8,
+            "cache_write": 1337,
+            "cache_read": 25363,
+            "output_tokens": 1200,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7019,
+            "tool_ms": 710,
+            "latency_ms": 8215,
+            "cost": 0.0013848550000000002
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_strength_honest",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 702,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running volume at easy intensity, polarised training distribution",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 165,
+              "cache_read": 12198,
+              "output_tokens": 149,
+              "latency_ms": 1401
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 919,
+              "cache_read": 12995,
+              "output_tokens": 717,
+              "latency_ms": 4226
+            }
+          ],
+          "totals": {
+            "tokens_in": 26285,
+            "input_tokens": 8,
+            "cache_write": 1084,
+            "cache_read": 25193,
+            "output_tokens": 866,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5627,
+            "tool_ms": 702,
+            "latency_ms": 6805,
+            "cost": 0.00112883
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1016,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running training should be easy intensity distribution polarized",
+                "sport": "running",
+                "categories": [
+                  "intensity"
+                ]
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12363,
+              "output_tokens": 111,
+              "latency_ms": 1063
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 831,
+              "cache_read": 12995,
+              "output_tokens": 530,
+              "latency_ms": 3499
+            }
+          ],
+          "totals": {
+            "tokens_in": 26195,
+            "input_tokens": 6,
+            "cache_write": 831,
+            "cache_read": 25358,
+            "output_tokens": 641,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4562,
+            "tool_ms": 1016,
+            "latency_ms": 6059,
+            "cost": 0.0009977550000000001
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 515,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarised training",
+                "sport": "running"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12363,
+              "output_tokens": 108,
+              "latency_ms": 1076
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 878,
+              "cache_read": 12995,
+              "output_tokens": 749,
+              "latency_ms": 4196
+            }
+          ],
+          "totals": {
+            "tokens_in": 26244,
+            "input_tokens": 8,
+            "cache_write": 878,
+            "cache_read": 25358,
+            "output_tokens": 857,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5272,
+            "tool_ms": 515,
+            "latency_ms": 6264,
+            "cost": 0.00110933
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 6,
+    "passed": 6,
+    "cost": 0.007665405,
+    "tokens_in": 158895,
+    "input_tokens": 46,
+    "cache_write": 7021,
+    "cache_read": 151828,
+    "output_tokens": 5929,
+    "model_calls": 12,
+    "tool_calls": 6,
+    "model_ms": 35317,
+    "tool_ms": 5224,
+    "latency_ms": 43499
+  }
+}

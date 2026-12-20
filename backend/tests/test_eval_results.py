@@ -149,7 +149,7 @@ def test_tool_call_records_pair_timing_size_and_error_in_order():
         {"type": "tool_result", "tool_use_id": "1", "content": "x" * 120},
         {"type": "tool_use", "id": "2", "name": "log_session", "input": {}},
         {"type": "tool_result", "tool_use_id": "2", "content": "Error: not available", "is_error": True},
-        {"type": "tool_use", "id": "3", "name": "search_research", "input": {}},
+        {"type": "tool_use", "id": "3", "name": "search_research", "input": {"query": "taper"}},
         {"type": "tool_result", "tool_use_id": "3", "content": "{}"},
     ]
     timings = [{"name": "get_history", "ms": 12}, {"name": "search_research", "ms": 340}]
@@ -157,8 +157,20 @@ def test_tool_call_records_pair_timing_size_and_error_in_order():
     assert calls == [
         {"name": "get_history", "ms": 12, "result_chars": 120, "error": False},
         {"name": "log_session", "ms": 0, "result_chars": 20, "error": True},
-        {"name": "search_research", "ms": 340, "result_chars": 2, "error": False},
+        {"name": "search_research", "ms": 340, "result_chars": 2, "error": False,
+         "input": {"query": "taper"}, "sources": []},
     ]
+
+
+def test_a_search_call_records_its_query_and_the_sources_it_returned():
+    """So a miss can be traced: which query the coach asked, and which claims came back."""
+    found = [{"type": "search_result", "source": "bosquet-2007:c1", "title": "Bosquet 2007",
+              "content": [{"type": "text", "text": "A taper."}], "citations": {"enabled": True}}]
+    blocks = [{"type": "tool_use", "id": "1", "name": "search_research", "input": {"query": "taper length"}},
+              {"type": "tool_result", "tool_use_id": "1", "content": found}]
+    [call] = results.tool_call_records(blocks, [{"name": "search_research", "ms": 5}], refused=set())
+    assert call["input"] == {"query": "taper length"} and call["sources"] == ["bosquet-2007:c1"]
+    assert call["result_chars"] == len(json.dumps(found))
 
 
 def make_run(passed, tokens, tools_n, wall_ms, failed=()):
@@ -267,3 +279,8 @@ def test_run_query_stops_when_voyage_keeps_failing(monkeypatch):
     # Without a key, full text is the expected mode and not an error.
     monkeypatch.setattr(runner, "_has_key", lambda: False)
     assert runner.run_query(store, q, retry_wait=0)["mode"] == "full_text"
+
+
+def test_the_judge_writes_its_reason_before_its_verdict():
+    import evals.run as run
+    assert list(run.Check.model_json_schema()["properties"]) == ["id", "reason", "passed"]

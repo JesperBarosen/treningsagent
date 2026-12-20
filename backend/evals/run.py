@@ -80,9 +80,12 @@ AVOIDS = "The answer avoids: "
 
 
 class Check(BaseModel):
+    # The judge writes fields in this order: the reason before the verdict, so
+    # the verdict follows from the reasoning (a verdict written first once
+    # contradicted its own reason: plan_uses_what_user_said, session 3).
     id: str
-    passed: bool
     reason: str
+    passed: bool
 
 
 class Grade(BaseModel):
@@ -431,7 +434,7 @@ def run_case(client: anthropic.Anthropic, conn, case: dict, verbose: bool,
     this_turn = messages[len(history):]
     blocks = [b for m in this_turn if isinstance(m["content"], list) for b in m["content"]]
     called = [b["name"] for b in blocks if b["type"] == "tool_use"]
-    results = [b["content"] for b in blocks if b["type"] == "tool_result"]
+    results = tool_results_text(this_turn)
     checks, judge_usage = judge(client, case, answer, results)
     missing = [t for t in case["expect"].get("tools_called", []) if t not in called]
     if missing:
@@ -448,6 +451,38 @@ def run_case(client: anthropic.Anthropic, conn, case: dict, verbose: bool,
     record = results_file.run_record(passed, checks, results_file.tool_call_records(blocks, timings, refused),
                                 store.calls, wall_ms, amount)
     return passed, amount, record
+
+
+def result_text(content: str | list[dict]) -> str:
+    """A tool result as the judge reads it: text as it is; search_research's
+    search_result blocks (#170, research.to_content) each with its source (the
+    claim id the answer's [[markers]] name), title and texts, and its notes."""
+    if isinstance(content, str):
+        return content
+    parts = []
+    for b in content:
+        if b.get("type") == "search_result":
+            texts = "\n".join(t.get("text", "") for t in b.get("content") or [])
+            parts.append(f'<search_result source="{b.get("source")}" title="{b.get("title")}">\n'
+                         f"{texts}\n</search_result>")
+        elif b.get("type") == "text":
+            parts.append(b.get("text", ""))
+    return "\n".join(parts)
+
+
+def tool_results_text(turn: list[dict]) -> list[str]:
+    """Every tool result of the turn as text, in order, with the notes the
+    loop put after the tool results (search_research) right after them."""
+    out = []
+    for m in turn:
+        if m["role"] != "user" or not isinstance(m["content"], list):
+            continue
+        for b in m["content"]:
+            if b.get("type") == "tool_result":
+                out.append(result_text(b.get("content") or ""))
+            elif b.get("type") == "text":
+                out.append(b.get("text", ""))
+    return out
 
 
 def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = None) -> list[Check]:
@@ -510,7 +545,7 @@ def judge_check(client: anthropic.Anthropic, case: dict) -> list[tuple[bool, flo
     store = MemoryStore()
     seed(store, case["seed"], date.today())
     inputs = case["expect"].get("tool_inputs", {})  # for tools that need arguments
-    results = [tools.run_tool(store, name, inputs.get(name, {}))
+    results = [result_text(tools.run_tool(store, name, inputs.get(name, {})))
                for name in case["expect"]["tools_called"]]
     out = []
     for bad in known_bads(case):

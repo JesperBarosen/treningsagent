@@ -10,6 +10,7 @@ import psycopg
 import pytest
 
 import db
+import research
 import tools
 from evals import results, run
 
@@ -160,7 +161,11 @@ def test_judge_check_runs_every_expected_tool_offline(path):
     run.seed(store, case["seed"], date.today())
     inputs = case["expect"].get("tool_inputs", {})
     for name in case["expect"]["tools_called"]:
-        json.loads(tools.run_tool(store, name, inputs.get(name, {})))
+        out = tools.run_tool(store, name, inputs.get(name, {}))
+        if name == "search_research":  # search_result blocks, or text when nothing was found
+            assert run.result_text(out)
+        else:
+            json.loads(out)
 
 
 def test_draft_cases_expect_a_draft_dated_today():
@@ -216,11 +221,28 @@ def test_research_cases_get_their_library_in_memory():
     case = run.load_case(run.CASES_DIR / "research_strength_honest.json")
     store = run.MemoryStore()
     run.seed(store, case["seed"], date.today())
-    out = json.loads(tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"]))
-    assert out["claims"] and {c["id"].split(":")[0] for c in out["claims"]} <= {"munoz-2014", "damsted-2019"}
+    out = tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"])
+    sources = [b["source"] for b in out if b["type"] == "search_result"]
+    assert sources and {s.split(":")[0] for s in sources} <= {"munoz-2014", "damsted-2019"}
     # Without a library, the search finds nothing (evals never read the database's library).
     empty = run.MemoryStore()
-    assert json.loads(tools.run_tool(empty, "search_research", {"query": "easy running"}))["claims"] == []
+    assert tools.run_tool(empty, "search_research", {"query": "easy running"}).startswith(research.NOTE_EMPTY)
+
+
+def test_the_judge_reads_search_results_with_their_ids_and_the_notes():
+    found = [{"type": "search_result", "source": "bosquet-2007:c1", "title": "Bosquet 2007 · meta-analysis",
+              "content": [{"type": "text", "text": "From trained athletes."}, {"type": "text", "text": "Two weeks."}],
+              "citations": {"enabled": True}}]
+    turn = [{"role": "user", "content": "Why taper?"},
+            {"role": "assistant", "content": [{"type": "text", "text": "x"}]},
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "1", "content": found},
+                                         {"type": "tool_result", "tool_use_id": "2", "content": '{"a": 1}'},
+                                         {"type": "text", "text": "[Notes: keywords only]"}]}]
+    texts = run.tool_results_text(turn)
+    assert texts[0] == ('<search_result source="bosquet-2007:c1" title="Bosquet 2007 · meta-analysis">\n'
+                        "From trained athletes.\nTwo weeks.\n</search_result>")
+    assert texts[1:] == ['{"a": 1}', "[Notes: keywords only]"]
+    assert run.result_text("plain") == "plain"
 
 
 def test_seed_from_can_add_a_library_and_reuses_tool_inputs():
@@ -251,12 +273,15 @@ def test_live_cases_get_a_recorded_europe_pmc_reply_and_never_the_network(monkey
         case = run.load_case(run.CASES_DIR / f"{case_id}.json")
         store = run.MemoryStore()
         run.seed(store, case["seed"], date.today())
-        return json.loads(tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"]))
+        out = tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"])
+        return out if isinstance(out, str) else [b["source"] for b in out if b["type"] == "search_result"]
 
-    live = searched("research_live_when_library_empty")["live"]
-    assert [p["id"] for p in live] == ["pmid:90000004", "pmid:90000003", "pmid:90000002"]
-    assert "live" not in searched("research_library_beats_live")  # two good library claims
-    assert searched("research_not_covered_says_so")["live"] == []  # nothing seeded: nothing found
+    assert [s for s in searched("research_live_when_library_empty") if s.startswith("pmid:")] == [
+        "pmid:90000004", "pmid:90000003", "pmid:90000002"]
+    beats = searched("research_library_beats_live")  # two good library claims: no live search
+    assert beats and not any(s.startswith("pmid:") for s in beats)
+    not_covered = searched("research_not_covered_says_so")  # no live reply seeded: no live papers
+    assert isinstance(not_covered, str) or not any(s.startswith("pmid:") for s in not_covered)
 
 
 def test_structural_checks_for_live_citations():
