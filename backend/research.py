@@ -1,9 +1,11 @@
 """Searching the research library for the coach (#170, docs/research-library.md 6.2, 7.1).
 
-search() embeds the query with Voyage and asks the store for the best claims:
+search() embeds the query with Voyage and asks the store for 30 candidates:
 the database merges vector and full-text rankings (search_research_claims).
-If the key is missing, or Voyage fails or takes over 2 s, it searches full
-text only and says so ("mode": "full_text"), so the coach still works.
+Voyage reranks them and only claims over the threshold are kept ("mode":
+"rerank"). If the key is missing, or the rerank fails, it is the RRF order
+filtered by good_match ("hybrid"); if the embedding is missing or takes over
+2 s, full text only ("full_text"), so the coach still works.
 
 MemoryLibrary is the same search over papers in memory, for tests and evals:
 the evals never load papers into a real database.
@@ -13,6 +15,7 @@ import json
 import logging
 import math
 import re
+import time
 from collections.abc import Callable
 from datetime import datetime, timezone
 
@@ -62,19 +65,43 @@ NOTE_LIVE_CAPPED = ("The daily limit for searching PubMed is used up: answer fro
 
 LiveSearch = Callable[[str], list[dict]]
 
+# Rerank (docs/research-library.md 6.2): the database returns up to CANDIDATES
+# claims in RRF order; Voyage scores each against the question; claims scoring
+# at least RERANK_THRESHOLD are kept, best first, at most MAX_CLAIMS and at
+# most PER_PAPER from one paper. The threshold was chosen on the retrieval
+# eval's tune split (evals/retrieval/README.md).
+CANDIDATES = 30
+MAX_CLAIMS = 5
+PER_PAPER = 2
+RERANK_THRESHOLD = 0.5  # for rerank-3: scores of another model mean something else
+# All Voyage calls of one search (the query embedding, the rerank, the rerank
+# of live papers) share about this many seconds; when the first two have used
+# most of it, live papers are not reranked.
+VOYAGE_BUDGET_S = 6.0
+NOTE_LIVE_NOT_RANKED = ("The live papers are in Europe PMC's order and were not checked against the "
+                        "question (the ranking service was slow): cite one only if it clearly answers it.")
+
 
 def search(store, query: str, sport: str | None = None, categories: list[str] | None = None,
            k: int = K_DEFAULT, embedder: research_embed.Embedder | None = None,
-           use_env: bool = True, live: LiveSearch | None = None) -> dict:
-    """The best `k` library claims for `query`, filtered to `sport` (plus
+           use_env: bool = True, live: LiveSearch | None = None,
+           reranker: research_embed.Reranker | None = None, threshold: float | None = None) -> dict:
+    """The library claims that answer `query`, filtered to `sport` (plus
     general) and `categories`. ValueError for bad input, so the coach can fix
-    its call. `embedder` defaults to Voyage from VOYAGE_API_KEY. With fewer
-    than two good claims, Europe PMC is searched too (`live`, #173)."""
+    its call. `embedder` and `reranker` default to Voyage from VOYAGE_API_KEY.
+    With a reranker, claims under the threshold are dropped, and when none is
+    left Europe PMC is searched (`live`, #173). Without one (no key, a timeout
+    or an error) it is today's RRF order filtered by good_match, and Europe
+    PMC is searched with fewer than two good claims."""
+    started = time.monotonic()
     query, sports, categories, k = _validate(query, sport, categories, k)
     if not hasattr(store, "search_research"):
         raise ValueError("the research library isn't available here; answer without citing research")
     if embedder is None and use_env:
         embedder = research_embed.from_env()
+    if reranker is None and use_env:
+        reranker = research_embed.reranker_from_env()
+    threshold = RERANK_THRESHOLD if threshold is None else threshold
     embedding, fallback = None, None
     if embedder is None:
         fallback = "no embedding key"
@@ -84,17 +111,122 @@ def search(store, query: str, sport: str | None = None, categories: list[str] | 
         except research_embed.EmbeddingError as e:
             fallback = str(e)
             log.warning("research search falls back to full text: %s", e)
-    rows = store.search_research(query, embedding, sports, categories, k)
-    claims = [_claim(r) for r in rows]
-    result = {"claims": claims, "mode": "full_text" if embedding is None else "hybrid",
-              "note": NOTE if claims else NOTE_EMPTY}
+    voyage_s = time.monotonic() - started  # the embedding's share of the Voyage budget
+    rows = store.search_research(query, embedding, sports, categories, CANDIDATES if reranker else k)
+    scores, asked = None, query
+    if reranker:
+        asked = rerank_query(query, _profile(store), sport)
+        if rows:
+            t0 = time.monotonic()
+            scores = _rerank(reranker, asked, [claim_document(r) for r in rows])
+            voyage_s += time.monotonic() - t0
+        else:
+            scores = []  # nothing to rank, but still the rerank path: live papers go through T
+    if scores is not None:
+        kept, left_out = select(rows, scores, threshold, cap=min(k, MAX_CLAIMS))
+        claims = [_claim(r) for r in kept]
+        mode = "rerank"
+    else:
+        # Filter first, then cap: good claims at RRF places 6-30 still count.
+        kept = [r for r in rows if good_match(query, claim_document(r))][:min(k, MAX_CLAIMS)]
+        claims = [_claim(r) for r in kept]
+        mode = "full_text" if embedding is None else "hybrid"
+    result = {"claims": claims, "mode": mode, "note": NOTE if claims else NOTE_EMPTY}
+    if scores is not None:
+        result["left_out"] = left_out
     if fallback:
         result["mode_note"] = NOTE_FULL_TEXT
-    if sum(1 for r in rows if good_match(query, r["text"])) < LIVE_BELOW:
+    if (not claims) if scores is not None else (len(kept) < LIVE_BELOW):
         result.update(_live(store, query, live, use_env))
+        if result.get("live") and scores is not None:
+            if voyage_s > VOYAGE_BUDGET_S - research_embed.RERANK_TIMEOUT_S:
+                # Voyage has used most of its time: keep the papers in Europe PMC's order.
+                result["rerank_note"] = NOTE_LIVE_NOT_RANKED
+            else:
+                ranked = _rerank_live(reranker, asked, result["live"], threshold)
+                if ranked is None:  # Voyage failed: the papers stay unchecked, as when skipped
+                    result["rerank_note"] = NOTE_LIVE_NOT_RANKED
+                else:
+                    result["live"] = ranked
+                if not result["live"]:
+                    result.pop("live_note", None)
         if result.get("live"):
             result["note"] = NOTE_WITH_LIVE if claims else NOTE_EMPTY_WITH_LIVE
     return _capped(result)
+
+
+def select(rows: list[dict], scores: list[float], threshold: float, cap: int = MAX_CLAIMS,
+           per_paper: int = PER_PAPER) -> tuple[list[dict], dict]:
+    """Claims scoring at least `threshold`, best first, at most `cap` and
+    `per_paper` from one paper, and how many were left out: `below_threshold`
+    and `over_cap` (good enough, but past a cap)."""
+    kept, below, over, count = [], 0, 0, {}
+    for i in sorted(range(len(rows)), key=lambda i: -scores[i]):
+        paper = rows[i].get("paper_key") or rows[i]["id"].split(":")[0]
+        if scores[i] < threshold:
+            below += 1
+        elif len(kept) >= cap or count.get(paper, 0) >= per_paper:
+            over += 1
+        else:
+            kept.append(rows[i])
+            count[paper] = count.get(paper, 0) + 1
+    return kept, {"below_threshold": below, "over_cap": over}
+
+
+def claim_document(row: dict) -> str:
+    """What Voyage reads for a claim: its context, then its text (as embedded)."""
+    return f"{row.get('context') or ''} {row['text']}".strip()
+
+
+_GRADE_TOKEN = r"(?:v\d{1,2}[+-]?|[3-9][abc]\+?|white|yellow|green|blue|red|black|orange|purple|pink)"
+_GRADE = re.compile(rf"(?:font\s*)?{_GRADE_TOKEN}(?:\s*(?:-|/|to)\s*{_GRADE_TOKEN})?")
+
+
+def rerank_query(query: str, profile: dict | None, sport: str | None) -> str:
+    """The question, plus one plain line about the asker when the profile has
+    their level or weekly km. Never an injury or any other health detail: this
+    text goes to Voyage."""
+    profile = profile or {}
+    km, level = profile.get("weekly_run_km"), (profile.get("climbing_level") or "").strip()
+    if not _GRADE.fullmatch(level.lower()):
+        level = ""  # free text ("V5 before my pulley injury"): only a bare grade goes to Voyage
+    bits = []
+    if km is not None and sport in (None, "general", "running"):
+        bits.append(f"runs about {km:g} km a week")
+    if level and sport in (None, "general", "climbing"):
+        bits.append(f"climbs at level {level}")
+    return f"{query}\nAsker: {', '.join(bits)}." if bits else query
+
+
+def _profile(store) -> dict | None:
+    """The user's profile, or None: reading it must never stop a search."""
+    try:
+        return store.get_profile() if hasattr(store, "get_profile") else None
+    except Exception:  # a missing table or a closed connection
+        log.warning("research search could not read the profile", exc_info=True)
+        return None
+
+
+def _rerank(reranker, query: str, documents: list[str]) -> list[float] | None:
+    """The scores, or None on any Voyage failure (the caller keeps the RRF order)."""
+    try:
+        scores = reranker.rerank(query, documents)
+    except research_embed.RerankError as e:
+        log.warning("research search falls back to the RRF order: %s", e)
+        return None
+    return scores if len(scores) == len(documents) else None
+
+
+def _rerank_live(reranker, query: str, papers: list[dict], threshold: float) -> list[dict]:
+    """Live papers through the same rerank and threshold (title + abstract);
+    None when Voyage fails, so the caller keeps them all and says they are unranked."""
+    docs = [re.sub(r"</?untrusted_abstract>", "", f"{p.get('title') or ''}. {p.get('abstract') or ''}")
+            for p in papers]
+    scores = _rerank(reranker, query, docs)
+    if scores is None:
+        return None
+    return [p for _, p in sorted(((s, p) for s, p in zip(scores, papers) if s >= threshold),
+                                 key=lambda t: -t[0])]
 
 
 def good_match(query: str, text: str) -> bool:

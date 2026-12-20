@@ -36,12 +36,20 @@ def test_hybrid_search_returns_claims_with_cite_evidence_and_study_type(lib_stor
     # A fake vector pointing at Bell 2023's first claim.
     lib_store.library.embeddings = {"bell-2023:c1": [1.0, 0.0], "bosquet-2007:c1": [0.0, 1.0]}
     embedder = FakeEmbedder([1.0, 0.0])
-    out = research.search(lib_store, "how long should I taper before a half marathon", "running",
+    out = research.search(lib_store, "how long should I taper", "running",
                           embedder=embedder)
     assert out["mode"] == "hybrid" and "mode_note" not in out
-    assert embedder.calls == [(["how long should I taper before a half marathon"], "query")]
+    assert embedder.calls == [(["how long should I taper"], "query")]
     ids = [c["id"] for c in out["claims"]]
-    assert len(ids) <= research.K_DEFAULT and "bell-2023:c1" in ids
+    assert len(ids) <= research.K_DEFAULT
+    # The vector half finds Bell's claim, which the words of the question miss; good_match
+    # (the fallback filter without a reranker) then drops it, so look at the library's rows.
+    found = lib_store.library.search_research("how long should I taper",
+                                              [1.0, 0.0], ["running"], None, research.CANDIDATES)
+    assert "bell-2023:c1" in [r["id"] for r in found]
+    words_only = lib_store.library.search_research("how long should I taper", None, ["running"], None,
+                                                   research.CANDIDATES)
+    assert "bell-2023:c1" not in [r["id"] for r in words_only]
     assert any(i.startswith("bosquet-2007:") for i in ids)  # found by the word "taper"
     first = out["claims"][0]
     assert set(first) == {"id", "cite", "evidence", "study_type", "population", "context", "text"}
@@ -127,7 +135,7 @@ def test_a_store_without_the_library_is_a_tool_error():
 def test_the_tool_runs_through_run_tool(lib_store, monkeypatch):
     monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
     out = json.loads(tools.run_tool(lib_store, "search_research",
-                                    {"query": "lighter week every fourth week", "sport": "running"}))
+                                    {"query": "deload every few weeks", "sport": "running"}))
     assert out["mode"] == "full_text" and any(c["id"].startswith("bell-2023:") for c in out["claims"])
     assert "live" not in out  # this store has no live search (#173)
     assert "search_research" in [t["name"] for t in tools.tools_for(False)]

@@ -138,24 +138,25 @@ def test_two_good_library_claims_mean_no_live_search():
     assert store.searches == [] and store.claimed == 0
 
 
-def test_weak_matches_still_go_live_and_library_claims_come_first():
+def test_one_good_claim_still_goes_live_and_library_claims_come_first():
+    # Without the rerank, a claim that is only a weak word match is dropped (good_match).
     store = LiveStore(claims=[GOOD, WEAK])
     result = go(store)
-    assert len(result["claims"]) == 2
-    assert list(result).index("claims") < list(result).index("live")
+    assert [c["id"] for c in result["claims"]] == ["p-2020:c0"]
+    assert result["live"] and list(result).index("claims") < list(result).index("live")
 
 
 def test_with_claims_and_live_papers_the_note_lets_both_be_cited():
     # The claims may be near misses: a note saying only they may be cited
     # kept the coach from citing the live paper (research_live_when_library_empty).
-    result = go(LiveStore(claims=[WEAK]))
+    result = go(LiveStore(claims=[GOOD]))
     assert result["live"] and result["note"] == research.NOTE_WITH_LIVE
     assert "Cite each claim or `live` paper you use" in result["note"]
     assert "cite each one you mention as [[its id]], also one you doubt" in result["live_note"]
 
 
 def test_with_claims_and_no_live_papers_the_note_names_only_the_claims():
-    result = go(LiveStore(claims=[WEAK], live=lambda q: []))
+    result = go(LiveStore(claims=[GOOD], live=lambda q: []))
     assert result["live"] == [] and result["note"] == research.NOTE
 
 
@@ -176,7 +177,7 @@ def test_the_daily_cap_stops_live_search_and_says_so():
 def test_a_failure_falls_back_to_the_library():
     def boom(q):
         raise europepmc.LiveSearchError("Europe PMC took over 3 s")
-    result = go(LiveStore(claims=[WEAK], live=boom))
+    result = go(LiveStore(claims=[GOOD], live=boom))
     assert result["live"] == [] and result["live_note"] == europepmc.NOTE_LIVE_FAILED
     assert len(result["claims"]) == 1
 

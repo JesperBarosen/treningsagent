@@ -1,8 +1,8 @@
 """Run research.search on every query in queries.json against the database.
 
 It is the path users get: the real SQL ranking (search_research_claims) with
-Voyage embeddings when VOYAGE_API_KEY is set, and full text only when it is
-not (the mode is written next to every number). It reads only the library: a
+Voyage embeddings and the Voyage rerank when VOYAGE_API_KEY is set, and full
+text only when it is not (the mode is written next to every number). It reads only the library: a
 throwaway user (made and deleted as in evals/run.py) is the identity RLS sees,
 and Europe PMC is never searched.
 
@@ -20,6 +20,7 @@ from pathlib import Path
 import db
 import env
 import research
+import research_embed
 import research_library as rl
 
 from evals import results as results_file
@@ -97,12 +98,49 @@ def check_library(state: dict, has_key: bool = False) -> dict:
     return diff
 
 
-def run_query(store: RecordingStore, q: dict, retry_wait: float = RETRY_WAIT_S) -> dict:
-    """One query through research.search: ids, scores, good_match and the mode it ran in."""
+class RecordingReranker:
+    """Wraps the real reranker: keeps each call's scores and latency, and waits
+    and asks again on a Voyage error (the free tier's rate limit). `failed` is
+    set when the retries ran out, so the run stops instead of writing a mixed
+    baseline."""
+
+    def __init__(self, inner, retry_wait: float = RETRY_WAIT_S):
+        self.inner, self.retry_wait = inner, retry_wait
+        self.model = inner.model
+        self.calls: list[dict] = []
+        self.failed: str | None = None
+
+    def rerank(self, query: str, documents: list[str]) -> list[float]:
+        for attempt in range(RETRIES + 1):
+            started = time.perf_counter()
+            try:
+                scores = self.inner.rerank(query, documents)
+            except research_embed.RerankError as e:
+                if attempt == RETRIES:
+                    self.failed = str(e)
+                    raise
+                time.sleep(self.retry_wait)
+                continue
+            self.calls.append({"query": query, "scores": scores,
+                               "latency_ms": round((time.perf_counter() - started) * 1000)})
+            return scores
+
+
+def run_query(store: RecordingStore, q: dict, retry_wait: float = RETRY_WAIT_S, threshold: float | None = None,
+              model: str | None = None) -> dict:
+    """One query through research.search: ids, scores, good_match and the mode
+    it ran in. Also every rerank candidate with its score, so a sweep can
+    apply other thresholds without asking Voyage again."""
     has_key = _has_key()
+    inner = research_embed.reranker_from_env(model or research_embed.RERANK_MODEL)
     for attempt in range(RETRIES + 1):
-        result = research.search(store, q["query"], sport=q["sport"], k=metrics.K)
-        fell_back = has_key and result["mode"] != "hybrid" and "mode_note" in result
+        reranker = RecordingReranker(inner, retry_wait) if inner else None
+        result = research.search(store, q["query"], sport=q["sport"], k=metrics.K, reranker=reranker,
+                                 threshold=threshold, use_env=True)
+        if reranker and reranker.failed:
+            raise VoyageFailed(f"query {q['id']}: Voyage rerank still failed after {RETRIES} retries "
+                               f"({reranker.failed}); no mixed-mode numbers are written")
+        fell_back = has_key and "mode_note" in result
         if not fell_back:
             break
         # A key was set but Voyage failed (rate limit, timeout): wait and ask again.
@@ -113,17 +151,52 @@ def run_query(store: RecordingStore, q: dict, retry_wait: float = RETRY_WAIT_S) 
     scores = {r["id"]: r.get("score") for r in store.last_rows}
     texts = {r["id"]: r["text"] for r in store.last_rows}
     returned = [c["id"] for c in result["claims"]]
-    return {
+    row = {
         "id": q["id"], "lang": q["lang"], "split": q["split"], "tags": q["tags"],
         "query": q["query"], "sport": q["sport"], "gold": q["gold"], "bait": q.get("bait", []),
         "returned": returned, "scores": [scores[i] for i in returned],
         "good_match": [i for i in returned if research.good_match(q["query"], texts[i])],
         "mode": result["mode"],
     }
+    if result["mode"] == "rerank":
+        rerank_scores = reranker.calls[-1]["scores"] if reranker.calls else []
+        row["candidates"] = [{"id": r["id"], "paper_key": r.get("paper_key"), "rerank": s,
+                              "good_match": research.good_match(q["query"], r["text"])}
+                             for r, s in zip(store.last_rows, rerank_scores)]
+        by_id = {c["id"]: c["rerank"] for c in row["candidates"]}
+        row["rerank_scores"] = [by_id[i] for i in returned]
+        row["left_out"] = result["left_out"]
+        if reranker.calls:
+            row["rerank_ms"] = reranker.calls[-1]["latency_ms"]
+    return row
+
+
+def at_threshold(row: dict, threshold: float) -> dict:
+    """The row as it would have come back with another threshold (from the
+    recorded candidates; the same cap and per-paper rules as research.search)."""
+    if "candidates" not in row:  # no candidate came back: nothing to rank
+        return row
+    kept, left_out = research.select(row["candidates"], [c["rerank"] for c in row["candidates"]], threshold)
+    returned = [c["id"] for c in kept]
+    return {**row, "returned": returned, "left_out": left_out,
+            "good_match": [c["id"] for c in kept if c["good_match"]],
+            "rerank_scores": [c["rerank"] for c in kept]}
+
+
+def sweep_table(rows: list[dict], thresholds: list[float]) -> str:
+    """Metrics per threshold for rows that ran through the rerank."""
+    lines = ["| T | queries | precision@5 | recall@5 | nDCG@5 | empty: nothing | bait in top 5 | avg claims |",
+             "|---|---|---|---|---|---|---|---|"]
+    for t in thresholds:
+        s = metrics.summarize([at_threshold(r, t) for r in rows])
+        avg = sum(len(at_threshold(r, t)["returned"]) for r in rows) / len(rows)
+        lines.append(f"| {t:g} | {s['queries']} | {fmt(s['precision_at_5'])} | {fmt(s['recall_at_5'])} "
+                     f"| {fmt(s['ndcg_at_5'])} | {fmt(s['empty_returns_nothing'])} "
+                     f"| {fmt(s['bait_in_top_5'])} | {avg:.1f} |")
+    return "\n".join(lines)
 
 
 def _has_key() -> bool:
-    import research_embed
     return research_embed.from_env() is not None
 
 
@@ -150,7 +223,8 @@ def fmt(value: float | None) -> str:
 
 
 def report(data: dict) -> str:
-    notes = {"hybrid": "",
+    notes = {"hybrid": "", "rerank": f"  (Voyage {research_embed.RERANK_MODEL}, threshold "
+                                     f"{research.RERANK_THRESHOLD:g})",
              "full_text": "  (no VOYAGE_API_KEY: full text only, so paraphrases and Norwegian "
                           "queries are not matched)"}
     lines = [f"mode: {data['mode']}"
@@ -167,10 +241,26 @@ def report(data: dict) -> str:
     return "\n".join(lines)
 
 
+def latency_line(rows: list[dict]) -> str:
+    """Rerank latency over the queries that called Voyage."""
+    ms = sorted(r["rerank_ms"] for r in rows if "rerank_ms" in r)
+    if not ms:
+        return "rerank latency: no rerank call"
+    return (f"rerank latency over {len(ms)} calls: median {ms[len(ms) // 2]} ms, "
+            f"p90 {ms[int(len(ms) * 0.9)]} ms, max {ms[-1]} ms")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.retrieval", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("label", nargs="?", help="added to the results file name")
+    parser.add_argument("--sweep", help="comma-separated thresholds: print the metrics for each, from one "
+                                        "set of rerank calls, and write no file")
+    parser.add_argument("--model", help="a Voyage rerank model to compare (default: the app's, "
+                                        "research_embed.RERANK_MODEL)")
+    parser.add_argument("--split", choices=SPLITS, help="with --sweep: only this split (default: all)")
+    parser.add_argument("--threshold", type=float, help="run with this threshold instead of "
+                                                         "research.RERANK_THRESHOLD")
     parser.add_argument("--allow-partial", action="store_true",
                         help="run although the database library differs from the papers "
                              "(the file is marked matches_papers: false)")
@@ -191,15 +281,27 @@ def main(argv: list[str]) -> int:
             if not partial:
                 return 2
         try:
-            rows = [run_query(store, q) for q in load_queries()]
+            queries = [q for q in load_queries() if not (args.sweep and args.split) or q["split"] == args.split]
+            rows = [run_query(store, q, threshold=args.threshold, model=args.model) for q in queries]
         except VoyageFailed as e:
             print(f"error: {e}")
             return 1
     finally:
         db.delete_auth_user(conn, user_id)
         conn.close()
+    if args.sweep:
+        if any(r["mode"] != "rerank" for r in rows):
+            print("error: a sweep needs the rerank path (VOYAGE_API_KEY)")
+            return 2
+        print(f"split: {args.split or 'all'}, {len(rows)} queries\n")
+        print(sweep_table(rows, [float(t) for t in args.sweep.split(",")]))
+        print(latency_line(rows))
+        return 0
     data = build(rows, library, partial=partial)
+    data["threshold"] = args.threshold if args.threshold is not None else research.RERANK_THRESHOLD
+    data["rerank_model"] = args.model or research_embed.RERANK_MODEL
     print(report(data))
+    print(latency_line(rows))
     name = f"retrieval-{data['mode']}" + ("-partial" if partial else "") + (f"-{label}" if label else "")
     path = results_file.path_for(name)
     try:

@@ -1,0 +1,6024 @@
+{
+  "date": "2026-12-20",
+  "mode": "rerank",
+  "k": 5,
+  "library": {
+    "claims": 22,
+    "without_embedding": 0,
+    "matches_papers": true,
+    "only_in_files": [],
+    "only_in_database": []
+  },
+  "splits": {
+    "tune": {
+      "queries": 25,
+      "answerable": 20,
+      "empty": 5,
+      "precision_at_5": 0.7608333333333334,
+      "recall_at_5": 0.7875,
+      "recall_grade2_at_5": 1.0,
+      "ndcg_at_5": 0.844034762997819,
+      "empty_returns_nothing": 1.0,
+      "empty_no_good_match": 1.0,
+      "bait_in_top_5": 0.5
+    },
+    "check": {
+      "queries": 12,
+      "answerable": 9,
+      "empty": 3,
+      "precision_at_5": 0.8018518518518518,
+      "recall_at_5": 0.8055555555555556,
+      "recall_grade2_at_5": 1.0,
+      "ndcg_at_5": 0.874340695065713,
+      "empty_returns_nothing": 0.6666666666666666,
+      "empty_no_good_match": 1.0,
+      "bait_in_top_5": 0.3333333333333333
+    },
+    "all": {
+      "queries": 37,
+      "answerable": 29,
+      "empty": 8,
+      "precision_at_5": 0.7735632183908046,
+      "recall_at_5": 0.7931034482758621,
+      "recall_grade2_at_5": 1.0,
+      "ndcg_at_5": 0.8534400522602689,
+      "empty_returns_nothing": 0.875,
+      "empty_no_good_match": 1.0,
+      "bait_in_top_5": 0.4444444444444444
+    }
+  },
+  "queries": [
+    {
+      "id": "taper-length-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "how long should I taper before a half marathon",
+      "sport": "running",
+      "gold": {
+        "bosquet-2007:c1": 2,
+        "wang-2023:c1": 2,
+        "bosquet-2007:c2": 1,
+        "wang-2023:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "bosquet-2007:c1",
+        "wang-2023:c1",
+        "damsted-2019:c1",
+        "bosquet-2007:c2"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0310544053923929,
+        0.0300768882858435,
+        0.0305361305361305
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.7168732285499573,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.4446789026260376,
+          "good_match": true
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.4524771571159363,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.6405420303344727,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.5050947070121765,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.5160070061683655,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.4746965765953064,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3561713695526123,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.4026472568511963,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3562851846218109,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3543323278427124,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.37856417894363403,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.32887086272239685,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.3702261447906494,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.34165942668914795,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.349575936794281,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2837193012237549,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2953324317932129,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2702491581439972,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.25537747144699097,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3016164004802704,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2667536437511444,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.7168732285499573,
+        0.6405420303344727,
+        0.5160070061683655,
+        0.5050947070121765
+      ],
+      "left_out": {
+        "below_threshold": 18,
+        "over_cap": 0
+      },
+      "rerank_ms": 245
+    },
+    {
+      "id": "taper-length-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [],
+      "query": "hvor lenge bør jeg nedtrappe før et halvmaraton",
+      "sport": "running",
+      "gold": {
+        "bosquet-2007:c1": 2,
+        "wang-2023:c1": 2,
+        "bosquet-2007:c2": 1,
+        "wang-2023:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "bosquet-2007:c1",
+        "wang-2023:c1",
+        "damsted-2019:c1",
+        "bosquet-2007:c2",
+        "wang-2023:c2"
+      ],
+      "scores": [
+        0.0161290322580645,
+        0.0158730158730159,
+        0.015625,
+        0.0138888888888889,
+        0.0149253731343284
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.4951745271682739,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.6956778168678284,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.6572349667549133,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.5949306488037109,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.40908345580101013,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.4748784303665161,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.5128308534622192,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3850887715816498,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.49361175298690796,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.38784483075141907,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.37264284491539,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.546207845211029,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.37366724014282227,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.45046961307525635,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.35155707597732544,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.38525617122650146,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.28707170486450195,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3779054284095764,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.31078171730041504,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.33701327443122864,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2758451998233795,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.28011178970336914,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.6956778168678284,
+        0.6572349667549133,
+        0.5949306488037109,
+        0.546207845211029,
+        0.5128308534622192
+      ],
+      "left_out": {
+        "below_threshold": 17,
+        "over_cap": 0
+      },
+      "rerank_ms": 209
+    },
+    {
+      "id": "taper-volume-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [],
+      "query": "how much should I cut volume in a taper",
+      "sport": "running",
+      "gold": {
+        "bosquet-2007:c2": 2,
+        "wang-2023:c2": 2,
+        "wang-2023:c1": 1,
+        "bosquet-2007:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "wang-2023:c2",
+        "bosquet-2007:c2",
+        "wang-2023:c1",
+        "bosquet-2007:c3"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129,
+        0.0314980158730159,
+        0.0314980158730159
+      ],
+      "good_match": [
+        "wang-2023:c2",
+        "wang-2023:c1"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.8936281204223633,
+          "good_match": true
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.8616087436676025,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.5346762537956238,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.8449034690856934,
+          "good_match": true
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.4485991299152374,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.252842515707016,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.28641676902770996,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.25912025570869446,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.33085310459136963,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.28293412923812866,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.24326233565807343,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.25236305594444275,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.24452653527259827,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.31714150309562683,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.24533022940158844,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.29233720898628235,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.24729983508586884,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.2518121004104614,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.24286438524723053,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.24294047057628632,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.24306078255176544,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2429296374320984,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.8936281204223633,
+        0.8616087436676025,
+        0.8449034690856934,
+        0.5346762537956238
+      ],
+      "left_out": {
+        "below_threshold": 18,
+        "over_cap": 0
+      },
+      "rerank_ms": 213
+    },
+    {
+      "id": "taper-intensity-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "should I keep the hard sessions during a taper",
+      "sport": "running",
+      "gold": {
+        "bosquet-2007:c3": 2,
+        "wang-2023:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "bosquet-2007:c3",
+        "wang-2023:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.031024531024531
+      ],
+      "good_match": [
+        "bosquet-2007:c3"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.7863553762435913,
+          "good_match": true
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.4527450501918793,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3992403447628021,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.5017350316047668,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.4453129172325134,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2666042149066925,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.40709343552589417,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2818744480609894,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.31690096855163574,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.3481440246105194,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3139505088329315,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3026641309261322,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3272365927696228,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.24808469414710999,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.24916718900203705,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2818097174167633,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.31891685724258423,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2693347930908203,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.24840939044952393,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.29474857449531555,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.28614184260368347,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.3128391206264496,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.7863553762435913,
+        0.5017350316047668
+      ],
+      "left_out": {
+        "below_threshold": 20,
+        "over_cap": 0
+      },
+      "rerank_ms": 192
+    },
+    {
+      "id": "ten-percent-rule-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "is the 10 percent rule for weekly mileage supported by research",
+      "sport": "running",
+      "gold": {
+        "fredette-2022:c2": 2,
+        "fredette-2022:c1": 1,
+        "damsted-2019:c1": 1,
+        "frandsen-2025:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "fredette-2022:c2",
+        "frandsen-2025:c1",
+        "damsted-2019:c1"
+      ],
+      "scores": [
+        0.031544957774466,
+        0.0300904977375566,
+        0.0322664584959667
+      ],
+      "good_match": [
+        "fredette-2022:c2",
+        "damsted-2019:c1"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.5298246145248413,
+          "good_match": true
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.8801670670509338,
+          "good_match": true
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.4073673486709595,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.4125688970088959,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.4835246801376343,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.5951004028320312,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.3473927974700928,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.41019222140312195,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.36609235405921936,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.48161211609840393,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.4041852056980133,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.4229760468006134,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.30934736132621765,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3349462151527405,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.38368627429008484,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.39894232153892517,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.33536508679389954,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2820357382297516,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.37081781029701233,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3444736897945404,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3086843490600586,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.3180098533630371,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.8801670670509338,
+        0.5951004028320312,
+        0.5298246145248413
+      ],
+      "left_out": {
+        "below_threshold": 19,
+        "over_cap": 0
+      },
+      "rerank_ms": 203
+    },
+    {
+      "id": "ten-percent-rule-no",
+      "lang": "no",
+      "split": "check",
+      "tags": [],
+      "query": "er 10 prosent-regelen for økning i ukentlig løpedistanse dokumentert",
+      "sport": "running",
+      "gold": {
+        "fredette-2022:c2": 2,
+        "fredette-2022:c1": 1,
+        "damsted-2019:c1": 1,
+        "frandsen-2025:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "fredette-2022:c2",
+        "frandsen-2025:c1",
+        "damsted-2019:c1"
+      ],
+      "scores": [
+        0.0320184426229508,
+        0.0317540322580645,
+        0.0161290322580645
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.4055733382701874,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.849316418170929,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.6675381660461426,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.40303656458854675,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.6048722863197327,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.4305780529975891,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.44700172543525696,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.35579589009284973,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.395937442779541,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.3522505462169647,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3375036120414734,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.34866994619369507,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3200826644897461,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.3108114004135132,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3368910253047943,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.28075504302978516,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.28263920545578003,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.31719639897346497,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.26849880814552307,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.28058645129203796,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2840624451637268,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.2827813923358917,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.849316418170929,
+        0.6675381660461426,
+        0.6048722863197327
+      ],
+      "left_out": {
+        "below_threshold": 19,
+        "over_cap": 0
+      },
+      "rerank_ms": 207
+    },
+    {
+      "id": "distance-jump-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "does a big jump in weekly distance cause running injuries",
+      "sport": "running",
+      "gold": {
+        "damsted-2019:c1": 2,
+        "fredette-2022:c1": 1,
+        "frandsen-2025:c2": 2
+      },
+      "bait": [],
+      "returned": [
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fredette-2022:c1",
+        "fokkema-2020:c2",
+        "frandsen-2025:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0320020481310804,
+        0.0312805474095797,
+        0.0314980158730159,
+        0.0310096153846154
+      ],
+      "good_match": [
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fredette-2022:c1",
+        "fokkema-2020:c2"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.9142231345176697,
+          "good_match": true
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.8792650699615479,
+          "good_match": true
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.8018434047698975,
+          "good_match": true
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.8264068365097046,
+          "good_match": true
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.7559090256690979,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.7049795985221863,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.399223655462265,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3327731192111969,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.37150993943214417,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3720400035381317,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.30577993392944336,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2853415608406067,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.2953893840312958,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3253786861896515,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.32091161608695984,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3288215398788452,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.34796425700187683,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3021414577960968,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2547292411327362,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3353535830974579,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.29670754075050354,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.28683599829673767,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.9142231345176697,
+        0.8792650699615479,
+        0.8264068365097046,
+        0.8018434047698975,
+        0.7559090256690979
+      ],
+      "left_out": {
+        "below_threshold": 16,
+        "over_cap": 1
+      },
+      "rerank_ms": 204
+    },
+    {
+      "id": "acwr-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [],
+      "query": "is the acute chronic workload ratio useful to predict injury",
+      "sport": "general",
+      "gold": {
+        "impellizzeri-2020:c1": 2,
+        "impellizzeri-2020:c2": 2,
+        "frandsen-2025:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "impellizzeri-2020:c1",
+        "frandsen-2025:c2",
+        "impellizzeri-2020:c2"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0320020481310804,
+        0.0320020481310804
+      ],
+      "good_match": [
+        "impellizzeri-2020:c1",
+        "frandsen-2025:c2"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.937069833278656,
+          "good_match": true
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.8342827558517456,
+          "good_match": true
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.6477013230323792,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.41487807035446167,
+          "good_match": true
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.4262205958366394,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3958092927932739,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.37747448682785034,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3043075501918793,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.28431808948516846,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3317626714706421,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.33584514260292053,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.25954705476760864,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.26693299412727356,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.26973387598991394,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.2617107033729553,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.2703685462474823,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.2573474645614624,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.26288068294525146,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.26341208815574646,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2466372400522232,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2525024116039276,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.24965697526931763,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.937069833278656,
+        0.8342827558517456,
+        0.6477013230323792
+      ],
+      "left_out": {
+        "below_threshold": 19,
+        "over_cap": 0
+      },
+      "rerank_ms": 234
+    },
+    {
+      "id": "acwr-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [],
+      "query": "kan jeg stole på akutt kronisk belastning for å unngå skader",
+      "sport": "general",
+      "gold": {
+        "impellizzeri-2020:c1": 2,
+        "impellizzeri-2020:c2": 2,
+        "frandsen-2025:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "impellizzeri-2020:c1",
+        "frandsen-2025:c2",
+        "impellizzeri-2020:c2"
+      ],
+      "scores": [
+        0.0163934426229508,
+        0.0158730158730159,
+        0.015625
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.7944932579994202,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3574877083301544,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.6591697931289673,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.5558784008026123,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.3200700879096985,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.42412710189819336,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.30302849411964417,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.4028022289276123,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.40672826766967773,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.3887139856815338,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3658143877983093,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.32151150703430176,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3005959391593933,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.30585333704948425,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.30063366889953613,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.2910291850566864,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2880077064037323,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.250492125749588,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2542843520641327,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.29457512497901917,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.29435795545578003,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2921842336654663,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.7944932579994202,
+        0.6591697931289673,
+        0.5558784008026123
+      ],
+      "left_out": {
+        "below_threshold": 19,
+        "over_cap": 0
+      },
+      "rerank_ms": 351
+    },
+    {
+      "id": "long-run-injury-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "does one long run much longer than usual raise injury risk",
+      "sport": "running",
+      "gold": {
+        "frandsen-2025:c1": 2,
+        "fokkema-2020:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "frandsen-2025:c1",
+        "fokkema-2020:c2",
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fredette-2022:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129,
+        0.0312576312576313,
+        0.0314980158730159,
+        0.0305361305361305
+      ],
+      "good_match": [
+        "frandsen-2025:c1",
+        "fokkema-2020:c2",
+        "damsted-2019:c1",
+        "frandsen-2025:c2"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.9124367833137512,
+          "good_match": true
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.7289419174194336,
+          "good_match": true
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.6025175452232361,
+          "good_match": true
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.6599523425102234,
+          "good_match": true
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.5001456141471863,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.549207329750061,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.39571094512939453,
+          "good_match": true
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3927953839302063,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3200106620788574,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3080156147480011,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3227419853210449,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3173980712890625,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3125266134738922,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2929926812648773,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.2941673994064331,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3157534599304199,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.27350708842277527,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.3214931786060333,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3094228506088257,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.30734866857528687,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3097921311855316,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.29086238145828247,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.9124367833137512,
+        0.7289419174194336,
+        0.6599523425102234,
+        0.6025175452232361,
+        0.549207329750061
+      ],
+      "left_out": {
+        "below_threshold": 16,
+        "over_cap": 1
+      },
+      "rerank_ms": 231
+    },
+    {
+      "id": "weekly-volume-half-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "how many kilometres a week do half marathon runners need for a good time",
+      "sport": "running",
+      "gold": {
+        "fokkema-2020:c1": 2,
+        "fokkema-2020:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "fokkema-2020:c1",
+        "damsted-2019:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129
+      ],
+      "good_match": [
+        "fokkema-2020:c1"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.8427043557167053,
+          "good_match": true
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.5650131106376648,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.4388560652732849,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.39938974380493164,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.363692969083786,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3863984942436218,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.3655329942703247,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.38803330063819885,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.34906038641929626,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.43509331345558167,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.34625694155693054,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.3118721842765808,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2872823178768158,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.32635781168937683,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3471216857433319,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.33023613691329956,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.296529084444046,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.245316281914711,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.257284939289093,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2916378676891327,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2487509697675705,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2599446475505829,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.8427043557167053,
+        0.5650131106376648
+      ],
+      "left_out": {
+        "below_threshold": 20,
+        "over_cap": 0
+      },
+      "rerank_ms": 216
+    },
+    {
+      "id": "polarized-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [],
+      "query": "polarized versus threshold training for recreational runners",
+      "sport": "running",
+      "gold": {
+        "munoz-2014:c1": 2,
+        "munoz-2014:c2": 2
+      },
+      "bait": [],
+      "returned": [
+        "munoz-2014:c2",
+        "munoz-2014:c1"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0325224748810153
+      ],
+      "good_match": [
+        "munoz-2014:c2",
+        "munoz-2014:c1"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.931341290473938,
+          "good_match": true
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.9381822347640991,
+          "good_match": true
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.4552767872810364,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3622213900089264,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.38066768646240234,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3637291491031647,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.36553069949150085,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.36890605092048645,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.33289188146591187,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.3491497039794922,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.4015442430973053,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3550453186035156,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.2898136377334595,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.32413557171821594,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.31680992245674133,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.26229190826416016,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2798073887825012,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2955228388309479,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3382030129432678,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2656552195549011,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.251169890165329,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.24925591051578522,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.9381822347640991,
+        0.931341290473938
+      ],
+      "left_out": {
+        "below_threshold": 20,
+        "over_cap": 0
+      },
+      "rerank_ms": 208
+    },
+    {
+      "id": "easy-share-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [],
+      "query": "hvor stor andel av treningen bør være rolig for mosjonister",
+      "sport": "running",
+      "gold": {
+        "munoz-2014:c1": 2,
+        "munoz-2014:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "munoz-2014:c1"
+      ],
+      "scores": [
+        0.0163934426229508
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.5180493593215942,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.36257874965667725,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.2910681366920471,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2894686162471771,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2957799732685089,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3316190838813782,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.26378944516181946,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.2971707284450531,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.27202308177948,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.28628572821617126,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.2844007909297943,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.26427796483039856,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.32607877254486084,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.2917087972164154,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.25667324662208557,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.24706709384918213,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.2900305390357971,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2681165337562561,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.2677953541278839,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.27647343277931213,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2810794711112976,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2461722195148468,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.5180493593215942
+      ],
+      "left_out": {
+        "below_threshold": 21,
+        "over_cap": 0
+      },
+      "rerank_ms": 210
+    },
+    {
+      "id": "session-rpe-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "how reliable is session RPE for measuring training load",
+      "sport": "general",
+      "gold": {
+        "haddad-2017:c1": 2,
+        "haddad-2017:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "haddad-2017:c1",
+        "haddad-2017:c2"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0312805474095797
+      ],
+      "good_match": [
+        "haddad-2017:c1"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.902929425239563,
+          "good_match": true
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.7036670446395874,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3680608570575714,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3190855085849762,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3248177468776703,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.29402944445610046,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3709568977355957,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.2941557466983795,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.28636571764945984,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.30351561307907104,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.29173627495765686,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2943350076675415,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.32579952478408813,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2592374384403229,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.25733065605163574,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.30809903144836426,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.30521202087402344,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.26819494366645813,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.2773175835609436,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.2858932912349701,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.2976667582988739,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.31552690267562866,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.902929425239563,
+        0.7036670446395874
+      ],
+      "left_out": {
+        "below_threshold": 20,
+        "over_cap": 0
+      },
+      "rerank_ms": 209
+    },
+    {
+      "id": "deload-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [],
+      "query": "how often should I take a deload week",
+      "sport": "strength",
+      "gold": {
+        "bell-2023:c2": 2,
+        "bell-2023:c1": 2
+      },
+      "bait": [],
+      "returned": [
+        "bell-2023:c2",
+        "bell-2023:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.8417802453041077,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.6609398722648621,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3683890700340271,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.4707683324813843,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.3252567946910858,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.35586437582969666,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3950737714767456,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3620271682739258,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3617948889732361,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.28906702995300293,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.27541881799697876,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.29549112915992737,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2670491933822632,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.8417802453041077,
+        0.6609398722648621
+      ],
+      "left_out": {
+        "below_threshold": 11,
+        "over_cap": 0
+      },
+      "rerank_ms": 176
+    },
+    {
+      "id": "deload-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [],
+      "query": "når bør jeg ta en deload-uke",
+      "sport": "strength",
+      "gold": {
+        "bell-2023:c1": 2,
+        "bell-2023:c2": 2
+      },
+      "bait": [],
+      "returned": [
+        "bell-2023:c1",
+        "bell-2023:c2"
+      ],
+      "scores": [
+        0.0163934426229508,
+        0.0161290322580645
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.709841787815094,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.684670627117157,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.386288583278656,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.447595477104187,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.36731991171836853,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3516283631324768,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.40090054273605347,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.4029282331466675,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3165585398674011,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.33597996830940247,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.3054068684577942,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3087395429611206,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.27694809436798096,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.709841787815094,
+        0.684670627117157
+      ],
+      "left_out": {
+        "below_threshold": 11,
+        "over_cap": 0
+      },
+      "rerank_ms": 185
+    },
+    {
+      "id": "return-after-injury-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "how should I return to running after an injury",
+      "sport": "general",
+      "gold": {
+        "ardern-2016:c1": 2,
+        "ardern-2016:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "ardern-2016:c1",
+        "ardern-2016:c2",
+        "fredette-2022:c2"
+      ],
+      "scores": [
+        0.0322664584959667,
+        0.0308349146110057,
+        0.0312576312576313
+      ],
+      "good_match": [
+        "ardern-2016:c1"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.7095241546630859,
+          "good_match": true
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.5714836716651917,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.4100475311279297,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3822381794452667,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.6390103101730347,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.40958160161972046,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.4491855204105377,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.4681415557861328,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.40010446310043335,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.430209219455719,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.34334415197372437,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.3250786066055298,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.36411765217781067,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.35448887944221497,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.37460920214653015,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.29422593116760254,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.35776659846305847,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.40966087579727173,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3433244228363037,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.3229424059391022,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.38486364483833313,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.38638320565223694,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.7095241546630859,
+        0.6390103101730347,
+        0.5714836716651917
+      ],
+      "left_out": {
+        "below_threshold": 19,
+        "over_cap": 0
+      },
+      "rerank_ms": 209
+    },
+    {
+      "id": "worsening-pain-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [],
+      "query": "my pain gets a little worse every run, should I stop",
+      "sport": "general",
+      "gold": {
+        "ardern-2016:c2": 2,
+        "ardern-2016:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "ardern-2016:c2",
+        "frandsen-2025:c1"
+      ],
+      "scores": [
+        0.0305361305361305,
+        0.032258064516129
+      ],
+      "good_match": [
+        "ardern-2016:c2"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.5325484275817871,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.47468265891075134,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.4099045991897583,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.4926002025604248,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.7720586061477661,
+          "good_match": true
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.33444440364837646,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.45141899585723877,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.45058104395866394,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3966391980648041,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3637705445289612,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.32144099473953247,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3293531835079193,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.3491789400577545,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.36226093769073486,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.31135714054107666,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.32414257526397705,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.3702312111854553,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3016558587551117,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.32340899109840393,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.42242300510406494,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.31450900435447693,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.38262102007865906,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.7720586061477661,
+        0.5325484275817871
+      ],
+      "left_out": {
+        "below_threshold": 20,
+        "over_cap": 0
+      },
+      "rerank_ms": 228
+    },
+    {
+      "id": "d-cut-mileage-injury-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [
+        "distractor"
+      ],
+      "query": "does cutting my weekly mileage lower my injury risk",
+      "sport": "running",
+      "gold": {
+        "fokkema-2020:c2": 2,
+        "frandsen-2025:c2": 2,
+        "fredette-2022:c1": 1,
+        "damsted-2019:c1": 1
+      },
+      "bait": [
+        "bosquet-2007:c2",
+        "wang-2023:c2"
+      ],
+      "returned": [
+        "frandsen-2025:c2",
+        "damsted-2019:c1",
+        "fredette-2022:c1",
+        "fredette-2022:c2",
+        "fokkema-2020:c2"
+      ],
+      "scores": [
+        0.032258064516129,
+        0.0327868852459016,
+        0.0312576312576313,
+        0.0300768882858435,
+        0.0314980158730159
+      ],
+      "good_match": [
+        "frandsen-2025:c2",
+        "damsted-2019:c1",
+        "fredette-2022:c1",
+        "fokkema-2020:c2"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.7233043313026428,
+          "good_match": true
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.7525987029075623,
+          "good_match": true
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.619562566280365,
+          "good_match": true
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.6479530930519104,
+          "good_match": true
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.5072044730186462,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.6201622486114502,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.4471043646335602,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.48780545592308044,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.4619538486003876,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.39363178610801697,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.4847800135612488,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.5002961754798889,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.4397362768650055,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3107430636882782,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.36849159002304077,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.32458004355430603,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3509756624698639,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.33451804518699646,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.34252652525901794,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.3699829876422882,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.31364724040031433,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.26822444796562195,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.7525987029075623,
+        0.7233043313026428,
+        0.6479530930519104,
+        0.6201622486114502,
+        0.619562566280365
+      ],
+      "left_out": {
+        "below_threshold": 15,
+        "over_cap": 2
+      },
+      "rerank_ms": 202
+    },
+    {
+      "id": "d-deload-length-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "how long should a deload last for a strength athlete",
+      "sport": "strength",
+      "gold": {
+        "bell-2023:c2": 2,
+        "bell-2023:c1": 1
+      },
+      "bait": [
+        "bosquet-2007:c1",
+        "wang-2023:c1"
+      ],
+      "returned": [
+        "bell-2023:c2",
+        "bell-2023:c1"
+      ],
+      "scores": [
+        0.032258064516129,
+        0.0327868852459016
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.675850510597229,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.8251186013221741,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.44681984186172485,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.4882328510284424,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3434840440750122,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3941369652748108,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.24916596710681915,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3505963385105133,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3320397734642029,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.285012423992157,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2869074046611786,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2725412845611572,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2501404881477356,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.8251186013221741,
+        0.675850510597229
+      ],
+      "left_out": {
+        "below_threshold": 11,
+        "over_cap": 0
+      },
+      "rerank_ms": 194
+    },
+    {
+      "id": "d-cut-volume-return-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "how much should I cut volume when coming back from an injury",
+      "sport": "running",
+      "gold": {
+        "ardern-2016:c1": 1
+      },
+      "bait": [
+        "bosquet-2007:c2",
+        "wang-2023:c2"
+      ],
+      "returned": [
+        "bosquet-2007:c2",
+        "wang-2023:c2",
+        "wang-2023:c1",
+        "ardern-2016:c2",
+        "fredette-2022:c2"
+      ],
+      "scores": [
+        0.0310544053923929,
+        0.0325224748810153,
+        0.0295138888888889,
+        0.031024531024531,
+        0.0292110874200426
+      ],
+      "good_match": [
+        "wang-2023:c2",
+        "wang-2023:c1"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.6584293842315674,
+          "good_match": true
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.6724210381507874,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.5283522605895996,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3632048964500427,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.34178653359413147,
+          "good_match": true
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.6364274621009827,
+          "good_match": true
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.3816523253917694,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.33027219772338867,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.5116347670555115,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3420407176017761,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.3647048771381378,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.38617759943008423,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.28303948044776917,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.31269028782844543,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.30149221420288086,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.33074668049812317,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.35966190695762634,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.38151484727859497,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.2831800878047943,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.2636496126651764,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2473553866147995,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.27550074458122253,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.6724210381507874,
+        0.6584293842315674,
+        0.6364274621009827,
+        0.5283522605895996,
+        0.5116347670555115
+      ],
+      "left_out": {
+        "below_threshold": 17,
+        "over_cap": 0
+      },
+      "rerank_ms": 206
+    },
+    {
+      "id": "d-polarized-marathon-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [
+        "distractor"
+      ],
+      "query": "does polarized training work for marathon runners",
+      "sport": "running",
+      "gold": {
+        "munoz-2014:c1": 1,
+        "munoz-2014:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "munoz-2014:c2",
+        "munoz-2014:c1"
+      ],
+      "scores": [
+        0.0320184426229508,
+        0.0320020481310804
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.36292821168899536,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.8013260364532471,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.7318522930145264,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3218623101711273,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3201225996017456,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.33067309856414795,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3192516267299652,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3107527196407318,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.32917332649230957,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.32111042737960815,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.30429431796073914,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3187314569950104,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.29647332429885864,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.28047025203704834,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.2761402428150177,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.26424211263656616,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2539963722229004,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2446858435869217,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.24810057878494263,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.291614294052124,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2471902221441269,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2458532452583313,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.8013260364532471,
+        0.7318522930145264
+      ],
+      "left_out": {
+        "below_threshold": 20,
+        "over_cap": 0
+      },
+      "rerank_ms": 206
+    },
+    {
+      "id": "d-polarized-climbers-no",
+      "lang": "no",
+      "split": "check",
+      "tags": [
+        "distractor",
+        "empty"
+      ],
+      "query": "fungerer polarisert trening for klatrere",
+      "sport": null,
+      "gold": {},
+      "bait": [
+        "munoz-2014:c1",
+        "munoz-2014:c2"
+      ],
+      "returned": [
+        "munoz-2014:c2",
+        "munoz-2014:c1"
+      ],
+      "scores": [
+        0.0163934426229508,
+        0.0161290322580645
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.6047114729881287,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.5598589777946472,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.30619609355926514,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.2775871157646179,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.3049944043159485,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2843252122402191,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3521232306957245,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.28274214267730713,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.28158971667289734,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2579709589481354,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.27122870087623596,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.26475730538368225,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.2739711105823517,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2536610960960388,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2530195713043213,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2504070997238159,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.24591629207134247,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.2545066773891449,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.25670671463012695,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2450425922870636,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.25409266352653503,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.24807284772396088,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.6047114729881287,
+        0.5598589777946472
+      ],
+      "left_out": {
+        "below_threshold": 20,
+        "over_cap": 0
+      },
+      "rerank_ms": 198
+    },
+    {
+      "id": "d-rest-days-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor",
+        "empty"
+      ],
+      "query": "how many rest days do I need between hard sessions",
+      "sport": "running",
+      "gold": {},
+      "bait": [
+        "bell-2023:c1",
+        "ardern-2016:c2"
+      ],
+      "returned": [],
+      "scores": [],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.41430380940437317,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.41866666078567505,
+          "good_match": true
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.39607375860214233,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2913338541984558,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.32089224457740784,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.4503921568393707,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.437529057264328,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3387175500392914,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3286549150943756,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3452281057834625,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.32924124598503113,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3213217854499817,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3392591178417206,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.3362933099269867,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.38567304611206055,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.31181055307388306,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.3397809863090515,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.3327963948249817,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.32411232590675354,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.3016144633293152,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.30376484990119934,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2874242067337036,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [],
+      "left_out": {
+        "below_threshold": 22,
+        "over_cap": 0
+      },
+      "rerank_ms": 231
+    },
+    {
+      "id": "d-beginner-distance-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [
+        "distractor"
+      ],
+      "query": "how fast can a beginner increase weekly distance",
+      "sport": "running",
+      "gold": {
+        "damsted-2019:c1": 1,
+        "fredette-2022:c1": 1
+      },
+      "bait": [
+        "fokkema-2020:c1"
+      ],
+      "returned": [
+        "damsted-2019:c1",
+        "fredette-2022:c2"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0307983890073442
+      ],
+      "good_match": [
+        "damsted-2019:c1"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.726738691329956,
+          "good_match": true
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.4300447106361389,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.3920445144176483,
+          "good_match": true
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.563397228717804,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.39107343554496765,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.4140538275241852,
+          "good_match": true
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.2963094711303711,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3180750906467438,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.3037049472332001,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3446123003959656,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.30148398876190186,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.37553104758262634,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3085798919200897,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.2809903621673584,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2805693447589874,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.24537082016468048,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2514072060585022,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2786019444465637,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.24539430439472198,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2442634254693985,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.24329721927642822,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.2600952386856079,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.726738691329956,
+        0.563397228717804
+      ],
+      "left_out": {
+        "below_threshold": 20,
+        "over_cap": 0
+      },
+      "rerank_ms": 203
+    },
+    {
+      "id": "d-acwr-climbing-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "does the acute chronic workload ratio predict injury in climbers",
+      "sport": null,
+      "gold": {
+        "impellizzeri-2020:c1": 1
+      },
+      "bait": [
+        "frandsen-2025:c2"
+      ],
+      "returned": [
+        "impellizzeri-2020:c1",
+        "frandsen-2025:c2",
+        "impellizzeri-2020:c2"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0320020481310804,
+        0.0320020481310804
+      ],
+      "good_match": [
+        "impellizzeri-2020:c1",
+        "frandsen-2025:c2"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.8207310438156128,
+          "good_match": true
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.6421647071838379,
+          "good_match": true
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.5421664118766785,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.3580170273780823,
+          "good_match": true
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3440835773944855,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.3269828259944916,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.31895574927330017,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.27072155475616455,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2894945740699768,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.284153014421463,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.30636900663375854,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.3141193985939026,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3935087323188782,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3107129633426666,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.26868391036987305,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.265891432762146,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.26518186926841736,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.27130478620529175,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.2542499601840973,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.25772199034690857,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2480139583349228,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.24587509036064148,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.8207310438156128,
+        0.6421647071838379,
+        0.5421664118766785
+      ],
+      "left_out": {
+        "below_threshold": 19,
+        "over_cap": 0
+      },
+      "rerank_ms": 199
+    },
+    {
+      "id": "d-longest-run-marathon-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "how long should my longest run be before a full marathon",
+      "sport": "running",
+      "gold": {
+        "fokkema-2020:c1": 1,
+        "fokkema-2020:c2": 1
+      },
+      "bait": [
+        "frandsen-2025:c1"
+      ],
+      "returned": [
+        "fokkema-2020:c1",
+        "frandsen-2025:c1"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0320020481310804
+      ],
+      "good_match": [
+        "fokkema-2020:c1"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.6088945865631104,
+          "good_match": true
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.4587148427963257,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.5005463361740112,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.42493975162506104,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.44098007678985596,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.40847262740135193,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.32123079895973206,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.36866694688796997,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.36410388350486755,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.3561481833457947,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3558852970600128,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.34023669362068176,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3047063648700714,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2609160244464874,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3491741716861725,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.4010331630706787,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.35498127341270447,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2670798897743225,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.30567046999931335,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2446625828742981,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2645253539085388,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.27104732394218445,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.6088945865631104,
+        0.5005463361740112
+      ],
+      "left_out": {
+        "below_threshold": 20,
+        "over_cap": 0
+      },
+      "rerank_ms": 210
+    },
+    {
+      "id": "d-taper-5k-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "hvor lang bør nedtrappingen være før en 5 km",
+      "sport": "running",
+      "gold": {
+        "bosquet-2007:c1": 1,
+        "wang-2023:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "wang-2023:c1"
+      ],
+      "scores": [
+        0.015625
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2875470519065857,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3316875994205475,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3228595554828644,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.2963186204433441,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.2727344036102295,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.32085323333740234,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.4979898929595947,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.5011579394340515,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.36011946201324463,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.35289934277534485,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3399123251438141,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.32997438311576843,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.250566691160202,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3779749274253845,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.3009949028491974,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.2926439344882965,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2952519357204437,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2700524628162384,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2463465929031372,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.26465916633605957,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.24530775845050812,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.24320614337921143,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.5011579394340515
+      ],
+      "left_out": {
+        "below_threshold": 21,
+        "over_cap": 0
+      },
+      "rerank_ms": 217
+    },
+    {
+      "id": "d-srpe-hangboard-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "does session RPE work for hangboard training",
+      "sport": "climbing",
+      "gold": {
+        "haddad-2017:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "haddad-2017:c1"
+      ],
+      "scores": [
+        0.0325224748810153
+      ],
+      "good_match": [
+        "haddad-2017:c1"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.5431798100471497,
+          "good_match": true
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.4605618417263031,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2518864572048187,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.259383887052536,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.24938194453716278,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.24498288333415985,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.2477971315383911,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.24969573318958282,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2449961155653,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2448406219482422,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2446766495704651,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.24710005521774292,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.24460354447364807,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.5431798100471497
+      ],
+      "left_out": {
+        "below_threshold": 12,
+        "over_cap": 0
+      },
+      "rerank_ms": 170
+    },
+    {
+      "id": "d-taper-climbers-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "should rock climbers keep intensity when they taper before a trip",
+      "sport": null,
+      "gold": {
+        "bosquet-2007:c3": 1,
+        "wang-2023:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "bosquet-2007:c3"
+      ],
+      "scores": [
+        0.0327868852459016
+      ],
+      "good_match": [
+        "bosquet-2007:c3"
+      ],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.6519701480865479,
+          "good_match": true
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.49060291051864624,
+          "good_match": true
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.37322714924812317,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.34767603874206543,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.33570703864097595,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.3332465589046478,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3586396276950836,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.28100666403770447,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.27651268243789673,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.28163185715675354,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2791157066822052,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.270159512758255,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2939012348651886,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.30175963044166565,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2526627779006958,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.24631141126155853,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.2515204846858978,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.2551622986793518,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2433299720287323,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2544993460178375,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.26497647166252136,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2451624870300293,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.6519701480865479
+      ],
+      "left_out": {
+        "below_threshold": 21,
+        "over_cap": 0
+      },
+      "rerank_ms": 201
+    },
+    {
+      "id": "d-deload-runners-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "how often should runners plan a recovery week",
+      "sport": "running",
+      "gold": {
+        "bell-2023:c2": 1
+      },
+      "bait": [
+        "bosquet-2007:c1"
+      ],
+      "returned": [
+        "bell-2023:c2"
+      ],
+      "scores": [
+        0.0320184426229508
+      ],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.5584449768066406,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.43609756231307983,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.4179612100124359,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3748759925365448,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.46181342005729675,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.40843579173088074,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.40629544854164124,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3713458180427551,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3607668876647949,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3713970184326172,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.4398607015609741,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.36579474806785583,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.45656076073646545,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.36497732996940613,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3375251591205597,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.39010879397392273,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.31211674213409424,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.32489222288131714,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.34120285511016846,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2744607627391815,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3053719401359558,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.26923781633377075,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [
+        0.5584449768066406
+      ],
+      "left_out": {
+        "below_threshold": 21,
+        "over_cap": 0
+      },
+      "rerank_ms": 223
+    },
+    {
+      "id": "e-altitude-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "empty"
+      ],
+      "query": "does altitude training help for a half marathon",
+      "sport": "running",
+      "gold": {},
+      "bait": [],
+      "returned": [],
+      "scores": [],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.464883029460907,
+          "good_match": true
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3645920157432556,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.36690038442611694,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.32326048612594604,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.40081411600112915,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.35584235191345215,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3207780718803406,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.33372119069099426,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3251954913139343,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.28913694620132446,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3310655951499939,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.33614078164100647,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.31580063700675964,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.29377982020378113,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.2874503433704376,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.29276779294013977,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2604159414768219,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2528485357761383,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.26521429419517517,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.278054416179657,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2619197964668274,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2619487941265106,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [],
+      "left_out": {
+        "below_threshold": 22,
+        "over_cap": 0
+      },
+      "rerank_ms": 200
+    },
+    {
+      "id": "e-creatine-no",
+      "lang": "no",
+      "split": "check",
+      "tags": [
+        "empty"
+      ],
+      "query": "hjelper kreatin for å bli sterkere",
+      "sport": "strength",
+      "gold": {},
+      "bait": [],
+      "returned": [],
+      "scores": [],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.33521437644958496,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.3531053066253662,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.32282328605651855,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2935653030872345,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3200964033603668,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.32803839445114136,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.30333471298217773,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3192671239376068,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2865467667579651,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.32438334822654724,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3109389543533325,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2771916389465332,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.28840944170951843,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [],
+      "left_out": {
+        "below_threshold": 13,
+        "over_cap": 0
+      },
+      "rerank_ms": 169
+    },
+    {
+      "id": "e-shoes-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "empty"
+      ],
+      "query": "which running shoes are best for a marathon",
+      "sport": "running",
+      "gold": {},
+      "bait": [],
+      "returned": [],
+      "scores": [],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3666413128376007,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.3446158766746521,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.34965378046035767,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.3227837383747101,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.33833837509155273,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3479651212692261,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.32973435521125793,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.33603915572166443,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3193390965461731,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.31631940603256226,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3357478678226471,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2820917069911957,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.26476040482521057,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.34370091557502747,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.32288864254951477,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.3171919584274292,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.24754497408866882,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2462688684463501,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.262440949678421,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.2835787534713745,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.2756611704826355,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.262929767370224,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [],
+      "left_out": {
+        "below_threshold": 22,
+        "over_cap": 0
+      },
+      "rerank_ms": 360
+    },
+    {
+      "id": "e-protein-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [
+        "empty"
+      ],
+      "query": "hvor mye protein bør jeg spise etter trening",
+      "sport": null,
+      "gold": {},
+      "bait": [],
+      "returned": [],
+      "scores": [],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.30756962299346924,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.31965428590774536,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3003835678100586,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.289437472820282,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2635645270347595,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.2957143485546112,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.3046698272228241,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.2958129644393921,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.2932897210121155,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.2865959107875824,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.26794347167015076,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.28015220165252686,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.2764679789543152,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.26771044731140137,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.278196781873703,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.2858631908893585,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.28025344014167786,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.26954007148742676,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2630969285964966,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.2706790268421173,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.2649000287055969,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.26989486813545227,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [],
+      "left_out": {
+        "below_threshold": 22,
+        "over_cap": 0
+      },
+      "rerank_ms": 357
+    },
+    {
+      "id": "e-stretching-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [
+        "empty"
+      ],
+      "query": "does stretching before a run prevent injuries",
+      "sport": "running",
+      "gold": {},
+      "bait": [],
+      "returned": [],
+      "scores": [],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.41830742359161377,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.4115924537181854,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.41440901160240173,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.40697044134140015,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.42028164863586426,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.41211146116256714,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.30192556977272034,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.3544997572898865,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3241901397705078,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.30806219577789307,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3028171956539154,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.30680519342422485,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.34650692343711853,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.32631951570510864,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2771252989768982,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.3058944344520569,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3126835823059082,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.30712056159973145,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.29687777161598206,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.28210610151290894,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.31047767400741577,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.28868189454078674,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [],
+      "left_out": {
+        "below_threshold": 22,
+        "over_cap": 0
+      },
+      "rerank_ms": 211
+    },
+    {
+      "id": "e-sleep-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "empty"
+      ],
+      "query": "how many hours of sleep do athletes need",
+      "sport": null,
+      "gold": {},
+      "bait": [],
+      "returned": [],
+      "scores": [],
+      "good_match": [],
+      "mode": "rerank",
+      "candidates": [
+        {
+          "id": "bell-2023:c1",
+          "paper_key": "bell-2023",
+          "rerank": 0.33804020285606384,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c2",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2906903028488159,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c1",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3393000066280365,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c3",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.3115055561065674,
+          "good_match": false
+        },
+        {
+          "id": "haddad-2017:c1",
+          "paper_key": "haddad-2017",
+          "rerank": 0.2982109785079956,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c1",
+          "paper_key": "wang-2023",
+          "rerank": 0.3417767286300659,
+          "good_match": false
+        },
+        {
+          "id": "bosquet-2007:c2",
+          "paper_key": "bosquet-2007",
+          "rerank": 0.31226128339767456,
+          "good_match": false
+        },
+        {
+          "id": "wang-2023:c2",
+          "paper_key": "wang-2023",
+          "rerank": 0.31166785955429077,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c1",
+          "paper_key": "munoz-2014",
+          "rerank": 0.3123914301395416,
+          "good_match": false
+        },
+        {
+          "id": "bell-2023:c2",
+          "paper_key": "bell-2023",
+          "rerank": 0.3191760778427124,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c2",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.3633408546447754,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c1",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.30102500319480896,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c1",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3067486584186554,
+          "good_match": false
+        },
+        {
+          "id": "impellizzeri-2020:c1",
+          "paper_key": "impellizzeri-2020",
+          "rerank": 0.2784577012062073,
+          "good_match": false
+        },
+        {
+          "id": "fredette-2022:c2",
+          "paper_key": "fredette-2022",
+          "rerank": 0.3126737177371979,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c2",
+          "paper_key": "ardern-2016",
+          "rerank": 0.2827323079109192,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c1",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.2931303083896637,
+          "good_match": false
+        },
+        {
+          "id": "fokkema-2020:c2",
+          "paper_key": "fokkema-2020",
+          "rerank": 0.2706293761730194,
+          "good_match": false
+        },
+        {
+          "id": "frandsen-2025:c2",
+          "paper_key": "frandsen-2025",
+          "rerank": 0.2846629023551941,
+          "good_match": false
+        },
+        {
+          "id": "ardern-2016:c1",
+          "paper_key": "ardern-2016",
+          "rerank": 0.282640278339386,
+          "good_match": false
+        },
+        {
+          "id": "munoz-2014:c2",
+          "paper_key": "munoz-2014",
+          "rerank": 0.2930697202682495,
+          "good_match": false
+        },
+        {
+          "id": "damsted-2019:c1",
+          "paper_key": "damsted-2019",
+          "rerank": 0.29062098264694214,
+          "good_match": false
+        }
+      ],
+      "rerank_scores": [],
+      "left_out": {
+        "below_threshold": 22,
+        "over_cap": 0
+      },
+      "rerank_ms": 209
+    }
+  ],
+  "threshold": 0.5,
+  "rerank_model": "rerank-3"
+}

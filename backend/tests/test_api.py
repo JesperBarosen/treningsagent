@@ -45,7 +45,7 @@ def test_chat_returns_citations_for_this_turns_claims(make_app, store, monkeypat
     monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
     store.library = research.MemoryLibrary.from_keys(["bell-2023"])
     search = {"type": "tool_use", "id": "t1", "name": "search_research",
-              "input": {"query": "lighter week deload", "sport": "running"}}
+              "input": {"query": "deload reduced stress", "sport": "running"}}
     http, _ = make_app(make_message("tool_use", [search]), make_message("end_turn", [
         {"type": "text", "text": "Coaches agree on lighter weeks [[bell-2023:c1]] [[fake-2020:c1]]."}]))
 
