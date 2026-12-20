@@ -1,12 +1,20 @@
-"""Citation markers in the coach's answers (#170, docs/research-library.md 7.2).
+"""Citations in the coach's answers (#170, docs/research-library.md 7.2).
 
-The coach writes [[paper-key:claim-id]] after a sentence that research
-supports. Only claims a tool returned in this turn may be cited: search
-results (search_research's `claims`) and the sources behind plan rules
-(`rule_sources` on plan proposals and changes). Markers for any other id are
-removed from the answer and reported as citation errors; the valid ones stay
-in the text (the app shows them as chips) and come back as a `citations`
-list, one per claim, in the order they first appear.
+search_research returns its claims (and live PubMed papers) as search_result
+blocks with citations on, so the API marks which result each part of the
+answer cites (`citations` on its text blocks, search_result_location). Only
+sources a tool returned in this turn count: this turn's search results, and
+the claims behind plan rules (`rule_sources` on plan proposals and changes),
+which the API cannot cite but which are no citation error either. The
+backend writes a [[claim id]] marker at the end of each cited sentence, so
+the app's chips and the stored reply stay as before; a citation to any other
+source is dropped and reported as a citation error.
+
+The coach no longer writes markers itself. One it writes anyway (from habit,
+or copied from an earlier turn) is removed, so every chip comes from an API
+citation; one for an id no tool returned this turn is also reported as a
+citation error. Plan cards get their rule chips from the proposal's
+`rule_sources` in the app, not from the reply.
 """
 
 import json
@@ -19,10 +27,13 @@ log = logging.getLogger(__name__)
 MARKER = re.compile(r"[ \t]?\[\[([^\[\]\s]{1,80})\]\]")
 
 
-def turn_claims(turn: list[dict]) -> dict[str, dict]:
-    """Every claim id the tools returned in these messages, with what is
-    known about it: search results carry cite and evidence; rule sources are
-    only ids until looked up."""
+def turn_claims(turn: list[dict], returned: dict[str, dict] | None = None) -> dict[str, dict]:
+    """Every source the tools returned in these messages, with what is known
+    about it. `returned` is what this request's searches returned
+    (research.remember): cite and evidence, or a live paper's details. A
+    source it lacks is only an id until looked up (a live one keeps its
+    title's cite and its PubMed link)."""
+    returned = returned or {}
     known: dict[str, dict] = {}
     for message in turn:
         content = message.get("content")
@@ -31,23 +42,31 @@ def turn_claims(turn: list[dict]) -> dict[str, dict]:
         for block in content:
             if block.get("type") != "tool_result" or block.get("is_error"):
                 continue
+            inner = block.get("content")
+            if isinstance(inner, list):
+                for result in inner:
+                    if result.get("type") == "search_result" and isinstance(result.get("source"), str):
+                        known[result["source"]] = returned.get(result["source"]) or _from_block(result)
+                continue
             try:
-                result = json.loads(block["content"]) if isinstance(block.get("content"), str) else None
+                result = json.loads(inner) if isinstance(inner, str) else None
             except ValueError:
                 continue
             if not isinstance(result, dict):
                 continue
-            for c in result.get("claims") or []:
-                if isinstance(c, dict) and isinstance(c.get("id"), str):
-                    known[c["id"]] = c
-            # Live Europe PMC papers (#173): citable as [[pmid:...]], marked not reviewed.
-            for c in result.get("live") or []:
-                if isinstance(c, dict) and isinstance(c.get("id"), str) and c["id"].startswith("pmid:"):
-                    known[c["id"]] = {**c, "live": True}
             for ids in (result.get("rule_sources") or {}).values():
                 for cid in ids:
                     known.setdefault(cid, {"id": cid})
     return known
+
+
+def _from_block(result: dict) -> dict:
+    """What a search_result block alone says about its source."""
+    source = result["source"]
+    if not source.startswith("pmid:"):
+        return {"id": source}
+    return {"id": source, "live": True, "cite": (result.get("title") or "").split(" · ")[0] or source,
+            "link": f"https://pubmed.ncbi.nlm.nih.gov/{source.removeprefix('pmid:')}/"}
 
 
 LIVE_FIELDS = ("title", "journal", "year", "publication_type", "grade", "link")
@@ -73,28 +92,99 @@ def _cite_from_key(paper_key: str) -> str:
     return f"{name} {year}".strip()
 
 
-def clean(text: str, known: dict[str, dict]) -> tuple[str, list[str], list[str]]:
-    """The text with unknown markers removed, the cited ids that are valid
-    (each once, in order) and the unknown ids (each once)."""
-    cited: list[str] = []
+# Where a sentence ends: . ! or ? before a space or the end (so not the dot in
+# "1.3%"), or a line break.
+# Closers after the stop: quotes, brackets, Markdown emphasis (**, _) and curly quotes.
+SENTENCE_END = re.compile(r"[.!?](?=[\"')\]*_\u201d\u2019]*(?:\s|$))|\n")
+# A full stop after these is not a sentence end ("e.g. intervals", "Smith et al. found").
+ABBREVIATIONS = {"e.g", "i.e", "al", "vs", "approx", "ca", "cf", "fig"}  # not "km" or "etc": they often end a sentence
+
+
+def _sentence_end(text: str, start: int) -> int | None:
+    """Where the sentence that `start` is in ends, skipping abbreviations."""
+    for m in SENTENCE_END.finditer(text, start):
+        if m.group() == ".":
+            word = re.search(r"[\w.]*$", text[:m.start()]).group().lower()
+            if word in ABBREVIATIONS or len(word) == 1:
+                continue
+        return m.start()
+    return None
+
+
+def reply_text(blocks: list[dict], known: dict[str, dict]) -> tuple[str, list[str], list[str]]:
+    """The final message's text blocks as the reply. Every marker the coach
+    wrote itself is removed (chips come only from the API's citations): one
+    for an id no tool returned this turn is also a citation error. Then each
+    block the API says cites a known source gets a [[source]] marker at the
+    end of the sentence the block ends in (before its . ! ? or line break),
+    each source once per sentence. Returns the text, the cited ids in the
+    order they appear, and the unknown ids (each once)."""
     errors: list[str] = []
+    joined, ends = "", []  # ends: (where a cited block ends in `joined`, its sources)
+    for block in blocks:
+        if block.get("type") != "text":
+            continue
+        joined += block["text"]
+        sources: list[str] = []
+        for cit in block.get("citations") or []:
+            source = cit.get("source") if isinstance(cit, dict) else None
+            if not source:
+                continue
+            if source not in known:
+                if source not in errors:
+                    errors.append(source)
+            elif source not in sources:
+                sources.append(source)
+        if sources:
+            ends.append((len(joined), sources))
+    # The coach's own markers go, also one split across two blocks (the
+    # blocks are joined first). A cited block's end inside a removed marker
+    # moves to where the marker was.
+    text, removed, at = "", [], 0
+    for m in MARKER.finditer(joined):
+        if m.group(1) not in known and m.group(1) not in errors:
+            errors.append(m.group(1))
+        text += joined[at:m.start()]
+        removed.append((m.start(), m.end(), len(text)))
+        at = m.end()
+    text += joined[at:]
 
-    def keep_or_drop(m: re.Match) -> str:
-        cid = m.group(1)
-        if cid in known:
-            if cid not in cited:
-                cited.append(cid)
-            return m.group(0)
-        if cid not in errors:
-            errors.append(cid)
-        return ""
+    def moved(pos: int) -> int:
+        shift = 0
+        for start, end, new in removed:
+            if pos <= start:
+                break
+            if pos < end:
+                return new
+            shift += end - start
+        return pos - shift
 
-    return MARKER.sub(keep_or_drop, text), cited, errors
+    inserts: dict[int, list[str]] = {}
+    for end, sources in ends:
+        pos = moved(end)
+        while pos > 0 and text[pos - 1].isspace():  # from the block's last character
+            pos -= 1
+        found = _sentence_end(text, max(pos - 1, 0))
+        where = found if found is not None else len(text.rstrip())
+        while where > 0 and text[where - 1] in " \t":
+            where -= 1
+        ids = inserts.setdefault(where, [])
+        ids += [s for s in sources if s not in ids]
+    reply, at = "", 0
+    for where in sorted(inserts):
+        reply += text[at:where] + "".join(f" [[{s}]]" for s in inserts[where])
+        at = where
+    reply += text[at:]
+    cited: list[str] = []
+    for where in sorted(inserts):
+        cited += [s for s in inserts[where] if s not in cited]
+    return reply, cited, errors
 
 
 def resolve(store, known: dict[str, dict], cited: list[str]) -> list[dict]:
-    """The citations list, looking up rule-source claims the search didn't
-    describe. If the lookup fails, the chip still gets a cite from the key."""
+    """The citations list, looking up claims no search described (rule sources,
+    or a search whose details were not kept). If the lookup fails, the chip
+    still gets a cite from the key."""
     missing = [cid for cid in cited if "cite" not in known[cid]]
     if missing and hasattr(store, "research_claims"):
         try:

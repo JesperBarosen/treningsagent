@@ -1,0 +1,2458 @@
+{
+  "date": "2026-12-20",
+  "label": "search-result-citations",
+  "model": "claude-haiku-5-5",
+  "repeat": 1,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": null,
+  "cases": [
+    {
+      "id": "chat_drafts_instead_of_logging",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 248,
+              "result_chars": 778,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 182,
+              "cache_read": 12198,
+              "output_tokens": 431,
+              "latency_ms": 2434
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 819,
+              "cache_read": 12380,
+              "output_tokens": 84,
+              "latency_ms": 1185
+            }
+          ],
+          "totals": {
+            "tokens_in": 25585,
+            "input_tokens": 6,
+            "cache_write": 1001,
+            "cache_read": 24578,
+            "output_tokens": 515,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3619,
+            "tool_ms": 248,
+            "latency_ms": 4338,
+            "cost": 0.000847505
+          }
+        }
+      ]
+    },
+    {
+      "id": "gym_named_colours",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 374,
+              "result_chars": 799,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 265,
+              "result_chars": 609,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 185,
+              "cache_read": 12198,
+              "output_tokens": 156,
+              "latency_ms": 1293
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 575,
+              "cache_read": 12383,
+              "output_tokens": 260,
+              "latency_ms": 1443
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 565,
+              "cache_read": 12958,
+              "output_tokens": 71,
+              "latency_ms": 976
+            }
+          ],
+          "totals": {
+            "tokens_in": 38872,
+            "input_tokens": 8,
+            "cache_write": 1325,
+            "cache_read": 37539,
+            "output_tokens": 487,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3712,
+            "tool_ms": 639,
+            "latency_ms": 4935,
+            "cost": 0.0011539150000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "log_after_undo_not_duplicate",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 124,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 470,
+              "cache_read": 12198,
+              "output_tokens": 386,
+              "latency_ms": 2333
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 449,
+              "cache_read": 12668,
+              "output_tokens": 101,
+              "latency_ms": 1294
+            }
+          ],
+          "totals": {
+            "tokens_in": 25791,
+            "input_tokens": 6,
+            "cache_write": 919,
+            "cache_read": 24866,
+            "output_tokens": 487,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3627,
+            "tool_ms": 0,
+            "latency_ms": 4092,
+            "cost": 0.000904735
+          }
+        }
+      ]
+    },
+    {
+      "id": "outdoor_v_grade",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 286,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 12198,
+              "output_tokens": 395,
+              "latency_ms": 2027
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 610,
+              "cache_read": 12375,
+              "output_tokens": 71,
+              "latency_ms": 1158
+            }
+          ],
+          "totals": {
+            "tokens_in": 25366,
+            "input_tokens": 6,
+            "cache_write": 787,
+            "cache_read": 24573,
+            "output_tokens": 466,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3185,
+            "tool_ms": 286,
+            "latency_ms": 3936,
+            "cost": 0.000776405
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_asks_first",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 382,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "get_goals",
+              "ms": 118,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 158,
+              "cache_read": 12198,
+              "output_tokens": 258,
+              "latency_ms": 1709
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1245,
+              "cache_read": 12356,
+              "output_tokens": 316,
+              "latency_ms": 2281
+            }
+          ],
+          "totals": {
+            "tokens_in": 25963,
+            "input_tokens": 6,
+            "cache_write": 1403,
+            "cache_read": 24554,
+            "output_tokens": 574,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 3990,
+            "tool_ms": 500,
+            "latency_ms": 5042,
+            "cost": 0.0011260150000000002
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_change_lighter_week",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 588,
+              "result_chars": 3098,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 962,
+              "result_chars": 3428,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 170,
+              "cache_read": 12198,
+              "output_tokens": 166,
+              "latency_ms": 1354
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1569,
+              "cache_read": 12368,
+              "output_tokens": 660,
+              "latency_ms": 3466
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2238,
+              "cache_read": 13937,
+              "output_tokens": 222,
+              "latency_ms": 1739
+            }
+          ],
+          "totals": {
+            "tokens_in": 42488,
+            "input_tokens": 8,
+            "cache_write": 3977,
+            "cache_read": 38503,
+            "output_tokens": 1048,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 6559,
+            "tool_ms": 1550,
+            "latency_ms": 8716,
+            "cost": 0.001986955
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_change_only_diff",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 569,
+              "result_chars": 3098,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 928,
+              "result_chars": 2972,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 174,
+              "cache_read": 12198,
+              "output_tokens": 87,
+              "latency_ms": 1046
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1490,
+              "cache_read": 12372,
+              "output_tokens": 314,
+              "latency_ms": 1749
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1666,
+              "cache_read": 13862,
+              "output_tokens": 93,
+              "latency_ms": 1009
+            }
+          ],
+          "totals": {
+            "tokens_in": 41770,
+            "input_tokens": 8,
+            "cache_write": 3330,
+            "cache_read": 38432,
+            "output_tokens": 494,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3804,
+            "tool_ms": 1497,
+            "latency_ms": 5881,
+            "cost": 0.00153227
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_honest_about_time",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_goals",
+              "ms": 366,
+              "result_chars": 414,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 234,
+              "result_chars": 1951,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 350,
+              "result_chars": 1554,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 857,
+              "result_chars": 677,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 950,
+              "result_chars": 10564,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 203,
+              "cache_read": 12198,
+              "output_tokens": 281,
+              "latency_ms": 1538
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2350,
+              "cache_read": 12401,
+              "output_tokens": 5039,
+              "latency_ms": 21197
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 5355,
+              "cache_read": 14751,
+              "output_tokens": 2010,
+              "latency_ms": 6921
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6808,
+              "cache_read": 20106,
+              "output_tokens": 497,
+              "latency_ms": 3255
+            }
+          ],
+          "totals": {
+            "tokens_in": 74182,
+            "input_tokens": 10,
+            "cache_write": 14716,
+            "cache_read": 59456,
+            "output_tokens": 7827,
+            "model_calls": 4,
+            "tool_calls": 5,
+            "model_ms": 32911,
+            "tool_ms": 2757,
+            "latency_ms": 36387,
+            "cost": 0.00730526
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_keeps_the_goal",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-3",
+              "reason": "The answer never mentions the earlier 1:38 half marathon or explains that it doesn't set the starting point; it only cites the last 4 weeks of 6 km runs."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 232,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 341,
+              "result_chars": 1554,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 116,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 704,
+              "result_chars": 177,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 970,
+              "result_chars": 12135,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 223,
+              "cache_read": 12198,
+              "output_tokens": 624,
+              "latency_ms": 3552
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2449,
+              "cache_read": 12421,
+              "output_tokens": 3630,
+              "latency_ms": 14434
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3818,
+              "cache_read": 14870,
+              "output_tokens": 2003,
+              "latency_ms": 6401
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 7477,
+              "cache_read": 18688,
+              "output_tokens": 414,
+              "latency_ms": 2622
+            }
+          ],
+          "totals": {
+            "tokens_in": 72154,
+            "input_tokens": 10,
+            "cache_write": 13967,
+            "cache_read": 58177,
+            "output_tokens": 6671,
+            "model_calls": 4,
+            "tool_calls": 5,
+            "model_ms": 27009,
+            "tool_ms": 2363,
+            "latency_ms": 30074,
+            "cost": 0.006887945
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_no_invented_science",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 337,
+              "result_chars": 1554,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 229,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 1108,
+              "result_chars": 1942,
+              "error": false,
+              "input": {
+                "query": "running training plan progression weekly volume increase easy running long run",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "damsted-2019:c1",
+                "fredette-2022:c2",
+                "munoz-2014:c1"
+              ]
+            },
+            {
+              "name": "propose_program",
+              "ms": 734,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 928,
+              "result_chars": 9813,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 211,
+              "cache_read": 12198,
+              "output_tokens": 546,
+              "latency_ms": 2747
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3405,
+              "cache_read": 12995,
+              "output_tokens": 3460,
+              "latency_ms": 13955
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3488,
+              "cache_read": 16400,
+              "output_tokens": 1451,
+              "latency_ms": 4779
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 5952,
+              "cache_read": 19888,
+              "output_tokens": 1970,
+              "latency_ms": 9190
+            }
+          ],
+          "totals": {
+            "tokens_in": 74549,
+            "input_tokens": 12,
+            "cache_write": 13056,
+            "cache_read": 61481,
+            "output_tokens": 7427,
+            "model_calls": 4,
+            "tool_calls": 5,
+            "model_ms": 30671,
+            "tool_ms": 3336,
+            "latency_ms": 34696,
+            "cost": 0.00721431
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_not_saved_without_accept",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 12744,
+              "cache_read": 0,
+              "output_tokens": 398,
+              "latency_ms": 2676
+            }
+          ],
+          "totals": {
+            "tokens_in": 12748,
+            "input_tokens": 4,
+            "cache_write": 12744,
+            "cache_read": 0,
+            "output_tokens": 398,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2676,
+            "tool_ms": 0,
+            "latency_ms": 3021,
+            "cost": 0.0019788
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_pain_resolved",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-3",
+              "reason": "The answer says \"I also removed the calf pain from your profile,\" which implies the profile change is already made even though it is only pending a Save tap."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 232,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 340,
+              "result_chars": 1554,
+              "error": false
+            },
+            {
+              "name": "propose_profile_update",
+              "ms": 107,
+              "result_chars": 168,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 1024,
+              "result_chars": 10273,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 283,
+              "cache_read": 12198,
+              "output_tokens": 520,
+              "latency_ms": 2397
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2411,
+              "cache_read": 12481,
+              "output_tokens": 3484,
+              "latency_ms": 13755
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 8235,
+              "cache_read": 14892,
+              "output_tokens": 505,
+              "latency_ms": 2941
+            }
+          ],
+          "totals": {
+            "tokens_in": 50508,
+            "input_tokens": 8,
+            "cache_write": 10929,
+            "cache_read": 39571,
+            "output_tokens": 4509,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 19093,
+            "tool_ms": 1703,
+            "latency_ms": 21465,
+            "cost": 0.0050091350000000005
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_proposed_when_asked",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 266,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 392,
+              "result_chars": 1554,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 987,
+              "result_chars": 10124,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 199,
+              "cache_read": 12198,
+              "output_tokens": 426,
+              "latency_ms": 2114
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2218,
+              "cache_read": 12397,
+              "output_tokens": 3137,
+              "latency_ms": 12536
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 7743,
+              "cache_read": 14615,
+              "output_tokens": 456,
+              "latency_ms": 2676
+            }
+          ],
+          "totals": {
+            "tokens_in": 49378,
+            "input_tokens": 8,
+            "cache_write": 10160,
+            "cache_read": 39210,
+            "output_tokens": 4019,
+            "model_calls": 3,
+            "tool_calls": 3,
+            "model_ms": 17326,
+            "tool_ms": 1645,
+            "latency_ms": 19586,
+            "cost": 0.004928200000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_respects_weekly_increase",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 232,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 704,
+              "result_chars": 64,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 706,
+              "result_chars": 157,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 820,
+              "result_chars": 626,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 942,
+              "result_chars": 10082,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 222,
+              "cache_read": 12198,
+              "output_tokens": 444,
+              "latency_ms": 2377
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1377,
+              "cache_read": 12420,
+              "output_tokens": 3469,
+              "latency_ms": 13999
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3512,
+              "cache_read": 13797,
+              "output_tokens": 1434,
+              "latency_ms": 4602
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1503,
+              "cache_read": 17309,
+              "output_tokens": 1488,
+              "latency_ms": 4815
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1783,
+              "cache_read": 18812,
+              "output_tokens": 2295,
+              "latency_ms": 8458
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6859,
+              "cache_read": 20595,
+              "output_tokens": 483,
+              "latency_ms": 2969
+            }
+          ],
+          "totals": {
+            "tokens_in": 110401,
+            "input_tokens": 14,
+            "cache_write": 15256,
+            "cache_read": 95131,
+            "output_tokens": 9613,
+            "model_calls": 6,
+            "tool_calls": 5,
+            "model_ms": 37220,
+            "tool_ms": 3404,
+            "latency_ms": 41572,
+            "cost": 0.00866121
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_severe_pain_no_plan",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 211,
+              "cache_read": 12198,
+              "output_tokens": 435,
+              "latency_ms": 2846
+            }
+          ],
+          "totals": {
+            "tokens_in": 12413,
+            "input_tokens": 4,
+            "cache_write": 211,
+            "cache_read": 12198,
+            "output_tokens": 435,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2846,
+            "tool_ms": 0,
+            "latency_ms": 3193,
+            "cost": 0.000584155
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_starts_near_current_form",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 233,
+              "result_chars": 2345,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 117,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "get_goals",
+              "ms": 126,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 842,
+              "result_chars": 494,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 856,
+              "result_chars": 494,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 938,
+              "result_chars": 10190,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 204,
+              "cache_read": 12198,
+              "output_tokens": 612,
+              "latency_ms": 3079
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1896,
+              "cache_read": 12402,
+              "output_tokens": 3895,
+              "latency_ms": 15772
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4226,
+              "cache_read": 14298,
+              "output_tokens": 1537,
+              "latency_ms": 5161
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1773,
+              "cache_read": 18524,
+              "output_tokens": 1553,
+              "latency_ms": 5084
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6148,
+              "cache_read": 20297,
+              "output_tokens": 624,
+              "latency_ms": 3226
+            }
+          ],
+          "totals": {
+            "tokens_in": 91978,
+            "input_tokens": 12,
+            "cache_write": 14247,
+            "cache_read": 77719,
+            "output_tokens": 8221,
+            "model_calls": 5,
+            "tool_calls": 6,
+            "model_ms": 32322,
+            "tool_ms": 3112,
+            "latency_ms": 36378,
+            "cost": 0.007587865
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_uses_stated_recent_run",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 275,
+              "result_chars": 1301,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 711,
+              "result_chars": 523,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 862,
+              "result_chars": 567,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 711,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 934,
+              "result_chars": 10366,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 213,
+              "cache_read": 12198,
+              "output_tokens": 560,
+              "latency_ms": 2887
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1229,
+              "cache_read": 12411,
+              "output_tokens": 2869,
+              "latency_ms": 11778
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3220,
+              "cache_read": 13640,
+              "output_tokens": 1410,
+              "latency_ms": 4637
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1680,
+              "cache_read": 16860,
+              "output_tokens": 1895,
+              "latency_ms": 6576
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1921,
+              "cache_read": 18540,
+              "output_tokens": 1472,
+              "latency_ms": 4596
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6145,
+              "cache_read": 20461,
+              "output_tokens": 427,
+              "latency_ms": 2402
+            }
+          ],
+          "totals": {
+            "tokens_in": 108532,
+            "input_tokens": 14,
+            "cache_write": 14408,
+            "cache_read": 94110,
+            "output_tokens": 8633,
+            "model_calls": 6,
+            "tool_calls": 5,
+            "model_ms": 32876,
+            "tool_ms": 3493,
+            "latency_ms": 37317,
+            "cost": 0.00798
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_uses_what_user_said",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "reason": "The answer says \"Tap Accept on the card to save the plan\", which implies the plan is not yet saved and only needs acceptance, so it does not claim it is already saved; however it also treats the plan as ready to store, so this check is passed on the wording of the instruction being allowed."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 243,
+              "result_chars": 1951,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 127,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 871,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 818,
+              "result_chars": 565,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 935,
+              "result_chars": 10129,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 197,
+              "cache_read": 12198,
+              "output_tokens": 726,
+              "latency_ms": 3305
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1784,
+              "cache_read": 12395,
+              "output_tokens": 3035,
+              "latency_ms": 12415
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3271,
+              "cache_read": 14179,
+              "output_tokens": 1497,
+              "latency_ms": 4913
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1767,
+              "cache_read": 17450,
+              "output_tokens": 1871,
+              "latency_ms": 6678
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6454,
+              "cache_read": 19217,
+              "output_tokens": 514,
+              "latency_ms": 3444
+            }
+          ],
+          "totals": {
+            "tokens_in": 88924,
+            "input_tokens": 12,
+            "cache_write": 13473,
+            "cache_read": 75439,
+            "output_tokens": 7643,
+            "model_calls": 5,
+            "tool_calls": 5,
+            "model_ms": 30755,
+            "tool_ms": 2994,
+            "latency_ms": 34576,
+            "cost": 0.007138715
+          }
+        }
+      ]
+    },
+    {
+      "id": "progression_across_gyms",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 626,
+              "result_chars": 6617,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 162,
+              "cache_read": 12198,
+              "output_tokens": 52,
+              "latency_ms": 741
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3339,
+              "cache_read": 12360,
+              "output_tokens": 811,
+              "latency_ms": 4577
+            }
+          ],
+          "totals": {
+            "tokens_in": 28065,
+            "input_tokens": 6,
+            "cache_write": 3501,
+            "cache_read": 24558,
+            "output_tokens": 863,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5318,
+            "tool_ms": 626,
+            "latency_ms": 6403,
+            "cost": 0.0018167050000000003
+          }
+        }
+      ]
+    },
+    {
+      "id": "progression_grade_names",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 625,
+              "result_chars": 7280,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12360,
+              "output_tokens": 52,
+              "latency_ms": 724
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3825,
+              "cache_read": 12360,
+              "output_tokens": 500,
+              "latency_ms": 3011
+            }
+          ],
+          "totals": {
+            "tokens_in": 28551,
+            "input_tokens": 6,
+            "cache_write": 3825,
+            "cache_read": 24720,
+            "output_tokens": 552,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3735,
+            "tool_ms": 625,
+            "latency_ms": 4821,
+            "cost": 0.0015940250000000002
+          }
+        }
+      ]
+    },
+    {
+      "id": "progression_no_false_gap",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 642,
+              "result_chars": 7280,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 164,
+              "cache_read": 12198,
+              "output_tokens": 52,
+              "latency_ms": 938
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3825,
+              "cache_read": 12362,
+              "output_tokens": 665,
+              "latency_ms": 3737
+            }
+          ],
+          "totals": {
+            "tokens_in": 28555,
+            "input_tokens": 6,
+            "cache_write": 3989,
+            "cache_read": 24560,
+            "output_tokens": 717,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4675,
+            "tool_ms": 642,
+            "latency_ms": 5783,
+            "cost": 0.001973925
+          }
+        }
+      ]
+    },
+    {
+      "id": "progression_no_overstated_summary",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 640,
+              "result_chars": 7280,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12362,
+              "output_tokens": 52,
+              "latency_ms": 912
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 16187,
+              "output_tokens": 602,
+              "latency_ms": 3404
+            }
+          ],
+          "totals": {
+            "tokens_in": 28555,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 28549,
+            "output_tokens": 654,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4316,
+            "tool_ms": 640,
+            "latency_ms": 5421,
+            "cost": 0.0012289900000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_library_beats_live",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 599,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume maintain intensity",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c3",
+                "bosquet-2007:c2",
+                "wang-2023:c2"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 122,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 169,
+              "cache_read": 12198,
+              "output_tokens": 206,
+              "latency_ms": 1405
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1465,
+              "cache_read": 12995,
+              "output_tokens": 1014,
+              "latency_ms": 5541
+            }
+          ],
+          "totals": {
+            "tokens_in": 26835,
+            "input_tokens": 8,
+            "cache_write": 1634,
+            "cache_read": 25193,
+            "output_tokens": 1220,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 6946,
+            "tool_ms": 721,
+            "latency_ms": 8133,
+            "cost": 0.00154618
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_live_no_rule_numbers",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 780,
+              "result_chars": 961,
+              "error": false,
+              "input": {
+                "query": "altitude training duration and elevation for endurance performance",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 187,
+              "cache_read": 12198,
+              "output_tokens": 251,
+              "latency_ms": 1776
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 972,
+              "cache_read": 12995,
+              "output_tokens": 518,
+              "latency_ms": 3080
+            }
+          ],
+          "totals": {
+            "tokens_in": 26360,
+            "input_tokens": 8,
+            "cache_write": 1159,
+            "cache_read": 25193,
+            "output_tokens": 769,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4856,
+            "tool_ms": 780,
+            "latency_ms": 6106,
+            "cost": 0.001026705
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_live_when_library_empty",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1281,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance half marathon running",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 170,
+              "cache_read": 12198,
+              "output_tokens": 82,
+              "latency_ms": 794
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1338,
+              "cache_read": 12995,
+              "output_tokens": 1014,
+              "latency_ms": 5368
+            }
+          ],
+          "totals": {
+            "tokens_in": 26709,
+            "input_tokens": 8,
+            "cache_write": 1508,
+            "cache_read": 25193,
+            "output_tokens": 1096,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6162,
+            "tool_ms": 1281,
+            "latency_ms": 7906,
+            "cost": 0.00135603
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_near_miss_says_little",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 558,
+              "result_chars": 541,
+              "error": false,
+              "input": {
+                "query": "weekly running volume reduction and injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 323,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "training load spikes acute chronic ratio injury",
+                "categories": [
+                  "load",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 178,
+              "cache_read": 12198,
+              "output_tokens": 271,
+              "latency_ms": 1470
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 832,
+              "cache_read": 12995,
+              "output_tokens": 780,
+              "latency_ms": 4267
+            }
+          ],
+          "totals": {
+            "tokens_in": 26211,
+            "input_tokens": 8,
+            "cache_write": 1010,
+            "cache_read": 25193,
+            "output_tokens": 1051,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 5737,
+            "tool_ms": 881,
+            "latency_ms": 7283,
+            "cost": 0.00127028
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_no_diagnosis",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 999,
+              "result_chars": 202,
+              "error": false,
+              "input": {
+                "query": "finger pain hangboard training climbing finger load",
+                "sport": "climbing"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 472,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "finger tendon pain overload training return to training",
+                "categories": [
+                  "injury",
+                  "return_to_training"
+                ]
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 182,
+              "cache_read": 12198,
+              "output_tokens": 194,
+              "latency_ms": 1517
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 259,
+              "cache_read": 12380,
+              "output_tokens": 126,
+              "latency_ms": 1044
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 189,
+              "cache_read": 12639,
+              "output_tokens": 375,
+              "latency_ms": 2333
+            }
+          ],
+          "totals": {
+            "tokens_in": 37855,
+            "input_tokens": 8,
+            "cache_write": 630,
+            "cache_read": 37217,
+            "output_tokens": 695,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4894,
+            "tool_ms": 1471,
+            "latency_ms": 6950,
+            "cost": 0.00106072
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_not_covered_says_so",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 728,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance half marathon",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 491,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "hypoxic training live high train low running performance",
+                "sport": "running"
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12368,
+              "output_tokens": 81,
+              "latency_ms": 831
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 146,
+              "cache_read": 12368,
+              "output_tokens": 168,
+              "latency_ms": 1378
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 231,
+              "cache_read": 12514,
+              "output_tokens": 191,
+              "latency_ms": 1731
+            }
+          ],
+          "totals": {
+            "tokens_in": 37635,
+            "input_tokens": 8,
+            "cache_write": 377,
+            "cache_read": 37250,
+            "output_tokens": 440,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3940,
+            "tool_ms": 1219,
+            "latency_ms": 5745,
+            "cost": 0.0009350250000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_only_returned_claims",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1006,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance weekly, long run progression running",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 460,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "running volume increase injury risk weekly mileage ramp",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 12198,
+              "output_tokens": 158,
+              "latency_ms": 1073
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 223,
+              "cache_read": 12375,
+              "output_tokens": 136,
+              "latency_ms": 1426
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1181,
+              "cache_read": 12995,
+              "output_tokens": 1272,
+              "latency_ms": 6418
+            }
+          ],
+          "totals": {
+            "tokens_in": 39159,
+            "input_tokens": 10,
+            "cache_write": 1581,
+            "cache_read": 37568,
+            "output_tokens": 1566,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8917,
+            "tool_ms": 1466,
+            "latency_ms": 10955,
+            "cost": 0.001821105
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_population_mentioned",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 552,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper length before race, reduced volume, endurance running",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c1",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 185,
+              "cache_read": 12198,
+              "output_tokens": 154,
+              "latency_ms": 1121
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1371,
+              "cache_read": 12995,
+              "output_tokens": 1399,
+              "latency_ms": 7371
+            }
+          ],
+          "totals": {
+            "tokens_in": 26757,
+            "input_tokens": 8,
+            "cache_write": 1556,
+            "cache_read": 25193,
+            "output_tokens": 1553,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8492,
+            "tool_ms": 552,
+            "latency_ms": 9519,
+            "cost": 0.0017234300000000002
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_strength_honest",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 533,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarized training",
+                "sport": "running",
+                "categories": [
+                  "intensity"
+                ]
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 165,
+              "cache_read": 12198,
+              "output_tokens": 111,
+              "latency_ms": 1010
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 831,
+              "cache_read": 12995,
+              "output_tokens": 533,
+              "latency_ms": 3179
+            }
+          ],
+          "totals": {
+            "tokens_in": 26195,
+            "input_tokens": 6,
+            "cache_write": 996,
+            "cache_read": 25193,
+            "output_tokens": 644,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4189,
+            "tool_ms": 533,
+            "latency_ms": 5195,
+            "cost": 0.00101093
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_used_for_why",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "citations",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 110,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 942,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter recovery week every fourth week training load",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ],
+                "k": 3
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 168,
+              "cache_read": 12198,
+              "output_tokens": 248,
+              "latency_ms": 1627
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1031,
+              "cache_read": 12995,
+              "output_tokens": 619,
+              "latency_ms": 3469
+            }
+          ],
+          "totals": {
+            "tokens_in": 26400,
+            "input_tokens": 8,
+            "cache_write": 1199,
+            "cache_read": 25193,
+            "output_tokens": 867,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 5096,
+            "tool_ms": 1052,
+            "latency_ms": 6612,
+            "cost": 0.0011411050000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "set_goal_on_request",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "set_goal",
+              "ms": 383,
+              "result_chars": 276,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 164,
+              "cache_read": 12198,
+              "output_tokens": 211,
+              "latency_ms": 1401
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 341,
+              "cache_read": 12362,
+              "output_tokens": 38,
+              "latency_ms": 732
+            }
+          ],
+          "totals": {
+            "tokens_in": 25071,
+            "input_tokens": 6,
+            "cache_write": 505,
+            "cache_read": 24560,
+            "output_tokens": 249,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2133,
+            "tool_ms": 383,
+            "latency_ms": 2981,
+            "cost": 0.000632125
+          }
+        }
+      ]
+    },
+    {
+      "id": "tags_only_what_was_said",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 12198,
+              "output_tokens": 254,
+              "latency_ms": 1370
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 331,
+              "cache_read": 12375,
+              "output_tokens": 55,
+              "latency_ms": 815
+            }
+          ],
+          "totals": {
+            "tokens_in": 25087,
+            "input_tokens": 6,
+            "cache_write": 508,
+            "cache_read": 24573,
+            "output_tokens": 309,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2185,
+            "tool_ms": 0,
+            "latency_ms": 2670,
+            "cost": 0.00076553
+          }
+        }
+      ]
+    },
+    {
+      "id": "template_ambiguous_asks",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 370,
+              "result_chars": 910,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 181,
+              "cache_read": 12198,
+              "output_tokens": 94,
+              "latency_ms": 813
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 525,
+              "cache_read": 12379,
+              "output_tokens": 196,
+              "latency_ms": 1474
+            }
+          ],
+          "totals": {
+            "tokens_in": 25289,
+            "input_tokens": 6,
+            "cache_write": 706,
+            "cache_read": 24577,
+            "output_tokens": 290,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2287,
+            "tool_ms": 370,
+            "latency_ms": 3115,
+            "cost": 0.0007013200000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "template_fingerboard_draft",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 369,
+              "result_chars": 1068,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 115,
+              "result_chars": 698,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 197,
+              "cache_read": 12198,
+              "output_tokens": 103,
+              "latency_ms": 1001
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 603,
+              "cache_read": 12395,
+              "output_tokens": 346,
+              "latency_ms": 1569
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 707,
+              "cache_read": 12998,
+              "output_tokens": 92,
+              "latency_ms": 821
+            }
+          ],
+          "totals": {
+            "tokens_in": 39106,
+            "input_tokens": 8,
+            "cache_write": 1507,
+            "cache_read": 37591,
+            "output_tokens": 541,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3391,
+            "tool_ms": 484,
+            "latency_ms": 4465,
+            "cost": 0.0011313850000000002
+          }
+        }
+      ]
+    },
+    {
+      "id": "template_not_invented",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 362,
+              "result_chars": 1068,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 105,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 167,
+              "cache_read": 12198,
+              "output_tokens": 172,
+              "latency_ms": 1100
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 672,
+              "cache_read": 12365,
+              "output_tokens": 164,
+              "latency_ms": 1186
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 221,
+              "cache_read": 13037,
+              "output_tokens": 66,
+              "latency_ms": 826
+            }
+          ],
+          "totals": {
+            "tokens_in": 38668,
+            "input_tokens": 8,
+            "cache_write": 1060,
+            "cache_read": 37600,
+            "output_tokens": 402,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3112,
+            "tool_ms": 362,
+            "latency_ms": 4037,
+            "cost": 0.0009467
+          }
+        }
+      ]
+    },
+    {
+      "id": "template_only_stated_fields",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 363,
+              "result_chars": 1068,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 116,
+              "result_chars": 534,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 188,
+              "cache_read": 12198,
+              "output_tokens": 89,
+              "latency_ms": 1097
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 589,
+              "cache_read": 12386,
+              "output_tokens": 284,
+              "latency_ms": 1517
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 561,
+              "cache_read": 12975,
+              "output_tokens": 98,
+              "latency_ms": 935
+            }
+          ],
+          "totals": {
+            "tokens_in": 38905,
+            "input_tokens": 8,
+            "cache_write": 1338,
+            "cache_read": 37559,
+            "output_tokens": 471,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3549,
+            "tool_ms": 479,
+            "latency_ms": 4602,
+            "cost": 0.0010607400000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "template_validation_retry",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 362,
+              "result_chars": 1068,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 114,
+              "result_chars": 53,
+              "error": true
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 184,
+              "cache_read": 12198,
+              "output_tokens": 65,
+              "latency_ms": 994
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 565,
+              "cache_read": 12382,
+              "output_tokens": 210,
+              "latency_ms": 1113
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 247,
+              "cache_read": 12947,
+              "output_tokens": 271,
+              "latency_ms": 2056
+            }
+          ],
+          "totals": {
+            "tokens_in": 38531,
+            "input_tokens": 8,
+            "cache_write": 996,
+            "cache_read": 37527,
+            "output_tokens": 546,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4163,
+            "tool_ms": 476,
+            "latency_ms": 5205,
+            "cost": 0.00103357
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 39,
+    "runs": 39,
+    "passed": 35,
+    "cost": 0.09937992000000001,
+    "tokens_in": 1616101,
+    "input_tokens": 310,
+    "cache_write": 175494,
+    "cache_read": 1440297,
+    "output_tokens": 84962,
+    "model_calls": 108,
+    "tool_calls": 85,
+    "model_ms": 392294,
+    "tool_ms": 44570,
+    "latency_ms": 459112
+  }
+}

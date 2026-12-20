@@ -1,0 +1,644 @@
+{
+  "date": "2026-12-20",
+  "label": "citations-rest-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_population_mentioned",
+    "research_only_returned_claims",
+    "research_near_miss_says_little"
+  ],
+  "cases": [
+    {
+      "id": "research_near_miss_says_little",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 794,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "weekly running volume reduction and injury risk",
+                "sport": "running",
+                "categories": [
+                  "injury",
+                  "load"
+                ]
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 542,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "training load and running injury risk",
+                "sport": "running"
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 178,
+              "cache_read": 12198,
+              "output_tokens": 188,
+              "latency_ms": 1416
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 224,
+              "cache_read": 12376,
+              "output_tokens": 123,
+              "latency_ms": 1165
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 186,
+              "cache_read": 12600,
+              "output_tokens": 296,
+              "latency_ms": 2314
+            }
+          ],
+          "totals": {
+            "tokens_in": 37770,
+            "input_tokens": 8,
+            "cache_write": 588,
+            "cache_read": 37174,
+            "output_tokens": 607,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4895,
+            "tool_ms": 1336,
+            "latency_ms": 6797,
+            "cost": 0.00097064
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 328,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "weekly running volume reduction and injury risk",
+                "sport": "running",
+                "categories": [
+                  "injury",
+                  "load"
+                ],
+                "k": 5
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 889,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "training load and running injury",
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12376,
+              "output_tokens": 204,
+              "latency_ms": 1639
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 240,
+              "cache_read": 12376,
+              "output_tokens": 136,
+              "latency_ms": 1017
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 199,
+              "cache_read": 12616,
+              "output_tokens": 288,
+              "latency_ms": 2114
+            }
+          ],
+          "totals": {
+            "tokens_in": 37815,
+            "input_tokens": 8,
+            "cache_write": 439,
+            "cache_read": 37368,
+            "output_tokens": 628,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4770,
+            "tool_ms": 1217,
+            "latency_ms": 6557,
+            "cost": 0.0009754550000000001
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 554,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "weekly running volume reduction injury risk",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 295,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "training load increase and injury risk",
+                "categories": [
+                  "load",
+                  "injury"
+                ]
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 930,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "running injury mileage",
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12376,
+              "output_tokens": 219,
+              "latency_ms": 1430
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 364,
+              "cache_read": 12376,
+              "output_tokens": 125,
+              "latency_ms": 967
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 188,
+              "cache_read": 12740,
+              "output_tokens": 224,
+              "latency_ms": 1803
+            }
+          ],
+          "totals": {
+            "tokens_in": 38052,
+            "input_tokens": 8,
+            "cache_write": 552,
+            "cache_read": 37492,
+            "output_tokens": 568,
+            "model_calls": 3,
+            "tool_calls": 3,
+            "model_ms": 4200,
+            "tool_ms": 1779,
+            "latency_ms": 6544,
+            "cost": 0.0009538200000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_only_returned_claims",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 546,
+              "result_chars": 202,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance weekly progression running",
+                "sport": "running",
+                "categories": [
+                  "progression"
+                ]
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 527,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase injury risk running training volume",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12375,
+              "output_tokens": 109,
+              "latency_ms": 993
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 174,
+              "cache_read": 12375,
+              "output_tokens": 153,
+              "latency_ms": 1249
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1149,
+              "cache_read": 12995,
+              "output_tokens": 1340,
+              "latency_ms": 7604
+            }
+          ],
+          "totals": {
+            "tokens_in": 39078,
+            "input_tokens": 10,
+            "cache_write": 1323,
+            "cache_read": 37745,
+            "output_tokens": 1602,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9846,
+            "tool_ms": 1073,
+            "latency_ms": 11485,
+            "cost": 0.001789025
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 760,
+              "result_chars": 719,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, progression of long runs",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12375,
+              "output_tokens": 168,
+              "latency_ms": 1473
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 730,
+              "cache_read": 12995,
+              "output_tokens": 771,
+              "latency_ms": 4537
+            }
+          ],
+          "totals": {
+            "tokens_in": 26108,
+            "input_tokens": 8,
+            "cache_write": 730,
+            "cache_read": 25370,
+            "output_tokens": 939,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6010,
+            "tool_ms": 760,
+            "latency_ms": 7331,
+            "cost": 0.00124555
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 987,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "long run distance increase per week progression running volume",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 458,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "running long run distance increase injury risk",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12375,
+              "output_tokens": 138,
+              "latency_ms": 1169
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 203,
+              "cache_read": 12375,
+              "output_tokens": 160,
+              "latency_ms": 1307
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1185,
+              "cache_read": 12995,
+              "output_tokens": 847,
+              "latency_ms": 4912
+            }
+          ],
+          "totals": {
+            "tokens_in": 39143,
+            "input_tokens": 10,
+            "cache_write": 1388,
+            "cache_read": 37745,
+            "output_tokens": 1145,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7388,
+            "tool_ms": 1445,
+            "latency_ms": 9406,
+            "cost": 0.00160305
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_population_mentioned",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1018,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper duration before endurance race running volume reduction",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 425,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper length recreational runners half marathon volume cut",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "wang-2023:c2",
+                "wang-2023:c1",
+                "bosquet-2007:c2",
+                "bosquet-2007:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 185,
+              "cache_read": 12198,
+              "output_tokens": 156,
+              "latency_ms": 1242
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1373,
+              "cache_read": 12995,
+              "output_tokens": 288,
+              "latency_ms": 2065
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1320,
+              "cache_read": 14368,
+              "output_tokens": 860,
+              "latency_ms": 4668
+            }
+          ],
+          "totals": {
+            "tokens_in": 42451,
+            "input_tokens": 12,
+            "cache_write": 2878,
+            "cache_read": 39561,
+            "output_tokens": 1304,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7975,
+            "tool_ms": 1443,
+            "latency_ms": 9994,
+            "cost": 0.00196846
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 552,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper duration before endurance race running",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "bosquet-2007:c1",
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12383,
+              "output_tokens": 165,
+              "latency_ms": 1354
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1382,
+              "cache_read": 12995,
+              "output_tokens": 1157,
+              "latency_ms": 6386
+            }
+          ],
+          "totals": {
+            "tokens_in": 26768,
+            "input_tokens": 8,
+            "cache_write": 1382,
+            "cache_read": 25378,
+            "output_tokens": 1322,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7740,
+            "tool_ms": 552,
+            "latency_ms": 8744,
+            "cost": 0.00157033
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 659,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper length before a race, reducing volume",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12383,
+              "output_tokens": 155,
+              "latency_ms": 1424
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1372,
+              "cache_read": 12995,
+              "output_tokens": 1002,
+              "latency_ms": 5594
+            }
+          ],
+          "totals": {
+            "tokens_in": 26758,
+            "input_tokens": 8,
+            "cache_write": 1372,
+            "cache_read": 25378,
+            "output_tokens": 1157,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7018,
+            "tool_ms": 659,
+            "latency_ms": 8141,
+            "cost": 0.00143248
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 3,
+    "runs": 9,
+    "passed": 9,
+    "cost": 0.01250881,
+    "tokens_in": 313943,
+    "input_tokens": 80,
+    "cache_write": 10652,
+    "cache_read": 303211,
+    "output_tokens": 9272,
+    "model_calls": 24,
+    "tool_calls": 16,
+    "model_ms": 59842,
+    "tool_ms": 10264,
+    "latency_ms": 74999
+  }
+}

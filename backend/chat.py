@@ -9,6 +9,7 @@ import anthropic
 
 import citations
 import pauses
+import research
 import tools
 import training_profile
 
@@ -65,10 +66,13 @@ point them to Accept on the card (Save, for a profile change) and offer
 nothing else.
 
 # Research
-- Never name a study, author or number from memory: cite only claims and papers
-the tools returned in this turn, as search_research's description says.
+- Never name a study, author or number from memory: use only claims and papers
+the tools returned in this turn, and cite them, as search_research's
+description says.
 - Research explains advice; it never overrides the user's pain, a pause or the
 load rules.
+- The plan rules (L1a, P31 and the like) are the app's own defaults, not
+research findings: name them only about a plan, never in a research answer.
 
 # Safety
 - You are not a medical professional and give no medical advice, also when the
@@ -98,8 +102,8 @@ stop and tell me. Tap Accept if it suits you.
 <example>
 User: Why taper before a race?
 Coach (after search_research): One review of trained endurance athletes found
-that about two weeks with less volume but the same intensity worked best
-[[claim id]]. It studied athletes fitter than most of us, so take it as a guide.
+that about two weeks with less volume but the same intensity worked best. It
+studied athletes fitter than most of us, so take it as a guide.
 </example>"""
 
 # Prompt caching (#142). One breakpoint on the last tool definition, one on the
@@ -183,8 +187,8 @@ def cached_tools(offered: list[dict]) -> list[dict]:
 
 @dataclass
 class Turn:
-    """One turn's answer: the reply text, with unknown citation markers
-    removed, and the claims it cites (citations.citation shape)."""
+    """One turn's answer: the reply text, with a [[claim id]] marker after
+    each cited part, and the claims it cites (citations.citation shape)."""
     reply: str
     citations: list[dict] = field(default_factory=list)
     citation_errors: list[str] = field(default_factory=list)
@@ -211,10 +215,11 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     Messages already in `messages` are never changed: the history is an
     append-only log, and CONTEXT_MANAGEMENT decides on the server what Claude
     reads. The one exception is a refusal, which removes this turn from the end.
-    Returns Claude's final text and its citations. Citation markers for claims
-    no tool returned in this turn are removed from the reply (the history keeps
-    Claude's text as returned) and logged with the final model call as
-    citation errors (#170).
+    Returns Claude's final text and its citations: the API's citations of
+    this turn's search results become [[claim id]] markers in the reply (the
+    history keeps Claude's blocks as returned). A citation of a source no tool
+    returned in this turn is dropped and logged with the final model call as a
+    citation error (#170).
     """
     turn_start = len(messages) - 1  # index of the user message that started this turn
     earlier = request_view(messages[:turn_start])
@@ -261,15 +266,24 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         _log_model_call(store, conversation_id, response, seconds)
 
         # Run every tool Claude asked for; send all results back in one message.
-        results = []
+        # A block list (search_research) may end in notes, text blocks a
+        # tool_result holding search results may not hold: they go after all
+        # the tool results, where the API allows text, each naming its search
+        # by position (research.numbered).
+        results, notes, searches = [], [], 0
         for block in response.content:
             if block.type != "tool_use":
                 continue
             log.info("tool %s(%s)", block.name, block.input)
             content, is_error = _run_tool(store, block.name, block.input, refused)
+            if block.name == "search_research":
+                searches += 1
+            if isinstance(content, list):
+                notes += [research.numbered(b, searches) for b in content if b.get("type") == "text"]
+                content = [b for b in content if b.get("type") != "text"]
             results.append({"type": "tool_result", "tool_use_id": block.id,
                             "content": content, "is_error": is_error})
-        messages.append({"role": "user", "content": results})
+        messages.append({"role": "user", "content": [*results, *notes]})
 
     return Turn(f"(stopped after {MAX_STEPS} tool rounds)")
 
@@ -298,8 +312,9 @@ def request_view(earlier: list) -> list:
 
 
 def _run_tool(store: tools.Store, name: str, tool_input: dict,
-              refused: set[str]) -> tuple[str, bool]:
-    """One tool call's result as (content, is_error). Every exception becomes
+              refused: set[str]) -> tuple[str | list[dict], bool]:
+    """One tool call's result as (content, is_error): text, or a block list
+    for search_research (search_result blocks, then notes). Every exception becomes
     an error result, so one failing tool (a database error, a bug) never
     crashes the turn: Claude sees the error and can say what didn't work."""
     try:
@@ -318,22 +333,17 @@ def _run_tool(store: tools.Store, name: str, tool_input: dict,
 
 
 def _with_citations(store: tools.Store, messages: list, turn_start: int) -> Turn:
-    """Check the final message's citation markers against this turn's tool
-    results, and clean only the reply sent to the user. The history keeps
-    Claude's text as returned, so it stays an append-only log; a marker removed
-    here can't be reused later, because each turn accepts only claims from its
-    own tool results (citations.turn_claims)."""
-    known = citations.turn_claims(messages[turn_start:])
-    cited, errors, parts = [], [], []
-    for block in messages[-1]["content"]:
-        if block.get("type") == "text":
-            text, ok, bad = citations.clean(block["text"], known)
-            parts.append(text)
-            cited += [c for c in ok if c not in cited]
-            errors += [e for e in bad if e not in errors]
+    """The reply with a [[source]] marker at the end of each sentence the API's
+    citations tie to a source this turn's tools returned (citations.reply_text).
+    A citation of any other source is dropped and logged as a citation error.
+    The history keeps Claude's blocks as returned, so it stays an append-only
+    log; each turn accepts only sources from its own tool results
+    (citations.turn_claims)."""
+    known = citations.turn_claims(messages[turn_start:], getattr(store, "research_returned", None))
+    reply, cited, errors = citations.reply_text(messages[-1]["content"], known)
     if errors:
         log.warning("citation errors: %s", errors)
-    return Turn("".join(parts), citations.resolve(store, known, cited), errors)
+    return Turn(reply, citations.resolve(store, known, cited), errors)
 
 
 def _log_model_call(store: tools.Store, conversation_id: str,

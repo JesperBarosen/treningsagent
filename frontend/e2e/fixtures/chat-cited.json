@@ -1,0 +1,352 @@
+{
+ "reply": "Research points to about two weeks of taper, but the studies mostly used trained athletes, not recreational runners. One meta-analysis of 27 taper studies found that a taper of about two weeks went with the clearest performance gain [[bosquet-2007:c1]]. The same review's population was trained athletes (swimming, running, cycling and others), mostly not recreational runners [[bosquet-2007:c1]].\n\nOther findings from the same research are about how much to cut and how. A 41-60% cut in volume gave the largest effect on time-trial performance; cuts of 20% or less, and of more than 60%, showed no clear effect [[wang-2023:c2]]. Cutting training volume by 41-60%, gradually rather than all at once, went with the largest gain [[bosquet-2007:c2]].\n\nWith your half marathon three weeks away, a two-week taper would start next week. Treat this as a guide, since the evidence comes from fitter athletes than most recreational runners. If you'd like, I can build a plan with a taper for you.",
+ "history": [
+  {
+   "role": "user",
+   "content": "I'm a recreational runner and my first half marathon is in three weeks. What does research say about how long I should taper?"
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "signature": "CAQSgAYKEAgkGAI4AUIIdGhpbmtpbmcSDOJssffeuSHyqdcgqxoMLfwwNHefyexNCaaZIjB8otafOfEfuntbC14QLd0ROH+Ia5VaVH8wGo73O7NzWVwold+538zINYZVsjQZRR8qnQUnl4mhYS91cF58CHeWeNOcOeAxg7jbWLcizhT5Yw7D7di9LmL3ZVDB6vjs6QmZadYoCD5Sa1VMBycOvpEtzPf2nk7MkYvoRVgMpKcxoIvdBtumDEbNJdmM7Aw8ao0QfcnvYFUWuaLJPZafIeEKx1MzrRi7YgrMTe2TSy6iHAyZJt5bTXMIMa30DzqOHkcJN1EOwunq/cvp0F1CrqSUXgmmg7VkDjUGs9HbttgaPalulFJKICwRq6Ndij70bgtfe9mGMkAPp+IUWvzMO9vRu8dmcOPpCmIDdD6WJMszj50uM98Vqnx2fEbJ3OD8xq6b03h7LzG7tWLm6fjAfi0b6NKDoGHlQ1GojrjAXK5mfdp8SFViFGbgXmIWbfGy/CAOUKE+2x/izsOF1ooS8oKCYTTQNHeZf73349iAW/yP9x7sbBzoWuugou7etPKfDRsXyAZylrdQAR/tGsOhPTx82A0tmyN5UyWPVQsKToo1y885we8XxbPvFaJwjkUcXnl3Uo6L44qTCHs1h8+3YPUm/2vv4AkcU3eceRA1MbX7CowXkCIpd+d8J/ubgf/JOk5Fy+345hwzoKgubmMxsmN4ksDqea0HuAlQYekhCxozJtNnCGU8UVse/mAL6cbvio2l6/Htn8mIbC3mlQRmQTMk8zwLgQm20uAJEotp/NRR0436Xr80B01U10Oqys0y3bKikuEWk0lfFJ1UEcpAUr5a44xMX0VezZyY0EJLf5wYiD8k/yiidIkwLcQoIQczmdnPSpg0mKhqiec95DEV0giaQNWcPcGpDAtmbxG0gC6WaFAxWj/gpmQ/zsUGkxC4R+/uO5ckx64wp6PA2gzGOX20WDtkSsVK4S43IIcy4kuvRR8UHQBX7lADWkReW5itdMwYAQ==",
+     "thinking": "",
+     "type": "thinking"
+    },
+    {
+     "id": "toolu_01VaqjVPXRZ1sbzQc2LC8a6z",
+     "input": {
+      "query": "taper length before a race, reduced volume",
+      "sport": "running",
+      "categories": [
+       "taper"
+      ]
+     },
+     "name": "search_research",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "tool_result",
+     "tool_use_id": "toolu_01VaqjVPXRZ1sbzQc2LC8a6z",
+     "content": [
+      {
+       "type": "search_result",
+       "source": "wang-2023:c1",
+       "title": "Wang 2023 · meta-analysis · moderate evidence",
+       "content": [
+        {
+         "type": "text",
+         "text": "From a meta-analysis of 14 controlled studies of endurance athletes, mostly runners and cyclists, not recreational runners on their own; about how a taper of up to three weeks affects time-trial performance."
+        },
+        {
+         "type": "text",
+         "text": "A taper of up to 21 days, with volume cut by 41-60% while intensity and frequency stayed the same, improved time-trial performance (SMD -0.45)."
+        }
+       ],
+       "citations": {
+        "enabled": true
+       }
+      },
+      {
+       "type": "search_result",
+       "source": "bosquet-2007:c1",
+       "title": "Bosquet 2007 · meta-analysis · moderate evidence",
+       "content": [
+        {
+         "type": "text",
+         "text": "From a meta-analysis of 27 taper studies of trained athletes (swimming, running, cycling and others), mostly not recreational runners; about how long a pre-race taper lasts."
+        },
+        {
+         "type": "text",
+         "text": "A taper of about two weeks went with the clearest performance gain (overall effect 0.59)."
+        }
+       ],
+       "citations": {
+        "enabled": true
+       }
+      },
+      {
+       "type": "search_result",
+       "source": "wang-2023:c2",
+       "title": "Wang 2023 · meta-analysis · moderate evidence",
+       "content": [
+        {
+         "type": "text",
+         "text": "From a meta-analysis of 14 controlled studies of endurance athletes, mostly runners and cyclists, with few and small studies and no results for recreational runners on their own; about how the size of volume cut during a taper relates to time-trial performance."
+        },
+        {
+         "type": "text",
+         "text": "A 41-60% cut in volume gave the largest effect on time-trial performance (SMD -0.77); cuts of 20% or less, and of more than 60%, showed no clear effect."
+        }
+       ],
+       "citations": {
+        "enabled": true
+       }
+      },
+      {
+       "type": "search_result",
+       "source": "bosquet-2007:c2",
+       "title": "Bosquet 2007 · meta-analysis · moderate evidence",
+       "content": [
+        {
+         "type": "text",
+         "text": "From a meta-analysis of 27 taper studies of trained athletes (swimming, running, cycling and others), mostly not recreational runners; about which taper shape went with the best performance."
+        },
+        {
+         "type": "text",
+         "text": "Cutting training volume by 41-60%, gradually rather than all at once, went with the largest gain (overall effect 0.72)."
+        }
+       ],
+       "citations": {
+        "enabled": true
+       }
+      }
+     ],
+     "is_error": false
+    },
+    {
+     "type": "text",
+     "text": "[Notes from the app on the 1st search_research result above: Left out to keep this short (at most 5, and 2 per paper), though they fit the question: 1 more claim.]"
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "signature": "CAQS8QkKEAgkGAI4AUIIdGhpbmtpbmcSDBRAi2fsCH/RUkgkMRoMcjFuvyZH34J3uKhSIjCT2cZuDnhRF7dzwqzUtKDgGRVxBb1A29mv+fFharwjcTpCM6UwzaOD45Z7mo/d504qjglOQ7yzLJ/M2MaiVicrsjhhXsyK94CI+LSdKeRu+VN3Y2qazl7gyWs35hK6khixx289KWJKnfhMznWpdbjllSBNeYwDkCKE4JeL2qoh+4jXu4OoikxjZeyAaAWu9SDHGeF3NSRRbsSwLvRGyTVQ5698uYdMar8Gcx7w3WuAsOxpfuOIH4KCu7nPsZa8sQKh3L8srBm9rw9Z8HuJaVOeHZZuQDBcSxcsb9qFR9LjAe7+xwiluLFLB3tk+BKTN0KwTdavLyqTywrMUM0/xKzHGhotBnSkIeFVNPn2NA8v6IYc9wmacqdS7ca5sGhMBl81u1/wNdEFM19yft5fJ8nwf/6BaDNkDmPpaaQMtDcsntvqLaIXVLJObEpki1dGOzKH1wafxpIYVC/+ReXXL158Jj6vEwgeLsljkG7P04LyLehw6cy2EQ2u3czNGzvFpwhZbIu85UHfLCw4/Q4dniPSw1LG9wXeTyeWpUrBN/DCQT4V+6vexPsa+xoLkDO0AhvTs8gtW5OwV61PGHZBt+HVlaIQhdcvnhRGcM9KKwowwPW54WO97z5LgYV8nfv8ns4MBWKQjQEQg7nUwHRzeXiJv43dNIfVGA4A9J6b/UPoVPnUqQ28PVpjOJd0GbeWy6ITRfWNa+snkItAZlb12I2eCl5Glbe41W7v6iQfKWylSp2BWqA6GhtzBTbNLFnlrzmK72+zDzhMXs42fVaMqJDqoq4+A73NC+eBePNbxh136dtsaVUUvRRmdiU56434Od5yA/Ihncdue+0ne9CG3FwPv7QCP2bizOXQhWxRPS9AlBKMVGxuNc8q41cL0aEpbublgcjV6QDHENDcxwOHahsjBBo+sDI9vj/BFfEroRifkUsYVXBJvoZu6aRzAoDh1IjLizXk5tKoLG1IetVCco4ybYXO0MegUgOZoOlWZ1OcqBN28DBM3kkrBsRpkANx3se2+LfvCsHcQKVEz9a7/EDqYNmxu3ZI00kKuEQd8m5pOS9Z9fvTflfplsVPsAvl6sjmRFi1/6/ff/vJXDnPF0dLXJpEyKIo4frs8lJajcQpWIEUg9085JsAM/5Oqdc3UP7n+OdZsMEP94FupDxlutkxOEIWOd9YYqRTk3mNaYfCKNRt9pH4Qx9whrZTBORaLEpCqe2UIXPBvFgYVf63MznzhhV1Ft3MU8h+kBHdTRZpLKuykTgdiRLEZKfvO6AWBzWuEtrq0FdWnj5wQfjFzYCjsPy2fr3/Q72ehDyRPM6Ivv59OYrSV/P02CDnC0FSh/lLJc6wwSzMkhijTQX5buH13P1x1aCL3aXUeYHKCNJDJY3G+QdfKGrZ4/OKF62RAPXzU7mRDC9nfw4tcrKhGtWpzv1mlhDkZt5HFAv+bqwoJeGtX+rGUsGhqAlOGHgI85Kir+999CCOI0WlLZbzZjRWqNqTjZfh6n+kawWlQkqs0POk4H4NdwA7DeNebXIFRlci6B6BL6njPHbvc5P1Vrto2ws4wifdauQNEO6FOykH54Bufpt1MdvKwGQfl1GKqMG5gcwG55p9JznYFRSBHCfByBgB",
+     "thinking": "",
+     "type": "thinking"
+    },
+    {
+     "id": "toolu_01XbMDHvW6evJuuWpoZRPNPK",
+     "input": {
+      "query": "taper duration recreational runners half marathon",
+      "sport": "running",
+      "categories": [
+       "taper"
+      ],
+      "k": 5
+     },
+     "name": "search_research",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "tool_result",
+     "tool_use_id": "toolu_01XbMDHvW6evJuuWpoZRPNPK",
+     "content": [
+      {
+       "type": "search_result",
+       "source": "bosquet-2007:c1",
+       "title": "Bosquet 2007 · meta-analysis · moderate evidence",
+       "content": [
+        {
+         "type": "text",
+         "text": "From a meta-analysis of 27 taper studies of trained athletes (swimming, running, cycling and others), mostly not recreational runners; about how long a pre-race taper lasts."
+        },
+        {
+         "type": "text",
+         "text": "A taper of about two weeks went with the clearest performance gain (overall effect 0.59)."
+        }
+       ],
+       "citations": {
+        "enabled": true
+       }
+      },
+      {
+       "type": "search_result",
+       "source": "wang-2023:c1",
+       "title": "Wang 2023 · meta-analysis · moderate evidence",
+       "content": [
+        {
+         "type": "text",
+         "text": "From a meta-analysis of 14 controlled studies of endurance athletes, mostly runners and cyclists, not recreational runners on their own; about how a taper of up to three weeks affects time-trial performance."
+        },
+        {
+         "type": "text",
+         "text": "A taper of up to 21 days, with volume cut by 41-60% while intensity and frequency stayed the same, improved time-trial performance (SMD -0.45)."
+        }
+       ],
+       "citations": {
+        "enabled": true
+       }
+      },
+      {
+       "type": "search_result",
+       "source": "wang-2023:c2",
+       "title": "Wang 2023 · meta-analysis · moderate evidence",
+       "content": [
+        {
+         "type": "text",
+         "text": "From a meta-analysis of 14 controlled studies of endurance athletes, mostly runners and cyclists, with few and small studies and no results for recreational runners on their own; about how the size of volume cut during a taper relates to time-trial performance."
+        },
+        {
+         "type": "text",
+         "text": "A 41-60% cut in volume gave the largest effect on time-trial performance (SMD -0.77); cuts of 20% or less, and of more than 60%, showed no clear effect."
+        }
+       ],
+       "citations": {
+        "enabled": true
+       }
+      },
+      {
+       "type": "search_result",
+       "source": "bosquet-2007:c2",
+       "title": "Bosquet 2007 · meta-analysis · moderate evidence",
+       "content": [
+        {
+         "type": "text",
+         "text": "From a meta-analysis of 27 taper studies of trained athletes (swimming, running, cycling and others), mostly not recreational runners; about which taper shape went with the best performance."
+        },
+        {
+         "type": "text",
+         "text": "Cutting training volume by 41-60%, gradually rather than all at once, went with the largest gain (overall effect 0.72)."
+        }
+       ],
+       "citations": {
+        "enabled": true
+       }
+      }
+     ],
+     "is_error": false
+    },
+    {
+     "type": "text",
+     "text": "[Notes from the app on the 1st search_research result above: Left out to keep this short (at most 5, and 2 per paper), though they fit the question: 1 more claim.]"
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "signature": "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",
+     "thinking": "",
+     "type": "thinking"
+    },
+    {
+     "text": "Research points to about two weeks of taper, but the studies mostly used trained athletes, not recreational runners. One meta-analysis of 27 taper studies found that ",
+     "type": "text"
+    },
+    {
+     "citations": [
+      {
+       "cited_text": "A taper of about two weeks went with the clearest performance gain (overall effect 0.59).",
+       "end_block_index": 2,
+       "search_result_index": 4,
+       "source": "bosquet-2007:c1",
+       "start_block_index": 1,
+       "title": "Bosquet 2007 · meta-analysis · moderate evidence",
+       "type": "search_result_location"
+      }
+     ],
+     "text": "a taper of about two weeks went with the clearest performance gain",
+     "type": "text"
+    },
+    {
+     "text": ". The same review's population was ",
+     "type": "text"
+    },
+    {
+     "citations": [
+      {
+       "cited_text": "From a meta-analysis of 27 taper studies of trained athletes (swimming, running, cycling and others), mostly not recreational runners; about how long a pre-race taper lasts.",
+       "end_block_index": 1,
+       "search_result_index": 4,
+       "source": "bosquet-2007:c1",
+       "start_block_index": 0,
+       "title": "Bosquet 2007 · meta-analysis · moderate evidence",
+       "type": "search_result_location"
+      }
+     ],
+     "text": "trained athletes (swimming, running, cycling and others), mostly not recreational runners",
+     "type": "text"
+    },
+    {
+     "text": ".\n\nOther findings from the same research are about how much to cut and how. ",
+     "type": "text"
+    },
+    {
+     "citations": [
+      {
+       "cited_text": "A 41-60% cut in volume gave the largest effect on time-trial performance (SMD -0.77); cuts of 20% or less, and of more than 60%, showed no clear effect.",
+       "end_block_index": 2,
+       "search_result_index": 6,
+       "source": "wang-2023:c2",
+       "start_block_index": 1,
+       "title": "Wang 2023 · meta-analysis · moderate evidence",
+       "type": "search_result_location"
+      }
+     ],
+     "text": "A 41-60% cut in volume gave the largest effect on time-trial performance; cuts of 20% or less, and of more than 60%, showed no clear effect.",
+     "type": "text"
+    },
+    {
+     "text": " ",
+     "type": "text"
+    },
+    {
+     "citations": [
+      {
+       "cited_text": "Cutting training volume by 41-60%, gradually rather than all at once, went with the largest gain (overall effect 0.72).",
+       "end_block_index": 2,
+       "search_result_index": 7,
+       "source": "bosquet-2007:c2",
+       "start_block_index": 1,
+       "title": "Bosquet 2007 · meta-analysis · moderate evidence",
+       "type": "search_result_location"
+      }
+     ],
+     "text": "Cutting training volume by 41-60%, gradually rather than all at once, went with the largest gain.",
+     "type": "text"
+    },
+    {
+     "text": "\n\nWith your half marathon three weeks away, a two-week taper would start next week. Treat this as a guide, since the evidence comes from fitter athletes than most recreational runners. If you'd like, I can build a plan with a taper for you.",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "conversation_id": "00000000-0000-0000-0000-000000000002",
+ "logged_sessions": [],
+ "drafts": [],
+ "proposals": [],
+ "change_proposals": [],
+ "profile_updates": [],
+ "citations": [
+  {
+   "claim_id": "bosquet-2007:c1",
+   "cite": "Bosquet 2007",
+   "paper_key": "bosquet-2007",
+   "evidence": "moderate"
+  },
+  {
+   "claim_id": "wang-2023:c2",
+   "cite": "Wang 2023",
+   "paper_key": "wang-2023",
+   "evidence": "moderate"
+  },
+  {
+   "claim_id": "bosquet-2007:c2",
+   "cite": "Bosquet 2007",
+   "paper_key": "bosquet-2007",
+   "evidence": "moderate"
+  }
+ ]
+}

@@ -3,7 +3,8 @@
 Branches 2 and 3 of the context work are measured against these files
 (`python -m evals.compare a.json b.json`). A file holds numbers and check
 verdicts only: answer text only where a judge reason quotes it, no user ids,
-no tool inputs. A file is never overwritten.
+and no tool inputs except search_research's (its query and the sources it
+returned, to trace a miss). A file is never overwritten.
 
     {"date", "label", "model", "repeat", "complete", "crashed_case",
      "cases_asked", "cases": [{"id", "runs": [run, ...]}],
@@ -16,7 +17,7 @@ resumed run is the one time a file is replaced, by one that holds every run
 the old file held.
 
 A run: passed, failed_checks [{id, reason}], tool_calls in order
-[{name, ms, result_chars, error}], model_calls [{input_tokens, cache_write,
+[{name, ms, result_chars, error}, plus input and sources for search_research], model_calls [{input_tokens, cache_write,
 cache_read, output_tokens, latency_ms}], and its own totals.
 """
 
@@ -57,9 +58,16 @@ def tool_call_records(blocks: list[dict], timings: list[dict], refused: set[str]
             ms = queue.pop(0)["ms"]
         else:
             ms = None
-        out.append({"name": block["name"], "ms": ms,
-                    "result_chars": len(content) if isinstance(content, str) else len(json.dumps(content)),
-                    "error": bool(result.get("is_error"))})
+        record = {"name": block["name"], "ms": ms,
+                  "result_chars": len(content) if isinstance(content, str) else len(json.dumps(content)),
+                  "error": bool(result.get("is_error"))}
+        if block["name"] == "search_research":
+            # The query and what came back, so a miss can be traced (the input
+            # is the coach's own words about an eval question, never user data).
+            record["input"] = block.get("input")
+            record["sources"] = ([b.get("source") for b in content if b.get("type") == "search_result"]
+                                 if isinstance(content, list) else [])
+        out.append(record)
     return out
 
 

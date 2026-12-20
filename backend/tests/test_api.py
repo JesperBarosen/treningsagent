@@ -40,14 +40,18 @@ def test_chat_returns_reply_history_and_conversation_id(make_app, store):
 
 
 def test_chat_returns_citations_for_this_turns_claims(make_app, store, monkeypatch):
-    """#170: valid markers come back as citations; unknown ones are gone from the reply."""
+    """#170: the API's citations of this turn's claims come back as markers and
+    citations; a marker the coach writes itself is gone from the reply."""
     import research
     monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
     store.library = research.MemoryLibrary.from_keys(["bell-2023"])
     search = {"type": "tool_use", "id": "t1", "name": "search_research",
               "input": {"query": "deload reduced stress", "sport": "running"}}
+    cited = [{"type": "search_result_location", "source": "bell-2023:c1", "title": "t", "cited_text": "c",
+              "search_result_index": 0, "start_block_index": 1, "end_block_index": 2}]
     http, _ = make_app(make_message("tool_use", [search]), make_message("end_turn", [
-        {"type": "text", "text": "Coaches agree on lighter weeks [[bell-2023:c1]] [[fake-2020:c1]]."}]))
+        {"type": "text", "text": "Coaches agree on lighter weeks", "citations": cited},
+        {"type": "text", "text": " [[fake-2020:c1]]."}]))
 
     body = http.post("/chat", json={"message": "Why a lighter week?"}).json()
 
