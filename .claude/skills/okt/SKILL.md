@@ -60,6 +60,7 @@ Never two agents at once. For each branch, in the order of the plan:
    - the worktree path and the branch: all reads, edits and commands happen there, and it does not switch branches
    - the contract, word for word, and the files to read
    - "The plan is approved. Do not make mockups. Do not commit. Write the tests the contract names."
+   - "Check each memory note you rely on against the code, and record `--helped` or `--wrong` for it through the `inbox` skill."
    - in a fix round also: the FAIL and must-fix lines, and the paths of `reviewer.md` and `qa.md`
 4. **Checks.** Run the checks from `CLAUDE.md` for the changed parts yourself, with the output in a file in the evidence folder. Read only the end of it. A failed check goes back to a builder as a fix round.
 5. **Reviewer.** Start `reviewer` with: the okt file path and the branch's section, the worktree path, the base, the changed file list, the check results and the evidence folder.
