@@ -32,12 +32,14 @@ limits: >
 claims:
   - id: c1
     text: "The acute:chronic workload ratio has no sound basis for predicting or reducing injury: it lacks a causal model, and a simulation where it had no effect still produced an apparent effect with the usual methods."
+    context: "From a narrative review and methodological commentary with a simulation (no new cohort), covering general sport; about whether the acute:chronic workload ratio can predict or reduce injury, and the statistical problems in the research behind it."
     where: "Discussion"
     categories: [load, injury]
     supports_rules: [L5]
   - id: c2
     text: "The often-quoted 0.8-1.3 'sweet spot' for the ratio was not shown in the original data."
     numbers: {low: 0.8, high: 1.3}
+    context: "From a narrative review and methodological critique with a simulation, no new cohort, of research on the acute:chronic workload ratio in sport (general); about the evidence behind a commonly cited range for that ratio."
     where: "Discussion"
     categories: [load, injury]
     supports_rules: [L5]

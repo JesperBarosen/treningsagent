@@ -121,6 +121,7 @@ limits: >
 claims:
   - id: c1
     text: "Increasing weekly running distance by 20-60% went with more injuries in the first three weeks than changes under 20% (risk difference about 23 percentage points, wide interval)."
+    context: "From a prospective cohort of 261 recreational runners in Denmark preparing for a half marathon; about weekly distance increases and injury."
     numbers: {threshold_pct: 20, risk_difference_pp: 23}
     where: "Results"
     categories: [load, progression]
@@ -137,7 +138,7 @@ Migrations follow the existing pattern (no default grants, explicit grants, RLS)
 
 **`research_papers`**: `key` (text PK), `title`, `authors` (text[]), `year`, `journal`, `doi`, `pmid`, `pmcid`, `url`, `open_access` (bool), `licence`, `study_type` (enum-like check), `sample_size` (int, nullable), `population`, `evidence` (`strong`, `moderate`, `weak`), `evidence_reason`, `sports` (text[]), `categories` (text[]), `recommended` (bool), `summary`, `why_recommended`, `limits`, `reviewed_by`, `reviewed_on`, `content_hash` (to skip unchanged files on reload), `updated_at`.
 
-**`research_claims`**: `id` (text, `<paper_key>:<claim_id>`, so citations survive reloads), `paper_key` (FK, cascade), `text`, `numbers` (jsonb), `location` (`where` in the file), `categories` (text[]), `sports` (text[], defaults to the paper's), `evidence` (defaults to the paper's), `embedding` **vector(N)**, `tsv` (generated `tsvector` from `text`), `content_hash`.
+**`research_claims`**: `id` (text, `<paper_key>:<claim_id>`, so citations survive reloads), `paper_key` (FK, cascade), `text`, `context` (who was studied, what, which sport; one or two sentences; `not null default ''`), `numbers` (jsonb), `location` (`where` in the file), `categories` (text[]), `sports` (text[], defaults to the paper's), `evidence` (defaults to the paper's), `embedding` **vector(N)** (of `context + "\n" + text`), `tsv` (generated `tsvector` from `context || ' ' || text`), `content_hash` (of context and text).
 
 **`rule_sources`**: `rule_key` (e.g. `L1b`), `claim_id` (FK), `role` (`supports`, `contradicts`, `context`). Generated from `supports_rules` in the YAML, so it can't drift.
 
@@ -155,8 +156,10 @@ A script that Jesper (or CI) runs, not the API:
 
 1. Reads and validates every YAML file (schema, unique keys and claim ids, known rule keys, evidence and study type from the allowed lists).
 2. Upserts papers and claims; deletes claims that were removed from a file.
-3. Embeds only claims whose `content_hash` changed, in one batch call.
+3. Embeds only claims whose `content_hash` (of context and text) changed, in one batch call, as `context + "\n" + text`.
 4. Rebuilds `rule_sources`.
+
+`backend/research_context.py` drafts a missing `context` per claim with Claude (the paper's own YAML in a cached system block, one call per claim) and inserts it before the claim's `where:` line; `--dry-run` prints the drafts. A reviewer checks each draft against its paper's YAML before merging. `validate_paper` requires a context (non-empty, at most 400 characters).
 
 The validation step also runs as an offline pytest in CI, so a broken YAML file fails the PR.
 
@@ -175,8 +178,8 @@ The model name is stored with each embedding (`embedding_model` on the claim). C
 `research.search(query, sport, categories, k=5)`:
 
 1. Filter claims to the user's enabled papers, the sport (plus `general`) and, if given, the categories.
-2. Score each remaining claim two ways: vector similarity on the embedding, and Postgres full-text rank on `tsv`.
-3. Merge the two rankings with reciprocal rank fusion, and return the top `k` claims (default 5), each with its paper's key, short citation ("Damsted 2019"), evidence grade and study type.
+2. Score each remaining claim two ways: vector similarity on the embedding (of its context and text), and Postgres full-text rank on `tsv` (also over context and text).
+3. Merge the two rankings with reciprocal rank fusion, and return the top `k` claims (default 5), each with its paper's key, short citation ("Damsted 2019"), evidence grade, study type and context. The SQL function allows `k` up to 30 (the reranker, when built, reads 30 candidates); the coach's tool allows up to 10.
 4. If the embedding call fails or times out (2 s), fall back to full-text only and say so in the result, so the coach still works.
 
 Full text matters here because the queries are full of exact terms (taper, ACWR, hangboard, pulley) that keyword search finds reliably, and vectors cover paraphrases ("how much should I rest before a race").

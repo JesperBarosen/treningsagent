@@ -30,12 +30,14 @@ limits: >
 claims:
   - id: c1
     text: "Experts agreed a deload is a short period of reduced training stress that can be planned into each training block or taken when the athlete feels physically or mentally fatigued."
+    context: "From an international Delphi consensus of expert strength and physique coaches (34 at the start, 21 by the third round; strength and physique sports, not runners or climbers); expert opinion, not a tested finding, and no fixed deload frequency was agreed."
     where: "Results"
     categories: [rest_recovery, load]
     supports_rules: [L2]
   - id: c2
     text: "Coaches commonly deload every 4-6 weeks for about a week (reported as background, not agreed by the panel)."
     numbers: {every_weeks_low: 4, every_weeks_high: 6}
+    context: "From an international Delphi consensus of expert strength and physique coaches (34 at the start, 21 by the third round), not runners or climbers; about how often and how long coaches deload, reported as background rather than a panel finding."
     where: "Background"
     categories: [rest_recovery]
     supports_rules: [L2]

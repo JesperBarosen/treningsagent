@@ -108,3 +108,20 @@ def test_constraints(db):
     bad = paper(evidence="great")
     with pytest.raises(psycopg.errors.CheckViolation):
         research_load.load(c, [bad], prune=False)
+
+
+def test_context_is_stored_and_a_changed_context_clears_the_embedding(db):
+    c = db[0]
+    p = paper()
+    research_load.load(c, [p], prune=False)
+    assert claim(c, "test-paper-2024:c1")["context"] == p["claims"][0]["context"]
+    c.execute("update public.research_claims set embedding = array_fill(0.1, array[1024])::extensions.vector,"
+              " embedding_model = 'test' where id = 'test-paper-2024:c1'")
+    p2 = copy.deepcopy(p)
+    p2["claims"][0]["context"] = "From a different cohort."
+    research_load.load(c, [p2], prune=False)
+    row = claim(c, "test-paper-2024:c1")
+    assert row["context"] == "From a different cohort." and row["embedding"] is None
+    # The full-text column covers the context too.
+    assert c.execute("select 1 as x from public.research_claims where id = 'test-paper-2024:c1'"
+                     " and tsv @@ websearch_to_tsquery('english', 'different')").fetchone()

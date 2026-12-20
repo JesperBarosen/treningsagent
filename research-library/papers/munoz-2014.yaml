@@ -32,12 +32,14 @@ claims:
   - id: c1
     text: "With about 77% of training time easy and 20% hard, recreational runners improved their 10 km time by about 5%, against about 3.6% when more time was spent between thresholds (46/35/19); the gap of about 41 s was not significant."
     numbers: {easy_pct: 77, moderate_pct: 3, hard_pct: 20, improvement_pct: 5.0, improvement_threshold_pct: 3.6}
+    context: "From a small randomised trial of 30 recreational runners training for a 10 km race over 10 weeks (Spain), not trained athletes; about 10 km running performance under polarised versus threshold-heavy training."
     where: "Abstract, Results"
     categories: [intensity]
     supports_rules: [L8]
   - id: c2
     text: "Among the runners who followed their plan most closely, polarised training improved 10 km time more than between-threshold training (effect size 1.29, 90% CI 0.31-2.27)."
     numbers: {effect_size: 1.29}
+    context: "From a small randomised trial of 30 recreational runners (Spain) training for a 10 km race over 10 weeks, comparing polarised with threshold-based intensity distribution; the claim covers only the subgroup that adhered most closely to its plan."
     where: "Abstract, Results"
     categories: [intensity]
     supports_rules: [L8]

@@ -774,7 +774,7 @@ class PostgresStore:
             conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
             return conn.execute(
                 "select claim_id as id, paper_key, cite, evidence, study_type, population,"
-                " claim_text as text, score from public.search_research_claims("
+                " claim_context as context, claim_text as text, score from public.search_research_claims("
                 "%s, %s::extensions.vector, %s, %s, %s)",
                 (query, vector, sports, categories, k)).fetchall()
 
@@ -786,7 +786,7 @@ class PostgresStore:
             conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
             return conn.execute(
                 "select c.id, c.paper_key, regexp_replace(p.authors[1], '\\s+\\S+$', '') || ' ' || p.year"
-                " as cite, c.evidence, p.study_type, p.population, c.text"
+                " as cite, c.evidence, p.study_type, p.population, c.context, c.text"
                 " from public.research_claims c join public.research_papers p on p.key = c.paper_key"
                 " where c.id = any(%s)", (list(ids),)).fetchall()
 
@@ -818,7 +818,7 @@ class PostgresStore:
         with self._as_user() as conn:
             conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
             return conn.execute(
-                "select c.id as claim_id, c.text as claim, c.evidence as claim_evidence,"
+                "select c.id as claim_id, c.text as claim, c.context, c.evidence as claim_evidence,"
                 " p.key as paper_key, p.title, p.authors, p.year, p.journal, p.doi, p.pmid, p.url,"
                 " p.study_type, p.sample_size, p.population, p.evidence, p.evidence_reason,"
                 " p.summary, p.limits"

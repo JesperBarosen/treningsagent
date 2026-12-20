@@ -14,7 +14,11 @@ PAPERS_DIR = Path(__file__).resolve().parent.parent / "research-library" / "pape
 REQUIRED = ("key", "title", "authors", "year", "journal", "url", "study_type",
             "evidence", "evidence_reason", "sports", "categories", "recommended",
             "summary", "why_recommended", "limits", "claims")
-CLAIM_REQUIRED = ("id", "text", "where")
+CLAIM_REQUIRED = ("id", "text", "where", "context")
+# A claim's context says who was studied, what, and in which sport (it is
+# embedded and searched with the claim). Short, so rerank and the coach read it fast. Drafts aim at about 300
+# characters; 400 is the hard ceiling.
+CONTEXT_MAX = 400
 
 # Ranked strongest first (section 3.1); the order is used for "recommended".
 STUDY_TYPES = ("meta_analysis", "systematic_review", "rct", "controlled_trial",
@@ -58,6 +62,12 @@ def validate_paper(paper: dict, filename: str) -> list[str]:
     for claim in claims:
         cid = claim.get("id")
         errors += [f"claim {cid}: missing field: {f}" for f in CLAIM_REQUIRED if f not in claim]
+        if "context" in claim:
+            ctx = claim["context"]
+            if not isinstance(ctx, str) or not ctx.strip():
+                errors.append(f"claim {cid}: context must be a non-empty string")
+            elif len(ctx.strip()) > CONTEXT_MAX:
+                errors.append(f"claim {cid}: context is {len(ctx.strip())} characters; max {CONTEXT_MAX}")
         if cid in seen:
             errors.append(f"duplicate claim id: {cid}")
         seen.add(cid)
