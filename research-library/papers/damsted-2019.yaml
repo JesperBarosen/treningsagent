@@ -28,6 +28,7 @@ claims:
   - id: c1
     text: "Increasing weekly running distance by 20-60% went with more injuries in the first three weeks than changes under 20% (risk difference about 23 percentage points, wide interval)."
     numbers: {threshold_pct: 20, risk_difference_pp: 23}
+    context: "From a prospective cohort of 261 recreational runners in Denmark preparing for a half marathon, tracked with GPS for 14 weeks; about weekly distance increases and injury in the first three weeks, not later."
     where: "Results"
     categories: [load, progression]
     supports_rules: [L1b]

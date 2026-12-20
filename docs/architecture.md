@@ -67,7 +67,7 @@ Defined in `backend/tools.py`, dispatched by `run_tool`.
 
 Design: `docs/research-library.md`.
 
-- **Library**: papers are YAML files in `research-library/papers/`, loaded by `backend/research_load.py` into `research_papers`, `research_claims` and `rule_sources`. Claims have Voyage embeddings (`backend/research_embed.py`).
+- **Library**: papers are YAML files in `research-library/papers/`, loaded by `backend/research_load.py` into `research_papers`, `research_claims` and `rule_sources`. Each claim has a `context` (who was studied, what, which sport; drafted by `backend/research_context.py`, reviewed) that is embedded and full-text searched with its text and shown to the coach beside it. Claims have Voyage embeddings (`backend/research_embed.py`).
 - **Search**: `research.search` runs hybrid search in Postgres (full text plus vectors). Without an embedding it falls back to full text.
 - **Live search**: when fewer than two claims match well (`LIVE_BELOW = 2`), the backend asks Europe PMC once per message (`backend/europepmc.py`: 3 s timeout, top 3, filtered, abstract wrapped as untrusted data). It is capped per user per day. The `search_research` description tells Claude to say these papers are unchecked.
 - **Chips**: the reply cites `[[claim-id]]` or `[[pmid:...]]`. The frontend turns each into a chip.

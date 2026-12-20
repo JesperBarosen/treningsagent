@@ -30,11 +30,13 @@ claims:
   - id: c1
     text: "Session-RPE (minutes times effort reported after the session) correlated moderately to strongly with heart-rate-based load and was reliable in most of the 36 validation studies reviewed."
     numbers: {studies: 36}
+    context: "From a narrative mini-review of 36 session-RPE validation studies across many sports, ages, sexes and levels, not a systematic review and with few running or climbing studies; about whether the minutes-times-effort load method holds up as a measure."
     where: "Results"
     categories: [load]
     supports_rules: [L0]
   - id: c2
     text: "A coach's intended effort for a session agreed only weakly with the effort the athlete reported afterwards, especially in team sports."
+    context: "From a narrative mini-review of 36 session-RPE validation studies across many sports, ages, sexes and levels, not a systematic review and with few running or climbing studies; about how well a coach's intended effort matches the athlete's reported effort."
     where: "Results"
     categories: [load]
     supports_rules: [L0]

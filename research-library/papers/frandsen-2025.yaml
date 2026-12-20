@@ -33,11 +33,13 @@ claims:
   - id: c1
     text: "A single run more than 10% longer than the longest run in the previous 30 days went with a higher rate of overuse injury (hazard rate ratio 1.64 for 10-30% longer, 1.52 for 30-100% and 2.28 over 100%, against runs at most 10% longer)."
     numbers: {threshold_pct: 10, hrr_10_30: 1.64, hrr_30_100: 1.52, hrr_over_100: 2.28}
+    context: "From a prospective cohort of 5,205 adult runners with Garmin watch data, followed for 18 months (mean age 46, 22% women); about single runs that exceed the longest run of the prior 30 days, and overuse injury. Injuries were self-reported."
     where: "Abstract, Results"
     categories: [load, progression, injury]
     supports_rules: [L1a]
   - id: c2
     text: "The week-to-week change in running distance showed no relationship with injury, and a higher weekly acute:chronic ratio went with a lower injury rate, not a higher one."
+    context: "From a prospective cohort of 5,205 adult runners with Garmin watch data, followed for 18 months (mean age 46, 22% women); about how weekly distance change and acute:chronic load ratio relate to overuse injury rate."
     where: "Abstract, Results"
     categories: [load, injury]
     supports_rules: [L5]

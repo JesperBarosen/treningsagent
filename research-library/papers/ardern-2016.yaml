@@ -31,11 +31,13 @@ limits: >
 claims:
   - id: c1
     text: "Return after injury is a graded continuum (return to participation, to sport, to performance), progressed on criteria rather than time and decided together with clinicians."
+    context: "From an expert consensus statement by 17 clinicians on return to sport after injury, across sports in general; the evidence is weak and there are no measured outcomes, so it reflects expert opinion rather than trial data."
     where: "Results"
     categories: [return_to_training]
     supports_rules: [L6]
   - id: c2
     text: "With gradually worsening symptoms the right decision may be to reduce load or stop."
+    context: "From a consensus of 17 expert clinicians on return to sport after injury, with no measured outcomes and no numbers for how much to reduce load; general sports, evidence rated weak."
     where: "Results"
     categories: [return_to_training, injury]
     supports_rules: [L6]

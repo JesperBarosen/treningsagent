@@ -143,7 +143,8 @@ def _validate(query, sport, categories, k):
 
 def _claim(row: dict) -> dict:
     return {"id": row["id"], "cite": row["cite"], "evidence": row["evidence"],
-            "study_type": row["study_type"], "population": row.get("population"), "text": row["text"]}
+            "study_type": row["study_type"], "population": row.get("population"),
+            "context": row.get("context", ""), "text": row["text"]}
 
 
 def _capped(result: dict) -> dict:
@@ -204,6 +205,7 @@ class MemoryLibrary:
                     "cite": short_cite(p["authors"], p["year"]),
                     "evidence": c.get("evidence") or p["evidence"], "study_type": p["study_type"],
                     "population": p.get("population"), "text": c["text"].strip(),
+                    "context": (c.get("context") or "").strip(),
                     "sports": c.get("sports") or p["sports"],
                     "categories": c.get("categories") or p["categories"],
                 })
@@ -222,7 +224,8 @@ class MemoryLibrary:
                 if (sports is None or set(c["sports"]) & {*sports, "general"})
                 and (not categories or set(c["categories"]) & set(categories))]
         q = _terms(query)
-        by_text = sorted(((len(q & _terms(c["text"])), c["id"]) for c in pool), key=lambda t: (-t[0], t[1]))
+        by_text = sorted(((len(q & _terms(c["context"] + " " + c["text"])), c["id"]) for c in pool),
+                         key=lambda t: (-t[0], t[1]))
         ranks: dict[str, float] = {}
         for rank, (hits, cid) in enumerate([t for t in by_text if t[0] > 0], 1):
             ranks[cid] = ranks.get(cid, 0) + 1 / (RRF_K + rank)

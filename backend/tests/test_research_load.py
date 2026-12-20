@@ -42,3 +42,21 @@ def test_the_hash_changes_with_the_content():
     before = research_load.paper_rows(paper)[0]["content_hash"]
     paper["summary"] += " More."
     assert research_load.paper_rows(paper)[0]["content_hash"] != before
+
+
+def test_claim_hash_covers_context_and_text():
+    paper = rl.read_paper(rl.PAPERS_DIR / "damsted-2019.yaml")
+    claim = research_load.paper_rows(paper)[1][0]
+    assert claim["context"] == paper["claims"][0]["context"].strip()
+    before = claim["content_hash"]
+    paper["claims"][0]["context"] += " Changed."
+    assert research_load.paper_rows(paper)[1][0]["content_hash"] != before
+    paper["claims"][0]["context"] = claim["context"]
+    assert research_load.paper_rows(paper)[1][0]["content_hash"] == before
+    paper["claims"][0]["text"] += " Changed."
+    assert research_load.paper_rows(paper)[1][0]["content_hash"] != before
+
+
+def test_embed_input_puts_the_context_first():
+    assert research_load.embed_input("From a cohort.", "A finding.") == "From a cohort.\nA finding."
+    assert research_load.embed_input("", "A finding.") == "A finding."

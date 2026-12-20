@@ -33,12 +33,14 @@ claims:
   - id: c1
     text: "Across 36 prospective studies (23,047 runners, 26% injured), weekly distance, duration, frequency, intensity and changes in them were associated with injury inconsistently."
     numbers: {studies: 36, runners: 23047, injured_pct: 26}
+    context: "From a systematic review of 36 prospective studies of 23,047 runners, novice to competitive; about how training load and its recent changes relate to running injury."
     where: "Results"
     categories: [load, injury]
     supports_rules: [L1b]
   - id: c2
     text: "The authors conclude the 10% rule is not justified by the evidence and that no universal running progression can be recommended."
     numbers: {rule_pct: 10}
+    context: "From a systematic review of 36 prospective studies covering 23,047 runners, from novice to competitive, mostly on running training load (weekly distance, duration, frequency, intensity) and injury; the studies differ in how they define injury and load, so results can't be pooled into one figure."
     where: "Conclusions"
     categories: [progression]
     supports_rules: [L1b]

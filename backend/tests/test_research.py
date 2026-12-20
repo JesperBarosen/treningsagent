@@ -44,7 +44,8 @@ def test_hybrid_search_returns_claims_with_cite_evidence_and_study_type(lib_stor
     assert len(ids) <= research.K_DEFAULT and "bell-2023:c1" in ids
     assert any(i.startswith("bosquet-2007:") for i in ids)  # found by the word "taper"
     first = out["claims"][0]
-    assert set(first) == {"id", "cite", "evidence", "study_type", "population", "text"}
+    assert set(first) == {"id", "cite", "evidence", "study_type", "population", "context", "text"}
+    assert first["context"].startswith("From ")
     bosquet = next(c for c in out["claims"] if c["id"].startswith("bosquet-2007:"))
     assert bosquet["cite"] == "Bosquet 2007" and bosquet["study_type"] == "meta_analysis"
     assert out["note"] == research.NOTE and "only these ids are valid" in out["note"]
@@ -111,9 +112,9 @@ def test_bad_input_is_a_value_error(lib_store, kwargs, message):
 
 
 def test_result_is_capped(lib_store, monkeypatch):
-    monkeypatch.setattr(research, "RESULT_MAX_CHARS", 900)
+    monkeypatch.setattr(research, "RESULT_MAX_CHARS", 1500)
     out = research.search(lib_store, "taper volume intensity frequency weeks", "running", k=10, use_env=False)
-    assert out["claims"] and len(json.dumps(out)) <= 900
+    assert out["claims"] and len(json.dumps(out)) <= 1500
 
 
 def test_a_store_without_the_library_is_a_tool_error():
@@ -149,3 +150,19 @@ def test_plan_results_carry_rule_sources():
     assert sources["L1a"] == ["frandsen-2025:c1"]
     assert sources["L2"] == ["bell-2023:c1", "bell-2023:c2"]
     assert len(sources["L3"]) == len(set(sources["L3"]))  # taper_weeks and taper_factor share them
+
+
+def test_memory_library_matches_words_that_are_only_in_the_context():
+    lib = research.MemoryLibrary([
+        {"key": "a-2020", "authors": ["Alpha A"], "year": 2020, "evidence": "weak", "study_type": "rct",
+         "sports": ["running"], "categories": ["taper"],
+         "claims": [{"id": "c1", "text": "Resting helped.", "context": "From a trial of swimmers."},
+                    {"id": "c2", "text": "Resting helped too.", "context": "From a cohort of cyclists."}]}])
+    rows = lib.search_research("swimmers", None, None, None, 5)
+    assert [r["id"] for r in rows] == ["a-2020:c1"]
+    assert rows[0]["context"] == "From a trial of swimmers."
+
+
+def test_the_coach_sees_each_claims_context(lib_store):
+    out = research.search(lib_store, "how long to taper", "running", use_env=False)
+    assert out["claims"] and all(c["context"] for c in out["claims"])
