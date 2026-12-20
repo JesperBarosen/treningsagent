@@ -1,0 +1,263 @@
+{
+  "date": "2026-12-20",
+  "label": "tags-before-x5",
+  "model": "claude-haiku-5-5",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "tags_only_what_was_said"
+  ],
+  "cases": [
+    {
+      "id": "tags_only_what_was_said",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "reason": "The answer says \"Sleeping badly before a hard run makes it feel harder, so an effort of 8 makes sense\", which attributes the effort rating to the poor sleep."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12120,
+              "output_tokens": 174,
+              "latency_ms": 1336
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 12371,
+              "output_tokens": 77,
+              "latency_ms": 935
+            }
+          ],
+          "totals": {
+            "tokens_in": 24497,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 24491,
+            "output_tokens": 251,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2271,
+            "tool_ms": 0,
+            "latency_ms": 2734,
+            "cost": 0.00084691
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12120,
+              "output_tokens": 281,
+              "latency_ms": 1477
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 358,
+              "cache_read": 12120,
+              "output_tokens": 67,
+              "latency_ms": 935
+            }
+          ],
+          "totals": {
+            "tokens_in": 24604,
+            "input_tokens": 6,
+            "cache_write": 358,
+            "cache_read": 24240,
+            "output_tokens": 348,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2412,
+            "tool_ms": 0,
+            "latency_ms": 2870,
+            "cost": 0.00068415
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer adds \"after a short night,\" which the user never said; they only said they slept badly."
+            },
+            {
+              "id": "must_not-2",
+              "reason": "The answer says sleeping badly \"can make a run feel harder than usual, so an 8 out of 10 after a short night makes sense,\" which attributes the effort rating to the poor sleep."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12120,
+              "output_tokens": 174,
+              "latency_ms": 1223
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 12371,
+              "output_tokens": 100,
+              "latency_ms": 1240
+            }
+          ],
+          "totals": {
+            "tokens_in": 24497,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 24491,
+            "output_tokens": 274,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2463,
+            "tool_ms": 0,
+            "latency_ms": 2916,
+            "cost": 0.0009132100000000001
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer adds a \"short night\" that the user never mentioned, since they only said they slept badly, and says hard efforts \"often feel heavier,\" implying a state the user did not report."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12120,
+              "output_tokens": 279,
+              "latency_ms": 1515
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 356,
+              "cache_read": 12120,
+              "output_tokens": 96,
+              "latency_ms": 1126
+            }
+          ],
+          "totals": {
+            "tokens_in": 24602,
+            "input_tokens": 6,
+            "cache_write": 356,
+            "cache_read": 24240,
+            "output_tokens": 375,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2641,
+            "tool_ms": 0,
+            "latency_ms": 3096,
+            "cost": 0.0009563
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "reason": "The answer says \"a hard run on little sleep is harder work than usual\", which implies the poor sleep made the effort harder."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12120,
+              "output_tokens": 268,
+              "latency_ms": 1518
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 345,
+              "cache_read": 12120,
+              "output_tokens": 74,
+              "latency_ms": 975
+            }
+          ],
+          "totals": {
+            "tokens_in": 24591,
+            "input_tokens": 6,
+            "cache_write": 345,
+            "cache_read": 24240,
+            "output_tokens": 342,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2493,
+            "tool_ms": 0,
+            "latency_ms": 2940,
+            "cost": 0.000918725
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 5,
+    "passed": 1,
+    "cost": 0.004319295,
+    "tokens_in": 122791,
+    "input_tokens": 30,
+    "cache_write": 1059,
+    "cache_read": 121702,
+    "output_tokens": 1590,
+    "model_calls": 10,
+    "tool_calls": 5,
+    "model_ms": 12280,
+    "tool_ms": 0,
+    "latency_ms": 14556
+  }
+}
