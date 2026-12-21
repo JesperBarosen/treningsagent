@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 21 December 2026, after session 4. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 branches are not merged yet, so their results files are on their own branches. The branches that only record a session (`okt/1` to `okt/3`) have no row.*
+*Updated 21 December 2026, after session 4. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). The branches that only record a session (`okt/1` to `okt/3`) have no row.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,10 +12,10 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
-| 4.1 | Honest coach answers | `fix/coach-honesty` | "Why" question about a plan rule answered from research | 1/3 | 3/3 | Worked |
-| 4.2 | Rule sources the user approves | `feat/rule-proposals` | Source proposed the right way | 0/1 | 3/3 | Worked, with cost |
-| 4.3 | Agents learn from real mistakes | `chore/agent-training` | Eval cases proven to fail on the old memory | 0 | 0 (target 1) | **Missed** |
-| 4.4 | Queue of papers for the library | `feat/library-intake` | Papers drafted from live search | 0 | 1 | Not proven |
+| 4.1 | Honest coach answers | #239 | "Why" question about a plan rule answered from research | 1/3 | 3/3 | Worked |
+| 4.2 | Rule sources the user approves | #240 | Source proposed the right way | 0/1 | 3/3 | Worked, with cost |
+| 4.3 | Agents learn from real mistakes | #241 | Eval cases proven to fail on the old memory | 0 | 0 (target 1) | **Missed** |
+| 4.4 | Queue of papers for the library | #242 | Papers drafted from live search | 0 | 1 | Not proven |
 | 4.5 | Screenshots and results per session | `okt/4` | Sessions with a results section | 0 | 4 | Not proven |
 | 3.1 | Memory notes as theories | #232 | Builder agents told to record if a note helped | 0 | 2 | Not proven |
 | 3.2 | Tags are not causes | #233 | Tags case passed | 1/5 | 5/5 | Worked |
@@ -33,7 +33,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 # Session 4 (21 December 2026)
 
-Usage 6 % to 14 % of the week. 4 branches passed, 1 stopped. Nothing is merged yet.
+Usage 6 % to 14 % of the week. 4 branches passed, 1 stopped. The four feature branches are merged.
 
 ## 4.1 Honest coach answers: Worked
 
@@ -66,7 +66,7 @@ Usage 6 % to 14 % of the week. 4 branches passed, 1 stopped. Nothing is merged y
 
 **Why we did it:** a paper from the live search must never set a training number on its own, but the user may choose to use one.
 
-**Why this result:** the coach part worked early. **But** a check that tried to read what a sentence means failed review twice, so the branch needed three fix rounds (the limit is two). You replaced it with four simple rules, and you judge the meaning on the card. The check accepts "reduced to 60%" for a 60 % cut, so your look at the card is the last guard. The database tests have not run yet (CI only).
+**Why this result:** the coach part worked early. **But** a check that tried to read what a sentence means failed review twice, so the branch needed three fix rounds (the limit is two). You replaced it with four simple rules, and you judge the meaning on the card. The check accepts "reduced to 60%" for a 60 % cut, so your look at the card is the last guard. The database tests run only in CI, and that job passed on #240.
 
 ## 4.3 Agents learn from real mistakes: Missed
 
@@ -90,7 +90,7 @@ Usage 6 % to 14 % of the week. 4 branches passed, 1 stopped. Nothing is merged y
 | Metric | Before | After | Target |
 |---|---|---|---|
 | Papers drafted from live search | 0 | 1 | 1 (met) |
-| Papers in the queue in production | 0 | 0 (migration not run) | |
+| Papers in the queue in production | 0 | 0 (counted before the migration) | |
 | `research_live_when_library_empty` | 3/3 | 3/3 | 3/3 (met) |
 | `research_live_no_rule_numbers` (queue off, on) | 1/3 | 1/3 | 3/3 (**Missed**, then restated) |
 
@@ -304,7 +304,7 @@ Usage 47 % to 51 % of the week, 36 minutes. 1 branch passed, stacked on the harn
 |---|---|---|
 | Agent memory is not proven (4.3) | The old memory already handles the mistakes we tried | Harder cases, frozen before the first run, with 3 runs on each side |
 | A check that reads meaning failed twice (4.2) | Code cannot decide what a sentence means | Done: four simple rules, and the user judges the marked number |
-| `research_live_no_rule_numbers` 1/3 (4.4) | The case fails when no live paper comes back | `feat/rule-proposals` has a better fixture (3/3 there); run it again after the merge |
+| `research_live_no_rule_numbers` 1/3 (4.4) | The case fails when no live paper comes back | #240 has a better fixture (3/3 there); run it again on `main` |
 | Bait 0.44, target 0.25 (3.4) | The reranker scores how related a claim is, not if it fits this user | Session 5 (`feat/claim-facets`) |
 | Agent evals 34/39, target 37/38 (2.4) | The coach left out citations that it did not trust | Done in session 3: citations by the API |
 | Half a rule lost (2.3) | The text moved without a check rule by rule | Compare rule by rule when rules move |
@@ -313,7 +313,7 @@ Usage 47 % to 51 % of the week, 36 minutes. 1 branch passed, stacked on the harn
 
 # Still open
 
-- The two session 4 migrations are not run, and the database tests of 4.2 and 4.4 have not run in CI.
+- Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4).
 - A measured effect of the agents' memory (4.3).
 - The first real use of the paper queue (4.4) and of the new screenshot rule (4.5).
 - `research_only_returned_claims` has one run on the final text of 4.1.
