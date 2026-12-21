@@ -1,0 +1,32 @@
+{
+  "queries": [
+    {
+      "id": "schwalm-2026-finds",
+      "lang": "en",
+      "split": "check",
+      "sport": "running",
+      "tags": [],
+      "query": "Does altitude or hypoxic training help distance runners run more efficiently or race faster than normal training?",
+      "gold": {
+        "schwalm-2026:c1": 2
+      }
+    },
+    {
+      "id": "d-schwalm-2026-wrong",
+      "lang": "en",
+      "split": "check",
+      "sport": "running",
+      "tags": [
+        "distractor",
+        "empty"
+      ],
+      "query": "Does hypoxic training help sprinters or team-sport athletes get faster over short distances?",
+      "bait": [
+        "schwalm-2026:c1",
+        "schwalm-2026:c2",
+        "schwalm-2026:c3"
+      ],
+      "gold": {}
+    }
+  ]
+}

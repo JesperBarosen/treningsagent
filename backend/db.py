@@ -812,6 +812,19 @@ class PostgresStore:
             conn.execute("insert into public.research_suggestions (pmid, title) values (%s, %s)"
                          " on conflict (user_id, pmid) do nothing", (pmid, title))
 
+    QUEUE_TIMEOUT = "3s"  # at most RESEARCH_TIMEOUT: a slow or locked table must not hold up a reply
+
+    def queue_research_intake(self, pmids: list[str], scores: list[float], topic: str) -> None:
+        """Queue good live papers for the library draft script (research_intake.py),
+        in one call. Runs as the connection's own role, NOT as the signed-in user:
+        the function is in the `private` schema and no app role can execute it, so
+        no client can call it. It validates its arguments and skips library papers;
+        it keeps no user id. Needs migration 20261221120000_research_intake.sql."""
+        with self.conn.transaction():
+            self.conn.execute(f"set local statement_timeout = '{self.QUEUE_TIMEOUT}'")
+            self.conn.execute("select private.queue_research_intake(%s::text[], %s::double precision[], %s)",
+                              (list(pmids), list(scores), topic))
+
     def research_paper(self, claim_id: str) -> dict | None:
         """One claim with its paper, for the paper sheet (#171): the claim, the
         paper's summary, evidence grade and reason, limits and its links."""

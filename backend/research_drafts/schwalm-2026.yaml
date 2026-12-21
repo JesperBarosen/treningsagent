@@ -1,0 +1,88 @@
+# DRAFT from research_intake (2026-12-21): written by Claude from the abstract only.
+# Read every line against the paper, then set recommended: true and add reviewed_by and
+# reviewed_on before moving it to research-library/papers.
+# CHECK: sample_size has numbers not in the abstract: 16
+key: schwalm-2026
+title: Does Hypoxic Training Improve Running Economy and Performance of Elite and Competitive Middle-
+  and Long-Distance Runners? A Systematic Review With Meta-Analysis of Randomized Controlled Trials
+authors:
+- Schwalm LC
+- Pilat C
+- Nolte S
+- Gatterer H
+- Krüger K
+- Hollander K
+year: 2026
+journal: Journal of strength and conditioning research
+doi: 10.1519/jsc.0000000000005554
+pmid: '42302183'
+url: https://pubmed.ncbi.nlm.nih.gov/42302183/
+open_access: false
+licence: null
+study_type: meta_analysis
+sample_size: 16
+population: Competitive and elite middle- and long-distance runners taking part in randomized controlled
+  trials of hypoxic (altitude) training versus normoxic training
+evidence: moderate
+evidence_reason: It pools 13 randomized trials with small samples, many with few women, and some outcomes
+  show high heterogeneity (I² = 82% for VO2max), so it is more than a single trial but not a large, consistent
+  meta-analysis.
+sports:
+- running
+categories:
+- load
+recommended: false
+summary: The authors pooled randomized trials of hypoxic training in competitive distance runners and
+  compared them with normoxic training. Altitude training did not clearly improve running economy, VO2max
+  or time-trial performance. It did show a benefit for time to exhaustion, with a moderate-to-large pooled
+  effect.
+why_recommended: A running coach weighing altitude or hypoxic training for distance athletes should know
+  that the trial evidence does not show a clear gain in running economy or time-trial performance.
+limits: The pooled groups were small, with only 4% to 19% women depending on the outcome. The authors
+  say future trials should specifically study elite athletes, since current evidence is limited there.
+claims:
+- id: c1
+  text: Altitude training did not improve running economy compared with normoxic training.
+  numbers:
+    SMD: -0.2
+    95% CI: -0.58 to 0.19
+    p: 0.31
+    I2: 33
+    participants: 182
+  context: From a meta-analysis of randomized trials in competitive middle- and long-distance runners
+    comparing hypoxic training with normoxic training.
+  where: Abstract
+  categories:
+  - load
+  supports_rules: []
+- id: c2
+  text: Altitude training improved time to exhaustion more than normoxic training in competitive distance
+    runners.
+  numbers:
+    SMD: 0.89
+    95% CI: 0.12 to 1.66
+    p: 0.02
+    I2: 56
+    participants: 81
+  context: From a meta-analysis of randomized trials in competitive middle- and long-distance runners
+    comparing hypoxic training with normoxic training; time-to-exhaustion tests.
+  where: Abstract
+  categories:
+  - load
+  supports_rules: []
+- id: c3
+  text: Altitude training showed no clear effect on VO2max or time-trial performance compared with normoxic
+    training.
+  numbers:
+    VO2max SMD: 0.33
+    VO2max 95% CI: -0.72 to 1.37
+    VO2max I2: 82
+    TT SMD: -0.34
+    TT 95% CI: -0.80 to 0.13
+    TT I2: 42
+  context: From a meta-analysis of randomized trials in competitive middle- and long-distance runners
+    comparing hypoxic training with normoxic training; VO2max and time-trial outcomes.
+  where: Abstract
+  categories:
+  - load
+  supports_rules: []
