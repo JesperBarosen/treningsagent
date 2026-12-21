@@ -199,6 +199,19 @@ def test_rule_4_the_unit_fits_the_rule(rule, value, good, bad, shown):
     ("cut", 10, "reduced in week 10 to 60% of normal", None), ("cut", 60, "reduced in week 10 to 60% of normal", "60%"),
     ("increase", 5, "increased in week 5 to 10% above baseline", None), ("increase", 3, "in weeks 1-3 — 10% more", None),
     ("increase", 3, "in weeks 1–3 – 10% more", None), ("cut", 20, "n = 20 to 60% cut", None),
+    ("cut", 10, "Training volume was reduced in weeks 4, 8 and 10 to 60% of normal", None),
+    ("cut", 60, "Training volume was reduced in weeks 4, 8 and 10 to 60% of normal", "60%"),
+    ("cut", 10, "Training volume was reduced in weeks 8 through 10 to 60% of normal", None),
+    ("cut", 10, "in weeks 4, 8, and 10 to 60%", None), ("cut", 10, "in weeks 4, 8, 10 to 60%", None),
+    ("cut", 10, "in weeks four, eight and ten to 60%", None), ("cut", 10, "in all weeks 4 and 10 to 60%", None),
+    ("cut", 10, "in week 8 or 10 to 60%", None), ("cut", 30, "n = 10, 20 and 30 to 60%", None),
+    # The same word as an ordinary noun leaves the range alone.
+    ("share", 80, "Of all sessions 80-90% were performed at low intensity", "80"),
+    ("share", 90, "Of all sessions 80-90% were performed at low intensity", "90%"),
+    ("cut", 40, "Volume was cut during the final two weeks 40-60%", "40"),
+    ("cut", 40, "cut in the final week 40-60%", "40"), ("cut", 40, "in week 4, 40 to 60% less", "40"),
+    ("cut", 40, "in weeks 1 and 2, 40 to 60% less", "40"),
+    ("increase", 5, "an increase per training week 5 to 10%", "5"),
     ("increase", 5, "per week 5 to 10%", "5"), ("cut", 40, "by 40 to 60%", "40"),
     ("cut", 40, "between 40 and 60%", "40"), ("cut", 40, "in 40 and 60% of them", None),
     ("cut", 40, "40% to 60%", "40%"),
@@ -271,6 +284,40 @@ def test_an_old_row_without_a_match_gives_null(store):
 def test_the_rules_words_keep_half_percents():
     text = rule_proposals.ALLOWED["taper_factor"]["text"](0.575)
     assert "at most 57.5%" in text and "a cut of at least 42.5%" in text
+
+
+def test_a_week_list_cant_source_a_cut_and_a_correct_range_can(store):
+    """Through propose, as the coach calls it."""
+    wrong = "Training volume was reduced in weeks 4, 8 and 10 to 60% of normal"
+    right = "Of all sessions 80-90% were performed at low intensity"
+    found(store, paper(abstract=f"<untrusted_abstract>{wrong}. {right}.</untrusted_abstract>"))
+    with pytest.raises(ValueError, match="means '10% cut'"):
+        offer(store, rule="deload_factor", value=0.9, quote=wrong)
+    made = offer(store, rule="easy_share_min", value=0.8, quote=right)
+    at = made["quote_match"]
+    assert right[at["start"]:at["end"]] == "80"
+
+
+def test_one_taper_week_is_singular():
+    text = rule_proposals.ALLOWED["taper_weeks"]["text"]
+    assert text(1) == "a taper lasts at most 1 week" and text(2) == "a taper lasts at most 2 weeks in a row"
+    rules = {**plans.RULES, "taper_weeks": {**plans.RULES["taper_weeks"], "value": 1}}
+    [violation] = plans.taper_check(["build", "taper", "taper"], [20, 10, 9], [3] * 3, [1] * 3, 20, rules=rules)[0]
+    assert "a taper lasts at most 1 week (L3" in violation
+
+
+def test_plan_messages_keep_half_percents(store):
+    """An approved 12.5% reads 12.5% in the plan's messages, not 12%."""
+    rules = {**plans.RULES, "taper_factor": {**plans.RULES["taper_factor"], "value": 0.575}}
+    [violation] = plans.taper_check(["build", "taper"], [20, 15], [3] * 2, [1] * 2, 20, rules=rules)[0]
+    assert "more than 57.5% of 20 km" in violation and "at least 42.5%" in violation
+    history(store)
+    quote = "Runners who added 12.5% a week had fewer injuries"
+    found(store, paper("38000002", "single trial", f"<untrusted_abstract>{quote}.</untrusted_abstract>"))
+    made = offer(store, rule="max_weekly_run_increase", value=0.125, pmid="38000002", quote=quote)
+    rule_proposals.decide(store, made["id"], "approve")
+    with pytest.raises(ValueError, match=r"more than 12\.5% above .*\(L1b, Lee 2024"):
+        propose(store, sessions=[run(1, 6), run(3, 6), run(5, 6.5, 39, 5), run(8, 8), run(10, 7), run(12, 7), *GOOD[6:]])
 
 
 def test_an_unranked_paper_cant_source_a_rule(store):

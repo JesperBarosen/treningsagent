@@ -103,6 +103,15 @@ RULES: dict[str, dict] = {
 ROUNDING_KM = 0.05  # tolerance for distances rounded to 0.1 km
 
 
+def pct(share: float) -> str:
+    """12.5% stays 12.5%, so a message shows the number the user approved."""
+    return f"{round(share * 100, 1):g}%"
+
+
+def taper_length(weeks: float) -> str:
+    return "1 week" if weeks == 1 else f"{weeks:g} weeks in a row"
+
+
 def _sourced(rules: dict | None) -> list[dict]:
     return [v for v in (rules or RULES).values() if v.get("status") == "sourced"]
 
@@ -826,7 +835,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
             violations.append(f"no run in the 30 days before {p['date']} to build from (L1a): ask the "
                               "user what they run now before planning runs")
         elif km and km > max(window) * rule["value"] + ROUNDING_KM:
-            violations.append(f"the {km:g} km run on {p['date']} is more than {rule['value'] - 1:.0%} longer "
+            violations.append(f"the {km:g} km run on {p['date']} is more than {pct(rule['value'] - 1)} longer "
                               f"than the longest run in the 30 days before it ({max(window):g} km) "
                               f"(L1a, {_cite(rule, 'P31')})")
         if km:
@@ -869,7 +878,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
         if km and not base:
             notes.append(f"week {i + 1}: no running in the last 4 weeks to compare with; only L1a applies")
         elif km > base * (1 + step) + ROUNDING_KM:
-            violations.append(f"week {i + 1} plans {km:g} km of running, more than {step:.0%} above "
+            violations.append(f"week {i + 1} plans {km:g} km of running, more than {pct(step)} above "
                               f"{base:g} km (L1b, {_cite(step_rule, 'P29/P30')})")
         if i + 1 in reduced:
             base = reduced[i + 1] or base  # the week as it was planned before the change
@@ -898,7 +907,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
         # L2b, only with a source the user approved: how much lighter.
         elif (factor is not None and kinds[i] == "deload" and checked and i and loads[i - 1]
               and loads[i] > loads[i - 1] * factor + 0.5):
-            violations.append(f"lighter week {i + 1} plans a load of {loads[i]}, more than {factor:.0%} of "
+            violations.append(f"lighter week {i + 1} plans a load of {loads[i]}, more than {pct(factor)} of "
                               f"week {i}'s ({loads[i - 1]}) (L2b, {_cite(factor_rule, 'needs source')})")
         in_a_row = 0 if lighter[i] else in_a_row + 1
     quality = [0] * int(row["weeks"])
@@ -958,16 +967,16 @@ def taper_check(kinds: list[str], weekly_km: list[float], runs: list[int], quali
         weeks = f"week {i+1}" if i == end else f"weeks {i+1}-{end+1}"
         if end-i+1>most:
             violations.append(f"{weeks} are {end - i + 1} taper weeks in a row; a taper lasts at most "
-                              f"{most} weeks (L3, {l3})")
+                              f"{'1 week' if most == 1 else f'{most:g} weeks'} (L3, {l3})")
         full = next((j for j in range(i - 1, -1, -1) if kinds[j] == "build" and weekly_km[j]), None)
         full_km = weekly_km[full] if full is not None else base
         average = sum(weekly_km[i:end + 1]) / (end - i + 1)
         if full_km and average > full_km * keep + ROUNDING_KM:
             violations.append(f"the taper in {weeks} averages {average:.1f} km a week, more than "
-                              f"{keep:.0%} of {full_km:g} km (the last full week): cut running by at "
-                              f"least {1 - keep:.0%} (L3, {l3_cut})")
+                              f"{pct(keep)} of {full_km:g} km (the last full week): cut running by at "
+                              f"least {pct(1 - keep)} (L3, {l3_cut})")
         elif full_km and average + ROUNDING_KM < full_km * keep_min:
-            notes.append(f"the taper in {weeks} cuts running by more than {1 - keep_min:.0%}: the papers "
+            notes.append(f"the taper in {weeks} cuts running by more than {pct(1 - keep_min)}: the papers "
                          "saw the clearest gain at a 41-60% cut (L3)")
         for k in range(i + 1, end + 1):
             if weekly_km[k] > weekly_km[k - 1] + ROUNDING_KM:

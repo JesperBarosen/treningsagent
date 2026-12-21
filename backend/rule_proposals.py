@@ -36,28 +36,28 @@ import plans
 ALLOWED: dict[str, dict] = {
     "max_run_vs_longest_30d": {
         "code": "L1a", "kind": "increase", "low": 1.0, "high": 1.3, "unit": "ratio, 1.10 = at most 10% longer",
-        "text": lambda v: f"no planned run more than {_pct(v - 1)} longer than the longest run in the 30 days before it"},
+        "text": lambda v: f"no planned run more than {plans.pct(v - 1)} longer than the longest run in the 30 days before it"},
     "max_weekly_run_increase": {
         "code": "L1b", "kind": "increase", "low": 0.03, "high": 0.3, "unit": "fraction, 0.10 = 10% more a week",
-        "text": lambda v: f"weekly running distance at most {_pct(v)} above the last full (not lighter) week"},
+        "text": lambda v: f"weekly running distance at most {plans.pct(v)} above the last full (not lighter) week"},
     "deload_every": {
         "code": "L2", "kind": "every", "low": 3, "high": 6, "integer": True, "unit": "whole weeks, 4 = every 4th week",
         "text": lambda v: f"every {_nth(int(v))} week is a lighter week, with less planned load than the week before"},
     "deload_factor": {
         "code": "L2b", "kind": "cut", "low": 0.4, "high": 0.95, "unit": "fraction of the week before's load",
-        "text": lambda v: f"a lighter (deload) week plans at most {_pct(v)} of the load of the week before it "
-                          f"(a cut of at least {_pct(1 - v)})"},
+        "text": lambda v: f"a lighter (deload) week plans at most {plans.pct(v)} of the load of the week before it "
+                          f"(a cut of at least {plans.pct(1 - v)})"},
     "taper_weeks": {
         "code": "L3", "kind": "weeks", "low": 1, "high": 4, "integer": True, "unit": "whole weeks",
-        "text": lambda v: f"a taper lasts at most {int(v)} weeks in a row"},
+        "text": lambda v: f"a taper lasts at most {plans.taper_length(v)}"},
     "taper_factor": {
         "code": "L3", "kind": "cut", "low": 0.3, "high": 0.9,
         "unit": "fraction kept, 0.6 = taper weeks at most 60% of the last full week, a 40% cut",
-        "text": lambda v: f"taper weeks average at most {_pct(v)} of the last full week's running "
-                          f"(a cut of at least {_pct(1 - v)}), no taper week longer than the one before"},
+        "text": lambda v: f"taper weeks average at most {plans.pct(v)} of the last full week's running "
+                          f"(a cut of at least {plans.pct(1 - v)}), no taper week longer than the one before"},
     "easy_share_min": {
         "code": "L8", "kind": "share", "low": 0.5, "high": 0.95, "unit": "fraction of running that is easy",
-        "text": lambda v: f"most running is easy: about {_pct(v)} of it; shown per week as the easy share of km, not checked"},
+        "text": lambda v: f"most running is easy: about {plans.pct(v)} of it; shown per week as the easy share of km, not checked"},
 }
 GRADES = ("review", "single trial")
 PENDING_MAX = 10  # a user's inbox, so a chatty coach can't flood it
@@ -69,11 +69,6 @@ NOTE_PROPOSED = ("Nothing changed yet: the proposal waits for the user, in this 
 
 def _nth(n: int) -> str:
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
-
-
-def _pct(share: float) -> str:
-    """12.5% stays 12.5%, so the rule's words show the quote's number."""
-    return f"{round(share * 100, 1):g}%"
 
 
 def link(pmid: str) -> str:
@@ -148,11 +143,28 @@ _LONGER = re.compile(r"\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninet
                      rf"(?:\s+and)?[{_DASH}\s]+$", re.IGNORECASE)
 
 
-# A number that only names something ("in week 10 to 60%", "weeks 1-3"): not the
-# first end of a range. "per week 5 to 10%" is one, so a rate word lets it pass.
-_LABEL = re.compile(r"(?:\b(?P<rate>per|a|each|every)\s+)?(?:\b(?:weeks?|wks?|days?|months?|groups?|phases?|stages?"
-                    r"|sessions?|tables?|figures?)|\bn\s*=)\s*"
-                    rf"(?:(?:{_NUMBER})\s*(?:[{_DASH}]|to|or|and)\s*)?$", re.IGNORECASE)
+# A number that only names something ("in week 10 to 60%", "weeks 1-3", "weeks 4,
+# 8 and 10 to 60%") is not the first end of a range. What tells a name from an
+# ordinary noun before a range:
+# - one week with a number names it, unless a word before it says otherwise
+#   ("per training week 5 to 10%", "in the final week 40-60%");
+# - several weeks need a list to be named ("weeks 4 and 10"); with no number
+#   between, the word is a noun ("of all sessions 80-90%", "two weeks 40-60%").
+_LIST_NUMBER = rf"(?:[0-9]+(?:[.·][0-9]+)?|(?:{'|'.join(_WORDS)})\b)"
+_JOINER = rf"(?:[{_DASH}&]|(?:to|or|and|through|until|till)\b)"
+_LABEL = re.compile(
+    r"(?:\b(?P<noun>per|a|each|every|one|first|final|last)[\s-]+"
+    r"(?:(?:training|running|calendar|taper|deload|recovery)\s+)?)?"
+    r"(?:\b(?:(?P<plural>weeks|wks|days|months|groups|phases|stages|sessions|tables|figures)"
+    r"|week|wk|day|month|group|phase|stage|session|table|figure)|\bn\s*=)\s*"
+    rf"(?P<list>(?:{_LIST_NUMBER}\s*(?:,\s*{_JOINER}|,|{_JOINER})\s*)*{_LIST_NUMBER}\s*,?\s*{_JOINER}\s*"
+    rf"|(?:{_LIST_NUMBER}\s*,\s*){{2,}})?$", re.IGNORECASE)
+
+
+def _is_label(before: str) -> bool:
+    """Whether the number after `before` names a week, a group and so on."""
+    m = _LABEL.search(before)
+    return bool(m and (m["list"] or not (m["noun"] or m["plural"])))
 
 
 def _pattern(unit: str, ordinal: bool) -> re.Pattern:
@@ -186,8 +198,7 @@ def find_number(quote: str, number: float, kind: str) -> tuple[int, int] | None:
             continue
         if m["n"][0].isalpha() and _LONGER.search(before):
             continue
-        label = _LABEL.search(before) if m.end() == m.end("n") else None
-        if label and not label["rate"]:
+        if m.end() == m.end("n") and _is_label(before):
             continue
         if abs(_read(m["n"]) - number) < 1e-6:
             return m.span()

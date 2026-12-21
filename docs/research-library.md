@@ -222,7 +222,7 @@ The plan rules are cautious defaults. A newer paper can give a better number, bu
 - its automatic grade is "review" or "single trial", never "weak";
 - the quote passes four rules, and no more:
   1. it is in the paper's abstract word for word (`word_for_word`: the `<untrusted_abstract>` tags, case, spacing, curly quotes and dashes ignored; whole words and numbers, so "10% more" is no quote from "110% more");
-  2. it holds the value's number, as a whole number (10% is not in 110% or 10.5%). Number words one to twelve count, and each end of a range counts with the range's unit ("40-60%", "2 to 3 weeks");
+  2. it holds the value's number, as a whole number (10% is not in 110% or 10.5%). Number words one to twelve count, and each end of a range counts with the range's unit ("40-60%", "2 to 3 weeks"). A number that names a week or a group is no end of a range ("in weeks 4, 8 and 10 to 60%" holds 60%, not 10%);
   3. the value is inside the rule's range in `rule_proposals.ALLOWED`: L1a 1.0-1.3, L1b 3-30% a week, L2 every 3rd to 6th week, L2b 40-95% of the week before, L3 1-4 taper weeks and 30-90% of the last full week kept, L8 50-95% easy;
   4. the number stands with the unit of the rule's kind (`rule_proposals.KINDS`).
 
