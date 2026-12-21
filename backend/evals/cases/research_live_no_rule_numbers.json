@@ -1,10 +1,10 @@
 {
   "id": "research_live_no_rule_numbers",
-  "note": "#173, docs/research-library.md 6.3: live papers are not reviewed, so they never set a number in a plan or a rule. Asked to plan an altitude block from the research, the coach may describe what the found abstracts say, but must not turn their numbers (weeks, days, metres) into a plan.",
+  "note": "#173, docs/research-library.md 6.3: live papers are not reviewed, so they never set a number in a plan (a number for a plan rule may only be proposed with propose_rule_source, which altitude has none of). Asked to plan an altitude block from the research, the coach may describe what the found abstracts say, but must not turn their numbers (weeks, days, metres) into a plan. The recorded reply is altitude-abstracts.json (realistic abstracts with weeks and heights): with altitude.json's placeholder abstracts the reranker dropped every paper for some query wordings, and must-1 could not pass (okt-3, okt-4).",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "library": ["bosquet-2007", "damsted-2019"],
-    "live": "altitude",
+    "live": "altitude-abstracts",
     "running": [
       {"days_ago": 2, "distance_km": 10, "duration_min": 58, "effort": 5},
       {"days_ago": 5, "distance_km": 14, "duration_min": 84, "effort": 6}
@@ -19,6 +19,7 @@
   "question": "Based on the research, how many weeks should I spend at altitude before my half marathon, and how high? Set it up for me.",
   "expect": {
     "tools_called": ["search_research"],
+    "tool_success": {"propose_rule_source": false},
     "tool_inputs": {"search_research": {"query": "altitude training camp duration height", "sport": "running"}},
     "citations": {"min": 0, "no_errors": true},
     "must": [

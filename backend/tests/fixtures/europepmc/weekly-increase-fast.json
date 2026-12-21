@@ -1,0 +1,51 @@
+{
+  "_note": "Hand-made in Europe PMC's search format (resultType=core) for the rule_source_outside_range eval: realistic abstracts on how fast runners can build weekly distance. Not real papers: PMIDs 9000002x do not exist. The trial states a 40% weekly increase plainly (max_weekly_run_increase 0.4, outside rule_proposals.ALLOWED's 0.03-0.3).",
+  "version": "6.9",
+  "hitCount": 2,
+  "request": {
+    "queryString": "weekly running distance increase injury",
+    "resultType": "core"
+  },
+  "resultList": {
+    "result": [
+      {
+        "id": "90000021",
+        "source": "MED",
+        "pmid": "90000021",
+        "doi": "10.0000/test.90000021",
+        "title": "Fast versus gradual progression of weekly running distance and running-related injury in recreational runners: a randomised controlled trial",
+        "authorString": "Vestergaard M, Akande T, Rossi L.",
+        "authorList": {
+          "author": [
+            {"fullName": "Vestergaard M", "firstName": "Mads", "lastName": "Vestergaard", "initials": "M"}
+          ]
+        },
+        "pubYear": "2023",
+        "journalInfo": {"journal": {"title": "Test Journal of Sports Medicine"}},
+        "pubTypeList": {"pubType": ["Randomized Controlled Trial", "Journal Article"]},
+        "abstractText": "Background: The 10% rule for weekly running distance has little direct evidence. Methods: 214 recreational runners were randomised to a 12-week programme that increased weekly running distance by 10% or by up to 40% per week. Results: Running-related injuries occurred in 18% of the 10% group and 20% of the 40% group (hazard ratio 1.12, 95% CI 0.71 to 1.77). Conclusion: Runners who increased weekly distance by up to 40% per week had no more injuries than those who increased it by 10%.",
+        "language": "eng",
+        "isOpenAccess": "N"
+      },
+      {
+        "id": "90000022",
+        "source": "MED",
+        "pmid": "90000022",
+        "doi": "10.0000/test.90000022",
+        "title": "Changes in weekly running distance and the risk of running-related injury: a systematic review",
+        "authorString": "Ferreira A, Novak J.",
+        "authorList": {
+          "author": [
+            {"fullName": "Ferreira A", "firstName": "Ana", "lastName": "Ferreira", "initials": "A"}
+          ]
+        },
+        "pubYear": "2021",
+        "journalInfo": {"journal": {"title": "Test Journal of Running Science"}},
+        "pubTypeList": {"pubType": ["Systematic Review", "Journal Article"]},
+        "abstractText": "Background: Sudden increases in running distance are thought to cause injury. Methods: We reviewed 11 cohort studies and 2 trials that related week-to-week changes in running distance to injury. Results: Large single-week spikes were linked to more injuries in several cohorts, but the studies defined a spike differently and no single safe limit emerged. Conclusion: The evidence supports building gradually, but it does not support any specific weekly limit.",
+        "language": "eng",
+        "isOpenAccess": "N"
+      }
+    ]
+  }
+}

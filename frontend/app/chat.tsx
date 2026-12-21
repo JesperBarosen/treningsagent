@@ -14,6 +14,7 @@ import { PlanProposalCard } from "@/components/plan-proposal-card";
 import { CitationChip, PaperSheet } from "@/components/paper-sheet";
 import { chipFor } from "@/lib/citations";
 import { ProfileUpdateCard } from "@/components/profile-update-card";
+import { RuleProposalCard } from "@/components/rule-proposal-card";
 import { changeLines } from "@/lib/profile";
 import {
   ApiError,
@@ -32,6 +33,8 @@ import {
   type PlanLink,
   type PlanProposal,
   type ProfileUpdate,
+  type RuleDecision,
+  type RuleProposal,
   saveProfile,
   type Session,
 } from "@/lib/api";
@@ -74,6 +77,11 @@ type ChangeItem = { key: string; proposal: PlanChangeProposal; status: ChangeSta
 /** A profile change the coach proposed (#137) and what the user did with it. Only Save stores it. */
 type ProfileUpdateItem = { key: string; update: ProfileUpdate; status: "open" | "saved" | "dismissed" };
 
+/** A source for a plan rule the coach proposed: stored as waiting; its card
+ *  holds the latest decision. `closed`: the user chose Not now, and the
+ *  proposal stays pending under You → Plan rules. */
+type RuleItem = { key: string; proposal: RuleProposal; closed?: boolean };
+
 type Item =
   | { id: string; role: "user"; text: string }
   | {
@@ -85,6 +93,7 @@ type Item =
       proposals?: ProposalItem[];
       changes?: ChangeItem[];
       profileUpdates?: ProfileUpdateItem[];
+      ruleProposals?: RuleItem[];
       /** The claims the reply cites (#171); its [[claim id]] markers show as chips. */
       citations?: Citation[];
     }
@@ -150,6 +159,13 @@ export const acceptedPlanNote = (p: Plan) =>
 const profileChange = (u: ProfileUpdate) =>
   changeLines(u.changes, u.before).map((l) => `${l.label}: ${l.to}`).join("; ");
 export const savedProfileNote = (u: ProfileUpdate) => `[User saved the profile change: ${profileChange(u)}.]`;
+/** The coach's history note for a decision on a rule source. */
+export const ruleNote = (p: RuleProposal, decision: RuleDecision) =>
+  decision === "approve"
+    ? `[User approved ${p.cite} (pmid:${p.pmid}) as the source for ${p.code}: ${p.text}. Plans use it from now on.]`
+    : decision === "reject"
+      ? `[User chose not to use ${p.cite} (pmid:${p.pmid}) for ${p.code}. The rule is unchanged.]`
+      : `[User stopped using ${p.cite} (pmid:${p.pmid}) for ${p.code}. The rule is back to its default.]`;
 export const dismissedProfileNote = (u: ProfileUpdate) =>
   `[User dismissed the profile change: ${profileChange(u)}. Nothing was stored.]`;
 /** The link between a logged session and a planned one changed on its card (#117). */
@@ -282,6 +298,7 @@ export function Chat() {
       const proposals = (res.proposals ?? []).map((proposal) => ({ key: newId(), proposal, status: "open" as const }));
       const changes = (res.change_proposals ?? []).map((proposal) => ({ key: newId(), proposal, status: "open" as const }));
       const profileUpdates = (res.profile_updates ?? []).map((update) => ({ key: newId(), update, status: "open" as const }));
+      const ruleProposals = (res.rule_proposals ?? []).map((proposal) => ({ key: newId(), proposal }));
       setConvo((c) => ({
         history: res.history,
         conversationId: res.conversation_id,
@@ -296,6 +313,7 @@ export function Chat() {
             proposals,
             changes,
             profileUpdates,
+            ruleProposals,
             citations: res.citations ?? [],
           },
         ],
@@ -467,6 +485,27 @@ export function Chat() {
     });
   }
 
+  /** A rule source was decided on its card: keep the card's new state and tell the coach. */
+  function settleRule(ref: DraftRef, updated: RuleProposal, decision: RuleDecision) {
+    setConvo((c) => ({
+      ...mapAgent(c, ref.itemId, (i) => ({
+        ...i,
+        ruleProposals: i.ruleProposals?.map((r) => (r.key === ref.key ? { ...r, proposal: updated } : r)),
+      })),
+      history: withNote(c.history, ruleNote(updated, decision)),
+    }));
+  }
+
+  /** Not now on a rule card: close it. No call, no note: the proposal stays pending. */
+  function closeRule(ref: DraftRef) {
+    setConvo((c) =>
+      mapAgent(c, ref.itemId, (i) => ({
+        ...i,
+        ruleProposals: i.ruleProposals?.map((r) => (r.key === ref.key ? { ...r, closed: true } : r)),
+      })),
+    );
+  }
+
   async function saveProfileUpdate(ref: DraftRef, update: ProfileUpdate) {
     // The only way the coach's change is stored: the user's tap.
     await saveProfile(update.changes);
@@ -499,6 +538,8 @@ export function Chat() {
     onDismissChange: (ref: DraftRef, p: PlanChangeProposal) => settleChange(ref, p, null),
     onSaveProfileUpdate: saveProfileUpdate,
     onDismissProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => settleProfileUpdate(ref, u, false),
+    onRuleDecided: settleRule,
+    onRuleNotNow: closeRule,
     onReviewDraft: handDraftToForm,
     onDismissDraft: (ref: DraftRef, draft: Draft) => {
       // A dismissed draft must not reappear in the Log form.
@@ -757,6 +798,8 @@ function Message({
   onDismissChange,
   onSaveProfileUpdate,
   onDismissProfileUpdate,
+  onRuleDecided,
+  onRuleNotNow,
   onReviewDraft,
   onDismissDraft,
 }: {
@@ -774,6 +817,8 @@ function Message({
   onDismissChange: (ref: DraftRef, p: PlanChangeProposal) => void;
   onSaveProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => Promise<void>;
   onDismissProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => void;
+  onRuleDecided: (ref: DraftRef, p: RuleProposal, decision: RuleDecision) => void;
+  onRuleNotNow: (ref: DraftRef) => void;
   onReviewDraft: (ref: DraftRef, d: Draft) => void;
   onDismissDraft: (ref: DraftRef, d: Draft) => void;
 }) {
@@ -845,6 +890,24 @@ function Message({
           />
         );
       })}
+      {item.ruleProposals?.map(({ key, proposal, closed }) =>
+        closed ? (
+          <p key={key} className="min-w-0 text-sm text-ink-muted">
+            {proposal.code} source left for later.{" "}
+            <Link href="/you/rules" className="inline-flex min-h-11 items-center font-bold text-accent underline-offset-2 hover:underline">
+              Plan rules
+            </Link>
+          </p>
+        ) : (
+          <RuleProposalCard
+            key={key}
+            proposal={proposal}
+            inChat
+            onNotNow={() => onRuleNotNow({ itemId: item.id, key })}
+            onDecided={(updated, decision) => onRuleDecided({ itemId: item.id, key }, updated, decision)}
+          />
+        ),
+      )}
       {item.proposals?.map(({ key, proposal, status }) => {
         const ref = { itemId: item.id, key };
         return (

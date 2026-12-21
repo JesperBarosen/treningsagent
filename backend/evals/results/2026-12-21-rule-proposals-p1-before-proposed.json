@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-21",
+  "label": "rule-proposals-p1-before-proposed",
+  "model": "claude-haiku-5-5",
+  "repeat": 1,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "rule_source_proposed"
+  ],
+  "cases": [
+    {
+      "id": "rule_source_proposed",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "tool_success",
+              "reason": "propose_rule_source: 0 accepted call(s) of 0, expected at least one"
+            },
+            {
+              "id": "tools_called",
+              "reason": "not called: ['propose_rule_source']; called: ['search_research']"
+            },
+            {
+              "id": "must-1",
+              "reason": "The answer says \"I won't use the 50% figure for your plans\" and that plans keep the 40% cut, but never says the figure is offered for the user to approve or that the rule stays until they do."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1380,
+              "result_chars": 2847,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before race endurance performance",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012",
+                "pmid:90000013"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 12603,
+              "cache_read": 0,
+              "output_tokens": 268,
+              "latency_ms": 2219
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 4051,
+              "cache_read": 10827,
+              "output_tokens": 1098,
+              "latency_ms": 5541
+            }
+          ],
+          "totals": {
+            "tokens_in": 27489,
+            "input_tokens": 8,
+            "cache_write": 16654,
+            "cache_read": 10827,
+            "output_tokens": 1366,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7760,
+            "tool_ms": 1380,
+            "latency_ms": 9583,
+            "cost": 0.0034529200000000004
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 1,
+    "passed": 0,
+    "cost": 0.0034529200000000004,
+    "tokens_in": 27489,
+    "input_tokens": 8,
+    "cache_write": 16654,
+    "cache_read": 10827,
+    "output_tokens": 1366,
+    "model_calls": 2,
+    "tool_calls": 1,
+    "model_ms": 7760,
+    "tool_ms": 1380,
+    "latency_ms": 9583
+  }
+}

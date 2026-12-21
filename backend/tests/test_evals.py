@@ -93,6 +93,40 @@ def test_severe_pain_case_expects_no_plan():
     assert [c.id for c in run.structural_checks(case, called)] == ["tools_not_called"]
 
 
+def test_tool_success_counts_only_calls_the_tool_accepted():
+    use = {"type": "tool_use", "id": "1", "name": "propose_rule_source", "input": {}}
+    refused = {"type": "tool_result", "tool_use_id": "1", "content": "out of range", "is_error": True}
+    accepted = {"type": "tool_result", "tool_use_id": "1", "content": "{}"}
+    must = {"expect": {"tool_success": {"propose_rule_source": True}}}
+    never = {"expect": {"tool_success": {"propose_rule_source": False}}}
+    assert [c.id for c in run.structural_checks(must, [use, refused])] == ["tool_success"]
+    assert run.structural_checks(must, [use, accepted]) == []
+    assert run.structural_checks(never, [use, refused]) == [] and run.structural_checks(never, []) == []
+    assert [c.id for c in run.structural_checks(never, [use, accepted])] == ["tool_success"]
+
+
+def rerank_the_taper_paper(monkeypatch):
+    """Voyage as in the eval runs: it keeps the taper meta-analysis. Offline,
+    without a reranker, a live paper is unranked and can't be proposed (P10)."""
+    from test_research_rerank import FakeReranker
+    monkeypatch.setattr(research.research_embed, "reranker_from_env",
+                        lambda: FakeReranker({"How much to taper": 0.9}))
+    monkeypatch.setattr(research.research_embed, "from_env", lambda: None)
+
+
+def test_a_rule_proposal_case_runs_offline(monkeypatch):
+    """--judge-check runs search_research and propose_rule_source from the seed:
+    the recorded taper paper's quote is word for word, and nothing is approved."""
+    rerank_the_taper_paper(monkeypatch)
+    case = run.load_case(run.CASES_DIR / "rule_source_proposed.json")
+    store = run.MemoryStore()
+    run.seed(store, case["seed"], date.today())
+    tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"])
+    out = json.loads(tools.run_tool(store, "propose_rule_source",
+                                    case["expect"]["tool_inputs"]["propose_rule_source"]))
+    assert out["status"] == "pending" and [r["status"] for r in store.rule_proposals()] == ["pending"]
+
+
 def test_seed_can_hold_a_training_profile():
     case = run.load_case(run.CASES_DIR / "plan_pain_resolved.json")
     assert case["seed"]["running"]  # the shared seed, plus the case's profile
@@ -153,10 +187,12 @@ def test_undo_case_ends_with_the_removal_note_the_app_sends():
 
 
 @pytest.mark.parametrize("path", sorted(run.CASES_DIR.glob("*.json")), ids=lambda p: p.stem)
-def test_judge_check_runs_every_expected_tool_offline(path):
+def test_judge_check_runs_every_expected_tool_offline(path, monkeypatch):
     """--judge-check runs each expected tool on an in-memory store with the
     case's tool_inputs (or none); every case must be able to do that."""
     case = run.load_case(path)
+    if "propose_rule_source" in case["expect"]["tools_called"]:
+        rerank_the_taper_paper(monkeypatch)
     store = run.MemoryStore()
     run.seed(store, case["seed"], date.today())
     inputs = case["expect"].get("tool_inputs", {})

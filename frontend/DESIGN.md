@@ -101,7 +101,7 @@ a dark OS; a test keeps the two in step.
 | `--ink-muted` | `text-ink-muted` | secondary text and list icons |
 | `--accent` | `bg-accent`, `text-accent` | the one accent: primary actions, focus, today, running |
 | `--on-accent` | `text-on-accent` | text on accent |
-| `--accent-soft` | `bg-accent-soft` | selected chips, the discreet eye when on |
+| `--accent-soft` | `bg-accent-soft` | selected chips, the discreet eye when on, the marked number in a study's quote |
 | `--climb` | `text-climb` | climbing (sport colour) |
 | `--climb-soft` | `bg-climb-soft` | climbing icon backgrounds |
 | `--danger` | `text-danger` | errors (raspberry, so they never read as the copper accent) |

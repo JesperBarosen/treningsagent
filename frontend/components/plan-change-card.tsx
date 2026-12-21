@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ApiError, type Citation, type PlanChangeProposal } from "@/lib/api";
-import { chipFor, sourcesFor } from "@/lib/citations";
+import { chipFor, liveChips, sourcesFor } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { CoachOrbMark } from "./coach-orb";
 import { CheckIcon } from "./icons";
@@ -124,7 +124,7 @@ export function PlanChangeCard({
             return (
               <li key={w}>
                 {w}
-                {onCite && ids.length > 0 && <SourceChips citations={ids.map((id) => chipFor(id))} onOpen={onCite} />}
+                {onCite && ids.length > 0 && <SourceChips citations={ids.map((id) => chipFor(id, liveChips(proposal.rule_live)))} onOpen={onCite} />}
               </li>
             );
           })}

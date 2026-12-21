@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { API, CHANGES, DATA, PLAN, mockApi } from "../mock-api";
+import { API, CHANGES, DATA, PLAN, RULE_APPROVED, RULE_PROPOSAL, RULE_SOURCES, mockApi } from "../mock-api";
 import { AUTH_URL, sessionCookie } from "./mock-auth";
 
 // #110: no page may be wider than a phone screen (375 and 390 px). A page that
@@ -553,6 +553,45 @@ test("Plan: Why this session? with its rules and a paper (#171)", async ({ page 
   await sheet.getByRole("button", { name: /^Source: / }).first().click();
   await expect(page.getByTestId("paper-details")).toBeVisible();
   await expectFits(page, "Plan, why this session, paper");
+});
+
+test("Plan rules: a proposed source in the chat and in the inbox fits, 44 px buttons", async ({ page }) => {
+  await fulfil(page, "/chat", { ...CHANGES, change_proposals: [], reply: "I found a trial. It waits for you.",
+    rule_proposals: [RULE_PROPOSAL] });
+  await open(page, "/coach");
+  await page.getByLabel("Message").fill("Is 10% a week too much for me?");
+  await page.getByLabel("Message").press("Enter");
+  const card = page.getByRole("region", { name: "Plan rule L1b: proposed source" });
+  await expect(card).toBeVisible();
+  await expectFits(page, "Coach, rule proposal");
+  for (const name of ["Approve", "Not now"]) {
+    expect((await card.getByRole("button", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  // P20: the number is marked in the quote, bold, inside the viewport; the check line sits above Approve.
+  const mark = card.locator("mark");
+  await expect(mark).toHaveText("5%");
+  expect(await mark.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("700");
+  const markBox = (await mark.boundingBox())!;
+  expect(markBox.x).toBeGreaterThanOrEqual(0);
+  expect(markBox.x + markBox.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  const check = card.getByText(/Check that the sentence says/);
+  await expect(check).toBeVisible();
+  expect((await check.boundingBox())!.y).toBeLessThan((await card.getByRole("button", { name: "Approve" }).boundingBox())!.y);
+
+  await fulfil(page, "/rule-proposals", { pending: [RULE_PROPOSAL], approved: [RULE_APPROVED],
+    decided: [{ ...RULE_PROPOSAL, id: 3, status: "rejected" }, { ...RULE_APPROVED, id: 4, in_use: false }] });
+  await fulfil(page, "/research/rules", { rules: RULE_SOURCES });
+  await open(page, "/you/rules");
+  await expect(page.getByRole("heading", { name: "Waiting for you (1)" })).toBeVisible();
+  await expect(page.getByText("Plan rule · approved by you, not reviewed")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Stop using it" })).toBeVisible();
+  await expect(page.locator("mark").first()).toBeVisible();
+  await expectFits(page, "Plan rules");
+  for (const name of ["Approve", "Don't use"]) {
+    const box = (await page.getByRole("button", { name }).boundingBox())!;
+    expect(box.height, name).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
 });
 
 // --- The screen during a session ---

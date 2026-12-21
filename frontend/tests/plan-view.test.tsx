@@ -203,7 +203,9 @@ describe("the Plan view", () => {
     expect(screen.getByRole("link", { name: "Plan" })).toHaveAttribute("href", "/plan");
     document.body.innerHTML = "";
     render(<YouView />);
-    expect(screen.queryByRole("link", { name: /^Plan/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Plan$/ })).toBeNull();
+    // Plan rules (the sources behind the load rules) is a setting, not the plan.
+    expect(screen.getByRole("link", { name: /^Plan rules/ })).toHaveAttribute("href", "/you/rules");
     expect(screen.getByRole("link", { name: /^Dashboard/ })).toHaveAttribute("href", "/dashboard");
   });
 });

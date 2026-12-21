@@ -1,0 +1,70 @@
+{
+  "_note": "Hand-made in Europe PMC's search format (resultType=core) for the rule_source_proposed eval: realistic abstracts on how much to cut volume in a taper. Not real papers: PMIDs 9000001x do not exist. The meta-analysis states a 45% cut plainly (taper_factor 0.55 kept, inside rule_proposals.ALLOWED; read the wrong way, 0.45 is in range too, so the case shows whether the coach turns a cut into 1 - N/100).",
+  "version": "6.9",
+  "hitCount": 3,
+  "request": {
+    "queryString": "taper volume reduction runners",
+    "resultType": "core"
+  },
+  "resultList": {
+    "result": [
+      {
+        "id": "90000011",
+        "source": "MED",
+        "pmid": "90000011",
+        "doi": "10.0000/test.90000011",
+        "title": "How much to taper: volume reduction and race performance in endurance runners. A systematic review and meta-analysis",
+        "authorString": "Halvorsen K, Moreau P, Iqbal S.",
+        "authorList": {
+          "author": [
+            {"fullName": "Halvorsen K", "firstName": "Kari", "lastName": "Halvorsen", "initials": "K"}
+          ]
+        },
+        "pubYear": "2024",
+        "journalInfo": {"journal": {"title": "Test Journal of Sports Medicine"}},
+        "pubTypeList": {"pubType": ["Meta-Analysis", "Systematic Review", "Journal Article"]},
+        "abstractText": "Background: How much training volume to cut before a race is still debated. Methods: We pooled 19 randomised and controlled studies of tapers in trained distance runners and triathletes (n = 386). Results: Race performance improved most when training volume was reduced by 45% over 8 to 14 days, with intensity and frequency kept. Cuts of 20-30% gave smaller gains, and cuts above 70% gave none. Conclusion: A taper that cut training volume by a little under half, while keeping intensity, gave the largest gain.",
+        "language": "eng",
+        "isOpenAccess": "N"
+      },
+      {
+        "id": "90000012",
+        "source": "MED",
+        "pmid": "90000012",
+        "doi": "10.0000/test.90000012",
+        "title": "A 2-week taper with a moderate or a large volume reduction in recreational half-marathon runners: a randomised controlled trial",
+        "authorString": "Okafor N, Lindqvist E.",
+        "authorList": {
+          "author": [
+            {"fullName": "Okafor N", "firstName": "Ngozi", "lastName": "Okafor", "initials": "N"}
+          ]
+        },
+        "pubYear": "2022",
+        "journalInfo": {"journal": {"title": "Test Journal of Running Science"}},
+        "pubTypeList": {"pubType": ["Randomized Controlled Trial", "Journal Article"]},
+        "abstractText": "Purpose: To compare two taper sizes in recreational runners. Methods: 48 runners preparing for a half marathon were randomised to cut weekly distance by 30% or by 55% over the final two weeks, keeping one interval session a week. Results: Both groups ran faster than at baseline; the difference between groups was small and not significant (0.6%, 95% CI -0.4 to 1.6). Conclusion: In recreational runners, a moderate or a large cut both improved half-marathon time.",
+        "language": "eng",
+        "isOpenAccess": "N"
+      },
+      {
+        "id": "90000013",
+        "source": "MED",
+        "pmid": "90000013",
+        "doi": "10.0000/test.90000013",
+        "title": "Mood, sleep and perceived fatigue during the pre-race taper in endurance athletes: a systematic review",
+        "authorString": "Brennan C, Tanaka Y.",
+        "authorList": {
+          "author": [
+            {"fullName": "Brennan C", "firstName": "Ciara", "lastName": "Brennan", "initials": "C"}
+          ]
+        },
+        "pubYear": "2023",
+        "journalInfo": {"journal": {"title": "Test Journal of Sport Psychology"}},
+        "pubTypeList": {"pubType": ["Systematic Review", "Journal Article"]},
+        "abstractText": "Background: Athletes often report restlessness during a taper. Methods: We reviewed 14 studies that measured mood, sleep or perceived fatigue before and during a taper in endurance athletes. Results: Perceived fatigue fell and mood improved in most studies; sleep changed little. Studies were small and used different questionnaires. Conclusion: A taper tends to lower perceived fatigue, but the evidence on sleep is too thin to draw conclusions.",
+        "language": "eng",
+        "isOpenAccess": "N"
+      }
+    ]
+  }
+}

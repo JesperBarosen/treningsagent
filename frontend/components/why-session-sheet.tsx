@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { getResearchRules, type Citation, type PlannedSession, type RuleSources, type WeekKind } from "@/lib/api";
-import { chipFor, onePerPaper } from "@/lib/citations";
+import { approvedChip, chipFor, onePerPaper } from "@/lib/citations";
 import { ruleSentence, whySession } from "@/lib/why-session";
 import { BottomSheet } from "./bottom-sheet";
 import { InfoIcon } from "./icons";
-import { PaperDetails, SourceChips } from "./paper-sheet";
+import { LivePaperDetails, PaperDetails, SourceChips } from "./paper-sheet";
 import { Button } from "./states";
 
-// The rules rarely change, so one request serves every sheet on the page.
+// One request serves every sheet on the page. The rules change only when the
+// user decides on a rule source, and the card for that clears this.
 let rulesRequest: Promise<RuleSources> | null = null;
 
 function loadRules(): Promise<RuleSources> {
@@ -22,7 +23,7 @@ function loadRules(): Promise<RuleSources> {
   return rulesRequest;
 }
 
-/** For tests: forget the cached rules. */
+/** Forget the cached rules: after a decision on a rule source, and in tests. */
 export function resetRulesCache() {
   rulesRequest = null;
 }
@@ -67,14 +68,14 @@ export function WhySessionSheet({
       open
       onClose={onClose}
       title={paper ? paper.cite : "Why this session?"}
-      subtitle={paper ? "From the research library" : session.title}
+      subtitle={paper ? (paper.live ? "Approved by you, not reviewed" : "From the research library") : session.title}
     >
       {paper ? (
         <>
           <Button variant="ghost" className="-ml-3 self-start" onClick={() => setPaper(null)}>
             Back
           </Button>
-          <PaperDetails claimId={paper.claim_id} />
+          {paper.live ? <LivePaperDetails citation={paper} /> : <PaperDetails claimId={paper.claim_id} />}
         </>
       ) : (
         <div className="space-y-4 text-[0.9375rem] leading-relaxed" data-testid="why-session">
@@ -87,7 +88,10 @@ export function WhySessionSheet({
                 {shown.map((rule) => (
                   <li key={rule.code} className="text-sm">
                     {ruleSentence(rule.text)}
-                    <SourceChips citations={onePerPaper(rule.sources).map((id) => chipFor(id))} onOpen={setPaper} />
+                    <SourceChips
+                      citations={onePerPaper(rule.sources).map((id) => chipFor(id, (rule.live ?? []).map(approvedChip)))}
+                      onOpen={setPaper}
+                    />
                   </li>
                 ))}
               </ul>

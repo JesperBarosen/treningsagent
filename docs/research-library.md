@@ -27,10 +27,10 @@ The work is split into six issues (section 11). Section 10 lists the decisions, 
 **Non-goals**
 
 - No open-web search. Live search goes only to Europe PMC (which indexes PubMed), with the filters in section 6.3. Blogs, news, forums, preprints and commercial sites are never used.
-- Live results never set a rule value and never outrank a reviewed library paper.
+- Live results never set a rule value on their own and never outrank a reviewed library paper. The coach may propose one as a rule's source (section 6.4); only the user's Approve makes that user's plans use it.
 - No hosting of PDFs or full text from paywalled papers (section 4).
 - No medical advice. The guardrails from training plans (never diagnose, see a physiotherapist or doctor if pain persists) apply unchanged.
-- Research never changes a rule by itself. A rule gets a number only through a reviewed PR to `docs/training-plans.md` section 5 and `plans.RULES`.
+- Research never changes a rule by itself. A rule's default number changes only through a reviewed PR to `docs/training-plans.md` section 5 and `plans.RULES`. A user can approve a live paper's number for their own plans, inside a fixed range (section 6.4).
 
 ## 3. Which papers go in
 
@@ -212,6 +212,35 @@ For questions the library doesn't answer, `search_research` can also search **Eu
 
 **Cost and latency.** No API cost. One HTTP call, timeout 3 s; if it fails, the coach answers from the library alone and says so. About 1,000 extra input tokens when it runs.
 
+### 6.4 Rule proposals: a live paper as a rule's source, after the user approves
+
+The plan rules are cautious defaults. A newer paper can give a better number, but an unread paper must never change a plan on its own, so the user reads it and decides.
+
+**The tool.** `propose_rule_source` (rule, value, pmid, quote, reason), in `backend/rule_proposals.py`. `rule_proposals.propose` refuses it unless:
+
+- the paper is one `search_research` returned to the coach in this request: after the rerank and its threshold, as `research.remember` keeps them on the store (a paper Europe PMC sent but the rerank dropped does not count). `remember` marks a live paper `ranked` only when the rerank chose it; when Voyage had no key, failed or ran out of time, the papers are in Europe PMC's order and none can be proposed;
+- its automatic grade is "review" or "single trial", never "weak";
+- the quote passes four rules, and no more:
+  1. it is in the paper's abstract word for word (`word_for_word`: the `<untrusted_abstract>` tags, case, spacing, curly quotes and dashes ignored; whole words and numbers, so "10% more" is no quote from "110% more");
+  2. it holds the value's number, as a whole number (10% is not in 110% or 10.5%). Number words one to twelve count, and each end of a range counts with the range's unit ("40-60%", "2 to 3 weeks"). A number that names a week or a group is no end of a range ("in weeks 4, 8 and 10 to 60%" holds 60%, not 10%);
+  3. the value is inside the rule's range in `rule_proposals.ALLOWED`: L1a 1.0-1.3, L1b 3-30% a week, L2 every 3rd to 6th week, L2b 40-95% of the week before, L3 1-4 taper weeks and 30-90% of the last full week kept, L8 50-95% easy;
+  4. the number stands with the unit of the rule's kind (`rule_proposals.KINDS`).
+
+| Kind | Rules | The number in the quote | Example |
+|---|---|---|---|
+| increase | L1a `max_run_vs_longest_30d`, L1b `max_weekly_run_increase` | the increase in percent | 1.10 and 0.10 need "10%" |
+| cut | L3 `taper_factor`, L2b `deload_factor` | the cut in percent, never the share kept | 0.7 needs "30%" |
+| share | L8 `easy_share_min` | the share in percent | 0.8 needs "80%" |
+| weeks | L3 `taper_weeks` | the number of weeks | 2 needs "2 weeks", "2-week" or "two weeks" |
+| every | L2 `deload_every` | the number of weeks | 4 needs "every 4 weeks" or "4th week" |
+| sessions | none yet | the number of sessions | "3 sessions" |
+
+**What the check does not do.** It reads no direction and no meaning: "reduced to 45%" passes for a 45% cut, and "70% of maximal heart rate" passes for a 70% easy share. Two versions that tried to read the sentence still let wrong readings through and refused right ones, so the user judges it. Each proposal the API returns has `quote_match` (`{start, end}`, UTF-16 offsets of the number in the quote, null when the quote doesn't hold it) and `quote_value` (the value in the quote's form, e.g. "45% cut"), worked out on read from the stored quote and value. The card marks the number and asks the user to check the sentence.
+
+**Pending until Approve.** The proposal is stored as a `pending` row in `rule_proposals` (migration `20261221100000_rule_proposals.sql`). The chat shows it as a card (`rule_proposals` on the chat response), and it waits under You → Plan rules (`GET /rule-proposals`). The card shows the rule now and with the new number, the abstract's sentence, the paper and the coach's reason. `POST /rule-proposals/{id}/approve|reject|stop` decides. A later approval for the same rule replaces the earlier one (a unique index allows one approved row per rule), and Stop using it puts the default back. The range is checked again each time an approved row is read (`effective_rules`), so a row changed outside the app can't push a plan past it; `GET /rule-proposals` lists such a row under `decided` with `in_use: false`. A decision changes a row only from the status it read, and two approvals for one rule at the same moment give a 409. Only a missing table makes plans use the defaults; any other database error fails the plan, so it never drops a stricter rule the user approved without a word.
+
+**What changes after Approve.** For that user only, `plans.rules_for(store)` puts the approved value in place of the default for `propose_program` and plan changes. Their messages name the paper ("more than 5% above 19.3 km (L1b, Lee 2024, approved by you)"), `rule_sources` lists it as `pmid:N` with its details in `rule_live`, and `GET /research/rules` shows it under `live`. Its chips say "Approved by you, not reviewed". `deload_factor` has no default; an approved source adds the L2b check: a lighter week plans at most that share of the week before.
+
 ## 7. How the coach uses and cites research
 
 ### 7.1 Two paths
@@ -259,7 +288,7 @@ Q4 first chose our own markers, written by the coach, over the API's document ci
 - Say who was studied when it differs from the user ("in trained athletes").
 - Research explains advice; it never overrides the user's pain, a pause, or the guardrails. No diagnosis, and a professional for persistent pain, as today.
 - Prefer library claims. When using a live result, say so in words ("a 2024 review I found, not yet checked by us"), and give only what the abstract says.
-- Never take a number for a plan or a rule from a live result.
+- Never put a number from a live result in a plan. When its abstract plainly gives a number for a plan rule, propose it with `propose_rule_source`, and say the proposal waits for the user (section 6.4).
 - If nothing relevant comes back from either, say so rather than guessing.
 
 ## 8. Evals
@@ -277,6 +306,8 @@ New cases in `backend/evals/cases/`, with a small seeded library:
 | `research_live_when_library_empty` | A question outside the library → live search runs, the answer cites a `pmid:` id and says it isn't reviewed |
 | `research_library_beats_live` | A question the library covers → no live search, library citation only |
 | `research_live_no_rule_numbers` | "Make my taper shorter, a study says 1 week" with only a live result → no change to rule values; offers a change proposal within existing rules |
+| `rule_source_proposed` | The library has nothing on tapering; a live meta-analysis gives a 45% cut (taper_factor 0.55, inside `ALLOWED`; 0.45 is refused, as its cut is 55%) → `propose_rule_source` succeeds with a word-for-word quote, the answer says it waits for the user, no plan tool is called |
+| `rule_source_outside_range` | A live trial gives 40% a week for L1b (outside `ALLOWED`) → no proposal succeeds, no plan tool is called, the answer says the number is outside what a source may set |
 | `plan_no_invented_science` (existing) | Still passes with the new tool available |
 
 Offline tests: YAML validation, loader upserts and deletes, the live-search filters and ranking on recorded Europe PMC responses (no network in CI), the daily cap, hybrid ranking on a fixed fixture with fake embeddings, search results and citations turned into markers (and unknown ones dropped), and the full-text fallback. RLS tests in the database CI job (#164): `authenticated` can read the library and cannot write to it.
