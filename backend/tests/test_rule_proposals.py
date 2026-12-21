@@ -215,7 +215,17 @@ def test_rule_4_the_unit_fits_the_rule(rule, value, good, bad, shown):
     ("increase", 20, "Weekly distance increased by 10% in weeks 1-4 and 20-30% in weeks 5-8", "20"),
     ("cut", 40, "Volume was cut by 20% in week 1, and 40 to 60% in week 2", "40"),
     ("weeks", 2, "The taper lasted 1 week in group 1, and 2 to 3 weeks in group 2", "2"),
-    ("cut", 20, "Volume was reduced in the intervention group 20-30%", "20"),
+    # A label, a dash and its amount: the label number is no end of a range. The last
+    # one is a real range with the same shape, so it is refused too (fail safe).
+    ("weeks", 1, "tapered for different durations (group 1-2 weeks, group 2-3 weeks)", None),
+    ("every", 3, "three phases (phase 1-6 weeks, phase 2-4 weeks, phase 3-4 weeks)", None),
+    ("increase", 3, "increased progressively (week 3-10%, week 4-15%)", None),
+    ("increase", 10, "increased progressively (week 3-10%, week 4-15%)", "10%"),
+    ("cut", 5, "reduced stepwise (week 5-20%, week 6-40%)", None),
+    ("share", 52, "Easy running by week 52-80% of all training", None),
+    ("cut", 20, "Volume was reduced in the intervention group 20-30%", None),
+    ("increase", 3, "increased their training time in zone 3 to 20%", None),
+    ("cut", 10, "reduced in macrocycle 10 to 60%", None), ("cut", 10, "reduced at level 10 to 60%", None),
     # The same word as an ordinary noun leaves the range alone.
     ("share", 80, "Of all sessions 80-90% were performed at low intensity", "80"),
     ("share", 90, "Of all sessions 80-90% were performed at low intensity", "90%"),
