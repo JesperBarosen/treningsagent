@@ -5,7 +5,6 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { NOT_IN_USE, RuleProposalCard } from "@/components/rule-proposal-card";
 import { ErrorState, Skeleton } from "@/components/states";
-import { resetRulesCache } from "@/components/why-session-sheet";
 import { ApiError, getResearchRules, getRuleProposals, type RuleProposal, type RuleSources } from "@/lib/api";
 import { ruleSentence } from "@/lib/why-session";
 
@@ -43,14 +42,12 @@ export function RulesView() {
 
   function decided() {
     // An approval can replace another source and changes the rules: read both again.
-    resetRulesCache();
     setNotice(null);
     load();
   }
 
   /** A decision route said 409: the proposal is no longer in that state. */
   function stale() {
-    resetRulesCache();
     setNotice("That changed in the meantime. The list below is up to date.");
     load();
   }

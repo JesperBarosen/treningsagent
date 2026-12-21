@@ -9,7 +9,8 @@ import { InfoIcon } from "./icons";
 import { LivePaperDetails, PaperDetails, SourceChips } from "./paper-sheet";
 import { Button } from "./states";
 
-// The rules rarely change, so one request serves every sheet on the page.
+// One request serves every sheet on the page. The rules change only when the
+// user decides on a rule source, and the card for that clears this.
 let rulesRequest: Promise<RuleSources> | null = null;
 
 function loadRules(): Promise<RuleSources> {
@@ -22,7 +23,7 @@ function loadRules(): Promise<RuleSources> {
   return rulesRequest;
 }
 
-/** For tests: forget the cached rules. */
+/** Forget the cached rules: after a decision on a rule source, and in tests. */
 export function resetRulesCache() {
   rulesRequest = null;
 }

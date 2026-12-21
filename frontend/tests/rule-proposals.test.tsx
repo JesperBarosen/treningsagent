@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, type RuleProposal, type RuleSources } from "@/lib/api";
+import { ApiError, type PlannedSession, type RuleProposal, type RuleSources } from "@/lib/api";
 
 // Rule proposals: a paper the coach found, proposed as the source for a plan
 // rule's number. The card in the chat, the Plan rules page, and the chips
@@ -36,6 +36,7 @@ const { YouView } = await import("@/app/you/you-view");
 const { approvedChip, chipFor, onePerPaper } = await import("@/lib/citations");
 const { PaperSheet } = await import("@/components/paper-sheet");
 const rpc = await import("@/components/rule-proposal-card");
+const { WhySessionSheet, resetRulesCache } = await import("@/components/why-session-sheet");
 
 const PROPOSAL: RuleProposal = {
   id: 1, rule: "max_weekly_run_increase", code: "L1b", value: 0.05, status: "pending",
@@ -60,6 +61,7 @@ const RULES: RuleSources = {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  resetRulesCache();
   api.getProfile.mockResolvedValue({ onboarding: "done", injuries: [], preferred_days: [] });
 });
 
@@ -123,6 +125,50 @@ describe("the card in the chat", () => {
     api.decideRuleProposal.mockRejectedValueOnce(new ApiError("this proposal is rejected", 409));
     await user.click(within(card).getByRole("button", { name: "Approve" }));
     expect(await within(card).findByRole("alert")).toHaveTextContent("changed in the meantime");
+  });
+
+  describe("and \"Why this session?\" on another screen", () => {
+    const RUN: PlannedSession = {
+      id: 1, plan_id: 1, slot: 1, week: 1, sport: "running", title: "Easy run", date: "2026-12-22", target: {},
+      notes: null, planned_effort: 3, planned_duration_min: 40, session_id: null,
+    } as unknown as PlannedSession;
+    const BEFORE: RuleSources = { L1b: { text: PROPOSAL.default_text!, sources: ["damsted-2018:c1"] } };
+
+    async function readRule(text: RegExp) {
+      const { unmount } = render(<WhySessionSheet session={RUN} kind={null} onClose={vi.fn()} />);
+      // In the sheet only: the chat card holds the same sentence.
+      const sheet = screen.getByRole("dialog", { name: "Why this session?" });
+      expect(await within(sheet).findByText(text)).toBeInTheDocument();
+      unmount();
+    }
+
+    it("shows the approved number right after Approve in the chat, and the default after Stop", async () => {
+      api.getResearchRules.mockResolvedValue({ rules: BEFORE });
+      await readRule(/at most 10% above/); // fills the cache
+      const { user, card } = await chatWithProposal();
+      api.decideRuleProposal.mockResolvedValue(APPROVED);
+      api.getResearchRules.mockResolvedValue({ rules: RULES });
+      await user.click(within(card).getByRole("button", { name: "Approve" }));
+      await within(card).findByText("Plan rule · approved by you, not reviewed");
+      await readRule(/^Weekly running distance at most 5% above/);
+
+      api.decideRuleProposal.mockResolvedValue({ ...PROPOSAL, status: "rejected" });
+      api.getResearchRules.mockResolvedValue({ rules: BEFORE });
+      await user.click(within(card).getByRole("button", { name: "Stop using it" }));
+      await within(card).findByText("Plan rule · not used");
+      await readRule(/^Weekly running distance at most 10% above/);
+    });
+
+    it("reads the rules again after a 409, as the proposal was decided elsewhere", async () => {
+      api.getResearchRules.mockResolvedValue({ rules: BEFORE });
+      await readRule(/at most 10% above/);
+      const { user, card } = await chatWithProposal();
+      api.decideRuleProposal.mockRejectedValue(new ApiError("this proposal is approved", 409));
+      api.getResearchRules.mockResolvedValue({ rules: RULES });
+      await user.click(within(card).getByRole("button", { name: "Approve" }));
+      await within(card).findByRole("alert");
+      await readRule(/^Weekly running distance at most 5% above/);
+    });
   });
 
   it("puts the coach's reason behind the discreet mode", async () => {

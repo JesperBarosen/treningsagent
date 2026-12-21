@@ -7,6 +7,7 @@ import { LIVE_GRADE_LABEL } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { ruleSentence } from "@/lib/why-session";
 import { Button } from "./states";
+import { resetRulesCache } from "./why-session-sheet";
 
 const STATUS: Record<RuleProposal["status"], string> = {
   pending: "Plan rule · waiting for you",
@@ -105,6 +106,8 @@ export function RuleProposalCard({
             : "That didn't go through. Try again.",
       );
     } finally {
+      // Also after an error: the decision may be stored, or made elsewhere (409).
+      resetRulesCache();
       setBusy(null);
     }
   }

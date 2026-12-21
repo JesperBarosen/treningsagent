@@ -78,8 +78,8 @@ type ChangeItem = { key: string; proposal: PlanChangeProposal; status: ChangeSta
 type ProfileUpdateItem = { key: string; update: ProfileUpdate; status: "open" | "saved" | "dismissed" };
 
 /** A source for a plan rule the coach proposed: stored as waiting; its card
- *  holds the latest decision. */
-/** `closed`: the user chose Not now. The proposal stays pending under You → Plan rules. */
+ *  holds the latest decision. `closed`: the user chose Not now, and the
+ *  proposal stays pending under You → Plan rules. */
 type RuleItem = { key: string; proposal: RuleProposal; closed?: boolean };
 
 type Item =
