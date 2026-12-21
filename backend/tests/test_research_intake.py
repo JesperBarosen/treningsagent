@@ -4,7 +4,6 @@ a fake reranker, Europe PMC through a fake transport, a fake store and a fake Cl
 import contextlib
 import json
 import re
-import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -45,8 +44,8 @@ class IntakeStore:
     """A store with no library claims, live papers from a recorded Europe PMC
     reply, and an in-memory intake queue like the SQL function's."""
 
-    def __init__(self, fixture="altitude", library_pmids=(), fail=False, delay=0.0):
-        self.reply, self.library, self.fail, self.delay = recorded(fixture), set(library_pmids), fail, delay
+    def __init__(self, fixture="altitude", library_pmids=(), fail=False):
+        self.reply, self.library, self.fail = recorded(fixture), set(library_pmids), fail
         self.queue: dict[str, dict] = {}
         self.writes = []
         self.calls = 0
@@ -65,8 +64,6 @@ class IntakeStore:
 
     def queue_research_intake(self, pmids, scores, topic):
         """One call per search, like the SQL function: it skips library papers itself."""
-        if self.delay:
-            time.sleep(self.delay)
         if self.fail:
             raise RuntimeError("database is down")
         self.calls += 1
@@ -156,32 +153,79 @@ def test_the_whole_search_is_one_queue_call():
     assert store.calls == 1 and len(store.writes) == 3
 
 
-def test_a_slow_queue_cannot_delay_the_reply_by_more_than_the_deadline(monkeypatch, caplog):
-    monkeypatch.setattr(ri, "QUEUE_DEADLINE_S", 0.2)
-    slow, fine = IntakeStore(delay=3.0), IntakeStore()
-    started = time.monotonic()
-    out = run(slow, [0.9, 0.9, 0.9])
-    took = time.monotonic() - started
-    assert took < 1.5 and out == run(fine, [0.9, 0.9, 0.9])
-    assert "took more than" in caplog.text
+def test_the_queue_runs_inline_with_no_thread_and_the_pmids_sorted(monkeypatch):
+    import threading
+    monkeypatch.setattr(threading.Thread, "start", lambda self: pytest.fail("the queue must not start a thread"))
+    store = IntakeStore()
+    run(store, [0.9, 0.8, 0.7])
+    pmids = [w[0] for w in store.writes]
+    assert pmids == sorted(pmids) and len(pmids) == 3
+    assert not hasattr(ri, "QUEUE_DEADLINE_S") and "threading" not in Path(ri.__file__).read_text("utf-8")
 
 
-def test_the_database_timeout_is_set_and_within_the_research_timeout():
-    seconds = lambda s: float(s.rstrip("s"))  # noqa: E731
-    assert seconds(db.PostgresStore.QUEUE_TIMEOUT) <= seconds(db.PostgresStore.RESEARCH_TIMEOUT)
-    assert ri.QUEUE_DEADLINE_S >= seconds(db.PostgresStore.QUEUE_TIMEOUT)
-    sent = []
+class TxConn:
+    """A fake connection that models what psycopg does with a transaction: `set local`
+    values end with it, and an error inside it rolls it back before the next statement."""
 
-    class Conn:
-        def transaction(self):
-            return contextlib.nullcontext()
+    def __init__(self, fail_on=None):
+        self.in_tx, self.role, self.timeout, self.sent = False, None, None, []
+        self.fail_on = fail_on
 
-        def execute(self, sql, params=None):
-            sent.append((sql, params))
+    @contextlib.contextmanager
+    def transaction(self):
+        assert not self.in_tx, "a transaction was left open"
+        self.in_tx = True
+        try:
+            yield
+        finally:
+            self.in_tx, self.role, self.timeout = False, None, None  # commit or rollback: local settings end
 
-    db.PostgresStore(Conn(), "u").queue_research_intake(["1"], [0.8], "running")
-    assert sent[0][0] == f"set local statement_timeout = '{db.PostgresStore.QUEUE_TIMEOUT}'"
-    assert "private.queue_research_intake" in sent[1][0] and "set local role" not in " ".join(s for s, _ in sent)
+    def execute(self, sql, params=None):
+        assert self.in_tx, "a statement outside a transaction"
+        self.sent.append(sql)
+        if self.fail_on and self.fail_on in sql:
+            raise db.psycopg.errors.QueryCanceled("canceling statement due to statement timeout")
+        if sql.startswith("set local statement_timeout"):
+            self.timeout = sql.split("'")[1]
+        if sql.startswith("set local role"):
+            self.role = "authenticated"
+        return SimpleNamespace(fetchone=lambda: {}, fetchall=lambda: [])
+
+
+def test_the_queue_sets_a_1_second_timeout_and_never_the_users_role():
+    conn = TxConn()
+    db.PostgresStore(conn, "u").queue_research_intake(["1"], [0.8], "running")
+    assert db.PostgresStore.QUEUE_TIMEOUT == "1s"
+    assert conn.sent[0] == "set local statement_timeout = '1s'"
+    assert "private.queue_research_intake" in conn.sent[1] and "set local role" not in " ".join(conn.sent)
+
+
+def test_a_timeout_in_the_queue_rolls_back_and_the_next_store_call_works():
+    conn = TxConn(fail_on="private.queue_research_intake")
+    store = db.PostgresStore(conn, "u")
+    with pytest.raises(db.psycopg.errors.QueryCanceled):
+        store.queue_research_intake(["1"], [0.8], "running")
+    # The transaction is closed and nothing local lingers: no 1 s timeout, no role.
+    assert (conn.in_tx, conn.role, conn.timeout) == (False, None, None)
+    store.suggest_paper("90000001", "A title")  # the next call on the same connection, as the user
+    assert conn.sent[-1].startswith("insert into public.research_suggestions") and conn.role is None
+
+
+def test_search_logs_a_queue_timeout_without_query_text_and_the_next_call_works(caplog):
+    conn = TxConn(fail_on="private.queue_research_intake")
+    real = db.PostgresStore(conn, "u")
+
+    class Store(IntakeStore):
+        def queue_research_intake(self, pmids, scores, topic):
+            real.queue_research_intake(pmids, scores, topic)
+
+    store = Store()
+    out = run(store, [0.9, 0.9, 0.9], query="my calf pain after altitude training")
+    assert ids(out) and "could not queue" in caplog.text and "QueryCanceled" in caplog.text
+    assert "calf" not in caplog.text and "select private" not in caplog.text
+    assert not conn.in_tx and conn.role is None
+    real.suggest_paper("90000001", "A title")
+    assert conn.sent[-1].startswith("insert into public.research_suggestions")
 
 
 # --- L7: no client can call the queue function (the DB version runs in CI) ------------
@@ -313,7 +357,7 @@ def test_a_number_the_abstract_does_not_hold_is_flagged_in_the_draft(tmp_path):
     reply["claims"][0]["text"] = "Intervals improved 5 km time by about 9%."
     result = ri.draft(FakeClaude(reply), ri.fetch_paper("90000100", http(europepmc_reply())), model="fake")
     # 8 is in the claim's numbers ("eight weeks" in the abstract is a word, not a digit).
-    assert result["notes"] == ["claim c1 has numbers not in the abstract: 8, 9"]
+    assert result["notes"][0] == "claim c1 has numbers not in the abstract: 8, 9"
     assert "# CHECK: claim c1 has numbers not in the abstract: 8, 9" in ri.write_draft(result, tmp_path).read_text("utf-8")
 
 
@@ -328,19 +372,42 @@ def test_every_number_in_every_field_is_checked_not_only_claim_text(tmp_path):
     result = ri.draft(FakeClaude(reply), ri.fetch_paper("90000100", http(europepmc_reply())), model="fake")
     assert result["notes"] == [
         "claim c1 has numbers not in the abstract: 1.1, 4.7",
+        RULES_NOTE,
         "sample_size has numbers not in the abstract: 15",
         "evidence_reason has numbers not in the abstract: 13",
         "summary has numbers not in the abstract: 21",
         "limits has numbers not in the abstract: 4"]
     text = ri.write_draft(result, tmp_path).read_text("utf-8")
-    assert text.count("# CHECK:") == 5 and "# CHECK: limits has numbers" in text
+    assert text.count("# CHECK:") == 6 and "# CHECK: limits has numbers" in text
 
 
-def test_a_draft_whose_numbers_are_all_in_the_abstract_has_no_check_line(tmp_path):
+RULES_NOTE = "claim c1 says it supports the plan rule(s) L5: check that the abstract backs each rule"
+
+
+def test_a_claim_with_supports_rules_gets_a_check_line_that_names_the_rules(tmp_path):
     reply = json.loads(json.dumps(MODEL_REPLY))
-    reply["claims"][0]["numbers"] = {"improvement_pct": 3}
+    reply["claims"][0].update(numbers={"improvement_pct": 3}, supports_rules=["L5", "L4"])
+    result = ri.draft(FakeClaude(reply), ri.fetch_paper("90000100", http(europepmc_reply())), model="fake")
+    note = "claim c1 says it supports the plan rule(s) L5, L4: check that the abstract backs each rule"
+    assert result["notes"] == [note]
+    assert f"# CHECK: {note}" in ri.write_draft(result, tmp_path).read_text("utf-8")
+
+
+def test_a_draft_whose_numbers_are_all_in_the_abstract_and_no_rules_has_no_check_line():
+    reply = json.loads(json.dumps(MODEL_REPLY))
+    reply["claims"][0].update(numbers={"improvement_pct": 3}, supports_rules=[])
     result = ri.draft(FakeClaude(reply), ri.fetch_paper("90000100", http(europepmc_reply())), model="fake")
     assert result["notes"] == []
+
+
+def test_the_number_check_keeps_the_sign():
+    assert ri.numbers_in("SMD: -0.2; CI -0.58-0.19") == {"-0.2", "-0.58", "0.19"}
+    assert ri.numbers_in("SMD \u22120.34, CI \u22120.80 to 0.13") == {"-0.34", "-0.80", "0.13"}
+    assert ri.numbers_in("weeks 12-16 and 0.12-1.66") == {"12", "16", "0.12", "1.66"}
+    paper = {"claims": [{"id": "c1", "text": "SMD 0.2", "context": "", "numbers": {}, "supports_rules": []}]}
+    assert ri.number_notes(paper, "SMD: -0.2") == ["claim c1 has numbers not in the abstract: 0.2"]
+    paper["claims"][0]["text"] = "SMD -0.2"
+    assert ri.number_notes(paper, "SMD: -0.2") == []
 
 
 def test_names_with_digits_are_not_numbers_and_a_missing_year_is_a_lookup_error():

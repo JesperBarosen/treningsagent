@@ -31,7 +31,6 @@ import json
 import logging
 import re
 import sys
-import threading
 import unicodedata
 from datetime import date
 from pathlib import Path
@@ -46,7 +45,6 @@ log = logging.getLogger(__name__)
 
 INTAKE_THRESHOLD = 0.7  # higher than research.RERANK_THRESHOLD (0.5): the library should grow slowly
 TOPIC_MAX = 80
-QUEUE_DEADLINE_S = 4.0  # a little over db.PostgresStore.QUEUE_TIMEOUT (3 s), far under RESEARCH_TIMEOUT (15 s)
 # Europe PMC publication types that qualify (shown_type in europepmc.to_live).
 INTAKE_TYPES = ("meta-analysis", "systematic review", "randomized controlled trial",
                 "practice guideline", "guideline")
@@ -86,25 +84,22 @@ def queue(store, papers: list[dict], scores: list[float], sport: str | None,
         if not found:
             return
         topic = topic_for(sport, categories)
+        found.sort()  # a fixed order, so two searches cannot lock rows in opposite orders
         pmids, kept = [p for p, _ in found], [s for _, s in found]
     except Exception:
         log.warning("research intake: could not queue a live paper", exc_info=True)
         return
 
-    # One call; the library check happens in the function. The store's own
-    # statement timeout ends a slow or locked write, and this deadline is the
-    # backstop: the reply goes out when it passes, whatever the write is doing.
-    def work() -> None:
-        try:
-            write(pmids, kept, topic)
-        except Exception:  # a missing function, a closed connection, anything
-            log.warning("research intake: could not queue a live paper", exc_info=True)
-
-    thread = threading.Thread(target=work, daemon=True)
-    thread.start()
-    thread.join(QUEUE_DEADLINE_S)
-    if thread.is_alive():
-        log.warning("research intake: the queue write took more than %s s; the answer goes on", QUEUE_DEADLINE_S)
+    # One inline call in its own transaction on the request's connection; the
+    # library check happens in the function. The store's `set local
+    # statement_timeout` ends a slow or locked write and the transaction rolls
+    # back, so the next store call works. A stall of the network itself hits
+    # this call like every other DB call. Only the error's class is logged: its
+    # text could hold query parameters.
+    try:
+        write(pmids, kept, topic)
+    except Exception as e:  # a missing function, a timeout, a closed connection, anything
+        log.warning("research intake: could not queue a live paper (%s)", type(e).__name__)
 
 
 # --- Drafting ----------------------------------------------------------------
@@ -237,7 +232,10 @@ def build(meta: dict, raw: dict) -> dict:
     return {"paper": paper, "queries": queries, "notes": number_notes(paper, meta["abstract"])}
 
 
-NUMBER = re.compile(r"\d+(?:\.\d+)?")
+# A leading minus is part of the number (-0.2 is not 0.2) unless it follows a
+# digit or letter: "12-16" and "0.12-1.66" are ranges, not negatives.
+NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?|\d+(?:\.\d+)?")
+MINUSES = str.maketrans({"\u2212": "-", "\u2013": "-", "\u2014": "-", "\u2012": "-"})
 NAMES_WITH_DIGITS = re.compile(r"\bVO2(?:max|peak)?\b|\bI2\b|\bI²|\bH2O\b|\bCO2\b", re.IGNORECASE)
 # The paper's own fields that can hold a number (not the key, title, authors, year, doi, pmid, url).
 NUMBER_FIELDS = ("sample_size", "population", "evidence_reason", "summary", "why_recommended", "limits")
@@ -251,7 +249,7 @@ def numbers_in(value) -> set[str]:
         return set().union(*(numbers_in(v) for v in value)) if value else set()
     if value is None or isinstance(value, bool):
         return set()
-    return set(NUMBER.findall(NAMES_WITH_DIGITS.sub(" ", str(value))))
+    return set(NUMBER.findall(NAMES_WITH_DIGITS.sub(" ", str(value)).translate(MINUSES)))
 
 
 def number_notes(paper: dict, abstract: str) -> list[str]:
@@ -264,6 +262,9 @@ def number_notes(paper: dict, abstract: str) -> list[str]:
         extra = sorted(numbers_in([c["text"], c["context"], c["numbers"]]) - known, key=float)
         if extra:
             notes.append(f"claim {c['id']} has numbers not in the abstract: {', '.join(extra)}")
+        if c["supports_rules"]:
+            notes.append(f"claim {c['id']} says it supports the plan rule(s) {', '.join(map(str, c['supports_rules']))}:"
+                         " check that the abstract backs each rule")
     for field in NUMBER_FIELDS:
         extra = sorted(numbers_in(paper.get(field)) - known, key=float)
         if extra:

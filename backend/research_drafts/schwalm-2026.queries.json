@@ -8,7 +8,8 @@
       "tags": [],
       "query": "Does altitude or hypoxic training help distance runners run more efficiently or race faster than normal training?",
       "gold": {
-        "schwalm-2026:c1": 2
+        "schwalm-2026:c1": 2,
+        "schwalm-2026:c3": 1
       }
     },
     {

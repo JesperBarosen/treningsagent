@@ -1,7 +1,7 @@
 # DRAFT from research_intake (2026-12-21): written by Claude from the abstract only.
 # Read every line against the paper, then set recommended: true and add reviewed_by and
 # reviewed_on before moving it to research-library/papers.
-# CHECK: sample_size has numbers not in the abstract: 16
+# CHECK: sample_size has numbers not in the abstract: 16 (checked by hand: the abstract spells it "Sixteen RCTs"; 13 were pooled)
 key: schwalm-2026
 title: Does Hypoxic Training Improve Running Economy and Performance of Elite and Competitive Middle-
   and Long-Distance Runners? A Systematic Review With Meta-Analysis of Randomized Controlled Trials
@@ -24,8 +24,8 @@ sample_size: 16
 population: Competitive and elite middle- and long-distance runners taking part in randomized controlled
   trials of hypoxic (altitude) training versus normoxic training
 evidence: moderate
-evidence_reason: It pools 13 randomized trials with small samples, many with few women, and some outcomes
-  show high heterogeneity (I² = 82% for VO2max), so it is more than a single trial but not a large, consistent
+evidence_reason: It pools 13 randomized trials, women made up only 4% to 19% of the subjects, and heterogeneity
+  was high for VO2max (I² = 82%), so it is more than a single trial but not a large, consistent
   meta-analysis.
 sports:
 - running
@@ -34,12 +34,12 @@ categories:
 recommended: false
 summary: The authors pooled randomized trials of hypoxic training in competitive distance runners and
   compared them with normoxic training. Altitude training did not clearly improve running economy, VO2max
-  or time-trial performance. It did show a benefit for time to exhaustion, with a moderate-to-large pooled
-  effect.
+  or time-trial performance. It did show a benefit for time to exhaustion (pooled SMD 0.89, with a wide confidence
+  interval).
 why_recommended: A running coach weighing altitude or hypoxic training for distance athletes should know
   that the trial evidence does not show a clear gain in running economy or time-trial performance.
-limits: The pooled groups were small, with only 4% to 19% women depending on the outcome. The authors
-  say future trials should specifically study elite athletes, since current evidence is limited there.
+limits: Women were a small share of the subjects, 4% to 19% depending on the outcome. The authors say future
+  trials should specifically investigate the effects of altitude training on running economy in elite athletes.
 claims:
 - id: c1
   text: Altitude training did not improve running economy compared with normoxic training.

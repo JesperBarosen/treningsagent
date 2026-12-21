@@ -812,7 +812,7 @@ class PostgresStore:
             conn.execute("insert into public.research_suggestions (pmid, title) values (%s, %s)"
                          " on conflict (user_id, pmid) do nothing", (pmid, title))
 
-    QUEUE_TIMEOUT = "3s"  # at most RESEARCH_TIMEOUT: a slow or locked table must not hold up a reply
+    QUEUE_TIMEOUT = "1s"  # a slow or locked table must not hold up a reply for long
 
     def queue_research_intake(self, pmids: list[str], scores: list[float], topic: str) -> None:
         """Queue good live papers for the library draft script (research_intake.py),

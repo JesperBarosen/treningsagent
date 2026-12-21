@@ -94,6 +94,19 @@ def test_the_function_refuses_bad_arguments(conn, args):  # noqa: F811
     assert rows(conn[0]) == []
 
 
+def test_after_a_failed_queue_call_the_connection_is_clean_and_the_next_call_works(conn):  # noqa: F811
+    store = make_store(conn)
+    with pytest.raises(psycopg.errors.RaiseException):
+        store.queue_research_intake(["12ab"], [0.8], "running")
+    c = conn[0]
+    assert c.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
+    # `set local` ended with the rolled-back transaction: no 1 s timeout, no user role.
+    assert c.execute("select current_setting('statement_timeout') as t").fetchone()["t"] != "1s"
+    assert c.execute("select current_user as u").fetchone()["u"] != "authenticated"
+    store.queue_research_intake([PMID], [0.8], "running")
+    assert [r["pmid"] for r in rows(c)] == [PMID]
+
+
 def test_a_paper_in_the_library_is_not_queued(conn):  # noqa: F811
     c = conn[0]
     c.execute("insert into public.research_papers (key, title, authors, year, journal, url, pmid, study_type,"
