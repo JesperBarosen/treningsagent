@@ -70,6 +70,7 @@ Never two agents at once. For each branch, in the order of the plan:
    - A FAIL that says `could not check` for a reason no builder can fix (no key, no database): no fix round. The branch can pass "with unchecked criteria". List each one under "Do first" with the command.
    - `Also seen` faults and reviewer **consider** notes: when this branch caused a fault that blocks or misleads the user, add a criterion for it to the contract (mark it "added after round <n>") and run a fix round. A cosmetic fault, a style opinion and a fault older than the branch go in Progress as follow-ups.
    - All PASS: commit (subject line and a short body). Leave the okt file out.
+   - Cases: for each must-fix and each FAIL a builder caused (not `could not check`) that the reviewer or qa did not already propose, add a proposed eval case for the agent that built it: `node scripts/agent-team/inbox.mjs add --kind case --agent <frontend|backend> --dim <dim> --evidence "<file:line>" --text "<the fault and what a good answer says>"`. The dream turns it into a case.
 8. **Progress.** Add the report to the okt file:
 
 ```

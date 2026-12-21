@@ -60,6 +60,17 @@ test("a used line cannot be split by newlines in its text", () => {
   assert.equal(used.length, 1);
 });
 
+test("a proposed case needs a dim and evidence, not a type, and round-trips", () => {
+  const c = { kind: "case", agent: "backend", dim: "correctness", evidence: "backend/plans.py:120", text: "The plan kept the old PB as the start: a good answer uses the recent race." };
+  assert.deepEqual(validateNote(c), []);
+  assert.match(validateNote({ ...c, dim: "vibes" })[0], /--dim/);
+  assert.match(validateNote({ ...c, evidence: "somewhere" })[0], /evidence/);
+  assert.match(validateNote({ ...c, kind: "other" })[0], /--kind/);
+  const { notes } = parseInbox(formatNote(c, "bac-1"));
+  assert.deepEqual([notes[0].type, notes[0].dim, notes[0].evidence], ["case", "correctness", c.evidence]);
+  assert.equal(parseInbox(formatNote(good, "rev-2")).notes[0].dim, undefined, "an ordinary note has no dim");
+});
+
 test("the CLI appends to the inbox folder and refuses bad input", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "inbox-test-"));
   const script = path.join(import.meta.dirname, "inbox.mjs");

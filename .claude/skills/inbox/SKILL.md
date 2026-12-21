@@ -17,6 +17,20 @@ node scripts/agent-team/inbox.mjs add --agent <you> --type <mistake|pattern|pref
 - **Types:** `mistake` (something went wrong and the cause is known), `pattern` (a way that worked), `preference` (the user chose or corrected something), `source` (a paper, page or file worth reading again).
 - **Confidence:** `high` when a test or a user correction proves it, `med` when you saw it once, `low` when you suspect it.
 
+## When a check found a real fault: propose an eval case
+
+A reviewer **must fix** or a qa **FAIL** that a builder caused is a mistake the agents should not make again. Propose a case for the agent that wrote the code:
+
+```
+node scripts/agent-team/inbox.mjs add --kind case --agent <frontend|backend|...> --dim <correctness|repo-rules|design|security|tests|evidence|scope> --evidence "<file:line | #PR | commit>" --text "<the fault, the input that shows it, and what a good answer says>"
+```
+
+The dream checks the fault against the code, writes the case (`suite`, `dim`, `known_good`) into `evals/agent-team/cases/<agent>.json`, drops duplicates and keeps at most 12 per agent.
+
+## From a subfolder
+
+The script path is relative to the repo root. When your shell is in a subfolder (such as `backend/`), call `node ../scripts/agent-team/inbox.mjs ...` or use its absolute path. Do not `cd` first: the read-only hook blocks a second command.
+
 ## When a memory note helped or was wrong
 
 If you used a note from your `MEMORY.md` or a topic file, record it. The note id is the topic file name without `.md`.

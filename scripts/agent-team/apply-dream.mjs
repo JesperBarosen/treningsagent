@@ -2,7 +2,8 @@
 // The dreamer cannot write to .claude/ itself (a protected path), and it should not: this
 // script is plain code that anyone can read, so the rules below are not up to a model.
 //
-//   node scripts/agent-team/apply-dream.mjs [--staging .dream/staging] [--input .dream/input] [--today YYYY-MM-DD]
+//   node scripts/agent-team/apply-dream.mjs [--staging .dream/staging] [--input .dream/input]
+//        [--cases .dream/cases] [--today YYYY-MM-DD]
 //
 // Rules, in order:
 //  1. Only on a dream/* branch.
@@ -11,15 +12,21 @@
 //     code) is rejected and named in the report.
 //  3. An agent file may change only between <!-- learned:start --> and <!-- learned:end -->.
 //  4. No personal path, email, secret, or 12 words copied from the transcript digest.
-//  5. A topic file needs id, type and last-used; MEMORY.md stays within 200 lines;
+//  5. A topic file needs id, type, last-used and scope; MEMORY.md stays within 200 lines;
 //     every relative link must resolve.
-// Then: topics the agents used get a new last-used date, and notes that nobody used for
-// 8 weeks while their agent was called 3+ times move to archive.md.
+//  6. Scope: a staged topic and every new or changed learned rule says `general` or `project`.
+//     One that links or names a repo file (backend/..., CLAUDE.md, ...) must be `project`.
+//     Old topics and rules without scope are kept and counted: a dream adds scope to what it touches.
+// Then: proposed eval cases in .dream/cases/<agent>.json are checked and merged into
+// evals/agent-team/cases/<agent>.json (no duplicates, at most 12 per agent); topics the agents
+// used get a new last-used date, and notes that nobody used for 8 weeks while their agent was
+// called 3+ times move to archive.md.
 import fs from "node:fs";
 import path from "node:path";
-import { AGENTS, git, parseArgs, repoRoot } from "./lib.mjs";
+import { AGENTS, DIMS, MAX_CASES, SCOPES, git, parseArgs, repoRoot } from "./lib.mjs";
 import { checkText, shingles } from "./privacy-check.mjs";
-import { parseInbox } from "./inbox.mjs";
+import { EVIDENCE, parseInbox } from "./inbox.mjs";
+import { checkAnswer } from "./eval.mjs";
 
 export const LEARNED_START = "<!-- learned:start -->";
 export const LEARNED_END = "<!-- learned:end -->";
@@ -55,6 +62,168 @@ export function outsideLearned(text) {
 }
 
 export const isAllowedPath = (rel) => ALLOW.some((re) => re.test(rel));
+const CASE_FILE = new RegExp(`^evals/agent-team/cases/(${A})\\.json$`);
+
+// Repo files a text links to or names. Links between memory notes do not count: a general note
+// may point at another note. `from` is the note's repo path, for resolving relative links.
+const REPO_PATH = /(?:^|[\s`'"(\[])((?:backend|frontend|scripts|supabase|docs|evals|\.github|\.claude)\/[\w./-]*\w|CLAUDE\.md|README\.md|AGENTS\.md)/g;
+export function repoLinks(text, from = "") {
+  const found = [];
+  for (const l of linksOf(text)) {
+    const target = path.posix.normalize(path.posix.join(path.posix.dirname(from), l));
+    if (!target.startsWith(".claude/agent-memory/")) found.push(l);
+  }
+  for (const m of text.matchAll(REPO_PATH)) if (!m[1].startsWith(".claude/agent-memory/")) found.push(m[1]);
+  return [...new Set(found)];
+}
+
+// Why a scope value is wrong, or null. `text` is what the scope covers (a topic body, a rule line).
+export function scopeProblem(scope, text, from = "") {
+  if (!scope) return `no scope (add scope: ${SCOPES.join(" | ")})`;
+  if (!SCOPES.includes(scope)) return `scope "${scope}" is not ${SCOPES.join(" or ")}`;
+  const links = repoLinks(text, from);
+  if (scope === "general" && links.length) return `scope is general but it links a repo file (${links.slice(0, 3).join(", ")}): make it project`;
+  return null;
+}
+
+// A learned rule line: "- <rule>. (topic-id, general)". Old lines have no scope: "(topic-id)".
+export function parseRule(line) {
+  const m = /^\s*-\s+(.*?)\s*\(([a-z0-9-]+)(?:,\s*([a-z]+))?\)\s*$/.exec(line);
+  return m ? { text: m[1], topic: m[2], scope: m[3] ?? null } : null;
+}
+const learnedLines = (text) => {
+  const s = text.indexOf(LEARNED_START);
+  const e = text.indexOf(LEARNED_END);
+  if (s < 0 || e < s) return [];
+  return text.slice(s + LEARNED_START.length, e).replace(/\r\n/g, "\n").split("\n").filter((l) => /^\s*-\s/.test(l));
+};
+
+// An inbox note id, as inbox.mjs newId makes it: <agent prefix>-<12 digits>-<short random>.
+export const INBOX_ID = /^[a-z]{1,8}-\d{12}-[a-z0-9]{1,8}$/;
+const isDay = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+
+// A proposed eval case (from a reviewer must-fix or a qa FAIL, written by the dreamer).
+export function caseProblems(c) {
+  const p = [];
+  if (!c || typeof c !== "object") return ["not an object"];
+  if (typeof c.id !== "string" || !/^[a-z0-9-]+$/.test(c.id)) p.push("id must be lower-case letters, digits and hyphens");
+  if (typeof c.prompt !== "string" || c.prompt.trim().length < 20) p.push("prompt needs at least 20 characters");
+  if (!Array.isArray(c.must) || !c.must.length) p.push("must needs at least one regex");
+  if (c.must_not !== undefined && !Array.isArray(c.must_not)) p.push("must_not must be a list");
+  for (const re of [...(Array.isArray(c.must) ? c.must : []), ...(Array.isArray(c.must_not) ? c.must_not : [])]) {
+    try {
+      new RegExp(re, "i");
+    } catch {
+      p.push(`not a regex: ${re}`);
+    }
+  }
+  if (c.suite !== "learned") p.push('suite must be "learned" (a dream adds only learned cases)');
+  if (!DIMS.includes(c.dim)) p.push(`dim must be one of ${DIMS.join(", ")}`);
+  if (typeof c.source !== "string" || !EVIDENCE.test(c.source)) p.push("source needs evidence (file:line, #PR, commit or test:name)");
+  // `from` and `added` are committed too, so they are checked like the rest (no free text).
+  if (c.from !== undefined && (typeof c.from !== "string" || !INBOX_ID.test(c.from))) p.push("from must be an inbox note id (e.g. qa-202612171706-qy)");
+  if (c.added !== undefined && !isDay(c.added)) p.push("added must be a date, YYYY-MM-DD");
+  if (typeof c.known_good !== "string" || !c.known_good.trim()) p.push("known_good needs an answer that passes the case");
+  else if (!p.length) {
+    const failed = checkAnswer(c.known_good, { must: c.must, must_not: c.must_not ?? [] });
+    if (failed.length) p.push(`known_good does not pass its own case (${failed.join("; ")})`);
+  }
+  return p;
+}
+
+const normPrompt = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+// Merge new cases into an agent's list: drop invalid ones and duplicates (same id, or the same
+// prompt), then keep at most `max`: the oldest learned cases go first, core cases stay.
+export function mergeCases(existing, proposed, { today = new Date().toISOString().slice(0, 10), max = MAX_CASES, source = null } = {}) {
+  const out = { cases: [...existing], added: [], rejected: [], duplicates: [], removed: [] };
+  for (const c of proposed) {
+    const problems = caseProblems(c);
+    const findings = problems.length ? [] : checkText([c.prompt, c.known_good, c.source, c.from ?? "", c.added ?? "", ...(c.must ?? []), ...(c.must_not ?? [])].join("\n"), source);
+    if (problems.length || findings.length) {
+      out.rejected.push({ id: c?.id ?? "?", reason: [...problems, ...findings.map((f) => `privacy: ${f}`)].join("; ") });
+      continue;
+    }
+    const twin = out.cases.find((o) => o.id === c.id || normPrompt(o.prompt) === normPrompt(c.prompt));
+    if (twin) {
+      out.duplicates.push({ id: c.id, of: twin.id });
+      continue;
+    }
+    const kept = { id: c.id, suite: "learned", dim: c.dim, source: c.source, prompt: c.prompt, must: c.must, must_not: c.must_not ?? [], known_good: c.known_good, added: today }; // always today: a dreamer's date (e.g. 2999-01-01) would dodge the 12-case cap
+    if (c.from) kept.from = c.from;
+    out.cases.push(kept);
+    out.added.push(c.id);
+  }
+  while (out.cases.length > max) {
+    const learned = out.cases.map((c, i) => ({ c, i })).filter(({ c }) => c.suite === "learned");
+    if (!learned.length) break; // core cases are never dropped here
+    learned.sort((a, b) => String(a.c.added ?? "").localeCompare(String(b.c.added ?? "")) || a.i - b.i);
+    const drop = learned[0];
+    out.cases.splice(drop.i, 1);
+    out.removed.push(drop.c.id);
+    out.added = out.added.filter((id) => id !== drop.c.id);
+  }
+  return out;
+}
+
+// After the eval: a new case is kept only when it proves its lesson, i.e. it failed on the old
+// memory in every run and passed on the new memory in every run. One that passed on the old
+// memory measures nothing and would take one of the 12 slots; one that was not evaluated (no
+// eval, a usage stop, an error) or whose memory was reverted proves nothing either. Dropped
+// cases leave the case file and are named in the report. `added` is ["agent/id", ...] from
+// apply; `verdicts` is what eval.mjs compare wrote (with perCase).
+// `removed` and `oldRoot`: a learned case that made room for a dropped one comes back from the
+// old checkout, while the agent stays within MAX_CASES.
+export function settleNewCases({ root, added = [], verdicts = [], removed = [], oldRoot = null }) {
+  const out = { results: [], dropped: [] };
+  const fmt = (runs) => {
+    if (!runs.length) return "not run";
+    const errors = runs.filter((r) => r === null).length; // a run error (eval.mjs perCase)
+    return `${runs.filter((r) => r === true).length}/${runs.length} pass${errors ? `, ${errors} run error` : ""}`;
+  };
+  const drop = new Map(); // agent -> Set of ids
+  for (const full of added) {
+    const [agent, id] = full.split("/");
+    const v = verdicts.find((x) => x.agent === agent);
+    const pc = v?.perCase?.find((x) => x.case === id);
+    const res = { id: full, old: fmt(pc?.old ?? []), new: fmt(pc?.new ?? []) };
+    out.results.push(res);
+    let reason = null;
+    // A null run is a run error: the case was not evaluated, whatever the other runs say.
+    if (!v || v.error || !pc || !pc.old.length || !pc.new.length || [...pc.old, ...pc.new].some((r) => r === null || r === undefined)) reason = "not evaluated";
+    else if (pc.old.some(Boolean)) reason = "passed on the old memory: it measures nothing";
+    else if (!v.keep) reason = "its memory change was reverted";
+    else if (!pc.new.every(Boolean)) reason = "failed on the new memory: the lesson does not teach it";
+    if (reason) {
+      out.dropped.push({ ...res, reason });
+      if (!drop.has(agent)) drop.set(agent, new Set());
+      drop.get(agent).add(id);
+    }
+  }
+  for (const [agent, ids] of drop) {
+    const file = path.join(root, "evals", "agent-team", "cases", `${agent}.json`);
+    if (!fs.existsSync(file)) continue;
+    const cases = JSON.parse(fs.readFileSync(file, "utf8")).filter((c) => !(c.suite === "learned" && ids.has(c.id)));
+    const oldFile = oldRoot && path.join(oldRoot, "evals", "agent-team", "cases", `${agent}.json`);
+    const oldCases = oldFile && fs.existsSync(oldFile) ? JSON.parse(fs.readFileSync(oldFile, "utf8")) : [];
+    for (const r of removed.filter((x) => x.startsWith(`${agent}/`))) {
+      const back = oldCases.find((c) => `${agent}/${c.id}` === r);
+      if (back && cases.length < MAX_CASES && !cases.some((c) => c.id === back.id)) {
+        cases.push(back);
+        (out.restored ??= []).push(r);
+      }
+    }
+    fs.writeFileSync(file, formatCases(cases));
+  }
+  return out;
+}
+
+// The case files keep their hand-written layout: one key per line, lists on one line.
+export function formatCases(cases) {
+  const val = (v) => (Array.isArray(v) ? `[${v.map((x) => JSON.stringify(x)).join(", ")}]` : JSON.stringify(v));
+  if (!cases.length) return "[]\n";
+  return `[\n${cases.map((c) => `  {\n${Object.entries(c).map(([k, v]) => `    ${JSON.stringify(k)}: ${val(v)}`).join(",\n")}\n  }`).join(",\n")}\n]\n`;
+}
 
 // Anything in the worktree that changed outside the allowlist (the dreamer wrote it directly,
 // or a tool did) is undone, so "git add -A" can only ever commit allowed paths.
@@ -66,7 +235,7 @@ export function revertStray(root) {
     const m = /^([ MADRCU?!]{1,2})\s+(.*)$/.exec(line); // git() trims, so the first line may lack its leading space
     if (!m) continue;
     const rel = m[2].replace(/^"|"$/g, "");
-    if (rel.startsWith(".dream/") || isAllowedPath(rel) || rel === "evals/agent-team/history.jsonl") continue;
+    if (rel.startsWith(".dream/") || isAllowedPath(rel) || CASE_FILE.test(rel) || rel === "evals/agent-team/history.jsonl") continue;
     stray.push(rel);
     if (m[1].trim() === "??") fs.rmSync(path.join(root, rel), { recursive: true, force: true });
     else git(root, ["checkout", "--", rel]);
@@ -84,8 +253,9 @@ function walk(dir, base = dir) {
 
 const linksOf = (text) => [...text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^[a-z]+:/i.test(l));
 
-export function applyDream({ root, staging, input, branch, today, agentCalls = {} }) {
-  const report = { accepted: [], rejected: [], archived: [], touched: [], orphans: [], warnings: [] };
+export function applyDream({ root, staging, input, branch, today, agentCalls = {}, cases = path.join(path.dirname(staging), "cases") }) {
+  const report = { accepted: [], rejected: [], archived: [], touched: [], orphans: [], warnings: [], scopes: { general: [], project: [] }, unscoped: 0, cases: { added: [], rejected: [], duplicates: [], removed: [] } };
+  const scoped = [];
   if (!branch?.startsWith("dream/")) {
     throw new Error(`apply-dream runs only on a dream/* branch (this one is "${branch}")`);
   }
@@ -117,6 +287,28 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
         reject("agent file changed outside the learned block");
         continue;
       }
+      // A new or changed rule needs a scope. An old rule line, unchanged, may still lack one.
+      const old = new Set(learnedLines(current).map((l) => l.trim()));
+      const agent = path.posix.basename(rel, ".md");
+      const bad = [];
+      const rules = [];
+      for (const line of learnedLines(text)) {
+        const r = parseRule(line);
+        const unchanged = old.has(line.trim());
+        if (!r) {
+          if (!unchanged) bad.push(`rule line has no "(topic-id, general|project)": ${line.trim().slice(0, 60)}`);
+          continue;
+        }
+        if (!r.scope && unchanged) continue; // an old rule: counted in report.unscoped below
+        const problem = scopeProblem(r.scope, r.text, rel);
+        if (problem) bad.push(`rule (${r.topic}): ${problem}`);
+        else rules.push({ scope: r.scope, item: `${agent} rule: ${r.text} (${r.topic})` });
+      }
+      if (bad.length) {
+        reject(bad.join("; "));
+        continue;
+      }
+      scoped.push(...rules.map((r) => ({ ...r, rel })));
     }
     // An agent file is checked only inside its learned block: the rest is unchanged by the rule above.
     const toCheck = /^\.claude\/agents\//.test(rel) ? text.slice(text.indexOf(LEARNED_START), text.indexOf(LEARNED_END)) : text;
@@ -126,7 +318,7 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
       continue;
     }
     if (/\/topics\//.test(rel)) {
-      const { data } = parseFrontmatter(text);
+      const { data, body } = parseFrontmatter(text);
       const missing = ["id", "type", "last-used"].filter((k) => !data[k]);
       if (missing.length) {
         reject(`topic file lacks ${missing.join(", ")}`);
@@ -136,6 +328,15 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
         reject(`id "${data.id}" differs from the file name`);
         continue;
       }
+      // The evidence line always names repo files; the scope is about the lesson itself (the body).
+      const problem = scopeProblem(data.scope, body, rel);
+      if (problem) {
+        reject(`topic ${problem}`);
+        continue;
+      }
+      const agent = rel.split("/")[2];
+      const title = /^#\s+(.+)$/m.exec(body)?.[1]?.trim() ?? data.id;
+      scoped.push({ scope: data.scope, item: `${agent}/${data.id}: ${title}`, rel });
     }
     if (/MEMORY\.md$/.test(rel) && text.split(/\r?\n/).length > MEMORY_LINES) {
       reject(`MEMORY.md is over ${MEMORY_LINES} lines`);
@@ -162,6 +363,34 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
     fs.writeFileSync(target, text);
     report.accepted.push(rel);
   }
+  for (const s of scoped) if (candidates.has(s.rel)) report.scopes[s.scope].push(s.item);
+
+  // 3b. Proposed eval cases: .dream/cases/<agent>.json holds a list of new cases for that agent.
+  for (const f of fs.existsSync(cases) ? fs.readdirSync(cases) : []) {
+    const agent = f.replace(/\.json$/, "");
+    if (!f.endsWith(".json") || !AGENTS.includes(agent)) {
+      report.cases.rejected.push({ id: f, reason: "not <agent>.json for a known agent" });
+      continue;
+    }
+    let proposed;
+    try {
+      proposed = JSON.parse(fs.readFileSync(path.join(cases, f), "utf8"));
+      if (!Array.isArray(proposed)) throw new Error("not a list");
+    } catch (e) {
+      report.cases.rejected.push({ id: f, reason: `not a JSON list of cases: ${e.message}` });
+      continue;
+    }
+    const file = path.join(root, "evals", "agent-team", "cases", `${agent}.json`);
+    const existing = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
+    const m = mergeCases(existing, proposed, { today, source });
+    for (const k of ["rejected", "duplicates"]) report.cases[k].push(...m[k].map((x) => ({ ...x, agent })));
+    report.cases.added.push(...m.added.map((id) => `${agent}/${id}`));
+    report.cases.removed.push(...m.removed.map((id) => `${agent}/${id}`));
+    if (m.added.length || m.removed.length) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, formatCases(m.cases));
+    }
+  }
 
   // 4. last-used from the agents' "helped" lines, then archive what nobody used.
   const used = readUsed(input);
@@ -181,6 +410,16 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
     archiveStale(memDir, agent, today, agentCalls[agent] ?? 0, report);
     warnDeadLinks(memDir, agent, report);
     reportOrphans(memDir, agent, report);
+  }
+  // Old notes and rules from before the scope field: not an error, so a dream never fails on
+  // them. The dream adds scope to every note it touches; this count shows what is left.
+  for (const agent of AGENTS) {
+    const topics = path.join(root, ".claude", "agent-memory", agent, "topics");
+    for (const f of fs.existsSync(topics) ? fs.readdirSync(topics) : []) {
+      if (!parseFrontmatter(fs.readFileSync(path.join(topics, f), "utf8")).data.scope) report.unscoped++;
+    }
+    const agentFile = path.join(root, ".claude", "agents", `${agent}.md`);
+    if (fs.existsSync(agentFile)) report.unscoped += learnedLines(fs.readFileSync(agentFile, "utf8")).filter((l) => !parseRule(l)?.scope).length;
   }
   for (const [id, n] of used.wrong) report.warnings.push(`note ${id} was marked wrong ${n}x: review it`);
   return report;
@@ -254,6 +493,26 @@ function reportOrphans(memDir, agent, report) {
   }
 }
 
+// The report sections that come from the apply step: general notes apart from project notes
+// (the general ones are for the user's toolkit), and the eval cases.
+export function reportSections(applied) {
+  const s = applied.scopes ?? { general: [], project: [] };
+  const list = (xs) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "- None.");
+  const c = applied.cases ?? { added: [], rejected: [], duplicates: [], removed: [] };
+  return (
+    `\n## General notes, for your toolkit\n\nLessons that hold in any repo. Copy the ones you want into the toolkit.\n\n${list(s.general)}\n` +
+    `\n## Project notes\n\n${list(s.project)}\n` +
+    (applied.unscoped ? `\n${applied.unscoped} older notes and rules have no scope yet. A dream adds it when it touches them.\n` : "") +
+    `\n## Eval cases\n\n- Added: ${c.added.join(", ") || "none"}.\n` +
+    (c.results?.length ? `- Proof (a kept case fails on the old memory and passes on the new): ${c.results.map((r) => `${r.id} old ${r.old}, new ${r.new}`).join("; ")}.\n` : "") +
+    (c.dropped?.length ? `- Dropped after the eval: ${c.dropped.map((d) => `${d.id} (${d.reason})`).join("; ")}.\n` : "") +
+    (c.restored?.length ? `- Put back, since the case that replaced it was dropped: ${c.restored.join(", ")}.\n` : "") +
+    (c.duplicates.length ? `- Duplicates dropped: ${c.duplicates.map((d) => `${d.agent}/${d.id} (same as ${d.of})`).join(", ")}.\n` : "") +
+    (c.removed.length ? `- Removed, over ${MAX_CASES} per agent: ${c.removed.join(", ")}.\n` : "") +
+    (c.rejected.length ? `- Rejected: ${c.rejected.map((r) => `${r.agent ?? ""}/${r.id}: ${r.reason}`).join("; ")}.\n` : "")
+  );
+}
+
 function main() {
   const a = parseArgs(process.argv.slice(2));
   const root = repoRoot();
@@ -268,13 +527,15 @@ function main() {
     branch,
     today: a.today ?? new Date().toISOString().slice(0, 10),
     agentCalls,
+    cases: path.resolve(root, a.cases ?? ".dream/cases"),
   });
   for (const rel of revertStray(root)) report.rejected.push({ path: rel, reason: "changed outside the allowlist: reverted" });
   fs.mkdirSync(path.join(root, ".dream"), { recursive: true });
   fs.writeFileSync(path.join(root, ".dream", "apply-report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(
     `apply-dream: ${report.accepted.length} accepted, ${report.rejected.length} rejected, ` +
-      `${report.archived.length} archived, ${report.orphans.length} orphans`,
+      `${report.archived.length} archived, ${report.orphans.length} orphans, ` +
+      `${report.cases.added.length} cases added`,
   );
   for (const r of report.rejected) console.log(`  rejected ${r.path}: ${r.reason}`);
 }
