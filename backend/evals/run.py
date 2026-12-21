@@ -118,6 +118,9 @@ class MemoryResearch:
     def claim_live_search(self, limit, since) -> bool:
         return True
 
+    def queue_research_intake(self, pmids, scores, topic) -> None:
+        """Recorded papers are not real: an eval never fills the library's queue."""
+
     def search_research(self, query, embedding, sports, categories, k) -> list[dict]:
         return self.library.search_research(query, embedding, sports, categories, k) if self.library else []
 

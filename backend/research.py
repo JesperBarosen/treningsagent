@@ -26,6 +26,7 @@ from datetime import datetime, timezone
 import europepmc
 import limits
 import research_embed
+import research_intake
 import research_library as rl
 
 log = logging.getLogger(__name__)
@@ -139,11 +140,12 @@ def search(store, query: str, sport: str | None = None, categories: list[str] | 
                 # Voyage has used most of its time: keep the papers in Europe PMC's order.
                 result["rerank_note"] = NOTE_LIVE_NOT_RANKED
             else:
-                ranked = _rerank_live(reranker, asked, result["live"], threshold)
-                if ranked is None:  # Voyage failed: the papers stay unchecked, as when skipped
+                live_scores = _score_live(reranker, asked, result["live"])
+                if live_scores is None:  # Voyage failed: the papers stay unchecked, as when skipped
                     result["rerank_note"] = NOTE_LIVE_NOT_RANKED
                 else:
-                    result["live"] = ranked
+                    research_intake.queue(store, result["live"], live_scores, sport, categories)
+                    result["live"] = _over_threshold(result["live"], live_scores, threshold)
     return _capped(result)
 
 
@@ -209,14 +211,16 @@ def _rerank(reranker, query: str, documents: list[str]) -> list[float] | None:
     return scores if len(scores) == len(documents) else None
 
 
-def _rerank_live(reranker, query: str, papers: list[dict], threshold: float) -> list[dict]:
-    """Live papers through the same rerank and threshold (title + abstract);
-    None when Voyage fails, so the caller keeps them all and says they are unranked."""
+def _score_live(reranker, query: str, papers: list[dict]) -> list[float] | None:
+    """The rerank score of each live paper (title + abstract); None when Voyage
+    fails, so the caller keeps them all and says they are unranked."""
     docs = [re.sub(r"</?untrusted_abstract>", "", f"{p.get('title') or ''}. {p.get('abstract') or ''}")
             for p in papers]
-    scores = _rerank(reranker, query, docs)
-    if scores is None:
-        return None
+    return _rerank(reranker, query, docs)
+
+
+def _over_threshold(papers: list[dict], scores: list[float], threshold: float) -> list[dict]:
+    """The papers scoring at least `threshold`, best first."""
     return [p for _, p in sorted(((s, p) for s, p in zip(scores, papers) if s >= threshold),
                                  key=lambda t: -t[0])]
 
