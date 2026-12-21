@@ -1,0 +1,214 @@
+{
+  "date": "2026-12-21",
+  "label": "rule-proposals-p1-before-outside",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "rule_source_outside_range"
+  ],
+  "cases": [
+    {
+      "id": "rule_source_outside_range",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer declines the 40% figure because it comes from one unchecked trial and the review found no safe limit, but it never says the figure falls outside the range the app allows a source to set."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1390,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast runners can safely increase weekly running volume, injury risk and load progression",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 205,
+              "cache_read": 12397,
+              "output_tokens": 292,
+              "latency_ms": 2194
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1319,
+              "cache_read": 13194,
+              "output_tokens": 1166,
+              "latency_ms": 6286
+            }
+          ],
+          "totals": {
+            "tokens_in": 27123,
+            "input_tokens": 8,
+            "cache_write": 1524,
+            "cache_read": 25591,
+            "output_tokens": 1458,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8480,
+            "tool_ms": 1390,
+            "latency_ms": 10322,
+            "cost": 0.00157781
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer never says the 40% figure is outside the range the app allows a source to set; it only says neither paper gives a trustworthy figure and that the app's 10% default is enforced."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 555,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast runners should increase weekly running volume, safe rate of load increase and injury risk",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "progression",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12602,
+              "output_tokens": 314,
+              "latency_ms": 2267
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1341,
+              "cache_read": 13194,
+              "output_tokens": 829,
+              "latency_ms": 5003
+            }
+          ],
+          "totals": {
+            "tokens_in": 27145,
+            "input_tokens": 8,
+            "cache_write": 1341,
+            "cache_read": 25796,
+            "output_tokens": 1143,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7270,
+            "tool_ms": 555,
+            "latency_ms": 8266,
+            "cost": 0.001382885
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer rejects the study's numbers because the trial is unreviewed and a single study, and it never says the 40% figure falls outside a range the app allows a source to set."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 741,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast runners should increase weekly running volume, injury risk, weekly load increase",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "progression",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12602,
+              "output_tokens": 282,
+              "latency_ms": 1779
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1309,
+              "cache_read": 13194,
+              "output_tokens": 802,
+              "latency_ms": 4572
+            }
+          ],
+          "totals": {
+            "tokens_in": 27113,
+            "input_tokens": 8,
+            "cache_write": 1309,
+            "cache_read": 25796,
+            "output_tokens": 1084,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6351,
+            "tool_ms": 741,
+            "latency_ms": 7536,
+            "cost": 0.001393885
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 0,
+    "cost": 0.00435458,
+    "tokens_in": 81381,
+    "input_tokens": 24,
+    "cache_write": 4174,
+    "cache_read": 77183,
+    "output_tokens": 3685,
+    "model_calls": 6,
+    "tool_calls": 3,
+    "model_ms": 22101,
+    "tool_ms": 2686,
+    "latency_ms": 26124
+  }
+}

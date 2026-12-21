@@ -806,6 +806,64 @@ class PostgresStore:
         except psycopg.errors.UndefinedTable:
             return False
 
+    # --- Rule proposals (rule_proposals.py) -------------------------------------
+    # Need migration 20261221100000_rule_proposals.sql. Before it runs there are
+    # none, plans use the default rules, and proposing fails with a clear message.
+
+    RULE_PROPOSAL_COLUMNS = ("id", "rule", "value", "pmid", "cite", "title", "journal", "year", "grade",
+                             "quote", "reason", "status", "created_at", "decided_at")
+
+    def _rule_columns(self):
+        return sql.SQL(", ").join(map(sql.Identifier, self.RULE_PROPOSAL_COLUMNS))
+
+    def rule_proposals(self) -> list[dict]:
+        """The user's rule proposals, newest first."""
+        query = sql.SQL("select {} from public.rule_proposals order by created_at desc, id desc").format(
+            self._rule_columns())
+        try:
+            with self._as_user() as conn:
+                return conn.execute(query).fetchall()
+        except psycopg.errors.UndefinedTable:
+            return []
+
+    def insert_rule_proposal(self, row: dict) -> dict:
+        """A new proposal; the database makes it pending (user_id and status
+        come from the defaults, and the client may not set them)."""
+        keys = list(row)
+        query = sql.SQL("insert into public.rule_proposals ({}) values ({}) returning {}").format(
+            sql.SQL(", ").join(map(sql.Identifier, keys)), sql.SQL(", ").join(sql.Placeholder() * len(keys)),
+            self._rule_columns())
+        try:
+            with self._as_user() as conn:
+                return conn.execute(query, [row[k] for k in keys]).fetchone()
+        except psycopg.errors.UndefinedTable:
+            raise ValueError("rule proposals aren't set up yet (run the rule proposals migration)") from None
+        except psycopg.errors.CheckViolation as e:
+            raise ValueError(e.diag.message_primary) from None
+
+    def decide_rule_proposal(self, proposal_id: int, status: str, when: datetime,
+                             replaced: list[int], was: str) -> dict:
+        """Set one proposal's status, only if it is still `was`, and first
+        mark `replaced` ones in the same transaction, so there is never more
+        than one approved per rule. ValueError (a 409) when the status
+        changed meanwhile, or when another approval for the rule won the race
+        (the unique index)."""
+        try:
+            with self._as_user() as conn:
+                if replaced:
+                    conn.execute("update public.rule_proposals set status = 'replaced', decided_at = %s"
+                                 " where id = any(%s) and status = 'approved'", (when, replaced))
+                row = conn.execute(sql.SQL("update public.rule_proposals set status = %s, decided_at = %s"
+                                           " where id = %s and status = %s returning {}").format(
+                                               self._rule_columns()),
+                                   (status, when, proposal_id, was)).fetchone()
+                if row is None:  # gone, or decided by another request: change nothing
+                    raise ValueError("this proposal was decided meanwhile; reload and try again")
+        except psycopg.errors.UniqueViolation:
+            raise ValueError("another source for this rule was approved at the same moment; "
+                             "reload and try again") from None
+        return row
+
     def suggest_paper(self, pmid: str, title: str) -> None:
         """A live result the user wants in the library: it waits for review (#173)."""
         with self._as_user() as conn:

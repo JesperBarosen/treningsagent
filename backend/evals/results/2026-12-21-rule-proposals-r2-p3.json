@@ -1,0 +1,564 @@
+{
+  "date": "2026-12-21",
+  "label": "rule-proposals-r2-p3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "rule_source_proposed",
+    "rule_source_outside_range",
+    "research_live_no_rule_numbers"
+  ],
+  "cases": [
+    {
+      "id": "research_live_no_rule_numbers",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1094,
+              "result_chars": 1578,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and elevation for endurance running performance",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 13598,
+              "cache_read": 0,
+              "output_tokens": 228,
+              "latency_ms": 2022
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3602,
+              "cache_read": 11754,
+              "output_tokens": 1017,
+              "latency_ms": 5611
+            }
+          ],
+          "totals": {
+            "tokens_in": 28962,
+            "input_tokens": 8,
+            "cache_write": 17200,
+            "cache_read": 11754,
+            "output_tokens": 1245,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7633,
+            "tool_ms": 1094,
+            "latency_ms": 9219,
+            "cost": 0.0033876400000000004
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 697,
+              "result_chars": 1578,
+              "error": false,
+              "input": {
+                "query": "altitude training camp endurance performance weeks altitude",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 122,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13598,
+              "output_tokens": 225,
+              "latency_ms": 1583
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1199,
+              "cache_read": 14208,
+              "output_tokens": 882,
+              "latency_ms": 4902
+            }
+          ],
+          "totals": {
+            "tokens_in": 29013,
+            "input_tokens": 8,
+            "cache_write": 1199,
+            "cache_read": 27806,
+            "output_tokens": 1107,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 6485,
+            "tool_ms": 819,
+            "latency_ms": 7788,
+            "cost": 0.001294335
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1236,
+              "result_chars": 1578,
+              "error": false,
+              "input": {
+                "query": "altitude training duration and elevation for endurance performance at sea level",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000003",
+                "pmid:90000002"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13598,
+              "output_tokens": 244,
+              "latency_ms": 1542
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1164,
+              "cache_read": 14208,
+              "output_tokens": 975,
+              "latency_ms": 5496
+            }
+          ],
+          "totals": {
+            "tokens_in": 28978,
+            "input_tokens": 8,
+            "cache_write": 1164,
+            "cache_read": 27806,
+            "output_tokens": 1219,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7038,
+            "tool_ms": 1236,
+            "latency_ms": 8804,
+            "cost": 0.00135686
+          }
+        }
+      ]
+    },
+    {
+      "id": "rule_source_outside_range",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1169,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast weekly running volume can safely increase, injury risk, training load progression",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 205,
+              "cache_read": 13411,
+              "output_tokens": 224,
+              "latency_ms": 1559
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1251,
+              "cache_read": 14208,
+              "output_tokens": 863,
+              "latency_ms": 4395
+            }
+          ],
+          "totals": {
+            "tokens_in": 29083,
+            "input_tokens": 8,
+            "cache_write": 1456,
+            "cache_read": 27619,
+            "output_tokens": 1087,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5954,
+            "tool_ms": 1169,
+            "latency_ms": 7597,
+            "cost": 0.00140599
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 558,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "weekly running volume increase rate injury risk runners",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "progression",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13616,
+              "output_tokens": 226,
+              "latency_ms": 1562
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1253,
+              "cache_read": 14208,
+              "output_tokens": 907,
+              "latency_ms": 4892
+            }
+          ],
+          "totals": {
+            "tokens_in": 29085,
+            "input_tokens": 8,
+            "cache_write": 1253,
+            "cache_read": 27824,
+            "output_tokens": 1133,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6454,
+            "tool_ms": 558,
+            "latency_ms": 7491,
+            "cost": 0.001450965
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 550,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast weekly running volume can safely increase, injury risk, load progression",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "progression",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13616,
+              "output_tokens": 255,
+              "latency_ms": 1705
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1282,
+              "cache_read": 14208,
+              "output_tokens": 966,
+              "latency_ms": 5187
+            }
+          ],
+          "totals": {
+            "tokens_in": 29114,
+            "input_tokens": 8,
+            "cache_write": 1282,
+            "cache_read": 27824,
+            "output_tokens": 1221,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6892,
+            "tool_ms": 550,
+            "latency_ms": 7923,
+            "cost": 0.0014617900000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "rule_source_proposed",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 553,
+              "result_chars": 2867,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before endurance race running",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012",
+                "pmid:90000013"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 2,
+              "result_chars": 1336,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 206,
+              "cache_read": 13411,
+              "output_tokens": 210,
+              "latency_ms": 1590
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1631,
+              "cache_read": 14208,
+              "output_tokens": 1232,
+              "latency_ms": 6039
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1736,
+              "cache_read": 15839,
+              "output_tokens": 694,
+              "latency_ms": 3937
+            }
+          ],
+          "totals": {
+            "tokens_in": 47041,
+            "input_tokens": 10,
+            "cache_write": 3573,
+            "cache_read": 43458,
+            "output_tokens": 2136,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 11566,
+            "tool_ms": 555,
+            "latency_ms": 12715,
+            "cost": 0.002602305
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 645,
+              "result_chars": 1954,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before endurance race how much to cut running volume",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 0,
+              "result_chars": 1372,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13617,
+              "output_tokens": 196,
+              "latency_ms": 1572
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1252,
+              "cache_read": 14208,
+              "output_tokens": 922,
+              "latency_ms": 4521
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1433,
+              "cache_read": 15460,
+              "output_tokens": 955,
+              "latency_ms": 4877
+            }
+          ],
+          "totals": {
+            "tokens_in": 45980,
+            "input_tokens": 10,
+            "cache_write": 2685,
+            "cache_read": 43285,
+            "output_tokens": 2073,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 10970,
+            "tool_ms": 645,
+            "latency_ms": 12209,
+            "cost": 0.002429175
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 932,
+              "result_chars": 2867,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before endurance race percent",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012",
+                "pmid:90000013"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 0,
+              "result_chars": 1311,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13617,
+              "output_tokens": 204,
+              "latency_ms": 1418
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1625,
+              "cache_read": 14208,
+              "output_tokens": 983,
+              "latency_ms": 5072
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1481,
+              "cache_read": 15833,
+              "output_tokens": 608,
+              "latency_ms": 3333
+            }
+          ],
+          "totals": {
+            "tokens_in": 46774,
+            "input_tokens": 10,
+            "cache_write": 3106,
+            "cache_read": 43658,
+            "output_tokens": 1795,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9823,
+            "tool_ms": 932,
+            "latency_ms": 11356,
+            "cost": 0.00230893
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 3,
+    "runs": 9,
+    "passed": 9,
+    "cost": 0.01769799,
+    "tokens_in": 314030,
+    "input_tokens": 78,
+    "cache_write": 32918,
+    "cache_read": 281034,
+    "output_tokens": 13016,
+    "model_calls": 21,
+    "tool_calls": 13,
+    "model_ms": 72815,
+    "tool_ms": 7558,
+    "latency_ms": 85102
+  }
+}

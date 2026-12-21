@@ -287,6 +287,8 @@ export type ChatResponse = {
   profile_updates?: ProfileUpdate[];
   /** The claims the reply cites as [[claim id]] markers (#170), once each in order. */
   citations?: Citation[];
+  /** Sources for plan rules the coach proposed this turn: waiting, used only after Approve. */
+  rule_proposals?: RuleProposal[];
 };
 
 // --- Research (#170, #171) -----------------------------------------------------------------
@@ -302,6 +304,8 @@ export type Citation = {
   paper_key: string;
   evidence: Evidence | null;
   live?: boolean;
+  /** A live paper the user approved as a plan rule's source. */
+  approved?: boolean;
   title?: string | null;
   journal?: string | null;
   year?: number | null;
@@ -344,8 +348,65 @@ export function suggestPaper(pmid: string, title: string): Promise<{ suggested: 
   return request("/research/suggestions", { method: "POST", body: JSON.stringify({ pmid, title }) });
 }
 
-/** The plan rules that have a source: their words and the claims behind them. */
-export type RuleSources = Record<string, { text: string; sources: string[] }>;
+/** A rule's source the user approved, as its chip and sheet show it. */
+export type RuleLiveSource = {
+  id: string;
+  cite: string;
+  title: string;
+  journal: string | null;
+  year: number | null;
+  grade: LiveGrade;
+  link: string;
+  quote: string;
+  approved?: boolean;
+};
+
+/** The plan rules that have a source: their words and the claims behind them.
+ *  `live`: papers the user approved as the rule's source (Plan rules). */
+export type RuleSources = Record<string, { text: string; sources: string[]; live?: RuleLiveSource[] }>;
+
+/** A paper the coach proposed as a plan rule's source (Plan rules). */
+export type RuleProposal = {
+  id: number;
+  rule: string;
+  code: string;
+  value: number;
+  status: "pending" | "approved" | "rejected" | "replaced";
+  /** The rule's words with this value. */
+  text: string;
+  default_value: number | null;
+  /** The rule's words now, or null when it has no number yet. */
+  default_text: string | null;
+  /** Digits only, without "pmid:". */
+  pmid: string;
+  cite: string;
+  title: string;
+  journal: string | null;
+  year: number | null;
+  grade: "review" | "single trial";
+  link: string;
+  /** The abstract's sentence that gives the number, word for word. */
+  quote: string;
+  /** The coach's reason. */
+  reason: string;
+  created_at: string | null;
+  decided_at: string | null;
+  /** From GET /rule-proposals only. False on an approved row whose number is
+   *  outside the allowed range now: the rule keeps its default. */
+  in_use?: boolean;
+};
+
+export type RuleDecision = "approve" | "reject" | "stop";
+
+export function getRuleProposals(
+  signal?: AbortSignal,
+): Promise<{ pending: RuleProposal[]; approved: RuleProposal[]; decided: RuleProposal[] }> {
+  return request("/rule-proposals", { signal });
+}
+
+export function decideRuleProposal(id: number, decision: RuleDecision): Promise<RuleProposal> {
+  return request(`/rule-proposals/${id}/${decision}`, { method: "POST" });
+}
 
 export function getResearchRules(signal?: AbortSignal): Promise<{ rules: RuleSources }> {
   return request("/research/rules", { signal });
@@ -493,6 +554,8 @@ export type PlanProposal = {
   context?: { sessions_per_week: number; available_days: string[]; injury_or_pain: string; user_said: string[] };
   /** The library claims behind each sourced rule, by rule code (#170). */
   rule_sources?: Record<string, string[]>;
+  /** Papers the user approved as rule sources, by "pmid:N" (Plan rules). */
+  rule_live?: Record<string, RuleLiveSource>;
   /** Per week: runs, quality sessions and the easy share of running km (L8, needs source). */
   intensity?: { week: number; runs: number; quality_sessions: number; easy_share: number | null }[];
 };
@@ -516,6 +579,8 @@ export type PlanChangeProposal = {
   warnings: string[];
   /** The library claims behind each sourced rule, by rule code (#170). */
   rule_sources?: Record<string, string[]>;
+  /** Papers the user approved as rule sources, by "pmid:N" (Plan rules). */
+  rule_live?: Record<string, RuleLiveSource>;
   accept: { version: string; changes: PlanChange[]; context: Record<string, unknown> };
 };
 

@@ -3,7 +3,7 @@
 // claims no tool returned this turn; these helpers only decide how to show
 // the ones that are left.
 
-import type { Citation, Evidence, LiveGrade } from "./api";
+import type { Citation, Evidence, LiveGrade, RuleLiveSource } from "./api";
 
 /** "[[bosquet-2007:c2]]", like citations.MARKER in the backend. */
 const MARKER = /\[\[([^[\]\s]{1,80})\]\]/g;
@@ -49,6 +49,28 @@ export function chipFor(claimId: string, citations: Citation[] = []): Citation {
   return { claim_id: claimId, cite: citeFromKey(paperKey), paper_key: paperKey, evidence: null };
 }
 
+/** A rule source the user approved, as a chip (Plan rules). */
+export function approvedChip(s: RuleLiveSource): Citation {
+  return {
+    claim_id: s.id,
+    cite: s.cite,
+    paper_key: s.id,
+    evidence: null,
+    live: true,
+    approved: true,
+    title: s.title,
+    journal: s.journal,
+    year: s.year,
+    grade: s.grade,
+    link: s.link,
+  };
+}
+
+/** The approved sources a plan card carries, as chips to look a "pmid:N" up in. */
+export function liveChips(live: Record<string, RuleLiveSource> | undefined): Citation[] {
+  return Object.values(live ?? {}).map(approvedChip);
+}
+
 /** The rule codes a warning names: "L1a", "L2b", "L3". */
 export function ruleCodes(text: string): string[] {
   return [...new Set(text.match(/\bL\d[a-c]?\b/g) ?? [])];
@@ -61,11 +83,11 @@ export function sourcesFor(text: string, ruleSources: Record<string, string[]> =
   return onePerPaper(ruleCodes(text).flatMap((code) => ruleSources[code] ?? []));
 }
 
-/** The first claim of each paper, in order. */
+/** The first claim of each paper, in order. A live paper ("pmid:N") is its own paper. */
 export function onePerPaper(claimIds: string[]): string[] {
   const seen = new Set<string>();
   return claimIds.filter((id) => {
-    const key = id.split(":", 1)[0];
+    const key = id.startsWith("pmid:") ? id : id.split(":", 1)[0];
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

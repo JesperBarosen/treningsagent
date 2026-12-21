@@ -390,15 +390,19 @@ def _claims(n: int, word: str) -> str:
 def remember(store, result: dict) -> None:
     """Keep what this search returned on the store (one per request), so a
     citation's chip gets the claim's cite and evidence, or a live paper's
-    title, journal and link, without asking again (citations.turn_claims)."""
+    title, journal and link, without asking again (citations.turn_claims).
+    A live paper is marked `ranked` only when the rerank and its threshold
+    chose it; without a reranker, or when Voyage failed or ran out of time,
+    it is in Europe PMC's order and can't source a rule (rule_proposals)."""
     try:
         seen = store.__dict__.setdefault("research_returned", {})
     except AttributeError:  # a store without attributes: the chip is looked up instead
         return
     for c in result["claims"]:
         seen[c["id"]] = c
+    ranked = result.get("mode") == "rerank" and not result.get("rerank_note")
     for p in result.get("live") or []:
-        seen[p["id"]] = {**p, "live": True}
+        seen[p["id"]] = {**p, "live": True, "ranked": ranked}
 
 
 def short_cite(authors: list[str], year: int) -> str:

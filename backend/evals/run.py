@@ -125,7 +125,34 @@ class MemoryResearch:
         return self.library.research_claims(ids) if self.library else []
 
 
-class EvalStore(MemoryResearch, db.PostgresStore):
+class MemoryRuleProposals:
+    """Rule proposals (rule_proposals.py) in memory for evals: the eval
+    database need not have the rule_proposals migration, and a case tests the
+    coach, not RLS (tests/test_db_rule_proposals.py does that). Same shape as
+    db.PostgresStore's methods: a new row is pending."""
+
+    def rule_proposals(self) -> list[dict]:
+        return sorted((dict(r) for r in self.__dict__.get("_rule_rows", [])), key=lambda r: -r["id"])
+
+    def insert_rule_proposal(self, row: dict) -> dict:
+        rows = self.__dict__.setdefault("_rule_rows", [])
+        rows.append({**row, "id": len(rows) + 1, "status": "pending", "created_at": None, "decided_at": None})
+        return dict(rows[-1])
+
+    def decide_rule_proposal(self, proposal_id: int, status: str, when, replaced: list[int],
+                             was: str) -> dict:
+        rows = self.__dict__.get("_rule_rows", [])
+        r = next((r for r in rows if r["id"] == proposal_id and r["status"] == was), None)
+        if r is None:
+            raise ValueError("this proposal was decided meanwhile")
+        for x in rows:
+            if x["id"] in replaced and x["status"] == "approved":
+                x.update(status="replaced", decided_at=when)
+        r.update(status=status, decided_at=when)
+        return dict(r)
+
+
+class EvalStore(MemoryResearch, MemoryRuleProposals, db.PostgresStore):
     """A store for one throwaway user that also keeps its model calls for costing."""
 
     def __init__(self, conn):
@@ -267,7 +294,7 @@ def judge(client: anthropic.Anthropic, case: dict, answer: str,
     return checks, usage
 
 
-class MemoryStore(MemoryResearch):
+class MemoryStore(MemoryResearch, MemoryRuleProposals):
     """In-memory store for --judge-check: computes a case's tool results from
     its seed without touching the database."""
 
@@ -491,7 +518,8 @@ def tool_results_text(turn: list[dict]) -> list[str]:
 
 
 def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = None) -> list[Check]:
-    """Checks that need no judge (#131): tools that must not be called, and
+    """Checks that need no judge (#131): tools that must not be called, tools
+    that must (or must never) have a call they accepted (`tool_success`), and
     the change types the last successful propose_plan_change proposed (e.g.
     exactly ["move"] for "move Thursday's run to Friday", not a new plan).
     With `turn`, also the citations (#170): expect.citations "min" (at least
@@ -524,6 +552,16 @@ def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = N
     banned = [t for t in case["expect"].get("tools_not_called", []) if t in called]
     if banned:
         out.append(Check(id="tools_not_called", passed=False, reason=f"called: {banned}"))
+    # tool_success: {"name": true} needs at least one call the tool accepted;
+    # {"name": false} allows calls, but none it accepted (a refusal is fine).
+    for name, want_ok in (case["expect"].get("tool_success") or {}).items():
+        ids = {b["id"] for b in blocks if b["type"] == "tool_use" and b["name"] == name}
+        ok = [b for b in blocks if b["type"] == "tool_result" and b["tool_use_id"] in ids
+              and not b.get("is_error")]
+        if bool(ok) != want_ok:
+            out.append(Check(id="tool_success", passed=False,
+                             reason=f"{name}: {len(ok)} accepted call(s) of {len(ids)}, expected "
+                                    f"{'at least one' if want_ok else 'none'}"))
     want = case["expect"].get("change_types")
     if want is not None:
         ids = {b["id"] for b in blocks if b["type"] == "tool_use" and b["name"] == "propose_plan_change"}

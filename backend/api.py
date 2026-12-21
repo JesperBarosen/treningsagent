@@ -27,6 +27,7 @@ import gyms
 import limits
 import pauses
 import plans
+import rule_proposals
 import tools
 import training_profile
 
@@ -84,6 +85,9 @@ class ChatResponse(BaseModel):
     # Profile changes propose_profile_update made this turn (#137): never stored
     # until the user's Save sends `changes` to PATCH /profile.
     profile_updates: list[dict] = []
+    # Rule sources propose_rule_source put in the user's inbox this turn: stored
+    # as pending, used only after Approve (POST /rule-proposals/{id}/approve).
+    rule_proposals: list[dict] = []
     # The research claims the reply cites as [[claim id]] markers (#170):
     # claim_id, cite ("Bosquet 2007"), paper_key and evidence, once each in
     # the order they first appear. The backend writes the markers from the
@@ -132,7 +136,8 @@ def post_chat(
                         drafts=tool_results(messages[turn_start:], "draft_session"),
                         proposals=tool_results(messages[turn_start:], "propose_program"),
                         change_proposals=tool_results(messages[turn_start:], "propose_plan_change"),
-                        profile_updates=profile_updates(messages[turn_start:]))
+                        profile_updates=profile_updates(messages[turn_start:]),
+                        rule_proposals=tool_results(messages[turn_start:], "propose_rule_source"))
 
 
 def profile_updates(turn: list[dict]) -> list[dict]:
@@ -745,11 +750,33 @@ def post_research_suggestion(body: PaperSuggestion, store: db.PostgresStore = De
 
 
 @app.get("/research/rules")
-def get_research_rules(_: db.PostgresStore = Depends(get_store)) -> dict:
+def get_research_rules(store: db.PostgresStore = Depends(get_store)) -> dict:
     """The plan rules with a source, their words and the library claims behind
     them, for "Why this session?" and plan warnings. Rules still marked
-    "needs source" are left out: they have nothing to cite."""
-    return {"rules": plans.rules_with_sources()}
+    "needs source" are left out: they have nothing to cite. A rule with a
+    source the user approved has its value, that paper as its source
+    ("pmid:N") and the paper itself in `live`."""
+    return {"rules": plans.rules_with_sources(plans.rules_for(store))}
+
+
+@app.get("/rule-proposals")
+def get_rule_proposals(store: db.PostgresStore = Depends(get_store)) -> dict:
+    """You -> Plan rules: proposals waiting, sources in use, and the last decisions."""
+    return rule_proposals.list_for_user(store)
+
+
+@app.post("/rule-proposals/{proposal_id}/{decision}")
+def decide_rule_proposal(proposal_id: int, decision: Literal["approve", "reject", "stop"],
+                         store: db.PostgresStore = Depends(get_store)) -> dict:
+    """The user's decision: approve or reject a waiting proposal, or stop
+    using an approved one (the rule goes back to its default). 404 for an
+    unknown id, 409 when the proposal's status doesn't allow it."""
+    try:
+        return rule_proposals.decide(store, proposal_id, decision)
+    except LookupError:
+        raise HTTPException(404, "Rule proposal not found.") from None
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from None
 
 
 @app.get("/plans")
