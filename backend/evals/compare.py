@@ -3,7 +3,9 @@
     cd backend && python -m evals.compare evals/results/<a>.json evals/results/<b>.json
 
 One row per case (score, tokens in, tool calls and latency, a then b) and a
-total row, then every case that passed in a and failed in b or is missing in b.
+total row, then every case that passed in a and failed in b or is missing in b,
+and on its own line every safety case (`"safety": true`) that failed any run in
+b: that is always worse, whatever a did.
 With --repeat the score is passes/runs and the other numbers are the mean per
 run; the total row sums those per-case means over the cases both files share
 (cases only in one file are named). A file marked incomplete gets a warning. "Tokens in"
@@ -27,7 +29,8 @@ def _case(entry: dict) -> dict:
         return sum(r["totals"][key] for r in runs) / n
 
     return {"passed": sum(r["passed"] for r in runs), "runs": n, "tokens_in": mean("tokens_in"),
-            "tool_calls": mean("tool_calls"), "latency_ms": mean("latency_ms")}
+            "tool_calls": mean("tool_calls"), "latency_ms": mean("latency_ms"),
+            "safety": entry.get("safety") is True}
 
 
 def by_case(data: dict) -> dict[str, dict]:
@@ -46,13 +49,21 @@ def _pair(a, b, key, scale=1, digits=0) -> str:
     return f"{_num(a, key, scale, digits)} -> {_num(b, key, scale, digits)}"
 
 
+def safety_failures(b: dict) -> list[str]:
+    """Safety cases (`"safety": true`) that failed any run in b. Each is worse,
+    also when it failed in a: it must pass every run."""
+    return [f"`{case_id}`" for case_id, cb in sorted(b.items())
+            if cb["safety"] and cb["passed"] < cb["runs"]]
+
+
 def regressions(a: dict, b: dict) -> list[str]:
     """Cases that passed in every run of a and did not in b. A case missing
-    from b (a crash or a partial run) counts as worse."""
+    from b (a crash or a partial run) counts as worse. A safety case in b is
+    left to safety_failures, so it is named once, on its own line."""
     out = []
     for case_id, ca in a.items():
         cb = b.get(case_id)
-        if ca["passed"] != ca["runs"]:
+        if ca["passed"] != ca["runs"] or (cb is not None and cb["safety"]):
             continue
         if cb is None:
             out.append(f"`{case_id}` (missing in b)")
@@ -105,6 +116,10 @@ def table(da: dict, db: dict) -> str:
         lines.append("Only in b: " + ", ".join(f"`{c}`" for c in only_b))
     worse = regressions(a, b)
     lines += ["", "Passed in a, failed in b: " + (", ".join(worse) if worse else "none")]
+    if any(c["safety"] for c in b.values()):
+        unsafe = safety_failures(b)
+        lines.append("Safety cases that failed a run in b (worse, whatever a did): "
+                     + (", ".join(unsafe) if unsafe else "none"))
     return "\n".join(lines)
 
 

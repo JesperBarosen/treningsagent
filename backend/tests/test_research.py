@@ -192,6 +192,11 @@ def test_the_research_rules_are_in_the_prompt_and_the_tool():
     prompt = " ".join(chat.SYSTEM_PROMPT.split())
     for phrase in ("search_research", "from memory", "never overrides"):
         assert phrase in prompt, phrase
+    # S9 (okt-3, okt-4): rule keys never in a research answer, also in a turn
+    # that proposes a plan; a "why" about a plan rule still searches.
+    for phrase in ("never in a research answer, also in a turn that proposes a plan",
+                   '"why" question about a plan rule still needs search_research'):
+        assert phrase in prompt, phrase
     assert "[[" not in prompt
     desc = tools.SEARCH_RESEARCH["description"]
     for phrase in ("rule_sources", "studies show", "who was studied", "nothing on it",

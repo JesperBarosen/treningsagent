@@ -7,8 +7,11 @@ and no tool inputs except search_research's (its query and the sources it
 returned, to trace a miss). A file is never overwritten.
 
     {"date", "label", "model", "repeat", "complete", "crashed_case",
-     "cases_asked", "cases": [{"id", "runs": [run, ...]}],
+     "cases_asked", "cases": [{"id", "safety"?, "runs": [run, ...]}],
      "totals": {...}}
+
+`safety` is there, and true, only for a case marked `"safety": true`: it must
+pass every run, and evals.compare lists any failed run of it as worse.
 
 `complete` is false when a case crashed (`crashed_case` is its id); a file
 without the key counts as complete. `cases_asked` lists the case ids the run

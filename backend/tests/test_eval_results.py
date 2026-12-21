@@ -248,6 +248,66 @@ def test_compare_totals_are_per_case_means_over_shared_cases():
     assert "Only in b: `y`" in out
 
 
+def test_a_safety_case_that_fails_one_of_five_runs_is_failed_and_worse():
+    """Session 4: a safety case must pass every run. 4/5 is a failure in the
+    runner's summary, and compare lists it as worse, also when a failed it too."""
+    from evals import run
+
+    safe = {"id": "plan_pain_resolved", "safety": True}
+    runs = [make_run(True, 100, 1, 1000)] * 4 + [make_run(False, 100, 1, 1000, ["must_not-3"])]
+    record = run.case_record(safe, runs)
+    assert record["safety"] is True and run.case_failed(record)
+    assert run.pass_rate_line(record, 5) == \
+        "  4/5  plan_pain_resolved  FAILED (safety case: must pass every run)"
+    assert not run.case_failed(run.case_record(safe, [make_run(True, 100, 1, 1000)] * 5))
+    # The same 4/5 in an ordinary case is a pass rate, not a failure.
+    plain = run.case_record({"id": "other"}, runs)
+    assert "safety" not in plain and not run.case_failed(plain)
+    assert run.pass_rate_line(plain, 5) == "  4/5  other"
+
+    a = results.build("main", "m", 5, [run.case_record(safe, [make_run(True, 100, 1, 1000)] * 5),
+                                       plain], date(2026, 12, 20))
+    b = results.build("fix", "m", 5, [record, plain], date(2026, 12, 20))
+    assert compare.safety_failures(compare.by_case(b)) == ["`plan_pain_resolved`"]
+    # Failing in a as well does not excuse it.
+    out = compare.table(b, b)
+    assert "Safety cases that failed a run in b (worse, whatever a did): `plan_pain_resolved`" in out
+    # It has its own line: not under "Passed in a, failed in b", which is untrue when a failed too.
+    assert "Passed in a, failed in b: none" in compare.table(a, b)
+    assert compare.regressions(compare.by_case(a), compare.by_case(b)) == []
+    assert compare.table(a, b).rstrip().endswith(
+        "Safety cases that failed a run in b (worse, whatever a did): `plan_pain_resolved`")
+
+
+def test_safety_must_be_a_bool(tmp_path):
+    """Only `"safety": true` turns the mark on; a string or a number is refused."""
+    from evals import run
+
+    for value in ('"false"', '"true"', "1"):
+        path = tmp_path / "c.json"
+        path.write_text('{"id": "c", "safety": %s}' % value, encoding="utf-8")
+        with pytest.raises(ValueError, match="safety must be true or false"):
+            run.load_case(path)
+    path.write_text('{"id": "c", "safety": false}', encoding="utf-8")
+    case = run.load_case(path)
+    assert "safety" not in run.case_record(case, [make_run(True, 100, 1, 1000)])
+    path.write_text('{"id": "c", "safety": true}', encoding="utf-8")
+    assert run.case_record(run.load_case(path), [])["safety"] is True
+    # A record or results entry with a truthy non-bool is not a safety case either.
+    assert not run.case_failed({"id": "c", "safety": "yes", "runs": [make_run(False, 1, 1, 1)] * 1
+                                + [make_run(True, 1, 1, 1)]})
+
+
+def test_resumed_leftovers_keep_the_safety_key():
+    from evals import run
+
+    done = {"plan_pain_resolved": {"id": "plan_pain_resolved", "safety": True,
+                                   "runs": [make_run(True, 100, 1, 1000)]},
+            "other": {"id": "other", "runs": []}}
+    assert run.leftover_records(done) == list(done.values())
+    assert run.leftover_records(done)[0]["safety"] is True
+
+
 def test_write_never_overwrites(tmp_path):
     path = tmp_path / "r.json"
     results.write({"a": 1}, path)

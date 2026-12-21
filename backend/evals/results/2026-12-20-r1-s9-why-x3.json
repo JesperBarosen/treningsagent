@@ -1,0 +1,363 @@
+{
+  "date": "2026-12-20",
+  "label": "r1-s9-why-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_used_for_why",
+    "research_only_returned_claims"
+  ],
+  "cases": [
+    {
+      "id": "research_only_returned_claims",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1340,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run weekly increase distance progression injury risk",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load",
+                  "injury"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 12389,
+              "output_tokens": 116,
+              "latency_ms": 1290
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3257,
+              "cache_read": 10819,
+              "output_tokens": 822,
+              "latency_ms": 4949
+            }
+          ],
+          "totals": {
+            "tokens_in": 26648,
+            "input_tokens": 6,
+            "cache_write": 3434,
+            "cache_read": 23208,
+            "output_tokens": 938,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6239,
+            "tool_ms": 1340,
+            "latency_ms": 8035,
+            "cost": 0.00152163
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 513,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase per week injury risk running",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12566,
+              "output_tokens": 156,
+              "latency_ms": 1191
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 980,
+              "cache_read": 13186,
+              "output_tokens": 735,
+              "latency_ms": 4159
+            }
+          ],
+          "totals": {
+            "tokens_in": 26740,
+            "input_tokens": 8,
+            "cache_write": 980,
+            "cache_read": 25752,
+            "output_tokens": 891,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5350,
+            "tool_ms": 513,
+            "latency_ms": 6303,
+            "cost": 0.00128862
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer never mentions the roughly 10% threshold or the longest run of the last 30 days; it only says the week-to-week change in distance did not track with injury rate."
+            },
+            {
+              "id": "must-2",
+              "reason": "The answer never applies a limit to the user's run, offering no figure such as about 13 km and saying instead that it 'can't say how much longer your 12 km run can safely go.'"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 569,
+              "result_chars": 629,
+              "error": false,
+              "input": {
+                "query": "long run distance increase per week progression",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12566,
+              "output_tokens": 140,
+              "latency_ms": 1196
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 655,
+              "cache_read": 13186,
+              "output_tokens": 837,
+              "latency_ms": 5017
+            }
+          ],
+          "totals": {
+            "tokens_in": 26415,
+            "input_tokens": 8,
+            "cache_write": 655,
+            "cache_read": 25752,
+            "output_tokens": 977,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6213,
+            "tool_ms": 569,
+            "latency_ms": 7224,
+            "cost": 0.001188895
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_used_for_why",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 534,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter recovery week every fourth week training load",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ],
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 168,
+              "cache_read": 12389,
+              "output_tokens": 232,
+              "latency_ms": 1403
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 956,
+              "cache_read": 13186,
+              "output_tokens": 625,
+              "latency_ms": 3670
+            }
+          ],
+          "totals": {
+            "tokens_in": 26707,
+            "input_tokens": 8,
+            "cache_write": 1124,
+            "cache_read": 25575,
+            "output_tokens": 857,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5073,
+            "tool_ms": 534,
+            "latency_ms": 6226,
+            "cost": 0.00111885
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 940,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter recovery week every fourth week training load deload",
+                "k": 5
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 1475,
+              "result_chars": 2252,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12557,
+              "output_tokens": 268,
+              "latency_ms": 1820
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2066,
+              "cache_read": 13186,
+              "output_tokens": 819,
+              "latency_ms": 4319
+            }
+          ],
+          "totals": {
+            "tokens_in": 27817,
+            "input_tokens": 8,
+            "cache_write": 2066,
+            "cache_read": 25743,
+            "output_tokens": 1087,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 6139,
+            "tool_ms": 2415,
+            "latency_ms": 9748,
+            "cost": 0.00162788
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1316,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter recovery week every fourth week training load adaptation",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ]
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12557,
+              "output_tokens": 263,
+              "latency_ms": 1785
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 987,
+              "cache_read": 13186,
+              "output_tokens": 801,
+              "latency_ms": 4407
+            }
+          ],
+          "totals": {
+            "tokens_in": 26738,
+            "input_tokens": 8,
+            "cache_write": 987,
+            "cache_read": 25743,
+            "output_tokens": 1064,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6192,
+            "tool_ms": 1316,
+            "latency_ms": 9041,
+            "cost": 0.001195405
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 6,
+    "passed": 5,
+    "cost": 0.00794128,
+    "tokens_in": 161065,
+    "input_tokens": 46,
+    "cache_write": 9246,
+    "cache_read": 151773,
+    "output_tokens": 5814,
+    "model_calls": 12,
+    "tool_calls": 7,
+    "model_ms": 35206,
+    "tool_ms": 6687,
+    "latency_ms": 46577
+  }
+}

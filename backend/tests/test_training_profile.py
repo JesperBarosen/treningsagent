@@ -95,8 +95,12 @@ def test_the_coach_only_proposes_a_change_and_the_user_saves_it(store, http):
     for auto_save in (False, True):  # "Save without asking" never covers the profile
         assert "propose_profile_update" in [t["name"] for t in tools.tools_for(auto_save)]
     out = json.loads(tools.run_tool(store, "propose_profile_update", {"sessions_per_week": 2}))
+    note = out.pop("note")
     assert out == {"profile_update": True, "stored": False, "changes": {"sessions_per_week": 2},
                    "before": {"sessions_per_week": 3}}
+    # Session 4: the coach is told the change waits for Save, in the result and the description.
+    assert "waits for Save" in note and "never 'I removed'" in note
+    assert "waits for Save" in tools.PROPOSE_PROFILE_UPDATE["description"]
     assert store.profile["sessions_per_week"] == 3  # nothing stored
     with pytest.raises(ValueError, match="unknown profile fields"):
         tools.run_tool(store, "propose_profile_update", {"onboarding": "done"})
@@ -111,15 +115,39 @@ def test_the_coach_only_proposes_a_change_and_the_user_saves_it(store, http):
     assert api.tool_results(turn, "propose_profile_update") == [out]
 
 
+def test_a_turn_shows_one_card_for_the_same_profile_change(store):
+    # H13 (okt-4): the coach once proposed the same change twice in one turn,
+    # next to a retried propose_program, and the chat showed two Save cards.
+    same = json.loads(tools.run_tool(store, "propose_profile_update", {"injuries": []}))
+    other = json.loads(tools.run_tool(store, "propose_profile_update", {"sessions_per_week": 3}))
+    turn = []
+    for i, (inputs, out) in enumerate([({"injuries": []}, same), ({"sessions_per_week": 3}, other),
+                                       ({"injuries": []}, same)]):
+        turn += [{"role": "assistant", "content": [{"type": "tool_use", "id": f"t{i}",
+                                                    "name": "propose_profile_update", "input": inputs}]},
+                 {"role": "user", "content": [{"type": "tool_result", "tool_use_id": f"t{i}",
+                                               "content": json.dumps(out)}]}]
+    assert api.tool_results(turn, "propose_profile_update") == [same, other, same]
+    assert api.profile_updates(turn) == [same, other]
+
+
+def test_the_profile_update_tool_says_once_per_turn():
+    assert "Call it once per turn." in tools.PROPOSE_PROFILE_UPDATE["description"]
+
+
 def test_a_chat_turn_returns_profile_updates(store, http):
     store.save_profile(tp.validate_changes(FULL))
     fake = FakeClient(
         make_message("tool_use", [{"type": "tool_use", "id": "t1", "name": "propose_profile_update",
                                    "input": {"injuries": [{"body_part": "knee", "pain": 4}]}}]),
+        # The same change again in the same turn (e.g. next to a retried plan): one card only.
+        make_message("tool_use", [{"type": "tool_use", "id": "t2", "name": "propose_profile_update",
+                                   "input": {"injuries": [{"body_part": "knee", "pain": 4}]}}]),
         make_message("end_turn", [{"type": "text", "text": "Ready to save."}]),
     )
     api.app.dependency_overrides[api.get_client] = lambda: fake
     body = http.post("/chat", json={"message": "my knee hurts, 4/10", "auto_save": True}).json()
+    assert len(body["profile_updates"]) == 1
     assert body["profile_updates"][0]["changes"] == {"injuries": [{"body_part": "knee", "pain": 4, "note": None}]}
     assert store.profile["injuries"][0]["body_part"] == "Calf"  # still unchanged
 
