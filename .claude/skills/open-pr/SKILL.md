@@ -46,6 +46,8 @@ The repo is public, so a pushed screenshot is public. Show the user the list and
 
 ## 6. Proposal: wait for the user's OK
 
+On an `okt/<n>` branch, first update `docs/results.md`: put the PR numbers in the Source column, and correct the merge, migration and CI statements. Commit and push it.
+
 Work out, then show the user in one block:
 
 - **Title**: plain English, describes the change, no prefix or ticket code.

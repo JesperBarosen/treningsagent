@@ -228,7 +228,7 @@ Built in the `chore/agent-team` branch; see [agent team](agent-team.md). The des
 
 **Screenshots follow what shows, not the folder (21 Dec 2026, `okt/4`):** the `/open-pr` skill takes screenshots when the change shows in the app, also when only backend code changed (answers, cards, chips), and uses `qa`'s shots from the session. Why: a new card or answer from the backend had no picture in its PR. Reusable.
 
-**Every session ends with its results (21 Dec 2026, `okt/4`):** the last step of `/okt` writes before and after numbers per branch to `docs/results.md`, with misses in, and the chat summary shows the session's rows. Why: the results were spread over eval files, okt files and PRs, and a miss is easy to forget. General: any project with measured work.
+**Every session ends with its results (21 Dec 2026, `okt/4`):** the last step of `/okt` writes before and after numbers per branch to `docs/results.md`, with misses in, and the chat summary shows the session's rows. Why: the results were spread over eval files, okt files and PRs, and a miss is easy to forget. `/open-pr` updates the file on the `okt/<n>` branch, because the feature PRs open after `/okt` writes it. General: any project with measured work.
 
 **Memory notes are theories (20 Dec 2026):** the backend and frontend agents now check each note they rely on against the code and record `--helped` or `--wrong` through the inbox, as the reviewer already did. Why: before, only the reviewer recorded use, so the dream could not tell which builder notes helped. `/okt` also puts the line in every builder brief, because an agent file may be read only when a session starts.
 
