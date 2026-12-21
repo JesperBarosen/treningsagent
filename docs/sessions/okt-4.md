@@ -14,6 +14,8 @@
 6. **Only you can check:** the draft `backend/research_drafts/schwalm-2026.yaml` against the paper, before it joins the library.
 7. Optional, on fix/coach-honesty from `backend/`: `research_only_returned_claims` has one run on the final text (passed). To repeat it: `python -m evals.run research_only_returned_claims --repeat 3`, with the venv Python.
 
+8. **Session 1's branch `feat/log-button-reach` never got a PR** ("Save changes" in the edit sheet, #22). Run `/open-pr` on it, or tell me to drop it.
+
 ## Goal
 Fix the three agent faults from the session 3 triage (one is a safety fault). Let the coach propose a rule source from a live paper, which changes nothing until the user taps Approve. Queue valuable live papers for the library as drafts the user reviews in a PR. Train the agents on their real mistakes: every reviewer must-fix and qa FAIL can become an eval case. Eval-first: every branch that changes the coach starts with a case that fails on main.
 
@@ -214,6 +216,11 @@ The report below is from before the extra round.
 - Result: `/open-pr` takes screenshots when the change shows in the app, also when only backend code changed (answers, cards, chips). It uses qa's shots from the session, and it asks for none when nothing shows. The PR template and CLAUDE.md use the same words. Logged in docs/claude-code-playbook.md.
 - Evidence: K1: node tests 98 passed; `pr-screenshots.mjs` listed the 6 shots of feat/rule-proposals (a real run without --push).
 - Rounds: 0. The orchestrator built it (main-session rule for .claude/). Reviewer and qa not run: a few lines of prose.
+
+### okt/4, added by the user on 21 Dec: docs/results.md
+- Result: `/okt` step 3 writes the session's before and after numbers to `docs/results.md`, and the chat summary shows the session's "At a glance" rows. Sessions 1 to 4 are filled in from their okt files (session 1 from commit fe8818d), the results files and the PRs.
+- Choices: one row per feature branch, none for okt/1 to okt/3 (records only). Where the files differ from the template, the files count: `research_live_when_library_empty` 1/4 to 3/3 belongs to #235 (rerank), not #236; #228 is "Worked, with cost" (total tokens +2.6 %); #230 is **Missed** (34/39, target 37/38).
+- Found: `feat/log-button-reach` (session 1, passed) never got a PR, and #22 is still open.
 
 ### Paused by the user on 21 Dec: exact next step
 - State: the build work of session 4 is finished. All five branches are committed, nothing is pushed, no migration is applied, and no agent or server runs. The worktree is on okt/4.
