@@ -111,7 +111,7 @@ def test_a_paper_in_the_library_is_not_queued(conn):  # noqa: F811
     c = conn[0]
     c.execute("insert into public.research_papers (key, title, authors, year, journal, url, pmid, study_type,"
               " evidence, evidence_reason, sports, categories, recommended, summary, why_recommended, limits,"
-              " content_hash) values ('test-intake-2020', 't', array['A B'], 2020, 'j', 'u', %s, 'rct',"
+              " content_hash) values ('test-intake-2020', 't', array['A B'], 2020, 'j', 'https://example.org/p', %s, 'rct',"
               " 'weak', 'r', array['running'], array['load'], true, 's', 'w', 'l', 'h')", (PMID,))
     try:
         make_store(conn).queue_research_intake([PMID, "98765432"], [0.9, 0.8], "running")
