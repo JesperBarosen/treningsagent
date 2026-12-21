@@ -567,6 +567,16 @@ test("Plan rules: a proposed source in the chat and in the inbox fits, 44 px but
   for (const name of ["Approve", "Not now"]) {
     expect((await card.getByRole("button", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
+  // P20: the number is marked in the quote, bold, inside the viewport; the check line sits above Approve.
+  const mark = card.locator("mark");
+  await expect(mark).toHaveText("5%");
+  expect(await mark.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("700");
+  const markBox = (await mark.boundingBox())!;
+  expect(markBox.x).toBeGreaterThanOrEqual(0);
+  expect(markBox.x + markBox.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  const check = card.getByText(/Check that the sentence says/);
+  await expect(check).toBeVisible();
+  expect((await check.boundingBox())!.y).toBeLessThan((await card.getByRole("button", { name: "Approve" }).boundingBox())!.y);
 
   await fulfil(page, "/rule-proposals", { pending: [RULE_PROPOSAL], approved: [RULE_APPROVED],
     decided: [{ ...RULE_PROPOSAL, id: 3, status: "rejected" }, { ...RULE_APPROVED, id: 4, in_use: false }] });
@@ -575,7 +585,13 @@ test("Plan rules: a proposed source in the chat and in the inbox fits, 44 px but
   await expect(page.getByRole("heading", { name: "Waiting for you (1)" })).toBeVisible();
   await expect(page.getByText("Plan rule · approved by you, not reviewed")).toBeVisible();
   await expect(page.getByRole("button", { name: "Stop using it" })).toBeVisible();
+  await expect(page.locator("mark").first()).toBeVisible();
   await expectFits(page, "Plan rules");
+  for (const name of ["Approve", "Don't use"]) {
+    const box = (await page.getByRole("button", { name }).boundingBox())!;
+    expect(box.height, name).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
 });
 
 // --- The screen during a session ---

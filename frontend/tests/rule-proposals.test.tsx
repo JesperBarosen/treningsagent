@@ -35,6 +35,7 @@ const { RulesView } = await import("@/app/you/rules/rules-view");
 const { YouView } = await import("@/app/you/you-view");
 const { approvedChip, chipFor, onePerPaper } = await import("@/lib/citations");
 const { PaperSheet } = await import("@/components/paper-sheet");
+const rpc = await import("@/components/rule-proposal-card");
 
 const PROPOSAL: RuleProposal = {
   id: 1, rule: "max_weekly_run_increase", code: "L1b", value: 0.05, status: "pending",
@@ -127,6 +128,74 @@ describe("the card in the chat", () => {
   it("puts the coach's reason behind the discreet mode", async () => {
     const { card } = await chatWithProposal();
     expect(within(card).getByText("You had a calf strain this autumn.").closest("[data-sensitive]")).not.toBeNull();
+  });
+});
+
+describe("the number in the quote (P20)", () => {
+  const MARKED: RuleProposal = {
+    ...PROPOSAL, quote_match: { start: 18, end: 20 }, quote_value: "5% increase",
+  };
+  const { RuleProposalCard } = rpc;
+
+  function card(p: RuleProposal, row = false) {
+    render(<RuleProposalCard proposal={p} onDecided={vi.fn()} row={row} />);
+    return screen.getByRole("region", { name: "Plan rule L1b: proposed source" });
+  }
+
+  it("marks the number with a bold mark and keeps the quote whole", () => {
+    expect(PROPOSAL.quote.slice(18, 20)).toBe("5%");
+    const c = card(MARKED);
+    const mark = within(c).getByText("5%");
+    expect(mark.tagName).toBe("MARK");
+    expect(mark).toHaveClass("font-bold", "bg-accent-soft", "text-ink");
+    expect(c).toHaveTextContent("“Runners who added 5% a week had fewer injuries”");
+    expect(mark.className).not.toMatch(/#|\[/);
+  });
+
+  it("asks the user to judge the sentence, near Approve, and does not claim it was checked", () => {
+    const c = card(MARKED);
+    const line = within(c).getByText(/Check that the sentence says what the rule above says \(5% increase\)/);
+    expect(line).toHaveTextContent("We only checked that the number is there.");
+    expect(line.textContent).not.toMatch(/verified|confirmed/i);
+    const approve = within(c).getByRole("button", { name: "Approve" });
+    expect(line.compareDocumentPosition(approve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows the plain quote, never throws, for null or bad offsets", () => {
+    for (const quote_match of [null, undefined, { start: 5, end: 5 }, { start: -1, end: 3 }, { start: 30, end: 999 },
+      { start: 9, end: 4 }, { start: 1.5, end: 3 }]) {
+      const { unmount } = render(
+        <RuleProposalCard proposal={{ ...PROPOSAL, quote_match, quote_value: "5% increase" }} onDecided={vi.fn()} />,
+      );
+      const c = screen.getByRole("region", { name: "Plan rule L1b: proposed source" });
+      expect(c.querySelector("mark")).toBeNull();
+      expect(c).toHaveTextContent("“Runners who added 5% a week had fewer injuries”");
+      expect(c).toHaveTextContent("We did not check that.");
+      unmount();
+    }
+  });
+
+  it("keeps the mark when the quote is long: nothing is clamped", () => {
+    const long = `${"Runners trained hard. ".repeat(30)}They added 5% a week.`;
+    const at = long.indexOf("5%");
+    const c = card({ ...MARKED, quote: long, quote_match: { start: at, end: at + 2 } });
+    expect(within(c).getByText("5%").tagName).toBe("MARK");
+    expect(c.querySelector("blockquote")!.className).not.toMatch(/line-clamp|truncate|overflow/);
+  });
+
+  it("marks the number in an approved row without a check line", () => {
+    const c = card({ ...MARKED, status: "approved", in_use: true }, true);
+    expect(within(c).getByText("5%").tagName).toBe("MARK");
+    expect(c).not.toHaveTextContent("Check that the sentence");
+  });
+
+  it("marks it on You → Plan rules too", async () => {
+    api.getRuleProposals.mockResolvedValue({ pending: [MARKED], approved: [], decided: [] });
+    api.getResearchRules.mockResolvedValue({ rules: {} });
+    render(<RulesView />);
+    const c = await screen.findByRole("region", { name: "Plan rule L1b: proposed source" });
+    expect(within(c).getByText("5%").tagName).toBe("MARK");
+    expect(c).toHaveTextContent("Check that the sentence says what the rule above says (5% increase)");
   });
 });
 

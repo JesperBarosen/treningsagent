@@ -18,6 +18,43 @@ const STATUS: Record<RuleProposal["status"], string> = {
 /** An approved row whose number is outside the allowed range: the rule keeps its default. */
 export const NOT_IN_USE = "Not in use: outside the allowed range";
 
+/** The number's place in the quote, or null when the quote can't hold it
+ *  (no match, reversed, out of range, not whole numbers). */
+function matchIn({ quote, quote_match: m }: Pick<RuleProposal, "quote" | "quote_match">) {
+  const ok =
+    !!m &&
+    Number.isInteger(m.start) &&
+    Number.isInteger(m.end) &&
+    m.start >= 0 &&
+    m.start < m.end &&
+    m.end <= quote.length;
+  return ok ? m : null;
+}
+
+/** The quote with its number marked. Weight as well as colour, so it reads
+ *  without colour. With no usable match it shows the plain quote. */
+function MarkedQuote({ proposal }: { proposal: RuleProposal }) {
+  const { quote } = proposal;
+  const match = matchIn(proposal);
+  if (!match) return <>“{quote}”</>;
+  return (
+    <>
+      “{quote.slice(0, match.start)}
+      <mark className="rounded-sm bg-accent-soft px-1 font-bold text-ink">{quote.slice(match.start, match.end)}</mark>
+      {quote.slice(match.end)}”
+    </>
+  );
+}
+
+/** One plain line that asks the user to judge the sentence. The backend only
+ *  checks that the number is in the quote, never what the sentence means. */
+function checkLine(p: RuleProposal): string {
+  if (matchIn(p) && p.quote_value) {
+    return `Check that the sentence says what the rule above says (${p.quote_value}). We only checked that the number is there.`;
+  }
+  return "Check that the sentence says what the rule above says. We did not check that.";
+}
+
 /** A paper the coach proposed as the source for a plan rule's number: the
  *  rule with the new number and as it is now, the abstract's own sentence,
  *  the paper, and the coach's reason. Nothing changes until Approve; an
@@ -91,7 +128,9 @@ export function RuleProposalCard({
       </p>
 
       <figure className="mt-3 rounded-md bg-sunken px-3 py-3">
-        <blockquote className="text-sm leading-relaxed">“{p.quote}”</blockquote>
+        <blockquote className="text-sm leading-relaxed">
+          <MarkedQuote proposal={p} />
+        </blockquote>
         <figcaption className="mt-2 text-meta text-ink-muted">
           <span className="font-bold text-ink">{p.cite}</span>
           {meta && ` · ${meta}`}
@@ -129,6 +168,7 @@ export function RuleProposalCard({
           {error}
         </p>
       )}
+      {open && <p className="mt-2 text-sm font-medium">{checkLine(p)}</p>}
       {open && (
         <div className="mt-2 flex gap-2">
           <Button onClick={() => decide("approve")} disabled={!!busy} className="flex-1">

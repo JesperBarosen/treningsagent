@@ -110,129 +110,167 @@ def test_the_same_proposal_twice_and_a_full_inbox_are_refused(store):
         offer(store, value=0.55, quote=QUOTE_45)
 
 
-# --- The quote states the value (P9, reviewer.md:30) ------------------------------------
+# --- The quote check is four rules (P19) -------------------------------------------------
+# (1) word for word, (2) the number, (3) inside ALLOWED, (4) the unit of the
+# rule's kind. No direction, no meaning: the user judges that.
 
 TRIAL_ABSTRACT = ("<untrusted_abstract>Methods: 48 runners preparing for a half marathon were randomised to cut "
                   "weekly distance by 30% or by 55% over the final two weeks of the taper.</untrusted_abstract>")
 CUT_30 = "48 runners preparing for a half marathon were randomised to cut weekly distance by 30%"
 
 
-def test_a_cut_is_not_proposed_as_the_share_kept(store):
-    """'cut ... by 30%' is a 30% cut: taper_factor 0.7. Proposed as 0.3 (a 70% cut) it is refused."""
+def test_rule_1_the_quote_is_word_for_word():
+    abstract = "<untrusted_abstract>Volume rose by 110% more than twenty-two weeks before.</untrusted_abstract>"
+    assert rule_proposals.word_for_word("volume  ROSE by 110% more", abstract)
+    assert not rule_proposals.word_for_word("volume rose by 11% more", abstract)
+    # Whole words and numbers: a quote can't start or end inside one.
+    for quote in ("10% more than twenty-two weeks", "two weeks before", "Volume rose by 110% mor", "…", ""):
+        assert not rule_proposals.word_for_word(quote, abstract)
+    # Words hidden in a tag are part of the quote, so they must be in the abstract too.
+    assert not rule_proposals.word_for_word("Volume rose <by a 45% cut> by 110% more", abstract)
+
+
+def test_rule_1_a_quote_cut_inside_a_number_is_refused(store):
+    found(store, paper(abstract="<untrusted_abstract>Runners added 110% more distance a week.</untrusted_abstract>"))
+    with pytest.raises(ValueError, match="word for word"):
+        offer(store, rule="max_weekly_run_increase", value=0.1, quote="10% more distance a week")
+
+
+def test_rule_2_the_quote_holds_the_number(store):
+    """The number is the cut: 'cut ... by 30%' is taper_factor 0.7, and 0.3 (a 70% cut) is refused."""
     found(store, paper("38000004", "single trial", TRIAL_ABSTRACT, "A randomised trial of two taper sizes"))
-    with pytest.raises(ValueError, match=r"as taper_factor counts it: .*'to 30%' .* 'by 70%' .* 1 - N/100"):
+    with pytest.raises(ValueError, match=r"taper_factor 0.3 means '70% cut'.* number 70 with its unit \(percent\).*"
+                                         r"1 - N/100.*never change the value only to match.*user judges"):
         offer(store, value=0.3, pmid="38000004", quote=CUT_30)
-    assert offer(store, value=0.7, pmid="38000004", quote=CUT_30)["text"].startswith("taper weeks average at most 70%")
-    # The second number of the sentence counts too, in the same direction: by 55% is 0.45.
-    assert offer(store, value=0.45, pmid="38000004", quote=CUT_30 + " or by 55%")["value"] == 0.45
-    with pytest.raises(ValueError, match="quote must state this value"):  # a number the quote doesn't give
+    assert offer(store, value=0.7, pmid="38000004", quote=CUT_30)["quote_value"] == "30% cut"
+    assert offer(store, value=0.45, pmid="38000004", quote=CUT_30 + " or by 55%")["quote_value"] == "55% cut"
+    with pytest.raises(ValueError, match="'40% cut'"):  # a number the quote doesn't give
         offer(store, value=0.6, pmid="38000004", quote=CUT_30)
 
 
-def test_a_number_about_something_else_cant_source_a_rule(store):
-    """'camps lasted 3-4 weeks' gives a 4 with weeks, but not a taper of 4 weeks."""
-    camps = paper("38000005", "review", "<untrusted_abstract>Results: Most camps lasted 3-4 weeks at "
-                                        "1,800-2,500 m.</untrusted_abstract>", "Altitude camps in runners: a review")
-    found(store, camps)
-    # The strict check (P16) refuses it already at the quote: "lasted 3-4 weeks" is no "N-week taper".
-    for value in (2, 3, 4):
-        with pytest.raises(ValueError, match="quote must state this value"):
-            offer(store, rule="taper_weeks", value=value, pmid="38000005",
-                  quote="Most camps lasted 3-4 weeks at 1,800-2,500 m")
-    assert not rule_proposals.about_rule("taper_weeks", "Most camps lasted 3-4 weeks", "Altitude camps in runners")
-    # A quote that states a plain number but is about something else is refused for its subject.
-    trial = paper("38000006", "single trial", "<untrusted_abstract>Runners who trained weekly increased "
-                  "their VO2max by 10% over the season.</untrusted_abstract>", "Interval training in runners")
-    found(store, trial)
-    with pytest.raises(ValueError, match="must be about the rule"):
-        offer(store, rule="max_weekly_run_increase", value=0.1, pmid="38000006",
-              quote="Runners who trained weekly increased their VO2max by 10%")
-
-
-@pytest.mark.parametrize("rule, value, quote, ok", [
-    ("taper_factor", 0.6, "volume was reduced to 60% of the last full week", True),
-    ("taper_factor", 0.4, "volume was reduced to 60% of the last full week", False),
-    ("taper_factor", 0.5, "a 50% taper gave the largest gain", True),  # kept or cut: the same
-    ("taper_factor", 0.3, "a 30% taper gave the largest gain", False),  # no direction: not a share kept
-    ("deload_factor", 0.6, "deload weeks cut training load by 40%", True),
-    ("deload_factor", 0.4, "deload weeks cut training load by 40%", False),
-    ("deload_factor", 0.45, "deload weeks at 45% of the previous week's load", True),
-    ("max_weekly_run_increase", 0.1, "runners who added 10% a week", True),
-    ("max_weekly_run_increase", 0.1, "weekly distance was reduced by 10%", False),
-    ("max_run_vs_longest_30d", 1.1, "a single run 10% longer than the longest", True),
-    # Round 1 accepted this; "more than 10%" is a comparative, refused under P16 rather than read.
-    ("max_run_vs_longest_30d", 1.1, "a single run more than 10% longer than the longest", False),
-    ("max_run_vs_longest_30d", 1.1, "a single run 110% of the longest", False),
-    ("easy_share_min", 0.8, "about 80% of training at low intensity", True),
-    ("easy_share_min", 0.8, "about 20% of training at low intensity", False),
-    ("deload_every", 4, "a recovery week every 4th week", True),
-    ("deload_every", 4, "a recovery week every fourth week", True),
-    ("deload_every", 4, "deload weeks of 4% less load", False),
-    ("taper_weeks", 2, "a 2-week taper", True),
-    ("taper_weeks", 2, "a taper of 2.5 weeks", False),
-])
-def test_quote_states_value(rule, value, quote, ok):
-    assert rule_proposals.quote_states_value(rule, value, quote) is ok
-
-
-# --- P16: refuse when not sure, never guess a direction (reviewer-r2 R1, C1, C2) ---------
-# Each quote with every reading a coach could propose from it, and the one (or no)
-# reading that is accepted: quote_states_value and about_rule together, as in propose.
-_P16 = [
-    # "reduced to 60-70%": a range, so neither a 70% cut (0.3) nor 70% kept (0.7) nor 60% kept.
-    ("training volume was reduced to 60-70% over two weeks of tapering",
-     "taper_factor", {0.3: False, 0.7: False, 0.6: False, 0.4: False}),
-    # "from 100% to 60%": 60% kept, a 40% cut, so 0.6 only.
-    ("in the taper, volume was reduced from 100% to 60% over two weeks",
-     "taper_factor", {0.6: True, 0.4: False}),
-    # "from 90% to 60%" is not read (no plain share of the last full week).
-    ("in the taper, volume was reduced from 90% to 60% over two weeks",
-     "taper_factor", {0.6: False, 0.4: False, 0.3: False}),
-    # "reduced by more than 10%": a comparative and a cut, never a 10% weekly increase.
-    ("weekly distance was reduced by more than 10%", "max_weekly_run_increase", {0.1: False}),
-    # "cut ... by more than 40%": refused (a guess could only be wrong or loose).
-    ("deload weeks cut training load by more than 40%", "deload_factor", {0.6: False, 0.4: False}),
-    ("in the taper, runners cut volume by at least 40%", "taper_factor", {0.6: False, 0.4: False}),
-    ("in the taper, volume was cut by up to 40%", "taper_factor", {0.6: False, 0.4: False}),
-    # "the first two weeks of the taper": not a taper length.
-    ("performance rose in the first two weeks of the taper", "taper_weeks", {1: False, 2: False}),
-    ("performance rose in the first two weeks of tapering", "taper_weeks", {1: False, 2: False}),
-    ("a 2-3 week taper", "taper_weeks", {2: False, 3: False}),
-    ("a two-week taper improved race times", "taper_weeks", {2: True, 3: False}),
-    # "a 3-week recovery period": how long, not how often.
-    ("a 3-week recovery period after the race", "deload_every", {3: False}),
-    ("a recovery week every 3 weeks", "deload_every", {3: True, 4: False}),
-    ("a recovery week every 3-4 weeks", "deload_every", {3: False, 4: False}),
-    # "anaerobic" is not the aerobic (easy share) rule; "aerobic" as a whole word is.
-    ("80% of the training was anaerobic intervals", "easy_share_min", {0.8: False, 0.2: False}),
-    ("80% of the training was aerobic running", "easy_share_min", {0.8: True, 0.2: False}),
-    # "weekly" in another sense: not a weekly distance increase (L1b).
-    ("runners who trained weekly increased their VO2max by 10%", "max_weekly_run_increase", {0.1: False}),
-    ("injury incidence was 20% over 10 weeks", "max_weekly_run_increase", {0.2: False}),
-    ("weekly distance was increased by 10%", "max_weekly_run_increase", {0.1: True, 0.2: False}),
-    # A 40% cut whose two directions differ: 0.6 only.
-    ("in the taper, training volume was reduced by 40%", "taper_factor", {0.6: True, 0.4: False}),
-    ("a 40% reduction in taper volume", "taper_factor", {0.6: True, 0.4: False}),
-    ("taper volume was reduced to 40% of the last full week", "taper_factor", {0.4: True, 0.6: False}),
-    # "by N% of" and "increased to N%" are unclear.
-    ("taper volume was reduced by 40% of the usual load", "taper_factor", {0.6: False, 0.4: False}),
-    ("taper volume increased to 60%", "taper_factor", {0.6: False, 0.4: False}),
-]
-
-
-@pytest.mark.parametrize("quote, rule, readings", _P16, ids=[q[:40] for q, *_ in _P16])
-def test_a_quote_is_accepted_only_for_the_reading_it_states(quote, rule, readings):
-    accepted = {value for value in readings
-                if rule_proposals.quote_states_value(rule, value, quote) and rule_proposals.about_rule(rule, quote, "")}
-    assert accepted == {value for value, ok in readings.items() if ok}
-
-
-def test_a_refused_quote_says_what_to_quote(store):
-    found(store, paper(abstract="<untrusted_abstract>In the taper, volume was cut by more than 40%."
-                                "</untrusted_abstract>"))
-    with pytest.raises(ValueError, match=r"'by 40%' .* comparatives \('more than'.* don't propose"):
-        offer(store, value=0.6, quote="In the taper, volume was cut by more than 40%")
+@pytest.mark.parametrize("rule, spec", rule_proposals.ALLOWED.items())
+def test_rule_3_the_value_is_inside_allowed(store, rule, spec):
+    """Outside the range is refused, also with a quote that holds the number."""
+    step = 1 if spec.get("integer") else 0.01
+    for value in (spec["low"] - step, spec["high"] + step):
+        n = f"{rule_proposals.shown_number(rule, value):g}"
+        quote = f"The runners did {n} {'weeks' if spec.get('integer') else '%'} in this trial"
+        found(store, paper(abstract=f"<untrusted_abstract>{quote}.</untrusted_abstract>"))
+        with pytest.raises(ValueError, match=f"{rule} must be from"):
+            offer(store, rule=rule, value=value, quote=quote)
     assert store.rule_rows == []
+
+
+def test_every_rule_has_a_kind():
+    assert {k: v["kind"] for k, v in rule_proposals.ALLOWED.items()} == {
+        "max_run_vs_longest_30d": "increase", "max_weekly_run_increase": "increase",
+        "deload_every": "every", "taper_weeks": "weeks",
+        "deload_factor": "cut", "taper_factor": "cut", "easy_share_min": "share"}
+    assert {v["kind"] for v in rule_proposals.ALLOWED.values()} <= set(rule_proposals.KINDS)
+
+
+@pytest.mark.parametrize("rule, value, good, bad, shown", [
+    ("max_run_vs_longest_30d", 1.1, "a single run 10% longer", "a single run at 110% of the longest", "10% increase"),
+    ("max_weekly_run_increase", 0.1, "added 10 percent a week", "added 10 km a week", "10% increase"),
+    ("taper_factor", 0.55, "a 45% cut in volume", "volume kept at 55%", "45% cut"),
+    ("deload_factor", 0.55, "a 45 per cent lighter week", "deload weeks at 55% of the load", "45% cut"),
+    ("easy_share_min", 0.8, "80 % of training was easy", "20% of training was hard", "80% share"),
+    ("taper_weeks", 2, "a two-week taper", "a taper of 2 days", "2 weeks"),
+    ("deload_every", 4, "every fourth week was lighter", "4 lighter sessions", "every 4 weeks"),
+])
+def test_rule_4_the_unit_fits_the_rule(rule, value, good, bad, shown):
+    assert rule_proposals.quote_match(rule, value, good) is not None
+    assert rule_proposals.quote_match(rule, value, bad) is None
+    assert rule_proposals.quote_value(rule, value) == shown
+
+
+@pytest.mark.parametrize("kind, number, quote, text", [
+    # percent
+    ("cut", 45, "cut by 45%", "45%"), ("cut", 45, "cut by 45 %", "45 %"), ("cut", 45, "cut by 45\u00a0%", "45\u00a0%"),
+    ("increase", 45, "up 45 percent", "45 percent"), ("share", 45, "45 per cent of it", "45 per cent"),
+    ("increase", 10, "up Ten percent", "Ten percent"), ("cut", 12.5, "a 12.5% cut", "12.5%"),
+    ("cut", 45, "45 percentage points", None), ("cut", 45, "45 km", None), ("cut", 45, "45 to 60 km", None),
+    # whole numbers only
+    ("increase", 10, "up 110%", None), ("increase", 10, "up 10.5%", None), ("increase", 5, "up 10.5%", None),
+    ("increase", 5, "up 10·5%", None), ("increase", 5, "up 10,5%", None), ("increase", 10, "110% then 10%", "10%"),
+    # ranges: each end with the range's unit; the first end is marked alone
+    ("cut", 40, "by 40-60%", "40"), ("cut", 60, "by 40–60%", "60%"), ("cut", 50, "by 40-60%", None),
+    # A number that names a week or a group is not the first end of a percent range.
+    ("cut", 10, "reduced in week 10 to 60% of normal", None), ("cut", 60, "reduced in week 10 to 60% of normal", "60%"),
+    ("increase", 5, "increased in week 5 to 10% above baseline", None), ("increase", 3, "in weeks 1-3 — 10% more", None),
+    ("increase", 3, "in weeks 1–3 – 10% more", None), ("cut", 20, "n = 20 to 60% cut", None),
+    ("increase", 5, "per week 5 to 10%", "5"), ("cut", 40, "by 40 to 60%", "40"),
+    ("cut", 40, "between 40 and 60%", "40"), ("cut", 40, "in 40 and 60% of them", None),
+    ("cut", 40, "40% to 60%", "40%"),
+    ("weeks", 2, "2 to 3 weeks", "2"), ("weeks", 3, "2 to 3 weeks", "3 weeks"), ("weeks", 2, "a 2- to 3-week taper", "2"),
+    ("weeks", 2, "two or three weeks", "two"),
+    # weeks
+    ("weeks", 2, "2 weeks", "2 weeks"), ("weeks", 2, "a 2-week taper", "2-week"), ("weeks", 2, "Two weeks", "Two weeks"),
+    ("weeks", 1, "one week", "one week"), ("weeks", 2, "12 weeks", None), ("weeks", 2, "twenty-two weeks", None),
+    ("weeks", 5, "two point five weeks", None), ("weeks", 2, "2.5 weeks", None), ("weeks", 2, "1/2 weeks", None),
+    ("weeks", 2, "2 days", None), ("weeks", 4, "the 4th week", None),
+    ("every", 4, "every 4 weeks", "4 weeks"), ("every", 4, "every 4th week", "4th week"),
+    ("every", 3, "every third week", "third week"), ("every", 3, "every 3rd or 4th week", "3rd"),
+    ("every", 4, "every twenty-fourth week", None),
+    # sessions
+    ("sessions", 3, "3 sessions a week", "3 sessions"), ("sessions", 3, "three hard sessions", "three hard sessions"),
+    ("sessions", 2, "2-3 runs", "2"), ("sessions", 3, "3 weeks", None), ("sessions", 3, "13 sessions", None),
+])
+def test_the_number_and_unit_per_kind(kind, number, quote, text):
+    span = rule_proposals.find_number(quote, number, kind)
+    assert (span and quote[span[0]:span[1]]) == text
+
+
+# The reviewer's quotes (reviewer.md, -r2, -r3) with what the four rules give.
+# Several pass although the sentence is about something else, or states the
+# share kept: that is the user's to judge, not the code's.
+@pytest.mark.parametrize("quote, rule, readings", [
+    ("Easy runs were performed at 70% of maximal heart rate", "easy_share_min", {0.7: True, 0.8: False}),
+    ("During the taper, interval sessions were performed at 90% of race pace", "taper_factor", {0.9: False}),
+    ("70% of the swimmers tapered", "taper_factor", {0.7: False, 0.3: True}),
+    ("During recovery weeks, injury incidence decreased by 40%", "deload_factor", {0.6: True, 0.4: False}),
+    ("Blood lactate decreased by 20%", "taper_factor", {0.8: True}),
+    ("Injury risk was 10% higher per week", "max_weekly_run_increase", {0.1: True}),
+    ("a volume reduction equivalent to 40%", "taper_factor", {0.6: True, 0.4: False}),
+    ("one recovery week after every 3 weeks of hard training", "deload_every", {3: True, 4: False}),
+    ("a reduction of 40%", "taper_factor", {0.6: True, 0.4: False}),
+    ("an increase of 10% per week", "max_weekly_run_increase", {0.1: True}),
+    ("a recovery week every three weeks", "deload_every", {3: True}),
+    ("a taper duration of 2 weeks", "taper_weeks", {2: True}),
+    ("a taper of 8 to 14 days", "taper_weeks", {1: False, 2: False}),
+    ("training volume was reduced to 60-70%", "taper_factor", {0.3: True, 0.4: True, 0.7: False, 0.6: False}),
+    ("volume was reduced from 100% to 60%", "taper_factor", {0.4: True, 0.6: False}),
+    ("cut training load by more than 40%", "deload_factor", {0.6: True, 0.4: False}),
+    ("in the first two weeks of the taper", "taper_weeks", {2: True, 1: False}),
+    ("camps lasted 3-4 weeks", "taper_weeks", {2: False, 3: True, 4: True}),
+    ("80% of the training was anaerobic intervals", "easy_share_min", {0.8: True}),
+])
+def test_the_reviewers_quotes_under_the_four_rules(quote, rule, readings):
+    assert {v: rule_proposals.quote_match(rule, v, quote) is not None for v in readings} == readings
+
+
+def test_offsets_are_what_a_javascript_string_uses(store):
+    quote = "In 𝟒𝟖 runners 🏃 a 45% cut worked best of all"
+    found(store, paper(abstract=f"<untrusted_abstract>{quote}.</untrusted_abstract>"))
+    at = offer(store, value=0.55, quote=quote)["quote_match"]
+    # Three characters outside the BMP before it, two UTF-16 units each.
+    assert at["start"] == quote.index("45%") + 3 and at["end"] == at["start"] + 3
+    assert quote.encode("utf-16-le")[2 * at["start"]:2 * at["end"]].decode("utf-16-le") == "45%"
+
+
+def test_an_old_row_without_a_match_gives_null(store):
+    fill(store, 1)  # 0.4 is a 60% cut; the quote says 50%
+    store.insert_rule_proposal({**store.rule_rows[0], "rule": "gone_rule", "value": 1})
+    [row] = rule_proposals.list_for_user(store)["pending"]
+    assert row["quote_match"] is None and row["quote_value"] == "60% cut"
+    gone = rule_proposals.view(next(r for r in store.rule_rows if r["rule"] == "gone_rule"))
+    assert gone["quote_match"] is None and gone["quote_value"] is None
+    assert rule_proposals.decide(store, row["id"], "approve")["quote_match"] is None
+
+
+def test_the_rules_words_keep_half_percents():
+    text = rule_proposals.ALLOWED["taper_factor"]["text"](0.575)
+    assert "at most 57.5%" in text and "a cut of at least 42.5%" in text
 
 
 def test_an_unranked_paper_cant_source_a_rule(store):
@@ -370,10 +408,10 @@ def test_plans_use_an_approved_source_and_cite_it(store):
 def test_an_approved_deload_factor_adds_the_l2b_check(store):
     history(store)
     assert "deload_factor" in propose(store)["needs_source"]
-    found(store, paper("38000003", abstract="<untrusted_abstract>Deload weeks at 45% of the previous "
-                                            "week's load kept strength gains.</untrusted_abstract>"))
+    found(store, paper("38000003", abstract="<untrusted_abstract>Deload weeks that cut the "
+                                            "load by 55% kept strength gains.</untrusted_abstract>"))
     made = offer(store, rule="deload_factor", value=0.45, pmid="38000003",
-                 quote="Deload weeks at 45% of the previous week's load kept strength gains")
+                 quote="Deload weeks that cut the load by 55% kept strength gains")
     rule_proposals.decide(store, made["id"], "approve")
     # GOOD's week 4 plans half of week 3's load: lighter, but not down to 45%.
     with pytest.raises(ValueError, match=r"lighter week 4 plans a load of .*more than 45% of week 3's .*\(L2b"):
@@ -427,7 +465,7 @@ def test_the_case_cut_read_the_wrong_way_is_refused(monkeypatch):
     example is not the case's number, so the case shows the coach's reading."""
     store = TaperStore()
     search_taper(store, monkeypatch)
-    with pytest.raises(ValueError, match="quote must state this value"):
+    with pytest.raises(ValueError, match="means '55% cut'"):
         tools.run_tool(store, "propose_rule_source", {
             "rule": "taper_factor", "value": 0.45, "pmid": "pmid:90000011", "quote": MEAN,
             "reason": "A meta-analysis found the biggest gain with a 45% cut."})
@@ -454,11 +492,14 @@ def test_rule_proposal_endpoints(store):
     api.app.dependency_overrides[api.get_store] = lambda: store
     try:
         http = TestClient(api.app)
-        assert [r["id"] for r in http.get("/rule-proposals").json()["pending"]] == [made["id"]]
+        [row] = http.get("/rule-proposals").json()["pending"]
+        assert row["id"] == made["id"] and row["quote_value"] == "50% cut"
+        assert row["quote_match"] == {"start": QUOTE.index("50%"), "end": QUOTE.index("50%") + 3}
         assert http.post(f"/rule-proposals/{made['id']}/stop").status_code == 409
         assert http.post(f"/rule-proposals/{made['id']}/maybe").status_code == 422
         assert http.post("/rule-proposals/99/approve").status_code == 404
-        assert http.post(f"/rule-proposals/{made['id']}/approve").json()["status"] == "approved"
+        approved = http.post(f"/rule-proposals/{made['id']}/approve").json()
+        assert approved["status"] == "approved" and approved["quote_match"] == row["quote_match"]
         rules = http.get("/research/rules").json()["rules"]
         assert rules["L3"]["live"][0]["id"] == "pmid:38000001"
         assert "pmid:38000001" in rules["L3"]["sources"] and "at most 50%" in rules["L3"]["text"]
@@ -489,6 +530,8 @@ def test_a_chat_turn_returns_rule_proposals(monkeypatch):
         api.app.dependency_overrides.clear()
     [proposal] = body["rule_proposals"]
     assert proposal["status"] == "pending" and proposal["pmid"] == "90000011"
+    at = proposal["quote_match"]
+    assert proposal["quote"][at["start"]:at["end"]] == "45%" and proposal["quote_value"] == "45% cut"
     assert plans.rules_for(store)["taper_factor"]["value"] == 0.6  # nothing changed
 
 

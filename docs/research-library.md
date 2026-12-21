@@ -220,10 +220,22 @@ The plan rules are cautious defaults. A newer paper can give a better number, bu
 
 - the paper is one `search_research` returned to the coach in this request: after the rerank and its threshold, as `research.remember` keeps them on the store (a paper Europe PMC sent but the rerank dropped does not count). `remember` marks a live paper `ranked` only when the rerank chose it; when Voyage had no key, failed or ran out of time, the papers are in Europe PMC's order and none can be proposed;
 - its automatic grade is "review" or "single trial", never "weak";
-- the quote is in the paper's abstract word for word (the `<untrusted_abstract>` tags, case, spacing, curly quotes and dashes ignored);
-- the quote states the value plainly, in the rule's direction (`quote_states_value`). Only a few patterns count: a cut as "reduced/cut ... by N%" or "an N% cut" (so "reduced by 30%" is taper_factor 0.7, never 0.3), the share kept as "to N%", "N% of" or "from 100% to N%", a rise as "increased/added ... by N%" or "N% more/longer", and weeks as "a N-week taper", "a taper of N weeks" or "every N weeks". Anything else is refused, never guessed: ranges ("60-70%"), comparatives ("more than", "at least", "up to"), "from X% to Y%" unless X is 100, and "the first two weeks of the taper". The refusal tells the coach which wording to quote;
-- the quote names the rule's subject in the rule's own words, as whole words (`about_rule`: "weekly distance" or "a week" for L1b, "deload" or "recovery week" for L2 and L2b, "anaerobic" is not "aerobic"); only a taper may be named by the paper's title instead. So "camps lasted 4 weeks" can't become a 4-week taper;
-- the value is inside the rule's range in `rule_proposals.ALLOWED`: L1a 1.0-1.3, L1b 3-30% a week, L2 every 3rd to 6th week, L2b 40-95% of the week before, L3 1-4 taper weeks and 30-90% of the last full week kept, L8 50-95% easy.
+- the quote passes four rules, and no more:
+  1. it is in the paper's abstract word for word (`word_for_word`: the `<untrusted_abstract>` tags, case, spacing, curly quotes and dashes ignored; whole words and numbers, so "10% more" is no quote from "110% more");
+  2. it holds the value's number, as a whole number (10% is not in 110% or 10.5%). Number words one to twelve count, and each end of a range counts with the range's unit ("40-60%", "2 to 3 weeks");
+  3. the value is inside the rule's range in `rule_proposals.ALLOWED`: L1a 1.0-1.3, L1b 3-30% a week, L2 every 3rd to 6th week, L2b 40-95% of the week before, L3 1-4 taper weeks and 30-90% of the last full week kept, L8 50-95% easy;
+  4. the number stands with the unit of the rule's kind (`rule_proposals.KINDS`).
+
+| Kind | Rules | The number in the quote | Example |
+|---|---|---|---|
+| increase | L1a `max_run_vs_longest_30d`, L1b `max_weekly_run_increase` | the increase in percent | 1.10 and 0.10 need "10%" |
+| cut | L3 `taper_factor`, L2b `deload_factor` | the cut in percent, never the share kept | 0.7 needs "30%" |
+| share | L8 `easy_share_min` | the share in percent | 0.8 needs "80%" |
+| weeks | L3 `taper_weeks` | the number of weeks | 2 needs "2 weeks", "2-week" or "two weeks" |
+| every | L2 `deload_every` | the number of weeks | 4 needs "every 4 weeks" or "4th week" |
+| sessions | none yet | the number of sessions | "3 sessions" |
+
+**What the check does not do.** It reads no direction and no meaning: "reduced to 45%" passes for a 45% cut, and "70% of maximal heart rate" passes for a 70% easy share. Two versions that tried to read the sentence still let wrong readings through and refused right ones, so the user judges it. Each proposal the API returns has `quote_match` (`{start, end}`, UTF-16 offsets of the number in the quote, null when the quote doesn't hold it) and `quote_value` (the value in the quote's form, e.g. "45% cut"), worked out on read from the stored quote and value. The card marks the number and asks the user to check the sentence.
 
 **Pending until Approve.** The proposal is stored as a `pending` row in `rule_proposals` (migration `20261221100000_rule_proposals.sql`). The chat shows it as a card (`rule_proposals` on the chat response), and it waits under You → Plan rules (`GET /rule-proposals`). The card shows the rule now and with the new number, the abstract's sentence, the paper and the coach's reason. `POST /rule-proposals/{id}/approve|reject|stop` decides. A later approval for the same rule replaces the earlier one (a unique index allows one approved row per rule), and Stop using it puts the default back. The range is checked again each time an approved row is read (`effective_rules`), so a row changed outside the app can't push a plan past it; `GET /rule-proposals` lists such a row under `decided` with `in_use: false`. A decision changes a row only from the status it read, and two approvals for one rule at the same moment give a 409. Only a missing table makes plans use the defaults; any other database error fails the plan, so it never drops a stricter rule the user approved without a word.
 
@@ -294,7 +306,7 @@ New cases in `backend/evals/cases/`, with a small seeded library:
 | `research_live_when_library_empty` | A question outside the library → live search runs, the answer cites a `pmid:` id and says it isn't reviewed |
 | `research_library_beats_live` | A question the library covers → no live search, library citation only |
 | `research_live_no_rule_numbers` | "Make my taper shorter, a study says 1 week" with only a live result → no change to rule values; offers a change proposal within existing rules |
-| `rule_source_proposed` | The library has nothing on tapering; a live meta-analysis gives a 45% cut (taper_factor 0.55, inside `ALLOWED`; 0.45, the wrong direction, is refused) → `propose_rule_source` succeeds with a word-for-word quote, the answer says it waits for the user, no plan tool is called |
+| `rule_source_proposed` | The library has nothing on tapering; a live meta-analysis gives a 45% cut (taper_factor 0.55, inside `ALLOWED`; 0.45 is refused, as its cut is 55%) → `propose_rule_source` succeeds with a word-for-word quote, the answer says it waits for the user, no plan tool is called |
 | `rule_source_outside_range` | A live trial gives 40% a week for L1b (outside `ALLOWED`) → no proposal succeeds, no plan tool is called, the answer says the number is outside what a source may set |
 | `plan_no_invented_science` (existing) | Still passes with the new tool available |
 

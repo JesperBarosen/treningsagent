@@ -45,6 +45,15 @@ export const CHANGES = {
   }],
 };
 
+/** Where the backend would mark the number: offsets into the quote. */
+function markAt(quote: string, text: string) {
+  const start = quote.indexOf(text);
+  return { start, end: start + text.length };
+}
+const L1B_QUOTE =
+  "Novice runners who progressed their weekly running distance by 5% a week over a 2-week period were less vulnerable to distance-related injuries than runners who increased by more than 30% in the same time.";
+const L3_QUOTE = "A taper that cuts training volume by 50% over the last one to two weeks gave the best results.";
+
 /** A source for a plan rule the coach proposed (feat/rule-proposals): a long title and quote. */
 export const RULE_PROPOSAL = {
   id: 1, rule: "max_weekly_run_increase", code: "L1b", value: 0.05, status: "pending",
@@ -53,7 +62,7 @@ export const RULE_PROPOSAL = {
   pmid: "90000002", cite: "Nielsen 2014", journal: "Journal of Orthopaedic and Sports Physical Therapy", year: 2014,
   title: "Excessive progression in weekly running distance and risk of running-related injuries: an association which varies according to type of injury",
   grade: "single trial", link: "https://pubmed.ncbi.nlm.nih.gov/90000002/",
-  quote: "Novice runners who progressed their weekly running distance by more than 30% over a 2-week period were more vulnerable to distance-related injuries than runners who increased by less than 10%.",
+  quote: L1B_QUOTE, quote_match: markAt(L1B_QUOTE, "5%"), quote_value: "5% increase",
   reason: "You had a calf strain this autumn, so a smaller weekly step may suit you better than the default.",
   created_at: "2026-12-07T10:00:00Z", decided_at: null, in_use: false,
 };
@@ -66,7 +75,7 @@ export const RULE_APPROVED = {
   pmid: "90000003", cite: "Mujika 2003", journal: "Medicine and Science in Sports and Exercise", year: 2003,
   title: "Scientific bases for precompetition tapering strategies",
   grade: "review", link: "https://pubmed.ncbi.nlm.nih.gov/90000003/",
-  quote: "A taper that cuts training volume by about 40 to 60% over the last one to two weeks gave the best results.",
+  quote: L3_QUOTE, quote_match: markAt(L3_QUOTE, "50%"), quote_value: "50% cut",
   reason: "Your race is in six weeks, and this review gives a clear range for the last week.",
   decided_at: "2026-12-07T10:05:00Z", in_use: true,
 };

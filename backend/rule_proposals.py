@@ -14,15 +14,14 @@ What keeps a bad number out of a plan:
   request after the rerank and its threshold (research.remember; a paper
   left unranked because Voyage was missing, failed or out of time can't),
   graded "review" or "single trial" (never "weak");
-- the quote must appear in that paper's abstract, word for word, and state
-  the value plainly, in the rule's direction (quote_states_value: "cut by
-  30%" is taper_factor 0.7, never 0.3; a range, "more than", "at least" or
-  "up to" is refused, never guessed), and the quote must name the rule's
-  subject in its own words (about_rule: "camps lasted 4 weeks" is no taper,
-  "anaerobic" is not "aerobic"; a taper may be named by the title);
-- the number must lie inside the rule's allowed range (ALLOWED), checked on
-  proposal and again every time an approved row is read;
-- the user reads the quote and the paper before tapping Approve.
+- the quote check is four rules: the quote is word for word in that paper's
+  abstract, it holds the value's number, the value is inside the rule's
+  allowed range (ALLOWED), and the number has the unit of the rule's kind
+  (KINDS: a % increase, a % cut, a % share, weeks, sessions). For a fraction
+  kept the number is the cut: taper_factor 0.6 needs "40%", never "60%";
+- the range is checked again every time an approved row is read;
+- the user judges what the sentence means: no code reads its direction or
+  subject. The app marks the number in the quote (quote_match) before Approve.
 """
 
 import re
@@ -32,31 +31,33 @@ import plans
 
 # What a source may set, per rule key in plans.RULES: the allowed range (a
 # paper can make a rule stricter or a little looser, never unsafe), the code
-# the app and the coach use, and the rule's words for a value.
+# the app and the coach use, the kind of number (KINDS) a quote must give, and
+# the rule's words for a value.
 ALLOWED: dict[str, dict] = {
     "max_run_vs_longest_30d": {
-        "code": "L1a", "low": 1.0, "high": 1.3, "unit": "ratio, 1.10 = at most 10% longer",
-        "text": lambda v: f"no planned run more than {v - 1:.0%} longer than the longest run in the 30 days before it"},
+        "code": "L1a", "kind": "increase", "low": 1.0, "high": 1.3, "unit": "ratio, 1.10 = at most 10% longer",
+        "text": lambda v: f"no planned run more than {_pct(v - 1)} longer than the longest run in the 30 days before it"},
     "max_weekly_run_increase": {
-        "code": "L1b", "low": 0.03, "high": 0.3, "unit": "fraction, 0.10 = 10% more a week",
-        "text": lambda v: f"weekly running distance at most {v:.0%} above the last full (not lighter) week"},
+        "code": "L1b", "kind": "increase", "low": 0.03, "high": 0.3, "unit": "fraction, 0.10 = 10% more a week",
+        "text": lambda v: f"weekly running distance at most {_pct(v)} above the last full (not lighter) week"},
     "deload_every": {
-        "code": "L2", "low": 3, "high": 6, "integer": True, "unit": "whole weeks, 4 = every 4th week",
+        "code": "L2", "kind": "every", "low": 3, "high": 6, "integer": True, "unit": "whole weeks, 4 = every 4th week",
         "text": lambda v: f"every {_nth(int(v))} week is a lighter week, with less planned load than the week before"},
     "deload_factor": {
-        "code": "L2b", "low": 0.4, "high": 0.95, "unit": "fraction of the week before's load",
-        "text": lambda v: f"a lighter (deload) week plans at most {v:.0%} of the load of the week before it"},
+        "code": "L2b", "kind": "cut", "low": 0.4, "high": 0.95, "unit": "fraction of the week before's load",
+        "text": lambda v: f"a lighter (deload) week plans at most {_pct(v)} of the load of the week before it "
+                          f"(a cut of at least {_pct(1 - v)})"},
     "taper_weeks": {
-        "code": "L3", "low": 1, "high": 4, "integer": True, "unit": "whole weeks",
+        "code": "L3", "kind": "weeks", "low": 1, "high": 4, "integer": True, "unit": "whole weeks",
         "text": lambda v: f"a taper lasts at most {int(v)} weeks in a row"},
     "taper_factor": {
-        "code": "L3", "low": 0.3, "high": 0.9,
+        "code": "L3", "kind": "cut", "low": 0.3, "high": 0.9,
         "unit": "fraction kept, 0.6 = taper weeks at most 60% of the last full week, a 40% cut",
-        "text": lambda v: f"taper weeks average at most {v:.0%} of the last full week's running "
-                          f"(a cut of at least {1 - v:.0%}), no taper week longer than the one before"},
+        "text": lambda v: f"taper weeks average at most {_pct(v)} of the last full week's running "
+                          f"(a cut of at least {_pct(1 - v)}), no taper week longer than the one before"},
     "easy_share_min": {
-        "code": "L8", "low": 0.5, "high": 0.95, "unit": "fraction of running that is easy",
-        "text": lambda v: f"most running is easy: about {v:.0%} of it; shown per week as the easy share of km, not checked"},
+        "code": "L8", "kind": "share", "low": 0.5, "high": 0.95, "unit": "fraction of running that is easy",
+        "text": lambda v: f"most running is easy: about {_pct(v)} of it; shown per week as the easy share of km, not checked"},
 }
 GRADES = ("review", "single trial")
 PENDING_MAX = 10  # a user's inbox, so a chatty coach can't flood it
@@ -70,15 +71,24 @@ def _nth(n: int) -> str:
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
+def _pct(share: float) -> str:
+    """12.5% stays 12.5%, so the rule's words show the quote's number."""
+    return f"{round(share * 100, 1):g}%"
+
+
 def link(pmid: str) -> str:
     return f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/"
 
 
+_WRAPPER = re.compile(r"</?untrusted_abstract>")
+
+
 def _plain(text: str) -> str:
-    """Text as compared for a quote: no wrapper or markup, one space, no case,
-    straight quotes and plain dashes, no ellipsis."""
-    text = re.sub(r"</?untrusted_abstract>|<[^>]*>", " ", text or "")
-    text = text.replace("…", " ").translate(str.maketrans("‘’“”–—−", "''\"\"---"))
+    """Text as compared for a quote: no wrapper, one space, no case, straight
+    quotes and plain dashes, no ellipsis. Other markup stays (europepmc took
+    it out of the abstract), so a quote can't hide words in a tag."""
+    text = _WRAPPER.sub(" ", text or "")
+    text = text.replace("…", " ").translate(str.maketrans("‘’“”‐‑‒–—−", "''\"\"------"))
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
@@ -108,187 +118,128 @@ def returned_papers(store) -> dict[str, dict]:
             if isinstance(k, str) and k.startswith("pmid:") and isinstance(p, dict) and p.get("live")}
 
 
-# --- The quote must state the value (quote_states_value) --------------------------
-# Only a few plain patterns give a number a reading; anything else gives it
-# none, and the proposal is refused with a hint the coach can act on. A false
-# refusal costs one missed proposal; a false accept would show the user a
-# wrong number next to a real quote.
-#   cut ("down")    "reduced/cut ... by N%", "reduced N%", "an N% cut/reduction"
-#   kept ("share")  "to N%", "N% of", "from 100% to N%"
-#   rise ("up")     "increased/added ... by N%", "added N%", "N% more/longer/higher"
-# Unclear (never read): a range ("60-70%", "60 to 70%"), a comparative ("more
-# than", "at least", "up to", "above", ...), "from X% to Y%" unless X is 100,
-# "by N% of", and a "to N%" after a verb of rising.
-# Weeks rules take only "a N-week taper" / "a taper of N weeks" and
-# "every N weeks" / "every Nth week".
-UNCLEAR = "unclear"
-_NUM = r"\d+(?:\.\d+)?"
-_PCT_UNIT = r"\s*(?:%|percent\b|per cent\b)"
-_PERCENT = re.compile(rf"({_NUM}){_PCT_UNIT}")
-_CLAUSE = re.compile(r"[,;:()]|\.\s")
-_CUT_VERBS = ("reduc", "cut", "decreas", "lower", "drop", "declin", "trimm", "taper")
-_RISE_VERBS = ("increas", "rais", "add", "grow", "grew", "rose", "rise", "rising", "progress", "ramp",
-               "extend", "lengthen")
-_COMPARATIVE = re.compile(r"(?:\b(?:more|less|fewer|greater|higher|lower|larger|smaller)\s+than|\bat\s+(?:least|most)"
-                          r"|\bup\s+to|\b(?:over|under|above|below|beyond|exceeding|nearly|almost)|[<>≤≥])\s*$")
-_FROM_TO = re.compile(rf"\bfrom\s+({_NUM})(?:{_PCT_UNIT})?\s*to\s*$")
-_RANGE_BEFORE = re.compile(rf"{_NUM}(?:{_PCT_UNIT})?\s*(?:-|to|and|or)\s*$")
-_RANGE_AFTER = re.compile(rf"\s*(?:-|to|and|or)\s*{_NUM}")
-_CUT_AFTER = re.compile(r"\s*(?:cut|cuts|reduction|reductions|decrease|drop|decline|less|lower|fewer|shorter|smaller)\b")
-_RISE_AFTER = re.compile(r"\s*(?:more|longer|higher|greater|larger|increase|increases|rise|extra)\b")
-_FACTORS = ("deload_factor", "taper_factor")  # a fraction kept: a cut of N% is 1 - N/100
-
-
-def _verb(word: str) -> str | None:
-    if word.startswith(_CUT_VERBS):
-        return "down"
-    if word.startswith(_RISE_VERBS):
-        return "up"
-    return None
-
-
-def _reading(before: str, after: str) -> str | None:
-    """How a percent reads, from its own clause: "down", "share", "up", None
-    (a plain number with no direction word next to it) or UNCLEAR."""
-    before = _CLAUSE.split(before)[-1]
-    after = _CLAUSE.split(after)[0]
-    if _COMPARATIVE.search(before):
-        return UNCLEAR
-    if m := _FROM_TO.search(before):
-        return "share" if float(m.group(1)) == 100 else UNCLEAR
-    if _RANGE_BEFORE.search(before) or _RANGE_AFTER.match(after):
-        return UNCLEAR
-    words = re.findall(r"[a-z]+", before)
-    by = words[-1:] == ["by"]
-    near = next((d for w in reversed(words[-9:-1] if by else words[-8:]) if (d := _verb(w))), None)
-    if re.match(r"\s*of\b", after):
-        return UNCLEAR if by else "share"
-    if words[-1:] == ["to"]:
-        return UNCLEAR if near == "up" else "share"
-    noun = "down" if _CUT_AFTER.match(after) else "up" if _RISE_AFTER.match(after) else None
-    if by:
-        if near is None or (noun and noun != near):
-            return UNCLEAR
-        return near
-    if noun:
-        return noun
-    if words and _verb(words[-1]):
-        return _verb(words[-1])
-    return None
-
-
-def _percents(text: str) -> list[tuple[float, str | None]]:
-    return [(float(m.group(1)), _reading(text[:m.start()], text[m.end():])) for m in _PERCENT.finditer(text)]
-
-
-def _forms(rule: str, value: float) -> list[tuple[float, set]]:
-    """The numbers (in percent) that state `value` for `rule`, each with the
-    readings that count."""
-    if rule == "max_run_vs_longest_30d":
-        return [((value - 1) * 100, {"up"})]
-    if rule == "max_weekly_run_increase":
-        return [(value * 100, {"up"})]
-    if rule == "easy_share_min":
-        return [(value * 100, {"share"})]
-    if rule in _FACTORS:
-        either = {None} if abs(value - 0.5) < 1e-9 else set()  # "a 50% taper": kept or cut, the same
-        return [(value * 100, {"share"} | either), ((1 - value) * 100, {"down"} | either)]
-    return []
-
-
-_CARDINAL = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
-_ORDINAL = {"second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6}
-_COUNT = r"(\d+|one|two|three|four|five|six)"
-_WEEKS = {
-    "taper_weeks": (rf"\b{_COUNT}[- ]weeks?(?:[- ]long)? (?:taper|tapers|tapering)\b",
-                    rf"\b(?:taper|tapers|tapering)(?: period| phase)? (?:of|lasting|lasted|for|over) {_COUNT} weeks?\b",
-                    rf"\b{_COUNT} weeks? of (?:taper|tapering)\b"),
-    "deload_every": (r"\bevery (\d+)(?:st|nd|rd|th)?[- ]weeks?\b",
-                     r"\bevery (second|third|fourth|fifth|sixth) weeks?\b"),
+# --- The quote check -------------------------------------------------------------
+# Four rules, no more: the quote is word for word in the abstract, it holds the
+# value's number, the value is inside ALLOWED, and the number has the unit of
+# the rule's kind. Nothing here reads direction or meaning ("reduced to 45%"
+# passes for a 45% cut): the user sees the number marked in the quote and
+# judges whether the sentence says what the rule says.
+# Per kind: the unit, the one number the user must see for a value, and that
+# number in words. No rule counts sessions yet; the kind is ready for one.
+# "increase" takes a ratio (1.1, L1a) or a fraction (0.1, L1b): both 10%.
+KINDS: dict[str, dict] = {
+    "increase": {"unit": "percent", "number": lambda v: (v - 1 if v >= 1 else v) * 100, "words": "{n}% increase"},
+    "cut": {"unit": "percent", "number": lambda v: (1 - v) * 100, "words": "{n}% cut"},
+    "share": {"unit": "percent", "number": lambda v: v * 100, "words": "{n}% share"},
+    "weeks": {"unit": "weeks", "number": lambda v: v, "words": "{n} week{s}"},
+    "every": {"unit": "weeks", "number": lambda v: v, "words": "every {n} week{s}"},  # "every 4th week" too
+    "sessions": {"unit": "sessions", "number": lambda v: v, "words": "{n} session{s}"},
 }
-# A count right after these words is part of something else ("the first two
-# weeks of the taper", "2-3 weeks", "up to 3 weeks").
-_NOT_A_COUNT = re.compile(rf"(?:\b(?:first|last|final|initial|next|past|previous|those|these|over|than|least|most|to|or|and)"
-                          rf"|-|{_NUM})\s*$")
+_DASH = "-‐‑‒–—−"
+_UNITS = {"percent": r"(?:%|per[ -]?cent\b)", "weeks": r"(?:weeks?|wks?)\b",
+          "sessions": r"(?:(?:quality|hard|easy|training|running)\s+)?(?:sessions?|runs?|workouts?)\b"}
+_WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+_NTHS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+         "eleventh", "twelfth")
+_NUMBER = rf"[0-9]{{1,3}}(?:,[0-9]{{3}})+|[0-9]+(?:[.·][0-9]+)?|(?:{'|'.join(_WORDS)})\b"
+_ORDINAL = rf"[0-9]+(?:st|nd|rd|th)\b|(?:{'|'.join(_NTHS)})\b"
+# "twenty-" before "two weeks", "point" before "five weeks": part of a longer number.
+_LONGER = re.compile(r"\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|point)"
+                     rf"(?:\s+and)?[{_DASH}\s]+$", re.IGNORECASE)
 
 
-def _weeks_stated(rule: str, n: int, text: str) -> bool:
-    for pattern in _WEEKS[rule]:
-        for m in re.finditer(pattern, text):
-            word = m.group(1)
-            count = int(word) if word.isdigit() else _CARDINAL.get(word) or _ORDINAL.get(word)
-            if count == n and (rule == "deload_every" or not _NOT_A_COUNT.search(text[:m.start(1)])):
-                return True
+# A number that only names something ("in week 10 to 60%", "weeks 1-3"): not the
+# first end of a range. "per week 5 to 10%" is one, so a rate word lets it pass.
+_LABEL = re.compile(r"(?:\b(?P<rate>per|a|each|every)\s+)?(?:\b(?:weeks?|wks?|days?|months?|groups?|phases?|stages?"
+                    r"|sessions?|tables?|figures?)|\bn\s*=)\s*"
+                    rf"(?:(?:{_NUMBER})\s*(?:[{_DASH}]|to|or|and)\s*)?$", re.IGNORECASE)
+
+
+def _pattern(unit: str, ordinal: bool) -> re.Pattern:
+    """A whole number with its unit, or the first end of a range that has it
+    ("40-60%", "2 to 3 weeks", "between 40 and 60%")."""
+    number = f"{_ORDINAL}|{_NUMBER}" if ordinal else _NUMBER
+    with_unit = rf"(?:\s+|[{_DASH}])?{_UNITS[unit]}"
+    joined = rf"(?:\s*[{_DASH.replace('—', '')}]\s*|[{_DASH}]?\s+(?:to|or|(?P<and>and))\s+)"
+    return re.compile(rf"(?<![\w.,·])(?<![0-9]/)(?P<n>{number})(?:{with_unit}|(?={joined}(?:{number}){with_unit}))",
+                      re.IGNORECASE)
+
+
+_PATTERNS = {kind: _pattern(spec["unit"], kind == "every") for kind, spec in KINDS.items()}
+
+
+def _read(token: str) -> float:
+    token = token.lower()
+    for words in (_WORDS, _NTHS):
+        if token in words:
+            return float(words.index(token) + 1)
+    return float(re.sub(r"(?:st|nd|rd|th)$", "", token).replace(",", "").replace("·", "."))
+
+
+def find_number(quote: str, number: float, kind: str) -> tuple[int, int] | None:
+    """Where the quote first holds `number` with the unit of `kind`: from the
+    number to the end of its unit (for the first end of a range, the number
+    alone), or None."""
+    for m in _PATTERNS[kind].finditer(quote):
+        before = quote[:m.start()]
+        if m["and"] and not re.search(r"\bbetween\s+$", before, re.IGNORECASE):
+            continue
+        if m["n"][0].isalpha() and _LONGER.search(before):
+            continue
+        label = _LABEL.search(before) if m.end() == m.end("n") else None
+        if label and not label["rate"]:
+            continue
+        if abs(_read(m["n"]) - number) < 1e-6:
+            return m.span()
+    return None
+
+
+def shown_number(rule: str, value: float) -> float:
+    """The one number the quote must hold for `value`: 0.6 kept is a 40 cut."""
+    return round(KINDS[ALLOWED[rule]["kind"]]["number"](value), 1)
+
+
+def quote_value(rule: str, value: float) -> str:
+    """The value as the quote must give it, e.g. "40% cut" for 0.6 kept."""
+    n = shown_number(rule, value)
+    return KINDS[ALLOWED[rule]["kind"]]["words"].format(n=f"{n:g}", s="" if n == 1 else "s")
+
+
+def quote_match(rule: str, value: float, quote: str) -> dict | None:
+    """The number's place in the quote for the app to mark, as offsets a
+    JavaScript string uses (UTF-16 units, end not included). None when the
+    quote doesn't hold it, e.g. a row from before this check."""
+    span = find_number(quote, shown_number(rule, value), ALLOWED[rule]["kind"])
+    if span is None:
+        return None
+    start, end = (len(quote[:i].encode("utf-16-le", "surrogatepass")) // 2 for i in span)
+    return {"start": start, "end": end}
+
+
+def word_for_word(quote: str, abstract: str) -> bool:
+    """Whether the abstract holds the quote as whole words and whole numbers:
+    "10% more" is not a quote from "110% more"."""
+    quote, abstract = _plain(quote), _plain(abstract)
+    if not quote:
+        return False
+    word_first = re.match(rf"(?:{'|'.join(_WORDS + _NTHS)})\b", quote)
+    at = abstract.find(quote)
+    while at != -1:
+        before, after = abstract[:at], abstract[at + len(quote):]
+        cut = (quote[0].isalnum() and re.search(r"\w$", before)
+               or quote[0].isdigit() and re.search(r"[0-9][.,·/]$", before)
+               or word_first and _LONGER.search(before)
+               or quote[-1].isalnum() and re.match(r"\w", after))
+        if not cut:
+            return True
+        at = abstract.find(quote, at + 1)
     return False
-
-
-_NOT_COUNTED = ("Ranges ('60-70%'), comparatives ('more than', 'at least', 'up to') and 'from X% to Y%' "
-                "(unless from 100%) don't count; if no sentence states it that plainly, don't propose")
-
-
-def _hint(rule: str, value: float) -> str:
-    if rule == "max_run_vs_longest_30d":
-        n = f"{(value - 1) * 100:g}"
-        return f"a rise of {n}%, as '{n}% longer' or 'increased by {n}%'. {_NOT_COUNTED}"
-    if rule == "max_weekly_run_increase":
-        n = f"{value * 100:g}"
-        return f"a weekly rise of {n}%, as 'increased by {n}%', 'added {n}%' or '{n}% more'. {_NOT_COUNTED}"
-    if rule == "easy_share_min":
-        return f"the share as '{value * 100:g}% of' the running. {_NOT_COUNTED}"
-    if rule in _FACTORS:
-        kept, cut = f"{value * 100:g}", f"{(1 - value) * 100:g}"
-        return (f"the share kept as 'to {kept}%' or '{kept}% of', or the cut as 'by {cut}%' or 'a {cut}% cut' "
-                f"(a cut of N% is the value 1 - N/100). {_NOT_COUNTED}")
-    if rule == "taper_weeks":
-        return f"'a {int(value)}-week taper' or 'a taper of {int(value)} weeks'"
-    return f"'every {int(value)} weeks' or 'every {_nth(int(value))} week'"
-
-
-def quote_states_value(rule: str, value: float, quote: str) -> bool:
-    """Whether the quote states `value` plainly, in one of the patterns above,
-    and in the rule's direction. Unclear wording never counts."""
-    text = _plain(quote)
-    if rule in _WEEKS:
-        return value == int(value) and _weeks_stated(rule, int(value), text)
-    return any(abs(n - pct) < 0.051 and d in ways for pct, ways in _forms(rule, value) for n, d in _percents(text))
-
-
-# What the number must be about. The quote itself must name the rule's
-# subject in the rule's own words (whole words: "anaerobic" is not
-# "aerobic", "weekly" alone is not weekly distance); only a taper may be named
-# by the paper's title instead, as an abstract on tapering often doesn't
-# repeat the word.
-_DELOAD = (r"\bdeload\w*", r"\bunloading\b",
-           r"\b(?:recovery|lighter|light|easy|easier|rest|step-back|reduced-load|reduced load) weeks?\b")
-SUBJECT: dict[str, tuple[str, tuple[str, ...], bool]] = {
-    "max_run_vs_longest_30d": ("long run / longest run / single run",
-                               (r"\blong(?:est)? runs?\b", r"\blongest\b", r"\bsingle(?:[- ]session| run)s?\b",
-                                r"\bper session\b", r"\b(?:session|run) distance\b"), False),
-    "max_weekly_run_increase": ("weekly distance / per week / week to week",
-                                (r"\bweekly (?:running |training )?(?:distance|volume|mileage|load|kilomet\w*|km)\b",
-                                 r"\b(?:a|per|each|every) week\b", r"\bweek[- ]to[- ]week\b"), False),
-    "deload_every": ("deload / recovery week / lighter week", _DELOAD, False),
-    "deload_factor": ("deload / recovery week / lighter week", _DELOAD, False),
-    "taper_weeks": ("taper", (r"\btaper\w*",), True),
-    "taper_factor": ("taper", (r"\btaper\w*",), True),
-    "easy_share_min": ("easy / low intensity / zone 1-2",
-                       (r"\beasy\b", r"\blow[- ]intensity\b", r"\bzones? [12]\b", r"\bpolari[sz]\w*",
-                        r"\baerobic\b", r"\bintensity distribution\b"), False),
-}
-
-
-def about_rule(rule: str, quote: str, title: str) -> bool:
-    """Whether the quote (or, for a taper, the paper's title) names the rule's
-    subject."""
-    _, patterns, title_ok = SUBJECT[rule]
-    text = _plain(quote) + (f" | {_plain(title)}" if title_ok else "")
-    return any(re.search(p, text) for p in patterns)
 
 
 def propose(store, rule: str, value, pmid: str, quote: str, reason: str) -> dict:
     """Put a proposal in the user's inbox. Only for a paper search_research
     returned in this request after the rerank, with a quote from its abstract
-    that states the value."""
+    that holds the value's number and unit."""
     value = in_range(rule, value)
     pmid = str(pmid or "").removeprefix("pmid:").strip()
     paper = returned_papers(store).get(pmid)
@@ -301,17 +252,20 @@ def propose(store, rule: str, value, pmid: str, quote: str, reason: str) -> dict
     if paper.get("grade") not in GRADES:
         raise ValueError("only a review or a single trial can source a rule; this paper is graded "
                          f"{paper.get('grade')!r}")
-    if not isinstance(quote, str) or not QUOTE_MIN <= len(quote.strip()) <= QUOTE_MAX:
+    quote = _WRAPPER.sub(" ", quote).strip() if isinstance(quote, str) else ""
+    if not QUOTE_MIN <= len(quote) <= QUOTE_MAX:
         raise ValueError(f"quote must be {QUOTE_MIN} to {QUOTE_MAX} characters from the abstract")
-    if _plain(quote) not in _plain(paper.get("abstract", "")):
+    if not word_for_word(quote, paper.get("abstract", "")):
         raise ValueError("quote must be copied word for word from the paper's abstract: the sentence "
                          "that gives the number")
-    if not quote_states_value(rule, value, quote):
-        raise ValueError(f"the quote must state this value as {rule} counts it: quote a sentence that "
-                         f"gives {_hint(rule, value)}. Propose only the value the quote itself gives")
-    if not about_rule(rule, quote, paper.get("title") or ""):
-        raise ValueError(f"the quote must be about the rule, in the rule's own words ({rule}: "
-                         f"{SUBJECT[rule][0]}); a number about something else can't source it")
+    if quote_match(rule, value, quote) is None:
+        kind = ALLOWED[rule]["kind"]
+        raise ValueError(f"{rule} {value:g} means '{quote_value(rule, value)}', so the quote must hold the number "
+                         f"{shown_number(rule, value):g} with its unit ({KINDS[kind]['unit']})"
+                         + ("; a cut of N% is the value 1 - N/100" if kind == "cut" else "")
+                         + ". Quote the abstract's sentence that gives it, or correct a value you worked out "
+                         "wrong, but never change the value only to match a number. If no sentence gives it, "
+                         "don't propose. The user judges what the sentence means")
     if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= REASON_MAX:
         raise ValueError(f"reason must be 1 to {REASON_MAX} characters")
     rows = store.rule_proposals()
@@ -328,7 +282,7 @@ def propose(store, rule: str, value, pmid: str, quote: str, reason: str) -> dict
         "title": str(paper.get("title") or f"PMID {pmid}")[:400],
         "journal": (str(paper["journal"])[:200] if paper.get("journal") else None),
         "year": _year(paper.get("year")), "grade": paper["grade"],
-        "quote": quote.strip(), "reason": reason.strip()})
+        "quote": quote, "reason": reason.strip()})
     return {**view(row), "note": NOTE_PROPOSED}
 
 
@@ -342,7 +296,9 @@ def _year(value) -> int | None:
 
 def view(row: dict) -> dict:
     """A proposal as the app and the coach see it: the rule's words now and
-    with the new value, so the change is plain."""
+    with the new value, so the change is plain, and where the quote gives its
+    number (quote_match, worked out here, so it is null for a row the check
+    never saw)."""
     spec = ALLOWED.get(row["rule"])
     value = float(row["value"])
     current = plans.RULES.get(row["rule"], {}).get("value")
@@ -355,6 +311,8 @@ def view(row: dict) -> dict:
         "pmid": row["pmid"], "cite": row["cite"], "title": row["title"], "journal": row.get("journal"),
         "year": row.get("year"), "grade": row["grade"], "link": link(row["pmid"]),
         "quote": row["quote"], "reason": row["reason"],
+        "quote_value": quote_value(row["rule"], value) if spec else None,
+        "quote_match": quote_match(row["rule"], value, row["quote"]) if spec else None,
         "created_at": _iso(row.get("created_at")), "decided_at": _iso(row.get("decided_at")),
     }
 

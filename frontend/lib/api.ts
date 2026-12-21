@@ -387,6 +387,11 @@ export type RuleProposal = {
   link: string;
   /** The abstract's sentence that gives the number, word for word. */
   quote: string;
+  /** Where the number sits in `quote`: UTF-16 offsets for `quote.slice(start, end)`.
+   *  Null when the quote doesn't hold it (an old row): show the quote unmarked. */
+  quote_match?: { start: number; end: number } | null;
+  /** The value as the quote words it, e.g. "45% cut". Null for a rule the app no longer has. */
+  quote_value?: string | null;
   /** The coach's reason. */
   reason: string;
   created_at: string | null;
