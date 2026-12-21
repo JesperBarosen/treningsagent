@@ -214,3 +214,8 @@ The report below is from before the extra round.
 - Result: `/open-pr` takes screenshots when the change shows in the app, also when only backend code changed (answers, cards, chips). It uses qa's shots from the session, and it asks for none when nothing shows. The PR template and CLAUDE.md use the same words. Logged in docs/claude-code-playbook.md.
 - Evidence: K1: node tests 98 passed; `pr-screenshots.mjs` listed the 6 shots of feat/rule-proposals (a real run without --push).
 - Rounds: 0. The orchestrator built it (main-session rule for .claude/). Reviewer and qa not run: a few lines of prose.
+
+### Paused by the user on 21 Dec: exact next step
+- State: the build work of session 4 is finished. All five branches are committed, nothing is pushed, no migration is applied, and no agent or server runs. The worktree is on okt/4.
+- Next step (user): run `20261221100000_rule_proposals.sql` and `20261221120000_research_intake.sql` as "Do first" 1 says, each before its branch is merged. Then run `git switch fix/coach-honesty` in this worktree and start `/open-pr`. Continue in the order of "Do first" 2.
+- Next step (Claude, in a new session): nothing to build. Read "Do first" and help with `/open-pr` when the user starts it.
