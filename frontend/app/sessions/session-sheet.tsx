@@ -111,6 +111,7 @@ function SheetBody({
       <SessionForm
         session={session}
         editing
+        stickySubmit="sheet"
         onCancel={() => (startEditing ? onClose() : setEditing(false))}
         onSubmit={async (input) => {
           const updated = await updateSession(session.id, input);

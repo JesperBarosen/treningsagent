@@ -111,6 +111,30 @@ const chipTile =
 /** Two equal columns that can shrink below their content's width. */
 const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3";
 
+/** The session sheet's sticky bar covers the bottom of the sheet: tell the
+ *  sheet, so a control that gets focus is scrolled clear of it. Measured, since
+ *  the bar grows with an error and the safe area. */
+function keepClearOfBar(bar: HTMLDivElement) {
+  const sheet = bar.closest("dialog");
+  if (!sheet) return;
+  const pad = () => {
+    sheet.style.scrollPaddingBottom = `${bar.offsetHeight}px`;
+  };
+  pad();
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(pad);
+  observer?.observe(bar);
+  return () => {
+    observer?.disconnect();
+    sheet.style.scrollPaddingBottom = "";
+  };
+}
+
+/** The browser only brings a text box's caret into view, which can leave the
+ *  rest of the box under the sheet's bar. */
+function showWholeTextBox({ target }: React.FocusEvent) {
+  if (target instanceof HTMLTextAreaElement) target.scrollIntoView?.({ block: "nearest" });
+}
+
 /** The Log form. Without `session` it logs a new one; with `session` and
  *  `editing` it edits that session; with `session` alone it starts as a copy
  *  of it dated today ("repeat last session"). */
@@ -130,8 +154,9 @@ export function SessionForm({
   keepDate?: boolean;
   onSubmit: (input: SessionInput) => Promise<void>;
   onCancel?: () => void;
-  /** The Log page: keep the save button in view, above the tab bar and the keyboard. */
-  stickySubmit?: boolean;
+  /** Keep the save button in view. `true` is the Log page: above the tab bar
+   *  and the keyboard. `"sheet"` is the bottom of the session sheet. */
+  stickySubmit?: boolean | "sheet";
   /** Told when the sport changes (a planned run logged as a climb no longer counts for it). */
   onSportChange?: (sport: Sport) => void;
   /** The Log page: a log form with exercises opens the workout screen when picked. */
@@ -357,8 +382,18 @@ export function SessionForm({
   const savedForms = saved
     .map((w) => ({ ...w, t: templates.find((t) => t.id === w.templateId && !t.archived) }))
     .filter((w) => w.t && templateId === null);
+  const errorAlert = error && (
+    <p role="alert" className="w-full rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
+      {error}
+    </p>
+  );
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+    <form
+      onSubmit={submit}
+      onFocus={stickySubmit === "sheet" ? showWholeTextBox : undefined}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       {savedForms.map(({ t, done, total }) => (
         <div key={t!.id} role="status" className="flex items-center gap-3 rounded-lg bg-accent-soft px-4 py-3">
           <p className="min-w-0 flex-1 text-sm">
@@ -594,31 +629,35 @@ export function SessionForm({
             />
           </div>
 
-          {error && (
-            <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
-              {error}
-            </p>
-          )}
+          {stickySubmit !== "sheet" && errorAlert}
 
           {/* Full width, 56 px. On the Log page it sticks to the bottom of the
               screen, above the tab bar, and above the keyboard while one is up.
               Below md, <main> is the scroll area and its pb-tab-bar padding
               already keeps sticky content clear of the tab bar, so bottom is 0
               there (bottom-tab-bar on top of it left a tab bar's height of form
-              showing under the button). From md the window scrolls. */}
+              showing under the button). From md the window scrolls.
+              In the session sheet the sheet scrolls and covers the tab bar, so
+              bottom is 0 at every width, and the bar's negative margins match
+              the sheet's padding (session-sheet.tsx). There the error sits in the
+              bar too: below the form's end it would be off screen. */}
           <div
+            ref={stickySubmit === "sheet" ? keepClearOfBar : undefined}
             data-testid="form-submit"
-            style={stickySubmit && keyboardInset > 0 ? ({ "--kb": `${keyboardInset}px` } as CSSProperties) : undefined}
+            style={stickySubmit === true && keyboardInset > 0 ? ({ "--kb": `${keyboardInset}px` } as CSSProperties) : undefined}
             className={`flex gap-2 ${
               !stickySubmit
                 ? ""
-                : `sticky z-10 -mx-4 -mb-4 bg-surface px-4 pt-2 pb-4 ${
-                    keyboardInset > 0
-                      ? "bottom-[max(0px,calc(var(--kb)-var(--tab-bar-h)-env(safe-area-inset-bottom)))] md:bottom-(--kb)"
-                      : "bottom-0 md:bottom-tab-bar"
-                  }`
+                : stickySubmit === "sheet"
+                  ? "sticky bottom-0 z-10 flex-wrap -mx-4 -mb-[max(1rem,env(safe-area-inset-bottom))] bg-elevated px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6"
+                  : `sticky z-10 -mx-4 -mb-4 bg-surface px-4 pt-2 pb-4 ${
+                      keyboardInset > 0
+                        ? "bottom-[max(0px,calc(var(--kb)-var(--tab-bar-h)-env(safe-area-inset-bottom)))] md:bottom-(--kb)"
+                        : "bottom-0 md:bottom-tab-bar"
+                    }`
             }`}
           >
+            {stickySubmit === "sheet" && errorAlert}
             <Button type="submit" disabled={!valid || busy} className="min-h-14 flex-1 text-base">
               {busy ? "Saving" : editing ? "Save changes" : "Log session"}
             </Button>

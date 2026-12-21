@@ -21,12 +21,13 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/you",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
-const api = vi.hoisted(() => ({ getPause: vi.fn(), getPlans: vi.fn(), getGoals: vi.fn() }));
+const api = vi.hoisted(() => ({ getPause: vi.fn(), getPlans: vi.fn(), getGoals: vi.fn(), updateSession: vi.fn() }));
 vi.mock("@/lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api")>()), ...api }));
 
 const { YouView } = await import("@/app/you/you-view");
 const { PlanView } = await import("@/app/plan/plan-view");
 const { SessionForm } = await import("@/components/session-form");
+const { SessionSheet } = await import("@/app/sessions/session-sheet");
 const { keyboardInset } = await import("@/lib/keyboard-inset");
 
 const root = join(__dirname, "..");
@@ -156,7 +157,70 @@ describe("the Log form", () => {
     expect(keyboardInset({ innerHeight: 844, visualViewport: { height: 844, offsetTop: 0 } } as unknown as Window)).toBe(0);
   });
 
-  it("doesn't stick in the edit sheet, where it sits at the end of the form", () => {
+  const editSheet = () => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    const session = { id: 7, sport: "climbing" as const, date: "2026-11-14", duration_min: 90, effort: 6 };
+    return render(<SessionSheet session={session} startEditing onClose={vi.fn()} onChanged={vi.fn()} />);
+  };
+
+  it("keeps Save changes at the bottom of the edit sheet (#22), with the sheet's own offsets", () => {
+    editSheet();
+    const bar = screen.getByTestId("form-submit");
+    expect(within(bar).getByRole("button", { name: "Save changes" })).toBeInTheDocument();
+    expect(bar).toHaveClass("sticky", "bottom-0", "bg-elevated");
+    // There is no tab bar inside the sheet.
+    expect(bar).not.toHaveClass("md:bottom-tab-bar");
+  });
+
+  it("shows a failed save from the sheet inside the bar, where it is on screen", async () => {
+    api.updateSession.mockRejectedValue(new Error("offline"));
+    editSheet();
+    const bar = screen.getByTestId("form-submit");
+    fireEvent.click(within(bar).getByRole("button", { name: "Save changes" }));
+    const alert = await within(bar).findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't save the session.");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    // Its own row above the buttons.
+    expect(bar).toHaveClass("flex-wrap");
+    expect(alert).toHaveClass("w-full");
+  });
+
+  it("keeps the Log page's error above the bar, not in it", async () => {
+    render(<SessionForm onSubmit={vi.fn().mockRejectedValue(new Error("offline"))} stickySubmit />);
+    pick("Run");
+    fireEvent.change(screen.getByLabelText("Duration (min)"), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    const alert = await screen.findByRole("alert");
+    const bar = screen.getByTestId("form-submit");
+    expect(bar).not.toContainElement(alert);
+    expect(alert.nextElementSibling).toBe(bar);
+  });
+
+  it("tells the sheet how much the bar covers, so a focused control is scrolled clear of it", () => {
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(88);
+    const { container, unmount } = editSheet();
+    const dialog = container.querySelector("dialog")!;
+    expect(dialog.style.scrollPaddingBottom).toBe("88px");
+    unmount();
+    expect(dialog.style.scrollPaddingBottom).toBe("");
+    height.mockRestore();
+  });
+
+  it("scrolls a whole text box into view in the sheet, not only its caret", () => {
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    editSheet();
+    fireEvent.focus(screen.getByLabelText("Duration (min)"));
+    expect(scroll).not.toHaveBeenCalled();
+    fireEvent.focus(screen.getByLabelText("Notes"));
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+  });
+
+  it("doesn't stick unless asked to", () => {
     render(<SessionForm onSubmit={vi.fn()} />);
     pick("Run");
     expect(screen.getByTestId("form-submit")).not.toHaveClass("sticky");
