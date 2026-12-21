@@ -11,9 +11,10 @@
 <!-- Commands run and their results, e.g. `uv run pytest`, `npm run typecheck`,
 `npm run lint`, `npm test`, plus any manual checks. -->
 
-## Screenshots (UI only)
+## Screenshots (when the change shows in the app)
 
-<!-- For UI changes: light and dark, at 375px and 1280px. Delete this section otherwise. -->
+<!-- Also for a backend change that shows (answers, cards, chips): dark, at 375px and 1280px; light too when
+colours changed. Delete this section otherwise. -->
 
 ## Follow-ups
 
