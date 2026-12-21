@@ -149,15 +149,22 @@ _LONGER = re.compile(r"\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninet
 # - one week with a number names it, unless a word before it says otherwise
 #   ("per training week 5 to 10%", "in the final week 40-60%");
 # - several weeks need a list to be named ("weeks 4 and 10"); with no number
-#   between, the word is a noun ("of all sessions 80-90%", "two weeks 40-60%").
+#   between, the word is a noun ("of all sessions 80-90%", "two weeks 40-60%");
+# - a comma before "and" ends the name after one number ("in week 1, and 40 to
+#   60%") but not after two ("weeks 4, 8, and 10");
+# - a number with a dash and a digit right after it is always a range ("in weeks
+#   1-2 and 40-60%"): find_number doesn't ask here about those.
 _LIST_NUMBER = rf"(?:[0-9]+(?:[.·][0-9]+)?|(?:{'|'.join(_WORDS)})\b)"
 _JOINER = rf"(?:[{_DASH}&]|(?:to|or|and|through|until|till)\b)"
 _LABEL = re.compile(
     r"(?:\b(?P<noun>per|a|each|every|one|first|final|last)[\s-]+"
     r"(?:(?:training|running|calendar|taper|deload|recovery)\s+)?)?"
-    r"(?:\b(?:(?P<plural>weeks|wks|days|months|groups|phases|stages|sessions|tables|figures)"
-    r"|week|wk|day|month|group|phase|stage|session|table|figure)|\bn\s*=)\s*"
-    rf"(?P<list>(?:{_LIST_NUMBER}\s*(?:,\s*{_JOINER}|,|{_JOINER})\s*)*{_LIST_NUMBER}\s*,?\s*{_JOINER}\s*"
+    r"(?:\b(?:(?P<plural>weeks|wks|days|months|groups|phases|stages|sessions|tables|figures"
+    r"|blocks|cycles|microcycles|mesocycles)"
+    r"|week|wk|day|month|group|phase|stage|session|table|figure"
+    r"|block|cycle|microcycle|mesocycle)|\bn\s*=)\s*"
+    rf"(?P<list>(?:{_LIST_NUMBER}\s*(?:,\s*{_JOINER}|,|{_JOINER})\s*)*{_LIST_NUMBER}\s*{_JOINER}\s*"
+    rf"|(?:{_LIST_NUMBER}\s*(?:,|{_JOINER})\s*)+{_LIST_NUMBER}\s*,\s*{_JOINER}\s*"
     rf"|(?:{_LIST_NUMBER}\s*,\s*){{2,}})?$", re.IGNORECASE)
 
 
@@ -198,7 +205,8 @@ def find_number(quote: str, number: float, kind: str) -> tuple[int, int] | None:
             continue
         if m["n"][0].isalpha() and _LONGER.search(before):
             continue
-        if m.end() == m.end("n") and _is_label(before):
+        tight = re.match(rf"[{_DASH}][0-9]", quote[m.end():])  # "40-60%"
+        if m.end() == m.end("n") and not tight and _is_label(before):
             continue
         if abs(_read(m["n"]) - number) < 1e-6:
             return m.span()

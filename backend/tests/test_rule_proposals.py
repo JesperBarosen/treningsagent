@@ -205,6 +205,17 @@ def test_rule_4_the_unit_fits_the_rule(rule, value, good, bad, shown):
     ("cut", 10, "in weeks 4, 8, and 10 to 60%", None), ("cut", 10, "in weeks 4, 8, 10 to 60%", None),
     ("cut", 10, "in weeks four, eight and ten to 60%", None), ("cut", 10, "in all weeks 4 and 10 to 60%", None),
     ("cut", 10, "in week 8 or 10 to 60%", None), ("cut", 30, "n = 10, 20 and 30 to 60%", None),
+    ("cut", 10, "Load was reduced in microcycle 10 to 60% of normal", None),
+    ("cut", 60, "Load was reduced in microcycle 10 to 60% of normal", "60%"),
+    ("cut", 10, "reduced in mesocycles 4, 8 and 10 to 60%", None), ("cut", 10, "reduced in cycle 10 to 60%", None),
+    ("increase", 3, "Distance in block 3 to 10% above baseline", None), ("cut", 10, "cut in phase 10 to 60%", None),
+    ("cut", 10, "cut in group 10 to 60%", None),
+    # A real range after a finished list: two periods or groups compared.
+    ("cut", 40, "Training volume was reduced by 20% in weeks 1-2 and 40-60% in weeks 3-4", "40"),
+    ("increase", 20, "Weekly distance increased by 10% in weeks 1-4 and 20-30% in weeks 5-8", "20"),
+    ("cut", 40, "Volume was cut by 20% in week 1, and 40 to 60% in week 2", "40"),
+    ("weeks", 2, "The taper lasted 1 week in group 1, and 2 to 3 weeks in group 2", "2"),
+    ("cut", 20, "Volume was reduced in the intervention group 20-30%", "20"),
     # The same word as an ordinary noun leaves the range alone.
     ("share", 80, "Of all sessions 80-90% were performed at low intensity", "80"),
     ("share", 90, "Of all sessions 80-90% were performed at low intensity", "90%"),
