@@ -41,9 +41,11 @@ def test_tools_for_drafts_by_default_and_logs_with_auto_save():
     by_name = lambda ts: {t["name"]: t for t in ts}  # noqa: E731
     drafting = by_name(tools.tools_for(auto_save=False))
     assert "draft_session" in drafting
-    assert drafting["log_session"]["description"].startswith("Not available")
-    assert drafting["draft_session"]["input_schema"] == drafting["log_session"]["input_schema"]
-    assert "draft_session" not in by_name(tools.tools_for(auto_save=True))
+    # Not offered while drafting (run_turn still refuses a call to it); same fields as draft_session.
+    assert "log_session" not in drafting
+    logging = by_name(tools.tools_for(auto_save=True))
+    assert drafting["draft_session"]["input_schema"] == logging["log_session"]["input_schema"]
+    assert "draft_session" not in logging
     assert json.dumps(tools.run_tool(None, "draft_session",
                                      {"sport": "running", "date": "2026-11-10",
                                       "duration_min": 30, "effort": 5}))

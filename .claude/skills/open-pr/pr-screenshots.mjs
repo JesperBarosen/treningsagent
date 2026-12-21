@@ -23,7 +23,7 @@ function git(args, { dir, env, allowFail = false } = {}) {
 
 export const slug = (branch) => branch.replace(/\//g, "-");
 
-// "https://github.com/o/r.git" or "git@github.com:o/r.git" to "o/r".
+// The HTTPS or SSH form of a GitHub remote URL to "owner/repo".
 export function repoName(url) {
   const m = /github\.com[:/]([^/]+\/[^/]+?)(\.git)?\/?$/.exec(url);
   return m ? m[1] : null;

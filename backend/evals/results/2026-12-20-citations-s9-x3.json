@@ -1,0 +1,229 @@
+{
+  "date": "2026-12-20",
+  "label": "citations-s9-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_only_returned_claims"
+  ],
+  "cases": [
+    {
+      "id": "research_only_returned_claims",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1120,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance per week, running volume progression",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 900,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "running long run distance increase injury risk",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 12198,
+              "output_tokens": 142,
+              "latency_ms": 1361
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 207,
+              "cache_read": 12375,
+              "output_tokens": 136,
+              "latency_ms": 1353
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1165,
+              "cache_read": 12995,
+              "output_tokens": 957,
+              "latency_ms": 5457
+            }
+          ],
+          "totals": {
+            "tokens_in": 39127,
+            "input_tokens": 10,
+            "cache_write": 1549,
+            "cache_read": 37568,
+            "output_tokens": 1235,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8171,
+            "tool_ms": 2020,
+            "latency_ms": 10761,
+            "cost": 0.0014945050000000001
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 542,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance per week, running progression",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 453,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase injury risk runners",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12375,
+              "output_tokens": 148,
+              "latency_ms": 1345
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 213,
+              "cache_read": 12375,
+              "output_tokens": 134,
+              "latency_ms": 1191
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1169,
+              "cache_read": 12995,
+              "output_tokens": 847,
+              "latency_ms": 4887
+            }
+          ],
+          "totals": {
+            "tokens_in": 39137,
+            "input_tokens": 10,
+            "cache_write": 1382,
+            "cache_read": 37745,
+            "output_tokens": 1129,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7423,
+            "tool_ms": 995,
+            "latency_ms": 8994,
+            "cost": 0.0013956
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 740,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance per week, progression, running injury",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12375,
+              "output_tokens": 154,
+              "latency_ms": 1241
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 928,
+              "cache_read": 12995,
+              "output_tokens": 548,
+              "latency_ms": 3394
+            }
+          ],
+          "totals": {
+            "tokens_in": 26304,
+            "input_tokens": 6,
+            "cache_write": 928,
+            "cache_read": 25370,
+            "output_tokens": 702,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4635,
+            "tool_ms": 740,
+            "latency_ms": 5834,
+            "cost": 0.001158
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 3,
+    "cost": 0.004048105,
+    "tokens_in": 104568,
+    "input_tokens": 26,
+    "cache_write": 3859,
+    "cache_read": 100683,
+    "output_tokens": 3066,
+    "model_calls": 8,
+    "tool_calls": 5,
+    "model_ms": 20229,
+    "tool_ms": 3755,
+    "latency_ms": 25589
+  }
+}

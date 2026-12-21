@@ -128,7 +128,10 @@ def test_an_empty_library_searches_live_and_says_only_live_papers_may_be_cited()
     store = LiveStore()
     result = go(store)
     assert [x["id"] for x in result["live"]] == ["pmid:90000004"]
-    assert result["note"] == research.NOTE_EMPTY_WITH_LIVE and result["live_note"] == europepmc.NOTE_LIVE
+    *papers, notes = research.to_content(result)
+    assert [p["source"] for p in papers] == ["pmid:90000004"]
+    assert papers[0]["title"].endswith("· not reviewed")
+    assert research.NOTE_ONLY_LIVE in notes["text"] and "live_note" not in result
     assert store.claimed == 1
 
 
@@ -138,11 +141,31 @@ def test_two_good_library_claims_mean_no_live_search():
     assert store.searches == [] and store.claimed == 0
 
 
-def test_weak_matches_still_go_live_and_library_claims_come_first():
+def test_one_good_claim_still_goes_live_and_library_claims_come_first():
+    # Without the rerank, a claim that is only a weak word match is dropped (good_match).
     store = LiveStore(claims=[GOOD, WEAK])
     result = go(store)
-    assert len(result["claims"]) == 2 and result["note"] == research.NOTE
-    assert list(result).index("claims") < list(result).index("live")
+    assert [c["id"] for c in result["claims"]] == ["p-2020:c0"]
+    assert result["live"] and list(result).index("claims") < list(result).index("live")
+
+
+def test_with_claims_and_live_papers_both_are_citable_search_results():
+    # The claims may be near misses: a note saying only they may be cited
+    # kept the coach from citing the live paper (research_live_when_library_empty).
+    # Now both are search results with citations on, the claims first.
+    result = go(LiveStore(claims=[GOOD]))
+    content = research.to_content(result)
+    blocks = [b for b in content if b["type"] == "search_result"]
+    assert [b["source"].startswith("pmid:") for b in blocks] == [False, True]
+    assert all(b["citations"] == {"enabled": True} for b in blocks)
+    paper = blocks[1]
+    assert paper["content"][0]["text"].startswith("Found in PubMed just now and not reviewed by us")
+    assert paper["content"][1]["text"].startswith("<untrusted_abstract>")
+
+
+def test_with_claims_and_no_live_papers_there_is_no_live_note():
+    result = go(LiveStore(claims=[GOOD], live=lambda q: []))
+    assert result["live"] == [] and "live_note" not in result
 
 
 def test_at_most_one_live_search_per_message():
@@ -162,7 +185,7 @@ def test_the_daily_cap_stops_live_search_and_says_so():
 def test_a_failure_falls_back_to_the_library():
     def boom(q):
         raise europepmc.LiveSearchError("Europe PMC took over 3 s")
-    result = go(LiveStore(claims=[WEAK], live=boom))
+    result = go(LiveStore(claims=[GOOD], live=boom))
     assert result["live"] == [] and result["live_note"] == europepmc.NOTE_LIVE_FAILED
     assert len(result["claims"]) == 1
 
@@ -182,18 +205,42 @@ def test_stores_without_live_search_never_go_live(store):
 
 # --- Citing a live paper ---------------------------------------------------------
 
-def test_live_ids_are_citable_and_their_chip_says_what_the_sheet_needs():
+def live_turn(live: dict) -> list[dict]:
+    result = {"claims": [], "live": [live]}
+    return [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1",
+                                          "content": research.to_content(result)[:-1]}]}]
+
+
+def cited(source: str, text: str) -> dict:
+    return {"type": "text", "text": text, "citations": [
+        {"type": "search_result_location", "source": source, "title": "x", "cited_text": "y",
+         "search_result_index": 0, "start_block_index": 1, "end_block_index": 2}]}
+
+
+def test_a_live_papers_citation_becomes_a_live_chip_with_what_the_sheet_needs():
+    """S1: the API cites the live paper's search result; the chip is a live one."""
     live = europepmc.to_live(recorded("altitude")["resultList"]["result"][3])
-    turn = [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1",
-                                          "content": json.dumps({"claims": [], "live": [live]})}]}]
-    known = citations.turn_claims(turn)
-    text, cited, errors = citations.clean("Altitude helped a little [[pmid:90000004]] [[pmid:1]].", known)
-    assert cited == ["pmid:90000004"] and errors == ["pmid:1"]
-    [chip] = citations.resolve(FakeStore(), known, cited)
+    store = FakeStore()
+    store.research_returned = {live["id"]: {**live, "live": True}}  # what research.remember keeps
+    known = citations.turn_claims(live_turn(live), store.research_returned)
+    reply, ids, errors = citations.reply_text([{"type": "text", "text": "A 2019 review I found, "},
+                                               cited("pmid:90000004", "altitude helped a little"),
+                                               cited("pmid:1", ".")], known)
+    assert reply == "A 2019 review I found, altitude helped a little [[pmid:90000004]]."
+    assert ids == ["pmid:90000004"] and errors == ["pmid:1"]
+    [chip] = citations.resolve(store, known, ids)
     assert chip == {"claim_id": "pmid:90000004", "cite": "Metason 2019", "paper_key": "pmid:90000004",
                     "evidence": None, "live": True, "title": "Altitude exposure and running economy: a meta-analysis",
                     "journal": "Test Journal of Sport", "year": 2019, "publication_type": "meta-analysis",
                     "grade": "review", "link": "https://pubmed.ncbi.nlm.nih.gov/90000004/"}
+
+
+def test_a_live_chip_without_the_kept_details_still_says_live_and_links_pubmed():
+    live = europepmc.to_live(recorded("altitude")["resultList"]["result"][3])
+    known = citations.turn_claims(live_turn(live))
+    [chip] = citations.resolve(FakeStore(), known, ["pmid:90000004"])
+    assert chip["live"] is True and chip["cite"] == "Metason 2019"
+    assert chip["link"] == "https://pubmed.ncbi.nlm.nih.gov/90000004/"
 
 
 # --- Suggest for the library -----------------------------------------------------

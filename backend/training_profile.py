@@ -138,8 +138,7 @@ def coach_context(p: dict) -> str:
         return ""
     return ("\nThe user's training profile (what they told the app; their logged sessions win "
             "where they disagree):\n- " + "\n- ".join(lines) + "\nUse it instead of asking again. "
-            "Change it only with propose_profile_update, which the user must confirm; never "
-            "diagnose an injury in it.")
+            "Change it only with propose_profile_update, which the user must confirm.")
 
 
 def injury_text(p: dict) -> str | None:
@@ -159,5 +158,9 @@ def propose_update(store, **changes) -> dict:
         raise ValueError("nothing to change")
     clean = validate_changes(changes, allow_onboarding=False)
     before = read(store)
+    # The note is for the coach: it once said "I removed the calf pain" for a
+    # change it had only proposed (plan_pain_resolved, session 3).
     return {"profile_update": True, "stored": False, "changes": clean,
-            "before": {k: before.get(k) for k in clean}}
+            "before": {k: before.get(k) for k in clean},
+            "note": "Not changed yet: only the user's Save changes the profile. Say you proposed "
+                    "it and it waits for Save; never 'I removed' or 'I updated'."}

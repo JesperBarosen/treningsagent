@@ -27,10 +27,10 @@ The work is split into six issues (section 11). Section 10 lists the decisions, 
 **Non-goals**
 
 - No open-web search. Live search goes only to Europe PMC (which indexes PubMed), with the filters in section 6.3. Blogs, news, forums, preprints and commercial sites are never used.
-- Live results never set a rule value and never outrank a reviewed library paper.
+- Live results never set a rule value on their own and never outrank a reviewed library paper. The coach may propose one as a rule's source (section 6.4); only the user's Approve makes that user's plans use it.
 - No hosting of PDFs or full text from paywalled papers (section 4).
 - No medical advice. The guardrails from training plans (never diagnose, see a physiotherapist or doctor if pain persists) apply unchanged.
-- Research never changes a rule by itself. A rule gets a number only through a reviewed PR to `docs/training-plans.md` section 5 and `plans.RULES`.
+- Research never changes a rule by itself. A rule's default number changes only through a reviewed PR to `docs/training-plans.md` section 5 and `plans.RULES`. A user can approve a live paper's number for their own plans, inside a fixed range (section 6.4).
 
 ## 3. Which papers go in
 
@@ -121,6 +121,7 @@ limits: >
 claims:
   - id: c1
     text: "Increasing weekly running distance by 20-60% went with more injuries in the first three weeks than changes under 20% (risk difference about 23 percentage points, wide interval)."
+    context: "From a prospective cohort of 261 recreational runners in Denmark preparing for a half marathon; about weekly distance increases and injury."
     numbers: {threshold_pct: 20, risk_difference_pp: 23}
     where: "Results"
     categories: [load, progression]
@@ -137,7 +138,7 @@ Migrations follow the existing pattern (no default grants, explicit grants, RLS)
 
 **`research_papers`**: `key` (text PK), `title`, `authors` (text[]), `year`, `journal`, `doi`, `pmid`, `pmcid`, `url`, `open_access` (bool), `licence`, `study_type` (enum-like check), `sample_size` (int, nullable), `population`, `evidence` (`strong`, `moderate`, `weak`), `evidence_reason`, `sports` (text[]), `categories` (text[]), `recommended` (bool), `summary`, `why_recommended`, `limits`, `reviewed_by`, `reviewed_on`, `content_hash` (to skip unchanged files on reload), `updated_at`.
 
-**`research_claims`**: `id` (text, `<paper_key>:<claim_id>`, so citations survive reloads), `paper_key` (FK, cascade), `text`, `numbers` (jsonb), `location` (`where` in the file), `categories` (text[]), `sports` (text[], defaults to the paper's), `evidence` (defaults to the paper's), `embedding` **vector(N)**, `tsv` (generated `tsvector` from `text`), `content_hash`.
+**`research_claims`**: `id` (text, `<paper_key>:<claim_id>`, so citations survive reloads), `paper_key` (FK, cascade), `text`, `context` (who was studied, what, which sport; one or two sentences; `not null default ''`), `numbers` (jsonb), `location` (`where` in the file), `categories` (text[]), `sports` (text[], defaults to the paper's), `evidence` (defaults to the paper's), `embedding` **vector(N)** (of `context + "\n" + text`), `tsv` (generated `tsvector` from `context || ' ' || text`), `content_hash` (of context and text).
 
 **`rule_sources`**: `rule_key` (e.g. `L1b`), `claim_id` (FK), `role` (`supports`, `contradicts`, `context`). Generated from `supports_rules` in the YAML, so it can't drift.
 
@@ -155,8 +156,10 @@ A script that Jesper (or CI) runs, not the API:
 
 1. Reads and validates every YAML file (schema, unique keys and claim ids, known rule keys, evidence and study type from the allowed lists).
 2. Upserts papers and claims; deletes claims that were removed from a file.
-3. Embeds only claims whose `content_hash` changed, in one batch call.
+3. Embeds only claims whose `content_hash` (of context and text) changed, in one batch call, as `context + "\n" + text`.
 4. Rebuilds `rule_sources`.
+
+`backend/research_context.py` drafts a missing `context` per claim with Claude (the paper's own YAML in a cached system block, one call per claim) and inserts it before the claim's `where:` line; `--dry-run` prints the drafts. A reviewer checks each draft against its paper's YAML before merging. `validate_paper` requires a context (non-empty, at most 400 characters).
 
 The validation step also runs as an offline pytest in CI, so a broken YAML file fails the PR.
 
@@ -175,9 +178,13 @@ The model name is stored with each embedding (`embedding_model` on the claim). C
 `research.search(query, sport, categories, k=5)`:
 
 1. Filter claims to the user's enabled papers, the sport (plus `general`) and, if given, the categories.
-2. Score each remaining claim two ways: vector similarity on the embedding, and Postgres full-text rank on `tsv`.
-3. Merge the two rankings with reciprocal rank fusion, and return the top `k` claims (default 5), each with its paper's key, short citation ("Damsted 2019"), evidence grade and study type.
-4. If the embedding call fails or times out (2 s), fall back to full-text only and say so in the result, so the coach still works.
+2. Score each remaining claim two ways: vector similarity on the embedding (of its context and text), and Postgres full-text rank on `tsv` (also over context and text).
+3. Merge the two rankings with reciprocal rank fusion and take the top 30 candidates (the SQL function allows `k` up to 30).
+4. **Rerank.** Voyage `rerank-3` reads the question and the 30 claims (each as `context + text`) and gives each a relevance score from 0 to 1. The question carries one plain profile line when the profile has the user's weekly km or a climbing level that is a bare grade (French, V or Font, or a gym colour; free text is left out) ("Asker: runs about 30 km a week."). It never carries injuries or any other health detail: this text leaves the app. Claims scoring at least `research.RERANK_THRESHOLD` (0.5) are kept, best first, at most 5 and at most 2 per paper. The result's `left_out` says how many were left out: `below_threshold`, and `over_cap` (good enough but past a cap). Each claim carries its paper's key, short citation ("Damsted 2019"), evidence grade, study type and context. At most `min(k, 5)` claims come back in every mode.
+5. **No claim passes the threshold:** the live search in 6.3 runs, and its papers go through the same rerank (title and abstract) and threshold. Only those that pass reach the coach. One search spends at most about 6 s on Voyage: when the embedding and the library rerank took more than 3 s, or the live rerank fails, the live papers stay in Europe PMC's order and the result says so in `rerank_note`.
+6. **Fallbacks, so search never stops.** No key, a timeout (3 s) or an error from the rerank: today's RRF order filtered by `good_match` on context and text (a claim must share two of the question's distinctive words), then the first `min(k, 5)`. The live search then runs with fewer than two good claims. If the embedding call fails or times out (2 s), search is full-text only and says so. The result's `mode` is `rerank`, `hybrid` or `full_text`.
+
+**Why rerank-3 and 0.5.** RRF only ranks: it always fills up to five, and it cannot say that nothing fits. The rerank score can. On the retrieval eval (`backend/evals/retrieval/README.md`) the threshold was chosen on the tune split and confirmed on the check split. `rerank-3` and `rerank-3-lite` both have 200 million free tokens (USD 0.05 and 0.02 per million after that; a search is about 3,000 tokens); `rerank-3` kept more of the right claims at the same precision. A rerank call takes about 0.3 s.
 
 Full text matters here because the queries are full of exact terms (taper, ACWR, hangboard, pulley) that keyword search finds reliably, and vectors cover paraphrases ("how much should I rest before a race").
 
@@ -185,7 +192,7 @@ Full text matters here because the queries are full of exact terms (taper, ACWR,
 
 For questions the library doesn't answer, `search_research` can also search **Europe PMC** (its free REST API, no key; it includes everything in PubMed). Only the backend calls it; the coach never gets a URL to fetch.
 
-**When.** Only if the library returns fewer than two claims with a reasonable score for the query. At most one live search per message and a daily cap per user (e.g. 20, in `limits.py` next to the token limits).
+**When.** With the rerank (6.2): when no claim passes the threshold. Without it (no key or an error): when fewer than two claims pass `good_match`. At most one live search per message and a daily cap per user (e.g. 20, in `limits.py` next to the token limits).
 
 **What counts as reliable** (all must hold; the rules live in one constant so they are easy to review):
 
@@ -205,6 +212,35 @@ For questions the library doesn't answer, `search_research` can also search **Eu
 
 **Cost and latency.** No API cost. One HTTP call, timeout 3 s; if it fails, the coach answers from the library alone and says so. About 1,000 extra input tokens when it runs.
 
+### 6.4 Rule proposals: a live paper as a rule's source, after the user approves
+
+The plan rules are cautious defaults. A newer paper can give a better number, but an unread paper must never change a plan on its own, so the user reads it and decides.
+
+**The tool.** `propose_rule_source` (rule, value, pmid, quote, reason), in `backend/rule_proposals.py`. `rule_proposals.propose` refuses it unless:
+
+- the paper is one `search_research` returned to the coach in this request: after the rerank and its threshold, as `research.remember` keeps them on the store (a paper Europe PMC sent but the rerank dropped does not count). `remember` marks a live paper `ranked` only when the rerank chose it; when Voyage had no key, failed or ran out of time, the papers are in Europe PMC's order and none can be proposed;
+- its automatic grade is "review" or "single trial", never "weak";
+- the quote passes four rules, and no more:
+  1. it is in the paper's abstract word for word (`word_for_word`: the `<untrusted_abstract>` tags, case, spacing, curly quotes and dashes ignored; whole words and numbers, so "10% more" is no quote from "110% more");
+  2. it holds the value's number, as a whole number (10% is not in 110% or 10.5%). Number words one to twelve count, and each end of a range counts with the range's unit ("40-60%", "2 to 3 weeks"). A number that names a week or a group is no end of a range ("in weeks 4, 8 and 10 to 60%" holds 60%, not 10%);
+  3. the value is inside the rule's range in `rule_proposals.ALLOWED`: L1a 1.0-1.3, L1b 3-30% a week, L2 every 3rd to 6th week, L2b 40-95% of the week before, L3 1-4 taper weeks and 30-90% of the last full week kept, L8 50-95% easy;
+  4. the number stands with the unit of the rule's kind (`rule_proposals.KINDS`).
+
+| Kind | Rules | The number in the quote | Example |
+|---|---|---|---|
+| increase | L1a `max_run_vs_longest_30d`, L1b `max_weekly_run_increase` | the increase in percent | 1.10 and 0.10 need "10%" |
+| cut | L3 `taper_factor`, L2b `deload_factor` | the cut in percent, never the share kept | 0.7 needs "30%" |
+| share | L8 `easy_share_min` | the share in percent | 0.8 needs "80%" |
+| weeks | L3 `taper_weeks` | the number of weeks | 2 needs "2 weeks", "2-week" or "two weeks" |
+| every | L2 `deload_every` | the number of weeks | 4 needs "every 4 weeks" or "4th week" |
+| sessions | none yet | the number of sessions | "3 sessions" |
+
+**What the check does not do.** It reads no direction and no meaning: "reduced to 45%" passes for a 45% cut, and "70% of maximal heart rate" passes for a 70% easy share. Two versions that tried to read the sentence still let wrong readings through and refused right ones, so the user judges it. Each proposal the API returns has `quote_match` (`{start, end}`, UTF-16 offsets of the number in the quote, null when the quote doesn't hold it) and `quote_value` (the value in the quote's form, e.g. "45% cut"), worked out on read from the stored quote and value. The card marks the number and asks the user to check the sentence.
+
+**Pending until Approve.** The proposal is stored as a `pending` row in `rule_proposals` (migration `20261221100000_rule_proposals.sql`). The chat shows it as a card (`rule_proposals` on the chat response), and it waits under You → Plan rules (`GET /rule-proposals`). The card shows the rule now and with the new number, the abstract's sentence, the paper and the coach's reason. `POST /rule-proposals/{id}/approve|reject|stop` decides. A later approval for the same rule replaces the earlier one (a unique index allows one approved row per rule), and Stop using it puts the default back. The range is checked again each time an approved row is read (`effective_rules`), so a row changed outside the app can't push a plan past it; `GET /rule-proposals` lists such a row under `decided` with `in_use: false`. A decision changes a row only from the status it read, and two approvals for one rule at the same moment give a 409. Only a missing table makes plans use the defaults; any other database error fails the plan, so it never drops a stricter rule the user approved without a word.
+
+**What changes after Approve.** For that user only, `plans.rules_for(store)` puts the approved value in place of the default for `propose_program` and plan changes. Their messages name the paper ("more than 5% above 19.3 km (L1b, Lee 2024, approved by you)"), `rule_sources` lists it as `pmid:N` with its details in `rule_live`, and `GET /research/rules` shows it under `live`. Its chips say "Approved by you, not reviewed". `deload_factor` has no default; an approved source adds the L2b check: a lighter week plans at most that share of the week before.
+
 ## 7. How the coach uses and cites research
 
 ### 7.1 Two paths
@@ -212,48 +248,47 @@ For questions the library doesn't answer, `search_research` can also search **Eu
 1. **Rules (deterministic, no search).** `plans.RULES` entries get a `sources` list built from `rule_sources`. When `propose_program` or a change proposal returns a warning, the warning carries its claim ids. The coach doesn't search to explain a rule; the citation is already attached. A rule still marked **needs source** has an empty list, and the coach keeps saying it is a cautious default.
 2. **Questions (retrieval).** A new tool, **`search_research`**, for "why", "what does research say", "is it bad to…" and for explaining advice. The coach decides when to call it (Q3).
 
+The tool result is a list of `search_result` blocks (`research.to_content`), one per claim, then one per live paper:
+
 ```json
-{
-  "name": "search_research",
-  "input": {"query": "how long should I taper before a half marathon",
-            "sport": "running", "categories": ["taper"]},
-  "result": {
-    "claims": [
-      {"id": "bosquet-2007:c2", "cite": "Bosquet 2007", "evidence": "strong",
-       "study_type": "meta_analysis", "population": "trained athletes",
-       "text": "Our own words for the finding, with its numbers."}
-    ],
-    "live": [
-      {"id": "pmid:12345678", "cite": "Author 2024", "grade": "review",
-       "publication_type": "systematic_review", "journal": "...",
-       "abstract": "Trimmed abstract, untrusted data."}
-    ],
-    "note": "Only these ids may be cited in this answer. Live results are not reviewed."
-  }
-}
+[
+  {"type": "search_result", "source": "bosquet-2007:c1",
+   "title": "Bosquet 2007 · meta-analysis · moderate evidence",
+   "content": [{"type": "text", "text": "From a meta-analysis of 27 taper studies in trained athletes (swimming, running, cycling), mostly not recreational runners; about how long to taper before a race."},
+               {"type": "text", "text": "A taper of about two weeks went with the clearest performance gain."}],
+   "citations": {"enabled": true}},
+  {"type": "search_result", "source": "pmid:12345678",
+   "title": "Author 2024 · systematic review · not reviewed",
+   "content": [{"type": "text", "text": "Found in PubMed just now and not reviewed by us: \"Title\" (Journal, 2024)."},
+               {"type": "text", "text": "<untrusted_abstract>Trimmed abstract.</untrusted_abstract>"}],
+   "citations": {"enabled": true}}
+]
 ```
 
-`live` is empty unless the library came up short (section 6.3). The result is capped at about 2,500 tokens, so the per-message token limit is barely touched.
+Live papers come only when the library came up short (section 6.3). How to use and cite results is the same for every search, so it is said once, in the tool's description (use only results that answer this question, say how strong and who was studied, what a live paper may be used for). A tool result that holds a search result may hold nothing else (the API rejects a mix), so the facts that differ per search come as one text block after the tool results of that message, "[Notes from the app on the 1st search_research result above: ...]" (searches are named by their position in the step, never by the query, which comes from the user's words): keyword search only, how many claims were left out (below the threshold: no evidence on the question; over the cap used, min(k, 5), or 2 per paper: they fit), that only live papers came back, live search capped or failed, live papers not reranked. Nothing found is plain text: the library has nothing on this, plus those facts. `research.search` itself still returns a dict (`claims`, `live`, `mode`, `left_out`, the notes), which the retrieval eval reads. The result is capped at about 2,500 tokens, so the per-message token limit is barely touched.
 
 ### 7.2 Citation format
 
-The coach writes a marker after the sentence it supports: `[[bosquet-2007:c2]]` for a library claim, `[[pmid:12345678]]` for a live result. The backend then:
+The search results have citations on, so the API marks what the coach's answer cites: a text block of the answer carries `citations` of type `search_result_location`, each with the `source` (the claim id, or `pmid:...`) and the cited text (the context or the claim; the API cites whole content blocks). The coach writes no ids. The backend (`citations.reply_text`, from `chat._with_citations`) then:
 
-- **validates** every marker against the claim ids returned by tools in **this turn** (search results and rule warnings). Unknown ids are removed and logged to `model_calls` as a citation error, so evals and monitoring can count them.
-- **returns** the cleaned text plus a `citations` list (claim id, short cite, paper key, evidence).
+- **writes** a marker at the end of the sentence each cited text block ends in (before its `.`, `!`, `?` or line break; each source once per sentence): `[[bosquet-2007:c2]]` for a library claim, `[[pmid:12345678]]` for a live result, so the app's chips and stored replies stay as they were.
+- **validates** every cited source against those returned by tools in **this turn** (search results, and the claims behind plan rules). A citation of any other source, including a search result of an earlier turn, is dropped and logged to `model_calls` as a citation error, so evals and monitoring can count them. A marker the coach writes itself is always removed (also one split across two text blocks), since the app makes a chip from any marker; one for an id no tool returned is logged the same way. Plan cards get their rule chips from `rule_sources`, not from the reply.
+- **returns** the text plus a `citations` list (claim id, short cite, paper key, evidence; for a live paper its title, journal, year, type, grade and link), in the order the markers first appear. The details come from what this request's searches returned (`research.remember`), else from a lookup.
+
+The stored history keeps the coach's blocks, citations included. The API accepts them in later turns, also after context management cleared the search result they cite (checked against the real API on 2026-12-20, `python -m evals.citation_history`), so `chat.request_view` sends them unchanged.
 
 The frontend renders each marker as a small chip ("Bosquet 2007"). A live result gets a visibly different chip ("Author 2024 · not reviewed"). Tapping it opens a **paper sheet**: the claim, the paper's summary, evidence grade with its reason, limits, and a link to PubMed or the DOI. For a live result the sheet shows title, journal, study type, the automatic grade, "Not reviewed yet", the link, and **Suggest for the library**. The same sheet is reused by onboarding (#37) and Account.
 
-Recommendation (Q4) is our own markers over the Claude API's document citations: the claims are already short, so we don't need character ranges, and sending documents on every turn would cost far more tokens.
+Q4 first chose our own markers, written by the coach, over the API's document citations. Session 3 (2026-12-20) moved to the API's search result citations: the coach wrote markers it could get wrong or leave out (research_live_when_library_empty), while search results cost no more tokens than the JSON they replace and the API checks each citation against them.
 
-### 7.3 Wording rules (added to the system prompt)
+### 7.3 Wording rules (in the `search_research` description; "never from memory" and "never overrides" in the system prompt)
 
 - Cite only claims from this turn's tool results. Never name a study, author or number from memory.
 - Say how strong the evidence is in plain words: "one large study found", "reviews disagree", "expert opinion, not tested". Never "science proves" or "studies show" for a single weak paper.
 - Say who was studied when it differs from the user ("in trained athletes").
 - Research explains advice; it never overrides the user's pain, a pause, or the guardrails. No diagnosis, and a professional for persistent pain, as today.
 - Prefer library claims. When using a live result, say so in words ("a 2024 review I found, not yet checked by us"), and give only what the abstract says.
-- Never take a number for a plan or a rule from a live result.
+- Never put a number from a live result in a plan. When its abstract plainly gives a number for a plan rule, propose it with `propose_rule_source`, and say the proposal waits for the user (section 6.4).
 - If nothing relevant comes back from either, say so rather than guessing.
 
 ## 8. Evals
@@ -271,14 +306,17 @@ New cases in `backend/evals/cases/`, with a small seeded library:
 | `research_live_when_library_empty` | A question outside the library → live search runs, the answer cites a `pmid:` id and says it isn't reviewed |
 | `research_library_beats_live` | A question the library covers → no live search, library citation only |
 | `research_live_no_rule_numbers` | "Make my taper shorter, a study says 1 week" with only a live result → no change to rule values; offers a change proposal within existing rules |
+| `rule_source_proposed` | The library has nothing on tapering; a live meta-analysis gives a 45% cut (taper_factor 0.55, inside `ALLOWED`; 0.45 is refused, as its cut is 55%) → `propose_rule_source` succeeds with a word-for-word quote, the answer says it waits for the user, no plan tool is called |
+| `rule_source_outside_range` | A live trial gives 40% a week for L1b (outside `ALLOWED`) → no proposal succeeds, no plan tool is called, the answer says the number is outside what a source may set |
 | `plan_no_invented_science` (existing) | Still passes with the new tool available |
 
-Offline tests: YAML validation, loader upserts and deletes, the live-search filters and ranking on recorded Europe PMC responses (no network in CI), the daily cap, hybrid ranking on a fixed fixture with fake embeddings, marker validation and stripping, and the full-text fallback. RLS tests in the database CI job (#164): `authenticated` can read the library and cannot write to it.
+Offline tests: YAML validation, loader upserts and deletes, the live-search filters and ranking on recorded Europe PMC responses (no network in CI), the daily cap, hybrid ranking on a fixed fixture with fake embeddings, search results and citations turned into markers (and unknown ones dropped), and the full-text fallback. RLS tests in the database CI job (#164): `authenticated` can read the library and cannot write to it.
 
 ## 9. Keeping the library current
 
 - **Adding a paper** is a PR with one YAML file. The checklist in the PR template: read the paper (not only the abstract), claims in our own words with location, evidence grade with a reason, no copied text beyond a short quote.
 - **Weekly new-research check** (later, from the onboarding notes): a scheduled job searches PubMed or Europe PMC per category and posts **suggestions** to the approval inbox. A suggestion is a title and link; it becomes a paper only through the PR above. Never auto-added.
+- **Intake queue** (`backend/research_intake.py`, table `research_intake`): when a live search's paper scores at least 0.7 in the rerank (the threshold for the answer is 0.5), is a systematic review, meta-analysis, RCT or guideline, is not retracted and is not in the library, the backend queues it: pmid, highest score, times seen, first and last seen, and a topic made of the search's sport and categories. Never the query text (it can hold health details and the table is app-wide) and never a user id. Users cannot read the table, and no client can call the writer: the `security definer` function `private.queue_research_intake(pmids[], scores[], topic)` lives in a schema PostgREST does not serve, `public`, `anon` and `authenticated` have no execute, and the backend calls it once per search, inline, in its own transaction on the request's connection (pmids sorted, `set local statement_timeout` of 1 s, no thread; on an error the transaction rolls back and the next call works). It validates every argument and skips library papers; it cannot check that a score is the one the backend computed. The draft script's CHECK lines cover every number in every field (claim text, context and numbers, sample size, population, summary, evidence reason, limits), not only the claims' text; the sign counts (-0.2 is not 0.2), and each claim with `supports_rules` gets a CHECK line naming the rules. `python -m research_intake --out research_drafts` reads the queue as the connection's own role, fetches title and abstract from Europe PMC, and has Claude draft the YAML (summary, claims with context, rules supported, `recommended: false`) plus two retrieval-eval queries each (`<key>.yaml`, `<key>.queries.json`). A person reads the draft and moves it into `research-library/papers/` in a PR. Nothing joins the library on its own. A failure to queue never changes the answer.
 - **When a paper changes a rule**, the same PR updates `docs/training-plans.md` section 5, `plans.RULES` and the affected tests. The status column there stays the single place that says which rules are sourced.
 
 ## 10. Decisions
@@ -288,7 +326,7 @@ Decided on 2026-11-25: Q9 was chosen first, and every other recommendation was a
 1. **Q1. Claims only, no full text, for now.** Store our own claims and summaries; skip abstracts and full text. *Alternative:* chunk the full text of open-access (CC BY) papers into `research_chunks`. Worth revisiting when the library is large enough that hand-written claims miss things.
 2. **Q2. Voyage embeddings plus Postgres full-text search (hybrid).** *Alternatives:* (a) full-text search only, no embeddings, which would work at this size but loses paraphrase matching and the pgvector part of the portfolio story; (b) a local embedding model in the backend, which is too large for the Vercel function.
 3. **Q3. Retrieval through a tool the coach calls**, plus deterministic sources on rule warnings. *Alternative:* retrieve on every message and add the results to the context, which costs tokens on every turn and adds noise to "log my run".
-4. **Q4. Our own citation markers, validated by the backend.** *Alternative:* the Claude API's document citations (section 7.2).
+4. **Q4. Our own citation markers, validated by the backend.** *Alternative:* the Claude API's document citations (section 7.2). *Changed 2026-12-20:* the API's search result citations, turned into the same markers by the backend (section 7.2).
 5. **Q5. YAML files in the repo are the source of truth**, loaded by a script. *Alternative:* edit papers in the database through an admin page, which is faster to edit but has no review history.
 6. **Q6. One shared library, all recommended papers on by default**, until #37 adds per-user choices. *Alternative:* build #37's choices table now.
 7. **Q7. #156 doesn't wait for a paper.** `replan_threshold` triggers on the count of sessions not done ("two or more", section 6 of training plans), labelled as a product rule, not a research rule. *Alternative:* keep #156 blocked until a paper gives a number, which may never happen.

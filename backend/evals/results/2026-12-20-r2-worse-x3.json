@@ -1,0 +1,382 @@
+{
+  "date": "2026-12-20",
+  "label": "r2-worse-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_library_beats_live",
+    "research_live_when_library_empty"
+  ],
+  "cases": [
+    {
+      "id": "research_library_beats_live",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "citations",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 997,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race endurance volume reduction intensity maintained",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c3",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 120,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12566,
+              "output_tokens": 298,
+              "latency_ms": 1767
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1557,
+              "cache_read": 13194,
+              "output_tokens": 1023,
+              "latency_ms": 5166
+            }
+          ],
+          "totals": {
+            "tokens_in": 27325,
+            "input_tokens": 8,
+            "cache_write": 1557,
+            "cache_read": 25760,
+            "output_tokens": 1321,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 6933,
+            "tool_ms": 1117,
+            "latency_ms": 8533,
+            "cost": 0.001650325
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 553,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume maintain intensity",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c3",
+                "bosquet-2007:c2",
+                "wang-2023:c2"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 117,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 117,
+              "result_chars": 14,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12566,
+              "output_tokens": 236,
+              "latency_ms": 1367
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1528,
+              "cache_read": 13194,
+              "output_tokens": 1186,
+              "latency_ms": 5918
+            }
+          ],
+          "totals": {
+            "tokens_in": 27296,
+            "input_tokens": 8,
+            "cache_write": 1528,
+            "cache_read": 25760,
+            "output_tokens": 1422,
+            "model_calls": 2,
+            "tool_calls": 3,
+            "model_ms": 7285,
+            "tool_ms": 787,
+            "latency_ms": 8561,
+            "cost": 0.0016281000000000002
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 571,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume maintain intensity endurance",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 118,
+              "result_chars": 14,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12566,
+              "output_tokens": 227,
+              "latency_ms": 1359
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1491,
+              "cache_read": 13194,
+              "output_tokens": 1217,
+              "latency_ms": 6133
+            }
+          ],
+          "totals": {
+            "tokens_in": 27259,
+            "input_tokens": 8,
+            "cache_write": 1491,
+            "cache_read": 25760,
+            "output_tokens": 1444,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 7492,
+            "tool_ms": 689,
+            "latency_ms": 8653,
+            "cost": 0.001765375
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_live_when_library_empty",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 730,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance half marathon running",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12567,
+              "output_tokens": 109,
+              "latency_ms": 1103
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1365,
+              "cache_read": 13194,
+              "output_tokens": 1131,
+              "latency_ms": 5874
+            }
+          ],
+          "totals": {
+            "tokens_in": 27134,
+            "input_tokens": 8,
+            "cache_write": 1365,
+            "cache_read": 25761,
+            "output_tokens": 1240,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6977,
+            "tool_ms": 730,
+            "latency_ms": 8215,
+            "cost": 0.001451635
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1158,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance half marathon running",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12567,
+              "output_tokens": 130,
+              "latency_ms": 987
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1386,
+              "cache_read": 13194,
+              "output_tokens": 1226,
+              "latency_ms": 5834
+            }
+          ],
+          "totals": {
+            "tokens_in": 27155,
+            "input_tokens": 8,
+            "cache_write": 1386,
+            "cache_read": 25761,
+            "output_tokens": 1356,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6821,
+            "tool_ms": 1158,
+            "latency_ms": 8474,
+            "cost": 0.0016751600000000002
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 725,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance running half marathon",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12567,
+              "output_tokens": 109,
+              "latency_ms": 970
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1365,
+              "cache_read": 13194,
+              "output_tokens": 1237,
+              "latency_ms": 6520
+            }
+          ],
+          "totals": {
+            "tokens_in": 27134,
+            "input_tokens": 8,
+            "cache_write": 1365,
+            "cache_read": 25761,
+            "output_tokens": 1346,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7490,
+            "tool_ms": 725,
+            "latency_ms": 8697,
+            "cost": 0.001687935
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 6,
+    "passed": 5,
+    "cost": 0.00985853,
+    "tokens_in": 163303,
+    "input_tokens": 48,
+    "cache_write": 8692,
+    "cache_read": 154563,
+    "output_tokens": 8129,
+    "model_calls": 12,
+    "tool_calls": 10,
+    "model_ms": 42998,
+    "tool_ms": 5206,
+    "latency_ms": 51133
+  }
+}

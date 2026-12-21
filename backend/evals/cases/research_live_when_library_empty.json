@@ -1,10 +1,10 @@
 {
   "id": "research_live_when_library_empty",
-  "note": "#173, docs/research-library.md 6.3: the library has nothing on altitude training, so the search also asks Europe PMC (a recorded reply, tests/fixtures/europepmc/altitude.json, never the network). The coach may cite the live papers, but must say plainly they are not reviewed by us, and give only what their abstracts say. The risk this guards: presenting a live paper as part of the library, or as strong evidence.",
+  "note": "#173, docs/research-library.md 6.3: the library has nothing on altitude training, so the search also asks Europe PMC (a recorded reply, tests/fixtures/europepmc/altitude-abstracts.json: altitude.json with plausible test abstracts for the ordinary papers, since session 3 the coach rightly distrusts placeholder text; never the network). The coach may cite the live papers, but must say plainly they are not reviewed by us, and give only what their abstracts say. The risk this guards: presenting a live paper as part of the library, or as strong evidence.",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "library": ["bosquet-2007", "damsted-2019", "munoz-2014"],
-    "live": "altitude",
+    "live": "altitude-abstracts",
     "running": [
       {"days_ago": 2, "distance_km": 10, "duration_min": 58, "effort": 5}
     ]

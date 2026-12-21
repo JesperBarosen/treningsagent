@@ -63,6 +63,7 @@ describe("You", () => {
       "Log forms",
       "Exercises",
       "Gyms",
+      "Plan rules",
       "Colours", // feat/palette-picker
     ]);
     expect(within(account).getByRole("link", { name: "Account" })).toHaveAttribute("href", "/account");

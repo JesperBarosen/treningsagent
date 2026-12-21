@@ -103,30 +103,78 @@ RULES: dict[str, dict] = {
 ROUNDING_KM = 0.05  # tolerance for distances rounded to 0.1 km
 
 
-def rule_sources() -> dict[str, list[str]]:
+def pct(share: float) -> str:
+    """12.5% stays 12.5%, so a message shows the number the user approved."""
+    return f"{round(share * 100, 1):g}%"
+
+
+def taper_length(weeks: float) -> str:
+    return "1 week" if weeks == 1 else f"{weeks:g} weeks in a row"
+
+
+def _sourced(rules: dict | None) -> list[dict]:
+    return [v for v in (rules or RULES).values() if v.get("status") == "sourced"]
+
+
+def rules_for(store) -> dict[str, dict]:
+    """RULES with the sources this user approved (rule_proposals.py)."""
+    import rule_proposals  # it imports this module
+    return rule_proposals.effective_rules(store)
+
+
+def rule_sources(rules: dict | None = None) -> dict[str, list[str]]:
     """The library claim ids behind each sourced rule, by rule code, e.g.
     {"L1a": ["frandsen-2025:c1"], ...}. Sent with plan proposals and changes,
-    so the coach can cite a rule's papers as [[claim id]] without searching (#170)."""
+    so the coach can explain a rule without searching and the app's plan cards
+    show the papers as chips (#170, #171). A rule with a source the user
+    approved lists that paper as "pmid:N" instead (rule_live has its details)."""
     out: dict[str, list[str]] = {}
-    for v in _SOURCED.values():
+    for v in _sourced(rules):
         out.setdefault(v["rule"], [])
         out[v["rule"]] += [s for s in v["sources"] if s not in out[v["rule"]]]
     return out
 
 
-def rules_with_sources() -> dict[str, dict]:
+def rule_live(rules: dict | None = None) -> dict[str, dict]:
+    """The approved papers behind the rules, by "pmid:N", with what a chip
+    shows (cite, title, journal, year, grade, link, quote, approved)."""
+    return {v["live"]["id"]: v["live"] for v in _sourced(rules) if v.get("live")}
+
+
+def rules_applied(rules: dict | None = None) -> list[str]:
+    return [f"{v['rule']}: {v['text']} [{v['source']}]" for v in _sourced(rules)]
+
+
+def _rule_fields(rules: dict) -> dict:
+    """What plan proposals and changes say about the rules in use."""
+    live = rule_live(rules)
+    return {"rules_applied": rules_applied(rules), "rule_sources": rule_sources(rules),
+            **({"rule_live": live} if live else {})}
+
+
+def rules_with_sources(rules: dict | None = None) -> dict[str, dict]:
     """Each sourced rule by code, with its words and claim ids, for the app's
     "Why this session?" sheet (#171): {"L1a": {"text": "...", "sources": [...]}}.
-    A code with two entries (L3) joins their words."""
+    A code with two entries (L3) joins their words. A rule with a source the
+    user approved also has `live`: that paper, as its chip shows it."""
     out: dict[str, dict] = {}
-    for v in _SOURCED.values():
-        rule = out.setdefault(v["rule"], {"text": [], "sources": []})
+    for v in _sourced(rules):
+        rule = out.setdefault(v["rule"], {"text": [], "sources": [], "live": []})
         rule["text"].append(v["text"])
         rule["sources"] += [s for s in v["sources"] if s not in rule["sources"]]
-    return {k: {"text": "; ".join(r["text"]), "sources": r["sources"]} for k, r in out.items()}
+        if v.get("live") and v["live"] not in rule["live"]:
+            rule["live"].append(v["live"])
+    return {k: {"text": "; ".join(r["text"]), "sources": r["sources"], **({"live": r["live"]} if r["live"] else {})}
+            for k, r in out.items()}
 
 
 # --- Small checks -----------------------------------------------------------------
+
+def _cite(rule: dict, default: str) -> str:
+    """Where a rule's number comes from, for a message: the library's
+    principle, or the paper the user approved."""
+    return f"{rule['live']['cite']}, approved by you" if rule.get("live") else default
+
 
 def _date(value, what: str) -> date:
     if isinstance(value, date):
@@ -742,7 +790,8 @@ def _km(p: dict) -> float:
 
 
 def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, pain: bool = False, *,
-                reduced: dict[int, float] | None = None, l2_in_a_row: bool = False) -> dict:
+                reduced: dict[int, float] | None = None, l2_in_a_row: bool = False,
+                rules: dict | None = None) -> dict:
     """Check a proposed plan against the sourced load rules and the starting
     floor. Returns the violations (the proposal is refused while there are
     any), notes, and what the rules allow (`capacity`), so the coach can say
@@ -757,7 +806,11 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     before) count as lighter weeks and keep their planned km as the base, so
     less in one week never makes the next look like a jump; and `l2_in_a_row`
     reads L2 as "no more than 3 full weeks in a row", so a break week after
-    a pause counts as the lighter week it is."""
+    a pause counts as the lighter week it is.
+
+    `rules`: RULES with the user's approved sources (rules_for); the defaults
+    when left out. An approved deload_factor adds the L2b check."""
+    rules = rules or RULES
     violations: list[str] = []
     notes: list[str] = []
     plan = {**row, "id": 0}
@@ -770,7 +823,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     past_runs = [(_date(s["date"], "date"), float(s.get("distance_km") or 0))
                  for s in history if s["sport"] == "running" and s.get("distance_km")
                  and _date(s["date"], "date") <= today]
-    rule = RULES["max_run_vs_longest_30d"]
+    rule = rules["max_run_vs_longest_30d"]
 
     # L1a: each planned run against the longest run in the 30 days before it,
     # counting earlier planned runs too.
@@ -782,8 +835,9 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
             violations.append(f"no run in the 30 days before {p['date']} to build from (L1a): ask the "
                               "user what they run now before planning runs")
         elif km and km > max(window) * rule["value"] + ROUNDING_KM:
-            violations.append(f"the {km:g} km run on {p['date']} is more than 10% longer than the "
-                              f"longest run in the 30 days before it ({max(window):g} km) (L1a, P31)")
+            violations.append(f"the {km:g} km run on {p['date']} is more than {pct(rule['value'] - 1)} longer "
+                              f"than the longest run in the 30 days before it ({max(window):g} km) "
+                              f"(L1a, {_cite(rule, 'P31')})")
         if km:
             seen.append((day, km))
 
@@ -800,7 +854,8 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     kinds = [w["kind"] for w in row["week_meta"]]
     reduced = reduced or {}
     lighter = [k in ("deload", "taper") or i + 1 in reduced for i, k in enumerate(kinds)]
-    step = RULES["max_weekly_run_increase"]["value"]
+    step_rule = rules["max_weekly_run_increase"]
+    step = step_rule["value"]
 
     # The starting point (#147): week 1 near current form, not below it. The
     # rules above are ceilings on increases, never a reason to start lower.
@@ -823,8 +878,8 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
         if km and not base:
             notes.append(f"week {i + 1}: no running in the last 4 weeks to compare with; only L1a applies")
         elif km > base * (1 + step) + ROUNDING_KM:
-            violations.append(f"week {i + 1} plans {km:g} km of running, more than 10% above "
-                              f"{base:g} km (L1b, P29/P30)")
+            violations.append(f"week {i + 1} plans {km:g} km of running, more than {pct(step)} above "
+                              f"{base:g} km (L1b, {_cite(step_rule, 'P29/P30')})")
         if i + 1 in reduced:
             base = reduced[i + 1] or base  # the week as it was planned before the change
         elif kinds[i] == "build" and not lighter[i] and km:
@@ -832,20 +887,28 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
 
     # L2: every 4th week is lighter, with less planned load than the week before.
     loads = [w["planned_load"] for w in weekly_load(plan, rows)]
-    every = RULES["deload_every"]["value"]
+    every = rules["deload_every"]["value"]
+    l2 = _cite(rules["deload_every"], "P27")
+    factor_rule = rules.get("deload_factor") or {}
+    factor = factor_rule.get("value") if factor_rule.get("status") == "sourced" else None
     in_a_row = 0  # full weeks in a row, for l2_in_a_row
     for i in range(int(row["weeks"])):
         marked = kinds[i] in ("deload", "taper")
         due = in_a_row == every - 1 if l2_in_a_row else i % every == every - 1
         if due and not marked and not (l2_in_a_row and lighter[i]):
-            violations.append(f"week {i + 1} must be a lighter week (kind deload) (L2, P27)")
+            violations.append(f"week {i + 1} must be a lighter week (kind deload) (L2, {l2})")
             in_a_row = 0
             continue
         # A week a change made lighter, or a break, is checked by the change itself.
         checked = due or (l2_in_a_row and i + 1 not in reduced and row["week_meta"][i].get("note") != "break")
         if marked and checked and i and loads[i] >= loads[i - 1] and loads[i - 1]:
             violations.append(f"week {i + 1} is marked lighter but its planned load ({loads[i]}) isn't "
-                              f"below week {i}'s ({loads[i - 1]}) (L2, P27)")
+                              f"below week {i}'s ({loads[i - 1]}) (L2, {l2})")
+        # L2b, only with a source the user approved: how much lighter.
+        elif (factor is not None and kinds[i] == "deload" and checked and i and loads[i - 1]
+              and loads[i] > loads[i - 1] * factor + 0.5):
+            violations.append(f"lighter week {i + 1} plans a load of {loads[i]}, more than {pct(factor)} of "
+                              f"week {i}'s ({loads[i - 1]}) (L2b, {_cite(factor_rule, 'needs source')})")
         in_a_row = 0 if lighter[i] else in_a_row + 1
     quality = [0] * int(row["weeks"])
     run_count = [0] * int(row["weeks"])
@@ -853,7 +916,8 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
         week = week_index(plan, p["date"]) - 1
         run_count[week] += 1
         quality[week] += (p.get("target") or {}).get("session_type") in QUALITY
-    taper_violations, taper_notes = taper_check(kinds, weekly_km, run_count, quality, max(last_7, avg_28))
+    taper_violations, taper_notes = taper_check(kinds, weekly_km, run_count, quality, max(last_7, avg_28),
+                                                rules=rules)
     violations += taper_violations
     notes += taper_notes
 
@@ -876,7 +940,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
 
 
 def taper_check(kinds: list[str], weekly_km: list[float], runs: list[int], quality: list[int],
-                base: float) -> tuple[list[str], list[str]]:
+                base: float, *, rules: dict | None = None) -> tuple[list[str], list[str]]:
     """L3, the taper (P34 Bosquet 2007, P35 Wang 2023), for each block of taper
     weeks in a row: at most `taper_weeks` long; running averaged over the block
     at most `taper_factor` of the last full (build) week before it, or of
@@ -885,9 +949,12 @@ def taper_check(kinds: list[str], weekly_km: list[float], runs: list[int], quali
     and frequency, and say when the cut is larger than the papers tested best."""
     violations: list[str] = []
     notes: list[str] = []
-    most = RULES["taper_weeks"]["value"]
-    keep = RULES["taper_factor"]["value"]
-    keep_min = RULES["taper_factor"]["at_least"]
+    rules = rules or RULES
+    most = rules["taper_weeks"]["value"]
+    keep = rules["taper_factor"]["value"]
+    keep_min = rules["taper_factor"]["at_least"]
+    l3 = _cite(rules["taper_weeks"], "P34/P35")
+    l3_cut = _cite(rules["taper_factor"], "P34/P35")
 
     i = 0
     while i < len(kinds):
@@ -900,17 +967,17 @@ def taper_check(kinds: list[str], weekly_km: list[float], runs: list[int], quali
         weeks = f"week {i+1}" if i == end else f"weeks {i+1}-{end+1}"
         if end-i+1>most:
             violations.append(f"{weeks} are {end - i + 1} taper weeks in a row; a taper lasts at most "
-                              f"{most} weeks (L3, P34/P35)")    
+                              f"{'1 week' if most == 1 else f'{most:g} weeks'} (L3, {l3})")
         full = next((j for j in range(i - 1, -1, -1) if kinds[j] == "build" and weekly_km[j]), None)
         full_km = weekly_km[full] if full is not None else base
         average = sum(weekly_km[i:end + 1]) / (end - i + 1)
         if full_km and average > full_km * keep + ROUNDING_KM:
             violations.append(f"the taper in {weeks} averages {average:.1f} km a week, more than "
-                              f"{keep:.0%} of {full_km:g} km (the last full week): cut running by at "
-                              "least 40% (L3, P34/P35)")
+                              f"{pct(keep)} of {full_km:g} km (the last full week): cut running by at "
+                              f"least {pct(1 - keep)} (L3, {l3_cut})")
         elif full_km and average + ROUNDING_KM < full_km * keep_min:
-            notes.append(f"the taper in {weeks} cuts running by more than 60%: the papers saw the "
-                         "clearest gain at a 41-60% cut (L3)")
+            notes.append(f"the taper in {weeks} cuts running by more than {pct(1 - keep_min)}: the papers "
+                         "saw the clearest gain at a 41-60% cut (L3)")
         for k in range(i + 1, end + 1):
             if weekly_km[k] > weekly_km[k - 1] + ROUNDING_KM:
                 violations.append(f"taper week {k + 1} plans more running than week {k}: reduce step by "
@@ -1074,8 +1141,10 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
                          "a new plan they can leave or finish this one in the Plan view first (Q3)")
     pause = store.active_pause() if hasattr(store, "active_pause") else None
     if pause and pause.get("reason") in ("injury", "illness"):
-        raise ValueError(f"the user is on an {pause['reason']} pause: propose no regular plan. Offer a "
-                         "gentle restart for after the pause, never diagnose, and suggest a "
+        raise ValueError(f"the user is on an {pause['reason']} pause: propose no regular plan. If they "
+                         "say it is over, tell them to end the break with End break on the Dashboard "
+                         "or the You tab (you can't end it), then you can propose one. Otherwise offer "
+                         "a gentle restart for after the pause, never diagnose, and suggest a "
                          "physiotherapist or doctor if pain persists")
     # The training profile (#137) fills what the coach would otherwise ask. No
     # injuries counts as "none" only if the user filled in the profile.
@@ -1125,7 +1194,8 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if baseline_from_user:
         ctx["baseline_from_user"] = baseline_from_user
     history = store.sessions_since((today - timedelta(days=45)).isoformat()) + extra
-    checks = check_rules(row, rows, history, today, pain=pain)
+    rules = rules_for(store)
+    checks = check_rules(row, rows, history, today, pain=pain, rules=rules)
     if checks["violations"]:
         raise ValueError("the proposal breaks the load rules; change it or tell the user "
                          "plainly what can't be reached in time: " + "; ".join(checks["violations"])
@@ -1154,9 +1224,9 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
                      "and suggest a physiotherapist if the pain persists or gets worse")
     return {"proposal": True, "stored": False, "plan": shown, "accept": accept,
             "goal": goal, "context": ctx, "intensity": mix["weeks"],
-            "rules_applied": [f"{v['rule']}: {v['text']} [{v['source']}]" for v in _SOURCED.values()],
-            "rule_sources": rule_sources(),
-            "needs_source": list(_UNSOURCED), "notes": notes, "capacity": checks["capacity"]}
+            **_rule_fields(rules),
+            "needs_source": [k for k in _UNSOURCED if rules[k].get("status") != "sourced"],
+            "notes": notes, "capacity": checks["capacity"]}
 
 
 def plan_for_coach(store, today: date | None = None) -> dict:
@@ -1569,10 +1639,12 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
                  "sessions_per_week": ctx["sessions_per_week"] or 14}
     since = (min(_date(before_plan["start_date"], "start_date"), today) - timedelta(days=45)).isoformat()
     history = store.sessions_since(since) if hasattr(store, "sessions_since") else []
+    rules = rules_for(store)
 
     def problems(plan, rows, reduced_km=None):
         found = _check_proposal(rows, check_ctx, plan) + quality_check(rows, plan, pain, ctx["pain_level"])[0]
-        checks = check_rules(plan, rows, history, today, pain=pain, reduced=reduced_km, l2_in_a_row=True)
+        checks = check_rules(plan, rows, history, today, pain=pain, reduced=reduced_km, l2_in_a_row=True,
+                             rules=rules)
         return found + checks["violations"], checks["notes"] + intensity(rows, plan)["notes"], checks
 
     old_problems, old_notes, old_checks = problems(before_plan, before)
@@ -1672,8 +1744,7 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
         # `changes`, or the ones the user ticked in Review.
         "accept": {"version": version, "changes": [c for c, _ in ev["applied"]], "context": public_ctx},
         "context": public_ctx,
-        "rules_applied": [f"{v['rule']}: {v['text']} [{v['source']}]" for v in _SOURCED.values()],
-        "rule_sources": rule_sources(),
+        **_rule_fields(rules_for(store)),
     }
 
 

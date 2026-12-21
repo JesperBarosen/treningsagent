@@ -45,6 +45,61 @@ export const CHANGES = {
   }],
 };
 
+/** Where the backend would mark the number: offsets into the quote. */
+function markAt(quote: string, text: string) {
+  const start = quote.indexOf(text);
+  return { start, end: start + text.length };
+}
+const L1B_QUOTE =
+  "Novice runners who progressed their weekly running distance by 5% a week over a 2-week period were less vulnerable to distance-related injuries than runners who increased by more than 30% in the same time.";
+const L3_QUOTE = "A taper that cuts training volume by 50% over the last one to two weeks gave the best results.";
+
+/** A source for a plan rule the coach proposed (feat/rule-proposals): a long title and quote. */
+export const RULE_PROPOSAL = {
+  id: 1, rule: "max_weekly_run_increase", code: "L1b", value: 0.05, status: "pending",
+  text: "weekly running distance at most 5% above the last full (not lighter) week",
+  default_value: 0.1, default_text: "weekly running distance at most 10% above the last full (not lighter) week",
+  pmid: "90000002", cite: "Nielsen 2014", journal: "Journal of Orthopaedic and Sports Physical Therapy", year: 2014,
+  title: "Excessive progression in weekly running distance and risk of running-related injuries: an association which varies according to type of injury",
+  grade: "single trial", link: "https://pubmed.ncbi.nlm.nih.gov/90000002/",
+  quote: L1B_QUOTE, quote_match: markAt(L1B_QUOTE, "5%"), quote_value: "5% increase",
+  reason: "You had a calf strain this autumn, so a smaller weekly step may suit you better than the default.",
+  created_at: "2026-12-07T10:00:00Z", decided_at: null, in_use: false,
+};
+
+/** A source the user approved: another rule, so it sits next to the pending one. */
+export const RULE_APPROVED = {
+  ...RULE_PROPOSAL, id: 2, status: "approved", rule: "taper_factor", code: "L3", value: 0.5,
+  text: "the last week before a race at about half of the usual volume",
+  default_value: 0.6, default_text: "the last week before a race at about 60% of the usual volume",
+  pmid: "90000003", cite: "Mujika 2003", journal: "Medicine and Science in Sports and Exercise", year: 2003,
+  title: "Scientific bases for precompetition tapering strategies",
+  grade: "review", link: "https://pubmed.ncbi.nlm.nih.gov/90000003/",
+  quote: L3_QUOTE, quote_match: markAt(L3_QUOTE, "50%"), quote_value: "50% cut",
+  reason: "Your race is in six weeks, and this review gives a clear range for the last week.",
+  decided_at: "2026-12-07T10:05:00Z", in_use: true,
+};
+
+/** Plan rules with the approved source (L3), for You → Plan rules and the Why sheet. */
+export const RULE_SOURCES = {
+  L1a: { text: "no planned run more than 10% longer than the longest run in the 30 days before it", sources: ["frandsen-2025:c1"] },
+  L1b: { text: "weekly running distance at most 10% above the last full (not lighter) week", sources: ["damsted-2018:c1", "damsted-2019:c1"] },
+  L3: {
+    text: RULE_APPROVED.text, sources: ["pmid:90000003"],
+    live: [{ id: "pmid:90000003", cite: "Mujika 2003", title: RULE_APPROVED.title, journal: RULE_APPROVED.journal,
+      year: 2003, grade: "review", link: RULE_APPROVED.link, quote: RULE_APPROVED.quote, approved: true }],
+  },
+};
+
+/** The chat answer when the message names a "plan rule": one pending proposal. */
+export const RULE_CHAT = {
+  reply: "I found a trial that gives a smaller weekly step. It waits for you under Plan rules.",
+  history: [{ role: "user", content: "x" }, { role: "assistant", content: [{ type: "text", text: "…" }] }],
+  conversation_id: "00000000-0000-0000-0000-000000000002",
+  logged_sessions: [],
+  rule_proposals: [RULE_PROPOSAL],
+};
+
 /** Answer every API call from the fixture (made by the backend's own tools). */
 export async function mockApi(page: Page) {
   await page.route(`${API}/**`, async (route) => {
@@ -53,6 +108,13 @@ export async function mockApi(page: Page) {
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const url = new URL(req.url());
     const sport = url.searchParams.get("sport");
+    // Mock switch for qa: a chat message that says "plan rule" gets one pending rule proposal.
+    const chatBody = url.pathname === "/chat" && /plan rule/i.test(req.postData() ?? "") ? RULE_CHAT : CHANGES;
+    const decision = /^\/rule-proposals\/(\d+)\/(approve|reject|stop)$/.exec(url.pathname);
+    if (decision) {
+      const status = { approve: "approved", reject: "rejected", stop: "rejected" }[decision[2]];
+      return route.fulfill({ headers: cors, json: { ...RULE_PROPOSAL, id: Number(decision[1]), status } });
+    }
     const body: Record<string, unknown> = {
       "/sessions": DATA.sessions,
       "/training-load": sport ? DATA.training_load.by_sport[sport] : DATA.training_load,
@@ -63,7 +125,9 @@ export async function mockApi(page: Page) {
       "/templates": DATA.templates,
       "/exercises": DATA.exercises,
       "/plans": { current: PLAN, plans: [] },
-      "/chat": CHANGES,
+      "/chat": chatBody,
+      "/rule-proposals": { pending: [RULE_PROPOSAL], approved: [RULE_APPROVED], decided: [] },
+      "/research/rules": { rules: RULE_SOURCES },
     };
     return route.fulfill({ headers: cors, json: body[url.pathname] ?? {} });
   });

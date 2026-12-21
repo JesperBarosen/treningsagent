@@ -30,17 +30,20 @@ claims:
   - id: c1
     text: "A taper of about two weeks went with the clearest performance gain (overall effect 0.59)."
     numbers: {weeks: 2, effect: 0.59}
+    context: "From a meta-analysis of 27 taper studies of trained athletes (swimming, running, cycling and others), mostly not recreational runners; about how long a pre-race taper lasts."
     where: "Abstract, Results"
     categories: [taper]
     supports_rules: [L3]
   - id: c2
     text: "Cutting training volume by 41-60%, gradually rather than all at once, went with the largest gain (overall effect 0.72)."
     numbers: {cut_low_pct: 41, cut_high_pct: 60, effect: 0.72}
+    context: "From a meta-analysis of 27 taper studies of trained athletes (swimming, running, cycling and others), mostly not recreational runners; about which taper shape went with the best performance."
     where: "Abstract, Results"
     categories: [taper]
     supports_rules: [L3]
   - id: c3
     text: "Keeping training intensity and frequency unchanged during the taper went with better performance than lowering them."
+    context: "From a meta-analysis of 27 taper studies of trained athletes (swimming, running, cycling and others), mostly not recreational runners; about which training elements to keep or cut during a taper."
     where: "Abstract, Results"
     categories: [taper, intensity]
     supports_rules: [L3]

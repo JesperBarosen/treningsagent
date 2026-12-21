@@ -32,12 +32,14 @@ claims:
   - id: c1
     text: "A taper of up to 21 days, with volume cut by 41-60% while intensity and frequency stayed the same, improved time-trial performance (SMD -0.45)."
     numbers: {days_max: 21, cut_low_pct: 41, cut_high_pct: 60, smd: -0.45}
+    context: "From a meta-analysis of 14 controlled studies of endurance athletes, mostly runners and cyclists, not recreational runners on their own; about how a taper of up to three weeks affects time-trial performance."
     where: "Abstract, Discussion"
     categories: [taper]
     supports_rules: [L3]
   - id: c2
     text: "A 41-60% cut in volume gave the largest effect on time-trial performance (SMD -0.77); cuts of 20% or less, and of more than 60%, showed no clear effect."
     numbers: {smd_41_60: -0.77}
+    context: "From a meta-analysis of 14 controlled studies of endurance athletes, mostly runners and cyclists, with few and small studies and no results for recreational runners on their own; about how the size of volume cut during a taper relates to time-trial performance."
     where: "Results, Table 2"
     categories: [taper]
     supports_rules: [L3]

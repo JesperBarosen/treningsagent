@@ -12,7 +12,7 @@ def good_paper() -> dict:
         "study_type": "prospective_cohort", "evidence": "moderate", "evidence_reason": "Why.",
         "sports": ["running"], "categories": ["load"], "recommended": True,
         "summary": "S.", "why_recommended": "W.", "limits": "L.",
-        "claims": [{"id": "c1", "text": "A finding.", "where": "Results",
+        "claims": [{"id": "c1", "text": "A finding.", "where": "Results", "context": "From a cohort of runners.",
                     "categories": ["load"], "supports_rules": ["L1b"]}],
     }
 
@@ -67,3 +67,20 @@ def test_every_file_in_the_library_is_valid():
     assert files, "no papers found"
     for f in files:
         assert rl.validate_paper(rl.read_paper(f), filename=f.name) == [], f.name
+
+
+def test_a_claim_without_context_fails_validation():
+    p = good_paper()
+    del p["claims"][0]["context"]
+    errors = rl.validate_paper(p, filename="damsted-2019.yaml")
+    assert any("claim c1" in e and "context" in e for e in errors)
+
+
+def test_context_must_be_a_short_non_empty_string():
+    for bad in ("", "   ", None, 7, "x" * (rl.CONTEXT_MAX + 1)):
+        p = good_paper()
+        p["claims"][0]["context"] = bad
+        assert any("context" in e for e in rl.validate_paper(p, filename="damsted-2019.yaml")), bad
+    p = good_paper()
+    p["claims"][0]["context"] = "x" * rl.CONTEXT_MAX
+    assert rl.validate_paper(p, filename="damsted-2019.yaml") == []

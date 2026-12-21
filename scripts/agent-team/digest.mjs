@@ -17,7 +17,11 @@ import { AGENTS, parseArgs, repoRoot, git } from "./lib.mjs";
 
 // A slash command may be saved as plain text or as <command-name>/dream</command-name>.
 const SELF_TAGS = [/^\[agent-eval\]/, /^\[dream\]/, /^\/dream\b/, /<command-name>\s*\/?dream\s*<\/command-name>/];
-const CORRECTION = /^\s*(no[,. !]|nei\b|don'?t\b|do not\b|stop\b|wrong\b|that'?s not\b|instead\b|why did you\b|you (forgot|missed|should)\b)/i;
+// /open-pr turns are proposals and gh output: the dream learned little from them (20 Dec: most
+// of 85k characters). They are reduced to their PR numbers, plus hook blocks and corrections.
+const OPEN_PR = [/^\/open-pr\b/, /<command-name>\s*\/?open-pr\s*<\/command-name>/];
+const isCommand = (raw) => /^\/[\w-]+/.test(raw.trim()) || /<command-name>/.test(raw);
+const CORRECTION =/^\s*(no[,. !]|nei\b|don'?t\b|do not\b|stop\b|wrong\b|that'?s not\b|instead\b|why did you\b|you (forgot|missed|should)\b)/i;
 const clip = (s, n) => (s.length > n ? s.slice(0, n) + "…" : s).replace(/\s+/g, " ").trim();
 
 function textOf(content) {
@@ -57,9 +61,14 @@ export function digestSession(entries, id = "unknown") {
   let firstPrompt = null;
   let lastAssistantText = "";
   let sawAssistantSinceUser = false;
+  // In an /open-pr turn: from the command until another command or a long new prompt (over 200
+  // characters). Short replies ("ok", a label choice) belong to the turn.
+  let openPr = false;
+  let openPrRuns = 0;
+  let openPrAt = -1; // index of the summary line in events
 
   const flushAssistant = () => {
-    if (lastAssistantText) events.push(`ASSISTANT: ${clip(lastAssistantText, 600)}`);
+    if (lastAssistantText && !openPr) events.push(`ASSISTANT: ${clip(lastAssistantText, 600)}`);
     lastAssistantText = "";
   };
 
@@ -84,7 +93,8 @@ export function digestSession(entries, id = "unknown") {
           const body = typeof b.content === "string" ? b.content : textOf(b.content);
           const tool = toolNames.get(b.tool_use_id) ?? "tool";
           if (/^\s*Blocked:/.test(body)) events.push(`BLOCKED (${tool}): ${clip(body, 240)}`);
-          else if (b.is_error) events.push(`TOOL ERROR (${tool}): ${clip(body, 200)}`);
+          else if (b.is_error && !openPr) events.push(`TOOL ERROR (${tool}): ${clip(body, 200)}`);
+          if (openPr) for (const m of body.matchAll(/\/pull\/(\d+)/g)) meta.prs.add(`#${m[1]}`);
         }
       }
       const raw = textOf(c);
@@ -94,10 +104,21 @@ export function digestSession(entries, id = "unknown") {
         firstPrompt = text || raw;
         if (SELF_TAGS.some((re) => re.test(raw.trim()) || re.test(text))) return null;
       }
+      const startsOpenPr = OPEN_PR.some((re) => re.test(raw.trim()) || re.test(text));
+      if (startsOpenPr || (openPr && (isCommand(raw) || text.length > 200))) {
+        flushAssistant();
+        openPr = startsOpenPr;
+        if (startsOpenPr) {
+          openPrRuns++;
+          if (openPrAt < 0) openPrAt = events.push("OPEN-PR") - 1;
+          sawAssistantSinceUser = false;
+          continue;
+        }
+      }
       if (!text) continue;
       flushAssistant();
       const corr = sawAssistantSinceUser && CORRECTION.test(text) ? " [correction?]" : "";
-      events.push(`USER${corr}: ${clip(text, 500)}`);
+      if (!openPr || corr) events.push(`USER${corr}: ${clip(text, 500)}`);
       sawAssistantSinceUser = false;
     } else if (e.type === "assistant") {
       const c = e.message?.content;
@@ -109,16 +130,21 @@ export function digestSession(entries, id = "unknown") {
           const sub = b.input?.subagent_type;
           if ((b.name === "Agent" || b.name === "Task") && AGENTS.includes(sub)) {
             agentCalls[sub]++;
-            events.push(`AGENT CALL ${sub}: ${clip(String(b.input?.description ?? b.input?.prompt ?? ""), 160)}`);
+            if (!openPr) events.push(`AGENT CALL ${sub}: ${clip(String(b.input?.description ?? b.input?.prompt ?? ""), 160)}`);
           }
         }
       }
       const t = textOf(c).trim();
       if (t) lastAssistantText = t;
+      if (t && openPr) for (const m of t.matchAll(/\/pull\/(\d+)/g)) meta.prs.add(`#${m[1]}`);
       sawAssistantSinceUser = true;
     }
   }
   flushAssistant();
+  if (openPrAt >= 0) {
+    const prs = [...meta.prs].sort();
+    events[openPrAt] = `OPEN-PR: ${openPrRuns} run(s), reduced to PR numbers: ${prs.join(" ") || "no PR number found"}`;
+  }
   if (firstPrompt === null || !events.length) return null;
   return { meta, agentCalls, events };
 }

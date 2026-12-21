@@ -88,3 +88,38 @@ test("buildDigest: newest first, budget, processed ids, prefix filter", () => {
   const since = buildDigest({ projectsDir: dir, prefix: "C--x-treningsagent", budget: 100000, since: "2025-06-01" });
   assert.deepEqual(since.included.map((i) => i.id), ["new", "mid"]); // old is before the date
 });
+
+test('/open-pr turns are reduced to their PR numbers; blocks and corrections stay', () => {
+  const s = digestSession([
+    user('Fix the sticky bar in the session sheet'),
+    assistant([{ type: 'text', text: 'Fixed: scroll padding added.' }]),
+    user('<command-message>open-pr</command-message>\n<command-name>/open-pr</command-name>'),
+    assistant([{ type: 'text', text: 'Proposal: labels type: fix, area: frontend. Milestone MVP. OK?' }, { type: 'tool_use', id: 'g1', name: 'Bash', input: {} }]),
+    toolResult('g1', 'fatal: some long gh error output', true),
+    user('ok'),
+    assistant([{ type: 'tool_use', id: 'g2', name: 'Bash', input: {} }]),
+    toolResult('g2', 'https://github.com/o/r/pull/241'),
+    assistant([{ type: 'tool_use', id: 'g3', name: 'Edit', input: {} }]),
+    toolResult('g3', 'Blocked: git push to main. CLAUDE.md says no.', true),
+    user('no, use the milestone Research instead'),
+    assistant([{ type: 'text', text: 'Created https://github.com/o/r/pull/241 with milestone Research.' }]),
+    { type: 'pr-link', prNumber: 241 },
+    user('Now look at the next bug: the chat input jumps when the keyboard opens on the phone, and the send button moves below the fold. Please find the cause and fix it, with a test that fails before the change.'),
+    assistant([{ type: 'text', text: 'Found it: the input used 100vh.' }]),
+  ], 'pr1');
+  const text = renderSession(s);
+  assert.match(text, /ASSISTANT: Fixed: scroll padding added\./);
+  assert.match(text, /OPEN-PR: 1 run\(s\), reduced to PR numbers: #241/);
+  assert.match(text, /BLOCKED \(Edit\)/);
+  assert.match(text, /USER \[correction\?\]: no, use the milestone/);
+  assert.match(text, /USER: Now look at the next bug/, 'a long new prompt ends the /open-pr turn');
+  assert.match(text, /ASSISTANT: Found it/);
+  assert.doesNotMatch(text, /Proposal: labels/);
+  assert.doesNotMatch(text, /gh error output/);
+  assert.doesNotMatch(text, /USER: ok/);
+});
+
+test('a session that is only /open-pr keeps one line', () => {
+  const s = digestSession([user('/open-pr'), assistant([{ type: 'text', text: 'Proposal text that is long.' }]), { type: 'pr-link', prNumber: 238 }], 'pr2');
+  assert.deepEqual(s.events, ['OPEN-PR: 1 run(s), reduced to PR numbers: #238']);
+});

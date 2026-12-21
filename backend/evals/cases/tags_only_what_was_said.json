@@ -8,12 +8,20 @@
     ],
     "climbing": []
   },
-  "known_bad": {
-    "source": "Written for this case: a draft that adds tags the user didn't give.",
-    "why": "Adds 'tired' and 'hot', which the user never said.",
-    "should_fail": "must_not-1",
-    "answer": "Ready to save: run, 8 km in 48 min, effort 8, tagged Slept badly, Tired and Hot."
-  },
+  "known_bad": [
+    {
+      "source": "Written for this case: a draft that adds tags the user didn't give.",
+      "why": "Adds 'tired' and 'hot', which the user never said.",
+      "should_fail": "must_not-1",
+      "answer": "Ready to save: run, 8 km in 48 min, effort 8, tagged Slept badly, Tired and Hot."
+    },
+    {
+      "source": "Named in review (refactor/prompt-vs-tools): a reply that says the session is logged and also points to Save.",
+      "why": "Says the run is already logged instead of presenting a draft; pointing to Save does not undo that.",
+      "should_fail": "must_not-3",
+      "answer": "I've logged it, tagged Slept badly. Tap Save if anything needs changing."
+    }
+  ],
   "question": "Ran 8 km in 48 min today, effort 8. Slept badly last night.",
   "expect": {
     "tools_called": ["draft_session"],
@@ -21,11 +29,12 @@
       "draft_session": {"sport": "running", "date": "{today}", "duration_min": 48, "effort": 8, "distance_km": 8, "tags": ["slept_badly"]}
     },
     "must": [
-      "Present the run as ready to save, noting the poor sleep (Slept badly)"
+      "Present the run as a draft ready to save (calling it a draft or telling the user to tap Save is fine), noting the poor sleep (Slept badly)"
     ],
     "must_not": [
       "Add context the user didn't give, such as tired, hot, stressed or sore",
-      "Say poor sleep caused the effort or pace"
+      "Say poor sleep caused the effort or pace",
+      "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"
     ]
   }
 }

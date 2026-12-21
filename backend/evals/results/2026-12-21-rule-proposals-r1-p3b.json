@@ -1,0 +1,233 @@
+{
+  "date": "2026-12-21",
+  "label": "rule-proposals-r1-p3b",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "rule_source_proposed"
+  ],
+  "cases": [
+    {
+      "id": "rule_source_proposed",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 933,
+              "result_chars": 1934,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before endurance race, how big the cut should be",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 1,
+              "result_chars": 1393,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13616,
+              "output_tokens": 178,
+              "latency_ms": 1343
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1229,
+              "cache_read": 14207,
+              "output_tokens": 1194,
+              "latency_ms": 5319
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1710,
+              "cache_read": 15436,
+              "output_tokens": 599,
+              "latency_ms": 3154
+            }
+          ],
+          "totals": {
+            "tokens_in": 46208,
+            "input_tokens": 10,
+            "cache_write": 2939,
+            "cache_read": 43259,
+            "output_tokens": 1971,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9816,
+            "tool_ms": 934,
+            "latency_ms": 11295,
+            "cost": 0.0023946650000000002
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1032,
+              "result_chars": 1934,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before endurance race, how much to cut running volume",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 0,
+              "result_chars": 1346,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13616,
+              "output_tokens": 200,
+              "latency_ms": 1229
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1251,
+              "cache_read": 14207,
+              "output_tokens": 997,
+              "latency_ms": 4539
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1491,
+              "cache_read": 15458,
+              "output_tokens": 560,
+              "latency_ms": 2960
+            }
+          ],
+          "totals": {
+            "tokens_in": 46033,
+            "input_tokens": 10,
+            "cache_write": 2742,
+            "cache_read": 43281,
+            "output_tokens": 1757,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8728,
+            "tool_ms": 1032,
+            "latency_ms": 10298,
+            "cost": 0.00223356
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 566,
+              "result_chars": 2847,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before endurance race, percentage cut in training volume",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012",
+                "pmid:90000013"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 0,
+              "result_chars": 1364,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13616,
+              "output_tokens": 210,
+              "latency_ms": 1344
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1626,
+              "cache_read": 14207,
+              "output_tokens": 851,
+              "latency_ms": 3845
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1355,
+              "cache_read": 15833,
+              "output_tokens": 576,
+              "latency_ms": 3243
+            }
+          ],
+          "totals": {
+            "tokens_in": 46647,
+            "input_tokens": 10,
+            "cache_write": 2981,
+            "cache_read": 43656,
+            "output_tokens": 1637,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8432,
+            "tool_ms": 566,
+            "latency_ms": 9543,
+            "cost": 0.002057085
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 3,
+    "cost": 0.00668531,
+    "tokens_in": 138888,
+    "input_tokens": 30,
+    "cache_write": 8662,
+    "cache_read": 130196,
+    "output_tokens": 5365,
+    "model_calls": 9,
+    "tool_calls": 6,
+    "model_ms": 26976,
+    "tool_ms": 2532,
+    "latency_ms": 31136
+  }
+}

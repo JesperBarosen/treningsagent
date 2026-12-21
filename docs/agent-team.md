@@ -1,6 +1,6 @@
 # The agent team
 
-Five agents help build this app. Each has its own memory. A weekly job, the dream, turns what the agents learned into better memory. Evals decide whether a memory change stays. This page explains the setup, the reasons, and how to turn each part off.
+Five agents help build this app. Each has its own memory. A job on Sunday and Wednesday evening, the dream, turns what the agents learned into better memory. Evals decide whether a memory change stays. This page explains the setup, the reasons, and how to turn each part off.
 
 Related: [claude-code-playbook.md](claude-code-playbook.md) (every tool, one line each), [workflow.md](workflow.md) (how a task flows), [toolkit-plan.md](toolkit-plan.md) (the reusable version), [skills-guide.md](skills-guide.md) (skills per agent).
 
@@ -53,7 +53,7 @@ The main session keeps only the plan and the short reports, so a compaction lose
 flowchart TD
     task["Agent works on a task"] -->|"inbox.mjs add / used<br/>(evidence required)"| inbox[("Inbox<br/>~/.claude/agent-inbox<br/>outside the repo")]
     transcripts[("Transcripts<br/>~/.claude/projects<br/>only on this PC")] -->|"digest.mjs<br/>drops tool output"| digest["Digest<br/>about 100 KB"]
-    sched["Windows Task Scheduler<br/>weekly, or /dream by hand"] --> run["run-dream.mjs<br/>off switch, usage gate, worktree dream/date"]
+    sched["Windows Task Scheduler<br/>Sunday and Wednesday 20:00, or /dream by hand"] --> run["run-dream.mjs<br/>off switch, usage gate, skip if nothing new, worktree dream/date"]
     inbox --> run
     digest --> run
     run -->|"claude -p /dream<br/>budget capped"| dreamer["Dreamer agent<br/>checks each claim against the code"]
@@ -70,19 +70,19 @@ flowchart TD
 **Three layers.**
 
 1. **Events**: inbox notes and the transcript digest. They are evidence, not memory.
-2. **Knowledge**: `.claude/agent-memory/<agent>/MEMORY.md` is an index. Each lesson is a topic file `topics/<id>.md` with `id`, `type`, `confidence`, `last-used` and `evidence`. Topic files link to related topics, so the index and the topics form a small wiki. Old notes go to `archive.md`.
+2. **Knowledge**: `.claude/agent-memory/<agent>/MEMORY.md` is an index. Each lesson is a topic file `topics/<id>.md` with `id`, `type`, `confidence`, `last-used`, `evidence` and `scope`. `general` means the lesson holds in any repo: the dream report lists it under "General notes, for your toolkit". `project` means it needs this repo; a body that links or names a repo file is `project`. Older notes without `scope` are kept and counted; the dream adds it to each note it rewrites. Topic files link to related topics, so the index and the topics form a small wiki. Old notes go to `archive.md`.
 3. **Procedures**: the `learned` block inside an agent file. A note becomes a rule only with evidence from two sessions or PRs, or after the same mistake twice. Changes to skills, `CLAUDE.md`, hooks and `settings.json` are only proposals in the dream report, because one agent's evals cannot gate them and `apply-dream.mjs` rejects them.
 
 **The inbox.** During a session an agent writes only to `~/.claude/agent-inbox/treningsagent/<agent>.md`, by `node scripts/agent-team/inbox.mjs add`. The script refuses a note without evidence (`file:line`, a PR, a commit or a test) and records the type (`mistake`, `pattern`, `preference`, `source`) and a confidence. When an agent uses a memory note, it records `--helped` or `--wrong`. The agent decides what is worth a note. Zero is fine.
 
 **The dream.** `run-dream.mjs` does these steps:
 
-1. Stop if the off switch is set or the usage gate says the week is nearly used.
+1. Stop if the off switch is set or the usage gate says the week is nearly used. Skip, before any worktree, when nothing is new since the last dream (no inbox note, no new session).
 2. Make a worktree on `dream/<date>` from `origin/main`.
 3. Copy the inbox in and build the digest. The digest keeps prompts, conclusions, tool errors, hook blocks, corrections and agent calls, newest first, up to a character budget. It skips sessions of the dreamer and of the evals.
 4. Start the dreamer headless (`claude -p "/dream" --agent dreamer`) with a dollar cap. The dreamer writes only inside `.dream/`: `.claude/` is a protected path, and a model should not write there unchecked.
-5. `apply-dream.mjs` copies the staged files into the repo. It rejects any path outside an allowlist, any change to an agent file outside its `learned` block, any personal path, email, secret or 12 words copied from the digest, and any broken link.
-6. `eval.mjs` compares old and new memory for each agent that changed. A change whose agent scores worse is reverted.
+5. `apply-dream.mjs` copies the staged files into the repo. It rejects any path outside an allowlist, any change to an agent file outside its `learned` block, a new topic or learned rule without `scope` (or `general` with a repo file in it), any personal path, email, secret or 12 words copied from the digest, and any broken link. For an agent file the privacy check reads the learned block: the rest must be unchanged, so it is not the dream's text. It merges the dreamer's proposed cases (`.dream/cases/<agent>.json`) into `evals/agent-team/cases/`, after the same privacy check.
+6. `eval.mjs` compares old and new memory for each agent whose memory or cases changed, one agent at a time. A change whose agent scores worse is reverted. When `usage.json` shows that the week rose 5 points since the run began, the run stops at a clean point (before the dreamer, or between two agents): memory that was not evaluated is reverted and the inbox stays open. This works only when the status line updates `usage.json` during the run; when it was not updated, the report says the stop could not check. A new eval case is kept only when it failed on the old memory and passed on the new one in every run; any other new case is dropped and named in the report with its old and new result. A run error (a crash or timeout) is never a fail: a case with one is dropped as "not evaluated", and an agent whose old-memory runs all errored stops the eval. A new case's `added` date is always the dream's date. Any denied tool call (a Bash lookup too) keeps the run unclean, so the inbox stays open for the next dream.
 7. One commit. The report is the commit message. It has a section "Proposed changes to /dream", so the dream instructions improve over time. Nothing is pushed.
 
 **Newest evidence wins.** When two notes disagree, the dreamer keeps the newer one that it could check, and changes or removes the older topic. **A note nobody used** for 8 weeks moves to the archive, but only if its agent was called at least 3 times in the sessions that dream reads (the digest counts the calls, so a weekly dream sees one week): a quiet agent keeps its notes. A running count over the whole 8 weeks is not built yet.
@@ -95,7 +95,7 @@ More use means more notes, and the dream turns checked notes into topics and rul
 
 To see that it works, run `node scripts/agent-team/eval.mjs trend`. It prints, per day, agent and memory version: the pass rate of that agent's cases, the average turns, seconds and tokens, and the cost. A rising or steady pass rate with falling turns and tokens means the memory helps. Every dream commit adds its eval lines to `evals/agent-team/history.jsonl`, so the trend is part of the history of the repo.
 
-The evals are a few cases for each agent (six, and four for `qa`) in `evals/agent-team/cases/`, built from repo rules and merged PRs. A check is code: every `must` regex matches the answer and no `must_not` regex does. A memory change is kept only if its agent does not score worse with the new memory than with the old one. A one-off drop is rerun for both variants, and the change is reverted only if the drop repeats. Results are cached by case, agent file and memory, so the old variant is usually free.
+The evals are a few cases for each agent (six, and four for `qa`) in `evals/agent-team/cases/`, built from repo rules and merged PRs (`suite: core`, the default). Real mistakes add more: a reviewer **must fix** or a qa **FAIL** becomes a proposed case in the inbox (`inbox.mjs add --kind case`, written by the reviewer, qa and `/okt` step 7). The dream checks the fault against the code and writes the case with `suite: learned`, a `dim` (`correctness`, `repo-rules`, `design`, `security`, `tests`, `evidence`, `scope`) and a `known_good` answer that must pass its own case, the same fields the coach evals get. `apply-dream.mjs` drops duplicates (same id or same prompt) and keeps at most 12 cases per agent; the oldest learned case goes first. A new case runs on the old and the new memory, so the eval shows whether the lesson made the difference. A check is code: every `must` regex matches the answer and no `must_not` regex does. A memory change is kept only if its agent does not score worse with the new memory than with the old one. A one-off drop is rerun for both variants, and the change is reverted only if the drop repeats. Results are cached by case, agent file and memory, so the old variant is usually free.
 
 ## What costs quota, and the caps
 
@@ -107,7 +107,7 @@ The evals are a few cases for each agent (six, and four for `qa`) in `evals/agen
 | Evals | Only for agents whose memory changed | Cache, regex checks (no judge model), a turn cap, and a per-case budget. |
 | `/scout` | By hand | At most six pages. |
 
-Claude Code gives no way to read the weekly usage from a script. So `run-dream.mjs` reads an optional `usage.json` in the inbox folder (written by a statusline script, if the user adds one) and skips the run when 90% or more of the week is used. The hard caps are the dollar budgets.
+Claude Code gives no way to read the weekly usage from a script. So `run-dream.mjs` reads an optional `usage.json` in the inbox folder (written by a statusline script, if the user adds one) and skips the run when 90% or more of the week is used, and stops it at a clean point when the week rose 5 points during the run. The hard caps are the dollar budgets.
 
 ## Safety rules
 

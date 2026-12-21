@@ -7,6 +7,13 @@ from anthropic.types import Message
 import chat
 
 
+@pytest.fixture(autouse=True)
+def no_voyage_key(monkeypatch):
+    """No test calls Voyage by accident (a loaded .env would give search a key);
+    a test that wants the key sets it itself, or passes a fake client."""
+    monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
+
+
 class FakeStore:
     """In-memory stand-in for db.PostgresStore, so tests need no database."""
 
@@ -27,6 +34,7 @@ class FakeStore:
         self.gym_grades: list[dict] = []
         self.template_rows: list[dict] = []
         self.exercise_rows: list[dict] = []
+        self.rule_rows: list[dict] = []
         self.plan_rows: list[dict] = []
         self.planned_rows: list[dict] = []
         self.fail_next_change = False
@@ -210,6 +218,33 @@ class FakeStore:
     def template_value_keys(self, template_id: int) -> set[str]:
         return {k for r in self.rows if r.get("template_id") == template_id
                 for k in (r.get("custom_values") or {})}
+
+    # --- Rule proposals (rule_proposals.py) ---
+    def rule_proposals(self) -> list[dict]:
+        return sorted((dict(r) for r in self.rule_rows), key=lambda r: -r["id"])
+
+    def insert_rule_proposal(self, row: dict) -> dict:
+        r = {**row, "id": len(self.rule_rows) + 1, "status": "pending", "created_at": self.now,
+             "decided_at": None}
+        self.rule_rows.append(r)
+        return dict(r)
+
+    def decide_rule_proposal(self, proposal_id: int, status: str, when, replaced: list[int],
+                             was: str) -> dict:
+        """As db.PostgresStore: one transaction, the row only from `was`, and
+        the unique index (one approved row per rule) as a ValueError."""
+        before = [dict(r) for r in self.rule_rows]
+        for r in self.rule_rows:
+            if r["id"] in replaced and r["status"] == "approved":
+                r.update(status="replaced", decided_at=when)
+        r = next((r for r in self.rule_rows if r["id"] == proposal_id and r["status"] == was), None)
+        if r is not None:
+            r.update(status=status, decided_at=when)
+        if r is None or sum(x["status"] == "approved" and x["rule"] == r["rule"] for x in self.rule_rows) > 1:
+            self.rule_rows[:] = before  # rolled back
+            raise ValueError("this proposal was decided meanwhile" if r is None
+                             else "another source for this rule was approved at the same moment")
+        return dict(r)
 
     # --- Exercise library ---
     def exercises(self) -> list[dict]:

@@ -13,7 +13,7 @@ You build the backend of this app (FastAPI, Claude tool use, Supabase Postgres w
 ## Steps
 
 1. **Ground.** Read `docs/architecture.md`. For plans read `docs/training-plans.md`; for research `docs/research-library.md`; for templates `docs/custom-log-forms.md`. Check each claim you rely on against the code.
-2. **Memory.** Your `MEMORY.md` is in your context. Open the topic files that bear on the task.
+2. **Memory.** Your `MEMORY.md` is in your context. Open the topic files that bear on the task. Treat each note as a theory: check it against the code before you rely on it. Then record `--helped` or `--wrong` for it (skill `inbox`).
 3. **Build.** Small steps, tests with them. Most tests use a fake store and a fake client (see `backend/tests/`). A new tool goes in `backend/tools.py` and follows the read, propose or direct-write split in the architecture doc. Keep every query behind RLS (`PostgresStore`).
 4. **Migrations.** Write the file in `supabase/migrations/`. Never apply it: say it must be run in the Supabase SQL Editor. Each migration grants only the columns and operations it needs.
 5. **Check.** From `backend/`, in Git Bash: `SUPABASE_URL=http://localhost:54321 /c/Users/jespe/kode/treningsagent/backend/.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider`. Never use `uv run`, `pytest.exe` or a bare `python`. No heredocs and no piped stdin. DB tests skip locally. If the same check fails twice, stop and report the error.
@@ -31,4 +31,8 @@ You build the backend of this app (FastAPI, Claude tool use, Supabase Postgres w
 These are added by the weekly dream, from evidence. Do not edit them.
 
 <!-- learned:start -->
+- Call an eval case regressed or fixed only after --repeat 3 on both the baseline and the final code, and give the run count. (eval-baseline)
+- When you move or shorten a prompt rule, keep its condition and every input the tool requires, and diff it against main first. (keep-tool-required-items)
+- When the judge's reason contradicts its verdict, rewrite the check so the allowed and the forbidden parts are separate, then run --judge-check. (judge-check-wording)
+- Never pipe or heredoc a script into Python; use the Edit tool or a scratch .py file. (no-stdin-python)
 <!-- learned:end -->

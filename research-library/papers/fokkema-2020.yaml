@@ -30,11 +30,13 @@ claims:
   - id: c1
     text: "Recreational half-marathon runners who averaged over 32 km a week, or whose longest run was over 21 km, finished about 4 minutes faster for each factor and slowed less in the race."
     numbers: {weekly_km: 32, longest_run_km: 21, minutes_faster: 4}
+    context: "From a prospective cohort of 997 recreational runners (556 half-marathon, 441 marathon) in the Netherlands, with training self-reported and no controlled comparison; this finding is for the half-marathon group, about weekly training volume and longest run and race time."
     where: "Results"
     categories: [load, progression]
     supports_rules: [L7]
   - id: c2
     text: "Neither weekly volume nor the longest run was associated with running injuries in these runners (self-reported training)."
+    context: "From a prospective cohort of 997 recreational runners (556 half-marathon, 441 marathon) in the Netherlands, with training volume and longest run self-reported; about whether weekly volume and longest run relate to running injuries."
     where: "Results"
     categories: [injury]
     supports_rules: [L7]

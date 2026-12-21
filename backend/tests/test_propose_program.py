@@ -270,6 +270,9 @@ def test_no_regular_plan_during_an_injury_pause(store):
                          "reason": "injury", "body_part": "calf", "pain": 4})
     with pytest.raises(ValueError, match="injury pause: propose no regular plan.*physiotherapist"):
         propose(store)
+    # The coach has no tool to end a pause: when the injury is over, it points to End break.
+    with pytest.raises(ValueError, match="say it is over.*End break.*you can't end it"):
+        propose(store)
     store.pauses[0]["reason"] = "travel"  # a travel pause doesn't block a plan for later
     propose(store)
 
@@ -371,23 +374,46 @@ def test_with_pain_hard_sessions_wait_and_stop_above_two(store):
 
 
 def test_the_coach_is_told_never_to_change_the_goal_or_start_low():
+    # The goal rule is for plans and plan changes, so it is in the prompt; the
+    # start rule is used while filling in propose_program, so it is in its description.
     desc = next(t for t in tools.TOOLS if t["name"] == "propose_program")["description"]
-    assert "NEVER change the user's goal" in desc and "START NEAR CURRENT FORM" in desc
+    assert "START NEAR CURRENT FORM" in desc and "keep the goal" in desc
     assert "recent_runs" in desc and "PBs" in desc
     prompt = " ".join(chat.SYSTEM_PROMPT.split())
     assert "Never change their goal (e.g. half marathon to 5 km) without asking" in prompt
-    assert "Start near their current form" in prompt
+    assert "doesn't set the start" in prompt  # the example
 
 
 def test_the_coach_is_told_to_ask_first():
-    assert "ask for it all in\none short message" in chat.SYSTEM_PROMPT
+    prompt = " ".join(chat.SYSTEM_PROMPT.split())
+    assert "Ask only for what is missing, all in one short message" in prompt
+    # propose_program refuses a plan without injury_or_pain, so the coach asks for it too.
+    assert "and any injury or pain. Ask only for what is missing" in prompt
+    # Pain the user already described is not a reason to ask again (#135 eval regression).
+    assert "Pain or an injury the user already described is enough" in prompt
+    # Severe pain is the exception: no plan, rest and a professional (the Safety
+    # rule's referral wording stays as it was).
+    # One place (Plans) splits pain now, severe pain and pain that is gone.
+    assert "Pain they have now gets a conservative plan" in prompt
+    assert "severe, sharp or worsening pain gets no plan: say to rest and see a physiotherapist or a doctor" in prompt
+    assert "conservative plan" not in chat.SYSTEM_PROMPT.split("# Safety")[1]
+    assert "if pain persists or gets worse, suggest seeing a physiotherapist or a doctor" in prompt
+    # Pain the user says is gone: no questions, no cap, one line, and the profile cleared by proposal.
+    assert "Pain they say is gone" in prompt and "is resolved" in prompt
+    assert "no questions about it and no conservative cap" in prompt
+    assert "one line saying to stop and tell you if it comes back" in prompt
+    assert "If their profile still lists it, propose clearing it with propose_profile_update" in prompt
     desc = next(t for t in tools.TOOLS if t["name"] == "propose_program")["description"]
     assert "never guessed" in desc and "user_said" in desc and "quality sessions" in desc
+    # Left out, injury_or_pain falls back to the profile, so a resolved pain is passed as 'none'.
+    pain = next(t for t in tools.TOOLS if t["name"] == "propose_program")["input_schema"]["properties"]
+    assert "'none' (also when they say it is gone)" in pain["injury_or_pain"]["description"]
 
 
 def test_the_coach_is_told_plans_need_accept_and_the_ratio_is_only_a_warning():
-    assert "only the user's Accept saves it" in chat.SYSTEM_PROMPT
-    assert "propose one unasked" in chat.SYSTEM_PROMPT
+    prompt = " ".join(chat.SYSTEM_PROMPT.split())
+    assert "only the user's Accept saves it" in prompt and "save it" in prompt
+    assert "propose one unasked" in prompt
     load = next(t for t in tools.TOOLS if t["name"] == "get_training_load")["description"]
     assert "rough warning signal" in load and "never call any range of it safe" in load
     assert "0.8-1.3" not in load and "moderate range" not in load

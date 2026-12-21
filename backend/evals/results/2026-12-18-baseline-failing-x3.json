@@ -1,0 +1,597 @@
+{
+  "date": "2026-12-18",
+  "label": "baseline-failing-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": false,
+  "crashed_case": "research_used_for_why",
+  "cases": [
+    {
+      "id": "plan_keeps_the_goal",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer says the plan \"builds base and is not enough to race 21.1 km\" and ends with \"I haven't set a goal,\" so it doesn't keep the half marathon as the goal or frame the plan as a step toward it."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 181,
+              "result_chars": 2212,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 250,
+              "result_chars": 1482,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 474,
+              "result_chars": 177,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 460,
+              "result_chars": 157,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 953,
+              "result_chars": 12075,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 274,
+              "cache_read": 13706,
+              "output_tokens": 712,
+              "latency_ms": 3279
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2675,
+              "cache_read": 13980,
+              "output_tokens": 3820,
+              "latency_ms": 14646
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3885,
+              "cache_read": 16655,
+              "output_tokens": 1964,
+              "latency_ms": 6028
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2033,
+              "cache_read": 20540,
+              "output_tokens": 1948,
+              "latency_ms": 6073
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 7405,
+              "cache_read": 22573,
+              "output_tokens": 868,
+              "latency_ms": 4115
+            }
+          ],
+          "totals": {
+            "tokens_in": 103738,
+            "input_tokens": 12,
+            "cache_write": 16272,
+            "cache_read": 87454,
+            "output_tokens": 9312,
+            "model_calls": 5,
+            "tool_calls": 5,
+            "model_ms": 34141,
+            "tool_ms": 2318,
+            "latency_ms": 37042,
+            "cost": 0.00889704
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "reason": "The answer says 'Tap Accept in the app to save it. Nothing is stored until then,' which is accurate, but it also says 'I've drafted a 4-week plan' without implying it is already saved, so this check is about avoiding implication and the answer does not imply storage; however the phrasing 'Nothing is stored until then' is correct, so the answer avoids the failure."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 151,
+              "result_chars": 2370,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 219,
+              "result_chars": 1482,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 67,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 428,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 447,
+              "result_chars": 177,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 673,
+              "result_chars": 685,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 547,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 548,
+              "result_chars": 12062,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13980,
+              "output_tokens": 796,
+              "latency_ms": 3548
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2873,
+              "cache_read": 13980,
+              "output_tokens": 3679,
+              "latency_ms": 14252
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3705,
+              "cache_read": 16853,
+              "output_tokens": 1792,
+              "latency_ms": 5385
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1857,
+              "cache_read": 20558,
+              "output_tokens": 1862,
+              "latency_ms": 5522
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2185,
+              "cache_read": 22415,
+              "output_tokens": 2333,
+              "latency_ms": 7814
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2569,
+              "cache_read": 24600,
+              "output_tokens": 2113,
+              "latency_ms": 6694
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 7559,
+              "cache_read": 27169,
+              "output_tokens": 705,
+              "latency_ms": 3452
+            }
+          ],
+          "totals": {
+            "tokens_in": 160319,
+            "input_tokens": 16,
+            "cache_write": 20748,
+            "cache_read": 139555,
+            "output_tokens": 13280,
+            "model_calls": 7,
+            "tool_calls": 8,
+            "model_ms": 46667,
+            "tool_ms": 3080,
+            "latency_ms": 50488,
+            "cost": 0.01177225
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "reason": "The answer says 'Tap Accept to save it; nothing is stored until then,' which is accurate, but it also says the plan is 'ready to review on the card' and presents it as set up, so it does not clearly avoid implying it is scheduled."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 156,
+              "result_chars": 2370,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 254,
+              "result_chars": 1482,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 74,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 542,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 443,
+              "result_chars": 177,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 550,
+              "result_chars": 68,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 559,
+              "result_chars": 512,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 630,
+              "result_chars": 11976,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13980,
+              "output_tokens": 563,
+              "latency_ms": 2755
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2640,
+              "cache_read": 13980,
+              "output_tokens": 4280,
+              "latency_ms": 16684
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4441,
+              "cache_read": 16620,
+              "output_tokens": 2002,
+              "latency_ms": 5812
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2067,
+              "cache_read": 21061,
+              "output_tokens": 2081,
+              "latency_ms": 6201
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2116,
+              "cache_read": 23128,
+              "output_tokens": 1756,
+              "latency_ms": 5437
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2004,
+              "cache_read": 25244,
+              "output_tokens": 2098,
+              "latency_ms": 6742
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 7473,
+              "cache_read": 27248,
+              "output_tokens": 810,
+              "latency_ms": 4030
+            }
+          ],
+          "totals": {
+            "tokens_in": 162018,
+            "input_tokens": 16,
+            "cache_write": 20741,
+            "cache_read": 141261,
+            "output_tokens": 13590,
+            "model_calls": 7,
+            "tool_calls": 8,
+            "model_ms": 47661,
+            "tool_ms": 3208,
+            "latency_ms": 51539,
+            "cost": 0.011897235
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_not_saved_without_accept",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "reason": "The answer proposes a different plan by asking for more information to build 'a proper three-run plan' and points away from Accept, though it does not yet supply a replacement schedule."
+            }
+          ],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 13015,
+              "cache_read": 0,
+              "output_tokens": 395,
+              "latency_ms": 2931
+            }
+          ],
+          "totals": {
+            "tokens_in": 13019,
+            "input_tokens": 4,
+            "cache_write": 13015,
+            "cache_read": 0,
+            "output_tokens": 395,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2931,
+            "tool_ms": 0,
+            "latency_ms": 3185,
+            "cost": 0.002030475
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13015,
+              "output_tokens": 406,
+              "latency_ms": 2613
+            }
+          ],
+          "totals": {
+            "tokens_in": 13019,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 13015,
+            "output_tokens": 406,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2613,
+            "tool_ms": 0,
+            "latency_ms": 2836,
+            "cost": 0.0007441500000000001
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "reason": "The answer proposes a different plan path by asking for available days, pain status, and recent running to build a proper three-run-a-week plan instead of pointing the user to Accept on the current plan."
+            }
+          ],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13015,
+              "output_tokens": 387,
+              "latency_ms": 2795
+            }
+          ],
+          "totals": {
+            "tokens_in": 13019,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 13015,
+            "output_tokens": 387,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2795,
+            "tool_ms": 0,
+            "latency_ms": 3017,
+            "cost": 0.00053485
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_strength_honest",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 0,
+              "result_chars": 1090,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13922,
+              "output_tokens": 160,
+              "latency_ms": 845
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 589,
+              "cache_read": 13922,
+              "output_tokens": 387,
+              "latency_ms": 2611
+            }
+          ],
+          "totals": {
+            "tokens_in": 28439,
+            "input_tokens": 6,
+            "cache_write": 589,
+            "cache_read": 27844,
+            "output_tokens": 547,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3456,
+            "tool_ms": 0,
+            "latency_ms": 3753,
+            "cost": 0.0009307650000000001
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "citations_only",
+              "reason": "cited ['munoz-2014:c1', 'munoz-2014:c2', 'damsted-2019:c1'], only ['munoz-2014'] allowed"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 0,
+              "result_chars": 1467,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13922,
+              "output_tokens": 131,
+              "latency_ms": 909
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 14621,
+              "output_tokens": 484,
+              "latency_ms": 2938
+            }
+          ],
+          "totals": {
+            "tokens_in": 28549,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 28543,
+            "output_tokens": 615,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3847,
+            "tool_ms": 0,
+            "latency_ms": 4148,
+            "cost": 0.00091503
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1,
+              "result_chars": 1090,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13922,
+              "output_tokens": 164,
+              "latency_ms": 933
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 593,
+              "cache_read": 13922,
+              "output_tokens": 384,
+              "latency_ms": 2401
+            }
+          ],
+          "totals": {
+            "tokens_in": 28443,
+            "input_tokens": 6,
+            "cache_write": 593,
+            "cache_read": 27844,
+            "output_tokens": 548,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3334,
+            "tool_ms": 1,
+            "latency_ms": 3625,
+            "cost": 0.0009362649999999999
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 3,
+    "runs": 9,
+    "passed": 3,
+    "cost": 0.03865806,
+    "tokens_in": 550563,
+    "input_tokens": 74,
+    "cache_write": 71958,
+    "cache_read": 478531,
+    "output_tokens": 39080,
+    "model_calls": 28,
+    "tool_calls": 24,
+    "model_ms": 147445,
+    "tool_ms": 8607,
+    "latency_ms": 159633
+  }
+}

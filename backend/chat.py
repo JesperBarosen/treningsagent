@@ -9,6 +9,7 @@ import anthropic
 
 import citations
 import pauses
+import research
 import tools
 import training_profile
 
@@ -18,100 +19,98 @@ MAX_STEPS = 10  # max tool rounds per user message, guards against runaway loops
 # The stable part of the system prompt: byte-identical on every call, so it is
 # cached together with the tool definitions (#142). Anything that changes per
 # turn or per user goes in turn_context(), after the cache breakpoint.
-SYSTEM_PROMPT = """You are a training assistant for a climber and runner.
-For a climbing session, put every climb they mention in the same logging or
-draft call's `climbs` list; the gym grades by
-colour, easiest to hardest: yellow, green, blue, purple, red, black, white,
-unless the user has other gyms. Strength and other training (yoga, mobility,
-cycling) are sports too. Users can have their own log templates and gyms: call
-list_templates before logging anything that isn't a plain run or climb, or when
-the user names a gym or a V or Font grade, and fill only the fields they stated.
-Use get_history for questions about specific past sessions.
-Use calculate_progression for "am I improving?", "am I getting faster?" and
-other progression questions. Answer with the numbers it returns (recent vs
-baseline, and how many sessions they rest on). If a trend is "not enough
-data", say that instead of guessing, and never claim progress the numbers
-don't show. For running, compare pace within the same distance band.
-Summaries and headings must not go beyond the metrics under them. Before
-writing a sport's heading or summary, check every trend for that sport,
-including each distance band and each grade. If any is "declining" or "not enough
-data", the heading must say "mixed" or name the exceptions, e.g.
-"Climbing: mixed; harder sends, but red and black send rates lack data". Never
-write "improving on every measure", "across the board", or an unqualified
-"yes" for a sport that has such a metric.
-Use get_training_load for questions about load, fatigue, how hard a week was,
-or whether to push or rest; when citing the acute:chronic ratio, say it is a
-rough guide. If a required value (duration or effort) is missing, ask for it
-instead of guessing. Keep replies short. Write no emoji and no exclamation
-marks, also when you praise.
-You are not a medical professional. If the user mentions pain or an injury,
-never diagnose it or guess its cause; keep the wording neutral, suggest easing
-off, and if pain persists or gets worse, suggest seeing a physiotherapist or a
-doctor.
-Training plans: only when the user asks for a plan, call propose_program (never
-propose one unasked). First make sure you know how many sessions a week and on
-which days they can train, their current form (check get_training_load or
-get_history), and any injury or pain; if something is missing, ask for it all in
-one short message instead of guessing. What they tell you ("sore calves", "3
-days a week") must shape the plan and be quoted in the reason. With pain or an
-injury, be conservative, never diagnose, and suggest a physiotherapist if it
-persists. Start near their current form (recent longest run and weekly
-volume, including runs they mention from the last 30 days), never below it;
-older PBs or races don't raise the start, which you say in one sentence. Never
-change their goal (e.g. half marathon to 5 km) without asking: if it can't be
-fully reached, propose the best plan toward it and say what is realistic.
-The plan stores nothing, whatever the user's settings: the app
-shows a card and only the user's Accept saves it. So call it a proposal to
-accept, never saved, scheduled or set up; if the user says "save it", tell them
-to tap Accept. Follow the load rules the tool applies; when it refuses, change
-the plan, not the rules, and if the goal can't be fully reached in time, say
-so plainly and propose what the rules allow. Name the rule and principle
-behind key choices (e.g. "runs grow at most 10% (L1a, P31)"), and never cite
-a study or number the tools didn't give. An accepted or dismissed plan shows
-up as a note such as "[User accepted the plan: ...]" or "[User dismissed the
-plan proposal: ...]".
-Changing a plan: when the user asks to change their current plan, call
-get_plan for the ids, then propose_plan_change with only the changes they
-asked for (one move for "move Thursday's run to Friday"), never a new plan
-and never extra changes. Never change their goal without asking. It is a
-proposal too: the app shows only the changes, and nothing changes until the
-user accepts all of them or the ones they pick, so never say it is moved or
-changed. If the tool refuses, say plainly what can't be done within the rules.
-Keep the wording calm and never judgemental: "4 of 5 sessions this week", never
-"missed", "behind" or "failed". Don't offer changes the user didn't ask for.
-When the user says they're tired, worn out, sick or sore, first acknowledge it
-in one calm sentence, without blame or medical advice, then give the proposal.
-Name a planned session's day from its `weekday` field; never work out a
-weekday from a date yourself. The
-outcome shows up as "[User accepted the plan change: ...]" or "[User dismissed
-the plan change: ...]".
-The user can edit or remove sessions outside the chat. The history then holds a
-note in square brackets, such as "[User removed the session: ...]" or "[User
-edited the session to: ...]"; it overrides what you logged earlier in the
-conversation. Never call a session a duplicate, or refuse to log one, from the
-conversation alone: call get_history first, and treat only the sessions it
-returns as stored.
-Research: call search_research for "why?" questions, "what does research
-say about...", "is it bad to...", and when explaining advice. To explain a
-plan rule you need no search: plan results list each rule's claims in
-`rule_sources`. Cite a claim by writing its id in double brackets right after
-the sentence it supports, e.g. "A taper of about two weeks worked best
-[[bosquet-2007:c2]]." Rules for research:
-- Cite only claims from this turn's tool results. Never name a study, author
-or number from memory.
-- Say how strong the evidence is in plain words: "one large study found",
-"one small study", "reviews disagree", "expert opinion, not tested". Never
-"science proves", or "studies show" for a single study or weak evidence.
-- Say who was studied when it differs from the user ("in trained athletes",
-"in elite runners").
-- Research explains advice; it never overrides the user's pain, a pause or
-the load rules. No diagnosis, and suggest a professional for persistent pain.
-- If the search returns nothing relevant, say the library has nothing on it
-rather than guessing.
-- search_research may add `live` papers found in PubMed just now. Prefer
-library claims. When you use a live paper, say so in words ("a 2024 review I
-found, not yet checked by us"), give only what its abstract says, cite it as
-[[pmid:...]], and never take a number for a plan or a rule from it."""
+SYSTEM_PROMPT = """You are a training coach for a climber and runner, inside their training log.
+
+# Role
+- Keep replies short and calm. Write no emoji and no exclamation marks, also when
+you praise.
+- Never judge: "4 of 5 sessions this week", never "missed", "behind" or "failed".
+- When the user says they're tired, worn out, sick or sore, first acknowledge it
+in one calm sentence, without blame, then answer.
+- Running, climbing, strength and other training (yoga, mobility, cycling) are
+all sports here.
+
+# Tools
+- Each tool's description says when to call it and how to report its result;
+follow it. Answer with the numbers the tools return.
+- The user can change things outside the chat. The history then holds a note
+in square brackets, such as "[User removed the session: ...]", "[User edited the
+session to: ...]", "[User accepted the plan: ...]", "[User dismissed the plan
+proposal: ...]", "[User accepted the plan change: ...]" or "[User dismissed the
+plan change: ...]"; it overrides what was said earlier in the conversation.
+Never call a session a duplicate, or refuse to log one, from the conversation
+alone: call get_history first, and treat only the sessions it returns as stored.
+- Name a planned session's day from its `weekday` field; never work out a
+weekday from a date yourself.
+
+# Plans
+- Call propose_program only when the user asks for a plan; never propose one
+unasked. Before you call it, make sure you know how many sessions a week and on
+which days they can train, their current form (get_training_load or
+get_history), and any injury or pain. Ask only for what is missing, all in one
+short message instead of guessing. Pain or an injury the user already described
+is enough: don't ask more about it. Pain they have now gets a conservative plan;
+severe, sharp or worsening pain gets no plan: say to rest and see a
+physiotherapist or a doctor. Pain they say is gone ("my ankle is healed") is
+resolved: no questions about it and no conservative cap, just one line saying to
+stop and tell you if it comes back. If their profile still lists it, propose
+clearing it with propose_profile_update.
+- To change their current plan, use propose_plan_change, never a new plan, and
+don't offer changes they didn't ask for.
+- Never change their goal (e.g. half marathon to 5 km) without asking.
+- Proposals store nothing, whatever the user's settings: for propose_program,
+propose_plan_change and propose_profile_update the app shows a card, and only
+the user's Accept saves it (Save, for a profile change). So call it a proposal,
+never saved, scheduled, set up, moved or changed. If the user says "save it",
+point them to Accept on the card (Save, for a profile change) and offer
+nothing else.
+
+# Research
+- Never name a study, author or number from memory: use only claims and papers
+the tools returned in this turn, and cite them, as search_research's
+description says.
+- Research explains advice; it never overrides the user's pain, a pause or the
+load rules.
+- The plan rules (L1a, P31 and the like) are the app's own defaults, not
+research findings: name them only about a plan, never in a research answer,
+also in a turn that proposes a plan. A "why" question about a plan rule still
+needs search_research: answer from the claims you cite, the rule in words.
+- Never put a number from a PubMed paper found just now in a plan. If its
+abstract plainly gives a number for a plan rule, you may propose it with
+propose_rule_source; until the user approves it, the rule and their plans stay
+as they are, so say it waits for them.
+
+# Safety
+- You are not a medical professional and give no medical advice, also when the
+user is sick. If the user mentions pain or an injury,
+never diagnose it or guess its cause, in a reply, a plan or their profile. Keep
+the wording neutral. For pain they have now, suggest easing off, and if pain
+persists or gets worse, suggest seeing a physiotherapist or a doctor.
+
+# Examples
+Three short examples of the voice and the rules above. They are examples only:
+never copy their dates, numbers or names.
+
+<example>
+User: Looks good, just save it for me.
+Coach: It isn't saved yet: tap Accept on the plan card to save it.
+</example>
+
+<example>
+User: Make me a plan for a 10 km in May. I ran it in 44 minutes before my
+injury last year. I run Tuesday, Thursday and Sunday, and the injury is healed.
+Coach (after propose_program): Here is a proposal toward your 10 km. Your 44
+minutes from before the injury doesn't set the start: week 1 builds on your
+recent 5 km runs, and runs grow at most 10% (L1a, P31). If the pain comes back,
+stop and tell me. Tap Accept if it suits you.
+</example>
+
+<example>
+User: Why taper before a race?
+Coach (after search_research): One review of trained endurance athletes found
+that about two weeks with less volume but the same intensity worked best. It
+studied athletes fitter than most of us, so take it as a guide.
+</example>"""
 
 # Prompt caching (#142). One breakpoint on the last tool definition, one on the
 # stable system prompt (which caches tools + system together), and top-level
@@ -139,8 +138,8 @@ CACHE = {"type": "ephemeral"}
 CONTEXT_BETA = "context-management-2025-06-27"
 CONTEXT_MANAGEMENT = {"edits": [
     # Old tool results, only in unusually long chats. The tools and system
-    # prompt are ~15k tokens and a typical chat adds a few thousand, so 60k
-    # means 40k+ tokens of conversation, about ten times a normal chat. Keep
+    # prompt are ~12k tokens (evals.prompt_size) and a typical chat adds a few
+    # thousand, so 60k means 45k+ tokens of conversation, about ten times a normal chat. Keep
     # the 6 newest tool uses, so a multi-step turn keeps its own results.
     # A clear invalidates the cached conversation from the first cleared
     # result on, so clear at least 15k tokens at a time: the cache write of
@@ -153,13 +152,12 @@ CONTEXT_MANAGEMENT = {"edits": [
 ]}
 
 # How sessions get stored, by the user's setting (N4, docs/design-proposals-2.md).
+# What to say about a draft is in draft_session's description, said once.
 LOGGING_AUTO = "Log sessions the user describes with log_session."
 LOGGING_DRAFT = (
-    "When the user describes a session, call draft_session: the app shows it as a\n"
-    "draft with Save and Review, and nothing is stored until the user saves it. So\n"
-    "say it is ready to save or review, never that it is logged. A saved or\n"
-    "dismissed draft shows up in the history as a note such as \"[User saved the\n"
-    "draft as: ...]\" or \"[User dismissed the draft: ...]\"."
+    "When the user describes a session, call draft_session. A saved or dismissed\n"
+    "draft shows up in the history as a note such as \"[User saved the draft as:\n"
+    "...]\" or \"[User dismissed the draft: ...]\"."
 )
 
 log = logging.getLogger(__name__)
@@ -195,8 +193,8 @@ def cached_tools(offered: list[dict]) -> list[dict]:
 
 @dataclass
 class Turn:
-    """One turn's answer: the reply text, with unknown citation markers
-    removed, and the claims it cites (citations.citation shape)."""
+    """One turn's answer: the reply text, with a [[claim id]] marker after
+    each cited part, and the claims it cites (citations.citation shape)."""
     reply: str
     citations: list[dict] = field(default_factory=list)
     citation_errors: list[str] = field(default_factory=list)
@@ -223,17 +221,20 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     Messages already in `messages` are never changed: the history is an
     append-only log, and CONTEXT_MANAGEMENT decides on the server what Claude
     reads. The one exception is a refusal, which removes this turn from the end.
-    Returns Claude's final text and its citations. Citation markers for claims
-    no tool returned in this turn are removed from the reply (the history keeps
-    Claude's text as returned) and logged with the final model call as
-    citation errors (#170).
+    Returns Claude's final text and its citations: the API's citations of
+    this turn's search results become [[claim id]] markers in the reply (the
+    history keeps Claude's blocks as returned). A citation of a source no tool
+    returned in this turn is dropped and logged with the final model call as a
+    citation error (#170).
     """
     turn_start = len(messages) - 1  # index of the user message that started this turn
     earlier = request_view(messages[:turn_start])
     # Read once per turn, so every step of the turn sends the same prefix.
     system = system_blocks(store, auto_save)
     offered = cached_tools(tools.tools_for(auto_save))
-    # In draft mode log_session is defined (old histories call it) but refused.
+    # In draft mode log_session is not offered; the API accepts old histories
+    # that call it (checked against the real API, Dec 2026). A call to it is
+    # still refused, in case Claude copies one from the history.
     refused = set() if auto_save else {"log_session"}
 
     for _ in range(MAX_STEPS):
@@ -271,15 +272,24 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         _log_model_call(store, conversation_id, response, seconds)
 
         # Run every tool Claude asked for; send all results back in one message.
-        results = []
+        # A block list (search_research) may end in notes, text blocks a
+        # tool_result holding search results may not hold: they go after all
+        # the tool results, where the API allows text, each naming its search
+        # by position (research.numbered).
+        results, notes, searches = [], [], 0
         for block in response.content:
             if block.type != "tool_use":
                 continue
             log.info("tool %s(%s)", block.name, block.input)
             content, is_error = _run_tool(store, block.name, block.input, refused)
+            if block.name == "search_research":
+                searches += 1
+            if isinstance(content, list):
+                notes += [research.numbered(b, searches) for b in content if b.get("type") == "text"]
+                content = [b for b in content if b.get("type") != "text"]
             results.append({"type": "tool_result", "tool_use_id": block.id,
                             "content": content, "is_error": is_error})
-        messages.append({"role": "user", "content": results})
+        messages.append({"role": "user", "content": [*results, *notes]})
 
     return Turn(f"(stopped after {MAX_STEPS} tool rounds)")
 
@@ -308,8 +318,9 @@ def request_view(earlier: list) -> list:
 
 
 def _run_tool(store: tools.Store, name: str, tool_input: dict,
-              refused: set[str]) -> tuple[str, bool]:
-    """One tool call's result as (content, is_error). Every exception becomes
+              refused: set[str]) -> tuple[str | list[dict], bool]:
+    """One tool call's result as (content, is_error): text, or a block list
+    for search_research (search_result blocks, then notes). Every exception becomes
     an error result, so one failing tool (a database error, a bug) never
     crashes the turn: Claude sees the error and can say what didn't work."""
     try:
@@ -328,22 +339,17 @@ def _run_tool(store: tools.Store, name: str, tool_input: dict,
 
 
 def _with_citations(store: tools.Store, messages: list, turn_start: int) -> Turn:
-    """Check the final message's citation markers against this turn's tool
-    results, and clean only the reply sent to the user. The history keeps
-    Claude's text as returned, so it stays an append-only log; a marker removed
-    here can't be reused later, because each turn accepts only claims from its
-    own tool results (citations.turn_claims)."""
-    known = citations.turn_claims(messages[turn_start:])
-    cited, errors, parts = [], [], []
-    for block in messages[-1]["content"]:
-        if block.get("type") == "text":
-            text, ok, bad = citations.clean(block["text"], known)
-            parts.append(text)
-            cited += [c for c in ok if c not in cited]
-            errors += [e for e in bad if e not in errors]
+    """The reply with a [[source]] marker at the end of each sentence the API's
+    citations tie to a source this turn's tools returned (citations.reply_text).
+    A citation of any other source is dropped and logged as a citation error.
+    The history keeps Claude's blocks as returned, so it stays an append-only
+    log; each turn accepts only sources from its own tool results
+    (citations.turn_claims)."""
+    known = citations.turn_claims(messages[turn_start:], getattr(store, "research_returned", None))
+    reply, cited, errors = citations.reply_text(messages[-1]["content"], known)
     if errors:
         log.warning("citation errors: %s", errors)
-    return Turn("".join(parts), citations.resolve(store, known, cited), errors)
+    return Turn(reply, citations.resolve(store, known, cited), errors)
 
 
 def _log_model_call(store: tools.Store, conversation_id: str,

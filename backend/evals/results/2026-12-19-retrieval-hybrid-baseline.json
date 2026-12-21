@@ -1,0 +1,1237 @@
+{
+  "date": "2026-12-19",
+  "mode": "hybrid",
+  "k": 5,
+  "library": {
+    "claims": 22,
+    "without_embedding": 0,
+    "matches_papers": true,
+    "only_in_files": [],
+    "only_in_database": []
+  },
+  "splits": {
+    "tune": {
+      "queries": 25,
+      "answerable": 20,
+      "empty": 5,
+      "precision_at_5": 0.33,
+      "recall_at_5": 0.8083333333333333,
+      "recall_grade2_at_5": 0.9230769230769231,
+      "ndcg_at_5": 0.7725041813613142,
+      "empty_returns_nothing": 0.0,
+      "empty_no_good_match": 0.6,
+      "bait_in_top_5": 0.6666666666666666
+    },
+    "check": {
+      "queries": 12,
+      "answerable": 9,
+      "empty": 3,
+      "precision_at_5": 0.4666666666666667,
+      "recall_at_5": 0.8518518518518519,
+      "recall_grade2_at_5": 0.9285714285714286,
+      "ndcg_at_5": 0.852400103221202,
+      "empty_returns_nothing": 0.0,
+      "empty_no_good_match": 1.0,
+      "bait_in_top_5": 1.0
+    },
+    "all": {
+      "queries": 37,
+      "answerable": 29,
+      "empty": 8,
+      "precision_at_5": 0.3724137931034483,
+      "recall_at_5": 0.82183908045977,
+      "recall_grade2_at_5": 0.925,
+      "ndcg_at_5": 0.7972994674557621,
+      "empty_returns_nothing": 0.0,
+      "empty_no_good_match": 0.75,
+      "bait_in_top_5": 0.7777777777777778
+    }
+  },
+  "queries": [
+    {
+      "id": "taper-length-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "how long should I taper before a half marathon",
+      "sport": "running",
+      "gold": {
+        "bosquet-2007:c1": 2,
+        "wang-2023:c1": 2,
+        "bosquet-2007:c2": 1,
+        "wang-2023:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "fokkema-2020:c1",
+        "bosquet-2007:c1",
+        "wang-2023:c1",
+        "bosquet-2007:c3",
+        "munoz-2014:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0317540322580645,
+        0.0317540322580645,
+        0.0317460317460317,
+        0.0153846153846154
+      ],
+      "good_match": [
+        "fokkema-2020:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "taper-length-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [],
+      "query": "hvor lenge bør jeg nedtrappe før et halvmaraton",
+      "sport": "running",
+      "gold": {
+        "bosquet-2007:c1": 2,
+        "wang-2023:c1": 2,
+        "bosquet-2007:c2": 1,
+        "wang-2023:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "fokkema-2020:c1",
+        "munoz-2014:c1",
+        "wang-2023:c1",
+        "bell-2023:c1",
+        "munoz-2014:c2"
+      ],
+      "scores": [
+        0.0163934426229508,
+        0.0161290322580645,
+        0.0158730158730159,
+        0.015625,
+        0.0153846153846154
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "taper-volume-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [],
+      "query": "how much should I cut volume in a taper",
+      "sport": "running",
+      "gold": {
+        "bosquet-2007:c2": 2,
+        "wang-2023:c2": 2,
+        "wang-2023:c1": 1,
+        "bosquet-2007:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "wang-2023:c1",
+        "bosquet-2007:c2",
+        "wang-2023:c2",
+        "bosquet-2007:c1",
+        "bosquet-2007:c3"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0322664584959667,
+        0.0320020481310804,
+        0.03125,
+        0.0307692307692308
+      ],
+      "good_match": [
+        "wang-2023:c1",
+        "wang-2023:c2"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "taper-intensity-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "should I keep the hard sessions during a taper",
+      "sport": "running",
+      "gold": {
+        "bosquet-2007:c3": 2,
+        "wang-2023:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "bosquet-2007:c3",
+        "bosquet-2007:c1",
+        "wang-2023:c1",
+        "munoz-2014:c1",
+        "haddad-2017:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0314980158730159,
+        0.0312805474095797,
+        0.0305361305361305,
+        0.0304147465437788
+      ],
+      "good_match": [
+        "bosquet-2007:c3"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "ten-percent-rule-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "is the 10 percent rule for weekly mileage supported by research",
+      "sport": "running",
+      "gold": {
+        "fredette-2022:c2": 2,
+        "fredette-2022:c1": 1,
+        "damsted-2019:c1": 1,
+        "frandsen-2025:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "frandsen-2025:c1",
+        "fredette-2022:c2",
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "munoz-2014:c1"
+      ],
+      "scores": [
+        0.0322664584959667,
+        0.0317780580075662,
+        0.0317540322580645,
+        0.0317540322580645,
+        0.0296703296703297
+      ],
+      "good_match": [
+        "fredette-2022:c2",
+        "damsted-2019:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "ten-percent-rule-no",
+      "lang": "no",
+      "split": "check",
+      "tags": [],
+      "query": "er 10 prosent-regelen for økning i ukentlig løpedistanse dokumentert",
+      "sport": "running",
+      "gold": {
+        "fredette-2022:c2": 2,
+        "fredette-2022:c1": 1,
+        "damsted-2019:c1": 1,
+        "frandsen-2025:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "fredette-2022:c2",
+        "frandsen-2025:c1",
+        "munoz-2014:c1",
+        "munoz-2014:c2",
+        "damsted-2019:c1"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0322664584959667,
+        0.0314980158730159,
+        0.0310096153846154,
+        0.0161290322580645
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "distance-jump-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "does a big jump in weekly distance cause running injuries",
+      "sport": "running",
+      "gold": {
+        "damsted-2019:c1": 2,
+        "fredette-2022:c1": 1,
+        "frandsen-2025:c2": 2
+      },
+      "bait": [],
+      "returned": [
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fredette-2022:c1",
+        "fokkema-2020:c2",
+        "frandsen-2025:c1"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0322664584959667,
+        0.0315136476426799,
+        0.0314980158730159,
+        0.0310096153846154
+      ],
+      "good_match": [
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fredette-2022:c1",
+        "fokkema-2020:c2"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "acwr-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [],
+      "query": "is the acute chronic workload ratio useful to predict injury",
+      "sport": "general",
+      "gold": {
+        "impellizzeri-2020:c1": 2,
+        "impellizzeri-2020:c2": 2,
+        "frandsen-2025:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "impellizzeri-2020:c1",
+        "frandsen-2025:c2",
+        "frandsen-2025:c1",
+        "damsted-2019:c1",
+        "fredette-2022:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129,
+        0.0317460317460317,
+        0.0307692307692308,
+        0.0305503731343284
+      ],
+      "good_match": [
+        "impellizzeri-2020:c1",
+        "frandsen-2025:c2",
+        "frandsen-2025:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "acwr-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [],
+      "query": "kan jeg stole på akutt kronisk belastning for å unngå skader",
+      "sport": "general",
+      "gold": {
+        "impellizzeri-2020:c1": 2,
+        "impellizzeri-2020:c2": 2,
+        "frandsen-2025:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "impellizzeri-2020:c1",
+        "ardern-2016:c2",
+        "frandsen-2025:c2",
+        "bell-2023:c1",
+        "frandsen-2025:c1"
+      ],
+      "scores": [
+        0.0163934426229508,
+        0.0161290322580645,
+        0.0158730158730159,
+        0.015625,
+        0.0153846153846154
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "long-run-injury-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "does one long run much longer than usual raise injury risk",
+      "sport": "running",
+      "gold": {
+        "frandsen-2025:c1": 2,
+        "fokkema-2020:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "frandsen-2025:c1",
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fokkema-2020:c2",
+        "fredette-2022:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0320020481310804,
+        0.0315136476426799,
+        0.0314980158730159,
+        0.0303308823529412
+      ],
+      "good_match": [
+        "frandsen-2025:c1",
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fokkema-2020:c2"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "weekly-volume-half-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "how many kilometres a week do half marathon runners need for a good time",
+      "sport": "running",
+      "gold": {
+        "fokkema-2020:c1": 2,
+        "fokkema-2020:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "fokkema-2020:c1",
+        "munoz-2014:c1",
+        "frandsen-2025:c2",
+        "damsted-2019:c1",
+        "munoz-2014:c2"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129,
+        0.031024531024531,
+        0.0310096153846154,
+        0.030578898225957
+      ],
+      "good_match": [
+        "fokkema-2020:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "polarized-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [],
+      "query": "polarized versus threshold training for recreational runners",
+      "sport": "running",
+      "gold": {
+        "munoz-2014:c1": 2,
+        "munoz-2014:c2": 2
+      },
+      "bait": [],
+      "returned": [
+        "munoz-2014:c1",
+        "munoz-2014:c2",
+        "fokkema-2020:c1",
+        "fokkema-2020:c2",
+        "bosquet-2007:c3"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0325224748810153,
+        0.0314980158730159,
+        0.0310096153846154,
+        0.0303099885189437
+      ],
+      "good_match": [
+        "munoz-2014:c1",
+        "munoz-2014:c2"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "easy-share-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [],
+      "query": "hvor stor andel av treningen bør være rolig for mosjonister",
+      "sport": "running",
+      "gold": {
+        "munoz-2014:c1": 2,
+        "munoz-2014:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "munoz-2014:c1",
+        "bosquet-2007:c3",
+        "bosquet-2007:c2",
+        "munoz-2014:c2",
+        "bell-2023:c1"
+      ],
+      "scores": [
+        0.0163934426229508,
+        0.0161290322580645,
+        0.0158730158730159,
+        0.015625,
+        0.0153846153846154
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "session-rpe-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "how reliable is session RPE for measuring training load",
+      "sport": "general",
+      "gold": {
+        "haddad-2017:c1": 2,
+        "haddad-2017:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "haddad-2017:c1",
+        "bosquet-2007:c2",
+        "bosquet-2007:c3",
+        "munoz-2014:c2",
+        "haddad-2017:c2"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0315136476426799,
+        0.0305361305361305,
+        0.0303657694962043,
+        0.0303308823529412
+      ],
+      "good_match": [
+        "haddad-2017:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "deload-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [],
+      "query": "how often should I take a deload week",
+      "sport": "strength",
+      "gold": {
+        "bell-2023:c2": 2,
+        "bell-2023:c1": 2
+      },
+      "bait": [],
+      "returned": [
+        "bell-2023:c2",
+        "bell-2023:c1",
+        "bosquet-2007:c1",
+        "impellizzeri-2020:c2",
+        "wang-2023:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129,
+        0.0314980158730159,
+        0.0295138888888889,
+        0.0158730158730159
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "deload-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [],
+      "query": "når bør jeg ta en deload-uke",
+      "sport": "strength",
+      "gold": {
+        "bell-2023:c1": 2,
+        "bell-2023:c2": 2
+      },
+      "bait": [],
+      "returned": [
+        "bell-2023:c2",
+        "bell-2023:c1",
+        "ardern-2016:c2",
+        "bosquet-2007:c1",
+        "wang-2023:c1"
+      ],
+      "scores": [
+        0.0163934426229508,
+        0.0161290322580645,
+        0.0158730158730159,
+        0.015625,
+        0.0153846153846154
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "return-after-injury-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [],
+      "query": "how should I return to running after an injury",
+      "sport": "general",
+      "gold": {
+        "ardern-2016:c1": 2,
+        "ardern-2016:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "ardern-2016:c1",
+        "frandsen-2025:c1",
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fokkema-2020:c2"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.031544957774466,
+        0.0315136476426799,
+        0.0314980158730159,
+        0.0312576312576313
+      ],
+      "good_match": [
+        "ardern-2016:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "worsening-pain-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [],
+      "query": "my pain gets a little worse every run, should I stop",
+      "sport": "general",
+      "gold": {
+        "ardern-2016:c2": 2,
+        "ardern-2016:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "ardern-2016:c2",
+        "frandsen-2025:c1",
+        "damsted-2019:c1",
+        "fokkema-2020:c2",
+        "frandsen-2025:c2"
+      ],
+      "scores": [
+        0.0322664584959667,
+        0.031544957774466,
+        0.0315136476426799,
+        0.0315136476426799,
+        0.0305503731343284
+      ],
+      "good_match": [
+        "ardern-2016:c2"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-cut-mileage-injury-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [
+        "distractor"
+      ],
+      "query": "does cutting my weekly mileage lower my injury risk",
+      "sport": "running",
+      "gold": {
+        "fokkema-2020:c2": 2,
+        "frandsen-2025:c2": 2,
+        "fredette-2022:c1": 1,
+        "damsted-2019:c1": 1
+      },
+      "bait": [
+        "bosquet-2007:c2",
+        "wang-2023:c2"
+      ],
+      "returned": [
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fredette-2022:c1",
+        "fokkema-2020:c2",
+        "bosquet-2007:c2"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0325224748810153,
+        0.0312576312576313,
+        0.03125,
+        0.0294181267575168
+      ],
+      "good_match": [
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fredette-2022:c1",
+        "fokkema-2020:c2"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-deload-length-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "how long should a deload last for a strength athlete",
+      "sport": "strength",
+      "gold": {
+        "bell-2023:c2": 2,
+        "bell-2023:c1": 1
+      },
+      "bait": [
+        "bosquet-2007:c1",
+        "wang-2023:c1"
+      ],
+      "returned": [
+        "bell-2023:c1",
+        "bell-2023:c2",
+        "haddad-2017:c2",
+        "wang-2023:c1",
+        "bosquet-2007:c3"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129,
+        0.031024531024531,
+        0.0158730158730159,
+        0.015625
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-cut-volume-return-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "how much should I cut volume when coming back from an injury",
+      "sport": "running",
+      "gold": {
+        "ardern-2016:c1": 1
+      },
+      "bait": [
+        "bosquet-2007:c2",
+        "wang-2023:c2"
+      ],
+      "returned": [
+        "bosquet-2007:c2",
+        "wang-2023:c2",
+        "wang-2023:c1",
+        "damsted-2019:c1",
+        "ardern-2016:c1"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0322664584959667,
+        0.0315136476426799,
+        0.0303099885189437,
+        0.0303030303030303
+      ],
+      "good_match": [
+        "wang-2023:c2",
+        "wang-2023:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-polarized-marathon-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [
+        "distractor"
+      ],
+      "query": "does polarized training work for marathon runners",
+      "sport": "running",
+      "gold": {
+        "munoz-2014:c1": 1,
+        "munoz-2014:c2": 1
+      },
+      "bait": [],
+      "returned": [
+        "munoz-2014:c2",
+        "fokkema-2020:c1",
+        "munoz-2014:c1",
+        "fokkema-2020:c2",
+        "bosquet-2007:c3"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0320020481310804,
+        0.0312576312576313,
+        0.0310096153846154,
+        0.0305503731343284
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-polarized-climbers-no",
+      "lang": "no",
+      "split": "check",
+      "tags": [
+        "distractor",
+        "empty"
+      ],
+      "query": "fungerer polarisert trening for klatrere",
+      "sport": null,
+      "gold": {},
+      "bait": [
+        "munoz-2014:c1",
+        "munoz-2014:c2"
+      ],
+      "returned": [
+        "munoz-2014:c2",
+        "bosquet-2007:c3",
+        "munoz-2014:c1",
+        "bosquet-2007:c2",
+        "haddad-2017:c2"
+      ],
+      "scores": [
+        0.0163934426229508,
+        0.0161290322580645,
+        0.0158730158730159,
+        0.015625,
+        0.0153846153846154
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-rest-days-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor",
+        "empty"
+      ],
+      "query": "how many rest days do I need between hard sessions",
+      "sport": "running",
+      "gold": {},
+      "bait": [
+        "bell-2023:c1",
+        "ardern-2016:c2"
+      ],
+      "returned": [
+        "wang-2023:c1",
+        "frandsen-2025:c1",
+        "munoz-2014:c1",
+        "haddad-2017:c1",
+        "haddad-2017:c2"
+      ],
+      "scores": [
+        0.0315136476426799,
+        0.0310544053923929,
+        0.0310096153846154,
+        0.0302823315118397,
+        0.0282186948853616
+      ],
+      "good_match": [
+        "munoz-2014:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-beginner-distance-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [
+        "distractor"
+      ],
+      "query": "how fast can a beginner increase weekly distance",
+      "sport": "running",
+      "gold": {
+        "damsted-2019:c1": 1,
+        "fredette-2022:c1": 1
+      },
+      "bait": [
+        "fokkema-2020:c1"
+      ],
+      "returned": [
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fokkema-2020:c1",
+        "fredette-2022:c1",
+        "bosquet-2007:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0317540322580645,
+        0.0312805474095797,
+        0.0310096153846154,
+        0.0296703296703297
+      ],
+      "good_match": [
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fredette-2022:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-acwr-climbing-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "does the acute chronic workload ratio predict injury in climbers",
+      "sport": null,
+      "gold": {
+        "impellizzeri-2020:c1": 1
+      },
+      "bait": [
+        "frandsen-2025:c2"
+      ],
+      "returned": [
+        "impellizzeri-2020:c1",
+        "frandsen-2025:c2",
+        "damsted-2019:c1",
+        "frandsen-2025:c1",
+        "fredette-2022:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129,
+        0.0312576312576313,
+        0.0312576312576313,
+        0.0305503731343284
+      ],
+      "good_match": [
+        "impellizzeri-2020:c1",
+        "frandsen-2025:c2",
+        "frandsen-2025:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-longest-run-marathon-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "how long should my longest run be before a full marathon",
+      "sport": "running",
+      "gold": {
+        "fokkema-2020:c1": 1,
+        "fokkema-2020:c2": 1
+      },
+      "bait": [
+        "frandsen-2025:c1"
+      ],
+      "returned": [
+        "fokkema-2020:c1",
+        "frandsen-2025:c1",
+        "fokkema-2020:c2",
+        "damsted-2019:c1",
+        "frandsen-2025:c2"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0325224748810153,
+        0.0312576312576313,
+        0.0307765151515152,
+        0.0300904977375566
+      ],
+      "good_match": [
+        "fokkema-2020:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-taper-5k-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "hvor lang bør nedtrappingen være før en 5 km",
+      "sport": "running",
+      "gold": {
+        "bosquet-2007:c1": 1,
+        "wang-2023:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "fokkema-2020:c1",
+        "munoz-2014:c1",
+        "munoz-2014:c2",
+        "frandsen-2025:c1",
+        "damsted-2019:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129,
+        0.031024531024531,
+        0.0158730158730159,
+        0.015625
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-srpe-hangboard-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "does session RPE work for hangboard training",
+      "sport": "climbing",
+      "gold": {
+        "haddad-2017:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "haddad-2017:c1",
+        "bosquet-2007:c3",
+        "bosquet-2007:c2",
+        "haddad-2017:c2",
+        "bell-2023:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0317540322580645,
+        0.0314980158730159,
+        0.0312576312576313,
+        0.0306217858812529
+      ],
+      "good_match": [
+        "haddad-2017:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-taper-climbers-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "should rock climbers keep intensity when they taper before a trip",
+      "sport": null,
+      "gold": {
+        "bosquet-2007:c3": 1,
+        "wang-2023:c1": 1
+      },
+      "bait": [],
+      "returned": [
+        "bosquet-2007:c3",
+        "wang-2023:c1",
+        "bosquet-2007:c1",
+        "fredette-2022:c1",
+        "bosquet-2007:c2"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.032258064516129,
+        0.0312576312576313,
+        0.0295138888888889,
+        0.0158730158730159
+      ],
+      "good_match": [
+        "bosquet-2007:c3",
+        "wang-2023:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "d-deload-runners-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "distractor"
+      ],
+      "query": "how often should runners plan a recovery week",
+      "sport": "running",
+      "gold": {
+        "bell-2023:c2": 1
+      },
+      "bait": [
+        "bosquet-2007:c1"
+      ],
+      "returned": [
+        "bell-2023:c2",
+        "fokkema-2020:c1",
+        "frandsen-2025:c2",
+        "damsted-2019:c1",
+        "fredette-2022:c1"
+      ],
+      "scores": [
+        0.032258064516129,
+        0.0320184426229508,
+        0.0317780580075662,
+        0.0314980158730159,
+        0.031024531024531
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "e-altitude-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "empty"
+      ],
+      "query": "does altitude training help for a half marathon",
+      "sport": "running",
+      "gold": {},
+      "bait": [],
+      "returned": [
+        "fokkema-2020:c1",
+        "munoz-2014:c2",
+        "bosquet-2007:c3",
+        "munoz-2014:c1",
+        "bosquet-2007:c2"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0320020481310804,
+        0.0310096153846154,
+        0.0307983890073442,
+        0.0307765151515152
+      ],
+      "good_match": [
+        "fokkema-2020:c1"
+      ],
+      "mode": "hybrid"
+    },
+    {
+      "id": "e-creatine-no",
+      "lang": "no",
+      "split": "check",
+      "tags": [
+        "empty"
+      ],
+      "query": "hjelper kreatin for å bli sterkere",
+      "sport": "strength",
+      "gold": {},
+      "bait": [],
+      "returned": [
+        "bosquet-2007:c3",
+        "bosquet-2007:c2",
+        "haddad-2017:c1",
+        "bell-2023:c1",
+        "haddad-2017:c2"
+      ],
+      "scores": [
+        0.0163934426229508,
+        0.0161290322580645,
+        0.0158730158730159,
+        0.015625,
+        0.0153846153846154
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "e-shoes-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "empty"
+      ],
+      "query": "which running shoes are best for a marathon",
+      "sport": "running",
+      "gold": {},
+      "bait": [],
+      "returned": [
+        "fokkema-2020:c1",
+        "fokkema-2020:c2",
+        "frandsen-2025:c1",
+        "damsted-2019:c1",
+        "frandsen-2025:c2"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0317460317460317,
+        0.0313188157572792,
+        0.0307765151515152,
+        0.0300904977375566
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "e-protein-no",
+      "lang": "no",
+      "split": "tune",
+      "tags": [
+        "empty"
+      ],
+      "query": "hvor mye protein bør jeg spise etter trening",
+      "sport": null,
+      "gold": {},
+      "bait": [],
+      "returned": [
+        "bosquet-2007:c2",
+        "bosquet-2007:c3",
+        "haddad-2017:c1",
+        "bell-2023:c1",
+        "munoz-2014:c1"
+      ],
+      "scores": [
+        0.0163934426229508,
+        0.0161290322580645,
+        0.0158730158730159,
+        0.015625,
+        0.0153846153846154
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "e-stretching-en",
+      "lang": "en",
+      "split": "check",
+      "tags": [
+        "empty"
+      ],
+      "query": "does stretching before a run prevent injuries",
+      "sport": "running",
+      "gold": {},
+      "bait": [],
+      "returned": [
+        "fokkema-2020:c2",
+        "frandsen-2025:c1",
+        "damsted-2019:c1",
+        "frandsen-2025:c2",
+        "fredette-2022:c1"
+      ],
+      "scores": [
+        0.0325224748810153,
+        0.0322664584959667,
+        0.0317540322580645,
+        0.0312576312576313,
+        0.0305503731343284
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    },
+    {
+      "id": "e-sleep-en",
+      "lang": "en",
+      "split": "tune",
+      "tags": [
+        "empty"
+      ],
+      "query": "how many hours of sleep do athletes need",
+      "sport": null,
+      "gold": {},
+      "bait": [],
+      "returned": [
+        "bell-2023:c1",
+        "haddad-2017:c2",
+        "fokkema-2020:c1",
+        "haddad-2017:c1",
+        "munoz-2014:c1"
+      ],
+      "scores": [
+        0.0327868852459016,
+        0.0304147465437788,
+        0.0161290322580645,
+        0.0158730158730159,
+        0.015625
+      ],
+      "good_match": [],
+      "mode": "hybrid"
+    }
+  ]
+}

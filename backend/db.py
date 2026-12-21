@@ -774,7 +774,7 @@ class PostgresStore:
             conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
             return conn.execute(
                 "select claim_id as id, paper_key, cite, evidence, study_type, population,"
-                " claim_text as text from public.search_research_claims("
+                " claim_context as context, claim_text as text, score from public.search_research_claims("
                 "%s, %s::extensions.vector, %s, %s, %s)",
                 (query, vector, sports, categories, k)).fetchall()
 
@@ -786,7 +786,7 @@ class PostgresStore:
             conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
             return conn.execute(
                 "select c.id, c.paper_key, regexp_replace(p.authors[1], '\\s+\\S+$', '') || ' ' || p.year"
-                " as cite, c.evidence, p.study_type, p.population, c.text"
+                " as cite, c.evidence, p.study_type, p.population, c.context, c.text"
                 " from public.research_claims c join public.research_papers p on p.key = c.paper_key"
                 " where c.id = any(%s)", (list(ids),)).fetchall()
 
@@ -806,11 +806,82 @@ class PostgresStore:
         except psycopg.errors.UndefinedTable:
             return False
 
+    # --- Rule proposals (rule_proposals.py) -------------------------------------
+    # Need migration 20261221100000_rule_proposals.sql. Before it runs there are
+    # none, plans use the default rules, and proposing fails with a clear message.
+
+    RULE_PROPOSAL_COLUMNS = ("id", "rule", "value", "pmid", "cite", "title", "journal", "year", "grade",
+                             "quote", "reason", "status", "created_at", "decided_at")
+
+    def _rule_columns(self):
+        return sql.SQL(", ").join(map(sql.Identifier, self.RULE_PROPOSAL_COLUMNS))
+
+    def rule_proposals(self) -> list[dict]:
+        """The user's rule proposals, newest first."""
+        query = sql.SQL("select {} from public.rule_proposals order by created_at desc, id desc").format(
+            self._rule_columns())
+        try:
+            with self._as_user() as conn:
+                return conn.execute(query).fetchall()
+        except psycopg.errors.UndefinedTable:
+            return []
+
+    def insert_rule_proposal(self, row: dict) -> dict:
+        """A new proposal; the database makes it pending (user_id and status
+        come from the defaults, and the client may not set them)."""
+        keys = list(row)
+        query = sql.SQL("insert into public.rule_proposals ({}) values ({}) returning {}").format(
+            sql.SQL(", ").join(map(sql.Identifier, keys)), sql.SQL(", ").join(sql.Placeholder() * len(keys)),
+            self._rule_columns())
+        try:
+            with self._as_user() as conn:
+                return conn.execute(query, [row[k] for k in keys]).fetchone()
+        except psycopg.errors.UndefinedTable:
+            raise ValueError("rule proposals aren't set up yet (run the rule proposals migration)") from None
+        except psycopg.errors.CheckViolation as e:
+            raise ValueError(e.diag.message_primary) from None
+
+    def decide_rule_proposal(self, proposal_id: int, status: str, when: datetime,
+                             replaced: list[int], was: str) -> dict:
+        """Set one proposal's status, only if it is still `was`, and first
+        mark `replaced` ones in the same transaction, so there is never more
+        than one approved per rule. ValueError (a 409) when the status
+        changed meanwhile, or when another approval for the rule won the race
+        (the unique index)."""
+        try:
+            with self._as_user() as conn:
+                if replaced:
+                    conn.execute("update public.rule_proposals set status = 'replaced', decided_at = %s"
+                                 " where id = any(%s) and status = 'approved'", (when, replaced))
+                row = conn.execute(sql.SQL("update public.rule_proposals set status = %s, decided_at = %s"
+                                           " where id = %s and status = %s returning {}").format(
+                                               self._rule_columns()),
+                                   (status, when, proposal_id, was)).fetchone()
+                if row is None:  # gone, or decided by another request: change nothing
+                    raise ValueError("this proposal was decided meanwhile; reload and try again")
+        except psycopg.errors.UniqueViolation:
+            raise ValueError("another source for this rule was approved at the same moment; "
+                             "reload and try again") from None
+        return row
+
     def suggest_paper(self, pmid: str, title: str) -> None:
         """A live result the user wants in the library: it waits for review (#173)."""
         with self._as_user() as conn:
             conn.execute("insert into public.research_suggestions (pmid, title) values (%s, %s)"
                          " on conflict (user_id, pmid) do nothing", (pmid, title))
+
+    QUEUE_TIMEOUT = "1s"  # a slow or locked table must not hold up a reply for long
+
+    def queue_research_intake(self, pmids: list[str], scores: list[float], topic: str) -> None:
+        """Queue good live papers for the library draft script (research_intake.py),
+        in one call. Runs as the connection's own role, NOT as the signed-in user:
+        the function is in the `private` schema and no app role can execute it, so
+        no client can call it. It validates its arguments and skips library papers;
+        it keeps no user id. Needs migration 20261221120000_research_intake.sql."""
+        with self.conn.transaction():
+            self.conn.execute(f"set local statement_timeout = '{self.QUEUE_TIMEOUT}'")
+            self.conn.execute("select private.queue_research_intake(%s::text[], %s::double precision[], %s)",
+                              (list(pmids), list(scores), topic))
 
     def research_paper(self, claim_id: str) -> dict | None:
         """One claim with its paper, for the paper sheet (#171): the claim, the
@@ -818,7 +889,7 @@ class PostgresStore:
         with self._as_user() as conn:
             conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
             return conn.execute(
-                "select c.id as claim_id, c.text as claim, c.evidence as claim_evidence,"
+                "select c.id as claim_id, c.text as claim, c.context, c.evidence as claim_evidence,"
                 " p.key as paper_key, p.title, p.authors, p.year, p.journal, p.doi, p.pmid, p.url,"
                 " p.study_type, p.sample_size, p.population, p.evidence, p.evidence_reason,"
                 " p.summary, p.limits"

@@ -8,7 +8,7 @@ Reads every research-library/papers/*.yaml, refuses to load anything if one
 file is invalid, then makes the database match the files: new and changed
 papers are written, unchanged ones skipped, and papers whose file was removed
 deleted. Runs as the connection's own role, so RLS doesn't apply; the app
-itself can only read these tables. A claim whose text changes gets its
+itself can only read these tables. A claim whose context or text changes gets its
 embedding cleared, so a stale vector is never used; --embed then embeds every
 claim with no embedding or one from another model (research_embed.MODEL).
 Without VOYAGE_API_KEY, --embed is skipped with a message.
@@ -55,13 +55,15 @@ def paper_rows(paper: dict) -> tuple[dict, list[dict], list[dict]]:
     claims, sources = [], []
     for c in paper["claims"]:
         claim_id = f"{paper['key']}:{c['id']}"
+        context = (c.get("context") or "").strip()
         claims.append({
-            "id": claim_id, "paper_key": paper["key"], "text": c["text"].strip(),
+            "id": claim_id, "paper_key": paper["key"], "text": c["text"].strip(), "context": context,
             "numbers": c.get("numbers") or {}, "location": c["where"],
             "categories": c.get("categories") or paper["categories"],
             "sports": c.get("sports") or paper["sports"],
             "evidence": c.get("evidence") or paper["evidence"],
-            "content_hash": _hash(c["text"].strip()),
+            # Covers what is embedded: a changed context clears the embedding too.
+            "content_hash": _hash([context, c["text"].strip()]),
         })
         sources += [{"rule_key": r, "claim_id": claim_id, "role": "supports"}
                     for r in c.get("supports_rules", [])]
@@ -102,11 +104,13 @@ def _write_paper(conn, row: dict, claims: list[dict], sources: list[dict]) -> No
     conn.execute("delete from public.research_claims where paper_key = %s and id <> all(%s)",
                  (row["key"], keep))
     for c in claims:
-        # A changed text clears the embedding; an unchanged one keeps it.
+        # A changed text or context clears the embedding; an unchanged one keeps it.
         conn.execute(
-            "insert into public.research_claims (id, paper_key, text, numbers, location,"
-            " categories, sports, evidence, content_hash) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
-            " on conflict (id) do update set text = excluded.text, numbers = excluded.numbers,"
+            "insert into public.research_claims (id, paper_key, text, context, numbers, location,"
+            " categories, sports, evidence, content_hash)"
+            " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+            " on conflict (id) do update set text = excluded.text, context = excluded.context,"
+            " numbers = excluded.numbers,"
             " location = excluded.location, categories = excluded.categories,"
             " sports = excluded.sports, evidence = excluded.evidence,"
             " embedding = case when research_claims.content_hash = excluded.content_hash"
@@ -114,7 +118,7 @@ def _write_paper(conn, row: dict, claims: list[dict], sources: list[dict]) -> No
             " embedding_model = case when research_claims.content_hash = excluded.content_hash"
             "                   then research_claims.embedding_model end,"
             " content_hash = excluded.content_hash",
-            (c["id"], c["paper_key"], c["text"], Jsonb(c["numbers"]), c["location"],
+            (c["id"], c["paper_key"], c["text"], c["context"], Jsonb(c["numbers"]), c["location"],
              c["categories"], c["sports"], c["evidence"], c["content_hash"]))
     conn.execute("delete from public.rule_sources where claim_id = any(%s)", (keep,))
     for s in sources:
@@ -125,18 +129,23 @@ def _write_paper(conn, row: dict, claims: list[dict], sources: list[dict]) -> No
 DB_TIMEOUT = "15s"
 
 
+def embed_input(context: str, text: str) -> str:
+    """What a claim is embedded as: its context first, so a vector knows who was studied."""
+    return f"{context}\n{text}" if context else text
+
+
 def embed_missing(conn: psycopg.Connection, embedder: research_embed.Embedder) -> int:
     """Embed every claim with no embedding or one from another model, in
     batches. Returns how many were embedded. A failed batch raises
     EmbeddingError; the batches before it stay written."""
     with conn.transaction():
         conn.execute(f"set local statement_timeout = '{DB_TIMEOUT}'")
-        todo = conn.execute("select id, text from public.research_claims where embedding is null"
-                            " or embedding_model is distinct from %s order by id",
+        todo = conn.execute("select id, context, text from public.research_claims"
+                            " where embedding is null or embedding_model is distinct from %s order by id",
                             (embedder.model,)).fetchall()
     for start in range(0, len(todo), research_embed.BATCH):
         batch = todo[start:start + research_embed.BATCH]
-        vectors = embedder.embed([r["text"] for r in batch], "document")
+        vectors = embedder.embed([embed_input(r["context"], r["text"]) for r in batch], "document")
         with conn.transaction():
             conn.execute(f"set local statement_timeout = '{DB_TIMEOUT}'")
             for row, v in zip(batch, vectors):

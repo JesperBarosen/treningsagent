@@ -85,9 +85,9 @@ class FakeConn:
 
     def execute(self, query: str, params=()):
         self.statements.append(query)
-        if query.startswith("select id, text"):
+        if query.startswith("select id, context, text"):
             model = params[0]
-            rows = [{"id": c["id"], "text": c["text"]} for c in self.claims
+            rows = [{"id": c["id"], "context": c.get("context", ""), "text": c["text"]} for c in self.claims
                     if c.get("embedding_model") != model]
             return _Rows(rows)
         if query.startswith("update public.research_claims"):
@@ -163,3 +163,11 @@ def test_embed_failure_is_reported(monkeypatch, capsys):
     monkeypatch.setattr(re_, "from_env", lambda: Failing())
     assert research_load.main(["--embed"]) == 1
     assert "Embedding stopped: Voyage timed out" in capsys.readouterr().out
+
+
+def test_embed_missing_embeds_context_and_text():
+    conn = FakeConn([{"id": "a:c1", "context": "From a cohort.", "text": "one", "embedding_model": None},
+                     {"id": "a:c2", "text": "two", "embedding_model": None}])  # no context yet
+    embedder = FakeEmbedder()
+    assert research_load.embed_missing(conn, embedder) == 2
+    assert embedder.calls == [(["From a cohort.\none", "two"], "document")]

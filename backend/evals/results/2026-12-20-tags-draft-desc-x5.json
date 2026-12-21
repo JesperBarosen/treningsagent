@@ -1,0 +1,239 @@
+{
+  "date": "2026-12-20",
+  "label": "tags-draft-desc-x5",
+  "model": "claude-haiku-5-5",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "tags_only_what_was_said"
+  ],
+  "cases": [
+    {
+      "id": "tags_only_what_was_said",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 12166,
+              "cache_read": 0,
+              "output_tokens": 260,
+              "latency_ms": 1771
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 337,
+              "cache_read": 12166,
+              "output_tokens": 59,
+              "latency_ms": 1236
+            }
+          ],
+          "totals": {
+            "tokens_in": 24675,
+            "input_tokens": 6,
+            "cache_write": 12503,
+            "cache_read": 12166,
+            "output_tokens": 319,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3007,
+            "tool_ms": 0,
+            "latency_ms": 3457,
+            "cost": 0.002072235
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12166,
+              "output_tokens": 174,
+              "latency_ms": 1249
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 251,
+              "cache_read": 12166,
+              "output_tokens": 46,
+              "latency_ms": 987
+            }
+          ],
+          "totals": {
+            "tokens_in": 24589,
+            "input_tokens": 6,
+            "cache_write": 251,
+            "cache_read": 24332,
+            "output_tokens": 220,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2236,
+            "tool_ms": 0,
+            "latency_ms": 2680,
+            "cost": 0.000596095
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12166,
+              "output_tokens": 279,
+              "latency_ms": 1599
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 356,
+              "cache_read": 12166,
+              "output_tokens": 57,
+              "latency_ms": 932
+            }
+          ],
+          "totals": {
+            "tokens_in": 24694,
+            "input_tokens": 6,
+            "cache_write": 356,
+            "cache_read": 24332,
+            "output_tokens": 336,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2531,
+            "tool_ms": 0,
+            "latency_ms": 2968,
+            "cost": 0.00067482
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12166,
+              "output_tokens": 263,
+              "latency_ms": 1523
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 340,
+              "cache_read": 12166,
+              "output_tokens": 59,
+              "latency_ms": 1105
+            }
+          ],
+          "totals": {
+            "tokens_in": 24678,
+            "input_tokens": 6,
+            "cache_write": 340,
+            "cache_read": 24332,
+            "output_tokens": 322,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2628,
+            "tool_ms": 0,
+            "latency_ms": 3066,
+            "cost": 0.0006795200000000001
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12166,
+              "output_tokens": 273,
+              "latency_ms": 1627
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 350,
+              "cache_read": 12166,
+              "output_tokens": 59,
+              "latency_ms": 878
+            }
+          ],
+          "totals": {
+            "tokens_in": 24688,
+            "input_tokens": 6,
+            "cache_write": 350,
+            "cache_read": 24332,
+            "output_tokens": 332,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2505,
+            "tool_ms": 0,
+            "latency_ms": 2953,
+            "cost": 0.00068377
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 5,
+    "passed": 5,
+    "cost": 0.00470644,
+    "tokens_in": 123324,
+    "input_tokens": 30,
+    "cache_write": 13800,
+    "cache_read": 109494,
+    "output_tokens": 1529,
+    "model_calls": 10,
+    "tool_calls": 5,
+    "model_ms": 12907,
+    "tool_ms": 0,
+    "latency_ms": 15124
+  }
+}

@@ -12,6 +12,7 @@ flowchart LR
     claude["Claude API<br/>claude-haiku-5-5"]
     db[("Supabase Postgres<br/>auth, RLS, pgvector")]
     pmc["Europe PMC<br/>live paper search"]
+    voyage["Voyage AI<br/>embeddings, rerank"]
 
     phone -->|"loads pages"| next
     phone -->|"sign in"| db
@@ -20,6 +21,7 @@ flowchart LR
     api -->|"queries as the user"| db
     api -->|"tool-use loop"| claude
     api -->|"only if the library is thin"| pmc
+    api -->|"query embedding, rerank of 30 claims"| voyage
 ```
 
 Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAPI backend directly: `NEXT_PUBLIC_API_URL` in `frontend/lib/api.ts`. Next.js serves pages and refreshes the sign-in cookie in `frontend/proxy.ts`. It does not proxy API calls. Supabase Auth signs the user in. The backend verifies the token against the project's public keys, so it holds no shared secret (`backend/auth.py`).
@@ -31,9 +33,9 @@ Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAP
 3. `get_store` in `backend/api.py` verifies the token, opens a Postgres connection and checks that the email is on the invite list.
 4. `limits.check_chat` runs before Claude is called: global month budget, global day budget, the user's tokens today, the user's messages in the last hour. A hit returns HTTP 429 with a `limit` name.
 5. `chat.run_turn_full` runs the loop (next section) and returns the reply, the updated history and the citations.
-6. `post_chat` returns the reply plus lists taken from the tool results of this turn: `drafts`, `proposals`, `change_proposals`, `profile_updates`, `logged_sessions` and `citations`. Each list is something the app can show as a card or chip.
+6. `post_chat` returns the reply plus lists taken from the tool results of this turn: `drafts`, `proposals`, `change_proposals`, `profile_updates`, `rule_proposals`, `logged_sessions` and `citations`. Each list is something the app can show as a card or chip. `profile_updates` holds each distinct change once: a second call with the same changes in the turn is dropped, so the chat never shows two identical Save cards.
 7. `chat.tsx` shows the reply with a card for each item. The history goes to `localStorage` (`frontend/lib/chat-storage.ts`), keyed by user.
-8. A `[[claim-id]]` marker in the reply becomes a source chip (`frontend/lib/citations.ts`, `chipFor`). Tapping a chip opens the claim and its paper.
+8. A `[[claim-id]]` marker in the reply becomes a source chip (`frontend/lib/citations.ts`, `chipFor`). The backend writes these markers from Claude's citations (next section). Tapping a chip opens the claim and its paper.
 
 The server keeps no conversation. The client sends the history on every call.
 
@@ -41,7 +43,11 @@ The server keeps no conversation. The client sends the history on every call.
 
 `run_turn_full` in `backend/chat.py` is a plain `for` loop, at most `MAX_STEPS = 10` rounds. Each round calls `client.messages.create`. If `stop_reason` is `tool_use`, it runs every requested tool with `tools.run_tool`, appends the results as one user message and loops. Otherwise it returns the text. A tool error (`ValueError`) goes back to Claude as an `is_error` result, so it can correct its call. Every call logs tokens and latency to `model_calls`. That table feeds the cost limits.
 
-Two more things happen in the loop. First, a `[[claim]]` marker stays in the reply only if a tool returned that claim in this turn (`citations.py`), so Claude cannot invent a source. Second, the fixed system prompt and the tool list are cached, to cut cost. Today's date, an active pause and the training profile are added after the cached part, so they do not break the cache.
+Tool results are JSON text, except `search_research`: it returns one `search_result` block per claim or live paper, with citations on (`research.to_content`). The API allows only search results in such a tool result, so the search's notes (keyword search only, how many claims were left out, live search capped or failed) come back as a text block, which the loop puts after all the tool results of that message. An empty search is plain text.
+
+Two more things happen in the loop. First, citations (`citations.py`): Claude's final text blocks carry the API's `citations`, each naming the search result (claim id or `pmid:...`) it cites. The loop writes a `[[claim-id]]` marker at the end of the sentence each cited block ends in (once per source and sentence) and returns the cited claims as `citations`; a citation of a source no tool returned in this turn is dropped and logged in `model_calls.citation_errors`. Every marker Claude writes itself is removed, so chips come only from the API's citations; one for an unknown id is logged too. The stored history keeps Claude's blocks, citations included; the API accepts them in later turns, also after context management cleared the cited search result (checked with `python -m evals.citation_history`). Second, the fixed system prompt and the tool list are cached, to cut cost. The logging mode, today's date, an active pause and the training profile are added after the cached part, so they do not break the cache.
+
+**The coach's prompt says each rule once, where it is used.** `SYSTEM_PROMPT` holds the rules for every turn, in sections: Role (voice, calm wording), Tools (history notes, weekdays), Plans (ask first, never unasked, never change the goal, proposals need Accept), Research (never cite from memory) and Safety (the one medical rule), then three marked examples. A rule for one tool (how to fill it in, how to report its result, how to use research) is in that tool's description. `tests/test_prompt_layout.py` checks this; `python -m evals.prompt_size` counts the system and tool tokens per mode.
 
 **Why no framework.** The loop is about 50 lines. Plain code makes every step visible and testable: the tests pass a fake client and a fake store. A framework would add a layer to learn and debug, and the app needs no feature from it.
 
@@ -51,7 +57,8 @@ Defined in `backend/tools.py`, dispatched by `run_tool`.
 
 - **Read tools** return data and change nothing: `get_history`, `get_training_load`, `calculate_progression`, `get_goals`, `get_tag_patterns`, `list_templates`, `get_plan`, `search_research`.
 - **Propose tools** change nothing. They return a proposal, the app shows a card, and only the user's tap on Accept or Save writes, through a normal API route: `draft_session` (to `POST /sessions`), `propose_program`, `propose_plan_change`, `propose_profile_update`.
-- **Direct writes**: `set_goal` and `link_planned_session` write at once. `log_session` also writes at once, but is offered only when the user turned on "Save chat sessions without asking" (`tools_for(auto_save)`). With the setting off, `log_session` is refused in the loop.
+- **Propose and store pending**: `propose_rule_source` (`backend/rule_proposals.py`) stores a source for a plan rule's number as a `pending` row in `rule_proposals`, so it can wait in the user's inbox (You → Plan rules) across chats. It changes no rule: only the user's Approve (`POST /rule-proposals/{id}/approve`) makes plans use it. Plans read the approved rows through `plans.rules_for(store)`.
+- **Direct writes**: `set_goal` and `link_planned_session` write at once. `log_session` also writes at once, but is offered only when the user turned on "Save chat sessions without asking" (`tools_for(auto_save)`). With the setting off, `log_session` is not offered (a saved history that calls it is still accepted by the API) and a call to it is refused in the loop.
 
 ## Data and security
 
@@ -59,16 +66,19 @@ Defined in `backend/tools.py`, dispatched by `run_tool`.
 - The first migration removes default grants. Each later migration grants only the columns and operations it needs (for example `select, insert` on `sessions`). The research tables are read-only for the app.
 - `PostgresStore` in `backend/db.py` runs every query inside a transaction as role `authenticated`, with the user's id in `request.jwt.claims`. RLS then limits every query to that user's rows, even if the code has a bug.
 - The backend never applies migrations. Run a new one in Supabase by hand. CI applies all of them to a fresh local database.
+- `search_research` sends the coach's question to Voyage (embedding and rerank), with one profile line for the rerank: weekly km and, only when it is a bare grade (6b, V5, a gym colour), the climbing level. Injuries, goals and free text never leave the app that way. All Voyage calls of one search share a budget of about 6 s; past it, live papers are not reranked.
 - Closed beta: only emails in `beta_invites` can use any endpoint. CORS allows only the frontend origin(s) (`ALLOWED_ORIGINS`).
 
 ## Research
 
 Design: `docs/research-library.md`.
 
-- **Library**: papers are YAML files in `research-library/papers/`, loaded by `backend/research_load.py` into `research_papers`, `research_claims` and `rule_sources`. Claims have Voyage embeddings (`backend/research_embed.py`).
-- **Search**: `research.search` runs hybrid search in Postgres (full text plus vectors). Without an embedding it falls back to full text.
-- **Live search**: when fewer than two claims match well (`LIVE_BELOW = 2`), the backend asks Europe PMC once per message (`backend/europepmc.py`: 3 s timeout, top 3, filtered, abstract wrapped as untrusted data). It is capped per user per day. The system prompt tells Claude to say these papers are unchecked.
-- **Chips**: the reply cites `[[claim-id]]` or `[[pmid:...]]`. The frontend turns each into a chip.
+- **Library**: papers are YAML files in `research-library/papers/`, loaded by `backend/research_load.py` into `research_papers`, `research_claims` and `rule_sources`. Each claim has a `context` (who was studied, what, which sport; drafted by `backend/research_context.py`, reviewed) that is embedded and full-text searched with its text and shown to the coach beside it. Claims have Voyage embeddings (`backend/research_embed.py`).
+- **Search**: `research.search` runs hybrid search in Postgres (full text plus vectors) for up to 30 candidates, then Voyage reranks them (`rerank-3`, `research_embed.py`, 3 s timeout) on context plus text and the question plus one profile line (weekly km, climbing level; never injuries). Claims at or over `RERANK_THRESHOLD` are kept, at most 5 and 2 per paper, and the result says how many were `left_out`. Without a key, or when Voyage fails, it is the RRF order filtered by `good_match`; without an embedding it falls back to full text. `mode` says which ran: `rerank`, `hybrid` or `full_text`.
+- **Live search**: when no claim passes the rerank threshold (without the rerank: fewer than two `good_match` claims, `LIVE_BELOW = 2`), the backend asks Europe PMC once per message (`backend/europepmc.py`: 3 s timeout, top 3, filtered, abstract wrapped as untrusted data), and the papers go through the same rerank and threshold. It is capped per user per day. A live paper that scores at least 0.7 and is a review, meta-analysis, RCT or guideline is also queued for the library (`research_intake.queue`, table `research_intake`: pmid, score, times seen, a topic from fixed values; never the query or a user id; no select for the app's roles; pmids sorted, then one inline call to `private.queue_research_intake` in its own transaction on the request's connection, not as the user, with `set local statement_timeout` of 1 s, no thread; a timeout or error rolls the transaction back, is logged by class name without query text, and never changes the answer; a stall of the network hits it like every other DB call). The `search_research` description tells Claude to say these papers are unchecked.
+- **What the coach reads**: each claim is a `search_result` block: `source` the claim id, `title` like "Bosquet 2007 · meta-analysis · moderate evidence", `content` the context and the claim as two citable texts. A live paper's title ends "not reviewed". How to use and cite them is in the `search_research` description, said once.
+- **Chips**: the backend turns the API's citations into `[[claim-id]]` or `[[pmid:...]]` markers in the reply and a `citations` list; the frontend turns each marker into a chip. Plan cards get their chips from `rule_sources`; a `pmid:N` there is a source the user approved, with its details in the proposal's `rule_live` (and in `live` on `GET /research/rules`).
+- **Rule proposals**: when a live paper's abstract plainly gives a number for a plan rule, the coach may call `propose_rule_source` (rule, value, pmid, quote, reason). `rule_proposals.propose` refuses it unless the paper is one `search_research` returned to the coach in this request (after the rerank and its threshold: `research.remember` keeps them on the store and marks them `ranked`; papers left in Europe PMC's order because Voyage was missing, failed or out of time can't be proposed), graded `review` or `single trial`, the quote is in its abstract word for word (case, spacing and dashes ignored), the quote holds the value's number, the value is inside `rule_proposals.ALLOWED` for that rule, and the number has the unit of the rule's kind (`KINDS`: a % increase, a % cut, a % share, weeks, sessions; a 30% cut is taper_factor 0.7). No code reads the sentence's direction or meaning: the user judges that. So each proposal carries `quote_match` (`{start, end}`, where the number stands in the quote, or null) and `quote_value` ("30% cut"), worked out on every read from the stored quote and value, for the app to mark the number. The row is stored `pending`. `GET /rule-proposals` lists `pending`, `approved` (in use) and `decided`, each row with `in_use`; `POST /rule-proposals/{id}/approve|reject|stop` decides (404 unknown id, 409 wrong status, also when another request decided it first: the update runs `where status = <the status read>`, and a unique-index clash from two approvals at once becomes a 409). Approving replaces the rule's earlier approved source (a unique index allows one approved row per rule); Stop using it puts the default back. `rule_proposals.effective_rules` checks each approved value against `ALLOWED` again on every read and skips one out of range (`GET /rule-proposals` lists it under `decided`, `in_use: false`). Only a missing table gives the defaults (`db.rule_proposals` returns `[]`); any other database error fails the plan tool, which the coach gets as an error result. Plans name the approved paper in their messages ("(L1b, Lee 2024, approved by you)"), and an approved `deload_factor` adds the L2b check (a lighter week plans at most that share of the week before). Migration `20261221100000_rule_proposals.sql`: RLS on, `select`, `insert` of the proposal's columns (`user_id` and `status` come from the defaults, so a new row is always pending), `update (status, decided_at)`, no delete.
 
 ## Limits and cost
 
@@ -78,7 +88,7 @@ Design: `docs/research-library.md`.
 
 - Backend: `pytest` in `backend/tests/`. Most tests use a fake store and need no database. Database and RLS tests (`test_db_*.py`) skip without `TEST_DATABASE_URL` and run in CI.
 - Frontend: Vitest in `frontend/tests/`. Playwright layout tests in `frontend/e2e/layout/` check that screens fit a phone.
-- Evals: `backend/evals/` asks real questions through the real loop and has Haiku grade the answers. It costs money, so it is not in CI.
+- Evals: `backend/evals/` asks real questions through the real loop and has Haiku grade the answers. It costs money, so it is not in CI. Each run writes `backend/evals/results/<date>-<label>.json` (`--label` is required, an existing file is never overwritten, a crashed run is marked `complete: false`; a network or database fault runs the case once more, a second one stops the run, and `--resume <label>` finishes a stopped run in the same file; `known_bad` may be a list, and `--judge-check` grades each; a case marked `"safety": true` (a bool; any other value is refused) must pass every run: one failed run reports it as FAILED, and compare lists it as worse on its own line; tokens, tool calls, ms per tool, latency, cost; `python -m evals.compare a.json b.json` prints the before/after table). `python -m evals.retrieval` scores `research.search` against graded gold claims with no LLM (`backend/evals/retrieval/README.md`).
 - CI: `.github/workflows/checks.yml` runs backend tests, frontend lint, typecheck and tests, and the database tests on a fresh local Supabase.
 
 ## Three trade-offs

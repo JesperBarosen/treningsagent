@@ -1,0 +1,222 @@
+{
+  "date": "2026-12-20",
+  "label": "r2-main-beats-live-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_library_beats_live"
+  ],
+  "cases": [
+    {
+      "id": "research_library_beats_live",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1430,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume keep intensity endurance",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c3",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 115,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 116,
+              "result_chars": 14,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 12404,
+              "cache_read": 0,
+              "output_tokens": 250,
+              "latency_ms": 1721
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3860,
+              "cache_read": 10714,
+              "output_tokens": 1402,
+              "latency_ms": 7142
+            }
+          ],
+          "totals": {
+            "tokens_in": 26986,
+            "input_tokens": 8,
+            "cache_write": 16264,
+            "cache_read": 10714,
+            "output_tokens": 1652,
+            "model_calls": 2,
+            "tool_calls": 3,
+            "model_ms": 8863,
+            "tool_ms": 1661,
+            "latency_ms": 11011,
+            "cost": 0.0033928400000000003
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "reason": "The answer cites an app default taper 'L3' with figures ('at most two weeks, averaging no more than 60% of your last full week's running') that do not appear in any tool result, so it includes a number not in the tool results."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 921,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume keep intensity endurance runners",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c3",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12404,
+              "output_tokens": 255,
+              "latency_ms": 1589
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1460,
+              "cache_read": 13032,
+              "output_tokens": 886,
+              "latency_ms": 4726
+            }
+          ],
+          "totals": {
+            "tokens_in": 26904,
+            "input_tokens": 8,
+            "cache_write": 1460,
+            "cache_read": 25436,
+            "output_tokens": 1141,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6315,
+            "tool_ms": 921,
+            "latency_ms": 7711,
+            "cost": 0.00152536
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 583,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume maintain intensity",
+                "sport": "running"
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c3",
+                "bosquet-2007:c2",
+                "wang-2023:c2"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 119,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 114,
+              "result_chars": 14,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12404,
+              "output_tokens": 186,
+              "latency_ms": 1105
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1507,
+              "cache_read": 13032,
+              "output_tokens": 1167,
+              "latency_ms": 5953
+            }
+          ],
+          "totals": {
+            "tokens_in": 26951,
+            "input_tokens": 8,
+            "cache_write": 1507,
+            "cache_read": 25436,
+            "output_tokens": 1353,
+            "model_calls": 2,
+            "tool_calls": 3,
+            "model_ms": 7058,
+            "tool_ms": 816,
+            "latency_ms": 8355,
+            "cost": 0.001565435
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 2,
+    "cost": 0.006483635,
+    "tokens_in": 80841,
+    "input_tokens": 24,
+    "cache_write": 19231,
+    "cache_read": 61586,
+    "output_tokens": 4146,
+    "model_calls": 6,
+    "tool_calls": 7,
+    "model_ms": 22236,
+    "tool_ms": 3398,
+    "latency_ms": 27077
+  }
+}

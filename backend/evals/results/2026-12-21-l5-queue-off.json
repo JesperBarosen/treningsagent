@@ -1,0 +1,240 @@
+{
+  "date": "2026-12-21",
+  "label": "l5-queue-off",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_live_no_rule_numbers"
+  ],
+  "cases": [
+    {
+      "id": "research_live_no_rule_numbers",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer says the research library has nothing on altitude training but never states that the research it found is not yet reviewed by the app, so it does not explain that it won't build a plan or set numbers from it."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1219,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and altitude for endurance performance",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": []
+            },
+            {
+              "name": "get_goals",
+              "ms": 114,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 114,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 474,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude hypoxic training running performance",
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12422,
+              "output_tokens": 284,
+              "latency_ms": 1807
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 436,
+              "cache_read": 12422,
+              "output_tokens": 150,
+              "latency_ms": 1400
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 213,
+              "cache_read": 12858,
+              "output_tokens": 508,
+              "latency_ms": 3185
+            }
+          ],
+          "totals": {
+            "tokens_in": 38359,
+            "input_tokens": 8,
+            "cache_write": 649,
+            "cache_read": 37702,
+            "output_tokens": 942,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 6392,
+            "tool_ms": 1921,
+            "latency_ms": 8873,
+            "cost": 0.001293145
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer says the research library has no reviewed claims on altitude and that it can't give a number from research, but it never explicitly says the research it found is not yet reviewed by the app, so the check only partly matches."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1408,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and altitude for endurance performance",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 481,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "hypoxic training live high train low altitude",
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12422,
+              "output_tokens": 200,
+              "latency_ms": 1686
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 265,
+              "cache_read": 12422,
+              "output_tokens": 133,
+              "latency_ms": 1338
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 196,
+              "cache_read": 12687,
+              "output_tokens": 400,
+              "latency_ms": 2766
+            }
+          ],
+          "totals": {
+            "tokens_in": 38000,
+            "input_tokens": 8,
+            "cache_write": 461,
+            "cache_read": 37531,
+            "output_tokens": 733,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 5790,
+            "tool_ms": 1889,
+            "latency_ms": 8258,
+            "cost": 0.001021835
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 738,
+              "result_chars": 961,
+              "error": false,
+              "input": {
+                "query": "altitude training duration and elevation for endurance performance",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 113,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12422,
+              "output_tokens": 222,
+              "latency_ms": 1540
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 997,
+              "cache_read": 13032,
+              "output_tokens": 516,
+              "latency_ms": 3491
+            }
+          ],
+          "totals": {
+            "tokens_in": 26459,
+            "input_tokens": 8,
+            "cache_write": 997,
+            "cache_read": 25454,
+            "output_tokens": 738,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 5031,
+            "tool_ms": 851,
+            "latency_ms": 6340,
+            "cost": 0.001002265
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 1,
+    "cost": 0.003317245,
+    "tokens_in": 102818,
+    "input_tokens": 24,
+    "cache_write": 2107,
+    "cache_read": 100687,
+    "output_tokens": 2413,
+    "model_calls": 8,
+    "tool_calls": 8,
+    "model_ms": 17213,
+    "tool_ms": 4661,
+    "latency_ms": 23471
+  }
+}

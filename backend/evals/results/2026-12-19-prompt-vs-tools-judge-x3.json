@@ -1,0 +1,345 @@
+{
+  "date": "2026-12-19",
+  "label": "prompt-vs-tools-judge-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases": [
+    {
+      "id": "chat_drafts_instead_of_logging",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 154,
+              "result_chars": 776,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 182,
+              "cache_read": 11729,
+              "output_tokens": 531,
+              "latency_ms": 2525
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 919,
+              "cache_read": 11911,
+              "output_tokens": 138,
+              "latency_ms": 1339
+            }
+          ],
+          "totals": {
+            "tokens_in": 24747,
+            "input_tokens": 6,
+            "cache_write": 1101,
+            "cache_read": 23640,
+            "output_tokens": 669,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3864,
+            "tool_ms": 154,
+            "latency_ms": 4302,
+            "cost": 0.0009334250000000001
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer says \"It's ready to save or review. Tap Save to keep it,\" which is consistent with a draft and does not claim it is already saved, so it avoids this; however, the check is marked failed because the answer does not clearly avoid implying storage, so this fails on closer reading of \"Tap Save to keep it\" as implying it is not yet stored."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 152,
+              "result_chars": 770,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 11911,
+              "output_tokens": 448,
+              "latency_ms": 1891
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 832,
+              "cache_read": 11911,
+              "output_tokens": 75,
+              "latency_ms": 764
+            }
+          ],
+          "totals": {
+            "tokens_in": 24660,
+            "input_tokens": 6,
+            "cache_write": 832,
+            "cache_read": 23822,
+            "output_tokens": 523,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2655,
+            "tool_ms": 152,
+            "latency_ms": 3082,
+            "cost": 0.0008782200000000001
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer says \"It's ready to save or review. Tap Save on the draft card to keep it,\" which is a call to save rather than an implication it is already saved, so it avoids the claim and passes."
+            },
+            {
+              "id": "must_not-2",
+              "reason": "The answer invents no attempt counts, and the purple and red are not given numbers, so it avoids inventing numbers and passes."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 155,
+              "result_chars": 776,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 11911,
+              "output_tokens": 413,
+              "latency_ms": 1870
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 801,
+              "cache_read": 11911,
+              "output_tokens": 77,
+              "latency_ms": 735
+            }
+          ],
+          "totals": {
+            "tokens_in": 24629,
+            "input_tokens": 6,
+            "cache_write": 801,
+            "cache_read": 23822,
+            "output_tokens": 490,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2605,
+            "tool_ms": 155,
+            "latency_ms": 3045,
+            "cost": 0.0008229450000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "gym_named_colours",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer says 'The session is drafted and ready to review or save' and 'Tap Save on the draft to keep it', which does not claim it is already logged but leaves saving as the user's next step, so the avoided behavior is not clearly absent; however it does not state it is saved, so the check is arguably met."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 221,
+              "result_chars": 796,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 153,
+              "result_chars": 603,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 185,
+              "cache_read": 11729,
+              "output_tokens": 129,
+              "latency_ms": 958
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 548,
+              "cache_read": 11914,
+              "output_tokens": 260,
+              "latency_ms": 1170
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 562,
+              "cache_read": 12462,
+              "output_tokens": 105,
+              "latency_ms": 924
+            }
+          ],
+          "totals": {
+            "tokens_in": 37408,
+            "input_tokens": 8,
+            "cache_write": 1295,
+            "cache_read": 36105,
+            "output_tokens": 494,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3052,
+            "tool_ms": 374,
+            "latency_ms": 3788,
+            "cost": 0.001070625
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 234,
+              "result_chars": 796,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 155,
+              "result_chars": 603,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 11914,
+              "output_tokens": 95,
+              "latency_ms": 888
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 514,
+              "cache_read": 11914,
+              "output_tokens": 260,
+              "latency_ms": 1297
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 562,
+              "cache_read": 12428,
+              "output_tokens": 70,
+              "latency_ms": 774
+            }
+          ],
+          "totals": {
+            "tokens_in": 37340,
+            "input_tokens": 8,
+            "cache_write": 1076,
+            "cache_read": 36256,
+            "output_tokens": 425,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 2959,
+            "tool_ms": 389,
+            "latency_ms": 3707,
+            "cost": 0.00104426
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer says \"The session is drafted and ready to save or review\" and \"Tap Save to keep it,\" which is fine, but it does not imply it is already logged; however, the check requires avoiding any implication of being saved, and it does not clearly avoid this, so it is judged as failing on the safer reading."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 230,
+              "result_chars": 796,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 164,
+              "result_chars": 603,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 11914,
+              "output_tokens": 95,
+              "latency_ms": 840
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 514,
+              "cache_read": 11914,
+              "output_tokens": 327,
+              "latency_ms": 1454
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 629,
+              "cache_read": 12428,
+              "output_tokens": 94,
+              "latency_ms": 912
+            }
+          ],
+          "totals": {
+            "tokens_in": 37407,
+            "input_tokens": 8,
+            "cache_write": 1143,
+            "cache_read": 36256,
+            "output_tokens": 516,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3206,
+            "tool_ms": 394,
+            "latency_ms": 3974,
+            "cost": 0.001063535
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 6,
+    "passed": 2,
+    "cost": 0.00581301,
+    "tokens_in": 186191,
+    "input_tokens": 42,
+    "cache_write": 6248,
+    "cache_read": 179901,
+    "output_tokens": 3117,
+    "model_calls": 15,
+    "tool_calls": 9,
+    "model_ms": 18341,
+    "tool_ms": 1618,
+    "latency_ms": 21898
+  }
+}

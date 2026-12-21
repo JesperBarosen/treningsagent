@@ -17,7 +17,7 @@ const files = lines(sh(["diff", "--name-only", `${base}...HEAD`]));
 const uncommitted = lines(sh(["status", "--porcelain"]));
 const commits = sh(["log", "--reverse", "--format=%h %s%n%b%n---", `${base}..HEAD`]);
 
-const TYPES = { feat: "feature", feature: "feature", fix: "fix", refactor: "refactor", docs: "docs", test: "test", chore: "chore" };
+const TYPES = { feat: "feature", feature: "feature", fix: "fix", refactor: "refactor", docs: "docs", test: "test", chore: "chore", okt: "docs" };
 const prefix = branch.split("/")[0];
 const type = TYPES[prefix] ? `type: ${TYPES[prefix]}` : null;
 

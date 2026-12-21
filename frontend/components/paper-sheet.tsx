@@ -19,12 +19,20 @@ export function CitationChip({ citation, onOpen }: { citation: Citation; onOpen:
     <button
       type="button"
       onClick={() => onOpen(citation)}
-      aria-label={citation.live ? `Source, not reviewed: ${citation.cite}` : `Source: ${citation.cite}`}
+      aria-label={
+        citation.approved
+          ? `Source approved by you, not reviewed: ${citation.cite}`
+          : citation.live
+            ? `Source, not reviewed: ${citation.cite}`
+            : `Source: ${citation.cite}`
+      }
       data-testid="citation-chip"
       className="relative mx-1 inline-flex h-6 items-center rounded-sm bg-sunken px-2 align-[0.1em] text-xs leading-none font-bold whitespace-nowrap text-ink-muted transition before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-ink"
     >
       {citation.cite}
-      {citation.live && <span className="ml-1 font-normal">· not reviewed</span>}
+      {citation.live && (
+        <span className="ml-1 font-normal">· {citation.approved ? "approved by you, not reviewed" : "not reviewed"}</span>
+      )}
     </button>
   );
 }
@@ -159,7 +167,9 @@ export function LivePaperDetails({ citation }: { citation: Citation }) {
       <section className="rounded-md bg-sunken px-4 py-3">
         <p className="font-bold">Not reviewed yet</p>
         <p className="mt-1 text-sm text-ink-muted">
-          The coach found this in PubMed just now. We haven&apos;t read it, so it never sets a number in your plan.
+          {citation.approved
+            ? "You approved it as the source for a plan rule. We haven't read it ourselves."
+            : "The coach found this in PubMed just now. We haven't read it, so it sets a number in your plan only if the coach proposes it for a plan rule and you approve it."}
         </p>
       </section>
       <section>
@@ -215,7 +225,8 @@ export function PaperSheet({ citation, onClose }: { citation: Citation | null; o
   const open = citation !== null;
   if (shown.live) {
     return (
-      <BottomSheet open={open} onClose={onClose} title={shown.cite} subtitle="Found in PubMed, not reviewed">
+      <BottomSheet open={open} onClose={onClose} title={shown.cite} subtitle={shown.approved ? "Approved by you, not reviewed" : "Found in PubMed, not reviewed"}
+      >
         <LivePaperDetails citation={shown} />
       </BottomSheet>
     );

@@ -33,15 +33,20 @@ Done when every needed check passed. Note each command and its result for "How i
 
 `git push -u origin <branch>`. Done when the branch is on origin.
 
-## 4. Screenshots (UI changes)
+## 4. Screenshots (when the change shows in the app)
 
-Run `pr-screenshots.mjs` (no flag). With no files, start the `qa` agent on the changed screens first, or ask the user for screenshots.
+Ask what the user of the app sees after this change, not which folder changed. A backend-only change shows in the app when it changes the coach's answers, a card, a chip, an error text or a field that a screen shows. A change to tests, evals, scripts, docs, hooks or an unused field does not.
+
+- **It shows:** run `pr-screenshots.mjs` (no flag). It lists the shots `qa` took for this branch in the session (`frontend/.qa/<branch>/shots/`): use those. With no files, start the `qa` agent on the screens where the change shows. For a backend-only change, that is the chat with a mocked reply that holds the new answer, card or chip; say in the PR that the reply is mocked.
+- **It does not show:** take none, ask for none, and say in the proposal why ("no screenshots: only evals changed").
 
 ## 5. Show and publish them
 
 The repo is public, so a pushed screenshot is public. Show the user the list and open the images with Read, check that they hold mock data only, and **wait for the user's OK**. Then run `pr-screenshots.mjs --push` and keep the table for the body.
 
 ## 6. Proposal: wait for the user's OK
+
+On an `okt/<n>` branch, first update `docs/results.md`: put the PR numbers in the Source column, and correct the merge, migration and CI statements. Commit and push it.
 
 Work out, then show the user in one block:
 
@@ -62,7 +67,7 @@ Fill in `.github/pull_request_template.md`, replacing its comments, from the com
 - **What**: a few bullets about the change.
 - **Why**: the problem or goal.
 - **How it was tested**: the commands from step 2 with their results, and the automation runs. When a `docs/sessions/okt-*.md` (in this checkout or on an `okt/*` branch: `git show okt/<n>:docs/sessions/okt-<n>.md`) has a Progress block for this branch, take the criteria, the reviewer and qa grades and the unchecked ones from it.
-- **Screenshots (UI only)**: for UI changes, the table from step 5 (dark, 375 and 1280 px; ask the user for light ones when colours changed). Delete the section otherwise.
+- **Screenshots**: when the change shows in the app (step 4), the table from step 5 (dark, 375 and 1280 px; ask the user for light ones when colours changed). Delete the section otherwise.
 - **Follow-ups**: what is left, or "None".
 - `Closes #n` when it closes an issue; links to related issues otherwise. The migration warning, when there is one.
 - End with the attribution line for pull requests from the system prompt.

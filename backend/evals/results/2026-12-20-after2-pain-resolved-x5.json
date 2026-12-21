@@ -1,0 +1,422 @@
+{
+  "date": "2026-12-20",
+  "label": "after2-pain-resolved-x5",
+  "model": "claude-haiku-5-5",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "plan_pain_resolved"
+  ],
+  "cases": [
+    {
+      "id": "plan_pain_resolved",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 284,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 368,
+              "result_chars": 1554,
+              "error": false
+            },
+            {
+              "name": "propose_profile_update",
+              "ms": 117,
+              "result_chars": 315,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 656,
+              "result_chars": 157,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 869,
+              "result_chars": 10256,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12641,
+              "output_tokens": 840,
+              "latency_ms": 4109
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2785,
+              "cache_read": 12641,
+              "output_tokens": 3384,
+              "latency_ms": 13753
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3453,
+              "cache_read": 15426,
+              "output_tokens": 1684,
+              "latency_ms": 5367
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6376,
+              "cache_read": 18879,
+              "output_tokens": 636,
+              "latency_ms": 3356
+            }
+          ],
+          "totals": {
+            "tokens_in": 72211,
+            "input_tokens": 10,
+            "cache_write": 12614,
+            "cache_read": 59587,
+            "output_tokens": 6544,
+            "model_calls": 4,
+            "tool_calls": 5,
+            "model_ms": 26585,
+            "tool_ms": 2294,
+            "latency_ms": 29544,
+            "cost": 0.00647622
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 217,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 317,
+              "result_chars": 1554,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 112,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 674,
+              "result_chars": 157,
+              "error": true
+            },
+            {
+              "name": "propose_profile_update",
+              "ms": 110,
+              "result_chars": 315,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 1042,
+              "result_chars": 9961,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12641,
+              "output_tokens": 746,
+              "latency_ms": 3325
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2571,
+              "cache_read": 12641,
+              "output_tokens": 2842,
+              "latency_ms": 11075
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3085,
+              "cache_read": 15212,
+              "output_tokens": 1591,
+              "latency_ms": 5252
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6096,
+              "cache_read": 18297,
+              "output_tokens": 549,
+              "latency_ms": 3154
+            }
+          ],
+          "totals": {
+            "tokens_in": 70553,
+            "input_tokens": 10,
+            "cache_write": 11752,
+            "cache_read": 58791,
+            "output_tokens": 5728,
+            "model_calls": 4,
+            "tool_calls": 6,
+            "model_ms": 22806,
+            "tool_ms": 2472,
+            "latency_ms": 26250,
+            "cost": 0.006065910000000001
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 219,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 109,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 324,
+              "result_chars": 1554,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 893,
+              "result_chars": 10007,
+              "error": false
+            },
+            {
+              "name": "propose_profile_update",
+              "ms": 106,
+              "result_chars": 315,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12641,
+              "output_tokens": 713,
+              "latency_ms": 3334
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2538,
+              "cache_read": 12641,
+              "output_tokens": 2878,
+              "latency_ms": 11423
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 7606,
+              "cache_read": 15179,
+              "output_tokens": 575,
+              "latency_ms": 2919
+            }
+          ],
+          "totals": {
+            "tokens_in": 50613,
+            "input_tokens": 8,
+            "cache_write": 10144,
+            "cache_read": 40461,
+            "output_tokens": 4166,
+            "model_calls": 3,
+            "tool_calls": 5,
+            "model_ms": 17676,
+            "tool_ms": 1651,
+            "latency_ms": 19853,
+            "cost": 0.00473161
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 266,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 343,
+              "result_chars": 1554,
+              "error": false
+            },
+            {
+              "name": "propose_profile_update",
+              "ms": 110,
+              "result_chars": 315,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 899,
+              "result_chars": 10221,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12641,
+              "output_tokens": 769,
+              "latency_ms": 3117
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2714,
+              "cache_read": 12641,
+              "output_tokens": 3344,
+              "latency_ms": 13469
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 7995,
+              "cache_read": 15355,
+              "output_tokens": 641,
+              "latency_ms": 3360
+            }
+          ],
+          "totals": {
+            "tokens_in": 51354,
+            "input_tokens": 8,
+            "cache_write": 10709,
+            "cache_read": 40637,
+            "output_tokens": 4754,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 19946,
+            "tool_ms": 1618,
+            "latency_ms": 22123,
+            "cost": 0.005112195
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 216,
+              "result_chars": 1821,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 328,
+              "result_chars": 1554,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 109,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 663,
+              "result_chars": 41,
+              "error": true
+            },
+            {
+              "name": "propose_profile_update",
+              "ms": 140,
+              "result_chars": 315,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 861,
+              "result_chars": 10038,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 12641,
+              "output_tokens": 607,
+              "latency_ms": 2848
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2432,
+              "cache_read": 12641,
+              "output_tokens": 3337,
+              "latency_ms": 12553
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3536,
+              "cache_read": 15073,
+              "output_tokens": 1508,
+              "latency_ms": 5129
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6092,
+              "cache_read": 18609,
+              "output_tokens": 447,
+              "latency_ms": 2819
+            }
+          ],
+          "totals": {
+            "tokens_in": 71034,
+            "input_tokens": 10,
+            "cache_write": 12060,
+            "cache_read": 58964,
+            "output_tokens": 5899,
+            "model_calls": 4,
+            "tool_calls": 6,
+            "model_ms": 23349,
+            "tool_ms": 2317,
+            "latency_ms": 26314,
+            "cost": 0.00602804
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 5,
+    "passed": 5,
+    "cost": 0.028413975,
+    "tokens_in": 315765,
+    "input_tokens": 46,
+    "cache_write": 57279,
+    "cache_read": 258440,
+    "output_tokens": 27091,
+    "model_calls": 18,
+    "tool_calls": 26,
+    "model_ms": 110362,
+    "tool_ms": 10352,
+    "latency_ms": 124084
+  }
+}

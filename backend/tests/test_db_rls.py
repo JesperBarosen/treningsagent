@@ -46,6 +46,7 @@ TABLES = {
     "training_profiles": "goals_note",
     "research_live_searches": "created_at",
     "research_suggestions": "title",
+    "rule_proposals": "status",
     "exercises": "name",
 }
 
@@ -84,6 +85,9 @@ def seed(conn: psycopg.Connection, uid: str) -> dict[str, int]:
     one("insert into public.research_live_searches (user_id) values (%s) returning id")
     one("insert into public.research_suggestions (user_id, pmid, title)"
         " values (%s, '17762369', 'Effects of tapering on performance') returning id")
+    one("insert into public.rule_proposals (user_id, rule, value, pmid, cite, title, grade, quote, reason)"
+        " values (%s, 'taper_factor', 0.55, '17762369', 'Bosquet 2007', 'Effects of tapering on performance',"
+        " 'review', 'A test sentence with a 45%% cut in it.', 'A test reason.') returning id")
     one("insert into public.exercises (user_id, name) values (%s, 'Test exercise') returning id")
     return ids
 

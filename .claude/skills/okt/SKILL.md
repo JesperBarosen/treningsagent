@@ -39,7 +39,7 @@ The okt file stays untracked so that it follows you from branch to branch. Never
 ## 1. Plan
 
 1. `git fetch origin`. Check that the worktree has no uncommitted change. Pick `<n>`: one more than the highest number in `docs/sessions/` and in the `okt/*` branches.
-2. When `frontend/node_modules` is missing, run `npm ci` in `frontend` (no junction).
+2. When `frontend/node_modules` is missing, run `npm ci` in `frontend` (no junction). Add the line `.qa/` to the file that `git rev-parse --git-path info/exclude` names, when it is not there: an older branch does not ignore the evidence yet, and `/open-pr` stops on it.
 3. Read the memory indexes: `CLAUDE.md`, the list of `docs/`, each `.claude/agent-memory/*/MEMORY.md` and the last lines of `docs/sessions/log.md`. Open more only when a branch needs it. Treat every note as a theory and check what you rely on against the code.
 4. Read the code far enough to write the contracts. Use `planner` when two designs compete across several parts.
 5. Write the okt file from [template.md](template.md). Each branch gets a base, the files to read, and Done-when criteria with a tag:
@@ -60,6 +60,7 @@ Never two agents at once. For each branch, in the order of the plan:
    - the worktree path and the branch: all reads, edits and commands happen there, and it does not switch branches
    - the contract, word for word, and the files to read
    - "The plan is approved. Do not make mockups. Do not commit. Write the tests the contract names."
+   - "Check each memory note you rely on against the code, and record `--helped` or `--wrong` for it through the `inbox` skill."
    - in a fix round also: the FAIL and must-fix lines, and the paths of `reviewer.md` and `qa.md`
 4. **Checks.** Run the checks from `CLAUDE.md` for the changed parts yourself, with the output in a file in the evidence folder. Read only the end of it. A failed check goes back to a builder as a fix round.
 5. **Reviewer.** Start `reviewer` with: the okt file path and the branch's section, the worktree path, the base, the changed file list, the check results and the evidence folder.
@@ -69,6 +70,7 @@ Never two agents at once. For each branch, in the order of the plan:
    - A FAIL that says `could not check` for a reason no builder can fix (no key, no database): no fix round. The branch can pass "with unchecked criteria". List each one under "Do first" with the command.
    - `Also seen` faults and reviewer **consider** notes: when this branch caused a fault that blocks or misleads the user, add a criterion for it to the contract (mark it "added after round <n>") and run a fix round. A cosmetic fault, a style opinion and a fault older than the branch go in Progress as follow-ups.
    - All PASS: commit (subject line and a short body). Leave the okt file out.
+   - Cases: for each must-fix and each FAIL a builder caused (not `could not check`) that the reviewer or qa did not already propose, add a proposed eval case for the agent that built it: `node scripts/agent-team/inbox.mjs add --kind case --agent <frontend|backend> --dim <dim> --evidence "<file:line>" --text "<the fault and what a good answer says>"`. The dream turns it into a case.
 8. **Progress.** Add the report to the okt file:
 
 ```
@@ -89,6 +91,13 @@ Never two agents at once. For each branch, in the order of the plan:
 1. Write "Do first" at the top of the okt file and say the same in the chat: migrations to run, the `/open-pr` order (each feature branch before the branches that build on it, `okt/<n>` last), and the checks only the user can run. Then per branch: result, evidence, choices, stale memory.
 2. `git switch -c okt/<n> origin/main`. The untracked okt file comes along. Add one line to `docs/sessions/log.md` (create it with the header below when `main` has none): date, session, branches passed/stopped, usage before and after, wall time, fix rounds, criteria that failed first time, findings per evaluator.
    `| Date | Session | Passed / stopped | Usage | Time | Fix rounds | Failed first | Findings reviewer / qa |`
-3. Save one inbox note per lesson (skill `inbox`, the agent that the lesson is for). No lesson, no note.
-4. Run the privacy check on the two files (`node scripts/agent-team/privacy-check.mjs <files>`; run it before the switch to `origin/main` when `main` does not have the script), fix what it finds, and commit the two files on `okt/<n>`.
-5. Switch back to the last feature branch. Confirm that no server runs and that no work is uncommitted. `/open-pr` runs in this worktree: `git switch <branch>`, then `/open-pr`.
+3. Add the session's statistics to `docs/results.md`, in the format that the file already has:
+   - Newest session first, under a heading with the usage and the branches passed and stopped. One row per branch in "At a glance" (`# | Change | Source | Key metric | Before | After | Status`), also for a stopped branch. Source is the PR, or the branch until it has one. Update the date line and the older rows whose PR now exists.
+   - Status in words, no emojis: Worked / Worked, with cost / **Missed** (always bold) / Not proven (built, not measured).
+   - Per branch: a `Metric | Before | After` table (`| Target` when the contract has one), "Why we did it" and "Why this result".
+   - Then update "What did not work" (Problem | Why | Next step) and "Still open".
+   - Every number comes from a results file, the okt file or a PR: open the source, do not write from memory. Each metric has a before and an after, from the same cases and with the same number of runs, or the row says the difference. A result that another branch caused goes to that branch. Misses stay in, also when the target was changed later.
+4. Save one inbox note per lesson (skill `inbox`, the agent that the lesson is for). No lesson, no note.
+5. Run the privacy check on the three files (`node scripts/agent-team/privacy-check.mjs <files>`; run it before the switch to `origin/main` when `main` does not have the script), fix what it finds, and commit the three files on `okt/<n>`.
+6. Switch back to the last feature branch. Confirm that no server runs and that no work is uncommitted. `/open-pr` runs in this worktree: `git switch <branch>`, then `/open-pr`.
+7. End the chat summary with this session's "At a glance" rows, as they stand in `docs/results.md`.

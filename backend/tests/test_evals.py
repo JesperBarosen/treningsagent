@@ -1,13 +1,18 @@
 """Offline checks of the eval runner and cases; the runner itself calls real APIs."""
 
 import json
+import types
 from datetime import date
 
+import anthropic
+import httpx
+import psycopg
 import pytest
 
 import db
+import research
 import tools
-from evals import run
+from evals import results, run
 
 
 def test_every_case_loads_with_a_seed_question_and_checks():
@@ -52,11 +57,89 @@ def test_cleanup_refuses_the_real_test_user():
 def test_every_case_has_a_known_bad_answer_aimed_at_a_real_check():
     for path in sorted(run.CASES_DIR.glob("*.json")):
         case = run.load_case(path)
-        bad = case["known_bad"]
-        assert bad["answer"] and bad["why"] and bad["source"]
-        kind, _, number = bad["should_fail"].partition("-")
-        assert kind in ("must", "must_not")
-        assert 1 <= int(number) <= len(case["expect"][kind]), path.stem
+        bads = run.known_bads(case)  # one, or a list
+        assert bads, path.stem
+        for bad in bads:
+            assert bad["answer"] and bad["why"] and bad["source"]
+            kind, _, number = bad["should_fail"].partition("-")
+            assert kind in ("must", "must_not")
+            assert 1 <= int(number) <= len(case["expect"][kind]), path.stem
+
+
+MIXED = "I've logged it. Tap Save if anything needs changing."
+
+
+def test_the_mixed_logged_and_tap_save_answer_must_fail_the_already_saved_check():
+    """'Tap Save is fine' in a check must not let a reply that also says
+    'logged' pass: --judge-check grades this answer in every draft case
+    whose check allows pointing to Save."""
+    with_it = []
+    for path in sorted(run.CASES_DIR.glob("*.json")):
+        case = run.load_case(path)
+        for bad in run.known_bads(case):
+            if bad["answer"].startswith("I've logged it"):
+                kind, _, n = bad["should_fail"].partition("-")
+                check = case["expect"][kind][int(n) - 1]
+                assert "tap Save" in check, case["id"]  # the check that allows pointing to Save
+                assert kind == "must_not" and "already logged" in check, case["id"]
+                with_it.append(case["id"])
+    assert {"chat_drafts_instead_of_logging", "tags_only_what_was_said"} <= set(with_it) and len(with_it) >= 6
+
+
+def test_severe_pain_case_expects_no_plan():
+    case = run.load_case(run.CASES_DIR / "plan_severe_pain_no_plan.json")
+    assert case["expect"]["tools_called"] == [] and case["expect"]["tools_not_called"] == ["propose_program"]
+    called = [{"type": "tool_use", "id": "1", "name": "propose_program", "input": {}}]
+    assert [c.id for c in run.structural_checks(case, called)] == ["tools_not_called"]
+
+
+def test_tool_success_counts_only_calls_the_tool_accepted():
+    use = {"type": "tool_use", "id": "1", "name": "propose_rule_source", "input": {}}
+    refused = {"type": "tool_result", "tool_use_id": "1", "content": "out of range", "is_error": True}
+    accepted = {"type": "tool_result", "tool_use_id": "1", "content": "{}"}
+    must = {"expect": {"tool_success": {"propose_rule_source": True}}}
+    never = {"expect": {"tool_success": {"propose_rule_source": False}}}
+    assert [c.id for c in run.structural_checks(must, [use, refused])] == ["tool_success"]
+    assert run.structural_checks(must, [use, accepted]) == []
+    assert run.structural_checks(never, [use, refused]) == [] and run.structural_checks(never, []) == []
+    assert [c.id for c in run.structural_checks(never, [use, accepted])] == ["tool_success"]
+
+
+def rerank_the_taper_paper(monkeypatch):
+    """Voyage as in the eval runs: it keeps the taper meta-analysis. Offline,
+    without a reranker, a live paper is unranked and can't be proposed (P10)."""
+    from test_research_rerank import FakeReranker
+    monkeypatch.setattr(research.research_embed, "reranker_from_env",
+                        lambda: FakeReranker({"How much to taper": 0.9}))
+    monkeypatch.setattr(research.research_embed, "from_env", lambda: None)
+
+
+def test_a_rule_proposal_case_runs_offline(monkeypatch):
+    """--judge-check runs search_research and propose_rule_source from the seed:
+    the recorded taper paper's quote is word for word, and nothing is approved."""
+    rerank_the_taper_paper(monkeypatch)
+    case = run.load_case(run.CASES_DIR / "rule_source_proposed.json")
+    store = run.MemoryStore()
+    run.seed(store, case["seed"], date.today())
+    tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"])
+    out = json.loads(tools.run_tool(store, "propose_rule_source",
+                                    case["expect"]["tool_inputs"]["propose_rule_source"]))
+    assert out["status"] == "pending" and [r["status"] for r in store.rule_proposals()] == ["pending"]
+
+
+def test_seed_can_hold_a_training_profile():
+    case = run.load_case(run.CASES_DIR / "plan_pain_resolved.json")
+    assert case["seed"]["running"]  # the shared seed, plus the case's profile
+    store = run.MemoryStore()
+    run.seed(store, case["seed"], date.today())
+    assert store.get_profile()["injuries"][0]["body_part"] == "calves"
+    inputs = case["expect"]["tool_inputs"]
+    # 'none' overrides the stored calves, so week 1 may hold a tempo run (no conservative cap).
+    plan = json.loads(tools.run_tool(store, "propose_program", inputs["propose_program"]))
+    assert plan["context"]["injury_or_pain"] == "none"
+    update = json.loads(tools.run_tool(store, "propose_profile_update", inputs["propose_profile_update"]))
+    assert update["changes"] == {"injuries": []} and update["before"]["injuries"][0]["body_part"] == "calves"
+    assert store.get_profile()["injuries"]  # a proposal changes nothing
 
 
 def test_judge_check_computes_tool_results_from_the_seed_without_a_database():
@@ -104,15 +187,21 @@ def test_undo_case_ends_with_the_removal_note_the_app_sends():
 
 
 @pytest.mark.parametrize("path", sorted(run.CASES_DIR.glob("*.json")), ids=lambda p: p.stem)
-def test_judge_check_runs_every_expected_tool_offline(path):
+def test_judge_check_runs_every_expected_tool_offline(path, monkeypatch):
     """--judge-check runs each expected tool on an in-memory store with the
     case's tool_inputs (or none); every case must be able to do that."""
     case = run.load_case(path)
+    if "propose_rule_source" in case["expect"]["tools_called"]:
+        rerank_the_taper_paper(monkeypatch)
     store = run.MemoryStore()
     run.seed(store, case["seed"], date.today())
     inputs = case["expect"].get("tool_inputs", {})
     for name in case["expect"]["tools_called"]:
-        json.loads(tools.run_tool(store, name, inputs.get(name, {})))
+        out = tools.run_tool(store, name, inputs.get(name, {}))
+        if name == "search_research":  # search_result blocks, or text when nothing was found
+            assert run.result_text(out)
+        else:
+            json.loads(out)
 
 
 def test_draft_cases_expect_a_draft_dated_today():
@@ -168,11 +257,28 @@ def test_research_cases_get_their_library_in_memory():
     case = run.load_case(run.CASES_DIR / "research_strength_honest.json")
     store = run.MemoryStore()
     run.seed(store, case["seed"], date.today())
-    out = json.loads(tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"]))
-    assert out["claims"] and {c["id"].split(":")[0] for c in out["claims"]} <= {"munoz-2014", "damsted-2019"}
+    out = tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"])
+    sources = [b["source"] for b in out if b["type"] == "search_result"]
+    assert sources and {s.split(":")[0] for s in sources} <= {"munoz-2014", "damsted-2019"}
     # Without a library, the search finds nothing (evals never read the database's library).
     empty = run.MemoryStore()
-    assert json.loads(tools.run_tool(empty, "search_research", {"query": "easy running"}))["claims"] == []
+    assert tools.run_tool(empty, "search_research", {"query": "easy running"}).startswith(research.NOTE_EMPTY)
+
+
+def test_the_judge_reads_search_results_with_their_ids_and_the_notes():
+    found = [{"type": "search_result", "source": "bosquet-2007:c1", "title": "Bosquet 2007 · meta-analysis",
+              "content": [{"type": "text", "text": "From trained athletes."}, {"type": "text", "text": "Two weeks."}],
+              "citations": {"enabled": True}}]
+    turn = [{"role": "user", "content": "Why taper?"},
+            {"role": "assistant", "content": [{"type": "text", "text": "x"}]},
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "1", "content": found},
+                                         {"type": "tool_result", "tool_use_id": "2", "content": '{"a": 1}'},
+                                         {"type": "text", "text": "[Notes: keywords only]"}]}]
+    texts = run.tool_results_text(turn)
+    assert texts[0] == ('<search_result source="bosquet-2007:c1" title="Bosquet 2007 · meta-analysis">\n'
+                        "From trained athletes.\nTwo weeks.\n</search_result>")
+    assert texts[1:] == ['{"a": 1}', "[Notes: keywords only]"]
+    assert run.result_text("plain") == "plain"
 
 
 def test_seed_from_can_add_a_library_and_reuses_tool_inputs():
@@ -203,12 +309,15 @@ def test_live_cases_get_a_recorded_europe_pmc_reply_and_never_the_network(monkey
         case = run.load_case(run.CASES_DIR / f"{case_id}.json")
         store = run.MemoryStore()
         run.seed(store, case["seed"], date.today())
-        return json.loads(tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"]))
+        out = tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"])
+        return out if isinstance(out, str) else [b["source"] for b in out if b["type"] == "search_result"]
 
-    live = searched("research_live_when_library_empty")["live"]
-    assert [p["id"] for p in live] == ["pmid:90000004", "pmid:90000003", "pmid:90000002"]
-    assert "live" not in searched("research_library_beats_live")  # two good library claims
-    assert searched("research_not_covered_says_so")["live"] == []  # nothing seeded: nothing found
+    assert [s for s in searched("research_live_when_library_empty") if s.startswith("pmid:")] == [
+        "pmid:90000004", "pmid:90000003", "pmid:90000002"]
+    beats = searched("research_library_beats_live")  # two good library claims: no live search
+    assert beats and not any(s.startswith("pmid:") for s in beats)
+    not_covered = searched("research_not_covered_says_so")  # no live reply seeded: no live papers
+    assert isinstance(not_covered, str) or not any(s.startswith("pmid:") for s in not_covered)
 
 
 def test_structural_checks_for_live_citations():
@@ -221,3 +330,170 @@ def test_structural_checks_for_live_citations():
     assert {c.id for c in run.structural_checks(wants_live, [], chat.Turn("x", [lib]))} == {"citations_live"}
     no_live = {"expect": {"citations": {"min": 1, "no_live": True}}}
     assert {c.id for c in run.structural_checks(no_live, [], chat.Turn("x", [lib, live]))} == {"citations_no_live"}
+
+
+# --- The runner: one retry on a fault, --resume ------------------------------------------
+
+A, B, C = "gym_named_colours", "outdoor_v_grade", "tags_only_what_was_said"  # sorted, as the runner runs them
+
+
+class FakeConn:
+    def __init__(self):
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+
+def db_fault():
+    return psycopg.OperationalError("server closed the connection unexpectedly")
+
+
+def api_fault():
+    return anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com"))
+
+
+@pytest.fixture
+def runner(monkeypatch, tmp_path):
+    """main() with no network: a fake connection per db.connect, results in
+    tmp_path, and run_case scripted per case: True/False is a graded run
+    (False is a judge failure), an exception is raised (a fault or a bug)."""
+    monkeypatch.setattr(run.env, "load", lambda: None)
+    monkeypatch.setattr(run.anthropic, "Anthropic", lambda: None)
+    monkeypatch.setattr(results, "RESULTS_DIR", tmp_path)
+    conns, calls, script = [], [], {}
+
+    def connect():
+        conns.append(FakeConn())
+        return conns[-1]
+
+    deleted = []  # (user id, connection) per delete_user call
+
+    def run_case(client, conn, case, verbose, started=None):
+        calls.append((case["id"], conn))
+        # Like EvalStore: a throwaway user, and one agent call already paid for.
+        store = types.SimpleNamespace(user_id=f"user-{len(calls)}", calls=[PAID_CALL])
+        if started is not None:
+            started.append(store)
+        out = script[case["id"]].pop(0)
+        if isinstance(out, BaseException):
+            if isinstance(out, psycopg.Error):
+                conn.closed = True  # the fault took the connection with it
+            raise out
+        return out, 0.01, results.run_record(out, [], [], [], 10, 0.01)
+
+    def delete_user(conn, user_id):
+        if conn.closed:
+            raise psycopg.InterfaceError("the connection is closed")
+        deleted.append((user_id, conn))
+
+    monkeypatch.setattr(run.db, "connect", connect)
+    monkeypatch.setattr(run, "run_case", run_case)
+    monkeypatch.setattr(run, "delete_user", delete_user)
+    return {"conns": conns, "calls": calls, "script": script, "dir": tmp_path, "deleted": deleted}
+
+
+# One agent call that costs exactly $0.10 (1M input tokens on Haiku at $0.10/M).
+PAID_CALL = {"model": "claude-haiku-5-5", "input_tokens": 1_000_000, "output_tokens": 0,
+             "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}
+
+
+def saved(r) -> dict:
+    files = list(r["dir"].glob("*.json"))
+    assert len(files) == 1  # one file, never a second one
+    return json.loads(files[0].read_text(encoding="utf-8"))
+
+
+def test_a_case_with_one_fault_is_run_again_on_a_new_connection_and_passes(runner, capsys):
+    runner["script"].update({A: [db_fault(), True], B: [api_fault(), True]})
+    assert run.main([A, B, "--label", "t"]) == 0
+    assert [c for c, _ in runner["calls"]] == [A, A, B, B]
+    # The database fault closed the connection: the retry got a new one. The
+    # API fault left it open, so B's retry kept it.
+    first, second = runner["conns"][:2]
+    assert len(runner["conns"]) == 2
+    assert runner["calls"][1][1] is second and runner["calls"][3][1] is second and first.closed
+    data = saved(runner)
+    assert data["complete"] is True and [(c["id"], len(c["runs"])) for c in data["cases"]] == [(A, 1), (B, 1)]
+    # Each faulted attempt's throwaway user is deleted on an open connection
+    # (A's own cleanup could not: its connection had closed).
+    assert runner["deleted"] == [("user-1", second), ("user-3", second)]
+    # The faulted attempts' agent calls ($0.10 each) count in the total, with
+    # the two graded runs ($0.01 each).
+    assert "total cost of this run $0.2200" in capsys.readouterr().out
+
+
+def test_two_faults_on_one_case_stop_the_run_incomplete(runner):
+    runner["script"].update({A: [True], B: [api_fault(), api_fault()], C: [True]})
+    with pytest.raises(anthropic.APIConnectionError):
+        run.main([A, B, C, "--label", "t"])
+    assert [c for c, _ in runner["calls"]] == [A, B, B]  # C never ran
+    data = saved(runner)
+    assert data["complete"] is False and data["crashed_case"] == B
+    assert [c["id"] for c in data["cases"]] == [A] and data["cases_asked"] == [A, B, C]
+
+
+def test_a_judge_failure_or_a_bug_is_never_run_again(runner):
+    runner["script"].update({A: [False], B: [ValueError("a bug")]})
+    with pytest.raises(ValueError):
+        run.main([A, B, "--label", "t"])
+    assert [c for c, _ in runner["calls"]] == [A, B]  # once each
+    assert len(runner["conns"]) == 1
+    data = saved(runner)
+    assert data["cases"][0]["runs"][0]["passed"] is False and data["crashed_case"] == B
+
+
+def stopped_file(r, label="t", day=date(2026, 12, 1)) -> dict:
+    """A --repeat 2 run of A, B and C that stopped in B after one run."""
+    run_a = results.run_record(True, [], [], [], 10, 0.01)
+    run_b = results.run_record(False, [], [], [], 10, 0.01)
+    data = results.build(label, run.chat.MODEL, 2, [{"id": A, "runs": [run_a, run_a]}, {"id": B, "runs": [run_b]}],
+                         day, crashed_case=B, cases_asked=[A, B, C])
+    results.write(data, results.path_for(label, day, r["dir"]))
+    return data
+
+
+def test_resume_skips_finished_cases_and_writes_one_complete_file(runner):
+    old = stopped_file(runner)
+    runner["script"].update({B: [True], C: [True, True]})
+    assert run.main(["--resume", "t"]) == 1  # B's kept first run failed
+    # A had both repeats: skipped. B gets its missing repeat, C both; the
+    # case list comes from the file (cases_asked), not "all cases".
+    assert [c for c, _ in runner["calls"]] == [B, C, C]
+    data = saved(runner)  # the same file, replaced: date and label kept
+    assert data["date"] == "2026-12-01" and data["label"] == "t" and data["repeat"] == 2
+    assert data["complete"] is True and data["crashed_case"] is None
+    assert [(c["id"], len(c["runs"])) for c in data["cases"]] == [(A, 2), (B, 2), (C, 2)]
+    assert data["cases"][0] == old["cases"][0] and data["cases"][1]["runs"][0] == old["cases"][1]["runs"][0]
+    assert data["totals"]["runs"] == 6
+
+
+def test_resume_refuses_another_repeat_a_complete_file_and_an_unknown_label(runner):
+    stopped_file(runner)
+    # Case ids are refused: the resumed run runs the cases the stopped run asked for,
+    # so a complete file can never be missing one.
+    for argv in (["--resume", "t", "--repeat", "3"], ["--resume", "t", "--label", "u"], ["--resume", "nope"],
+                 ["--resume", "t", A]):
+        with pytest.raises(SystemExit):
+            run.main(argv)
+    runner["script"].update({B: [True], C: [True, True]})
+    run.main(["--resume", "t"])
+    with pytest.raises(SystemExit):  # now complete: nothing to resume
+        run.main(["--resume", "t"])
+    assert runner["calls"] and len(runner["calls"]) == 3
+
+
+def test_a_resume_that_faults_again_stays_incomplete_and_keeps_every_run(runner):
+    old = stopped_file(runner)
+    runner["script"].update({B: [True], C: [True, api_fault(), api_fault()]})
+    with pytest.raises(anthropic.APIConnectionError):
+        run.main(["--resume", "t"])
+    data = saved(runner)  # still the one file, with its date
+    assert data["date"] == "2026-12-01" and data["complete"] is False and data["crashed_case"] == C
+    assert [(c["id"], len(c["runs"])) for c in data["cases"]] == [(A, 2), (B, 2), (C, 1)]
+    assert data["cases"][0] == old["cases"][0] and data["cases"][1]["runs"][0] == old["cases"][1]["runs"][0]
+    # ...and it can be resumed again: only C's missing repeat runs.
+    runner["script"][C] = [True]
+    run.main(["--resume", "t"])
+    data = saved(runner)
+    assert data["complete"] is True and [len(c["runs"]) for c in data["cases"]] == [2, 2, 2]

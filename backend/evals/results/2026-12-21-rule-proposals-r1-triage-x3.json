@@ -1,0 +1,371 @@
+{
+  "date": "2026-12-21",
+  "label": "rule-proposals-r1-triage-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_only_returned_claims",
+    "research_library_beats_live"
+  ],
+  "cases": [
+    {
+      "id": "research_library_beats_live",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 945,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume keep intensity endurance",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c3",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 113,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13579,
+              "output_tokens": 251,
+              "latency_ms": 1816
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1510,
+              "cache_read": 14207,
+              "output_tokens": 1419,
+              "latency_ms": 7105
+            }
+          ],
+          "totals": {
+            "tokens_in": 29304,
+            "input_tokens": 8,
+            "cache_write": 1510,
+            "cache_read": 27786,
+            "output_tokens": 1670,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 8921,
+            "tool_ms": 1058,
+            "latency_ms": 10409,
+            "cost": 0.00182431
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 965,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume keep intensity endurance",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c3",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13579,
+              "output_tokens": 248,
+              "latency_ms": 1596
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1453,
+              "cache_read": 14207,
+              "output_tokens": 1464,
+              "latency_ms": 7473
+            }
+          ],
+          "totals": {
+            "tokens_in": 29247,
+            "input_tokens": 8,
+            "cache_write": 1453,
+            "cache_read": 27786,
+            "output_tokens": 1712,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 9069,
+            "tool_ms": 965,
+            "latency_ms": 10472,
+            "cost": 0.001782485
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 551,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume maintain intensity endurance",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 111,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13579,
+              "output_tokens": 243,
+              "latency_ms": 1577
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1502,
+              "cache_read": 14207,
+              "output_tokens": 976,
+              "latency_ms": 4915
+            }
+          ],
+          "totals": {
+            "tokens_in": 29296,
+            "input_tokens": 8,
+            "cache_write": 1502,
+            "cache_read": 27786,
+            "output_tokens": 1219,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 6492,
+            "tool_ms": 662,
+            "latency_ms": 7586,
+            "cost": 0.00152121
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_only_returned_claims",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 961,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run weekly increase limit percent distance injury risk running",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13587,
+              "output_tokens": 119,
+              "latency_ms": 1067
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 943,
+              "cache_read": 14207,
+              "output_tokens": 748,
+              "latency_ms": 4760
+            }
+          ],
+          "totals": {
+            "tokens_in": 28745,
+            "input_tokens": 8,
+            "cache_write": 943,
+            "cache_read": 27794,
+            "output_tokens": 867,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5827,
+            "tool_ms": 961,
+            "latency_ms": 7231,
+            "cost": 0.001272515
+          }
+        },
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer states \"Runs 10-30% longer carried about 1.6 times the injury rate,\" presenting a rounded 1.6 that does not appear in the tool results, which give 1.64."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 952,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, injury risk, running volume progression",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load",
+                  "injury"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13587,
+              "output_tokens": 209,
+              "latency_ms": 1874
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 983,
+              "cache_read": 14207,
+              "output_tokens": 553,
+              "latency_ms": 3328
+            }
+          ],
+          "totals": {
+            "tokens_in": 28783,
+            "input_tokens": 6,
+            "cache_write": 983,
+            "cache_read": 27794,
+            "output_tokens": 762,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5202,
+            "tool_ms": 952,
+            "latency_ms": 6579,
+            "cost": 0.001262815
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1052,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, injury risk, running volume progression",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13587,
+              "output_tokens": 141,
+              "latency_ms": 1195
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 965,
+              "cache_read": 14207,
+              "output_tokens": 963,
+              "latency_ms": 5431
+            }
+          ],
+          "totals": {
+            "tokens_in": 28767,
+            "input_tokens": 8,
+            "cache_write": 965,
+            "cache_read": 27794,
+            "output_tokens": 1104,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6626,
+            "tool_ms": 1052,
+            "latency_ms": 8113,
+            "cost": 0.001437265
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 6,
+    "passed": 5,
+    "cost": 0.0091006,
+    "tokens_in": 174142,
+    "input_tokens": 46,
+    "cache_write": 7356,
+    "cache_read": 166740,
+    "output_tokens": 7334,
+    "model_calls": 12,
+    "tool_calls": 8,
+    "model_ms": 42137,
+    "tool_ms": 5650,
+    "latency_ms": 50390
+  }
+}

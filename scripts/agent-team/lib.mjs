@@ -8,6 +8,14 @@ import path from "node:path";
 export const AGENTS = ["planner", "frontend", "backend", "reviewer", "qa"];
 export const NOTE_TYPES = ["mistake", "pattern", "preference", "source"];
 export const CONFIDENCE = ["low", "med", "high"];
+// Memory notes and learned rules: "general" is a lesson for any repo (the user's toolkit),
+// "project" needs this repo. A link to a repo file makes a note "project".
+export const SCOPES = ["general", "project"];
+// Eval cases. suite: "core" (written by hand) or "learned" (from a real mistake, added by a dream).
+// dim: what the case measures. The coach evals get the same three fields (suite, dim, known_good).
+export const SUITES = ["core", "learned"];
+export const DIMS = ["correctness", "repo-rules", "design", "security", "tests", "evidence", "scope"];
+export const MAX_CASES = 12; // per agent
 
 // The inbox lives outside the repo, so a note can never be committed by accident.
 export function inboxDir() {
