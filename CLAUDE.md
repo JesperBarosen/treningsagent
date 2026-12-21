@@ -42,7 +42,7 @@ Five agents with their own memory, a dream on Sunday and Wednesday, and evals. D
 ## Pull requests
 - When a part is done, push the branch and open a PR with `gh`.
 - PR titles are plain English and describe the change (e.g. "Add the dashboard page"), with no prefixes or ticket codes.
-- Fill in `.github/pull_request_template.md`: What, Why, How it was tested, Screenshots (UI only) and Follow-ups.
+- Fill in `.github/pull_request_template.md`: What, Why, How it was tested, Screenshots (when the change shows in the app) and Follow-ups.
 - Label every PR (`gh pr create --label ...`):
   - exactly one type label: `type: feature`, `type: fix`, `type: refactor`, `type: docs`, `type: test` or `type: chore`
   - one or more area labels: `area: backend`, `area: frontend`, `area: agent`, `area: evals`, `area: database` or `area: infra`
