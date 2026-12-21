@@ -3,7 +3,8 @@
   Registers, switches on or switches off the weekly dream (Windows Task Scheduler).
 
 .DESCRIPTION
-  Default: registers the task "Treningsagent weekly dream", every Sunday at 20:00. The task
+  Default: registers the task "Treningsagent weekly dream", every Sunday and Wednesday at 20:00
+  (run-dream.mjs skips a run when nothing is new since the last dream). The task
   runs `node scripts/agent-team/run-dream.mjs` in the main repo folder. That script makes its
   own worktree on a dream/<date> branch and commits locally. It never pushes.
 
@@ -74,12 +75,12 @@ if (-not (Test-Path $script) -and -not $WhatIfPreference) {
 }
 
 $action = New-ScheduledTaskAction -Execute $node -Argument "`"$script`"" -WorkingDirectory $RepoFolder
-$trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At $Time
+$trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday, Wednesday -At $Time
 # Run only when the user is logged in (the transcripts are on this PC), and catch up after a missed start.
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 3) -DontStopOnIdleEnd -AllowStartIfOnBatteries
 
-if ($PSCmdlet.ShouldProcess($TaskName, "Register: every Sunday at $Time run $node `"$script`" in $RepoFolder")) {
+if ($PSCmdlet.ShouldProcess($TaskName, "Register: every Sunday and Wednesday at $Time run $node `"$script`" in $RepoFolder")) {
   Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
     -Description 'Builds the Treningsagent agents memory from the inbox and transcripts. Commits locally on dream/<date>. Never pushes.' | Out-Null
-  Write-Host "Registered '$TaskName': Sundays at $Time. Switch it off with -Off, remove it with -Unregister."
+  Write-Host "Registered '$TaskName': Sundays and Wednesdays at $Time. Switch it off with -Off, remove it with -Unregister."
 }

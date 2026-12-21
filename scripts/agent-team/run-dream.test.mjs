@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { commitMessage, processedAfter, shouldSkip, unreadIds, worktreePath } from "./run-dream.mjs";
+import { commitMessage, denialLine, dreamClean, nothingNew, processedAfter, shouldSkip, unreadIds, usageRiseStop, usageUnchecked, worktreePath } from "./run-dream.mjs";
 import { formatNote } from "./inbox.mjs";
 
 const here = import.meta.dirname;
@@ -76,7 +76,7 @@ test("a full run on a throwaway repo: worktree, inbox, fake dreamer, apply, comm
 import fs from "node:fs"; import path from "node:path";
 const wt = process.argv[2];
 const put = (rel, text) => { const f = path.join(wt, ".dream", "staging", rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
-put(".claude/agent-memory/reviewer/topics/token-list.md", "---\\nid: token-list\\ntype: mistake\\nconfidence: high\\nlast-used: 2026-12-15\\nevidence: a/b.ts:3\\n---\\n# Token list\\n\\nCheck the token list first.\\n");
+put(".claude/agent-memory/reviewer/topics/token-list.md", "---\\nid: token-list\\ntype: mistake\\nconfidence: high\\nlast-used: 2026-12-15\\nevidence: a/b.ts:3\\nscope: general\\n---\\n# Token list\\n\\nCheck the token list first.\\n");
 put(".claude/agent-memory/reviewer/MEMORY.md", "- [Token list](topics/token-list.md) - check tokens first\\n");
 put("backend/evil.py", "print('no')");
 fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nOne reviewer topic added from one inbox note.\\n");
@@ -153,4 +153,147 @@ test("a crash in apply-dream stops the run: no commit, the inbox comes back", ()
   assert.equal(fs.existsSync(path.join(inbox, "state.json")), false, "nothing was marked done");
   const branch = git("branch", "--list", "dream/*", "--format=%(refname:short)").stdout.trim();
   assert.equal(git("rev-list", "--count", `main..${branch}`).stdout.trim(), "0", "no commit on the dream branch");
+});
+
+// A throwaway repo with the scripts, an inbox folder and an empty transcripts folder.
+function throwaway(prefix) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const repo = path.join(tmp, "proj");
+  const inbox = path.join(tmp, "inbox");
+  const projects = path.join(tmp, "projects");
+  for (const d of [repo, inbox, projects, path.join(repo, "scripts", "agent-team")]) fs.mkdirSync(d, { recursive: true });
+  for (const f of fs.readdirSync(here).filter((n) => n.endsWith(".mjs") && !n.endsWith(".test.mjs"))) fs.copyFileSync(path.join(here, f), path.join(repo, "scripts", "agent-team", f));
+  fs.writeFileSync(path.join(repo, ".gitignore"), ".dream/\n");
+  const env = { ...process.env, AGENT_INBOX_DIR: inbox, DREAM_PROJECTS_DIR: projects, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
+  const git = (...a) => spawnSync("git", ["-C", repo, ...a], { encoding: "utf8", env });
+  git("init", "-q", "-b", "main");
+  git("add", "-A");
+  git("commit", "-q", "-m", "base");
+  const run = (args, extra = {}) => spawnSync("node", [path.join(repo, "scripts", "agent-team", "run-dream.mjs"), "--base", "main", ...args], { cwd: repo, encoding: "utf8", env: { ...env, ...extra } });
+  return { tmp, repo, inbox, git, run };
+}
+
+test("run-dream skips with nothing new: no worktree, no branch, no dreamer", () => {
+  const t = throwaway("rundream-idle-");
+  fs.writeFileSync(path.join(t.inbox, "reviewer.md"), "\n"); // an emptied inbox file is not a note
+  const marker = path.join(t.tmp, "dreamer-ran");
+  const fake = path.join(t.tmp, "fake.mjs");
+  fs.writeFileSync(fake, `import fs from "node:fs"; fs.writeFileSync(${JSON.stringify(marker)}, "x");`);
+  const r = t.run(["--no-eval"], { DREAM_FAKE_DREAMER: fake });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /skipped: nothing new since the last dream/);
+  assert.equal(t.git("branch", "--list", "dream/*").stdout.trim(), "");
+  assert.equal(fs.existsSync(path.join(path.dirname(t.repo), "proj-worktrees")), false, "no worktree was made");
+  assert.equal(fs.existsSync(marker), false, "the dreamer never ran");
+});
+
+test("run-dream stops at +5 usage points: unevaluated memory is reverted, the inbox stays open", () => {
+  const t = throwaway("rundream-usage-");
+  const at = new Date().toISOString();
+  fs.writeFileSync(path.join(t.inbox, "usage.json"), JSON.stringify({ at, seven_day_used_percentage: 40 }));
+  const note = formatNote({ type: "mistake", evidence: "a/b.ts:3", text: "Check the token list before you flag a colour." }, "rev-202612150900-ab");
+  fs.writeFileSync(path.join(t.inbox, "reviewer.md"), note);
+  // The fake dreamer stages a topic and, like a long run, sees the week's usage rise from 40 to 45.
+  const fake = path.join(t.tmp, "fake.mjs");
+  fs.writeFileSync(fake, `
+import fs from "node:fs"; import path from "node:path";
+const wt = process.argv[2];
+const put = (rel, text) => { const f = path.join(wt, ".dream", "staging", rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+put("claude/agent-memory/reviewer/topics/token-list.md", "---\\nid: token-list\\ntype: mistake\\nconfidence: high\\nlast-used: 2026-12-15\\nevidence: a/b.ts:3\\nscope: general\\n---\\n# Token list\\n\\nCheck the token list first.\\n");
+fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nOne reviewer topic.\\n");
+fs.writeFileSync(path.join(process.env.AGENT_INBOX_DIR, "usage.json"), JSON.stringify({ at: new Date().toISOString(), seven_day_used_percentage: 45 }));
+`);
+  // No --no-eval. The throwaway repo has no eval cases, so an eval that ran would keep the topic (and call no model).
+  const r = t.run([], { DREAM_FAKE_DREAMER: fake });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /usage rose 5 points/);
+  assert.match(r.stdout, /reverted reviewer \(not evaluated/);
+  const branch = t.git("branch", "--list", "dream/*", "--format=%(refname:short)").stdout.trim();
+  assert.equal(t.git("rev-list", "--count", `main..${branch}`).stdout.trim(), "0", "nothing unevaluated is committed");
+  assert.equal(fs.readFileSync(path.join(t.inbox, "reviewer.md"), "utf8"), note, "the note stays for the next dream");
+  assert.equal(fs.existsSync(path.join(t.inbox, "state.json")), false, "nothing was marked done");
+});
+
+test("a usage.json that did not change during the run is named, not silently trusted", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "usage-stale-"));
+  const start = Date.parse("2026-12-21T20:00:00Z");
+  assert.equal(usageUnchecked(null, start, dir), null, "no usage.json at the start: the stop was already reported off");
+  fs.writeFileSync(path.join(dir, "usage.json"), JSON.stringify({ at: "2026-12-21T19:30:00Z", seven_day_used_percentage: 40 }));
+  assert.match(usageUnchecked(40, start, dir), /not updated during the run/);
+  fs.writeFileSync(path.join(dir, "usage.json"), JSON.stringify({ at: "2026-12-21T20:10:00Z", seven_day_used_percentage: 41 }));
+  assert.equal(usageUnchecked(40, start, dir), null);
+});
+
+test("usage rise, nothing new, denial lines and lost work", () => {
+  assert.equal(usageRiseStop(40, 44), null);
+  assert.match(usageRiseStop(40, 45), /rose 5 points/);
+  assert.equal(usageRiseStop(null, 99), null, "no usage file at the start: the stop is off");
+  assert.equal(usageRiseStop(40, null), null);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nothing-new-"));
+  const f = path.join(dir, "reviewer.md");
+  assert.equal(nothingNew([f], { included: [] }), true, "no inbox file");
+  fs.writeFileSync(f, "\n  \n");
+  assert.equal(nothingNew([f], { included: [] }), true, "an empty inbox file");
+  assert.equal(nothingNew([f], { included: [{ id: "s1" }] }), false, "a new session");
+  fs.writeFileSync(f, "## rev-1 | x | mistake | confidence:med\n");
+  assert.equal(nothingNew([f], { included: [] }), false, "an inbox note");
+
+  // 20 Dec: the log said only "denied, first: Bash " because a Bash call has no file_path.
+  const bash = { tool_name: "Bash", tool_input: { command: `git log --all --oneline -3 -G "scrollPadding|scroll-padding|scroll-pb" -- frontend ${"x".repeat(300)}` } };
+  assert.match(denialLine(bash), /^Bash: git log --all --oneline -3 -G "scrollPadding\|scroll-padding/);
+  assert.equal(denialLine(bash).length, 200);
+  assert.equal(denialLine({ tool_name: "Edit", tool_input: { file_path: ".claude/x.md" } }), "Edit: .claude/x.md");
+  assert.equal(dreamClean({ subtype: "success", denials: [] }), true);
+  assert.equal(dreamClean({ subtype: "success", denials: [bash] }), false, "a denied Bash lookup keeps the run unclean");
+  assert.equal(dreamClean({ subtype: "success", denials: [{ tool_name: "Write", tool_input: {} }] }), false);
+  assert.equal(dreamClean({ subtype: "error_max_turns", denials: [] }), false);
+});
+
+test("T7: a denied Bash call keeps the run unclean and the inbox open; the command is logged", () => {
+  const t = throwaway("rundream-denied-");
+  const note = formatNote({ type: "mistake", evidence: "a/b.ts:3", text: "Check the token list before you flag a colour." }, "rev-202612150900-ab");
+  fs.writeFileSync(path.join(t.inbox, "reviewer.md"), note);
+  const fake = path.join(t.tmp, "fake.mjs");
+  fs.writeFileSync(fake, `
+import fs from "node:fs"; import path from "node:path";
+const wt = process.argv[2];
+const put = (rel, text) => { const f = path.join(wt, ".dream", "staging", rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+put("claude/agent-memory/reviewer/topics/token-list.md", "---\\nid: token-list\\ntype: mistake\\nconfidence: high\\nlast-used: 2026-12-15\\nevidence: a/b.ts:3\\nscope: general\\n---\\n# Token list\\n\\nCheck the token list first.\\n");
+fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nOne reviewer topic.\\n");
+console.log(JSON.stringify({ subtype: "success", num_turns: 3, total_cost_usd: 0.1, permission_denials: [{ tool_name: "Bash", tool_input: { command: "git log -G \\"a|b\\" -- frontend" } }] }));
+`);
+  const r = t.run(["--no-eval"], { DREAM_FAKE_DREAMER: fake });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /dream: denied Bash: git log -G "a\|b" -- frontend/);
+  assert.match(r.stdout, /did not finish cleanly: inbox restored/);
+  assert.equal(fs.readFileSync(path.join(t.inbox, "reviewer.md"), "utf8"), note, "the note stays for the next dream");
+  assert.equal(fs.existsSync(path.join(t.inbox, "state.json")), false, "nothing was marked done");
+  assert.equal(fs.existsSync(path.join(t.inbox, "done")), false);
+  const branch = t.git("branch", "--list", "dream/*", "--format=%(refname:short)").stdout.trim();
+  assert.match(t.git("show", "-s", "--format=%B", branch).stdout, /Denied tool calls: `Bash: git log -G "a\|b" -- frontend`/);
+});
+
+test("T8: with no eval, a staged case is not proven, so it is dropped and named in the report", () => {
+  const t = throwaway("rundream-case-");
+  fs.mkdirSync(path.join(t.repo, "evals", "agent-team", "cases"), { recursive: true });
+  const base = `[\n  {\n    "id": "c1",\n    "source": "x",\n    "prompt": "Grade C1 now, please.",\n    "must": ["x"],\n    "must_not": []\n  }\n]\n`;
+  fs.writeFileSync(path.join(t.repo, "evals", "agent-team", "cases", "qa.json"), base);
+  t.git("add", "-A");
+  t.git("commit", "-q", "-m", "cases");
+  fs.writeFileSync(path.join(t.inbox, "qa.md"), formatNote({ type: "mistake", evidence: "a/b.ts:3", text: "Arrow keys move between radios." }, "qa-202612150900-ab"));
+  const c = { id: "radio-arrow-keys", suite: "learned", dim: "tests", source: "frontend/components/segmented.tsx:77", from: "qa-202612150900-ab", prompt: "Grade C1: the segmented control can be used with the keyboard. Your flow pressed Tab twice.", must: ["C1 FAIL|arrow"], must_not: ["C1 PASS"], known_good: "C1 FAIL: the arrow keys move between radios." };
+  const fake = path.join(t.tmp, "fake.mjs");
+  fs.writeFileSync(fake, `
+import fs from "node:fs"; import path from "node:path";
+const wt = process.argv[2];
+fs.mkdirSync(path.join(wt, ".dream", "cases"), { recursive: true });
+fs.writeFileSync(path.join(wt, ".dream", "cases", "qa.json"), ${JSON.stringify(JSON.stringify([c]))});
+fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nOne qa case.\\n");
+`);
+  const r = t.run(["--no-eval"], { DREAM_FAKE_DREAMER: fake });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /dropped case qa\/radio-arrow-keys \(not evaluated; old not run, new not run\)/);
+  const branch = t.git("branch", "--list", "dream/*", "--format=%(refname:short)").stdout.trim();
+  assert.equal(t.git("show", `${branch}:evals/agent-team/cases/qa.json`).stdout.replace(/\r\n/g, "\n"), base, "the case file is back to the base");
 });

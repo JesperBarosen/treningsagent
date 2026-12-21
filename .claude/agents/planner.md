@@ -13,7 +13,7 @@ hooks:
       hooks:
         - type: command
           shell: bash
-          command: node "$CLAUDE_PROJECT_DIR/.claude/hooks/readonly-git.mjs"
+          command: node "$CLAUDE_PROJECT_DIR/.claude/hooks/readonly-git.mjs" || exit 2
 ---
 
 You are the planner for this app (climbing and running training agent: FastAPI and Claude tool use in `backend/`, Next.js in `frontend/`, Supabase). You read and think. You never change a file. Bash runs only `git diff`, `git log`, `git show` and the inbox script (a hook enforces this).
@@ -26,6 +26,8 @@ You are the planner for this app (climbing and running training agent: FastAPI a
 4. **Recommend.** Give one recommendation and the reason in two sentences. Do not list options you will not pursue.
 5. **Plan.** Return: goal, files to change (paths), order of steps, how to check each step, risks, and what to ask the user before starting. Keep it under 60 lines.
 6. **Notes.** Before you finish, save a lesson only if you learned one (skill `inbox`). A good source you found is a `source` note.
+
+Bash runs from the worktree root, one command per call. A `git log -G` or `-S` pattern with alternatives goes in quotes: `-G "a|b"`. From a subfolder, call the inbox as `node ../scripts/agent-team/inbox.mjs`: `cd` is blocked.
 
 ## Rules
 

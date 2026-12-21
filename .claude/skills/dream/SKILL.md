@@ -1,6 +1,6 @@
 ---
 name: dream
-description: Builds the agents' memory from their inbox notes and from my transcripts, on a dream/<date> branch, and keeps the change only if the agents' evals do not get worse. Weekly through Task Scheduler, or by hand.
+description: Builds the agents' memory and eval cases from their inbox notes and from my transcripts, on a dream/<date> branch, and keeps the change only if the agents' evals do not get worse. Sunday and Wednesday through Task Scheduler, or by hand.
 disable-model-invocation: true
 argument-hint: "[--backfill --since YYYY-MM-DD] [--base <branch>] [--no-eval]"
 ---
@@ -13,13 +13,13 @@ You are in a normal session. Run the orchestrator and report its output. Do not 
 
 `node scripts/agent-team/run-dream.mjs $ARGUMENTS`
 
-It checks the off switch, makes a worktree on `dream/<date>`, builds the digest, starts a headless `claude -p "/dream" --agent dreamer` in that worktree, applies and evals the result, and commits once. Print its summary and the path of the report. Do not push. The user reviews the branch and runs `/open-pr`.
+It checks the off switch, skips when nothing is new since the last dream, stops at a clean point when the week's usage rose 5 points during the run, makes a worktree on `dream/<date>`, builds the digest, starts a headless `claude -p "/dream" --agent dreamer` in that worktree, applies and evals the result, and commits once. Print its summary and the path of the report. Do not push. The user reviews the branch and runs `/open-pr`.
 
 ## Mode B: consolidate (`.dream/context.json` exists; you are the `dreamer` agent)
 
 Inputs, all read-only: `.dream/context.json` (date, mode), `.dream/input/digest.md` (a filtered digest of transcripts, newest first), `.dream/input/digest-stats.json`, `.dream/input/inbox/<agent>.md` (notes the agents wrote), and the repo itself (current memory in `.claude/agent-memory/`).
 
-Output, the only place you write: `.dream/staging/<repo-relative path>` (a file there replaces the repo file) and `.dream/report.md`. **Write `.claude/` paths without the dot:** stage `.claude/agent-memory/reviewer/MEMORY.md` as `.dream/staging/claude/agent-memory/reviewer/MEMORY.md`. A path with `.claude` in it is protected and your write would be denied. `apply-dream.mjs` maps `claude/` back to `.claude/`. Use the Write tool; Bash cannot write. `apply-dream.mjs` copies the staged files and rejects any path outside its allowlist, any text with a personal path, email, secret or 12 words copied from the digest, and any broken link.
+Output, the only place you write: `.dream/staging/<repo-relative path>` (a file there replaces the repo file), `.dream/cases/<agent>.json` (new eval cases, step 5b) and `.dream/report.md`. `run-dream.mjs` appends the sections "General notes, for your toolkit", "Project notes" and "Eval cases" to your report from what apply-dream accepted, so do not write them yourself. **Write `.claude/` paths without the dot:** stage `.claude/agent-memory/reviewer/MEMORY.md` as `.dream/staging/claude/agent-memory/reviewer/MEMORY.md`. A path with `.claude` in it is protected and your write would be denied. `apply-dream.mjs` maps `claude/` back to `.claude/`. Use the Write tool; Bash cannot write. `apply-dream.mjs` copies the staged files and rejects any path outside its allowlist, any text with a personal path, email, secret or 12 words copied from the digest, and any broken link.
 
 ### Three layers
 
@@ -30,7 +30,7 @@ Output, the only place you write: `.dream/staging/<repo-relative path>` (a file 
 ### Steps
 
 1. **Read.** Read the context, the inbox, then the digest from the top (newest first). Read the current `MEMORY.md` of each agent that has an inbox note or a related digest event.
-2. **Check each claim against the repo.** Open the `file:line`, the PR (`git show`, `git log`) or the test an inbox note names. A claim you cannot confirm is not written. List it in the report under "Not confirmed". A note that contradicts the current code is stale: say so and do not write it.
+2. **Check each claim against the repo.** Open the `file:line`, the PR (`git show`, `git log`) or the test an inbox note names. Bash takes one git command per call; quote a `-G`/`-S` pattern with alternatives (`-G "a|b"`), and use `git show <commit>:<path>` to read an old file. A claim you cannot confirm is not written. List it in the report under "Not confirmed". A note that contradicts the current code is stale: say so and do not write it.
 3. **Newest evidence wins.** When two notes disagree, keep the one with newer, checked evidence, and change or delete the older topic. A note marked `wrong` in a `used` line: re-check it, then fix, narrow or delete it.
 4. **Write knowledge.** For each lesson that is checked and useful for future work, write or update one topic file in the staging folder:
 
@@ -41,6 +41,7 @@ Output, the only place you write: `.dream/staging/<repo-relative path>` (a file 
    confidence: low | med | high
    last-used: <today, YYYY-MM-DD>
    evidence: <file:line; #PR; commit; test name>
+   scope: general | project
    ---
    # <Short title>
 
@@ -49,8 +50,20 @@ Output, the only place you write: `.dream/staging/<repo-relative path>` (a file 
    See also: [<other title>](<other-id>.md)
    ```
 
-   Link to related topics of the same agent (`other-id.md`) or of another agent (`../../<agent>/topics/<id>.md`). Every topic links to at least one related topic when the agent has two or more. Then rewrite that agent's `MEMORY.md` as an index: one line per topic, `- [Title](topics/<id>.md) — one-line hook`, grouped under headings, at most 150 lines. Merge duplicates. Write each agent's full `MEMORY.md`, not a patch.
-5. **Write procedures.** A knowledge note becomes a rule in an agent's learned block only with evidence from at least two sessions or PRs, or after the same mistake appeared twice. Copy the agent file to staging with only the text between `<!-- learned:start -->` and `<!-- learned:end -->` changed. One line per rule: `- <imperative rule>. (topic-id)`. At most 10 rules per agent; drop the weakest first. You may also update the four notes in `docs/` (`claude-code-playbook.md`, `workflow.md`, `toolkit-plan.md`, `skills-guide.md`) when the evidence shows a line there is wrong or missing.
+   **Scope.** `general`: the lesson holds in any repo (how to test, review, run a shell or a model), so it can go in the user's toolkit. `project`: it needs this repo. A body that links or names a repo file (`backend/...`, `frontend/...`, `docs/...`, `CLAUDE.md` and the like) is `project`; apply-dream rejects it as `general`. The `evidence` line does not count, and a link to another memory note does not either. To keep a lesson general, state it without the repo path and leave the path in `evidence`. Older topics have no `scope`: add it to every topic you rewrite. apply-dream accepts an untouched old topic without it and counts it in the report.
+
+   Link to related topics of the same agent (`other-id.md`) or of another agent (`../../<agent>/topics/<id>.md`). Every topic links to at least one related topic when the agent has two or more. Then rewrite that agent's `MEMORY.md` as an index: one line per topic, `- [Title](topics/<id>.md) — one-line hook`, grouped under headings, at most 150 lines. Merge duplicates. Write each agent's full `MEMORY.md`, not a patch. An agent with no memory folder yet (such as `qa`) gets one this way: stage `claude/agent-memory/<agent>/MEMORY.md` and its topics.
+5. **Write procedures.** A knowledge note becomes a rule in an agent's learned block only with evidence from at least two sessions or PRs, or after the same mistake appeared twice. Copy the agent file to staging with only the text between `<!-- learned:start -->` and `<!-- learned:end -->` changed. One line per rule: `- <imperative rule>. (topic-id, general)` or `(topic-id, project)`, with the same scope rule as topics. A rule you add or change needs the scope; give it to the old rules you keep, too. At most 10 rules per agent; drop the weakest first.
+5b. **Write eval cases.** Each inbox note of type `case` (a reviewer must-fix or a qa FAIL) proposes a case for its agent. Check the fault against the code (the `file:line`, the commit). If it holds, add the case to `.dream/cases/<agent>.json`, a JSON list (use Edit; the file may be new):
+
+   ```json
+   [{ "id": "<lower-case-hyphens>", "suite": "learned", "dim": "<the note's dim>", "source": "<file:line or #PR>", "from": "<inbox note id>",
+      "prompt": "<a self-contained task or diff in the style of evals/agent-team/cases/<agent>.json; say 'Do not run git' or 'Do not run anything'>",
+      "must": ["<regex a good answer matches>"], "must_not": ["<regex a bad answer matches>"],
+      "known_good": "<a short answer that passes must and must_not>" }]
+   ```
+
+   The case must fail on the agent's old memory and pass once the lesson is learned: ask for the specific fix, not a word any answer uses. A habit a strong model already has (Tab order, a failing request, a roving tabindex) makes a case that passes without memory; aim `must` at the part of the lesson only this repo teaches (on 21 Dec, even "the prompt size is in the cache tokens" passed 2 of 3 runs on the old memory). Write a topic with the lesson too, so the new memory can pass it. Write the case before you look at any answer, and never change it after: run-dream keeps a new case only when it failed on the old memory and passed on the new one, and drops the rest with the reason in the report. Read the agent's case file first and skip a case it already has (same fault or same prompt). apply-dream checks the fields, checks that `known_good` passes, runs the privacy check, drops duplicates and keeps at most 12 cases per agent (the oldest learned case goes first). List each case you added or skipped under `## Knowledge`, with the reason. You may also update the four notes in `docs/` (`claude-code-playbook.md`, `workflow.md`, `toolkit-plan.md`, `skills-guide.md`) when the evidence shows a line there is wrong or missing.
 6. **Do not change** any project skill (`.claude/skills/`, including this one), `CLAUDE.md`, hooks, `settings.json` or `frontend/DESIGN.md`. Propose such changes in the report instead (step 7). One agent's evals cannot gate them, and `apply-dream.mjs` rejects them.
 7. **Write `.dream/report.md`** with these headings, in this order. It becomes the commit message, so keep it under 120 lines:
    - `# Dream <date>`: one paragraph, what changed and why.

@@ -5,20 +5,29 @@
 //        --evidence "frontend/app/chat.tsx:42" --text "What happened and what to do next time."
 //   node scripts/agent-team/inbox.mjs used --agent reviewer --note <topic-id> --helped
 //   node scripts/agent-team/inbox.mjs used --agent reviewer --note <topic-id> --wrong --text "Why"
+//   node scripts/agent-team/inbox.mjs add --kind case --agent backend --dim correctness \
+//        --evidence "backend/plans.py:120" --text "The fault, the input that shows it, and what a good answer says."
 // <topic-id> is the name of a topic file in your memory, without ".md".
+// --kind case proposes an eval case for --agent (a reviewer must-fix or a qa FAIL). The dream
+// turns it into a case in evals/agent-team/cases/<agent>.json once it is confirmed against the code.
 //
 // The script refuses a note with no evidence, so the dreamer can check every claim.
 import fs from "node:fs";
 import path from "node:path";
-import { AGENTS, CONFIDENCE, NOTE_TYPES, inboxDir, parseArgs } from "./lib.mjs";
+import { AGENTS, CONFIDENCE, DIMS, NOTE_TYPES, inboxDir, parseArgs } from "./lib.mjs";
 
 // file:line, a PR or issue (#123), a commit hash, or a test (test:name / path::name).
-const EVIDENCE = /[\w./\\-]+\.\w+:\d+|#\d+|\b[0-9a-f]{7,40}\b|\btest:\S+|\S+::\S+/;
+export const EVIDENCE =/[\w./\\-]+\.\w+:\d+|#\d+|\b[0-9a-f]{7,40}\b|\btest:\S+|\S+::\S+/;
 
 export function validateNote(a) {
   const errors = [];
+  const kind = a.kind ?? "note";
+  if (!["note", "case"].includes(kind)) errors.push("--kind must be note or case");
   if (!AGENTS.includes(a.agent)) errors.push(`--agent must be one of ${AGENTS.join(", ")}`);
-  if (!NOTE_TYPES.includes(a.type)) errors.push(`--type must be one of ${NOTE_TYPES.join(", ")}`);
+  if (kind === "case") {
+    // A proposed eval case: a reviewer must-fix or a qa FAIL. --agent is the agent the case tests.
+    if (!DIMS.includes(a.dim)) errors.push(`--dim must be one of ${DIMS.join(", ")}`);
+  } else if (!NOTE_TYPES.includes(a.type)) errors.push(`--type must be one of ${NOTE_TYPES.join(", ")}`);
   if (a.confidence !== undefined && !CONFIDENCE.includes(a.confidence)) {
     errors.push(`--confidence must be one of ${CONFIDENCE.join(", ")}`);
   }
@@ -36,8 +45,9 @@ export function newId(agent, now = new Date()) {
 }
 
 export function formatNote(a, id, now = new Date()) {
+  const isCase = a.kind === "case";
   return (
-    `\n## ${id} | ${now.toISOString()} | ${a.type} | confidence:${a.confidence ?? "med"}\n` +
+    `\n## ${id} | ${now.toISOString()} | ${isCase ? "case" : a.type} | confidence:${a.confidence ?? "med"}${isCase ? ` | dim:${a.dim}` : ""}\n` +
     `Evidence: ${String(a.evidence).replace(/\s+/g, " ")}\n${a.text.trim().replace(/\s*[\r\n]+\s*/g, " ")}\n` // one line: a text line must not look like a record
   );
 }
@@ -53,10 +63,11 @@ export function parseInbox(text) {
   const used = [];
   let cur = null;
   for (const line of text.split(/\r?\n/)) {
-    const h = /^## (\S+) \| (\S+) \| (\w+) \| confidence:(\w+)/.exec(line);
+    const h = /^## (\S+) \| (\S+) \| (\w+) \| confidence:(\w+)(?: \| dim:([\w-]+))?/.exec(line);
     const u = /^- used (\S+) \| note:(\S+) \| (helped|wrong)(?: \| (.*))?$/.exec(line);
     if (h) {
       cur = { id: h[1], at: h[2], type: h[3], confidence: h[4], evidence: "", text: "" };
+      if (h[3] === "case") cur.dim = h[5] ?? "";
       notes.push(cur);
     } else if (u) {
       used.push({ at: u[1], note: u[2], verdict: u[3], comment: u[4] ?? "" });
@@ -78,7 +89,7 @@ function main() {
     const id = newId(a.agent);
     fs.mkdirSync(inboxDir(), { recursive: true });
     fs.appendFileSync(file, formatNote(a, id));
-    console.log(`Noted ${id}`);
+    console.log(`Noted ${a.kind === "case" ? "case " : ""}${id}`);
   } else if (command === "used") {
     const errors = [];
     if (!AGENTS.includes(a.agent)) errors.push(`--agent must be one of ${AGENTS.join(", ")}`);

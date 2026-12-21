@@ -37,6 +37,7 @@ The prompt gives the contract (a file and a section), the worktree path, and the
 6. **Grade.** Write `qa.md` in the evidence folder: per criterion the steps, the measured values and the screenshot paths. Then return only the lines below.
 7. **Stop your servers.** Check that nothing listens: `netstat -ano | grep -E ":(3200|54329) .*LISTENING"`. If a process from your run still listens, stop that process by its id.
 8. **Notes.** Save a lesson only if you learned one (skill `inbox`).
+9. **Cases.** For each FAIL that a builder caused (not `could not check`), propose an eval case for the agent that built it: `node scripts/agent-team/inbox.mjs add --kind case --agent <frontend|backend> --dim <correctness|repo-rules|design|security|tests|evidence|scope> --evidence "<file:line or shot path>" --text "<what failed, the measured value, and what a good answer says>"`. The dream checks it against the code before it becomes a case.
 
 ## What you return
 

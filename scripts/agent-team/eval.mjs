@@ -1,7 +1,8 @@
 // Agent evals: do an agent's answers get worse when its memory changes?
 //
 //   node scripts/agent-team/eval.mjs compare --old <dir> --new <dir> [--agents reviewer,backend] [--out verdict.json]
-//   node scripts/agent-team/eval.mjs run     --dir <dir> --agent reviewer [--case id]
+//   node scripts/agent-team/eval.mjs run     --dir <dir> --agent reviewer [--case id] [--fresh] [--show]
+//        (--fresh skips the cache; --show prints each answer, to see why a new case passes or fails)
 //   node scripts/agent-team/eval.mjs trend   [--agent reviewer]
 //
 // <dir> is a checkout of the repo (a worktree). A case asks one question of one agent, with
@@ -110,21 +111,35 @@ export function scoreAgent({ root, dir, agent, runner = claudeRunner, ref = "", 
     const failed = run.isError ? ["run error"] : checkAnswer(run.answer, c);
     const rec = { ts: now().toISOString(), key, agent, case: c.id, ref, pass: failed.length === 0, failed, num_turns: run.num_turns, duration_ms: run.duration_ms, tokens: run.tokens, cost: run.cost };
     if (!run.isError) appendHistory(root, rec);
-    results.push({ ...rec, cached: false });
+    results.push({ ...rec, cached: false, answer: run.answer }); // the answer is shown with --show, never stored
   }
   return results;
 }
 
 const rate = (rs) => (rs.length ? rs.filter((r) => r.pass).length / rs.length : 1);
 
+// Every run of every case on each memory, as pass/fail lists: [{ case, old: [true], new: [false] }].
+// apply-dream's settleNewCases uses it to keep only new cases that fail on the old memory.
+// A run error (claude crashed, timed out or hit its budget) is null, never false: a crash says
+// nothing about the memory, so it must never read as "failed on the old memory".
+const runResult = (r) => (r.failed?.includes("run error") ? null : r.pass);
+export function perCase(oldRuns, newRuns) {
+  const ids = [...new Set([...oldRuns, ...newRuns].map((r) => r.case))];
+  return ids.map((id) => ({ case: id, old: oldRuns.filter((r) => r.case === id).map(runResult), new: newRuns.filter((r) => r.case === id).map(runResult) }));
+}
+const allRunErrors = (runs) => runs.length > 0 && runs.every((r) => r.failed.includes("run error"));
+
 // Keep the change unless the new memory scores lower, twice in a row.
 export function compareAgent({ root, oldDir, newDir, agent, runner, now }) {
   const run = (dir, ref, opts = {}) => scoreAgent({ root, dir, agent, runner, ref, now, ...opts });
   const oldFirst = run(oldDir, "old");
   const newFirst = run(newDir, "new");
-  const verdict = { agent, old: rate(oldFirst), new: rate(newFirst), cases: oldFirst.length, cost: [...oldFirst, ...newFirst].filter((r) => !r.cached).reduce((s, r) => s + r.cost, 0), retried: [] };
+  const verdict = { agent, old: rate(oldFirst), new: rate(newFirst), cases: oldFirst.length, cost: [...oldFirst, ...newFirst].filter((r) => !r.cached).reduce((s, r) => s + r.cost, 0), retried: [], perCase: perCase(oldFirst, newFirst) };
   // If claude could not run, every case is a run error: that says nothing about the memory.
-  if (newFirst.length && newFirst.every((r) => r.failed.includes("run error"))) return { ...verdict, keep: false, error: true, reason: "the eval did not run (every case was a run error)" }; // run-dream stops on error: it is not a verdict
+  // The same on the old side: an old memory that never ran would read as 0 %, keep any change
+  // and "prove" every new case.
+  if (allRunErrors(newFirst)) return { ...verdict, keep: false, error: true, reason: "the eval did not run (every case was a run error)" }; // run-dream stops on error: it is not a verdict
+  if (allRunErrors(oldFirst)) return { ...verdict, keep: false, error: true, reason: "the eval did not run on the old memory (every case was a run error)" };
   if (verdict.new >= verdict.old) return { ...verdict, keep: true, reason: verdict.new > verdict.old ? "new memory scores higher" : "new memory scores the same or better" };
 
   const differing = newFirst.filter((n) => oldFirst.find((o) => o.case === n.case)?.pass && !n.pass).map((n) => n.case);
@@ -132,6 +147,7 @@ export function compareAgent({ root, oldDir, newDir, agent, runner, now }) {
   const oldAgain = run(oldDir, "old-retry", { only: differing, fresh: true });
   const newAgain = run(newDir, "new-retry", { only: differing, fresh: true });
   verdict.cost += [...oldAgain, ...newAgain].reduce((s, r) => s + r.cost, 0);
+  verdict.perCase = perCase([...oldFirst, ...oldAgain], [...newFirst, ...newAgain]);
   const oldAll = [...oldFirst.filter((r) => !differing.includes(r.case)), ...oldAgain];
   const newAll = [...newFirst.filter((r) => !differing.includes(r.case)), ...newAgain];
   verdict.old = rate(oldAll);
@@ -140,9 +156,11 @@ export function compareAgent({ root, oldDir, newDir, agent, runner, now }) {
   return { ...verdict, keep: false, reason: `the drop repeated: ${differing.join(", ")} (${Math.round(verdict.old * 100)}% to ${Math.round(verdict.new * 100)}%)` };
 }
 
-// Agents whose definition or memory differ between two folders.
+// Agents whose definition, memory or eval cases differ between two folders. A new case alone
+// is worth a run: it shows whether the old memory already passes it.
+const casesHash = (dir, agent) => sha(JSON.stringify(loadCases(dir, agent)));
 export function changedAgents(oldDir, newDir) {
-  return AGENTS.filter((a) => memoryHash(oldDir, a) !== memoryHash(newDir, a));
+  return AGENTS.filter((a) => memoryHash(oldDir, a) !== memoryHash(newDir, a) || casesHash(oldDir, a) !== casesHash(newDir, a));
 }
 
 export function trendRows(history, agent = null) {
@@ -171,8 +189,11 @@ function main() {
     console.log("date        agent      memory        cases  pass  turns  sec  tokens   cost$");
     for (const r of rows) console.log(`${r.date}  ${r.agent.padEnd(9)}  ${r.memory.padEnd(12)}  ${String(r.cases).padStart(5)}  ${r.pass.padStart(4)}  ${String(r.turns).padStart(5)}  ${String(r.seconds).padStart(3)}  ${String(r.tokens).padStart(7)}  ${r.cost}`);
   } else if (cmd === "run") {
-    const res = scoreAgent({ root, dir: path.resolve(a.dir ?? root), agent: a.agent, only: a.case ? [a.case] : null, ref: typeof a.ref === "string" ? a.ref : "new" });
-    for (const r of res) console.log(`${r.pass ? "PASS" : "FAIL"} ${r.case}${r.cached ? " (cached)" : ""} ${r.failed.join("; ")}`);
+    const res = scoreAgent({ root, dir: path.resolve(a.dir ?? root), agent: a.agent, only: a.case ? [a.case] : null, ref: typeof a.ref === "string" ? a.ref : "new", fresh: Boolean(a.fresh) });
+    for (const r of res) {
+      console.log(`${r.pass ? "PASS" : "FAIL"} ${r.case}${r.cached ? " (cached)" : ""} ${r.failed.join("; ")}${r.cached ? "" : ` ($${(r.cost ?? 0).toFixed(3)})`}`);
+      if (a.show && r.answer !== undefined) console.log(`--- answer ---\n${r.answer}\n---`);
+    }
   } else if (cmd === "compare") {
     const oldDir = path.resolve(a.old);
     const newDir = path.resolve(a.new ?? root);

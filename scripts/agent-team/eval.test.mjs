@@ -48,6 +48,19 @@ test("changedAgents finds only agents whose memory differs", () => {
   assert.deepEqual(changedAgents(repo("a").dir, repo("a").dir), []);
 });
 
+test("a fresh result carries its answer for --show, but history never stores it", () => {
+  const r = root(cases);
+  const res = scoreAgent({ root: r, dir: repo("token").dir, agent: "reviewer", runner: fakeRunner });
+  assert.equal(res[0].answer, "use a token");
+  assert.equal(readHistory(r).some((h) => "answer" in h), false);
+});
+
+test("changedAgents also finds an agent that only got a new eval case", () => {
+  const withCase = repo("a");
+  withCase.put("evals/agent-team/cases/qa.json", JSON.stringify([{ id: "x", prompt: "p", must: ["y"] }]));
+  assert.deepEqual(changedAgents(repo("a").dir, withCase.dir), ["qa"]);
+});
+
 test("better memory is kept; the old result is cached on the second run", () => {
   const r = root(cases);
   const oldDir = repo("nothing").dir;
@@ -58,6 +71,39 @@ test("better memory is kept; the old result is cached on the second run", () => 
   assert.equal(v.new, 1);
   const again = scoreAgent({ root: r, dir: oldDir, agent: "reviewer", runner: () => assert.fail("must come from the cache") });
   assert.equal(again.every((x) => x.cached), true);
+});
+
+test("T8: the verdict records each case's result on the old and the new memory", () => {
+  const r = root(cases);
+  const v = compareAgent({ root: r, oldDir: repo("nothing").dir, newDir: repo("use the token").dir, agent: "reviewer", runner: fakeRunner });
+  assert.deepEqual(v.perCase, [{ case: "c1", old: [false], new: [true] }, { case: "c2", old: [true], new: [true] }]);
+  const w = compareAgent({ root: root(cases), oldDir: repo("use the token").dir, newDir: repo("forget it").dir, agent: "reviewer", runner: fakeRunner });
+  assert.deepEqual(w.perCase.find((x) => x.case === "c1"), { case: "c1", old: [true, true], new: [false, false] }, "retries are included");
+});
+
+// T10 (reviewer-r2 R2): a crash is not a fail.
+const crashRunner = (crashDir) => (opts) => (opts.dir === crashDir ? { answer: "", isError: true, num_turns: null, duration_ms: null, tokens: 0, cost: 0 } : fakeRunner(opts));
+
+test("T10: a run error is null in perCase, never a fail", () => {
+  const oldDir = repo("nothing").dir;
+  let calls = 0;
+  const runner = (opts) => (opts.dir === oldDir && opts.prompt === "q1" && calls++ === 0 ? { answer: "", isError: true, num_turns: null, duration_ms: null, tokens: 0, cost: 0 } : fakeRunner(opts));
+  const v = compareAgent({ root: root(cases), oldDir, newDir: repo("use the token").dir, agent: "reviewer", runner });
+  assert.equal(v.error, undefined, "one crashed case is not an eval error");
+  assert.deepEqual(v.perCase.find((x) => x.case === "c1"), { case: "c1", old: [null], new: [true] });
+  assert.deepEqual(v.perCase.find((x) => x.case === "c2"), { case: "c2", old: [true], new: [true] });
+});
+
+test("T10: compareAgent returns an error when every old run errored", () => {
+  const oldDir = repo("nothing").dir;
+  const v = compareAgent({ root: root(cases), oldDir, newDir: repo("use the token").dir, agent: "reviewer", runner: crashRunner(oldDir) });
+  assert.equal(v.error, true);
+  assert.equal(v.keep, false);
+  assert.match(v.reason, /old memory/);
+  assert.deepEqual(v.perCase.map((x) => x.old), [[null], [null]]);
+  const newDir = repo("use the token").dir;
+  const w = compareAgent({ root: root(cases), oldDir: repo("nothing").dir, newDir, agent: "reviewer", runner: crashRunner(newDir) });
+  assert.equal(w.error, true, "and still when every new run errored");
 });
 
 test("worse memory is dropped only when the drop repeats", () => {
