@@ -245,6 +245,11 @@ Built in the `chore/agent-team` branch; see [agent team](agent-team.md). The des
 - `digest.mjs`: an `/open-pr` turn becomes one line with its PR numbers (blocks and corrections stay). Why: on 20 Dec most of the 85k-character digest was `/open-pr` proposals. Reusable.
 - `register-dream-task.ps1`: Sunday and Wednesday at 20:00. Register again: `powershell -File scripts/register-dream-task.ps1 -WhatIf`, then without `-WhatIf`. Windows only.
 
+**Eval lessons and promotions (22 Dec 2026, `chore/eval-driven`):**
+- `inbox` skill and `inbox.mjs`: two more note types. `eval-lesson` is for a lesson about the coach evals; `promotion` is written only by `backend/evals/promote.py`. Run: `node scripts/agent-team/inbox.mjs add --type eval-lesson ...`. Why: the same judge and fixture faults came back in three sessions. Reusable.
+- `dream` skill: an eval lesson becomes a line in `docs/evals/eval-guide.md`, and a promotion note is left to the code. Runs in `/dream`. Reusable.
+- `apply-dream.mjs`: allows the eval guide, and moves a proven case from capability to regression after it has read the results files again. Run by `run-dream.mjs`. Why: a model must not decide which tests guard the coach. The pattern is reusable, the paths are for this repo.
+
 **Two loops, both capped:** inner = one task until "Done when" holds, stop after the same failure twice; outer = one week: dream, eval, PR, merge. No unattended loops in between.
 
 ## Models: Opus and Sonnet

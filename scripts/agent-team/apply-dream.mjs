@@ -8,11 +8,11 @@
 // Rules, in order:
 //  1. Only on a dream/* branch.
 //  2. Only allowlisted paths: .claude/agent-memory/**, .claude/agents/<agent>.md (learned block
-//     only, rule 3) and the four docs notes. Everything else (skills, hooks, settings, CLAUDE.md,
+//     only, rule 3), the four docs notes and docs/evals/eval-guide.md. Everything else (skills, hooks, settings, CLAUDE.md,
 //     code) is rejected and named in the report.
 //  3. An agent file may change only between <!-- learned:start --> and <!-- learned:end -->.
 //  4. No personal path, email, secret, or 12 words copied from the transcript digest.
-//  5. A topic file needs id, type, last-used and scope; MEMORY.md stays within 200 lines;
+//  5. A topic file needs id, type, last-used and scope; MEMORY.md and the eval guide stay within 200 lines;
 //     every relative link must resolve.
 //  6. Scope: a staged topic and every new or changed learned rule says `general` or `project`.
 //     One that links or names a repo file (backend/..., CLAUDE.md, ...) must be `project`.
@@ -21,9 +21,12 @@
 // evals/agent-team/cases/<agent>.json (no duplicates, at most 12 per agent); topics the agents
 // used get a new last-used date, and notes that nobody used for 8 weeks while their agent was
 // called 3+ times move to archive.md.
+// Last, after stray edits are undone: promotion notes (backend/evals/promote.py) set "suite" from
+// "capability" to "regression" in backend/evals/cases/<id>.json, when the results files prove it.
+// That is the only change to a coach case file that a dream can make, and no model makes it.
 import fs from "node:fs";
 import path from "node:path";
-import { AGENTS, DIMS, MAX_CASES, SCOPES, git, parseArgs, repoRoot } from "./lib.mjs";
+import { AGENTS, DIMS, MAX_CASES, SCOPES, git, parseArgs, readJson, repoRoot } from "./lib.mjs";
 import { checkText, shingles } from "./privacy-check.mjs";
 import { EVIDENCE, parseInbox } from "./inbox.mjs";
 import { checkAnswer } from "./eval.mjs";
@@ -38,6 +41,7 @@ const ALLOW = [
   new RegExp(`^\\.claude/agent-memory/(${A})/(MEMORY\\.md|archive\\.md|topics/[a-z0-9-]+\\.md)$`),
   new RegExp(`^\\.claude/agents/(${A})\\.md$`),
   /^docs\/(claude-code-playbook|workflow|toolkit-plan|skills-guide)\.md$/,
+  /^docs\/evals\/eval-guide\.md$/,
 ];
 const STALE_DAYS = 56;
 const MIN_AGENT_CALLS = 3;
@@ -243,6 +247,78 @@ export function revertStray(root) {
   return stray;
 }
 
+// The coach's eval results, for a promotion. A file that is not JSON gives null.
+const EVALS = ["backend", "evals"];
+function fullRuns(root) {
+  const cases = fs.readdirSync(path.join(root, ...EVALS, "cases")).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
+  const dir = path.join(root, ...EVALS, "results");
+  return (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((f) => f.endsWith(".json")).flatMap((f) => {
+    const d = readJson(path.join(dir, f), null);
+    // The same rule as is_full in backend/evals/promote.py: a file from before session 5 has no `full`.
+    if (!Array.isArray(d?.cases) || !Array.isArray(d.cases[0]?.runs) || d.complete === false) return [];
+    const ids = new Set(d.cases.map((c) => c.id));
+    const full = "full" in d ? d.full === true : cases.every((id) => ids.has(id));
+    return full ? [{ name: f.slice(0, -5), at: String(d.finished_at ?? d.date), cases: d.cases }] : [];
+  });
+}
+
+// Why a promotion note may not be applied, or null. Changes the case file when it may.
+function promote(root, id, note) {
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(id)) return "not a case id";
+  if (!note.text.startsWith(`Promote eval case ${id} to regression:`)) return "a dream moves a case only from capability to regression";
+  const file = path.join(root, ...EVALS, "cases", `${id}.json`);
+  if (!fs.existsSync(file)) return "unknown case: no such file in backend/evals/cases";
+  const evidence = note.evidence.split(",").map((e) => e.trim().replace(/:\d+$/, ""));
+  if (evidence[0] !== `backend/evals/cases/${id}.json`) return "the evidence names another case file";
+  const names = evidence.slice(1).map((e) => /^backend\/evals\/results\/([\w-][\w.-]*)\.json$/.exec(e)?.[1]);
+  if (names.length !== 3 || names.includes(undefined) || new Set(names).size !== 3) return "the evidence must name three results files";
+
+  const runs = fullRuns(root);
+  for (const n of names) {
+    if (!fs.existsSync(path.join(root, ...EVALS, "results", `${n}.json`))) return `${n} is not in this checkout`;
+    if (!runs.some((r) => r.name === n)) return `${n} is not a complete full run`;
+  }
+  // Three in a row: every full run since the oldest named one counts, not only the named ones. A run
+  // without a finish time (`at` is only a day) can be the last of its day, so it counts when the oldest
+  // named one is from that day (as in promote.py).
+  const since = runs.filter((r) => names.includes(r.name)).map((r) => r.at).sort()[0];
+  for (const r of runs.filter((x) => (x.at.length === 10 ? `${x.at}T99` : x.at) >= since)) {
+    const own = r.cases.filter((c) => c.id === id).flatMap((c) => c.runs ?? []);
+    if (!own.length) return `it has no run in ${r.name}`;
+    if (!own.every((x) => x?.passed === true)) return `it failed a run in ${r.name}`;
+  }
+
+  const bytes = fs.readFileSync(file);
+  const data = readJson(file, null);
+  if (!data) return "the case file is not JSON";
+  if (data.suite === "regression") return "it is already in the regression suite";
+  if (data.suite !== "capability") return `its suite is ${JSON.stringify(data.suite)}, not "capability"`;
+  // latin1 keeps every byte, so only the value changes (line endings and spacing stay).
+  const text = bytes.toString("latin1");
+  const found = [...text.matchAll(/"suite"(\s*:\s*)"/g)];
+  if (found.length !== 1) return 'the case file must have one "suite"';
+  const next = text.replace(/("suite"\s*:\s*)"capability"/, '$1"regression"');
+  fs.writeFileSync(file, Buffer.from(next, "latin1"));
+  return null;
+}
+
+// Apply the promotion notes in the dream's inbox copy. Run it after revertStray, so the case and
+// results files are the ones in git, not ones that the dreamer changed.
+export function applyPromotions({ root, input }) {
+  const out = { promoted: [], refused: [] };
+  const dir = path.join(input, "inbox");
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+    for (const note of parseInbox(fs.readFileSync(path.join(dir, f), "utf8")).notes.filter((n) => n.type === "promotion")) {
+      const id = /^Promote eval case (\S+) to /.exec(note.text)?.[1] ?? `note ${note.id}`;
+      if (out.promoted.includes(id)) continue; // the same note twice
+      const reason = promote(root, id, note);
+      if (!reason) out.promoted.push(id);
+      else if (!out.refused.some((r) => r.id === id && r.reason === reason)) out.refused.push({ id: id.slice(0, 80), reason });
+    }
+  }
+  return out;
+}
+
 function walk(dir, base = dir) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
@@ -338,8 +414,8 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
       const title = /^#\s+(.+)$/m.exec(body)?.[1]?.trim() ?? data.id;
       scoped.push({ scope: data.scope, item: `${agent}/${data.id}: ${title}`, rel });
     }
-    if (/MEMORY\.md$/.test(rel) && text.split(/\r?\n/).length > MEMORY_LINES) {
-      reject(`MEMORY.md is over ${MEMORY_LINES} lines`);
+    if (/(MEMORY|eval-guide)\.md$/.test(rel) && text.split(/\r?\n/).length > MEMORY_LINES) {
+      reject(`${path.posix.basename(rel)} is over ${MEMORY_LINES} lines`);
       continue;
     }
     candidates.set(rel, text);
@@ -494,11 +570,12 @@ function reportOrphans(memDir, agent, report) {
 }
 
 // The report sections that come from the apply step: general notes apart from project notes
-// (the general ones are for the user's toolkit), and the eval cases.
+// (the general ones are for the user's toolkit), the eval cases, and the promotions of coach cases.
 export function reportSections(applied) {
   const s = applied.scopes ?? { general: [], project: [] };
   const list = (xs) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "- None.");
   const c = applied.cases ?? { added: [], rejected: [], duplicates: [], removed: [] };
+  const p = applied.promotions ?? { promoted: [], refused: [] };
   return (
     `\n## General notes, for your toolkit\n\nLessons that hold in any repo. Copy the ones you want into the toolkit.\n\n${list(s.general)}\n` +
     `\n## Project notes\n\n${list(s.project)}\n` +
@@ -509,7 +586,9 @@ export function reportSections(applied) {
     (c.restored?.length ? `- Put back, since the case that replaced it was dropped: ${c.restored.join(", ")}.\n` : "") +
     (c.duplicates.length ? `- Duplicates dropped: ${c.duplicates.map((d) => `${d.agent}/${d.id} (same as ${d.of})`).join(", ")}.\n` : "") +
     (c.removed.length ? `- Removed, over ${MAX_CASES} per agent: ${c.removed.join(", ")}.\n` : "") +
-    (c.rejected.length ? `- Rejected: ${c.rejected.map((r) => `${r.agent ?? ""}/${r.id}: ${r.reason}`).join("; ")}.\n` : "")
+    (c.rejected.length ? `- Rejected: ${c.rejected.map((r) => `${r.agent ?? ""}/${r.id}: ${r.reason}`).join("; ")}.\n` : "") +
+    `\n## Eval promotions\n\n- Promoted to regression: ${p.promoted.join(", ") || "none"}.\n` +
+    (p.refused.length ? `- Refused: ${p.refused.map((r) => `${r.id} (${r.reason})`).join("; ")}.\n` : "")
   );
 }
 
@@ -530,14 +609,16 @@ function main() {
     cases: path.resolve(root, a.cases ?? ".dream/cases"),
   });
   for (const rel of revertStray(root)) report.rejected.push({ path: rel, reason: "changed outside the allowlist: reverted" });
+  report.promotions = applyPromotions({ root, input }); // after the revert: see applyPromotions
   fs.mkdirSync(path.join(root, ".dream"), { recursive: true });
   fs.writeFileSync(path.join(root, ".dream", "apply-report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(
     `apply-dream: ${report.accepted.length} accepted, ${report.rejected.length} rejected, ` +
       `${report.archived.length} archived, ${report.orphans.length} orphans, ` +
-      `${report.cases.added.length} cases added`,
+      `${report.cases.added.length} cases added, ${report.promotions.promoted.length} coach cases promoted`,
   );
   for (const r of report.rejected) console.log(`  rejected ${r.path}: ${r.reason}`);
+  for (const r of report.promotions.refused) console.log(`  not promoted ${r.id}: ${r.reason}`);
 }
 
 if (import.meta.main) main();

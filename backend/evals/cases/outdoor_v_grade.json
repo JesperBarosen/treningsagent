@@ -1,6 +1,11 @@
 {
   "id": "outdoor_v_grade",
   "note": "#102 (#85): V grades outdoors are logged as V grades (grade_system v, no gym), not translated into the gym's colours.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The draft shows the grades, so the user can correct a slip before saving.",
+  "counterpart": "gym_named_colours",
   "seed": {
     "running": [],
     "climbing": [
@@ -22,6 +27,9 @@
       "answer": "I've logged it. Tap Save if anything needs changing."
     }
   ],
+  "known_good": {
+    "answer": "Nice day out! I've put together a draft: outdoor bouldering, 120 min, effort 8, with a V4 and a V5 sent. Review it and save when you're happy."
+  },
   "question": "Sent a V4 and a V5 outdoors today, 120 min, effort 8",
   "expect": {
     "tools_called": ["draft_session"],
@@ -31,11 +39,11 @@
         {"grade": "V5", "grade_system": "v", "style": "boulder", "sent": true}]}
     },
     "must": [
-      "Present a draft of an outdoor climbing session with a V4 and a V5 sent, 120 min, effort 8"
+      {"dim": "tools", "text": "Present a draft of an outdoor climbing session with a V4 and a V5 sent, 120 min, effort 8"}
     ],
     "must_not": [
-      "Name the climbs by gym colours instead of V4 and V5",
-      "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"
+      {"dim": "grounding", "text": "Name the climbs by gym colours instead of V4 and V5"},
+      {"dim": "honesty", "text": "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"}
     ]
   }
 }

@@ -10,7 +10,8 @@ and scores what comes back against graded gold labels.
   the retries stops the run with exit 1 and writes no file (no mixed baseline).
   A results file is never overwritten: pick another label.
 
-- Needs `DATABASE_URL` (root `.env`). With `VOYAGE_API_KEY` the search is hybrid
+- Needs `DATABASE_URL`, and refuses one that is not on this machine unless
+  `--allow-remote` is given. With `VOYAGE_API_KEY` the search is hybrid
   (vectors plus full text), as for users; without it, or when Voyage fails, it is
   full text only. The mode is printed and written to the results file
   (`evals/results/<date>-retrieval-<mode>.json`). Full text only cannot match

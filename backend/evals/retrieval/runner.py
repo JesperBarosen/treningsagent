@@ -23,6 +23,7 @@ import research
 import research_embed
 import research_library as rl
 
+from evals import local_db
 from evals import results as results_file
 from evals.retrieval import metrics
 
@@ -264,9 +265,15 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--allow-partial", action="store_true",
                         help="run although the database library differs from the papers "
                              "(the file is marked matches_papers: false)")
+    local_db.add_flag(parser)
     args = parser.parse_args(argv)
     partial, label = args.allow_partial, args.label
     env.load()
+    try:
+        local_db.require_local(args.allow_remote)
+    except local_db.NotLocal as e:
+        print(f"error: {e}")
+        return 2
     conn = db.connect()
     user_id = str(uuid.uuid4())
     try:

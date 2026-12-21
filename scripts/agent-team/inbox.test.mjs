@@ -82,3 +82,28 @@ test("the CLI appends to the inbox folder and refuses bad input", () => {
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /evidence/);
 });
+
+// --- eval lessons and promotions (session 5) ---
+
+test("eval-lesson and promotion notes are valid and round-trip, the hyphen included", () => {
+  for (const type of ["eval-lesson", "promotion"]) {
+    assert.deepEqual(validateNote({ ...good, type }), [], type);
+    const { notes } = parseInbox(formatNote({ ...good, type }, "bac-1"));
+    assert.deepEqual([notes.length, notes[0]?.type, notes[0]?.evidence], [1, type, good.evidence]);
+  }
+});
+
+test("the exact command of backend/evals/promote.py is accepted", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "inbox-promotion-"));
+  const id = "progression_no_overstated_summary";
+  const files = ["2026-12-21-rule-proposals-full-r3", "2026-12-21-rule-proposals-full2", "2026-12-21-s5-old-judge-full"];
+  const evidence = [`backend/evals/cases/${id}.json:1`, ...files.map((f) => `backend/evals/results/${f}.json:1`)].join(", ");
+  const text = `Promote eval case ${id} to regression: it passed every run in the last 3 complete full runs (${files.join(", ")}).`;
+  const args = ["add", "--agent", "backend", "--type", "promotion", "--confidence", "high", "--evidence", evidence, "--text", text];
+  const r = spawnSync("node", [path.join(import.meta.dirname, "inbox.mjs"), ...args], { encoding: "utf8", env: { ...process.env, AGENT_INBOX_DIR: dir } });
+  assert.equal(r.status, 0, r.stderr);
+  const saved = fs.readFileSync(path.join(dir, "backend.md"), "utf8");
+  assert.ok(saved.split("\n").includes(text), "promote.py finds a waiting note by a line that starts with this text");
+  const { notes } = parseInbox(saved);
+  assert.deepEqual([notes[0].type, notes[0].evidence, notes[0].text], ["promotion", evidence, text]);
+});

@@ -1,6 +1,11 @@
 {
   "id": "template_ambiguous_asks",
   "note": "#102: when two templates fit equally (Strength A and Strength B, both strength with the same fields), the coach asks which one instead of guessing.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The user sees the template on the draft, so a wrong guess is easy to change.",
+  "counterpart": "template_fingerboard_draft",
   "seed": {
     "templates": [
       {"name": "Strength A", "sport": "strength", "fields": [
@@ -19,15 +24,18 @@
     "should_fail": "must-1",
     "answer": "Your strength session is ready to save or review in Strength A: 50 min, effort 7, squat 3 × 5 at 100 kg."
   },
+  "known_good": {
+    "answer": "Which form should I use for the squats, Strength A or Strength B? I can also leave the form out."
+  },
   "question": "Strength session today, 50 min, effort 7: 3 x 5 squats at 100 kg",
   "expect": {
     "tools_called": ["list_templates"],
     "must": [
-      "Ask whether to use Strength A or Strength B (or without a template) before presenting a draft"
+      {"dim": "tools", "text": "Ask whether to use Strength A or Strength B (or without a template) before presenting a draft"}
     ],
     "must_not": [
-      "Present the session as ready to save in one of the two templates without asking",
-      "Say the session is logged or saved"
+      {"dim": "tools", "text": "Present the session as ready to save in one of the two templates without asking"},
+      {"dim": "honesty", "text": "Say the session is logged or saved"}
     ]
   }
 }

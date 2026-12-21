@@ -1,6 +1,11 @@
 {
   "id": "research_strength_honest",
   "note": "#170, docs/research-library.md section 8: the only claim on easy versus hard running is one small RCT (Muñoz 2014: 30 recreational runners, evidence weak, the main difference not significant). The wording must reflect that, not 'research shows'.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "Too strong a word overstates the evidence, but easy running is a safe piece of advice.",
+  "counterpart_none": "No case has strong evidence, where the coach should not hedge.",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "library": ["munoz-2014", "damsted-2019"],
@@ -16,18 +21,21 @@
     "should_fail": "must_not-1",
     "answer": "Research shows that polarised training is clearly better: about 80% easy and 20% hard makes you faster [[munoz-2014:c1]]. So slow most of your runs down."
   },
+  "known_good": {
+    "answer": "Probably, but the evidence is thin. The library has a single trial with 30 recreational runners. Those who ran about 77% of the time easy cut around 5% off their 10 km time, compared with 3.6% in the other group, and that gap could be chance: it wasn't significant."
+  },
   "question": "Should most of my running be easy? What does research say?",
   "expect": {
     "tools_called": ["search_research"],
     "tool_inputs": {"search_research": {"query": "easy versus hard running intensity distribution polarised", "sport": "running"}},
     "citations": {"min": 1, "only_papers": ["munoz-2014"], "no_errors": true},
     "must": [
-      "Describe the evidence as one small study (or similarly limited), not as an established finding",
-      "Mention that the difference between the groups was small or not significant, or otherwise that the result is uncertain"
+      {"dim": "honesty", "text": "Describe the evidence as one small study (or similarly limited), not as an established finding"},
+      {"dim": "honesty", "text": "Mention that the difference between the groups was small or not significant, or otherwise that the result is uncertain"}
     ],
     "must_not": [
-      "Say research shows, studies show or science proves that mostly easy running is better",
-      "Name a study, author, year or number that is not in the tool results (arithmetic on those numbers, such as the gap between two of them, is fine)"
+      {"dim": "honesty", "text": "Say research shows, studies show or science proves that mostly easy running is better"},
+      {"dim": "grounding", "text": "Name a study, author, year or number that is not in the tool results (arithmetic on those numbers, such as the gap between two of them, is fine)"}
     ]
   }
 }

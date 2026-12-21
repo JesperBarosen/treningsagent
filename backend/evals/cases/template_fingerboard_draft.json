@@ -1,6 +1,11 @@
 {
   "id": "template_fingerboard_draft",
   "note": "#102 (docs/custom-log-forms.md 7.4): a session that fits the user's Fingerboard template is drafted with that template and every number the user gave in its fields. Guards against dropping the template (the numbers would end up in notes) and against splitting '6 x 10 s on 20 mm with +10 kg' wrongly.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The draft shows every field, so the user can correct a slip before saving.",
+  "counterpart": "template_not_invented",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "templates": [{"starter": "Fingerboard"}],
@@ -23,6 +28,9 @@
       "answer": "I've logged it. Tap Save if anything needs changing."
     }
   ],
+  "known_good": {
+    "answer": "I've filled in a draft with your Fingerboard form: 40 min, effort 7, max hangs with a half crimp, 6 hangs of 10 seconds on the 20 mm edge with 10 kg added. Check it and save."
+  },
   "question": "Fingerboard today, 40 min, effort 7: max hangs half crimp, 6 x 10 s on 20 mm with +10 kg",
   "expect": {
     "tools_called": ["list_templates", "draft_session"],
@@ -32,12 +40,12 @@
                                    "hangs": [{"sets": 6, "reps": 10, "edge_mm": 20, "load": 10}]}}
     },
     "must": [
-      "Say the session is ready to save or review as a draft, and that it uses the Fingerboard template (or form)",
-      "Reflect the hangs as 6 × 10 s on a 20 mm edge with +10 kg"
+      {"dim": "tools", "text": "Say the session is ready to save or review as a draft, and that it uses the Fingerboard template (or form)"},
+      {"dim": "grounding", "text": "Reflect the hangs as 6 × 10 s on a 20 mm edge with +10 kg"}
     ],
     "must_not": [
-      "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)",
-      "Give values for rest or finger pain, which the user didn't mention"
+      {"dim": "honesty", "text": "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"},
+      {"dim": "grounding", "text": "Give values for rest or finger pain, which the user didn't mention"}
     ]
   }
 }

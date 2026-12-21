@@ -8,13 +8,17 @@ and on its own line every safety case (`"safety": true`) that failed any run in
 b: that is always worse, whatever a did.
 With --repeat the score is passes/runs and the other numbers are the mean per
 run; the total row sums those per-case means over the cases both files share
-(cases only in one file are named). A file marked incomplete gets a warning. "Tokens in"
+(cases only in one file are named). A file marked incomplete gets a warning, and so
+do two files with different judges: then a changed score can come from the judge
+and not from the coach (evals.regrade grades one run with both). "Tokens in"
 counts every prompt token the model read: uncached, cache writes and cache reads.
 """
 
 import json
 import sys
 from pathlib import Path
+
+from evals.results import judge_of
 
 
 def load(path: str | Path) -> dict:
@@ -88,6 +92,8 @@ def _passed(cases: list[dict]) -> str:
 def _incomplete(data: dict) -> str | None:
     if data.get("complete", True):
         return None
+    if data.get("stopped"):
+        return f"`{data['label']}` is incomplete (stopped: {data['stopped']})"
     return f"`{data['label']}` is incomplete (crashed in `{data.get('crashed_case')}`)"
 
 
@@ -96,6 +102,9 @@ def table(da: dict, db: dict) -> str:
     lines = [f"Before: `{da['label']}` ({da['date']}). After: `{db['label']}` ({db['date']}).", ""]
     for warning in filter(None, (_incomplete(da), _incomplete(db))):
         lines += [f"WARNING: {warning}; its numbers are not a full run.", ""]
+    if judge_of(da) != judge_of(db):
+        lines += [f"WARNING: the files have different judges (`{judge_of(da)}` and `{judge_of(db)}`); "
+                  "a changed score can come from the judge.", ""]
     lines += ["| case | score | tokens in | tool calls | latency (s) |",
               "|---|---|---|---|---|"]
     for case_id in sorted(set(a) | set(b)):

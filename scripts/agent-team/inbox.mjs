@@ -7,6 +7,8 @@
 //   node scripts/agent-team/inbox.mjs used --agent reviewer --note <topic-id> --wrong --text "Why"
 //   node scripts/agent-team/inbox.mjs add --kind case --agent backend --dim correctness \
 //        --evidence "backend/plans.py:120" --text "The fault, the input that shows it, and what a good answer says."
+// --type eval-lesson is a lesson about the coach evals: the dream adds it to docs/evals/eval-guide.md.
+// --type promotion is written by backend/evals/promote.py, not by hand (applied by apply-dream.mjs).
 // <topic-id> is the name of a topic file in your memory, without ".md".
 // --kind case proposes an eval case for --agent (a reviewer must-fix or a qa FAIL). The dream
 // turns it into a case in evals/agent-team/cases/<agent>.json once it is confirmed against the code.
@@ -63,7 +65,7 @@ export function parseInbox(text) {
   const used = [];
   let cur = null;
   for (const line of text.split(/\r?\n/)) {
-    const h = /^## (\S+) \| (\S+) \| (\w+) \| confidence:(\w+)(?: \| dim:([\w-]+))?/.exec(line);
+    const h = /^## (\S+) \| (\S+) \| ([\w-]+) \| confidence:(\w+)(?: \| dim:([\w-]+))?/.exec(line);
     const u = /^- used (\S+) \| note:(\S+) \| (helped|wrong)(?: \| (.*))?$/.exec(line);
     if (h) {
       cur = { id: h[1], at: h[2], type: h[3], confidence: h[4], evidence: "", text: "" };

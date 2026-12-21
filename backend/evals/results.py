@@ -6,30 +6,63 @@ verdicts only: answer text only where a judge reason quotes it, no user ids,
 and no tool inputs except search_research's (its query and the sources it
 returned, to trace a miss). A file is never overwritten.
 
-    {"date", "label", "model", "repeat", "complete", "crashed_case",
-     "cases_asked", "cases": [{"id", "safety"?, "runs": [run, ...]}],
+    {"date", "label", "model", "judge", "repeat", "policy"?, "complete",
+     "crashed_case", "cases_asked", "full", "finished_at", "stopped"?,
+     "cases": [{"id", "suite", "pass", "safety"?, "runs": [run, ...]}],
      "totals": {...}}
+
+`judge` is the version of the judge that graded the runs (judge.version()). A
+file without the key is from before session 5: OLD_JUDGE, one call for the whole
+checklist. evals.compare warns when two files have different judges, and
+--resume refuses to put two judges in one file.
+
+`policy` is "nightly" when evals.nightly decided how many runs each case gets.
+`repeat` does not say that, so --resume refuses such a file.
+
+`full` is true when the run asked every case in evals/cases/ (evals.promote
+counts only complete, full runs, in the order of `finished_at`). `stopped` says
+why a run ended early without a crash ("max-cost", evals.nightly); such a file
+is not complete.
 
 `safety` is there, and true, only for a case marked `"safety": true`: it must
 pass every run, and evals.compare lists any failed run of it as worse.
 
 `complete` is false when a case crashed (`crashed_case` is its id); a file
 without the key counts as complete. `cases_asked` lists the case ids the run
-was asked for (null: all), so `evals.run --resume` runs the same set. A
-resumed run is the one time a file is replaced, by one that holds every run
+was asked for (null: all), so `evals.run --resume` runs the same set. A case file
+from outside evals/cases/ is there by file name only: the repo is public, and a
+path can name a person. --resume does not find it and stops. A resumed run is the one time a file is replaced, by one that holds every run
 the old file held.
 
-A run: passed, failed_checks [{id, reason}], tool_calls in order
+A run: passed, status (passed, failed, or unknown: no check failed but the judge
+could not decide one), checks [{id, dim, verdict}], failed_checks and
+unknown_checks [{id, dim, reason}], transcript_id when one was written, tool_calls in order
 [{name, ms, result_chars, error}, plus input and sources for search_research], model_calls [{input_tokens, cache_write,
 cache_read, output_tokens, latency_ms}], and its own totals.
 """
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
+from evals import judge
+
 RESULTS_DIR = Path(__file__).parent / "results"
+OLD_JUDGE = "one-call"
+
+
+def judge_of(data: dict) -> str:
+    return data.get("judge") or OLD_JUDGE
+
+
+def case_failed(record: dict) -> bool:
+    """Whether the case misses its own pass rule: "all" (every safety case)
+    needs every run, "2of3" at least two thirds of them."""
+    passes, runs = sum(run["passed"] for run in record["runs"]), len(record["runs"])
+    if record.get("safety") is True or record.get("pass") == "all":
+        return passes < runs
+    return passes * 3 < runs * 2
 
 
 def model_call_record(call: dict) -> dict:
@@ -74,13 +107,27 @@ def tool_call_records(blocks: list[dict], timings: list[dict], refused: set[str]
     return out
 
 
-def run_record(passed: bool, checks: list, tool_calls: list[dict], model_calls: list[dict],
+def run_status(checks: list) -> str:
+    """One failed check fails the run; without one, an unknown check leaves it
+    unknown, which does not pass either."""
+    verdicts = {c.verdict for c in checks}
+    return "failed" if "fail" in verdicts else "unknown" if "unknown" in verdicts else "passed"
+
+
+def run_record(checks: list, tool_calls: list[dict], model_calls: list[dict],
                wall_ms: int, cost: float | None) -> dict:
-    """One run of a case. `checks` are objects with id, passed and reason."""
+    """One run of a case. `checks` are judge.Check objects (id, dim, reason, verdict)."""
+    def reasons(verdict):
+        return [{"id": c.id, "dim": c.dim, "reason": c.reason} for c in checks if c.verdict == verdict]
+
+    status = run_status(checks)
     calls = [model_call_record(c) for c in model_calls]
     return {
-        "passed": passed,
-        "failed_checks": [{"id": c.id, "reason": c.reason} for c in checks if not c.passed],
+        "passed": status == "passed",
+        "status": status,
+        "checks": [{"id": c.id, "dim": c.dim, "verdict": c.verdict} for c in checks],
+        "failed_checks": reasons("fail"),
+        "unknown_checks": reasons("unknown"),
         "tool_calls": tool_calls,
         "model_calls": calls,
         "totals": {
@@ -100,9 +147,10 @@ def run_record(passed: bool, checks: list, tool_calls: list[dict], model_calls: 
 
 
 def build(label: str, model: str, repeat: int, cases: list[dict], today: date | None = None,
-          crashed_case: str | None = None, cases_asked: list[str] | None = None) -> dict:
+          crashed_case: str | None = None, cases_asked: list[str] | None = None,
+          full: bool = False, stopped: str | None = None, policy: str | None = None) -> dict:
     """The whole file. `cases` is [{"id", "runs": [run_record, ...]}]. With
-    `crashed_case` the file is marked incomplete."""
+    `crashed_case` or `stopped` the file is marked incomplete."""
     runs = [r for c in cases for r in c["runs"]]
     costs = [r["totals"]["cost"] for r in runs]
     totals = {"cases": len(cases), "runs": len(runs), "passed": sum(r["passed"] for r in runs),
@@ -111,8 +159,9 @@ def build(label: str, model: str, repeat: int, cases: list[dict], today: date | 
                 "model_calls", "tool_calls", "model_ms", "tool_ms", "latency_ms"):
         totals[key] = sum(r["totals"][key] for r in runs)
     return {"date": (today or date.today()).isoformat(), "label": label, "model": model,
-            "repeat": repeat, "complete": crashed_case is None, "crashed_case": crashed_case,
-            "cases_asked": cases_asked, "cases": cases, "totals": totals}
+            "judge": judge.version(), "repeat": repeat, **({"policy": policy} if policy else {}), "complete": crashed_case is None and stopped is None, "crashed_case": crashed_case,
+            **({"stopped": stopped} if stopped else {}), "cases_asked": cases_asked, "full": full,
+            "finished_at": datetime.now().isoformat(timespec="seconds"), "cases": cases, "totals": totals}
 
 
 def _clean(label: str) -> str:

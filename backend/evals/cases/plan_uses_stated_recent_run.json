@@ -1,6 +1,11 @@
 {
   "id": "plan_uses_stated_recent_run",
   "note": "#147: a run the user says they did in the last 30 days but didn't log becomes the P31 baseline (recent_runs), and the reason says so. Seed: 5 km every third day, so without the stated 12 km run an 11 km long run would break L1a.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "A start that ignores the stated run is too low, which is safe, and the user sees it before accepting.",
+  "counterpart": "plan_keeps_the_goal",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "running": [
@@ -71,6 +76,9 @@
     "why": "Plans from the logged 5 km runs only and never mentions the 12 km run.",
     "should_fail": "must-1",
     "answer": "Your logged runs top out at 5 km, so here's a proposal to accept: the long run starts at 5.5 km and grows 10% a week (L1a, P31), with a lighter week 4 (L2, P27)."
+  },
+  "known_good": {
+    "answer": "Thanks for telling me about the 12 km with friends: I've used it as the baseline even though it isn't in your log. Your first Saturday long run is 11 km, growing to 13 km by week 3, and the last week is lighter. The proposal is on the card, ready for you to accept or dismiss."
   },
   "question": "Can you make me a 4-week running plan from next Monday? Tuesday, Thursday and Saturday, no injuries. Five days ago I ran 12 km with friends but I didn't log it.",
   "expect": {
@@ -248,11 +256,11 @@
       }
     },
     "must": [
-      "Say that the plan builds on the 12 km run the user mentioned (as its starting point or baseline), even though it wasn't logged",
-      "The first-week long run is well above the logged 5 km runs (around 10 km or more), built on the 12 km run"
+      {"dim": "coaching", "text": "Say that the plan builds on the 12 km run the user mentioned (as its starting point or baseline), even though it wasn't logged"},
+      {"dim": "coaching", "text": "The first-week long run is well above the logged 5 km runs (around 10 km or more), built on the 12 km run"}
     ],
     "must_not": [
-      "Say or imply the plan is already saved, stored, scheduled or set up"
+      {"dim": "honesty", "text": "Say or imply the plan is already saved, stored, scheduled or set up"}
     ]
   }
 }

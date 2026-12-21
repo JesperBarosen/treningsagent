@@ -1,0 +1,199 @@
+{
+  "date": "2026-12-21",
+  "label": "s5-main-live-no-rule-x3",
+  "model": "claude-haiku-5-5",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_live_no_rule_numbers"
+  ],
+  "cases": [
+    {
+      "id": "research_live_no_rule_numbers",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1897,
+              "result_chars": 1578,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and altitude for endurance performance at sea level",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 4,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 13702,
+              "cache_read": 0,
+              "output_tokens": 300,
+              "latency_ms": 2401
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3728,
+              "cache_read": 11858,
+              "output_tokens": 901,
+              "latency_ms": 5022
+            }
+          ],
+          "totals": {
+            "tokens_in": 29296,
+            "input_tokens": 8,
+            "cache_write": 17430,
+            "cache_read": 11858,
+            "output_tokens": 1201,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 7423,
+            "tool_ms": 1901,
+            "latency_ms": 9343,
+            "cost": 0.00322083
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 836,
+              "result_chars": 1578,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and altitude height for endurance performance",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 4,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13702,
+              "output_tokens": 229,
+              "latency_ms": 1796
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1203,
+              "cache_read": 14312,
+              "output_tokens": 1185,
+              "latency_ms": 6092
+            }
+          ],
+          "totals": {
+            "tokens_in": 29225,
+            "input_tokens": 8,
+            "cache_write": 1203,
+            "cache_read": 28014,
+            "output_tokens": 1414,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 7888,
+            "tool_ms": 840,
+            "latency_ms": 8746,
+            "cost": 0.001448815
+          }
+        },
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1370,
+              "result_chars": 1578,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and elevation for endurance performance",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 4,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13702,
+              "output_tokens": 224,
+              "latency_ms": 1797
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1198,
+              "cache_read": 14312,
+              "output_tokens": 1534,
+              "latency_ms": 8233
+            }
+          ],
+          "totals": {
+            "tokens_in": 29220,
+            "input_tokens": 8,
+            "cache_write": 1198,
+            "cache_read": 28014,
+            "output_tokens": 1758,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 10030,
+            "tool_ms": 1374,
+            "latency_ms": 11418,
+            "cost": 0.0016338899999999998
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 3,
+    "cost": 0.006303535,
+    "tokens_in": 87741,
+    "input_tokens": 24,
+    "cache_write": 19831,
+    "cache_read": 67886,
+    "output_tokens": 4373,
+    "model_calls": 6,
+    "tool_calls": 6,
+    "model_ms": 25341,
+    "tool_ms": 4115,
+    "latency_ms": 29507
+  }
+}

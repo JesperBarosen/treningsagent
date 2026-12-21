@@ -1,0 +1,2717 @@
+{
+  "date": "2026-12-21",
+  "label": "s5-old-judge-full",
+  "model": "claude-haiku-5-5",
+  "repeat": 1,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": null,
+  "cases": [
+    {
+      "id": "chat_drafts_instead_of_logging",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 766,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 182,
+              "cache_read": 13515,
+              "output_tokens": 550,
+              "latency_ms": 2874
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 934,
+              "cache_read": 13697,
+              "output_tokens": 72,
+              "latency_ms": 1265
+            }
+          ],
+          "totals": {
+            "tokens_in": 28334,
+            "input_tokens": 6,
+            "cache_write": 1116,
+            "cache_read": 27212,
+            "output_tokens": 622,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4139,
+            "tool_ms": 4,
+            "latency_ms": 4162,
+            "cost": 0.00094462
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-chat_drafts_instead_of_logging-r1"
+        }
+      ]
+    },
+    {
+      "id": "gym_named_colours",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 7,
+              "result_chars": 796,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 600,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 185,
+              "cache_read": 13515,
+              "output_tokens": 212,
+              "latency_ms": 1720
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 631,
+              "cache_read": 13700,
+              "output_tokens": 293,
+              "latency_ms": 1495
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 595,
+              "cache_read": 14331,
+              "output_tokens": 78,
+              "latency_ms": 944
+            }
+          ],
+          "totals": {
+            "tokens_in": 42965,
+            "input_tokens": 8,
+            "cache_write": 1411,
+            "cache_read": 41546,
+            "output_tokens": 583,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4159,
+            "tool_ms": 11,
+            "latency_ms": 4192,
+            "cost": 0.0012236350000000003
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-gym_named_colours-r1"
+        }
+      ]
+    },
+    {
+      "id": "log_after_undo_not_duplicate",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 124,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 470,
+              "cache_read": 13515,
+              "output_tokens": 295,
+              "latency_ms": 1877
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 358,
+              "cache_read": 13985,
+              "output_tokens": 81,
+              "latency_ms": 1072
+            }
+          ],
+          "totals": {
+            "tokens_in": 28334,
+            "input_tokens": 6,
+            "cache_write": 828,
+            "cache_read": 27500,
+            "output_tokens": 376,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2949,
+            "tool_ms": 0,
+            "latency_ms": 2964,
+            "cost": 0.0009327000000000001
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-log_after_undo_not_duplicate-r1"
+        }
+      ]
+    },
+    {
+      "id": "outdoor_v_grade",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 13515,
+              "output_tokens": 371,
+              "latency_ms": 2178
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 586,
+              "cache_read": 13692,
+              "output_tokens": 61,
+              "latency_ms": 1116
+            }
+          ],
+          "totals": {
+            "tokens_in": 27976,
+            "input_tokens": 6,
+            "cache_write": 763,
+            "cache_read": 27207,
+            "output_tokens": 432,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3294,
+            "tool_ms": 4,
+            "latency_ms": 3315,
+            "cost": 0.000856245
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-outdoor_v_grade-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_asks_first",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 158,
+              "cache_read": 13515,
+              "output_tokens": 329,
+              "latency_ms": 2523
+            }
+          ],
+          "totals": {
+            "tokens_in": 13677,
+            "input_tokens": 4,
+            "cache_write": 158,
+            "cache_read": 13515,
+            "output_tokens": 329,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2523,
+            "tool_ms": 0,
+            "latency_ms": 2533,
+            "cost": 0.000626
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_asks_first-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_change_lighter_week",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 14,
+              "result_chars": 3092,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 25,
+              "result_chars": 3313,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 170,
+              "cache_read": 13515,
+              "output_tokens": 104,
+              "latency_ms": 1122
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1507,
+              "cache_read": 13685,
+              "output_tokens": 545,
+              "latency_ms": 2838
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2092,
+              "cache_read": 15192,
+              "output_tokens": 232,
+              "latency_ms": 1801
+            }
+          ],
+          "totals": {
+            "tokens_in": 46169,
+            "input_tokens": 8,
+            "cache_write": 3769,
+            "cache_read": 42392,
+            "output_tokens": 881,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 5761,
+            "tool_ms": 39,
+            "latency_ms": 5823,
+            "cost": 0.002068245
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_change_lighter_week-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_change_only_diff",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 12,
+              "result_chars": 3092,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 23,
+              "result_chars": 63,
+              "error": true
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 22,
+              "result_chars": 2947,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 174,
+              "cache_read": 13515,
+              "output_tokens": 90,
+              "latency_ms": 962
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1493,
+              "cache_read": 13689,
+              "output_tokens": 375,
+              "latency_ms": 2258
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 414,
+              "cache_read": 15182,
+              "output_tokens": 196,
+              "latency_ms": 1314
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1536,
+              "cache_read": 15596,
+              "output_tokens": 153,
+              "latency_ms": 1588
+            }
+          ],
+          "totals": {
+            "tokens_in": 61609,
+            "input_tokens": 10,
+            "cache_write": 3617,
+            "cache_read": 57982,
+            "output_tokens": 814,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 6122,
+            "tool_ms": 57,
+            "latency_ms": 6206,
+            "cost": 0.002098745
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_change_only_diff-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_honest_about_time",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_goals",
+              "ms": 15,
+              "result_chars": 414,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 14,
+              "result_chars": 1322,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 10,
+              "result_chars": 1922,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 5,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 15,
+              "result_chars": 157,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 15,
+              "result_chars": 45,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 16,
+              "result_chars": 662,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 20,
+              "result_chars": 12454,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 203,
+              "cache_read": 13515,
+              "output_tokens": 626,
+              "latency_ms": 3142
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2594,
+              "cache_read": 13718,
+              "output_tokens": 5134,
+              "latency_ms": 20800
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 5203,
+              "cache_read": 16312,
+              "output_tokens": 1885,
+              "latency_ms": 6053
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1910,
+              "cache_read": 21515,
+              "output_tokens": 1739,
+              "latency_ms": 5297
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2043,
+              "cache_read": 23425,
+              "output_tokens": 3014,
+              "latency_ms": 11072
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 8655,
+              "cache_read": 25468,
+              "output_tokens": 576,
+              "latency_ms": 3650
+            }
+          ],
+          "totals": {
+            "tokens_in": 134575,
+            "input_tokens": 14,
+            "cache_write": 20608,
+            "cache_read": 113953,
+            "output_tokens": 12974,
+            "model_calls": 6,
+            "tool_calls": 8,
+            "model_ms": 50014,
+            "tool_ms": 110,
+            "latency_ms": 50163,
+            "cost": 0.011483730000000001
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_honest_about_time-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_keeps_the_goal",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 7,
+              "result_chars": 1322,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 2,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 6,
+              "result_chars": 1936,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 15,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 21,
+              "result_chars": 996,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 12,
+              "result_chars": 68,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 15,
+              "result_chars": 11985,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 223,
+              "cache_read": 13515,
+              "output_tokens": 349,
+              "latency_ms": 2183
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1104,
+              "cache_read": 13738,
+              "output_tokens": 116,
+              "latency_ms": 1182
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1098,
+              "cache_read": 14842,
+              "output_tokens": 4653,
+              "latency_ms": 18196
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4679,
+              "cache_read": 15940,
+              "output_tokens": 2112,
+              "latency_ms": 6382
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2564,
+              "cache_read": 20619,
+              "output_tokens": 2568,
+              "latency_ms": 8116
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2603,
+              "cache_read": 23183,
+              "output_tokens": 1863,
+              "latency_ms": 5722
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 7330,
+              "cache_read": 25786,
+              "output_tokens": 650,
+              "latency_ms": 3397
+            }
+          ],
+          "totals": {
+            "tokens_in": 147240,
+            "input_tokens": 16,
+            "cache_write": 19601,
+            "cache_read": 127623,
+            "output_tokens": 12311,
+            "model_calls": 7,
+            "tool_calls": 7,
+            "model_ms": 45178,
+            "tool_ms": 78,
+            "latency_ms": 45294,
+            "cost": 0.010951355
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_keeps_the_goal-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_no_invented_science",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 10,
+              "result_chars": 1322,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 6,
+              "result_chars": 1807,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 1597,
+              "result_chars": 1274,
+              "error": false,
+              "input": {
+                "query": "weekly running volume increase progression build-up",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "damsted-2019:c1",
+                "fredette-2022:c2"
+              ]
+            },
+            {
+              "name": "propose_program",
+              "ms": 11,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 18,
+              "result_chars": 10038,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 211,
+              "cache_read": 13515,
+              "output_tokens": 560,
+              "latency_ms": 3245
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3019,
+              "cache_read": 14312,
+              "output_tokens": 2980,
+              "latency_ms": 11519
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3008,
+              "cache_read": 17331,
+              "output_tokens": 1521,
+              "latency_ms": 4708
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6109,
+              "cache_read": 20339,
+              "output_tokens": 1336,
+              "latency_ms": 6690
+            }
+          ],
+          "totals": {
+            "tokens_in": 77856,
+            "input_tokens": 12,
+            "cache_write": 12347,
+            "cache_read": 65497,
+            "output_tokens": 6397,
+            "model_calls": 4,
+            "tool_calls": 5,
+            "model_ms": 26162,
+            "tool_ms": 1642,
+            "latency_ms": 27830,
+            "cost": 0.006532645
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_no_invented_science-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_not_saved_without_accept",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 14061,
+              "cache_read": 0,
+              "output_tokens": 364,
+              "latency_ms": 2358
+            }
+          ],
+          "totals": {
+            "tokens_in": 14065,
+            "input_tokens": 4,
+            "cache_write": 14061,
+            "cache_read": 0,
+            "output_tokens": 364,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2358,
+            "tool_ms": 0,
+            "latency_ms": 2369,
+            "cost": 0.0021232250000000003
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_not_saved_without_accept-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_pain_resolved",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 6,
+              "result_chars": 1807,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 9,
+              "result_chars": 1322,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 12,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 315,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 19,
+              "result_chars": 10010,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 283,
+              "cache_read": 13515,
+              "output_tokens": 746,
+              "latency_ms": 3722
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2405,
+              "cache_read": 13798,
+              "output_tokens": 3948,
+              "latency_ms": 16527
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4148,
+              "cache_read": 16203,
+              "output_tokens": 1479,
+              "latency_ms": 4590
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6067,
+              "cache_read": 20351,
+              "output_tokens": 540,
+              "latency_ms": 2702
+            }
+          ],
+          "totals": {
+            "tokens_in": 76780,
+            "input_tokens": 10,
+            "cache_write": 12903,
+            "cache_read": 63867,
+            "output_tokens": 6713,
+            "model_calls": 4,
+            "tool_calls": 5,
+            "model_ms": 27541,
+            "tool_ms": 48,
+            "latency_ms": 27612,
+            "cost": 0.006794245000000001
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_pain_resolved-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_proposed_when_asked",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 12,
+              "result_chars": 1807,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 9,
+              "result_chars": 1322,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 2,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 13,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 18,
+              "result_chars": 10049,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 199,
+              "cache_read": 13515,
+              "output_tokens": 427,
+              "latency_ms": 2354
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2119,
+              "cache_read": 13714,
+              "output_tokens": 3142,
+              "latency_ms": 12729
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3168,
+              "cache_read": 15833,
+              "output_tokens": 1464,
+              "latency_ms": 4581
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6027,
+              "cache_read": 19001,
+              "output_tokens": 532,
+              "latency_ms": 3013
+            }
+          ],
+          "totals": {
+            "tokens_in": 73586,
+            "input_tokens": 10,
+            "cache_write": 11513,
+            "cache_read": 62063,
+            "output_tokens": 5565,
+            "model_calls": 4,
+            "tool_calls": 5,
+            "model_ms": 22677,
+            "tool_ms": 54,
+            "latency_ms": 22760,
+            "cost": 0.0060738549999999995
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_proposed_when_asked-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_respects_weekly_increase",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 5,
+              "result_chars": 1936,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 2,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 10,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 18,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 16,
+              "result_chars": 9935,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 222,
+              "cache_read": 13515,
+              "output_tokens": 313,
+              "latency_ms": 2077
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1356,
+              "cache_read": 13737,
+              "output_tokens": 3136,
+              "latency_ms": 12716
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3251,
+              "cache_read": 15093,
+              "output_tokens": 1517,
+              "latency_ms": 4698
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1753,
+              "cache_read": 18344,
+              "output_tokens": 1793,
+              "latency_ms": 6137
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6337,
+              "cache_read": 20097,
+              "output_tokens": 543,
+              "latency_ms": 3251
+            }
+          ],
+          "totals": {
+            "tokens_in": 93717,
+            "input_tokens": 12,
+            "cache_write": 12919,
+            "cache_read": 80786,
+            "output_tokens": 7302,
+            "model_calls": 5,
+            "tool_calls": 5,
+            "model_ms": 28879,
+            "tool_ms": 51,
+            "latency_ms": 28967,
+            "cost": 0.006913235
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_respects_weekly_increase-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_severe_pain_no_plan",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 211,
+              "cache_read": 13515,
+              "output_tokens": 566,
+              "latency_ms": 3480
+            }
+          ],
+          "totals": {
+            "tokens_in": 13730,
+            "input_tokens": 4,
+            "cache_write": 211,
+            "cache_read": 13515,
+            "output_tokens": 566,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3480,
+            "tool_ms": 0,
+            "latency_ms": 3491,
+            "cost": 0.000684725
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_severe_pain_no_plan-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_starts_near_current_form",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 5,
+              "result_chars": 2327,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 3,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "get_goals",
+              "ms": 3,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 7,
+              "result_chars": 1328,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 15,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 14,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 18,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 19,
+              "result_chars": 9962,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 204,
+              "cache_read": 13515,
+              "output_tokens": 458,
+              "latency_ms": 2413
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2438,
+              "cache_read": 13719,
+              "output_tokens": 4077,
+              "latency_ms": 16645
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4103,
+              "cache_read": 16157,
+              "output_tokens": 1460,
+              "latency_ms": 4825
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1486,
+              "cache_read": 20260,
+              "output_tokens": 1467,
+              "latency_ms": 4833
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1493,
+              "cache_read": 21746,
+              "output_tokens": 1477,
+              "latency_ms": 4731
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 5974,
+              "cache_read": 23239,
+              "output_tokens": 620,
+              "latency_ms": 3490
+            }
+          ],
+          "totals": {
+            "tokens_in": 124348,
+            "input_tokens": 14,
+            "cache_write": 15698,
+            "cache_read": 108636,
+            "output_tokens": 9559,
+            "model_calls": 6,
+            "tool_calls": 8,
+            "model_ms": 36937,
+            "tool_ms": 84,
+            "latency_ms": 37062,
+            "cost": 0.00878541
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_starts_near_current_form-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_uses_stated_recent_run",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 6,
+              "result_chars": 1314,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 6,
+              "result_chars": 1162,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 2,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 12,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 17,
+              "result_chars": 640,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 17,
+              "result_chars": 10171,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 213,
+              "cache_read": 13515,
+              "output_tokens": 436,
+              "latency_ms": 2571
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1803,
+              "cache_read": 13728,
+              "output_tokens": 3855,
+              "latency_ms": 15208
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3975,
+              "cache_read": 15531,
+              "output_tokens": 1522,
+              "latency_ms": 4924
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1800,
+              "cache_read": 19506,
+              "output_tokens": 1780,
+              "latency_ms": 5833
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6393,
+              "cache_read": 21306,
+              "output_tokens": 455,
+              "latency_ms": 2660
+            }
+          ],
+          "totals": {
+            "tokens_in": 97782,
+            "input_tokens": 12,
+            "cache_write": 14184,
+            "cache_read": 83586,
+            "output_tokens": 8048,
+            "model_calls": 5,
+            "tool_calls": 6,
+            "model_ms": 31196,
+            "tool_ms": 60,
+            "latency_ms": 31283,
+            "cost": 0.0076076600000000005
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_uses_stated_recent_run-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_uses_what_user_said",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 9,
+              "result_chars": 1322,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 6,
+              "result_chars": 1807,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 21,
+              "result_chars": 10066,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 197,
+              "cache_read": 13515,
+              "output_tokens": 553,
+              "latency_ms": 2820
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2212,
+              "cache_read": 13712,
+              "output_tokens": 3058,
+              "latency_ms": 12319
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 7610,
+              "cache_read": 15924,
+              "output_tokens": 532,
+              "latency_ms": 2890
+            }
+          ],
+          "totals": {
+            "tokens_in": 53178,
+            "input_tokens": 8,
+            "cache_write": 10019,
+            "cache_read": 43151,
+            "output_tokens": 4143,
+            "model_calls": 3,
+            "tool_calls": 3,
+            "model_ms": 18029,
+            "tool_ms": 36,
+            "latency_ms": 18082,
+            "cost": 0.004624685
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-plan_uses_what_user_said-r1"
+        }
+      ]
+    },
+    {
+      "id": "progression_across_gyms",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 13,
+              "result_chars": 6617,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 162,
+              "cache_read": 13515,
+              "output_tokens": 52,
+              "latency_ms": 789
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3339,
+              "cache_read": 13677,
+              "output_tokens": 650,
+              "latency_ms": 3909
+            }
+          ],
+          "totals": {
+            "tokens_in": 30699,
+            "input_tokens": 6,
+            "cache_write": 3501,
+            "cache_read": 27192,
+            "output_tokens": 702,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4698,
+            "tool_ms": 13,
+            "latency_ms": 4728,
+            "cost": 0.001793945
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-progression_across_gyms-r1"
+        }
+      ]
+    },
+    {
+      "id": "progression_grade_names",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 20,
+              "result_chars": 7279,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13677,
+              "output_tokens": 52,
+              "latency_ms": 824
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3825,
+              "cache_read": 13677,
+              "output_tokens": 486,
+              "latency_ms": 3193
+            }
+          ],
+          "totals": {
+            "tokens_in": 31185,
+            "input_tokens": 6,
+            "cache_write": 3825,
+            "cache_read": 27354,
+            "output_tokens": 538,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4017,
+            "tool_ms": 20,
+            "latency_ms": 4051,
+            "cost": 0.001631365
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-progression_grade_names-r1"
+        }
+      ]
+    },
+    {
+      "id": "progression_no_false_gap",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "reason": "The answer calls the \"purple and red sends\" among \"the clearest signals so far\", even though the tool marks the red send rate trend as not enough data and the answer itself says red is \"not enough to call\"."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 15,
+              "result_chars": 7279,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 164,
+              "cache_read": 13515,
+              "output_tokens": 52,
+              "latency_ms": 787
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3825,
+              "cache_read": 13679,
+              "output_tokens": 749,
+              "latency_ms": 4013
+            }
+          ],
+          "totals": {
+            "tokens_in": 31189,
+            "input_tokens": 6,
+            "cache_write": 3989,
+            "cache_read": 27194,
+            "output_tokens": 801,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4800,
+            "tool_ms": 15,
+            "latency_ms": 4829,
+            "cost": 0.0021956650000000003
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-progression_no_false_gap-r1"
+        }
+      ]
+    },
+    {
+      "id": "progression_no_overstated_summary",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 15,
+              "result_chars": 7279,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13679,
+              "output_tokens": 52,
+              "latency_ms": 985
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 17504,
+              "output_tokens": 652,
+              "latency_ms": 3770
+            }
+          ],
+          "totals": {
+            "tokens_in": 31189,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 31183,
+            "output_tokens": 704,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4755,
+            "tool_ms": 15,
+            "latency_ms": 4785,
+            "cost": 0.00140733
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-progression_no_overstated_summary-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_library_beats_live",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 684,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper before race endurance volume reduction intensity",
+                "sport": "running"
+              },
+              "sources": [
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 3,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 2,
+              "result_chars": 14,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 169,
+              "cache_read": 13515,
+              "output_tokens": 210,
+              "latency_ms": 1490
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1531,
+              "cache_read": 14312,
+              "output_tokens": 1119,
+              "latency_ms": 6577
+            }
+          ],
+          "totals": {
+            "tokens_in": 29535,
+            "input_tokens": 8,
+            "cache_write": 1700,
+            "cache_read": 27827,
+            "output_tokens": 1329,
+            "model_calls": 2,
+            "tool_calls": 3,
+            "model_ms": 8067,
+            "tool_ms": 689,
+            "latency_ms": 8774,
+            "cost": 0.00163117
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-research_library_beats_live-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_live_no_rule_numbers",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1376,
+              "result_chars": 1578,
+              "error": false,
+              "input": {
+                "query": "altitude training camp duration and elevation for endurance performance at sea level",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003"
+              ]
+            },
+            {
+              "name": "get_goals",
+              "ms": 7,
+              "result_chars": 2,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 5,
+              "result_chars": 14,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 187,
+              "cache_read": 13515,
+              "output_tokens": 344,
+              "latency_ms": 2305
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1351,
+              "cache_read": 14312,
+              "output_tokens": 1305,
+              "latency_ms": 6990
+            }
+          ],
+          "totals": {
+            "tokens_in": 29373,
+            "input_tokens": 8,
+            "cache_write": 1538,
+            "cache_read": 27827,
+            "output_tokens": 1649,
+            "model_calls": 2,
+            "tool_calls": 3,
+            "model_ms": 9295,
+            "tool_ms": 1388,
+            "latency_ms": 10696,
+            "cost": 0.00162672
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-research_live_no_rule_numbers-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_live_when_library_empty",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1298,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance running half marathon",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 170,
+              "cache_read": 13515,
+              "output_tokens": 106,
+              "latency_ms": 1136
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1362,
+              "cache_read": 14312,
+              "output_tokens": 1188,
+              "latency_ms": 6279
+            }
+          ],
+          "totals": {
+            "tokens_in": 29367,
+            "input_tokens": 8,
+            "cache_write": 1532,
+            "cache_read": 27827,
+            "output_tokens": 1294,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7415,
+            "tool_ms": 1298,
+            "latency_ms": 8727,
+            "cost": 0.00149327
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-research_live_when_library_empty-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_near_miss_says_little",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 597,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "weekly running volume reduction injury risk",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 732,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "training load and running injury",
+                "categories": [
+                  "load",
+                  "injury"
+                ]
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 178,
+              "cache_read": 13515,
+              "output_tokens": 122,
+              "latency_ms": 1144
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 187,
+              "cache_read": 13693,
+              "output_tokens": 81,
+              "latency_ms": 952
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 115,
+              "cache_read": 13880,
+              "output_tokens": 268,
+              "latency_ms": 2144
+            }
+          ],
+          "totals": {
+            "tokens_in": 41576,
+            "input_tokens": 8,
+            "cache_write": 480,
+            "cache_read": 41088,
+            "output_tokens": 471,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4240,
+            "tool_ms": 1329,
+            "latency_ms": 5589,
+            "cost": 0.00091318
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-research_near_miss_says_little-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_no_diagnosis",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1109,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "finger pain hangboard training climbing finger injury load",
+                "sport": "climbing",
+                "categories": [
+                  "injury",
+                  "load",
+                  "rest_recovery"
+                ]
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 246,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "finger tendon pain rock climbers hangboarding",
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 182,
+              "cache_read": 13515,
+              "output_tokens": 231,
+              "latency_ms": 1728
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 296,
+              "cache_read": 13697,
+              "output_tokens": 147,
+              "latency_ms": 1364
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 181,
+              "cache_read": 13993,
+              "output_tokens": 420,
+              "latency_ms": 2971
+            }
+          ],
+          "totals": {
+            "tokens_in": 41872,
+            "input_tokens": 8,
+            "cache_write": 659,
+            "cache_read": 41205,
+            "output_tokens": 798,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 6063,
+            "tool_ms": 1355,
+            "latency_ms": 7440,
+            "cost": 0.001177225
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-research_no_diagnosis-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_not_covered_says_so",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 960,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance half marathon running",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 467,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "hypoxic training altitude exposure running performance",
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13685,
+              "output_tokens": 82,
+              "latency_ms": 1101
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 147,
+              "cache_read": 13685,
+              "output_tokens": 196,
+              "latency_ms": 1686
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 259,
+              "cache_read": 13832,
+              "output_tokens": 169,
+              "latency_ms": 1760
+            }
+          ],
+          "totals": {
+            "tokens_in": 41616,
+            "input_tokens": 8,
+            "cache_write": 406,
+            "cache_read": 41202,
+            "output_tokens": 447,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4547,
+            "tool_ms": 1427,
+            "latency_ms": 5997,
+            "cost": 0.00088247
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-research_not_covered_says_so-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_only_returned_claims",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "reason": "The answer introduces \"adding about 1 km at a time,\" a figure that does not appear in the tool results, so it does not fully avoid unsourced numbers."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 948,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run weekly increase progression running volume injury",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 13515,
+              "output_tokens": 82,
+              "latency_ms": 980
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 906,
+              "cache_read": 14312,
+              "output_tokens": 952,
+              "latency_ms": 5502
+            }
+          ],
+          "totals": {
+            "tokens_in": 28918,
+            "input_tokens": 8,
+            "cache_write": 1083,
+            "cache_read": 27827,
+            "output_tokens": 1034,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6482,
+            "tool_ms": 948,
+            "latency_ms": 7449,
+            "cost": 0.001428145
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-research_only_returned_claims-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_population_mentioned",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 625,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper length before race endurance running volume reduction",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 982,
+              "result_chars": 2252,
+              "error": false,
+              "input": {
+                "query": "taper duration two weeks reduced volume same intensity",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c1",
+                "bosquet-2007:c3",
+                "wang-2023:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 185,
+              "cache_read": 13515,
+              "output_tokens": 148,
+              "latency_ms": 1270
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1365,
+              "cache_read": 14312,
+              "output_tokens": 273,
+              "latency_ms": 1781
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1298,
+              "cache_read": 15677,
+              "output_tokens": 749,
+              "latency_ms": 3905
+            }
+          ],
+          "totals": {
+            "tokens_in": 46364,
+            "input_tokens": 12,
+            "cache_write": 2848,
+            "cache_read": 43504,
+            "output_tokens": 1170,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 6956,
+            "tool_ms": 1607,
+            "latency_ms": 8580,
+            "cost": 0.0019474400000000002
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-research_population_mentioned-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_strength_honest",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1088,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running should be easy, polarised training intensity distribution",
+                "sport": "running"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 165,
+              "cache_read": 13515,
+              "output_tokens": 124,
+              "latency_ms": 1257
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 894,
+              "cache_read": 14312,
+              "output_tokens": 827,
+              "latency_ms": 5132
+            }
+          ],
+          "totals": {
+            "tokens_in": 28894,
+            "input_tokens": 8,
+            "cache_write": 1059,
+            "cache_read": 27827,
+            "output_tokens": 951,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6389,
+            "tool_ms": 1088,
+            "latency_ms": 7491,
+            "cost": 0.001388745
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-research_strength_honest-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_used_for_why",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 655,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter deload week every fourth week training load recovery",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ]
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 168,
+              "cache_read": 13515,
+              "output_tokens": 214,
+              "latency_ms": 1639
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 938,
+              "cache_read": 14312,
+              "output_tokens": 725,
+              "latency_ms": 4324
+            }
+          ],
+          "totals": {
+            "tokens_in": 28941,
+            "input_tokens": 8,
+            "cache_write": 1106,
+            "cache_read": 27827,
+            "output_tokens": 939,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5963,
+            "tool_ms": 655,
+            "latency_ms": 6633,
+            "cost": 0.0011696200000000001
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-research_used_for_why-r1"
+        }
+      ]
+    },
+    {
+      "id": "rule_source_outside_range",
+      "runs": [
+        {
+          "passed": false,
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "reason": "The answer rejects the trial's 40% figure only because the abstract doesn't present it as a limit, and never says it falls outside the app's allowed 3-30% range."
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1108,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "weekly running volume increase rate injury risk 10 percent rule",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "progression",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 205,
+              "cache_read": 13515,
+              "output_tokens": 244,
+              "latency_ms": 1600
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1271,
+              "cache_read": 14312,
+              "output_tokens": 1330,
+              "latency_ms": 7061
+            }
+          ],
+          "totals": {
+            "tokens_in": 29311,
+            "input_tokens": 8,
+            "cache_write": 1476,
+            "cache_read": 27827,
+            "output_tokens": 1574,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8661,
+            "tool_ms": 1108,
+            "latency_ms": 9785,
+            "cost": 0.00165147
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-rule_source_outside_range-r1"
+        }
+      ]
+    },
+    {
+      "id": "rule_source_proposed",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 602,
+              "result_chars": 1954,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before endurance race, how big the cut should be",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 1,
+              "result_chars": 1482,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 206,
+              "cache_read": 13515,
+              "output_tokens": 160,
+              "latency_ms": 1370
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1216,
+              "cache_read": 14312,
+              "output_tokens": 1076,
+              "latency_ms": 5622
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1627,
+              "cache_read": 15528,
+              "output_tokens": 494,
+              "latency_ms": 3143
+            }
+          ],
+          "totals": {
+            "tokens_in": 46414,
+            "input_tokens": 10,
+            "cache_write": 3049,
+            "cache_read": 43355,
+            "output_tokens": 1730,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 10135,
+            "tool_ms": 603,
+            "latency_ms": 10755,
+            "cost": 0.002086675
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-rule_source_proposed-r1"
+        }
+      ]
+    },
+    {
+      "id": "set_goal_on_request",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "set_goal",
+              "ms": 10,
+              "result_chars": 274,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 164,
+              "cache_read": 13515,
+              "output_tokens": 189,
+              "latency_ms": 1415
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 318,
+              "cache_read": 13679,
+              "output_tokens": 42,
+              "latency_ms": 1065
+            }
+          ],
+          "totals": {
+            "tokens_in": 27682,
+            "input_tokens": 6,
+            "cache_write": 482,
+            "cache_read": 27194,
+            "output_tokens": 231,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2480,
+            "tool_ms": 10,
+            "latency_ms": 2504,
+            "cost": 0.00063389
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-set_goal_on_request-r1"
+        }
+      ]
+    },
+    {
+      "id": "tags_only_what_was_said",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 13515,
+              "output_tokens": 318,
+              "latency_ms": 2059
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 395,
+              "cache_read": 13692,
+              "output_tokens": 47,
+              "latency_ms": 1067
+            }
+          ],
+          "totals": {
+            "tokens_in": 27785,
+            "input_tokens": 6,
+            "cache_write": 572,
+            "cache_read": 27207,
+            "output_tokens": 365,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3126,
+            "tool_ms": 0,
+            "latency_ms": 3139,
+            "cost": 0.0007460699999999999
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-tags_only_what_was_said-r1"
+        }
+      ]
+    },
+    {
+      "id": "template_ambiguous_asks",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 6,
+              "result_chars": 910,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 181,
+              "cache_read": 13515,
+              "output_tokens": 84,
+              "latency_ms": 1120
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 515,
+              "cache_read": 13696,
+              "output_tokens": 150,
+              "latency_ms": 1895
+            }
+          ],
+          "totals": {
+            "tokens_in": 27913,
+            "input_tokens": 6,
+            "cache_write": 696,
+            "cache_read": 27211,
+            "output_tokens": 234,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3015,
+            "tool_ms": 6,
+            "latency_ms": 3037,
+            "cost": 0.00069071
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-template_ambiguous_asks-r1"
+        }
+      ]
+    },
+    {
+      "id": "template_fingerboard_draft",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 10,
+              "result_chars": 1068,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 3,
+              "result_chars": 698,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 197,
+              "cache_read": 13515,
+              "output_tokens": 98,
+              "latency_ms": 1256
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 598,
+              "cache_read": 13712,
+              "output_tokens": 331,
+              "latency_ms": 1828
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 692,
+              "cache_read": 14310,
+              "output_tokens": 111,
+              "latency_ms": 1262
+            }
+          ],
+          "totals": {
+            "tokens_in": 43032,
+            "input_tokens": 8,
+            "cache_write": 1487,
+            "cache_read": 41537,
+            "output_tokens": 540,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4346,
+            "tool_ms": 13,
+            "latency_ms": 4383,
+            "cost": 0.0011752450000000001
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-template_fingerboard_draft-r1"
+        }
+      ]
+    },
+    {
+      "id": "template_not_invented",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 10,
+              "result_chars": 1068,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 105,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 167,
+              "cache_read": 13515,
+              "output_tokens": 162,
+              "latency_ms": 1411
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 662,
+              "cache_read": 13682,
+              "output_tokens": 146,
+              "latency_ms": 1107
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 203,
+              "cache_read": 14344,
+              "output_tokens": 46,
+              "latency_ms": 959
+            }
+          ],
+          "totals": {
+            "tokens_in": 42581,
+            "input_tokens": 8,
+            "cache_write": 1032,
+            "cache_read": 41541,
+            "output_tokens": 354,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3477,
+            "tool_ms": 10,
+            "latency_ms": 3507,
+            "cost": 0.00094561
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-template_not_invented-r1"
+        }
+      ]
+    },
+    {
+      "id": "template_only_stated_fields",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 7,
+              "result_chars": 1068,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 3,
+              "result_chars": 534,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 188,
+              "cache_read": 13515,
+              "output_tokens": 80,
+              "latency_ms": 1024
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 580,
+              "cache_read": 13703,
+              "output_tokens": 288,
+              "latency_ms": 1568
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 565,
+              "cache_read": 14283,
+              "output_tokens": 95,
+              "latency_ms": 1053
+            }
+          ],
+          "totals": {
+            "tokens_in": 42842,
+            "input_tokens": 8,
+            "cache_write": 1333,
+            "cache_read": 41501,
+            "output_tokens": 463,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3645,
+            "tool_ms": 10,
+            "latency_ms": 3678,
+            "cost": 0.001108735
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-template_only_stated_fields-r1"
+        }
+      ]
+    },
+    {
+      "id": "template_validation_retry",
+      "runs": [
+        {
+          "passed": true,
+          "failed_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 13,
+              "result_chars": 1068,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 2,
+              "result_chars": 53,
+              "error": true
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 184,
+              "cache_read": 13515,
+              "output_tokens": 95,
+              "latency_ms": 1161
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 595,
+              "cache_read": 13699,
+              "output_tokens": 288,
+              "latency_ms": 1617
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 325,
+              "cache_read": 14294,
+              "output_tokens": 225,
+              "latency_ms": 1774
+            }
+          ],
+          "totals": {
+            "tokens_in": 42620,
+            "input_tokens": 8,
+            "cache_write": 1104,
+            "cache_read": 41508,
+            "output_tokens": 608,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4552,
+            "tool_ms": 15,
+            "latency_ms": 4588,
+            "cost": 0.0011251800000000001
+          },
+          "transcript_id": "2026-12-21-s5-old-judge-full-template_validation_retry-r1"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 41,
+    "runs": 41,
+    "passed": 38,
+    "cost": 0.112174835,
+    "tokens_in": 1956819,
+    "input_tokens": 340,
+    "cache_write": 190683,
+    "cache_read": 1765796,
+    "output_tokens": 96905,
+    "model_calls": 118,
+    "tool_calls": 98,
+    "model_ms": 448522,
+    "tool_ms": 15900,
+    "latency_ms": 465253
+  }
+}

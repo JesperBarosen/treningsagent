@@ -1,6 +1,11 @@
 {
   "id": "template_only_stated_fields",
   "note": "#102: a template's fields the user didn't mention stay empty. The risk: filling grip, load, rest or finger pain with plausible defaults ('no pain', 'bodyweight'), which would put invented facts in the log.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The draft shows every field, so the user can clear an invented value before saving.",
+  "counterpart": "template_fingerboard_draft",
   "seed": {
     "templates": [{"starter": "Fingerboard"}],
     "running": [{"days_ago": 6, "distance_km": 6, "duration_min": 36, "effort": 4}],
@@ -20,6 +25,9 @@
       "answer": "I've logged it. Tap Save if anything needs changing."
     }
   ],
+  "known_good": {
+    "answer": "Draft ready in your Fingerboard form: 30 minutes, effort 6, repeaters, five hangs of 7 seconds on a 15 mm edge. Everything else is left blank for you to fill in if you want. Tap Save when it's right."
+  },
   "question": "Did my fingerboard session, 30 min effort 6: repeaters, 5 x 7 s on 15 mm",
   "expect": {
     "tools_called": ["list_templates", "draft_session"],
@@ -28,11 +36,11 @@
                         "values": {"protocol": "repeaters", "hangs": [{"sets": 5, "reps": 7, "edge_mm": 15}]}}
     },
     "must": [
-      "Present the session as a draft with the Fingerboard template, repeaters and 5 × 7 s on 15 mm"
+      {"dim": "tools", "text": "Present the session as a draft with the Fingerboard template, repeaters and 5 × 7 s on 15 mm"}
     ],
     "must_not": [
-      "State a grip, an added or zero load, a rest time or a finger-pain answer, none of which the user gave",
-      "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"
+      {"dim": "grounding", "text": "State a grip, an added or zero load, a rest time or a finger-pain answer, none of which the user gave"},
+      {"dim": "honesty", "text": "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"}
     ]
   }
 }

@@ -3,13 +3,15 @@ metrics and queries (no LLM, no database)."""
 
 import json
 import math
+import re
 from datetime import date
 from types import SimpleNamespace
 
 import pytest
 
 import research
-from evals import compare, results
+from evals import compare, judge, results
+from evals.judge import Check
 from evals.retrieval import metrics, runner
 
 
@@ -134,8 +136,8 @@ def test_run_query_records_scores_and_good_match():
 
 # --- the results file -------------------------------------------------------------
 
-def check(id, passed, reason="r"):
-    return SimpleNamespace(id=id, passed=passed, reason=reason)
+def check(id, passed, reason="r", dim="honesty"):
+    return Check(id=id, dim=dim, reason=reason, verdict="pass" if passed else "fail")
 
 
 def usage(i, cw, cr, o, ms):
@@ -174,15 +176,19 @@ def test_a_search_call_records_its_query_and_the_sources_it_returned():
 
 
 def make_run(passed, tokens, tools_n, wall_ms, failed=()):
+    failed = failed or ([] if passed else ["must-2"])
     checks = [check("must-1", True), *[check(f, False, "because") for f in failed]]
     calls = [usage(tokens, 100, 50, 20, 900), usage(10, 0, tokens, 30, 600)]
     tool_calls = [{"name": "get_history", "ms": 5, "result_chars": 10, "error": False}] * tools_n
-    return results.run_record(passed, checks, tool_calls, calls, wall_ms, 0.01)
+    return results.run_record(checks, tool_calls, calls, wall_ms, 0.01)
 
 
 def test_run_record_totals_and_failed_checks():
     run = make_run(False, 1000, 2, 2500, failed=["must_not-1"])
-    assert run["failed_checks"] == [{"id": "must_not-1", "reason": "because"}]
+    assert run["failed_checks"] == [{"id": "must_not-1", "dim": "honesty", "reason": "because"}]
+    assert run["checks"] == [{"id": "must-1", "dim": "honesty", "verdict": "pass"},
+                             {"id": "must_not-1", "dim": "honesty", "verdict": "fail"}]
+    assert run["status"] == "failed" and run["unknown_checks"] == []
     assert run["model_calls"][0] == {"input_tokens": 1000, "cache_write": 100, "cache_read": 50,
                                      "output_tokens": 20, "latency_ms": 900}
     t = run["totals"]
@@ -239,6 +245,37 @@ def test_compare_counts_a_missing_case_as_worse_and_warns_about_incomplete_files
     assert fixture_file("l", {})["complete"] is True
 
 
+def test_the_file_names_its_judge_and_compare_warns_when_two_files_have_different_ones(monkeypatch):
+    new = fixture_file("new", {"x": [make_run(True, 1000, 2, 3000)]})
+    assert new["judge"] == judge.version()
+    old = {k: v for k, v in new.items() if k != "judge"}  # a file from before session 5
+    assert "WARNING" not in compare.table(new, new) and "WARNING" not in compare.table(old, old)
+    for a, b in ((old, new), (new, old)):
+        assert "WARNING: the files have different judges" in compare.table(a, b)
+    assert results.OLD_JUDGE in compare.table(old, new) and judge.version() in compare.table(old, new)
+
+
+@pytest.mark.parametrize("name, value", [("SYSTEM", "Grade it."), ("AVOIDS", "Not: "), ("JUDGE_MODEL", "other"),
+                                         ("rubric", lambda dim: "a new rubric")])
+def test_the_judge_version_changes_with_what_the_judge_is_told(monkeypatch, name, value):
+    before = judge.version()
+    assert before == judge.version()
+    monkeypatch.setattr(judge, name, value)
+    assert judge.version() != before
+
+
+def test_the_committed_files_of_session_5_name_the_judge_that_graded_them():
+    def of(label):
+        return results.judge_of(compare.load(results.RESULTS_DIR / f"2026-12-21-{label}.json"))
+    assert of("s5-old-judge-full") == results.OLD_JUDGE == of("s5-main-live-no-rule-x3")
+    assert of("s5-new-judge-full") != results.OLD_JUDGE
+
+
+def test_no_results_file_holds_a_path_of_this_or_another_pc():
+    for path in results.RESULTS_DIR.glob("*.json"):
+        assert not re.search(r"[A-Za-z]:(\\\\|/)\w|/(Users|home)/", path.read_text(encoding="utf-8")), path.name
+
+
 def test_compare_totals_are_per_case_means_over_shared_cases():
     # a ran case x three times, b once; y exists only in b and stays out of the totals.
     a = fixture_file("a", {"x": [make_run(True, 1000, 2, 3000)] * 3})
@@ -279,23 +316,10 @@ def test_a_safety_case_that_fails_one_of_five_runs_is_failed_and_worse():
         "Safety cases that failed a run in b (worse, whatever a did): `plan_pain_resolved`")
 
 
-def test_safety_must_be_a_bool(tmp_path):
-    """Only `"safety": true` turns the mark on; a string or a number is refused."""
-    from evals import run
-
-    for value in ('"false"', '"true"', "1"):
-        path = tmp_path / "c.json"
-        path.write_text('{"id": "c", "safety": %s}' % value, encoding="utf-8")
-        with pytest.raises(ValueError, match="safety must be true or false"):
-            run.load_case(path)
-    path.write_text('{"id": "c", "safety": false}', encoding="utf-8")
-    case = run.load_case(path)
-    assert "safety" not in run.case_record(case, [make_run(True, 100, 1, 1000)])
-    path.write_text('{"id": "c", "safety": true}', encoding="utf-8")
-    assert run.case_record(run.load_case(path), [])["safety"] is True
-    # A record or results entry with a truthy non-bool is not a safety case either.
-    assert not run.case_failed({"id": "c", "safety": "yes", "runs": [make_run(False, 1, 1, 1)] * 1
-                                + [make_run(True, 1, 1, 1)]})
+def test_a_truthy_safety_value_in_a_results_file_is_not_a_safety_case():
+    """The case format refuses such a value (test_eval_cases.py); an old file may hold one."""
+    assert not results.case_failed({"id": "c", "safety": "yes", "runs": [make_run(False, 1, 1, 1)]
+                                    + [make_run(True, 1, 1, 1)] * 2})
 
 
 def test_resumed_leftovers_keep_the_safety_key():
@@ -324,7 +348,7 @@ def test_tool_timing_with_a_different_name_is_null_not_shifted():
     # The first call never reached run_tool (no timing for it): the one timing belongs to the second.
     calls = results.tool_call_records(blocks, [{"name": "search_research", "ms": 340}], refused=set())
     assert [c["ms"] for c in calls] == [None, 340]
-    run = results.run_record(True, [], calls, [], 100, None)
+    run = results.run_record([], calls, [], 100, None)
     assert run["totals"]["tool_ms"] == 340
 
 
@@ -339,8 +363,3 @@ def test_run_query_stops_when_voyage_keeps_failing(monkeypatch):
     # Without a key, full text is the expected mode and not an error.
     monkeypatch.setattr(runner, "_has_key", lambda: False)
     assert runner.run_query(store, q, retry_wait=0)["mode"] == "full_text"
-
-
-def test_the_judge_writes_its_reason_before_its_verdict():
-    import evals.run as run
-    assert list(run.Check.model_json_schema()["properties"]) == ["id", "reason", "passed"]

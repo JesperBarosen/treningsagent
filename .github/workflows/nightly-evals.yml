@@ -1,0 +1,79 @@
+# The coach's regression evals, every night (backend/evals/nightly.py). It asks
+# Claude real questions against a local Supabase database in the runner, built
+# from supabase/migrations/, so nothing connects to production.
+#
+# Only a schedule and a manual start: no pull_request trigger, so a fork can
+# never reach the keys. Use a separate Anthropic key with a low spend limit.
+# Actions are pinned to a commit, because a tag can be moved and this job holds keys.
+# The repo is public: the results file is uploaded, the transcripts never are.
+name: Nightly evals
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # 02:17 UTC, away from the busy full hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-evals
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SUPABASE_URL: http://localhost:54321
+      # The local database in this runner, with the CLI's fixed local password.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55322/postgres
+    steps:
+      - name: Check that the secrets are there
+        working-directory: .
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+        run: |
+          missing=""
+          if [ -z "$ANTHROPIC_API_KEY" ]; then missing="$missing ANTHROPIC_API_KEY"; fi
+          if [ -z "$VOYAGE_API_KEY" ]; then missing="$missing VOYAGE_API_KEY"; fi
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. Add them under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 2.122.1
+      - name: Start the database and apply every migration from scratch
+        working-directory: .
+        run: supabase db start
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install (Python from backend/.python-version)
+        run: uv sync --locked
+      - name: Regression evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+        run: uv run python -m evals.nightly --max-cost 0.50 --label nightly
+      - name: Upload the results file
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nightly-results
+          path: backend/evals/results/*-nightly.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Stop the database
+        if: always()
+        working-directory: .
+        run: supabase stop --no-backup
