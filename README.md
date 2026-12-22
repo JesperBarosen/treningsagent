@@ -126,7 +126,7 @@ calls and needs no database.
 
 The runner writes to the database, so it refuses a `DATABASE_URL` that is not on
 your machine: start one with `supabase db start`. The pull request checks run only
-the lint; the nightly workflow runs the regression suite and needs the repository
+the lint; the scheduled workflow (weekly for now) runs the regression suite and needs the repository
 secrets `ANTHROPIC_API_KEY` and `VOYAGE_API_KEY`. How the parts fit together:
 `docs/architecture.md`, Testing.
 

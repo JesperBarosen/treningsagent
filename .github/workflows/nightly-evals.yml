@@ -1,4 +1,4 @@
-# The coach's regression evals, every night (backend/evals/nightly.py). It asks
+# The coach's regression evals, once a week for now (backend/evals/nightly.py). It asks
 # Claude real questions against a local Supabase database in the runner, built
 # from supabase/migrations/, so nothing connects to production.
 #
@@ -10,7 +10,9 @@ name: Nightly evals
 
 on:
   schedule:
-    - cron: "17 2 * * *" # 02:17 UTC, away from the busy full hour
+    # Weekly for now, to save API credit. Goes back to nightly ("17 2 * * *") after
+    # 27 December 2026, when the API credits come.
+    - cron: "0 3 * * 0" # Sunday 03:00 UTC
   workflow_dispatch:
 
 permissions:

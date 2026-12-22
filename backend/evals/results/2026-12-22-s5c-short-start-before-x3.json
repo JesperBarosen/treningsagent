@@ -1,0 +1,342 @@
+{
+  "date": "2026-12-22",
+  "label": "s5c-short-start-before-x3",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "plan_short_start_explained"
+  ],
+  "full": false,
+  "finished_at": "2026-12-22T15:10:23",
+  "cases": [
+    {
+      "id": "plan_short_start_explained",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "reason": "propose_program: 0 accepted call(s) of 1, expected at least one"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 18,
+              "result_chars": 509,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 46,
+              "result_chars": 1339,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 69,
+              "result_chars": 567,
+              "error": true
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 13842,
+              "cache_read": 0,
+              "output_tokens": 424,
+              "latency_ms": 2665
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1451,
+              "cache_read": 13842,
+              "output_tokens": 4374,
+              "latency_ms": 18559
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4582,
+              "cache_read": 15293,
+              "output_tokens": 346,
+              "latency_ms": 3051
+            }
+          ],
+          "totals": {
+            "tokens_in": 49018,
+            "input_tokens": 8,
+            "cache_write": 19875,
+            "cache_read": 29135,
+            "output_tokens": 5144,
+            "model_calls": 3,
+            "tool_calls": 3,
+            "model_ms": 24275,
+            "tool_ms": 133,
+            "latency_ms": 24481,
+            "cost": 0.006305625
+          },
+          "transcript_id": "2026-12-22-s5c-short-start-before-x3-plan_short_start_explained-r1"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "reason": "propose_program: 0 accepted call(s) of 1, expected at least one"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 8,
+              "result_chars": 509,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 8,
+              "result_chars": 1339,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 25,
+              "result_chars": 567,
+              "error": true
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13842,
+              "output_tokens": 573,
+              "latency_ms": 2832
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1600,
+              "cache_read": 13842,
+              "output_tokens": 3323,
+              "latency_ms": 13851
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3533,
+              "cache_read": 15442,
+              "output_tokens": 364,
+              "latency_ms": 2636
+            }
+          ],
+          "totals": {
+            "tokens_in": 48267,
+            "input_tokens": 8,
+            "cache_write": 5133,
+            "cache_read": 43126,
+            "output_tokens": 4260,
+            "model_calls": 3,
+            "tool_calls": 3,
+            "model_ms": 19319,
+            "tool_ms": 41,
+            "latency_ms": 19456,
+            "cost": 0.0041728849999999994
+          },
+          "transcript_id": "2026-12-22-s5c-short-start-before-x3-plan_short_start_explained-r2"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "reason": "propose_program: 0 accepted call(s) of 1, expected at least one"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 15,
+              "result_chars": 1339,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 15,
+              "result_chars": 512,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 31,
+              "result_chars": 567,
+              "error": true
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13842,
+              "output_tokens": 395,
+              "latency_ms": 3151
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1422,
+              "cache_read": 13842,
+              "output_tokens": 4070,
+              "latency_ms": 16974
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4280,
+              "cache_read": 15264,
+              "output_tokens": 332,
+              "latency_ms": 2601
+            }
+          ],
+          "totals": {
+            "tokens_in": 48658,
+            "input_tokens": 8,
+            "cache_write": 5702,
+            "cache_read": 42948,
+            "output_tokens": 4797,
+            "model_calls": 3,
+            "tool_calls": 3,
+            "model_ms": 22726,
+            "tool_ms": 61,
+            "latency_ms": 22820,
+            "cost": 0.00469183
+          },
+          "transcript_id": "2026-12-22-s5c-short-start-before-x3-plan_short_start_explained-r3"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 0,
+    "cost": 0.01517034,
+    "tokens_in": 145943,
+    "input_tokens": 24,
+    "cache_write": 30710,
+    "cache_read": 115209,
+    "output_tokens": 14201,
+    "model_calls": 9,
+    "tool_calls": 9,
+    "model_ms": 66320,
+    "tool_ms": 235,
+    "latency_ms": 66757
+  }
+}
