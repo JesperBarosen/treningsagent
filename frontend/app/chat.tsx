@@ -50,6 +50,7 @@ import {
 import {
   addAnswer,
   agentItem,
+  cacheWins,
   carryOver,
   EMPTY,
   findAgent,
@@ -59,6 +60,7 @@ import {
   newMessageId,
   noteUnsent,
   onOpen,
+  repeatsNote,
   settledElsewhere,
   turnStored,
   unansweredIn,
@@ -153,7 +155,7 @@ export const dismissedChangeNote = (p: PlanChangeProposal) =>
 /** Append a note for the coach to the stored history (the API merges it with the
  *  next user message into one turn). Not before the first reply: nothing to note. */
 const withNote = (history: unknown[], note: string) =>
-  history.length ? [...history, { role: "user", content: note }] : history;
+  history.length && !repeatsNote(history, note) ? [...history, { role: "user", content: note }] : history;
 
 function loadConversation(userId: string): Conversation {
   const saved = loadChat(userId);
@@ -393,7 +395,7 @@ export function Chat() {
     const at = version.current;
     try {
       const remote = await inTime(() => getConversation(id));
-      if (version.current === at && !unsaved(convoRef.current)) change((c) => merge(c, remote), true);
+      if (version.current === at && !cacheWins(convoRef.current, remote)) change((c) => merge(c, remote), true);
     } catch {
       // the cache stands; the next open tries again
     }
@@ -589,7 +591,8 @@ export function Chat() {
   /** Store a card's note in the chat's log. When that fails, the cache keeps the
    *  note and the next message carries it. */
   function post(id: string, event: CardEvent) {
-    const send = () => postCardEvent(id, event);
+    // With a limit: a send waits for `posts`, so a stalled note must not hold it.
+    const send = () => inTime(() => postCardEvent(id, event));
     posts.current = posts.current
       .then(send)
       .catch((e) => (e instanceof ApiError && e.status === 409 ? send() : Promise.reject(e)))

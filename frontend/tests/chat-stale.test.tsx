@@ -498,6 +498,75 @@ describe("a reload in the middle of an answer (D18)", () => {
   });
 });
 
+describe("a cache and the server agree on what one note is", () => {
+  const about = (text: string) => ({ role: "user", content: `[User ${text} the session Run (id 7).]` });
+  /** Coach opens with these notes cached; the server has `theirs` of them and a newer turn. */
+  async function open(mine: { content: string }[], theirs: { content: string }[], over: Record<string, unknown> = {}) {
+    saveChat("user-1", {
+      items: [
+        { id: "c1:0", role: "user", text: "First" },
+        { id: "c1:1", role: "agent", text: "Reply 1", logged: [], chatId: "c1", seq: 1 },
+      ],
+      history: [...turn("First", "Reply 1"), ...mine],
+      conversationId: "c1", stored: true, updatedAt: T1, ...over,
+    });
+    const remote = server([["First", "Reply 1"], ["From the phone", "Phone reply"]], T2);
+    remote.history.splice(2, 0, ...theirs);
+    api.getLatestConversation.mockResolvedValue(remote);
+    render(<Chat />);
+    await screen.findByText("Reply 1");
+    await act(tick);
+  }
+  const taken = () => {
+    expect(screen.getByText("Phone reply")).toBeInTheDocument();
+    expect((loadChat("user-1") as { unsynced?: boolean }).unsynced).toBeFalsy();
+  };
+  const kept = () => {
+    expect(screen.queryByText("Phone reply")).toBeNull();
+    expect(loadChat("user-1")).toMatchObject({ unsynced: true });
+  };
+  const [linked, unlinked] = [about("counted"), about("unlinked")];
+
+  it("takes the server's chat for an old cache with the same note twice", async () => {
+    await open([linked, linked], [linked]);
+    taken();
+  });
+
+  it("takes it when the server holds link, undo, link", async () => {
+    await open([linked, unlinked, linked], [linked, unlinked, linked]);
+    taken();
+  });
+
+  it("keeps the cache when the second link is lost", async () => {
+    await open([linked, unlinked, linked], [linked, unlinked]);
+    kept();
+  });
+
+  it("clears the mark for a slow note that the server holds now", async () => {
+    await open([linked], [linked], { unsynced: true });
+    taken();
+  });
+
+  it("keeps the mark while the server lacks the note", async () => {
+    await open([linked], [], { unsynced: true });
+    kept();
+  });
+});
+
+describe("a card note that stalls", () => {
+  it("does not lock the composer, and counts as unsent", async () => {
+    await openCard({ drafts: [DRAFT] });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.postCardEvent.mockReturnValue(new Promise(() => {}));
+    api.sendChat.mockReturnValue(new Promise(() => {}));
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss draft" }), { advanceTimers: vi.advanceTimersByTime });
+    await userEvent.type(screen.getByLabelText("Message"), "Mine{Enter}", { advanceTimers: vi.advanceTimersByTime });
+    await wait(LATEST_WAIT_MS + 1000);
+    expect(api.sendChat).toHaveBeenCalledTimes(1);
+    expect(loadChat("user-1")).toMatchObject({ unsynced: true });
+  });
+});
+
 describe("a send that failed on a network that stalls", () => {
   it.each([
     ["offline", offline()],

@@ -276,6 +276,19 @@ function keepLocal(theirs: AgentItem, mine: Item | undefined): AgentItem {
   };
 }
 
+/** The server stores a card note once when the last note about that card says
+ *  the same (backend add_note). Only a session's card can be tapped like that,
+ *  and its id is in the note. */
+export function repeatsNote(history: unknown[], note: string): boolean {
+  const session = note.startsWith("[User ") ? /\(id \d+\)/.exec(note)?.[0] : undefined;
+  if (!session) return false;
+  const about = history.filter((m) => {
+    const { content } = m as { content?: unknown };
+    return typeof content === "string" && content.startsWith("[User ") && content.includes(session);
+  });
+  return (about.at(-1) as { content?: unknown } | undefined)?.content === note;
+}
+
 /** The cache's history messages in plain words (card notes, and messages of
  *  turns not stored) that the server's log lacks. Counted, so two alike are two. */
 function lacking(cache: Conversation, remote: StoredChat): string[] {
@@ -284,9 +297,10 @@ function lacking(cache: Conversation, remote: StoredChat): string[] {
     const { content } = m as { content?: unknown };
     theirs.set(content, (theirs.get(content) ?? 0) + 1);
   }
-  return cache.history.flatMap((m) => {
+  return cache.history.flatMap((m, i) => {
     const { role, content } = m as { role?: string; content?: unknown };
-    if (role !== "user" || typeof content !== "string") return [];
+    // A cache from before may hold a note twice that the server stored once.
+    if (role !== "user" || typeof content !== "string" || repeatsNote(cache.history.slice(0, i), content)) return [];
     const left = theirs.get(content) ?? 0;
     theirs.set(content, left - 1);
     return left > 0 ? [] : [content];
@@ -297,6 +311,12 @@ function lacking(cache: Conversation, remote: StoredChat): string[] {
  *  says so then, and the server's version would open the card again. */
 export const noteUnsent = (cache: Conversation, remote: StoredChat) =>
   cache.conversationId === remote.conversation_id && lacking(cache, remote).some((c) => c.startsWith("[User "));
+
+/** The cache wins over `remote`: it holds what the server lacks. A chat marked
+ *  only for a note that was slow is caught up once the server holds every note. */
+export const cacheWins = (cache: Conversation, remote: StoredChat | null) =>
+  unsaved(cache) &&
+  (cache.saved === false || !remote || cache.conversationId !== remote.conversation_id || lacking(cache, remote).length > 0);
 
 /** Take the server's version of a chat into the cache. */
 export function merge(cache: Conversation, remote: StoredChat): Conversation {
@@ -352,7 +372,7 @@ function adopt(cache: Conversation, remote: StoredChat): Conversation {
 /** What Coach shows once the server's latest chat (or null) has arrived, or the
  *  cache's own chat, asked for by id. */
 export function onOpen(cache: Conversation, remote: StoredChat | null): Conversation {
-  if (unsaved(cache)) return cache;
+  if (cacheWins(cache, remote)) return cache;
   const newer = (than: string | null | undefined) => !!remote && (!than || (remote.updated_at ?? "") > than);
   if (cache.history.length) {
     const same = !!remote && remote.conversation_id === cache.conversationId;
