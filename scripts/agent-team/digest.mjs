@@ -17,9 +17,9 @@ import { AGENTS, parseArgs, repoRoot, git } from "./lib.mjs";
 
 // A slash command may be saved as plain text or as <command-name>/dream</command-name>.
 const SELF_TAGS = [/^\[agent-eval\]/, /^\[dream\]/, /^\/dream\b/, /<command-name>\s*\/?dream\s*<\/command-name>/];
-// /open-pr turns are proposals and gh output: the dream learned little from them (20 Dec: most
+// /open-pr and /ship turns are proposals and gh output: the dream learned little from them (20 Dec: most
 // of 85k characters). They are reduced to their PR numbers, plus hook blocks and corrections.
-const OPEN_PR = [/^\/open-pr\b/, /<command-name>\s*\/?open-pr\s*<\/command-name>/];
+const OPEN_PR = [/^\/(open-pr|ship)\b/, /<command-name>\s*\/?(open-pr|ship)\s*<\/command-name>/];
 const isCommand = (raw) => /^\/[\w-]+/.test(raw.trim()) || /<command-name>/.test(raw);
 const CORRECTION =/^\s*(no[,. !]|nei\b|don'?t\b|do not\b|stop\b|wrong\b|that'?s not\b|instead\b|why did you\b|you (forgot|missed|should)\b)/i;
 const clip = (s, n) => (s.length > n ? s.slice(0, n) + "…" : s).replace(/\s+/g, " ").trim();

@@ -41,11 +41,11 @@ Every agent except the dreamer has `memory: project`: its memory is `.claude/age
 
 `/okt <session prompt>` splits a session into three roles that hand over through files. One worktree holds the session (started with `Start-Okt`, which copies the env files), and the feature branches are stacked in it with `git switch -c`. A worktree per branch would have no env files, so no eval and no real run would work there.
 
-1. **Plan.** The main session writes `docs/sessions/okt-<n>.md` (untracked until the end, then committed on `okt/<n>`): the branches and a contract for each, with criteria tagged `check`, `qa` or `eval`. The user reads it and says go.
+1. **Plan.** The main session writes `docs/sessions/okt-<n>.md` (untracked until the end, then committed on `okt/<n>`): the branches and a contract for each, with criteria tagged `check`, `qa` or `eval`, and the decisions that will probably come up. The user answers those and says go.
 2. **Build.** For each branch a fresh builder gets only the contract and the files to read.
 3. **Evaluate.** `reviewer` grades the code and `qa` grades the running app, both with a fresh context. A FAIL starts a new builder round, at most two. A PASS is committed and reported in the okt file.
 
-The main session keeps only the plan and the short reports, so a compaction loses nothing. The criteria exist before the build, so the evaluators cannot bend them to the result. Evidence (reports and screenshots) is in `frontend/.qa/<branch>/`, outside git. The harness does not push; `/open-pr` does, and it puts the screenshots on the `pr-screenshots` branch.
+The main session keeps only the plan and the short reports, so a compaction loses nothing. The criteria exist before the build, so the evaluators cannot bend them to the result. Evidence (reports and screenshots) is in `frontend/.qa/<branch>/`, outside git. The harness does not push. `/ship` does: it takes the branches to `main` in the order of the merge table, with the user's word at each step that cannot be undone, and puts the screenshots on the `pr-screenshots` branch.
 
 ## Memory and dreaming
 

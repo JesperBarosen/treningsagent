@@ -8,18 +8,33 @@ Copy the skeleton. Keep every section. The example contract shows the level of d
 # Session <n>: <short name> (<date>)
 
 ## Do first
-(Empty until the end of the session.)
+(Empty until the end of the session. Then the merge table, which `/ship` reads, and at most 3 new questions.)
+
+| Order | Branch | Advice | Why | Starts from | Migration |
+| --- | --- | --- | --- | --- | --- |
+| 1 | feat/<a> | Merge | <the proof, in one line> | origin/main | <file, or none> |
+| 2 | feat/<b> | Wait | <what is not proven> | feat/<a> | none |
+| 3 | okt/<n> | Merge | The record of the session | origin/main | none |
+
+New questions (at most 3):
+1. <question> Pick: <answer>, because <reason>.
 
 ## Goal
 <What is true when the session is done, and why.>
 
 ## Branches, in order
-Stacked in this session's one worktree. The base is `origin/main` or an earlier branch of the session.
+Stacked in this session's one worktree. The base is `origin/main` or an earlier branch of the session. As many branches as fit: the most useful first, because the session stops at 89 % of the week.
 
 | Branch | Base | Builder | Optional improvement | Status |
 | --- | --- | --- | --- | --- |
 
 "Optional improvement": at most two in the whole session, with the reason. Build one only when the other branches are done and usage allows.
+
+## Decisions likely to come up
+What will probably need the user during the build. The user answers here before "go", so the night does not stop on it. No answer means: the pick.
+
+| # | Decision | Pick | Why | Your answer |
+| --- | --- | --- | --- | --- |
 
 ## Contracts
 ### <branch>
@@ -45,7 +60,7 @@ Only you can check: <or "nothing">
 ## Risks
 
 ## Usage split
-<Share of the week for each branch, and the reserve of 10 %.>
+<Share of the week for each branch, in the order to build. The session stops at 89 % of the week.>
 
 ## Progress
 ```

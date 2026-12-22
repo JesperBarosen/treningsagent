@@ -43,8 +43,22 @@ For a session with several branches, start the worktree with `Start-Okt` (it cop
 - One worktree holds the whole session. The feature branches are stacked inside it with `git switch -c`.
 - It writes `docs/sessions/okt-<n>.md` (untracked until the end, then committed on `okt/<n>`) with a contract per branch and stops. Read that file, change what is wrong, and say go.
 - Then it builds one branch at a time. `reviewer` and `qa` grade the contract. You get commits, not pushes.
-- At the end, do what "Do first" at the top of the file says, then `git switch` to each branch in that order and run `/open-pr`.
-- Steps 5 and 6 below are inside `/okt`. Steps 7 and 8 stay yours.
+- Answer "Decisions likely to come up" before you say go. After the go it does not ask again. It takes as many branches as fit, and stops at 89 % of the week.
+- It ends with a merge table and at most 3 questions. Then type `/ship <n>` in the same window.
+- Steps 5 and 6 below are inside `/okt`, and step 7 is inside `/ship`.
+
+### The merge: /ship
+`/ship <n>` takes the session's branches to `main` in the order of the table. You type one word at each stop:
+
+| Stop | Word | When |
+|---|---|---|
+| All the PRs, with their fields and screenshots | `ok` | Once, at the start |
+| A migration is on your clipboard: run it in the Supabase SQL Editor | `done` | Once per migration, after GitHub's checks are green |
+| The checks are green | `merge` | Once per PR |
+
+- A failure stops the train at that branch, and it never skips one. After the fix it runs every check of that branch again.
+- After the last merge it starts Nightly evals once and updates `main` in the main folder. Your minutes go in `docs/sessions/log.md`.
+- `/ship <n> dry-run` shows all of it and changes nothing.
 
 ## 4. Let it work
 - With the agent team (part 5, built in the `chore/agent-team` branch; see [agent team](agent-team.md)): the main session hands frontend and backend work to those agents. One agent at a time, never in parallel (that is where the quota goes).
@@ -73,6 +87,7 @@ Run `@agent-reviewer` (it checks correctness and CLAUDE.md rules, and for fronte
 - Migration? Run it in the Supabase SQL Editor before merging. Claude never runs it.
 
 ## 7. Merge
+For a session: `/ship` (step 3). For one branch:
 ```
 gh pr merge <number> --merge --delete-branch
 cd <repo>

@@ -72,6 +72,7 @@ Five agents with their own memory, a dream on Sunday and Wednesday, and evals. D
 
 ## Secrets
 - Never print or commit secrets. `.env` files stay gitignored.
+- `DATABASE_URL` in `.env` is production. A script in `backend/` that uses a database goes through `db_target.py`: argparse (help, no unknown flag), the local database by default, production only with `--prod`. One-time setup: `docs/setup.md`.
 
 ## Servers
 - Stop any servers you start before finishing.
@@ -88,6 +89,7 @@ Five agents with their own memory, a dream on Sunday and Wednesday, and evals. D
   - Hook scripts take a JSON file as their first argument, for testing outside Claude Code.
   - `readonly-git.mjs` (planner, reviewer and dreamer, set in their frontmatter) lets that agent's Bash run only one `git diff`, `git log`, `git show` or `inbox.mjs` call (a quoted `-G "a|b"` is one argument; from a subfolder, `../scripts/agent-team/inbox.mjs`). Every path must be inside the worktree and must not name a `.env` file; it blocks on any error (rules in `readonly-git-check.mjs`).
   - Test the hooks and the agent-team scripts with `node --test ".claude/hooks/**/*.test.mjs" "scripts/agent-team/**/*.test.mjs"` (quoted globs: a directory argument fails on Linux).
-- **`/open-pr`** (`.claude/skills/open-pr/`): only the user starts it. Runs the checks for the parts that changed, pushes, fills in the PR template, proposes labels, milestone and board fields and waits for an OK, then creates the PR and puts it (or its issue) on the board. `/open-pr dry-run` stops after the proposal. `board.mjs` holds the board's ids.
+- **`/open-pr`** (`.claude/skills/open-pr/`): only the user starts it. Runs the checks for the parts that changed, fills in the PR template, proposes labels, milestone and board fields and waits for an OK, then pushes, creates the PR and puts it (or its issue) on the board. `/open-pr dry-run` stops after the proposal. `board.mjs` holds the board's ids.
+- **`/ship`** (`.claude/skills/ship/`): only the user starts it, in the session window after `/okt`. Takes each branch of the session's merge table to `main`: merges `main` in, runs the checks, opens the PR. It stops for the user's `ok` (all PRs at once), `done` (each migration) and `merge` (each PR). `/ship <n> dry-run` shows every stop and command and changes nothing. What goes in a PR (`proposal.md`) and the commands (`pr.mjs`) are shared with `/open-pr`. `CLAUDE_CODE_DISABLE_SHIP=1` in `settings.json` turns off Claude Code's own `/ship`, which would take the name.
 - **Agents** (`.claude/agents/`): `planner`, `frontend`, `backend`, `reviewer`, `qa` and `dreamer`. The `reviewer` reviews a branch diff against `CLAUDE.md` and, for `frontend/`, against `frontend/DESIGN.md`; it reports findings by file and line, read-only. Use it only when the user asks, e.g. "run the reviewer on this branch".
 - **`/dream`** (`.claude/skills/dream/`): only the user starts it, or the weekly task (`scripts/register-dream-task.ps1`). Builds memory on a local `dream/<date>` branch. **`/scout`** saves design principles to `docs/design/inspiration.md`, about once a month.
