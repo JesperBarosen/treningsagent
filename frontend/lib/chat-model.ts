@@ -276,8 +276,31 @@ function keepLocal(theirs: AgentItem, mine: Item | undefined): AgentItem {
   };
 }
 
+/** The cache's history messages in plain words (card notes, and messages of
+ *  turns not stored) that the server's log lacks. Counted, so two alike are two. */
+function lacking(cache: Conversation, remote: StoredChat): string[] {
+  const theirs = new Map<unknown, number>();
+  for (const m of remote.history) {
+    const { content } = m as { content?: unknown };
+    theirs.set(content, (theirs.get(content) ?? 0) + 1);
+  }
+  return cache.history.flatMap((m) => {
+    const { role, content } = m as { role?: string; content?: unknown };
+    if (role !== "user" || typeof content !== "string") return [];
+    const left = theirs.get(content) ?? 0;
+    theirs.set(content, left - 1);
+    return left > 0 ? [] : [content];
+  });
+}
+
+/** A card note is still on its way, or was lost when the app closed: no flag
+ *  says so then, and the server's version would open the card again. */
+export const noteUnsent = (cache: Conversation, remote: StoredChat) =>
+  cache.conversationId === remote.conversation_id && lacking(cache, remote).some((c) => c.startsWith("[User "));
+
 /** Take the server's version of a chat into the cache. */
 export function merge(cache: Conversation, remote: StoredChat): Conversation {
+  if (noteUnsent(cache, remote)) return { ...cache, stored: true, unsynced: true };
   const chatId = remote.conversation_id;
   const mine = cache.conversationId === chatId ? withoutErrors(cache).items : [];
   const items = remote.items.map((item, i): Item => {
@@ -303,12 +326,7 @@ export function addAnswer(cache: Conversation, remote: StoredChat): Conversation
   const last = remote.items.at(-1);
   if (last?.kind !== "agent") return cache;
   const chatId = remote.conversation_id;
-  const theirs = new Set(remote.history.map((m) => JSON.stringify(m)));
-  const isNote = (m: unknown) => {
-    const { role, content } = m as { role?: string; content?: unknown };
-    return role === "user" && typeof content === "string";
-  };
-  const notes = cache.history.filter((m) => isNote(m) && !theirs.has(JSON.stringify(m)));
+  const notes = lacking(cache, remote).map((content) => ({ role: "user", content }));
   return {
     ...cache,
     items: [...cache.items, agentItem(`${chatId}:${last.seq}`, last, last.cards, { chatId, seq: last.seq })],

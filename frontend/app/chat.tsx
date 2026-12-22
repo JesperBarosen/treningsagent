@@ -57,6 +57,7 @@ import {
   mapAgent,
   merge,
   newMessageId,
+  noteUnsent,
   onOpen,
   settledElsewhere,
   turnStored,
@@ -199,6 +200,8 @@ export function Chat() {
   const [convo, setConvo] = useState<Conversation>(EMPTY);
   // The same value, readable at once by what runs after a fetch or a tap.
   const convoRef = useRef<Conversation>(EMPTY);
+  // The cache as this Coach read it.
+  const read = useRef<Conversation | null>(null);
   // Counts the changes made here, so a late server answer never overwrites one.
   const version = useRef(0);
   // Card taps on their way to the server, in order.
@@ -285,7 +288,9 @@ export function Chat() {
   useEffect(() => {
     // Limit notices and other error bubbles are temporary (#144): never saved,
     // so a reload doesn't bring back a notice that may no longer apply.
-    if (restored && userId) saveChat(userId, withoutErrors(convo));
+    // Nor the copy just read: Coach left behind may have put an answer in the
+    // cache since, and it would be lost.
+    if (restored && userId && convo !== read.current) saveChat(userId, withoutErrors(convo));
   }, [convo, restored, userId]);
 
   // The last message sits right above the composer: keep the messages area
@@ -335,7 +340,7 @@ export function Chat() {
       const remote = id ? await inTime(() => getConversation(id)) : await latestInTime();
       if (cancelled() || version.current !== since) return false;
       if (!turnStored(before, remote, asked.text, asked.after ?? null)) return false;
-      change((c) => (unsaved(c) ? addAnswer(c, remote!) : merge(c, remote!)), true);
+      change((c) => (unsaved(c) || noteUnsent(c, remote!) ? addAnswer(c, remote!) : merge(c, remote!)), true);
       return true;
     } catch (e) {
       if (cancelled() || !(e instanceof ApiError && e.status === 404 && id && before.stored)) return false;
@@ -387,7 +392,7 @@ export function Chat() {
     await posts.current;
     const at = version.current;
     try {
-      const remote = await getConversation(id);
+      const remote = await inTime(() => getConversation(id));
       if (version.current === at && !unsaved(convoRef.current)) change((c) => merge(c, remote), true);
     } catch {
       // the cache stands; the next open tries again
@@ -402,7 +407,7 @@ export function Chat() {
       const id = before.conversationId;
       // With no id and no idea what was there before, an old chat could look like this one.
       if (!id && seen.current === undefined && !before.leftAt) return;
-      const remote = id ? await getConversation(id) : await getLatestConversation();
+      const remote = id ? await inTime(() => getConversation(id)) : await latestInTime();
       const since = latestOf(before.leftAt, seen.current);
       if (version.current === at && !unsaved(convoRef.current) && turnStored(before, remote, message, since)) {
         change((c) => merge(c, remote!), true);
@@ -786,6 +791,7 @@ export function Chat() {
         setUserId(id);
         userRef.current = id;
         if (id) change(() => loadConversation(id), true);
+        read.current = convoRef.current;
         const wait = !!id && blank(convoRef.current);
         setLoading(wait);
         // A draft reviewed and saved in the Log form: mark its card here.

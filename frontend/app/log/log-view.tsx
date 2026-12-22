@@ -70,6 +70,7 @@ export function LogView() {
     setTemplate(next);
     setPickedSport(null);
     setKept(null);
+    setStale(false);
     setFormKey((k) => k + 1);
   }
 

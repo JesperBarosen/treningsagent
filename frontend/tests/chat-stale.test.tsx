@@ -23,15 +23,15 @@ const api = vi.hoisted(() => ({
   createPlan: vi.fn(),
   applyPlanChange: vi.fn(),
   saveProfile: vi.fn(),
+  getSessions: vi.fn(),
 }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   ...api,
-  getSessions: () => Promise.resolve([]),
   getPlans: () => Promise.resolve({ current: null, plans: [] }),
 }));
 
-const { Chat, ANSWER_POLL_MS, ANSWER_WAIT_MS } = await import("@/app/chat");
+const { Chat, ANSWER_POLL_MS, ANSWER_WAIT_MS, LATEST_WAIT_MS } = await import("@/app/chat");
 const { LogView } = await import("@/app/log/log-view");
 const { ProposalPreview } = await import("@/app/plan/proposal/proposal-preview");
 const { RowMenu } = await import("@/components/row-menu");
@@ -131,6 +131,7 @@ beforeEach(() => {
   api.createPlan.mockResolvedValue({ id: 3, name: "P", weeks: 4, start_date: "2026-11-23" });
   api.applyPlanChange.mockResolvedValue({ plan: { id: 7 }, applied: [] });
   api.saveProfile.mockResolvedValue({});
+  api.getSessions.mockResolvedValue([]);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -234,6 +235,22 @@ describe("a card settled on another device (D17)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Log session" }));
     await waitFor(() => expect(api.createSession).toHaveBeenCalledTimes(1));
     expect(JSON.stringify(api.createSession.mock.calls[0][0])).toContain("Windy by the river");
+  });
+
+  it("drops the line about what was typed when the last session is repeated", async () => {
+    cacheWith({ drafts: [{ key: "k", index: 0, status: "open", draft: DRAFT }] });
+    handDraftToForm({ itemId: "c1:1", key: "k" }, DRAFT);
+    api.getSessions.mockResolvedValue([{ id: 3, ...DRAFT }]);
+    api.getConversation.mockResolvedValue(
+      server([["draft please", "Here it is"]], T1, {
+        drafts: [DRAFT], cards: [{ type: "drafts", index: 0, status: "dismissed", data: null }],
+      }),
+    );
+    render(<LogView />);
+    await userEvent.click(await screen.findByRole("button", { name: "Log session" }));
+    await screen.findByText(/already answered on another device/);
+    await userEvent.click(screen.getByRole("button", { name: "Repeat last session" }));
+    expect(screen.queryByText(/already answered on another device/)).toBeNull();
   });
 
   it("saves from the Log form when the chat was deleted elsewhere", async () => {
@@ -387,6 +404,50 @@ describe("a reload in the middle of an answer (D18)", () => {
     expect(loadChat("user-1")).toMatchObject({ unsynced: true, history: [...theirs.history, note] });
   });
 
+  const savedNote = { role: "user", content: "[User saved the draft as: Run · 10 km (id 7).]" };
+  const savedHere = (waiting: boolean) =>
+    saveChat("user-1", {
+      items: [
+        { id: "c1:0", role: "user", text: "First" },
+        { id: "c1:1", role: "agent", text: "Reply 1", logged: [], chatId: "c1", seq: 1,
+          drafts: [{ key: "k", index: 0, status: "saved", draft: DRAFT }] },
+        ...(waiting ? [pendingItem()] : []),
+      ],
+      history: [...turn("First", "Reply 1"), savedNote],
+      conversationId: "c1", stored: true, updatedAt: T1,
+    });
+
+  it.each([
+    ["while a message waits", true],
+    ["on a plain open", false],
+  ])("keeps a saved card when the app closed with its note on the way, %s", async (_, waiting) => {
+    savedHere(waiting);
+    const theirs = server(
+      waiting ? [["First", "Reply 1"], ["Second", "Reply 2"]] : [["First", "Reply 1"]],
+      T2, { drafts: [DRAFT] },
+    );
+    api.getConversation.mockResolvedValue(theirs);
+    api.getLatestConversation.mockResolvedValue(theirs);
+    render(<Chat />);
+    await screen.findByText(waiting ? "Reply 2" : "Reply 1");
+    await act(tick);
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(loadChat("user-1")).toMatchObject({ unsynced: true, history: [...theirs.history, savedNote] });
+  });
+
+  it("takes the server's chat when the note did reach it", async () => {
+    savedHere(false);
+    const theirs = server([["First", "Reply 1"], ["From the phone", "Phone reply"]], T2, {
+      drafts: [DRAFT], cards: [{ type: "drafts", index: 0, status: "saved", data: { id: 7, ...DRAFT } }],
+    });
+    theirs.history.splice(2, 0, savedNote);
+    api.getLatestConversation.mockResolvedValue(theirs);
+    render(<Chat />);
+    expect(await screen.findByText("Phone reply")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect((loadChat("user-1") as { unsynced?: boolean }).unsynced).toBeFalsy();
+  });
+
   it("takes the answer that the screen left behind put in the cache", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const reply = later<unknown>();
@@ -400,6 +461,17 @@ describe("a reload in the middle of an answer (D18)", () => {
     await wait(ANSWER_POLL_MS);
     expect(await screen.findByText("Reply 2")).toBeInTheDocument();
     expect(thinking()).toBeNull();
+  });
+
+  it("does not write the copy it read back over an answer that came meanwhile", async () => {
+    oldChat();
+    api.getConversation.mockResolvedValue(server([["First", "Reply 1"]]));
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    render(<Chat />);
+    await screen.findByText("Second");
+    await act(tick);
+    expect(write.mock.calls.filter(([, value]) => value.includes("Second"))).toEqual([]);
+    write.mockRestore();
   });
 
   it("asks at a calm pace and stops at the limit, then sends again with the same id", async () => {
@@ -423,6 +495,23 @@ describe("a reload in the middle of an answer (D18)", () => {
     expect(api.sendChat.mock.calls[0][5].messageId).toBe(ID);
     expect(screen.getAllByText("Second")).toHaveLength(1);
     expect(screen.queryByText(/No answer to this message/)).toBeNull();
+  });
+});
+
+describe("a send that failed on a network that stalls", () => {
+  it.each([
+    ["offline", offline()],
+    ["409", new ApiError("Another device wrote.", 409)],
+  ])("can send again when the lookup never answers (%s)", async (_, error) => {
+    await openCard({});
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.getConversation.mockReturnValue(new Promise(() => {}));
+    api.sendChat.mockRejectedValue(error);
+    await userEvent.type(screen.getByLabelText("Message"), "Mine{Enter}", { advanceTimers: vi.advanceTimersByTime });
+    await wait(LATEST_WAIT_MS + 1000);
+    expect(screen.getByRole("button", { name: "Send again" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "New chat" })).toBeEnabled();
+    expect(thinking()).toBeNull();
   });
 });
 
