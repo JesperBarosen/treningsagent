@@ -43,6 +43,34 @@ def test_a_new_row_is_always_pending_and_its_proposal_cant_change(conn):  # noqa
         c.execute("delete from public.rule_proposals where id = %s", (made["id"],))
 
 
+def test_value_text_is_stored_once_and_old_rows_have_none(conn):  # noqa: F811
+    store = make_store(conn)
+    old = store.insert_rule_proposal(ROW)
+    new = store.insert_rule_proposal({**ROW, "value": 0.59, "value_text": "41-60%"})
+    assert old["value_text"] is None and new["value_text"] == "41-60%"
+    quote = ROW["quote"]
+    marks = {r["id"]: r["quote_match"] for r in rule_proposals.list_for_user(store)["pending"]}
+    assert marks[old["id"]] is None  # 50 is not in the quote, as before
+    assert quote[marks[new["id"]]["start"]:marks[new["id"]]["end"]] == "41-60%"
+    with pytest.raises(psycopg.errors.InsufficientPrivilege), store._as_user() as c:
+        c.execute("update public.rule_proposals set value_text = '60%%' where id = %s", (new["id"],))
+    for wrong in ("70%", "", "x" * 61):  # not in the quote, empty, too long
+        with pytest.raises(ValueError, match="value_text"):
+            store.insert_rule_proposal({**ROW, "value_text": wrong})
+
+
+def test_before_the_value_text_migration_everything_else_works(conn):  # noqa: F811
+    store = make_store(conn)
+    with store.conn.transaction(force_rollback=True):
+        store.conn.execute("alter table public.rule_proposals drop column value_text")
+        made = store.insert_rule_proposal(ROW)
+        with pytest.raises(ValueError, match="again without value_text"):
+            store.insert_rule_proposal({**ROW, "value_text": "41-60%"})
+        assert made["value_text"] is None and [r["id"] for r in store.rule_proposals()] == [made["id"]]
+        assert rule_proposals.decide(store, made["id"], "approve")["status"] == "approved"
+        assert rule_proposals.effective_rules(store)["taper_factor"]["value"] == 0.5
+
+
 def test_one_approved_source_per_rule(conn):  # noqa: F811
     store = make_store(conn)
     first, second = store.insert_rule_proposal(ROW), store.insert_rule_proposal({**ROW, "value": 0.55})

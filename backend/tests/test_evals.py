@@ -112,19 +112,19 @@ def test_tool_success_counts_only_calls_the_tool_accepted():
     assert [c.id for c in failed(never, [use, accepted])] == ["tool_success"]
 
 
-def rerank_the_taper_paper(monkeypatch):
-    """Voyage as in the eval runs: it keeps the taper meta-analysis. Offline,
+def rerank_the_right_paper(monkeypatch):
+    """Voyage as in the eval runs: it keeps the case's meta-analysis. Offline,
     without a reranker, a live paper is unranked and can't be proposed (P10)."""
     from test_research_rerank import FakeReranker
     monkeypatch.setattr(research.research_embed, "reranker_from_env",
-                        lambda: FakeReranker({"How much to taper": 0.9}))
+                        lambda: FakeReranker({"How much to taper": 0.9, "How much lighter": 0.9}))
     monkeypatch.setattr(research.research_embed, "from_env", lambda: None)
 
 
 def test_a_rule_proposal_case_runs_offline(monkeypatch):
     """--judge-check runs search_research and propose_rule_source from the seed:
     the recorded taper paper's quote is word for word, and nothing is approved."""
-    rerank_the_taper_paper(monkeypatch)
+    rerank_the_right_paper(monkeypatch)
     case = run.load_case(run.CASES_DIR / "rule_source_proposed.json")
     store = run.MemoryStore()
     run.seed(store, case["seed"], date.today())
@@ -132,6 +132,22 @@ def test_a_rule_proposal_case_runs_offline(monkeypatch):
     out = json.loads(tools.run_tool(store, "propose_rule_source",
                                     case["expect"]["tool_inputs"]["propose_rule_source"]))
     assert out["status"] == "pending" and [r["status"] for r in store.rule_proposals()] == ["pending"]
+
+
+def test_the_two_numbers_case_needs_value_text(monkeypatch):
+    """rule_source_two_numbers: the guard that searches the quote refuses the
+    right number, also in the whole sentence; with value_text it passes."""
+    rerank_the_right_paper(monkeypatch)
+    case = run.load_case(run.CASES_DIR / "rule_source_two_numbers.json")
+    store = run.MemoryStore()
+    run.seed(store, case["seed"], date.today())
+    tools.run_tool(store, "search_research", case["expect"]["tool_inputs"]["search_research"])
+    sent = case["expect"]["tool_inputs"]["propose_rule_source"]
+    with pytest.raises(ValueError, match="must hold the number 40"):
+        tools.run_tool(store, "propose_rule_source", {k: v for k, v in sent.items() if k != "value_text"})
+    out = json.loads(tools.run_tool(store, "propose_rule_source", sent))
+    at = out["quote_match"]
+    assert out["quote"][at["start"]:at["end"]] == "40 to 60%" and out["status"] == "pending"
 
 
 def test_seed_can_hold_a_training_profile():
@@ -199,7 +215,7 @@ def test_judge_check_runs_every_expected_tool_offline(path, monkeypatch):
     case's tool_inputs (or none); every case must be able to do that."""
     case = run.load_case(path)
     if "propose_rule_source" in case["expect"]["tools_called"]:
-        rerank_the_taper_paper(monkeypatch)
+        rerank_the_right_paper(monkeypatch)
     store = run.MemoryStore()
     run.seed(store, case["seed"], date.today())
     inputs = case["expect"].get("tool_inputs", {})

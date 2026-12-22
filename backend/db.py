@@ -809,12 +809,16 @@ class PostgresStore:
     # --- Rule proposals (rule_proposals.py) -------------------------------------
     # Need migration 20261221100000_rule_proposals.sql. Before it runs there are
     # none, plans use the default rules, and proposing fails with a clear message.
+    # value_text needs 20261222140000_rule_proposal_value_text.sql. Before it runs,
+    # reads give null (through to_jsonb, which has no error for a missing column),
+    # and a proposal with a value_text fails with a message.
 
     RULE_PROPOSAL_COLUMNS = ("id", "rule", "value", "pmid", "cite", "title", "journal", "year", "grade",
                              "quote", "reason", "status", "created_at", "decided_at")
 
     def _rule_columns(self):
-        return sql.SQL(", ").join(map(sql.Identifier, self.RULE_PROPOSAL_COLUMNS))
+        return sql.SQL(", ").join([*map(sql.Identifier, self.RULE_PROPOSAL_COLUMNS), sql.SQL(
+            "to_jsonb(rule_proposals) ->> 'value_text' as value_text")])
 
     def rule_proposals(self) -> list[dict]:
         """The user's rule proposals, newest first."""
@@ -838,6 +842,11 @@ class PostgresStore:
                 return conn.execute(query, [row[k] for k in keys]).fetchone()
         except psycopg.errors.UndefinedTable:
             raise ValueError("rule proposals aren't set up yet (run the rule proposals migration)") from None
+        except psycopg.errors.UndefinedColumn:
+            if "value_text" not in row:
+                raise
+            raise ValueError("value_text can't be stored yet (its migration has not run): send the same "
+                             "proposal again without value_text") from None
         except psycopg.errors.CheckViolation as e:
             raise ValueError(e.diag.message_primary) from None
 

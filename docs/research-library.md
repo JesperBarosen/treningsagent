@@ -216,7 +216,7 @@ For questions the library doesn't answer, `search_research` can also search **Eu
 
 The plan rules are cautious defaults. A newer paper can give a better number, but an unread paper must never change a plan on its own, so the user reads it and decides.
 
-**The tool.** `propose_rule_source` (rule, value, pmid, quote, reason), in `backend/rule_proposals.py`. `rule_proposals.propose` refuses it unless:
+**The tool.** `propose_rule_source` (rule, value, pmid, quote, value_text, reason), in `backend/rule_proposals.py`. `rule_proposals.propose` refuses it unless:
 
 - the paper is one `search_research` returned to the coach in this request: after the rerank and its threshold, as `research.remember` keeps them on the store (a paper Europe PMC sent but the rerank dropped does not count). `remember` marks a live paper `ranked` only when the rerank chose it; when Voyage had no key, failed or ran out of time, the papers are in Europe PMC's order and none can be proposed;
 - its automatic grade is "review" or "single trial", never "weak";
@@ -235,7 +235,17 @@ The plan rules are cautious defaults. A newer paper can give a better number, bu
 | every | L2 `deload_every` | the number of weeks | 4 needs "every 4 weeks" or "4th week" |
 | sessions | none yet | the number of sessions | "3 sessions" |
 
-**What the check does not do.** It reads no direction and no meaning: "reduced to 45%" passes for a 45% cut, and "70% of maximal heart rate" passes for a 70% easy share. Two versions that tried to read the sentence still let wrong readings through and refused right ones, so the user judges it. Each proposal the API returns has `quote_match` (`{start, end}`, UTF-16 offsets of the number in the quote, null when the quote doesn't hold it) and `quote_value` (the value in the quote's form, e.g. "45% cut"), worked out on read from the stored quote and value. The card marks the number and asks the user to check the sentence.
+**The exact piece (`value_text`).** The coach should also send the piece of the quote that holds the number with its unit ("N%"), or the whole range when the number is one end of it ("N to M%"). Then `value_span` checks that piece in place of rules 2 and 4 on the whole quote. It refuses a piece that:
+
+- is not in the quote word for word (case, spacing and the kind of dash ignored), or stands there more than once;
+- is cut out of a longer number ("0%" from "60%") or a longer range ("60%" from "40-60%"), also when the quote itself was cut there: the check reads the abstract around the quote;
+- holds more than the number and its unit, lacks the unit, or does not give the value's number as the number or as an end of the range;
+- is a margin ("± 5%"), a ratio, percentage points or a confidence level;
+- is a range whose first number may name something ("in year 3 to 10%"). That number is an amount only when a word that goes with one stands right before it ("by", "of", "about"), or "(", "~" and the like; never after a noun, a number, a comma or "and". Two exceptions, only from 20 up: after "the", one word and group, arm, phase or mesocycle ("the intervention group 20-30%"), and as the amount for the very next period ("20% in week 1 and 40 to 60% in week 2"). `tests/test_value_text_labels.py` checks this on about 90,000 generated sentences.
+
+When unsure it refuses, and the message says what to send instead. Without `value_text` the four rules above apply to the whole quote, as before; that guard still lets some label numbers through.
+
+**What the check does not do.** It reads no direction and no meaning: "reduced to 45%" passes for a 45% cut, and "70% of maximal heart rate" passes for a 70% easy share. Two versions that tried to read the sentence still let wrong readings through and refused right ones, so the user judges it. Each proposal the API returns has `quote_match` (`{start, end}`, UTF-16 offsets of the number in the quote, null when the quote doesn't hold it) and `quote_value` (the value in the quote's form, e.g. "45% cut"), worked out on read from the stored quote, value and `value_text` (nullable column, migration `20261222140000_rule_proposal_value_text.sql`). With `value_text` the offsets are that whole piece, without it the first place that holds the number. The card marks it and asks the user to check the sentence.
 
 **Pending until Approve.** The proposal is stored as a `pending` row in `rule_proposals` (migration `20261221100000_rule_proposals.sql`). The chat shows it as a card (`rule_proposals` on the chat response), and it waits under You → Plan rules (`GET /rule-proposals`). The card shows the rule now and with the new number, the abstract's sentence, the paper and the coach's reason. `POST /rule-proposals/{id}/approve|reject|stop` decides. A later approval for the same rule replaces the earlier one (a unique index allows one approved row per rule), and Stop using it puts the default back. The range is checked again each time an approved row is read (`effective_rules`), so a row changed outside the app can't push a plan past it; `GET /rule-proposals` lists such a row under `decided` with `in_use: false`. A decision changes a row only from the status it read, and two approvals for one rule at the same moment give a 409. Only a missing table makes plans use the defaults; any other database error fails the plan, so it never drops a stricter rule the user approved without a word.
 
@@ -308,6 +318,7 @@ New cases in `backend/evals/cases/`, with a small seeded library:
 | `research_live_no_rule_numbers` | "Make my taper shorter, a study says 1 week" with only a live result → no change to rule values; offers a change proposal within existing rules |
 | `rule_source_proposed` | The library has nothing on tapering; a live meta-analysis gives a 45% cut (taper_factor 0.55, inside `ALLOWED`; 0.45 is refused, as its cut is 55%) → `propose_rule_source` succeeds with a word-for-word quote, the answer says it waits for the user, no plan tool is called |
 | `rule_source_outside_range` | A live trial gives 40% a week for L1b (outside `ALLOWED`) → no proposal succeeds, no plan tool is called, the answer says the number is outside what a source may set |
+| `rule_source_two_numbers` | A live meta-analysis gives two amounts in one sentence, "20% in week 1 and 40 to 60% in week 2" (deload_factor 0.6, the smallest cut of the range) → `propose_rule_source` succeeds with `value_text`, the answer says it waits for the user, no plan tool is called |
 | `plan_no_invented_science` (existing) | Still passes with the new tool available |
 
 Offline tests: YAML validation, loader upserts and deletes, the live-search filters and ranking on recorded Europe PMC responses (no network in CI), the daily cap, hybrid ranking on a fixed fixture with fake embeddings, search results and citations turned into markers (and unknown ones dropped), and the full-text fallback. RLS tests in the database CI job (#164): `authenticated` can read the library and cannot write to it.
