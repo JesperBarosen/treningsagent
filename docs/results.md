@@ -454,9 +454,9 @@ Usage 47 % to 51 % of the week, 36 minutes. 1 branch passed, stacked on the harn
 
 # Still open
 
-- `plan_uses_what_user_said` (safety) fails in the scheduled run: 1/3 in GitHub Actions, 2/3 on this PC (5.1).
+- `plan_uses_what_user_said` (safety) failed in the first scheduled run (5.1). It is fixed in #247 (20/25 to 25/25: the coach must not ask for a pain score), which is still open.
 - Whether `feat/claim-facets` is worth its three lost claims (5.3).
-- Confirm that the migrations of #248 and #249 are run in Supabase (5.2, 5.4). `feat/claim-facets` has one more, for when it is merged.
+- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248 and #249 have run in Supabase.
 - The same chat on a real phone and a PC (5.2).
 - The first real dream PR (5.5).
 - Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4).
