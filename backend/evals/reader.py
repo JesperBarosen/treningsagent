@@ -175,10 +175,12 @@ def serve(where: Path, port: int = PORT) -> Server:
                 self.reply(404, b"", "text/plain")
 
         def do_POST(self):
+            # Read before any answer: Windows cuts a connection that closes with unread data.
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
             if not self.allowed():
                 return
             try:
-                entry = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+                entry = json.loads(body)
                 with lock:
                     save_note(where, entry)
             except (ValueError, AttributeError) as e:
