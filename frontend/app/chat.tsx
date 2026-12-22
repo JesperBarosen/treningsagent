@@ -645,8 +645,14 @@ export function Chat() {
     );
     const logged = item?.logged.find((s) => s.id === id);
     if (!item || !logged) return;
-    const { card, ...data } = update(logged);
-    const apply = (i: AgentItem) => ({ ...i, logged: i.logged.map((s) => (s.id === id ? update(s) : s)) });
+    // A session from the edit sheet has no card place: keep the one it had, or
+    // the server never hears of the edit.
+    const { card } = logged;
+    const data = { ...update(logged), card: undefined };
+    const apply = (i: AgentItem) => ({
+      ...i,
+      logged: i.logged.map((s) => (s.id === id ? { ...update(s), card: s.card } : s)),
+    });
     if (card) tap(item.id, apply, note, { ...card, status, data });
     else change((c) => ({ ...mapAgent(c, item.id, apply), history: withNote(c.history, note), unsynced: true }));
   }

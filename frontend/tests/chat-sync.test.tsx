@@ -25,6 +25,7 @@ const api = vi.hoisted(() => ({
   deleteConversation: vi.fn(),
   deleteConversations: vi.fn(),
   createSession: vi.fn(),
+  updateSession: vi.fn(),
 }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -325,6 +326,32 @@ describe("cards (D5)", () => {
     await send("next");
     await waitFor(() => expect(api.sendChat).toHaveBeenCalled());
     expect(JSON.stringify(api.sendChat.mock.calls[0][1])).toContain("[User dismissed the draft");
+  });
+
+  it("sends an edit of a logged session as a note event, twice too", async () => {
+    // jsdom has no showModal.
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    HTMLDialogElement.prototype.close = function () { this.open = false; };
+    const run = { id: 7, ...DRAFT };
+    api.getLatestConversation.mockResolvedValue(server("c1", [["10 km today", "Logged"]], T1, { logged_sessions: [run] }));
+    api.updateSession.mockImplementation(async (_id: number, input: object) => ({ ...run, ...input }));
+    render(<Chat />);
+    const user = userEvent.setup();
+    for (const [n, km] of [[1, "12"], [2, "14"]] as const) {
+      await user.click(await screen.findByRole("button", { name: "Edit" }));
+      const sheet = screen.getByRole("dialog", { hidden: true });
+      const field = within(sheet).getByLabelText(/distance/i);
+      await user.clear(field);
+      await user.type(field, km);
+      await user.click(within(sheet).getByRole("button", { name: "Save changes", hidden: true }));
+      await waitFor(() => expect(api.postCardEvent).toHaveBeenCalledTimes(n));
+      expect(api.postCardEvent.mock.calls[n - 1][1]).toMatchObject({
+        card: { type: "logged_sessions", seq: 1, index: 0 },
+        status: "edited",
+        data: { distance_km: Number(km) },
+      });
+    }
+    await waitFor(() => expect(loadChat("user-1")).not.toMatchObject({ unsynced: true }));
   });
 
   it("shows the card states that another device set", async () => {
