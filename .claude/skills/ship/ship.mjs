@@ -182,7 +182,7 @@ export class Train {
     this.save();
     this.say(`${dry ? "DRY RUN. " : ""}Train of okt/${session}: ${train.join(" -> ")}`);
     if (wait.length) this.say(`Not in the train (advice Wait): ${wait.join(", ")}`);
-    this.say(`Next, Claude: write a proposal for each branch (proposal.md) as ${path.join(this.dir, "<branch, / as ->.json")} and .md, then run "propose".`);
+    this.say(`Next, Claude: write a proposal for each branch (proposal.md) in ${this.dir}, as <branch>.json and <branch>.md with - for / (feat-x.json), then run "propose".`);
   }
 
   // An older branch does not have .qa/ in its .gitignore yet.
@@ -375,16 +375,16 @@ export class Train {
   finish() {
     const s = this.state;
     const soft = (what, fn) => { try { fn(); } catch (e) { this.say(`  not done: ${what}: ${e.message}`); } };
-    this.say("\nAll branches are merged.");
+    this.say(`\nAll branches ${this.dry ? "would be" : "are"} merged.`);
     if (!s.nightly) {
-      soft("start Nightly evals", () => { this.act("gh", ["workflow", "run", "nightly-evals.yml", "-R", s.repo, "--ref", "main"]); this.say("  Nightly evals: started once"); });
+      soft("start Nightly evals", () => { this.act("gh", ["workflow", "run", "nightly-evals.yml", "-R", s.repo, "--ref", "main"]); if (!this.dry) this.say("  Nightly evals: started once"); });
       s.nightly = true;
       this.save();
     }
     soft("main folder", () => {
       this.act("git", ["-C", s.mainFolder, "switch", "main"]);
       this.act("git", ["-C", s.mainFolder, "pull", "--ff-only", "origin", "main"]);
-      this.say("  main folder: on main, up to date");
+      if (!this.dry) this.say("  main folder: on main, up to date");
     });
     if (!this.dry) {
       soft("local branches", () => {
