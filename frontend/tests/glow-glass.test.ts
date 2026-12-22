@@ -54,9 +54,9 @@ describe("glass", () => {
       "app/sessions/sessions-view.tsx",
       "components/bottom-sheet.tsx",
       "components/nav.tsx",
-      "components/row-menu.tsx",
     ]);
-    // The bottom sheet has its own glass-sheet utility.
+    // The bottom sheet and the row menu use the nearly solid glass-sheet utility.
+    expect(readFileSync(join(root, "components", "row-menu.tsx"), "utf8")).toContain("glass-sheet");
     expect(readFileSync(join(root, "components", "bottom-sheet.tsx"), "utf8")).toContain("glass-sheet");
   });
 });

@@ -1,0 +1,396 @@
+{
+  "date": "2026-12-22",
+  "label": "s5b-durable-progression_no_false_gap-x5",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "progression_no_false_gap"
+  ],
+  "full": false,
+  "finished_at": "2026-12-22T11:12:30",
+  "cases": [
+    {
+      "id": "progression_no_false_gap",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "reason": "The answer claims 'Climbs per week rose' and 'Your hardest send went from purple to red on average' and 'Purple send rate rose from 43% to 100%', and describes 'Running volume is clearly up' while the tool marks several trends as not enough data or flat; for red, black, blue and green it does not claim progress, but the 'Climbing shows the clearest gains at purple and red' statement claims progress on red, which is 'not enough data' per the tool."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 45,
+              "result_chars": 7279,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13679,
+              "output_tokens": 52,
+              "latency_ms": 962
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 17504,
+              "output_tokens": 735,
+              "latency_ms": 4119
+            }
+          ],
+          "totals": {
+            "tokens_in": 31189,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 31183,
+            "output_tokens": 787,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5081,
+            "tool_ms": 45,
+            "latency_ms": 5173,
+            "cost": 0.0021232300000000003
+          },
+          "transcript_id": "2026-12-22-s5b-durable-progression_no_false_gap-x5-progression_no_false_gap-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 28,
+              "result_chars": 7279,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13679,
+              "output_tokens": 52,
+              "latency_ms": 706
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 17504,
+              "output_tokens": 688,
+              "latency_ms": 3988
+            }
+          ],
+          "totals": {
+            "tokens_in": 31189,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 31183,
+            "output_tokens": 740,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4694,
+            "tool_ms": 28,
+            "latency_ms": 4780,
+            "cost": 0.00205693
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 59,
+              "result_chars": 7279,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13679,
+              "output_tokens": 52,
+              "latency_ms": 692
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 17504,
+              "output_tokens": 571,
+              "latency_ms": 3595
+            }
+          ],
+          "totals": {
+            "tokens_in": 31189,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 31183,
+            "output_tokens": 623,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4287,
+            "tool_ms": 59,
+            "latency_ms": 4395,
+            "cost": 0.00204833
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 54,
+              "result_chars": 7279,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13679,
+              "output_tokens": 52,
+              "latency_ms": 749
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 17504,
+              "output_tokens": 628,
+              "latency_ms": 3339
+            }
+          ],
+          "totals": {
+            "tokens_in": 31189,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 31183,
+            "output_tokens": 680,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4088,
+            "tool_ms": 54,
+            "latency_ms": 4183,
+            "cost": 0.00212683
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 23,
+              "result_chars": 7279,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13679,
+              "output_tokens": 52,
+              "latency_ms": 690
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 17504,
+              "output_tokens": 793,
+              "latency_ms": 4191
+            }
+          ],
+          "totals": {
+            "tokens_in": 31189,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 31183,
+            "output_tokens": 845,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4881,
+            "tool_ms": 23,
+            "latency_ms": 4947,
+            "cost": 0.00203943
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 5,
+    "passed": 4,
+    "cost": 0.010394750000000001,
+    "tokens_in": 155945,
+    "input_tokens": 30,
+    "cache_write": 0,
+    "cache_read": 155915,
+    "output_tokens": 3675,
+    "model_calls": 10,
+    "tool_calls": 5,
+    "model_ms": 23031,
+    "tool_ms": 209,
+    "latency_ms": 23478
+  }
+}

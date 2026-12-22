@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CoachOrb } from "@/components/coach-orb";
-import { MicIcon, PlusIcon, SendIcon } from "@/components/icons";
+import { InfoIcon, MicIcon, PlusIcon, SendIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { LoggedSessionCard } from "@/components/session-card";
 import type { LinkChange } from "@/components/plan-link-notice";
-import { Button, HIT_AREA_Y, OfflineHint } from "@/components/states";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { RowMenu } from "@/components/row-menu";
+import { Button, HIT_AREA_Y, OfflineHint, Skeleton } from "@/components/states";
 import { asSession, DraftCard } from "@/components/draft-card";
 import Link from "next/link";
-import { PlanChangeCard, type ChangeStatus } from "@/components/plan-change-card";
+import { PlanChangeCard } from "@/components/plan-change-card";
 import { PlanProposalCard } from "@/components/plan-proposal-card";
 import { CitationChip, PaperSheet } from "@/components/paper-sheet";
 import { chipFor } from "@/lib/citations";
@@ -21,11 +23,17 @@ import {
   applyPlanChange,
   createPlan,
   createSession,
+  deleteConversation,
   draftInput,
+  getConversation,
+  getLatestConversation,
   getPlans,
   getSessions,
   LimitError,
+  postCardEvent,
   sendChat,
+  type CardEvent,
+  type CardType,
   type Citation,
   type Draft,
   type Plan,
@@ -37,7 +45,35 @@ import {
   type RuleProposal,
   saveProfile,
   type Session,
+  type StoredChat,
 } from "@/lib/api";
+import {
+  addAnswer,
+  agentItem,
+  cacheWins,
+  carryOver,
+  EMPTY,
+  findAgent,
+  latestOf,
+  mapAgent,
+  merge,
+  newMessageId,
+  noteUnsent,
+  onOpen,
+  repeatsNote,
+  settledElsewhere,
+  turnStored,
+  unansweredIn,
+  unsaved,
+  withoutErrors,
+  type AgentItem,
+  type Conversation,
+  type Item,
+  type Logged,
+  type UserItem,
+} from "@/lib/chat-model";
+import { checkCard, type ChatCardType } from "@/lib/card-check";
+import { inTime, LATEST_WAIT_MS } from "@/lib/in-time";
 import { limitMessage, SUPPORT_LABEL, type LimitBody } from "@/lib/limits";
 import { handProposalToPreview, takeSettledProposal } from "@/lib/plan-preview";
 import {
@@ -60,81 +96,7 @@ import { coachQuestion, orbSize, todayPlan } from "@/lib/today";
 import { Markdown } from "@/lib/markdown";
 import { SessionSheet } from "./sessions/session-sheet";
 
-/** A session the agent logged, as its card shows it now: changed or undone from the card. */
-type Logged = Session & { edited?: boolean; undone?: boolean };
-
-/** A draft the agent made (N4) and what the user did with it. Saved drafts move
- *  into `logged`, so their card gets Edit and Undo like any logged session. */
-type DraftItem = { key: string; draft: Draft; status: "open" | "saved" | "dismissed" };
-
-/** A plan the coach proposed (#119) and what the user did with it. Only Accept stores it. */
-type ProposalItem = { key: string; proposal: PlanProposal; status: "open" | "accepted" | "dismissed" };
-
-/** Changes the coach proposed to the current plan (#131); `applied` holds the
- *  indexes Accept applied (all, or the ones ticked in Review). */
-type ChangeItem = { key: string; proposal: PlanChangeProposal; status: ChangeStatus; applied?: number[] };
-
-/** A profile change the coach proposed (#137) and what the user did with it. Only Save stores it. */
-type ProfileUpdateItem = { key: string; update: ProfileUpdate; status: "open" | "saved" | "dismissed" };
-
-/** A source for a plan rule the coach proposed: stored as waiting; its card
- *  holds the latest decision. `closed`: the user chose Not now, and the
- *  proposal stays pending under You → Plan rules. */
-type RuleItem = { key: string; proposal: RuleProposal; closed?: boolean };
-
-type Item =
-  | { id: string; role: "user"; text: string }
-  | {
-      id: string;
-      role: "agent";
-      text: string;
-      logged: Logged[];
-      drafts?: DraftItem[];
-      proposals?: ProposalItem[];
-      changes?: ChangeItem[];
-      profileUpdates?: ProfileUpdateItem[];
-      ruleProposals?: RuleItem[];
-      /** The claims the reply cites (#171); its [[claim id]] markers show as chips. */
-      citations?: Citation[];
-    }
-  | { id: string; role: "error"; text: string; offline: boolean; retry: string; limit?: LimitBody };
-
-type AgentItem = Extract<Item, { role: "agent" }>;
-
-/** `waiting`: coach messages from earlier chats that still hold a plan or a
- *  change to decide on. "New chat" carries them over, so a proposal isn't lost
- *  with its chat; they open from the "Change waiting" chip (redesign, #182). */
-type Conversation = { items: Item[]; history: unknown[]; conversationId: string | null; waiting?: AgentItem[] };
-
-const EMPTY: Conversation = { items: [], history: [], conversationId: null };
-
-/** Only the proposals and changes still open, without the message around them. */
-function keepOpen(i: AgentItem): AgentItem {
-  return {
-    id: i.id,
-    role: "agent",
-    text: "",
-    logged: [],
-    proposals: i.proposals?.filter((p) => p.status === "open"),
-    changes: i.changes?.filter((p) => p.status === "open"),
-  };
-}
-
-/** What "New chat" carries over: every coach message with a proposal still open. */
-export function carryOver(c: Conversation): AgentItem[] {
-  const agents = [...(c.waiting ?? []), ...c.items].filter((i): i is AgentItem => i.role === "agent");
-  return agents.filter(hasOpenProposal).map(keepOpen);
-}
-
-/** Apply `change` to the coach message `itemId`, in the chat or in the waiting list. */
-function mapAgent(c: Conversation, itemId: string, change: (i: AgentItem) => AgentItem): Conversation {
-  const map = <T extends Item>(list: T[]) => list.map((i) => (i.id === itemId && i.role === "agent" ? change(i) : i)) as T[];
-  return { ...c, items: map(c.items), waiting: c.waiting && map(c.waiting) };
-}
-
-/** The coach message `itemId`, in the chat or in the waiting list. */
-const findAgent = (c: Conversation, itemId: string) =>
-  [...c.items, ...(c.waiting ?? [])].find((i): i is AgentItem => i.id === itemId && i.role === "agent");
+export { carryOver, withoutErrors };
 
 /** Starters fill the input (the user adds their numbers); questions send at once. */
 const QUICK_REPLIES = [
@@ -193,14 +155,7 @@ export const dismissedChangeNote = (p: PlanChangeProposal) =>
 /** Append a note for the coach to the stored history (the API merges it with the
  *  next user message into one turn). Not before the first reply: nothing to note. */
 const withNote = (history: unknown[], note: string) =>
-  history.length ? [...history, { role: "user", content: note }] : history;
-
-/** The conversation without error bubbles (limit notices included): they
- *  describe a moment, not the chat, so they're neither saved nor restored (#144). */
-export const withoutErrors = (c: Conversation): Conversation => ({
-  ...c,
-  items: c.items.filter((i) => i.role !== "error"),
-});
+  history.length && !repeatsNote(history, note) ? [...history, { role: "user", content: note }] : history;
 
 function loadConversation(userId: string): Conversation {
   const saved = loadChat(userId);
@@ -214,13 +169,74 @@ function loadConversation(userId: string): Conversation {
 
 const newId = () => Math.random().toString(36).slice(2);
 
+/** The waiting proposals that don't belong to chat `id`, which is gone. */
+function othersWaiting(c: Conversation, id: string): AgentItem[] | undefined {
+  const rest = c.waiting?.filter((w) => w.chatId !== id);
+  return rest?.length ? rest : undefined;
+}
+
+/** The chat `id` was deleted: the screen lets go of it and of what was waiting
+ *  in it. `times`: nothing that old comes back on this device. */
+function dropped(c: Conversation, id: string, ...times: (string | null | undefined)[]): Conversation {
+  const waiting = othersWaiting(c, id);
+  if (c.conversationId !== id) return { ...c, waiting };
+  return { ...EMPTY, waiting, leftAt: latestOf(c.updatedAt, c.leftAt, ...times) };
+}
+
+/** Nothing is cached here, so the server may hold a chat to continue. */
+const blank = (c: Conversation) => !c.items.length && !c.history.length && !c.leftAt;
+
+export { LATEST_WAIT_MS };
+
+/** After a reload in the middle of an answer: how often the server is asked for
+ *  it, and for how long from the send. Send, New chat and Delete chat are off
+ *  meanwhile, so the wait is short: most answers take seconds, and the message
+ *  may never have left the browser. "Send again" gets a stored answer back by its
+ *  message id; only a turn that still runs after this can run twice. */
+export const ANSWER_POLL_MS = 5000;
+export const ANSWER_WAIT_MS = 60_000;
+
+const latestInTime = () => inTime((signal) => getLatestConversation(signal));
+
 export function Chat() {
   const [convo, setConvo] = useState<Conversation>(EMPTY);
+  // The same value, readable at once by what runs after a fetch or a tap.
+  const convoRef = useRef<Conversation>(EMPTY);
+  // The cache as this Coach read it.
+  const read = useRef<Conversation | null>(null);
+  // Counts the changes made here, so a late server answer never overwrites one.
+  const version = useRef(0);
+  // Card taps on their way to the server, in order.
+  const posts = useRef<Promise<unknown>>(Promise.resolve());
+  // The server's newest chat when Coach opened: null for none, undefined when unknown.
+  const seen = useRef<string | null | undefined>(undefined);
+  // Who is signed in, for what finishes after Coach has closed.
+  const userRef = useRef<string | null>(null);
+  // The chat was deleted elsewhere while the user was writing in it.
+  const [wasDeleted, setWasDeleted] = useState(false);
+  // The question in place before something is lost.
+  const [confirming, setConfirming] = useState<"delete" | "new" | null>(null);
+  // No cache: the latest chat is on its way, and a message would start another.
+  const [loading, setLoading] = useState(false);
+  // Messages sent since Coach opened: a late server chat must not replace theirs.
+  const sends = useRef(0);
+  // A message from before a reload that is still waiting for its answer.
+  const [pending, setPending] = useState<UserItem | null>(null);
+  // Chats found deleted elsewhere: an answer that arrives late must not bring one back.
+  const gone = useRef(new Set<string>());
+  // False once Coach is closed; what arrives after that goes to the cache.
+  const shown = useRef(true);
+  const newRef = useRef<HTMLDivElement>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [restored, setRestored] = useState(false);
   // Whose chat this is: it is saved under their id, so another account never restores it.
   const [userId, setUserId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  // The coach is at work on a message: nothing else is sent meanwhile.
+  const busy = sending || pending !== null;
   // The logged session whose sheet is open in edit mode, from its card's Edit.
   const [editing, setEditing] = useState<Session | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -245,33 +261,38 @@ export function Chat() {
     return () => controller.abort();
   }, []);
 
-  // Restore after mount (the server render has no localStorage), for the signed-in user only.
+  /** Every change to the chat goes through here. `fromServer` changes don't
+   *  count as the user's. */
+  function change(next: (c: Conversation) => Conversation, fromServer = false) {
+    const value = next(convoRef.current);
+    if (value === convoRef.current) return;
+    if (!fromServer) version.current++;
+    convoRef.current = value;
+    setConvo(value);
+  }
+
+  /** A change that must survive a closed Coach. Sign-out removes the cache, so
+   *  nothing comes back. `applies`: whether the cache still wants it. */
+  function keep(next: (c: Conversation) => Conversation, applies: (c: Conversation) => boolean = () => true) {
+    change(next);
+    if (shown.current || !userRef.current) return;
+    const cache = loadChat(userRef.current) as Conversation | null;
+    if (cache && applies(cache)) saveChat(userRef.current, withoutErrors(next(cache)));
+  }
+
   useEffect(() => {
-    let cancelled = false;
-    currentUserId()
-      .catch(() => null)
-      .then((id) => {
-        if (cancelled) return;
-        dropLegacyChats();
-        setUserId(id);
-        if (id) setConvo(loadConversation(id));
-        // A draft reviewed and saved in the Log form: mark its card here.
-        const saved = takeSavedDraft();
-        if (id && saved) settleDraft(saved.ref, { saved: saved.session });
-        // A proposal accepted or dismissed in the preview (#135): mark its card here.
-        const settled = takeSettledProposal();
-        if (id && settled) settleProposal(settled.ref, settled.outcome);
-        setRestored(true);
-      });
+    shown.current = true;
     return () => {
-      cancelled = true;
+      shown.current = false;
     };
   }, []);
 
   useEffect(() => {
     // Limit notices and other error bubbles are temporary (#144): never saved,
     // so a reload doesn't bring back a notice that may no longer apply.
-    if (restored && userId) saveChat(userId, withoutErrors(convo));
+    // Nor the copy just read: Coach left behind may have put an answer in the
+    // cache since, and it would be lost.
+    if (restored && userId && convo !== read.current) saveChat(userId, withoutErrors(convo));
   }, [convo, restored, userId]);
 
   // The last message sits right above the composer: keep the messages area
@@ -280,56 +301,208 @@ export function Chat() {
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [convo.items.length, sending, keyboard.active, keyboard.height]);
+  }, [convo.items.length, convo.saved, busy, keyboard.active, keyboard.height]);
 
-  async function send(text: string) {
+  // Back on this tab: another device may have written meanwhile. Not while a
+  // message or an error bubble is last, which the server's chat does not hold.
+  useEffect(() => {
+    const onVisible = () => {
+      const { conversationId, stored, items } = convoRef.current;
+      const last = items.at(-1);
+      if (document.visibilityState !== "visible" || !stored || !conversationId) return;
+      if (last?.role === "agent" && last.seq !== undefined) refetch(conversationId);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+    // What it calls works on refs and state setters only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Chat `id` was found deleted by something else than a send. */
+  function chatGone(id: string) {
+    gone.current.add(id);
+    if (convoRef.current.conversationId === id) setWasDeleted(true);
+    keep((c) => dropped(c, id));
+  }
+
+  /** Whether the answer to `asked` is here now; then the screen shows it. */
+  async function findAnswer(asked: UserItem, cancelled: () => boolean): Promise<boolean> {
+    // A Coach that was closed during the send may have put the answer in the cache.
+    const cache = userRef.current ? (loadChat(userRef.current) as Conversation | null) : null;
+    const at = cache?.items.findIndex((i) => i.id === asked.id) ?? -1;
+    if (cache && at >= 0 && cache.items[at + 1]?.role === "agent") {
+      change(() => ({ ...cache }), true);
+      return true;
+    }
+    await posts.current;
+    const since = version.current;
+    const before = convoRef.current;
+    const id = before.conversationId;
+    try {
+      const remote = id ? await inTime(() => getConversation(id)) : await latestInTime();
+      if (cancelled() || version.current !== since) return false;
+      if (!turnStored(before, remote, asked.text, asked.after ?? null)) return false;
+      change((c) => (unsaved(c) || noteUnsent(c, remote!) ? addAnswer(c, remote!) : merge(c, remote!)), true);
+      return true;
+    } catch (e) {
+      if (cancelled() || !(e instanceof ApiError && e.status === 404 && id && before.stored)) return false;
+      chatGone(id);
+      setDraft((typed) => (typed ? `${asked.text}\n${typed}` : asked.text));
+      return true;
+    }
+  }
+
+  // The answer to a message from before a reload: asked for at a calm pace,
+  // up to a limit, after which "Send again" uses the same message id.
+  useEffect(() => {
+    if (!pending) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const ask = async () => {
+      const found = await findAnswer(pending, () => cancelled);
+      if (cancelled) return;
+      if (!found && Date.now() < pending.sentAt! + ANSWER_WAIT_MS) {
+        timer = setTimeout(ask, ANSWER_POLL_MS);
+        return;
+      }
+      if (!found) {
+        const bubble: Item = {
+          id: newId(),
+          role: "error",
+          text: "No answer to this message.",
+          offline: false,
+          retry: pending.text,
+          messageId: pending.messageId,
+          unanswered: true,
+        };
+        change((c) => ({ ...c, items: [...c.items, bubble] }));
+      }
+      setPending(null);
+    };
+    ask();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // Once per waiting message: what it calls works on refs and state setters only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
+
+  /** Fetch chat `id` again and take it, unless something changed here meanwhile
+   *  or the cache holds what the server lacks. */
+  async function refetch(id: string) {
+    await posts.current;
+    const at = version.current;
+    try {
+      const remote = await inTime(() => getConversation(id));
+      if (version.current === at && !cacheWins(convoRef.current, remote)) change((c) => merge(c, remote), true);
+    } catch {
+      // the cache stands; the next open tries again
+    }
+  }
+
+  /** A send got no answer: the server may have stored the turn all the same. */
+  async function lookForTurn(before: Conversation, message: string) {
+    await posts.current;
+    const at = version.current;
+    try {
+      const id = before.conversationId;
+      // With no id and no idea what was there before, an old chat could look like this one.
+      if (!id && seen.current === undefined && !before.leftAt) return;
+      const remote = id ? await inTime(() => getConversation(id)) : await latestInTime();
+      const since = latestOf(before.leftAt, seen.current);
+      if (version.current === at && !unsaved(convoRef.current) && turnStored(before, remote, message, since)) {
+        change((c) => merge(c, remote!), true);
+      }
+    } catch {
+      // still unreachable: "Send again" uses the same message id
+    }
+  }
+
+  async function send(text: string, messageId = newMessageId()) {
     const message = text.trim();
-    if (!message || sending) return;
+    if (!message || !restored || loading || busy || deleting) return;
+    sends.current++;
     setDraft("");
     setSending(true);
-    setConvo((c) => ({
-      ...c,
-      // A retry replaces the failed attempt's error bubble.
-      items: [...c.items.filter((i) => i.role !== "error"), { id: newId(), role: "user", text: message }],
-    }));
+    setWasDeleted(false);
+    setConfirming(null);
+    const { leftAt } = convoRef.current;
+    const userItem: Item = {
+      id: newId(),
+      role: "user",
+      text: message,
+      messageId,
+      sentAt: Date.now(),
+      // Not known what the server had: only what it gets from about now on counts.
+      after:
+        seen.current === undefined && !leftAt
+          ? new Date(Date.now() - 60_000).toISOString()
+          : latestOf(leftAt, seen.current),
+    };
+    // A retry replaces the failed attempt's error bubble, and its message.
+    const others = (i: Item) => i.role !== "error" && !(i.role === "user" && i.messageId === messageId);
+    change((c) => ({ ...c, items: [...c.items.filter(others), userItem] }));
+    await posts.current;
+    const before = convoRef.current;
     try {
-      const res = await sendChat(message, convo.history, convo.conversationId, undefined, readAutoSave());
-      const drafts = (res.drafts ?? []).map((draft) => ({ key: newId(), draft, status: "open" as const }));
-      const proposals = (res.proposals ?? []).map((proposal) => ({ key: newId(), proposal, status: "open" as const }));
-      const changes = (res.change_proposals ?? []).map((proposal) => ({ key: newId(), proposal, status: "open" as const }));
-      const profileUpdates = (res.profile_updates ?? []).map((update) => ({ key: newId(), update, status: "open" as const }));
-      const ruleProposals = (res.rule_proposals ?? []).map((proposal) => ({ key: newId(), proposal }));
-      setConvo((c) => ({
-        history: res.history,
-        conversationId: res.conversation_id,
-        items: [
-          ...c.items,
-          {
-            id: newId(),
-            role: "agent",
-            text: res.reply,
-            logged: res.logged_sessions ?? [],
-            drafts,
-            proposals,
-            changes,
-            profileUpdates,
-            ruleProposals,
-            citations: res.citations ?? [],
-          },
-        ],
-      }));
+      const res = await sendChat(message, before.history, before.conversationId, undefined, readAutoSave(), {
+        stored: !!before.stored,
+        messageId,
+      });
+      if (before.conversationId && gone.current.has(before.conversationId)) {
+        // A card tap found the chat deleted meanwhile: the message stays theirs.
+        setDraft((typed) => (typed ? `${message}\n${typed}` : message));
+        setWasDeleted(true);
+        return;
+      }
+      const at = res.saved !== false && res.seq != null ? { chatId: res.conversation_id, seq: res.seq } : undefined;
+      const reply = agentItem(at ? `${at.chatId}:${at.seq}` : newId(), res, [], at);
+      const take = (c: Conversation): Conversation => {
+        // Notes from cards tapped while the coach answered.
+        const answered = res.history.slice(before.history.length).map((m) => JSON.stringify(m));
+        const notes = c.history.slice(before.history.length).filter((m) => !answered.includes(JSON.stringify(m)));
+        return {
+          ...c,
+          history: [...res.history, ...notes],
+          // A declined first message leaves no chat behind: its id would be unknown.
+          conversationId: res.stored || res.history.length ? res.conversation_id : null,
+          stored: res.stored ?? false,
+          saved: res.saved !== false,
+          unsynced: notes.length > 0 && c.unsynced,
+          updatedAt: res.updated_at ?? c.updatedAt,
+          items: [...c.items, reply],
+        };
+      };
+      // Coach may be closed: then only the cache that awaits this answer takes it.
+      keep(take, (c) => c.items.some((i) => i.id === userItem.id));
+      if (res.reload) await refetch(res.conversation_id);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
       // A usage limit (#129, #130): the coach wasn't called; say which limit, kindly.
       const limit = err instanceof LimitError ? err.limit : undefined;
-      setConvo((c) => ({
-        ...c,
-        // Drop the unanswered message; the error bubble offers to send it again.
-        items: [
-          ...c.items.slice(0, -1),
-          { id: newId(), role: "error", text: err.message, offline: err.status === null, retry: message, limit },
-        ],
-      }));
+      const id = before.conversationId;
+      if (err.status === 404 && id) {
+        // Deleted on another device: nothing was asked. The message stays theirs.
+        change((c) => dropped(c, id, before.updatedAt));
+        setDraft((typed) => (typed ? `${message}\n${typed}` : message));
+        setWasDeleted(true);
+        return;
+      }
+      // Drop the unanswered message; the error bubble offers to send it again.
+      change((c) => ({ ...c, items: c.items.filter((i) => i.id !== userItem.id) }));
+      if (err.status === 409 && id) await refetch(id); // another device wrote meanwhile
+      const bubble: Item = {
+        id: newId(),
+        role: "error",
+        text: err.message,
+        offline: err.status === null,
+        retry: message,
+        messageId,
+        limit,
+      };
+      change((c) => ({ ...c, items: [...c.items, bubble] }));
+      if (!limit && (err.status === null || err.status >= 500)) await lookForTurn(before, message);
     } finally {
       setSending(false);
     }
@@ -356,12 +529,56 @@ export function Chat() {
     });
   }
 
+  function askNewChat() {
+    // The server lacks its last messages: leaving it loses them.
+    if (convo.saved === false) setConfirming("new");
+    else newChat();
+  }
+
   function newChat() {
     // Proposals still open come along to the new chat's "Change waiting" chip.
-    setConvo((c) => {
+    change((c) => {
       const waiting = carryOver(c);
-      return waiting.length ? { ...EMPTY, waiting } : EMPTY;
+      return {
+        ...EMPTY,
+        waiting: waiting.length ? waiting : undefined,
+        leftAt: latestOf(c.updatedAt, seen.current, c.leftAt),
+      };
     });
+    setWasDeleted(false);
+    setConfirming(null);
+    inputRef.current?.focus();
+  }
+
+  function closeConfirm() {
+    const opener = (confirming === "new" ? newRef : menuRef).current?.querySelector("button");
+    setConfirming(null);
+    setDeleteError(null);
+    opener?.focus();
+  }
+
+  async function deleteChat() {
+    const { conversationId: id, updatedAt } = convoRef.current;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await posts.current;
+      // Also when the cache doesn't say it is stored: the server may have it.
+      if (id) await deleteConversation(id);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 404)) {
+        setDeleteError("The chat was not deleted. Try again.");
+        setDeleting(false);
+        return;
+      }
+    }
+    change((c) => ({
+      ...EMPTY,
+      waiting: id ? othersWaiting(c, id) : c.waiting,
+      leftAt: latestOf(updatedAt, seen.current, c.leftAt),
+    }));
+    setDeleting(false);
+    setConfirming(null);
     inputRef.current?.focus();
   }
 
@@ -371,134 +588,185 @@ export function Chat() {
     inputRef.current?.focus();
   }
 
-  /** Update one logged session's card in place, wherever it is in the conversation,
-   *  and tell the coach: `note` is appended to the stored history as a user
-   *  message, so the next /chat turn knows the session changed outside the chat.
-   *  (The API merges consecutive user messages into one turn.) */
-  function updateLogged(id: number, change: (s: Logged) => Logged, note: string) {
-    setConvo((c) => ({
-      ...c,
-      history: withNote(c.history, note),
-      items: c.items.map((i) =>
-        i.role === "agent" ? { ...i, logged: i.logged.map((s) => (s.id === id ? change(s) : s)) } : i,
-      ),
-    }));
+  /** Store a card's note in the chat's log. When that fails, the cache keeps the
+   *  note and the next message carries it. */
+  function post(id: string, event: CardEvent) {
+    // With a limit: a send waits for `posts`, so a stalled note must not hold it.
+    const send = () => inTime(() => postCardEvent(id, event));
+    posts.current = posts.current
+      .then(send)
+      .catch((e) => (e instanceof ApiError && e.status === 409 ? send() : Promise.reject(e)))
+      .catch((e) => {
+        if (e instanceof ApiError && e.status === 404) {
+          // Deleted on another device, as when a message gets 404.
+          chatGone(id);
+          return;
+        }
+        keep((c) => (c.history.length ? { ...c, unsynced: true } : c));
+      });
+  }
+
+  /** The user did something with a card of reply `itemId`: change the card,
+   *  append `note` to the history (the API merges it with the next user message
+   *  into one turn), and tell the server. */
+  function tap(
+    itemId: string,
+    apply: (i: AgentItem) => AgentItem,
+    note: string,
+    card: { type: CardType; index: number; status: string; data?: object },
+  ) {
+    const before = convoRef.current;
+    const item = findAgent(before, itemId);
+    if (!item) return;
+    change((c) => ({ ...mapAgent(c, itemId, apply), history: withNote(c.history, note) }));
+    const { chatId, seq } = item;
+    if (chatId === undefined || seq === undefined) {
+      // Not stored: the history carries the note with the next message.
+      change((c) => (c.history.length ? { ...c, unsynced: true } : c));
+      return;
+    }
+    const current = chatId === before.conversationId;
+    if (current && unsaved(before)) {
+      // The next message carries the note; a fetch must not drop it before that.
+      change((c) => ({ ...c, unsynced: true }));
+      return;
+    }
+    post(chatId, { note, card: { type: card.type, seq, index: card.index }, status: card.status, data: card.data });
+    // A waiting card from an earlier chat: this chat's coach should hear of it too.
+    if (!current && before.stored && before.conversationId && !unsaved(before)) {
+      post(before.conversationId, { note });
+    }
+  }
+
+  /** Update one logged session's card in place, wherever it is in the conversation. */
+  function updateLogged(id: number, update: (s: Logged) => Logged, note: string, status: "edited" | "removed" | "linked") {
+    const item = convoRef.current.items.find(
+      (i): i is AgentItem => i.role === "agent" && i.logged.some((s) => s.id === id),
+    );
+    const logged = item?.logged.find((s) => s.id === id);
+    if (!item || !logged) return;
+    // A session from the edit sheet has no card place: keep the one it had, or
+    // the server never hears of the edit.
+    const { card } = logged;
+    const data = { ...update(logged), card: undefined };
+    const apply = (i: AgentItem) => ({
+      ...i,
+      logged: i.logged.map((s) => (s.id === id ? { ...update(s), card: s.card } : s)),
+    });
+    if (card) tap(item.id, apply, note, { ...card, status, data });
+    else change((c) => ({ ...mapAgent(c, item.id, apply), history: withNote(c.history, note), unsynced: true }));
+  }
+
+  /** Before a tap writes: true when the card was answered on another device
+   *  meanwhile. The screen then shows that, and the caller writes nothing. */
+  async function settledAlready(ref: DraftRef, type: ChatCardType): Promise<boolean> {
+    await posts.current;
+    const found = await checkCard(convoRef.current, ref, type);
+    if (found.state === "open") return false;
+    if (found.state === "deleted") chatGone(found.chatId);
+    else keep((c) => settledElsewhere(c, ref.itemId, found.chat, found.card));
+    return true;
   }
 
   /** A draft was saved (here or in the Log form) or dismissed: update its card
    *  and tell the coach. A saved draft joins the message's logged sessions. */
   function settleDraft(ref: DraftRef, outcome: { saved: Session } | { dismissed: Draft }) {
-    setConvo((c) => {
-      const found = c.items.some(
-        (i) => i.id === ref.itemId && i.role === "agent" && i.drafts?.some((d) => d.key === ref.key && d.status === "open"),
-      );
-      if (!found) return c; // already settled, or a cleared chat
-      const note = "saved" in outcome ? savedDraftNote(outcome.saved) : dismissedDraftNote(outcome.dismissed);
-      return {
-        ...c,
-        history: withNote(c.history, note),
-        items: c.items.map((i) =>
-          i.id !== ref.itemId || i.role !== "agent"
-            ? i
-            : {
-                ...i,
-                logged: "saved" in outcome ? [...i.logged, outcome.saved] : i.logged,
-                drafts: i.drafts?.map((d) =>
-                  d.key === ref.key ? { ...d, status: "saved" in outcome ? "saved" : "dismissed" } : d,
-                ),
-              },
-        ),
-      };
-    });
+    const drafts = findAgent(convoRef.current, ref.itemId)?.drafts ?? [];
+    const at = drafts.findIndex((d) => d.key === ref.key && d.status === "open");
+    if (at < 0) return; // already settled, or a cleared chat
+    const index = drafts[at].index ?? at;
+    const saved = "saved" in outcome ? outcome.saved : null;
+    tap(
+      ref.itemId,
+      (i) => ({
+        ...i,
+        logged: saved ? [...i.logged, { ...saved, card: { type: "drafts" as const, index } }] : i.logged,
+        drafts: i.drafts?.map((d) => (d.key === ref.key ? { ...d, status: saved ? "saved" : "dismissed" } : d)),
+      }),
+      "saved" in outcome ? savedDraftNote(outcome.saved) : dismissedDraftNote(outcome.dismissed),
+      { type: "drafts", index, status: saved ? "saved" : "dismissed", data: saved ?? undefined },
+    );
   }
 
   async function saveDraft(ref: DraftRef, draft: Draft) {
+    if (await settledAlready(ref, "drafts")) return;
     const saved = await createSession(draftInput(draft));
     settleDraft(ref, { saved });
   }
 
+  /** The open card `key` in a list, with its place in the server's list. */
+  function openCard<T extends { key: string; index?: number; status: string }>(list: T[] | undefined, key: string) {
+    const at = list?.findIndex((c) => c.key === key && c.status === "open") ?? -1;
+    return list && at >= 0 ? { index: list[at].index ?? at } : null;
+  }
+
   /** A proposed plan was accepted (stored now) or dismissed: update its card and tell the coach. */
   function settleProposal(ref: DraftRef, outcome: { accepted: Plan } | { dismissed: PlanProposal }) {
-    setConvo((c) => {
-      const open = findAgent(c, ref.itemId)?.proposals?.some((p) => p.key === ref.key && p.status === "open");
-      if (!open) return c; // already settled, or a cleared chat
-      const note = "accepted" in outcome ? acceptedPlanNote(outcome.accepted) : dismissedPlanNote(outcome.dismissed);
-      const settled = mapAgent(c, ref.itemId, (i) => ({
-        ...i,
-        proposals: i.proposals?.map((p) =>
-          p.key === ref.key ? { ...p, status: "accepted" in outcome ? ("accepted" as const) : ("dismissed" as const) } : p,
-        ),
-      }));
-      return { ...settled, history: withNote(c.history, note) };
-    });
+    const card = openCard(findAgent(convoRef.current, ref.itemId)?.proposals, ref.key);
+    if (!card) return; // already settled, or a cleared chat
+    const status = "accepted" in outcome ? ("accepted" as const) : ("dismissed" as const);
+    tap(
+      ref.itemId,
+      (i) => ({ ...i, proposals: i.proposals?.map((p) => (p.key === ref.key ? { ...p, status } : p)) }),
+      "accepted" in outcome ? acceptedPlanNote(outcome.accepted) : dismissedPlanNote(outcome.dismissed),
+      { type: "proposals", index: card.index, status },
+    );
   }
 
   /** A change proposal was accepted (all or some of it, applied now) or dismissed
    *  (#131): update its card and tell the coach. */
   function settleChange(ref: DraftRef, proposal: PlanChangeProposal, applied: number[] | null) {
-    setConvo((c) => {
-      const open = findAgent(c, ref.itemId)?.changes?.some((p) => p.key === ref.key && p.status === "open");
-      if (!open) return c; // already settled, or a cleared chat
-      const settled = mapAgent(c, ref.itemId, (i) => ({
+    const card = openCard(findAgent(convoRef.current, ref.itemId)?.changes, ref.key);
+    if (!card) return; // already settled, or a cleared chat
+    const status = applied ? ("accepted" as const) : ("dismissed" as const);
+    tap(
+      ref.itemId,
+      (i) => ({
         ...i,
-        changes: i.changes?.map((p) =>
-          p.key === ref.key
-            ? { ...p, status: applied ? ("accepted" as const) : ("dismissed" as const), applied: applied ?? undefined }
-            : p,
-        ),
-      }));
-      return {
-        ...settled,
-        history: withNote(c.history, applied ? acceptedChangeNote(proposal, applied) : dismissedChangeNote(proposal)),
-      };
-    });
+        changes: i.changes?.map((p) => (p.key === ref.key ? { ...p, status, applied: applied ?? undefined } : p)),
+      }),
+      applied ? acceptedChangeNote(proposal, applied) : dismissedChangeNote(proposal),
+      { type: "change_proposals", index: card.index, status, data: applied ? { applied } : undefined },
+    );
   }
 
   async function acceptChange(ref: DraftRef, proposal: PlanChangeProposal, indexes: number[]) {
     // The only way the coach's changes are applied: the user's tap (Q5).
     const { accept } = proposal;
+    if (await settledAlready(ref, "change_proposals")) return;
     await applyPlanChange(proposal.plan.id, { ...accept, changes: indexes.map((i) => accept.changes[i]) });
     settleChange(ref, proposal, indexes);
   }
 
   /** A profile change was saved or dismissed (#137): update its card and tell the coach. */
   function settleProfileUpdate(ref: DraftRef, update: ProfileUpdate, saved: boolean) {
-    setConvo((c) => {
-      const open = c.items.some(
-        (i) => i.id === ref.itemId && i.role === "agent" && i.profileUpdates?.some((u) => u.key === ref.key && u.status === "open"),
-      );
-      if (!open) return c;
-      return {
-        ...c,
-        history: withNote(c.history, saved ? savedProfileNote(update) : dismissedProfileNote(update)),
-        items: c.items.map((i) =>
-          i.id !== ref.itemId || i.role !== "agent"
-            ? i
-            : {
-                ...i,
-                profileUpdates: i.profileUpdates?.map((u) =>
-                  u.key === ref.key ? { ...u, status: saved ? "saved" : "dismissed" } : u,
-                ),
-              },
-        ),
-      };
-    });
+    const card = openCard(findAgent(convoRef.current, ref.itemId)?.profileUpdates, ref.key);
+    if (!card) return;
+    const status = saved ? ("saved" as const) : ("dismissed" as const);
+    tap(
+      ref.itemId,
+      (i) => ({ ...i, profileUpdates: i.profileUpdates?.map((u) => (u.key === ref.key ? { ...u, status } : u)) }),
+      saved ? savedProfileNote(update) : dismissedProfileNote(update),
+      { type: "profile_updates", index: card.index, status },
+    );
   }
 
   /** A rule source was decided on its card: keep the card's new state and tell the coach. */
   function settleRule(ref: DraftRef, updated: RuleProposal, decision: RuleDecision) {
-    setConvo((c) => ({
-      ...mapAgent(c, ref.itemId, (i) => ({
-        ...i,
-        ruleProposals: i.ruleProposals?.map((r) => (r.key === ref.key ? { ...r, proposal: updated } : r)),
-      })),
-      history: withNote(c.history, ruleNote(updated, decision)),
-    }));
+    const rules = findAgent(convoRef.current, ref.itemId)?.ruleProposals ?? [];
+    const at = rules.findIndex((r) => r.key === ref.key);
+    if (at < 0) return;
+    tap(
+      ref.itemId,
+      (i) => ({ ...i, ruleProposals: i.ruleProposals?.map((r) => (r.key === ref.key ? { ...r, proposal: updated } : r)) }),
+      ruleNote(updated, decision),
+      { type: "rule_proposals", index: rules[at].index ?? at, status: decision, data: updated },
+    );
   }
 
   /** Not now on a rule card: close it. No call, no note: the proposal stays pending. */
   function closeRule(ref: DraftRef) {
-    setConvo((c) =>
+    change((c) =>
       mapAgent(c, ref.itemId, (i) => ({
         ...i,
         ruleProposals: i.ruleProposals?.map((r) => (r.key === ref.key ? { ...r, closed: true } : r)),
@@ -508,17 +776,78 @@ export function Chat() {
 
   async function saveProfileUpdate(ref: DraftRef, update: ProfileUpdate) {
     // The only way the coach's change is stored: the user's tap.
+    if (await settledAlready(ref, "profile_updates")) return;
     await saveProfile(update.changes);
     settleProfileUpdate(ref, update, true);
   }
 
   async function acceptProposal(ref: DraftRef, proposal: PlanProposal) {
     // The only way a proposed plan is stored: the user's tap (Q5).
+    if (await settledAlready(ref, "proposals")) return;
     const plan = await createPlan(proposal.accept);
     settleProposal(ref, { accepted: plan });
   }
 
-  const empty = restored && convo.items.length === 0;
+  // Restore after mount (the server render has no localStorage), for the signed-in user only.
+  // The cache shows at once; the server's version follows (#220).
+  useEffect(() => {
+    let cancelled = false;
+    currentUserId()
+      .catch(() => null)
+      .then(async (id) => {
+        if (cancelled) return;
+        dropLegacyChats();
+        setUserId(id);
+        userRef.current = id;
+        if (id) change(() => loadConversation(id), true);
+        read.current = convoRef.current;
+        const wait = !!id && blank(convoRef.current);
+        setLoading(wait);
+        // A draft reviewed and saved in the Log form: mark its card here.
+        const saved = takeSavedDraft();
+        if (id && saved) settleDraft(saved.ref, { saved: saved.session });
+        // A proposal accepted or dismissed in the preview (#135): mark its card here.
+        const settled = takeSettledProposal();
+        if (id && settled) settleProposal(settled.ref, settled.outcome);
+        setRestored(true);
+        if (!id) return;
+        const unanswered = unansweredIn(convoRef.current);
+        if (unanswered) {
+          // The answer is waited for; the chat follows with it.
+          setPending(unanswered);
+          return;
+        }
+        await posts.current;
+        const at = version.current;
+        const stale = () => cancelled || version.current !== at || sends.current > 0;
+        let remote: StoredChat | null;
+        try {
+          remote = await latestInTime();
+        } catch {
+          if (!cancelled) setLoading(false);
+          return; // offline, too slow, or saved chats are unavailable: the cache stands
+        }
+        if (cancelled) return;
+        setLoading(false);
+        if (stale()) return;
+        seen.current = remote?.updated_at ?? null;
+        // A cache from before #220 whose chat is not the latest: the server may have it.
+        const { conversationId: own, stored, history } = convoRef.current;
+        if (remote && own && history.length && !stored && remote.conversation_id !== own) {
+          const mine = await getConversation(own).catch(() => null);
+          if (mine && !stale()) change((c) => onOpen(c, mine), true);
+          return;
+        }
+        change((c) => onOpen(c, remote), true);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Once, on mount: what it calls works on refs and state setters only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const empty = restored && !loading && convo.items.length === 0;
   // The paper behind the chip the user tapped (#171); one sheet for the whole chat.
   const [paper, setPaper] = useState<Citation | null>(null);
 
@@ -526,11 +855,11 @@ export function Chat() {
   const handlers = {
     onCite: setPaper,
     onRetry: send,
-    disabled: sending,
+    disabled: busy,
     onEdit: setEditing,
-    onUndone: (s: Session) => updateLogged(s.id, (old) => ({ ...old, undone: true }), removedNote(s)),
-    onLinkChange: (s: Session, change: LinkChange, link: PlanLink) =>
-      updateLogged(s.id, (old) => ({ ...old, plan_link: link }), linkNote(s, change)),
+    onUndone: (s: Session) => updateLogged(s.id, (old) => ({ ...old, undone: true }), removedNote(s), "removed"),
+    onLinkChange: (s: Session, how: LinkChange, link: PlanLink) =>
+      updateLogged(s.id, (old) => ({ ...old, plan_link: link }), linkNote(s, how), "linked"),
     onSaveDraft: saveDraft,
     onAcceptProposal: acceptProposal,
     onDismissProposal: (ref: DraftRef, p: PlanProposal) => settleProposal(ref, { dismissed: p }),
@@ -566,13 +895,49 @@ export function Chat() {
           big={false}
           actions={
             convo.items.length > 0 && (
-              <Button variant="ghost" onClick={newChat} className="px-3" disabled={sending}>
-                <PlusIcon size={18} /> New chat
-              </Button>
+              <>
+                <div ref={newRef}>
+                  <Button variant="ghost" onClick={askNewChat} className="px-3" disabled={busy}>
+                    <PlusIcon size={18} /> New chat
+                  </Button>
+                </div>
+                <div ref={menuRef} className="pr-2">
+                  <RowMenu
+                    label="Chat options"
+                    items={[{ label: "Delete chat", disabled: busy, onSelect: () => setConfirming("delete") }]}
+                  />
+                </div>
+              </>
             )
           }
         />
       </div>
+
+      {confirming === "new" && (
+        <div className="flex-none px-4 pb-2 sm:px-6">
+          <ConfirmDelete
+            title="New chat"
+            question="Start a new chat? The messages that are not saved will be lost."
+            confirmLabel="Start new chat"
+            busy={false}
+            onDelete={newChat}
+            onKeep={closeConfirm}
+          />
+        </div>
+      )}
+
+      {confirming === "delete" && (
+        <div className="flex-none px-4 pb-2 sm:px-6">
+          <ConfirmDelete
+            title="Delete chat"
+            question="Delete this chat for good? Its messages and the proposals waiting in it are removed. Logged sessions stay, and so do saved plans."
+            busy={deleting}
+            error={deleteError}
+            onDelete={deleteChat}
+            onKeep={closeConfirm}
+          />
+        </div>
+      )}
 
       {/* The only scroll container on Coach; contain keeps a fling from
           scrolling the page behind it. In a new chat it is a column the
@@ -596,6 +961,7 @@ export function Chat() {
             )}
           </>
         )}
+        {loading && <ChatLoading />}
         {empty && <CoachHome question={question} active={draft.trim().length > 0} onTalk={focusComposer} />}
         <ol aria-label="Conversation" aria-live="polite" className="space-y-4">
           {convo.items.map((item) => (
@@ -603,12 +969,19 @@ export function Chat() {
               <Message item={item} {...handlers} />
             </li>
           ))}
-          {sending && (
+          {busy && (
             <li aria-label="Coach is thinking">
               <Thinking />
             </li>
           )}
         </ol>
+        {/* Always there, so a screen reader hears a line that appears in it. */}
+        <div aria-live="polite">
+          {convo.saved === false && !busy && (
+            <ChatNote>This chat was not saved. It stays on this device and is sent again with your next message.</ChatNote>
+          )}
+          {wasDeleted && <ChatNote>This chat was deleted. Send your message to start a new one.</ChatNote>}
+        </div>
       </div>
 
       <PaperSheet citation={paper} onClose={() => setPaper(null)} />
@@ -625,6 +998,7 @@ export function Chat() {
             before.id,
             (old) => (updated ? { ...updated, edited: true } : { ...old, undone: true }),
             updated ? editedNote(updated) : removedNote(before),
+            updated ? "edited" : "removed",
           );
         }}
       />
@@ -647,19 +1021,19 @@ export function Chat() {
             hit area (HIT_AREA_Y). */}
         <div
           className={
-            empty
+            empty || loading
               ? "mb-2 flex flex-wrap justify-center gap-2 py-1"
               : "scrollbar-none -mx-4 mb-1 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6"
           }
           role="group"
           aria-label="Quick replies"
         >
-          {(empty ? QUICK_REPLIES.slice(0, 2) : QUICK_REPLIES).map((q) => (
+          {(empty || loading ? QUICK_REPLIES.slice(0, 2) : QUICK_REPLIES).map((q) => (
             <button
               key={q.label}
               type="button"
               onClick={() => quickReply(q)}
-              disabled={sending}
+              disabled={busy || loading}
               className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-line bg-elevated px-3 text-sm font-medium whitespace-nowrap text-ink disabled:opacity-40`}
             >
               {q.label}
@@ -686,7 +1060,7 @@ export function Chat() {
           />
           <button
             type="submit"
-            disabled={sending || !draft.trim()}
+            disabled={!restored || loading || busy || !draft.trim()}
             aria-label="Send"
             className="grid size-12 shrink-0 place-items-center rounded-md bg-accent text-on-accent transition disabled:opacity-35"
           >
@@ -696,6 +1070,43 @@ export function Chat() {
       </div>
       </div>
     </div>
+  );
+}
+
+/** The latest chat on its way to a browser without a cache: the shape of one
+ *  turn, the message right and the reply left. */
+function ChatLoading() {
+  return (
+    <div role="status" aria-label="Loading your chat" className="space-y-4 pt-2">
+      <Skeleton radius="lg" className="ml-auto h-12 w-3/5" />
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-11/12" />
+        <Skeleton className="h-4 w-4/5" />
+        <Skeleton className="h-4 w-2/3" />
+      </div>
+    </div>
+  );
+}
+
+/** A calm line about the chat itself: words and an icon, not colour alone. */
+function ChatNote({ children }: { children: string }) {
+  return (
+    <p className="mt-4 flex items-start gap-2 text-sm text-ink-muted">
+      <InfoIcon size={16} className="mt-1 shrink-0" />
+      {children}
+    </p>
+  );
+}
+
+/** A card answered in a chat from before chats were stored: what it was, no buttons. */
+function Answered({ what, label }: { what: string; label: string }) {
+  return (
+    <section aria-label={`Answered earlier: ${label}`} className="rounded-lg border border-line p-3 text-ink-muted">
+      <p className="text-meta font-medium">Answered earlier · {what}</p>
+      <p {...SENSITIVE} className="line-clamp-2 text-sm">
+        {label}
+      </p>
+    </section>
   );
 }
 
@@ -805,7 +1216,7 @@ function Message({
 }: {
   item: Item;
   onCite: (c: Citation) => void;
-  onRetry: (text: string) => void;
+  onRetry: (text: string, messageId?: string) => void;
   disabled: boolean;
   onEdit: (s: Session) => void;
   onUndone: (s: Session) => void;
@@ -835,6 +1246,16 @@ function Message({
   if (item.role === "error" && item.limit) {
     return <LimitNotice limit={item.limit} message={item.retry} />;
   }
+  if (item.role === "error" && item.unanswered) {
+    return (
+      <div>
+        <ChatNote>{item.text}</ChatNote>
+        <Button variant="ghost" className="-ml-3" onClick={() => onRetry(item.retry, item.messageId)} disabled={disabled}>
+          Send again
+        </Button>
+      </div>
+    );
+  }
   if (item.role === "error") {
     return (
       <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm">
@@ -845,7 +1266,7 @@ function Message({
           {item.offline ? <OfflineHint /> : item.text}
         </p>
         <p {...SENSITIVE} className="mt-2 truncate text-ink">&ldquo;{item.retry}&rdquo;</p>
-        <Button className="mt-3 -ml-1" onClick={() => onRetry(item.retry)} disabled={disabled}>
+        <Button className="mt-3 -ml-1" onClick={() => onRetry(item.retry, item.messageId)} disabled={disabled}>
           Send again
         </Button>
       </div>
@@ -853,7 +1274,10 @@ function Message({
   }
   return (
     <div className="space-y-3">
-      {item.logged.map((s) => (
+      {item.logged.map((s) =>
+        s.closed ? (
+          <Answered key={s.id} what="logged session" label={sessionSummary(s)} />
+        ) : (
         <LoggedSessionCard
           key={s.id}
           session={s}
@@ -863,7 +1287,13 @@ function Message({
           onUndone={() => onUndone(s)}
           onLinkChange={(change, link) => onLinkChange(s, change, link)}
         />
-      ))}
+        ),
+      )}
+      {item.drafts
+        ?.filter((d) => d.status === "closed")
+        .map(({ key, draft }) => (
+          <Answered key={key} what="draft" label={sessionSummary(asSession(draft))} />
+        ))}
       {item.drafts
         ?.filter((d) => d.status === "open")
         .map(({ key, draft }) => {
@@ -880,6 +1310,7 @@ function Message({
         })}
       {item.profileUpdates?.map(({ key, update, status }) => {
         const ref = { itemId: item.id, key };
+        if (status === "closed") return <Answered key={key} what="profile change" label={profileChange(update)} />;
         return (
           <ProfileUpdateCard
             key={key}
@@ -890,8 +1321,10 @@ function Message({
           />
         );
       })}
-      {item.ruleProposals?.map(({ key, proposal, closed }) =>
-        closed ? (
+      {item.ruleProposals?.map(({ key, proposal, closed, settled }) =>
+        settled ? (
+          <Answered key={key} what="rule source" label={`${proposal.code}: ${proposal.cite}`} />
+        ) : closed ? (
           <p key={key} className="min-w-0 text-sm text-ink-muted">
             {proposal.code} source left for later.{" "}
             <Link href="/you/rules" className="inline-flex min-h-11 items-center font-bold text-accent underline-offset-2 hover:underline">
@@ -910,6 +1343,7 @@ function Message({
       )}
       {item.proposals?.map(({ key, proposal, status }) => {
         const ref = { itemId: item.id, key };
+        if (status === "closed") return <Answered key={key} what="proposed plan" label={proposal.plan.name} />;
         return (
           <PlanProposalCard
             key={key}
@@ -924,6 +1358,7 @@ function Message({
       })}
       {item.changes?.map(({ key, proposal, status, applied }) => {
         const ref = { itemId: item.id, key };
+        if (status === "closed") return <Answered key={key} what="plan change" label={proposal.plan.name} />;
         return (
           <PlanChangeCard
             key={key}

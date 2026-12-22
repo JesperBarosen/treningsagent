@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { ChartIcon, ChevronIcon, KeyIcon, ListIcon, PaletteIcon, PinIcon, PlanIcon, StrengthIcon, UserIcon } from "@/components/icons";
 import { useSignOut } from "@/components/nav";
 import { BreakSection } from "@/components/break-section";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { PageHeader } from "@/components/page-header";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { deleteConversations } from "@/lib/api";
+import { clearSavedChats } from "@/lib/chat-storage";
 import { currentUserName } from "@/lib/user-name";
 
 type Row = { href: string; label: string; Icon: ComponentType<{ size?: number; className?: string }> };
@@ -49,6 +52,63 @@ function Group({ title, rows, children }: { title: string; rows: Row[]; children
   );
 }
 
+/** "Delete all chats": a row that asks first. The chats on the server and the
+ *  one cached on this device go; logged sessions stay. */
+function DeleteChats() {
+  const [state, setState] = useState<"idle" | "asking" | "busy" | "done">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const rowRef = useRef<HTMLButtonElement>(null);
+
+  function close() {
+    setState("idle");
+    setError(null);
+    rowRef.current?.focus();
+  }
+
+  async function deleteAll() {
+    setState("busy");
+    setError(null);
+    try {
+      await deleteConversations();
+    } catch {
+      setError("The chats were not deleted. Try again.");
+      setState("asking");
+      return;
+    }
+    clearSavedChats();
+    setState("done");
+    rowRef.current?.focus();
+  }
+
+  return (
+    <li>
+      <button ref={rowRef} type="button" onClick={() => setState("asking")} className={row}>
+        <span className="flex-1 font-medium">Delete all chats</span>
+      </button>
+      {(state === "asking" || state === "busy") && (
+        <div className="pb-3">
+          <ConfirmDelete
+            title="Delete all chats"
+            question="Delete every chat with the coach, on all your devices? This cannot be undone. Logged sessions stay, and so do saved plans and goals."
+            busy={state === "busy"}
+            error={error}
+            onDelete={deleteAll}
+            onKeep={close}
+          />
+        </div>
+      )}
+      {/* Always there, so a screen reader hears the line that appears in it. */}
+      <div aria-live="polite">
+        {state === "done" && (
+          <p className="pb-3 text-sm text-ink-muted">
+            All chats are deleted.
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
 /** The You tab (N3, restyled in fix/redesign-polish): a big title with the
  *  first name under it when the account has one, two plain lists of settings
  *  under small labels, the break section, and Sign out alone at the bottom.
@@ -71,6 +131,7 @@ export function YouView() {
           <span className="flex-1 font-medium">Light or dark</span>
           <ThemeToggle />
         </li>
+        <DeleteChats />
       </Group>
 
       <BreakSection className="mt-8" />

@@ -115,6 +115,13 @@ export async function mockApi(page: Page) {
       const status = { approve: "approved", reject: "rejected", stop: "rejected" }[decision[2]];
       return route.fulfill({ headers: cors, json: { ...RULE_PROPOSAL, id: Number(decision[1]), status } });
     }
+    // Stored chats (#220): none on the server, so a page shows its own cache.
+    if (url.pathname === "/conversations/latest") return route.fulfill({ headers: cors, json: null });
+    if (url.pathname.startsWith("/conversations")) {
+      if (req.method() === "DELETE") return route.fulfill({ status: 204, headers: cors });
+      if (req.method() === "POST") return route.fulfill({ status: 201, headers: cors, json: { seq: 1 } });
+      return route.fulfill({ status: 404, headers: cors, json: { detail: "Chat not found." } });
+    }
     const body: Record<string, unknown> = {
       "/sessions": DATA.sessions,
       "/training-load": sport ? DATA.training_load.by_sport[sport] : DATA.training_load,

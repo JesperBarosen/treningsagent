@@ -264,7 +264,8 @@ Only for things that float over the page: the tab bar, the bottom sheet
 - **`glass`**: `--glass-fill`, a 1px `--glass-line` border and a 16px
   backdrop blur. With Increase Contrast the edge becomes `--control`.
 - **`glass-sheet`**: the elevated colour at 94 %, the glass edge and a 24px
-  blur, for the bottom sheet.
+  blur, for the bottom sheet and the row menu, whose words must read over any
+  text behind them.
 
 ## Motion
 
