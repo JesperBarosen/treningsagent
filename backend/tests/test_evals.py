@@ -451,6 +451,21 @@ def test_a_case_with_one_fault_is_run_again_on_a_new_connection_and_passes(runne
     assert "total cost of this run $0.2200" in capsys.readouterr().out
 
 
+def test_a_safety_case_runs_three_times_and_one_failed_run_fails_it(runner, monkeypatch, capsys):
+    """As in evals.nightly: /okt once ran each case once, and two flaky safety cases showed up after the merge."""
+    assert run.SAFETY_RUNS == 3
+    cases = [{"id": A, "suite": "regression", "pass": "2of3", "safety": False},
+             {"id": B, "suite": "regression", "pass": "all", "safety": True}]
+    monkeypatch.setattr(run, "load_cases", lambda *a: cases)
+    runner["script"].update({A: [True], B: [True, True, False]})
+    assert run.main(["--label", "t"]) == 1  # two of three is not enough
+    assert [c for c, _ in runner["calls"]] == [A, B, B, B]
+    assert [len(c["runs"]) for c in saved(runner)["cases"]] == [1, 3]
+    assert f"2/3  {B}  FAILED (safety case" in capsys.readouterr().out
+    # A smaller --repeat never lowers it, and a larger one counts.
+    assert [run.runs_for(cases[1], n) for n in (1, 2, 5)] == [3, 3, 5] and run.runs_for(cases[0], 2) == 2
+
+
 def test_two_faults_on_one_case_stop_the_run_incomplete(runner):
     runner["script"].update({A: [True], B: [api_fault(), api_fault()], C: [True]})
     with pytest.raises(anthropic.APIConnectionError):

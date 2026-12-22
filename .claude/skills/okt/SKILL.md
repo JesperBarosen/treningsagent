@@ -16,10 +16,10 @@ They apply in every session, so the prompt does not repeat them.
 - Never print, log or commit secrets, and never open `.env` (the repo is public).
 - Never apply a migration. Write it, and say that it must be run in Supabase (prod data).
 - Ask before anything that cannot be undone: production, deleting data, force-push, merging.
-- Do not push. The user runs `/open-pr`.
+- Do not push. The user starts `/ship`.
 - Windows: Python only as the main folder's `backend/.venv/Scripts/python.exe -m`. No heredocs, no piped stdin.
 - Stop every server you start.
-- When the same check fails twice, stop and show the error.
+- When the same check fails twice, stop that branch and show the error in Progress. The session goes on with the next branch that does not build on it.
 
 ## One worktree per session
 
@@ -47,14 +47,16 @@ The okt file stays untracked so that it follows you from branch to branch. Never
    - `[qa]`: a screen, the data, the viewports and a result that can be measured.
    - `[eval]`: an eval case id. It writes rows to the database and costs money, so name only the cases the change needs.
    A criterion that no program and no `qa` flow can decide is not a criterion: rewrite it, or move it to "Only you can check".
+   Take as many branches as fit in the night: there is no maximum. Order them by use, because the only limit is the stop at 89 % of the week. A branch that few others build on is easier to ship.
+   Fill in "Decisions likely to come up": what will probably need the user during the build (a threshold, a name, a trade-off, what to do when a target is missed), each with your pick and why. A decision that the user would have to make at 02:00 belongs here.
    A new screen needs a picked variant in the contract. With no pick, the branch builds the two mockups only and stops.
-6. Show the user its path and the choices that matter most, then **end your turn**. The user reviews the file, may edit it, and says to go. Start no build before that. After the go, read the file again: the user may have changed it.
+6. Show the user its path, the choices that matter most and the decisions, then **end your turn**. The user reviews the file, may edit it, answers the decisions, and says to go. Start no build before that. After the go, read the file again: the user may have changed it. A decision with no answer gets your pick. After the go you do not stop to ask: a new decision gets the choice that is easiest to undo, and goes in Progress.
 
 ## 2. Build, one branch at a time
 
 Never two agents at once. For each branch, in the order of the plan:
 
-1. **Usage.** Read `~/.claude/agent-inbox/treningsagent/usage.json` (the status line writes it). At 90 % of the week or more, go to step 3 now. When the file is missing or older than one hour, ask the user for `/usage`.
+1. **Usage.** Read `~/.claude/agent-inbox/treningsagent/usage.json` (the status line writes it). At 89 % of the week or more, go to step 3 now. This is the only limit on the session, so read it before each builder and each full eval run too. When the file is missing or older than one hour, go on and note it in Progress: the user sleeps.
 2. **Branch.** `git switch -c <branch> <base>`. The base is `origin/main`, or the earlier branch of this session that this one builds on. Run `npm ci` again only when the lock file differs from the last branch.
    **Local database**, for database tests and evals, when Docker runs: one Supabase project of your own, in a folder outside the repo, with its own project id and port. Before each branch, copy that branch's migrations there and run `supabase db reset --workdir <folder>`; then load the library for evals. Never reset or stop the user's own local project, and never fall back to production. Without Docker, mark the evals "not run" and the branch "database unverified".
 3. **Builder.** Start a fresh `frontend` or `backend` agent (`model: opus` when the branch touches `backend/chat.py` or the plan rules). Give it only:
@@ -70,6 +72,7 @@ Never two agents at once. For each branch, in the order of the plan:
    - Any FAIL or must-fix: fix round (step 3), then steps 4 to 6 again. At most 2 fix rounds. After that, commit the work as `WIP: <branch> stopped`, so that it does not follow you to the next branch. Write "stopped" with the open findings in Progress, and go to the next branch that does not build on it.
    - A FAIL that says `could not check` for a reason no builder can fix (no key, no database): no fix round. The branch can pass "with unchecked criteria". List each one under "Do first" with the command.
    - `Also seen` faults and reviewer **consider** notes: when this branch caused a fault that blocks or misleads the user, add a criterion for it to the contract (mark it "added after round <n>") and run a fix round. A cosmetic fault, a style opinion and a fault older than the branch go in Progress as follow-ups.
+   - A safety case runs three times by itself in `evals.run` and must pass all three, as in Nightly evals. Two of three is a FAIL, also when the rest is green.
    - Failed eval runs: the reviewer gives each one a label (agent, case, grader or infra) and one line why, and you import them (`python -m evals.triage`). Until `python -m evals.triage --check --label <label>` passes for each run (without the label, an incomplete run is not seen), the branch gets no PASS and no fail is called noise.
    - A fix of yours after the last review: name it in Progress as "not reviewed", with the test that failed before it.
    - All PASS: commit (subject line and a short body). Leave the okt file out.
@@ -92,7 +95,11 @@ Never two agents at once. For each branch, in the order of the plan:
 ## 3. End
 
 0. Merge all branches of the session in a throwaway branch and run every check on the result, with all migrations in the local database. Delete that branch, and stop the local database.
-1. Write "Do first" at the top of the okt file and say the same in the chat: migrations to run, the `/open-pr` order (each feature branch before the branches that build on it, `okt/<n>` last; say for each branch if it starts from `origin/main` or on another branch), and the checks only the user can run. Then per branch: result, evidence, choices, stale memory.
+1. Write "Do first" at the top of the okt file: the merge table, in the form of the template, and at most 3 new questions.
+   - `/ship` reads the table, so keep the columns Order, Branch and Advice. Each branch goes before the branches that build on it, and `okt/<n>` is last.
+   - Advice is `Merge` or `Wait`. A branch that is stopped, or that did not prove its change, gets `Wait`. A `Merge` branch must not build on a `Wait` branch.
+   - A question is new (not in "Decisions likely to come up"), needs the user, and has your pick. More than 3: keep those that change what is merged, and put the rest in Progress with the pick you used. A check that only the user can do is a question too.
+   The result, evidence, choices and stale memory of each branch are in its Progress block already.
 2. `git switch -c okt/<n> origin/main`. The untracked okt file comes along. Add one line to `docs/sessions/log.md` (create it with the header below when `main` has none): date, session, branches passed/stopped, usage before and after, wall time, fix rounds, criteria that failed first time, findings per evaluator.
    `| Date | Session | Passed / stopped | Usage | Time | Fix rounds | Failed first | Findings reviewer / qa |`
 3. Add the session's statistics to `docs/results.md`, in the format that the file already has:
@@ -104,5 +111,5 @@ Never two agents at once. For each branch, in the order of the plan:
    Add one line per branch to `docs/sessions/branches.md`, by the rules at its top: "not recorded" when no file gives the value.
 4. Save one inbox note per lesson (skill `inbox`, the agent that the lesson is for). No lesson, no note.
 5. Run the privacy check on the four files (`node scripts/agent-team/privacy-check.mjs <files>`; run it before the switch to `origin/main` when `main` does not have the script), fix what it finds, and commit the four files on `okt/<n>`.
-6. Switch back to the last feature branch. Confirm that no server runs and that no work is uncommitted. `/open-pr` runs in this worktree: `git switch <branch>`, then `/open-pr`.
-7. End the chat summary with this session's "At a glance" rows, as they stand in `docs/results.md`.
+6. Confirm that no server runs and that no work is uncommitted.
+7. The final report in the chat is the merge table and the questions, word for word from "Do first", and one last line: `Type /ship <n> in this window.` Nothing else: the numbers are in `docs/results.md`.

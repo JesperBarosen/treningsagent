@@ -24,7 +24,8 @@ update and the pull request are left (see the end).
   fixed test user (34 sessions, with a deload week 3 weeks ago, pace and grades
   slowly improving). Writes go through `log_session` and RLS. The inserted ids
   go to `backend/.seed_ids.json` (gitignored), and unseed deletes exactly those
-  ids for that user, then removes the file. Seed refuses to run twice.
+  ids for that user, then removes the file. Seed refuses to run twice. Both use the
+  local database, and production only with `--prod`.
 - Tests: 90 passed, 8 skipped (the DB tests, as before). New: endpoint tests
   (each matches its tool's output, range validation, CORS, logged_sessions
   including failed logs and earlier turns), seed validity, the lighter week,

@@ -1,13 +1,16 @@
 """Fill about 8 weeks of realistic fake history for the fixed test user, for
 frontend development and screenshots. Undo with unseed.py.
 
-    cd backend && uv run python seed.py
+    cd backend && uv run python seed.py          # the local database
+    cd backend && uv run python seed.py --prod   # production
 
 Sessions go through tools.log_session and the RLS store, exactly like the
 agent's own writes. The ids of the inserted sessions are written to
-SEED_IDS_FILE so unseed.py deletes exactly those rows and nothing else.
+SEED_IDS_FILE, with the database they are in, so unseed.py deletes exactly
+those rows and nothing else.
 """
 
+import argparse
 import json
 import random
 import sys
@@ -16,6 +19,7 @@ from pathlib import Path
 
 
 import db
+import db_target
 import env
 import tools
 
@@ -87,12 +91,16 @@ def _climb(day: date, progress: float, light: bool, rng: random.Random) -> dict:
             "climbs": climbs}
 
 
-def main() -> int:
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="seed.py", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    db_target.add_flag(parser)
+    args = parser.parse_args(argv)
     env.load()
     if SEED_IDS_FILE.exists():
         print(f"Already seeded ({SEED_IDS_FILE.name} exists). Run unseed.py first.")
         return 1
-    conn = db.connect()
+    conn = db_target.connect(args.prod)
     db.ensure_auth_user(conn, db.TEST_USER_ID)
     store = db.PostgresStore(conn, db.TEST_USER_ID)
     ids = []
@@ -101,11 +109,11 @@ def main() -> int:
             ids.append(tools.log_session(store, **s)["id"])
     finally:
         # Written even after a failure, so unseed can remove what got in.
-        SEED_IDS_FILE.write_text(json.dumps({"user_id": db.TEST_USER_ID, "session_ids": ids}))
+        SEED_IDS_FILE.write_text(json.dumps({"user_id": db.TEST_USER_ID, "session_ids": ids, "prod": args.prod}))
         conn.close()
     print(f"Seeded {len(ids)} sessions for the test user.")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

@@ -299,7 +299,9 @@ def read_queue(conn, limit: int | None = None) -> list[dict]:
 
 def main(argv: list[str]) -> int:
     import argparse
+    import db_target
     parser = argparse.ArgumentParser(description="Draft library YAML for queued live papers.")
+    db_target.add_flag(parser)
     parser.add_argument("--out", type=Path, default=DRAFTS_DIR)
     parser.add_argument("--pmid", action="append", help="draft this paper instead of reading the queue")
     parser.add_argument("--limit", type=int, default=5)
@@ -311,8 +313,7 @@ def main(argv: list[str]) -> int:
     if args.pmid:
         pmids = args.pmid
     else:
-        import db
-        with db.connect() as conn:
+        with db_target.connect(args.prod) as conn:
             pmids = [r["pmid"] for r in read_queue(conn, args.limit)]
     client = anthropic.Anthropic()
     failed = 0

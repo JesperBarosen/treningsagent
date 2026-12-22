@@ -38,7 +38,7 @@ Ask only when the goal is unclear or a choice would change it.
 
 ## A session prompt for /okt
 
-Start the session with `Start-Okt`, so the worktree has the env files. `/okt` holds the procedure, the Hard limits and Room to do better, so the prompt holds only this. The `qa` agent can only test what a flow or a program can decide, so write Done when that way.
+Start the session with `Start-Okt`, so the worktree has the env files. `/okt` holds the procedure, the Hard limits and Room to do better, so the prompt holds only this. The `qa` agent can only test what a flow or a program can decide, so write Done when that way. There is no maximum number of branches: the session stops at 89 % of the week. After it, `/ship` merges the branches.
 
 ```
 /okt

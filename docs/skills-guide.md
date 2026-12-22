@@ -15,6 +15,8 @@ Which skills the project has, which agent gets which one, and the rules for addi
 | --- | --- | --- | --- |
 | `inbox` | Preloaded into all four agents | The format and the one command for saving a lesson, and for noting that a memory note helped or was wrong | `.claude/skills/inbox/` |
 | `open-pr` | Only the user (`disable-model-invocation: true`) | Runs the checks, pushes, fills in the PR template, proposes labels, milestone and board fields, then opens the PR | `.claude/skills/open-pr/` |
+| `okt` | Only the user | Plans a session and builds its branches to commits, with a merge table at the end | `.claude/skills/okt/` |
+| `ship` | Only the user, after `/okt` | Takes the session's branches to `main` in order, and stops for `ok`, `done` and `merge` | `.claude/skills/ship/` |
 | `dream` | Only the user, or the weekly task | Builds agent memory from the inbox and the transcripts on a `dream/<date>` branch | `.claude/skills/dream/` |
 | `scout` | Only the user, about once a month | Reads a few design sites and saves principles (never layouts) for the `frontend` agent | `.claude/skills/scout/` |
 
@@ -30,7 +32,7 @@ Skills from plugins (for example `grilling`, `tdd`, `code-review`, `claude-api`)
 | `reviewer` | Opus | `inbox` | none | It reads the diff and the same rule files. A fixed list of checks is in its own prompt. |
 | `dreamer` | Opus | `inbox` | none | It runs only inside `run-dream.mjs`, which starts it with `/dream`. |
 
-The main session (not an agent) is the one that starts `open-pr`, `dream` and `scout`. An agent never starts them.
+The main session (not an agent) is the one that starts `open-pr`, `okt`, `ship`, `dream` and `scout`. An agent never starts them.
 
 ## How a skill reaches an agent
 

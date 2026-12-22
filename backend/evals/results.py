@@ -17,7 +17,8 @@ checklist. evals.compare warns when two files have different judges, and
 --resume refuses to put two judges in one file.
 
 `policy` is "nightly" when evals.nightly decided how many runs each case gets.
-`repeat` does not say that, so --resume refuses such a file.
+`repeat` does not say that, so --resume refuses such a file. `repeat` is what the
+run was asked for: a safety case has at least run.SAFETY_RUNS runs also when it is 1.
 
 `full` is true when the run asked every case in evals/cases/ (evals.promote
 counts only complete, full runs, in the order of `finished_at`). `stopped` says

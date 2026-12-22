@@ -3,6 +3,8 @@ AI training agent for climbing and running. Logs sessions in plain language, tra
 
 ## Run it locally
 
+GitHub secrets, the second remote and direct links to each dashboard: [docs/setup.md](docs/setup.md).
+
 Requires [uv](https://docs.astral.sh/uv/), an Anthropic API key and a
 [Supabase](https://supabase.com) project.
 
@@ -74,7 +76,7 @@ In the Supabase dashboard:
 cd backend
 uv sync                                  # creates .venv and installs locked dependencies
 uv run uvicorn api:app --reload          # API on http://localhost:8000 (docs at /docs)
-uv run python agent.py                   # or: chat in the terminal; Ctrl+C to quit
+uv run python agent.py                   # or: chat in the terminal (local database; --prod for .env's); Ctrl+C to quit
 uv run pytest                            # tests: no network or API calls
 ```
 
@@ -100,7 +102,7 @@ and deletes rows).
 cd backend
 uv run python -m evals.run --label mine                          # all cases in evals/cases/
 uv run python -m evals.run progression_grade_names --label mine2 # or just some
-uv run python -m evals.run --label mine3 --repeat 5              # pass rate per case, e.g. 4/5
+uv run python -m evals.run --label mine3 --repeat 5              # pass rate per case, e.g. 4/5 (a safety case: always 3 runs or more)
 uv run python -m evals.run --resume mine                         # finish a run that stopped on a fault
 uv run python -m evals.run --judge-check                         # check the judge itself
 uv run python -m evals.triage list                               # runs that did not pass, and their labels
