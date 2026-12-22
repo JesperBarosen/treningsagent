@@ -33,9 +33,8 @@ def baseline(store, recent_runs=None) -> dict:
     with pytest.raises(ValueError, match="breaks the load rules") as refused:
         propose(store, sessions=[run(1, 60), run(3, 60), run(5, 60)] + GOOD[3:], recent_runs=recent_runs)
     text = str(refused.value)
-    limit = re.search(r"week 1 (?:plans 180 km of running, more than|may hold at most [\d.]+ km:) 10% above ([\d.]+) km "
-                      r"\(L1b", text)
-    capacity = json.loads(text.split("Capacity: ")[1]) if "Capacity: " in text else {}  # none in a conflict
+    limit = re.search(r"week 1 plans 180 km of running, more than 10% above ([\d.]+) km \(L1b", text)
+    capacity = json.loads(text.split("Capacity: ")[1])
     return {**capacity, "week_1_base": float(limit[1]) if limit else None}
 
 
@@ -148,11 +147,14 @@ def test_the_profile_alone_still_gives_week_1_a_limit(store, logged, updated, ba
 
 def test_the_profile_alone_is_named_as_the_weekly_baseline_too(store):
     profile_longest(store, 8, days_ago=3)
-    week = [run(1, 2.5), run(3, 2.5), run(5, 3.5)]  # the long run is under the floor of 6.4 km
-    with pytest.raises(ValueError, match="starts far below"):
-        propose(store, sessions=week + GOOD[3:])
-    _, said = plans.stated_runs(None, store.get_profile(), TODAY, [])
-    assert said == ["8 km longest recent run (from the profile, updated 2026-11-15)"]
+    # 8.8 km at most in week 1, so three runs have no room for 80% of 8 km.
+    weeks = [(1, 2.5), (3, 2.5), (5, 3.5), (8, 2.5), (10, 3), (12, 3.8), (15, 3), (17, 3), (19, 4.2)]
+    lighter = [run(22, 2.5, 20, 3), run(24, 2.5, 20, 3), run(26, 3, 25, 3)]
+    out = propose(store, sessions=[run(offset, km) for offset, km in weeks] + lighter)
+    assert out["context"]["baseline_from_user"] == [
+        "8 km longest recent run (from the profile, updated 2026-11-15)"]
+    assert any("the profile's longest run is 8 km" in n and "no other run with a distance is known from the last 4 weeks" in n
+               for n in out["notes"])
 
 
 def test_a_match_logged_before_the_four_weeks_keeps_the_limit(store):
@@ -174,76 +176,147 @@ def test_the_profile_adds_no_weekly_km_when_a_stated_run_gives_the_base(store):
                     "8 km longest recent run (from the profile, updated 2026-11-08; counts for the longest run only)"]
 
 
-# --- The long-run floor against the weekly limit ----------------------------------------
+# --- A long run in the profile that the week has no room for ----------------------------
+# The weekly limit (L1b) stays; the long run's start floor gives way.
 
-def refusal(store, week1, **over) -> str:
+def short_history(store, longest: float = 15) -> None:
+    """10 km in the last 7 days, so at most 11 km in week 1; 80% of 15 km is 12 km."""
+    for days_ago in (2, 4, 9, 11):
+        log(store, days_ago, 5)
+    profile_longest(store, longest, days_ago=3)
+
+
+def short_plan(*week1) -> list[dict]:
+    later = [run(8, 3), run(10, 3.5), run(12, 5.5), run(15, 3.5), run(17, 3.5), run(19, 6),
+             run(22, 3, 25, 3), run(24, 3, 25, 3), run(26, 4, 30, 3)]
+    return [run(offset, km) for offset, km in week1] + later
+
+
+def refusal(store, sessions, **over) -> str:
     with pytest.raises(ValueError, match="breaks the load rules") as refused:
-        propose(store, sessions=week1 + GOOD[3:], **over)
+        propose(store, sessions=sessions, **over)
     return str(refused.value)
 
 
-@pytest.mark.parametrize("week1", [
-    [run(1, 3), run(3, 3), run(5, 5)],     # under the floor
-    [run(5, 12)],                          # over the weekly limit
-    [run(5, 11.5)],                        # both
+def test_week_1_starts_with_a_shorter_long_run_when_the_week_has_no_room(store):
+    short_history(store)
+    out = propose(store, sessions=short_plan((1, 3), (3, 3), (5, 5)))
+    assert out["plan"]["weekly_running_km"][0] == 11
+    assert out["capacity"]["start_long_run_km_at_least"] == 4  # not 12: 11 km less two runs of 3.5
+    [note] = [n for n in out["notes"] if "starts at 5 km" in n]
+    assert "80% of it is 12.0 km" in note and "at most 11.0 km" in note and "L1b" in note
+    assert "the profile's longest run is 15 km" in note and "beside 2 other runs of 3.5 km" in note
+    assert "one or two" in note and "offer to raise it" in note and "not in the log" in note
+
+
+@pytest.mark.parametrize("week1, problem", [
+    ([(5, 12)], "week 1 plans 12 km of running, more than 10% above 10 km (L1b"),
+    ([(1, 3), (3, 3), (5, 5.5)], "week 1 plans 11.5 km of running, more than 10% above 10 km (L1b"),
 ])
-def test_a_floor_above_the_weekly_limit_is_named_as_a_conflict(store, week1):
-    for days_ago in (2, 4, 9, 11):
-        log(store, days_ago, 5)
-    profile_longest(store, 15, days_ago=3)
-    text = refusal(store, week1)
-    assert "two load rules conflict" in text
-    assert "at least 12.0 km" in text and "at most 11.0 km" in text
-    assert "the profile's longest run (15 km) is much longer than the runs in the last 4 weeks" in text
-    assert "other sessions don't help" in text and "which runs of the last 4 weeks are not logged" in text
-    assert "if that longest run is still right" in text  # an old or wrong profile value ends it too
-    assert "Do not retry" not in text  # another start date can pass
-    # Nothing that asks for another try, or shows a way around the rule.
-    assert "starts far below" not in text and "change it" not in text and "Capacity" not in text
-    assert "deload" not in text and "lighter" not in text
+def test_the_weekly_limit_never_gives_way(store, week1, problem):
+    short_history(store)
+    text = refusal(store, short_plan(*week1))
+    assert problem in text
+    # The coach learns what to change: the long run, not the limit.
+    assert "80% of it is 12.0 km" in text and "keep the weekly limit" in text and "shorter long run" in text
 
 
-def test_a_conflict_can_depend_on_the_start_date(store):
-    """L1b's last 7 days end the day before the start, so an earlier Monday can hold more."""
-    for days_ago, km in ((7, 10), (8, 10), (2, 5)):
+def week_1_problems(store, *kms, pain=False) -> list[str]:
+    """What check_rules says about a one-week plan with these runs."""
+    plan = {"start_date": START.isoformat(), "weeks": 1, "goal_id": None, "week_meta": [{"index": 1, "kind": "build"}]}
+    rows = [{**run(i, km), "slot": 0} for i, km in enumerate(kms)]
+    logged = store.sessions_since("2000-01-01")
+    extra, _ = plans.stated_runs(None, store.get_profile() or {}, TODAY, logged)
+    checks = plans.check_rules(plan, rows, logged + extra, TODAY, pain=pain)
+    assert checks["violations"] or sum(kms) <= checks["capacity"]["running_last_7d_km"] * 1.1 + 0.05
+    return checks["violations"]
+
+
+@pytest.mark.parametrize("logged, longest, week", [
+    ([(1, 6), (3, 6), (5, 12)], None, (9.6, 5.6, 5.6, 5.6)),        # one run more than before
+    ([(1, 5), (2, 5), (4, 5), (6, 5)], 10, (8, 4.6, 4.6, 4.6)),
+    ([(1, 10), (4, 10)], None, (8, 7, 7)),
+    ([(1, 5), (4, 15)], None, (12, 5, 5)),                          # the long run isn't a usual other run
+    ([(1, 6), (4, 12)], None, (9.6, 5.1, 5.1)),
+])
+def test_the_full_start_stays_when_a_normal_week_has_room_for_it(store, logged, longest, week):
+    for days_ago, km in logged:
         log(store, days_ago, km)
-    assert "conflict" in refusal(store, [run(5, 8)])
-    earlier = [{**s, "date": (date.fromisoformat(s["date"]) - timedelta(days=7)).isoformat()} for s in GOOD[3:]]
-    with pytest.raises(ValueError, match="breaks the load rules") as refused:
-        propose(store, start_date=(START - timedelta(days=7)).isoformat(), sessions=[run(-2, 8)] + earlier)
-    assert "week 1" not in str(refused.value) and "conflict" not in str(refused.value)  # only later weeks jump
+    if longest:
+        profile_longest(store, longest, days_ago=3)
+    assert week_1_problems(store, *week) == []
+    shorter = week_1_problems(store, week[0] - 0.6, *week[1:])
+    assert any(f"at least {week[0]:.1f} km" in p for p in shorter)
 
 
-def test_the_conflict_ends_when_the_user_names_the_missing_runs(store):
-    for days_ago in (2, 4, 9, 11):
-        log(store, days_ago, 5)
-    profile_longest(store, 15, days_ago=3)
-    text = refusal(store, [run(5, 12)], recent_runs=[{"km": 15, "days_ago": 5}])
-    assert "conflict" not in text and "Capacity" in text  # now an ordinary refusal: later weeks jump
+@pytest.mark.parametrize("ok, short, long", [
+    ((10.5,), (9,), (11.5,)),                 # one run: about this week's km, never above the limit
+    ((7.5, 3), (5.5, 5.5), (8, 4)),
+    ((4, 3.5, 3.5), (3.5, 3.5, 3.5), (5, 4, 3)),
+])
+def test_the_short_start_has_a_floor_and_the_limit_a_ceiling(store, ok, short, long):
+    short_history(store)
+    assert week_1_problems(store, *ok) == []
+    assert any("starts far below" in p for p in week_1_problems(store, *short))
+    assert any("(L1b" in p for p in week_1_problems(store, *long))
 
 
-def test_a_conflict_from_a_logged_long_run_doesnt_blame_the_profile(store):
+def test_missing_runs_raise_the_start_again(store):
+    short_history(store)
+    text = refusal(store, short_plan((1, 3), (3, 3), (5, 5)), recent_runs=[{"km": 15, "days_ago": 5}])
+    assert "at least 12.0 km" in text and "keep the weekly limit" not in text  # 25 km a week has room
+
+
+def test_a_logged_long_run_isnt_blamed_on_the_profile(store):
     log(store, 10, 20)
-    text = refusal(store, [run(5, 5)])
-    assert "two load rules conflict" in text and "the profile's longest run" not in text
-    assert "the longest run in the last 30 days (20 km) is much longer" in text
+    log(store, 12, 4)
+    text = refusal(store, short_plan((5, 12)))
+    assert "the profile's longest run" not in text
+    assert "the longest run in the last 30 days is 20 km" in text and "beside" not in text  # one run planned
 
 
-@pytest.mark.parametrize("longest, conflict", [(13.8, False), (14, True)])
-def test_the_conflict_starts_where_no_week_1_can_pass(store, longest, conflict):
-    """At most 11 km in week 1: a floor of 11.04 km fits within the rounding, 11.2 km doesn't."""
-    for days_ago in (2, 4):
-        log(store, days_ago, 5)
-    profile_longest(store, longest, days_ago=3)
-    text = refusal(store, [run(5, 11)])
-    assert ("conflict" in text) == conflict
-    assert not re.search("week 1", text) or conflict  # without a conflict, week 1 passes
+def test_no_note_when_the_long_run_starts_near_the_longest(store):
+    history(store)
+    assert not any("offer to raise it" in n for n in propose(store)["notes"])
+
+
+def make_plan(store, sessions) -> list[dict]:
+    """A plan made in the app, so not checked against the load rules. Its first week."""
+    plans.create_plan(store, {"name": "Mine", "start_date": START.isoformat(), "weeks": 4, "source": "user",
+                              "week_meta": [{"index": 4, "kind": "deload"}], "sessions": sessions}, today=TODAY)
+    return sorted(store.planned_rows, key=lambda r: r["date"])[:3]
+
+
+def change(store, *changes) -> dict:
+    return plans.propose_plan_change(store, today=TODAY, reason="It fits better", changes=list(changes),
+                                     available_days=["tuesday", "wednesday", "thursday", "saturday"],
+                                     sessions_per_week=4, injury_or_pain="none")
+
+
+def edit(planned: dict, km: float) -> dict:
+    return {"type": "edit", "planned_id": planned["id"], "target": {**planned["target"], "distance_km": km}}
+
+
+def test_a_short_start_can_be_changed_later(store):
+    """The plan-change check reads the same floor, so a shorter start isn't a problem there."""
+    short_history(store)
+    log(store, 12, 15)  # logged, because plan changes don't read the profile's longest run
+    first, _, long = make_plan(store, short_plan((1, 3), (3, 3), (5, 5)))
+    assert len(change(store, edit(first, 2.5), edit(long, 5.5))["changes"]) == 2
+
+
+def test_a_new_run_doesnt_make_an_old_floor_problem_new(store):
+    """The least km depends on how many runs the week has; the problem is the same one."""
+    short_history(store)
+    log(store, 12, 15)
+    make_plan(store, [run(1, 2), run(3, 2), run(5, 2.5)])  # under the floor of 4 km before any change
+    assert change(store, {"type": "add", "session": run(2, 2)})["changes"]  # and of 2.8 km after it
 
 
 def test_the_coach_is_told_not_to_copy_the_profile_into_recent_runs():
     desc = next(t for t in tools.TOOLS if t["name"] == "propose_program")["description"]
     assert "reads the profile's longest run itself: put it in recent_runs only when the user says which day" in desc
-    assert "or says that two rules conflict: then ask the user" in desc
+    assert "the long run starts shorter, never a higher limit" in desc and "two rules conflict" not in desc
 
 
 # --- C5: for any history ----------------------------------------------------------------

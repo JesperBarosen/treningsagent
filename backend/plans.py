@@ -19,6 +19,7 @@ import json
 import re
 from collections import Counter
 from datetime import date, timedelta
+from statistics import median
 
 import forms
 import grades
@@ -812,8 +813,9 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     reads L2 as "no more than 3 full weeks in a row", so a break week after
     a pause counts as the lighter week it is.
 
-    `conflict` in the result says when the long-run floor and L1b can't both
-    hold in week 1; the plan then always has a violation too.
+    The weekly limit (L1b) comes before the long run's starting floor: when
+    week 1 has no room for it, the floor comes down to what the week can hold,
+    and `short_start` in the result says why. The limit never moves.
 
     `rules`: RULES with the user's approved sources (rules_for); the defaults
     when left out. An approved deload_factor adds the L2b check."""
@@ -872,27 +874,40 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     longest_30 = max((d for when, d in past_runs if when > today - timedelta(days=30)), default=0.0)
     floor = START_FLOOR_WITH_PAIN if pain else START_FLOOR
     week1 = [p for p in runs if week_index(plan, p["date"]) == 1]
-    conflict = None
+    long_floor = long_min = longest_30 * floor["long_run"]
+    no_room = short_start = None  # why week 1 can't hold that floor; the same when the plan starts shorter
     if week1 and kinds[0] == "build" and not lighter[0]:
-        # One run can be too short for the floor and too long for the week at once.
-        long_min, week_max = longest_30 * floor["long_run"], base * (1 + step)
-        if base and long_min - ROUNDING_KM > week_max + ROUNDING_KM:
-            others = [float(s["distance_km"]) for s in history
-                      if s["sport"] == "running" and s.get("distance_km") and not s.get("from_profile")
-                      and today - timedelta(days=30) < _date(s["date"], "date") <= today]
-            why = (f"the profile's longest run ({longest_30:g} km) is much longer than the runs in the last 4 weeks"
-                   if longest_30 > max(others, default=0.0) else
-                   f"the longest run in the last 30 days ({longest_30:g} km) is much longer than their recent "
-                   f"weekly running ({base:g} km)")
-            conflict = (f"week 1's longest run must be at least {long_min:.1f} km ({pct(floor['long_run'])} of "
-                        f"{longest_30:g} km), but week 1 may hold at most {week_max:.1f} km: {pct(step)} above "
-                        f"{base:g} km (L1b, {_cite(step_rule, 'P29/P30')}). The reason: {why}")
+        if base:
+            # Is there room under the weekly limit beside the week's other runs, when
+            # those start as low as the weekly floor lets them (a share of a usual run)?
+            # If not: what is left, at least an even share, at most this week's km.
+            week_max = base * (1 + step)
+            recent = sorted(d for when, d in weekly_runs
+                            if when > min(today - timedelta(days=28), base_end - timedelta(days=7)))
+            others_n = len(week1) - 1
+            other_km = median(recent[:-1] or recent) * floor["weekly"]  # the longest one isn't a usual other run
+            room = max(week_max - others_n * other_km, week_max / len(week1))
+            if room + ROUNDING_KM < long_min:
+                long_floor = min(room, base)
+                others = [float(s["distance_km"]) for s in history
+                          if s["sport"] == "running" and s.get("distance_km") and not s.get("from_profile")
+                          and today - timedelta(days=30) < _date(s["date"], "date") <= today]
+                which = ("the profile's longest run" if longest_30 > max(others, default=0.0)
+                         else "the longest run in the last 30 days")
+                beside = (f", which leaves no room for that beside {others_n} other run{'s' if others_n > 1 else ''} "
+                          f"of {other_km:.1f} km" if others_n else "")
+                alone = "" if others else "; no other run with a distance is known from the last 4 weeks"
+                no_room = (f"{which} is {longest_30:g} km, and {pct(floor['long_run'])} of it is {long_min:.1f} km. "
+                           f"Week 1 may hold at most {week_max:.1f} km, {pct(step)} above {base:g} km "
+                           f"(L1b, {_cite(step_rule, 'P29/P30')}){beside}{alone}")
         long1 = max(_km(p) for p in week1)
-        if longest_30 and long1 + ROUNDING_KM < longest_30 * floor["long_run"]:
+        if longest_30 and long1 + ROUNDING_KM < long_floor:
             violations.append(
                 f"week 1's longest run ({long1:g} km) starts far below the recent longest ({longest_30:g} km): "
-                f"start near current form, at least {longest_30 * floor['long_run']:.1f} km, and grow from there "
+                f"start near current form, at least {long_floor:.1f} km, and grow from there "
                 "(the load rules cap increases; they don't ask for a lower start)")
+        if no_room and long1 + ROUNDING_KM < long_min:
+            short_start = f"week 1's long run starts at {long1:g} km: {no_room}"
         if avg_28 and weekly_km[0] + ROUNDING_KM < avg_28 * floor["weekly"]:
             violations.append(
                 f"week 1 plans {weekly_km[0]:g} km of running, far below the recent weekly average "
@@ -903,7 +918,9 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
             notes.append(f"week {i + 1}: no running in the last 4 weeks to compare with; only L1a applies")
         elif km > base * (1 + step) + ROUNDING_KM:
             violations.append(f"week {i + 1} plans {km:g} km of running, more than {pct(step)} above "
-                              f"{base:g} km (L1b, {_cite(step_rule, 'P29/P30')})")
+                              f"{base:g} km (L1b, {_cite(step_rule, 'P29/P30')})"
+                              + (f": keep the weekly limit and plan a shorter long run ({no_room})"
+                                 if no_room and not i else ""))
         if i + 1 in reduced:
             base = reduced[i + 1] or base  # the week as it was planned before the change
         elif kinds[i] == "build" and not lighter[i] and km:
@@ -953,13 +970,13 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
         "longest_run_30d_km": round(longest, 1),
         "running_last_7d_km": round(last_week, 1),
         "running_weekly_avg_28d_km": round(avg_28, 1),
-        "start_long_run_km_at_least": round(longest * floor["long_run"], 1),
+        "start_long_run_km_at_least": round(long_floor, 1),
         "start_weekly_km_at_least": round(avg_28 * floor["weekly"], 1),
         "max_long_run_by_end_km": round(longest * rule["value"] ** build_weeks, 1),
         "max_weekly_running_by_end_km": round(max(last_week, avg_28) * (1 + step) ** build_weeks, 1),
         "note": "start near the 'at least' values, then grow within the 'max' limits (L1a, L1b)",
     }
-    return {"violations": violations, "notes": notes, "capacity": capacity, "conflict": conflict,
+    return {"violations": violations, "notes": notes, "capacity": capacity, "short_start": short_start,
             "weekly_running_km": [round(k, 1) for k in weekly_km]}
 
 
@@ -1271,12 +1288,6 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     history = logged + extra
     rules = rules_for(store)
     checks = check_rules(row, rows, history, today, pain=pain, rules=rules)
-    if checks["violations"] and checks["conflict"]:
-        # No build week 1 with runs passes from this start, so no list of what to fix.
-        raise ValueError(f"the proposal breaks the load rules, and two load rules conflict: {checks['conflict']}. "
-                         "With this start date other sessions don't help. Say this to the user in plain words. Ask "
-                         "which runs of the last 4 weeks are not logged, and if that longest run is still right. "
-                         "Then propose again with the runs they name in recent_runs, or after they correct the profile")
     if checks["violations"]:
         raise ValueError("the proposal breaks the load rules; change it or tell the user "
                          "plainly what can't be reached in time: " + "; ".join(checks["violations"])
@@ -1300,6 +1311,9 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if baseline_from_user:
         notes.append("the baseline includes runs the user stated (" + "; ".join(baseline_from_user)
                      + "): say so in the reason")
+    if checks["short_start"]:
+        notes.append(f"{checks['short_start']}. Tell the user why in one or two plain sentences, and offer to raise it if they "
+                     "did runs in the last 4 weeks that are not in the log")
     if pain:
         notes.append("the user mentioned injury or pain: keep the plan conservative, never diagnose, "
                      "and suggest a physiotherapist if the pain persists or gets worse")
@@ -1744,9 +1758,12 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
 def _new_ones(old: list[str], new: list[str]) -> list[str]:
     """The messages in `new` that `old` didn't have, counted, with dates and
     week numbers left out: moving a session that already broke a rule to
-    another day moves the problem, it doesn't add one; a second one does."""
+    another day moves the problem, it doesn't add one; a second one does.
+    The least km for week 1's long run is left out too: it follows from how
+    many runs the week has."""
     def key(text: str) -> str:  # a shift renumbers weeks too
         text = re.sub(r"\d{4}-\d{2}-\d{2}", "<day>", text)
+        text = re.sub(r"(starts far below .* at least) [\d.]+ km", r"\1 <n> km", text)
         return re.sub(r"(?<![a-z])weeks? \d+", "week <n>", text)
     seen = Counter(map(key, old))
     out = []
