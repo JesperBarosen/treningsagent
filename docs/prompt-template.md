@@ -9,7 +9,10 @@ What should be true when this is done.
 The reason, so you can make good trade-offs on your own.
 
 ## Starting point (optional)
-My idea of how to do it. If you find a clearly better way, use it and give the reason in the plan or the summary. The goal, Done when and Hard limits stay fixed.
+My idea of how to do it. Say it in a few lines.
+
+## Room to do better
+The Starting point is an idea, not a spec. When you see a clearly better design (simpler, fewer moving parts, closer to how the code already works), use it and give the reason. Propose up to two improvements I did not ask for, marked optional, and build them only when the rest is done and the budget allows. The goal, Done when and Hard limits stay fixed.
 
 ## Done when
 How we both know it worked: tests, build, a screenshot, an eval number.
@@ -35,7 +38,7 @@ Ask only when the goal is unclear or a choice would change it.
 
 ## A session prompt for /okt
 
-Start the session with `Start-Okt`, so the worktree has the env files. `/okt` holds the procedure and the Hard limits, so the prompt holds only this. The `qa` agent can only test what a flow or a program can decide, so write Done when that way.
+Start the session with `Start-Okt`, so the worktree has the env files. `/okt` holds the procedure, the Hard limits and Room to do better, so the prompt holds only this. The `qa` agent can only test what a flow or a program can decide, so write Done when that way.
 
 ```
 /okt

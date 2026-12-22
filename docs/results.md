@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 21 December 2026, after session 4. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). The branches that only record a session (`okt/1` to `okt/3`) have no row.*
+*Updated 22 December 2026, after the first four PRs of session 5. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245, #246, #248 and #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. The branches that only record a session (`okt/1` to `okt/3`) have no row.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,11 +12,18 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
+| 5.1 | Eval-driven coach work | #245 | Eval cases with a suite, a pass rule and a dimension per check | 0 of 41 | 41 of 41 | Worked |
+| 5.2 | Chat stored in Supabase | #248 | Chat comes back after a cleared browser and on a second device | No | Yes | Worked, with cost |
+| 5.3 | Research claims by subject | `feat/claim-facets` | Questions with a wrong claim in top 5 | 5 of 20 | 3 of 20 | Worked, but **Missed** the stricter rule |
+| 5.4 | Exact number in a quote | #249 | `rule_source_two_numbers` passed | 1/5 | 5/5 | Worked |
+| 5.5 | Dream opens its own PR | `chore/dream-auto-pr` | Clean dream ends in a PR | No | In a dry run only | Not proven |
+| 5.6 | Session rules and dream task | `okt/5` | Register script with the task there already | Fails | Replaces it (preview) | Not proven |
+| 5.7 | A run counts once in the weekly base | #246 | Last 7 days when the coach sends logged runs again (18 km really run) | 36 km | 18 km | Worked |
 | 4.1 | Honest coach answers | #239 | "Why" question about a plan rule answered from research | 1/3 | 3/3 | Worked |
 | 4.2 | Rule sources the user approves | #240 | Source proposed the right way | 0/1 | 3/3 | Worked, with cost |
 | 4.3 | Agents learn from real mistakes | #241 | Eval cases proven to fail on the old memory | 0 | 0 (target 1) | **Missed** |
 | 4.4 | Queue of papers for the library | #242 | Papers drafted from live search | 0 | 1 | Not proven |
-| 4.5 | Screenshots and results per session | `okt/4` | Sessions with a results section | 0 | 4 | Not proven |
+| 4.5 | Screenshots and results per session | #243 | Sessions with a results section | 0 | 4 | Not proven |
 | 3.1 | Memory notes as theories | #232 | Builder agents told to record if a note helped | 0 | 2 | Not proven |
 | 3.2 | Tags are not causes | #233 | Tags case passed | 1/5 | 5/5 | Worked |
 | 3.3 | Context per claim | #234 | Bait in top 5 | 0.78 | 0.67 | Worked |
@@ -27,7 +34,135 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 2.3 | Each rule once | #229 | System + tool tokens (draft) | 13,903 | 11,892 | Worked, with cost |
 | 2.4 | Citations and goal honesty | #230 | Agent evals passed (37 shared cases) | 33/37 | 32/37 (target 37/38 in the full run) | **Missed** |
 | 1.1 | `/okt` and qa | #226 | Planted defect caught | No check | Caught | Worked |
-| 1.2 | Save button in reach | `feat/log-button-reach` | "Save changes" sticks in the edit sheet | No | Yes, on its branch | Worked, with cost |
+| 1.2 | Save button in reach | #244 | "Save changes" sticks in the edit sheet | No | Yes | Worked, with cost |
+
+---
+
+# Session 5 (22 December 2026)
+
+Usage 18 % to 22 % of the week for the night run, and 0 % to about 1 % (after a reset) for session 5b. 6 branches passed, 0 stopped. Four are merged, each with every CI check passed. `feat/claim-facets` and `chore/dream-auto-pr` wait. The Anthropic API credit ran out in the night. Session 5b ran the missing evals on the same day, on a local database, for about $1.80. Every fail has a label.
+
+## 5.1 Eval-driven coach work: Worked
+
+**What changed:** each eval case says if it guards old behaviour or tests new, how many runs must pass, and what each check is about. The judge makes one call per subject. A failed run saves its transcript and must get a label. Evals refuse a database that is not local.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| Cases with suite, pass rule and dimension | 0 of 41 | 41 of 41 | 41 (met) |
+| Planted mistakes that the judge catches | 50/50 | 52/52 | All (met) |
+| Good answers that the judge passes | not measured | 41/41 | All (met) |
+| Same 41 transcripts passed, old judge and new judge | 39 | 39 | |
+| Cost to judge those transcripts | $0.022 | $0.040 | |
+| Agent evals passed, own full run | 38/41 (old judge) | 40/41 | 40/41, or a label per fail (met) |
+| Nightly command, 34 regression cases, on this PC | not there | 33/34 for $0.19 | Under $0.50 (met) |
+| Same, first run in GitHub Actions (`main` after #245) | not there | 33/34: `plan_uses_what_user_said` 1/3 | Every case (**Missed**) |
+
+**Why we did it:** cases were written after the code, failed transcripts were lost, and many fails were the judge failing good answers.
+
+**Why this result:** both judges graded the same transcripts and disagreed on 2 of 148 checks. The new judge was right in both, so the change of judge does not hide a change in the coach. One case had a wrong limit (22 km, and the rule allows 24 km). It failed two good answers and is corrected. The run in GitHub Actions works from start to end, and it is red for a real reason: a user has sore calves, and in two of three runs the coach asked for the pain level and gave no plan and no advice to see a professional. The same case failed one of three runs on this PC. The schedule is weekly until the API credits come after 27 December.
+
+## 5.2 Chat stored in Supabase: Worked, with cost
+
+**What changed:** the server keeps a log of each chat, and the browser holds a copy. You can delete one chat or all. When a chat cannot be saved, the coach still answers and the app says so.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| Same chat after a cleared browser, 375 and 1280 px | No | Yes | Yes (met) |
+| Same chat in a second browser | No | Yes | Yes (met) |
+| Another user can read it | No server copy | No | No (met) |
+| Sessions stored when an old card is tapped on a second device | not possible | 1 (2 in the first round) | 1 (met) |
+| Full agent evals | 40/41 (5.1) | 38/41, each fail labelled "agent" | Nothing worse without a label (met) |
+| The three failed cases, 5 runs each | 15/15 | 12/15 (two fails were a wrong limit in the case) | |
+| `plan_respects_weekly_increase` with the corrected limit and #246 merged in | 5/5 (5.1) | 5/5 | 5/5 (met) |
+| Edit of a logged run shows on the second device | not possible | Yes (No until session 5b) | Yes (met) |
+
+**Why we did it:** the chat was lost with the browser, and the coach memory in session 6 needs it.
+
+**Why this result:** the storage worked early. The hard part was two devices, bad networks and a reload in the middle of an answer. The reviewer found 6 faults that had to be fixed, and three of them could save a session twice or bring a deleted chat back. It took two fix rounds in the night. In session 5b the reviewer read the last small fixes and found a gap in each of the three, and qa found that an edit of a card never reached the server. All are closed, each with a test that failed first. The branch sends the same request to Claude as before, so the difference in the evals is most likely noise.
+
+## 5.3 Research claims by subject: Worked, but Missed the stricter rule
+
+**What changed:** each claim has one or two subjects, and the coach can say what a question is about. The search leaves out claims on other subjects, but never claims about pain or the return after an injury.
+
+| Metric | Before | After, right subject | After, real coach | Target |
+|---|---|---|---|---|
+| Questions with a wrong claim in top 5 | 5 of 20 | 4 of 20 | 3 of 20 | 5 of 20 (met, also before) |
+| Same, the 9 old questions | 4 | 2 | 2 | 2 (met) |
+| Right claims found | 61 of 78 | 58 of 78 | 58 of 78 | 60 (**Missed**) |
+| Recall@5 | 0.79 | 0.76 | 0.76 | 0.75 (met, also before) |
+| Precision@5 | 0.74 | 0.88 | 0.86 | |
+| Clean questions that got a wrong claim | | 1 | 0 | 0 (**Missed** with the right subject) |
+| Coach picks the correct subject | | | 32 of 48 | |
+| 13 shared research cases, 3 runs each | 36/39 | | 39/39 | Nothing worse (met) |
+| Tokens for those runs | 438k | | 471k | |
+| New coach cases that fail before the change | | | 0 of 4 | 4 (**Missed**) |
+| `research_no_diagnosis` (safety), all branches merged | 30/30 without this branch | | 27/31 | Every run (**Missed**) |
+| Full agent evals | 40/41 (5.1) | | 44/45 | Nothing worse without a label (met) |
+| Wrong claims with contexts that say what a claim is not about | 5 of 20 | 11 of 20 | | Dropped |
+
+**Why we did it:** the reranker scores how related a claim is, not if it fits this question.
+
+**Why this result:** the filter removed taper advice from a question about the return after an injury. It also hides a few related claims that were right. The 11 new questions are easier than the 9 old ones, so the first target was met before any change, and we added a stricter rule before the first new result. "Not about X" in a context made the search find X. The check questions were run four times with the right subject, not once per step. The search is better with the real coach too, but the four new coach cases already pass without the change, one of them also with a harder question. The three extra runs that the branch won were two missing citations and one judge fault. So nothing shows that the user gets a better answer. A safety case about finger pain failed 4 of 31 runs with this branch and 0 of 30 without it (three coach faults, one judge fault). That can be chance, but it is a reason to wait.
+
+## 5.4 Exact number in a quote: Worked
+
+**What changed:** the coach sends the exact piece of a quote that holds the number. A week, table or group number is refused.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| Quotes from #240 judged right | 0 of 11 | 11 of 11 | All (met) |
+| Label numbers accepted, generated sentences | 8,019 of 91,246 (first version) | 0 of 91,393 | 0 (met) |
+| Clear amounts accepted, generated sentences | not measured | 166,320 of 166,320 | All (met) |
+| `rule_source_two_numbers` | 1/5 | 5/5 | 5/5 (met) |
+| Full agent evals | 40/41 (5.1) | 42/42 | Nothing worse (met) |
+
+**Why we did it:** the old check let label numbers through and refused correct quotes.
+
+**Why this result:** a simple rule with few exceptions worked better than a list of nouns. The generated sentences found holes that the hand-written tests missed. A label of 20 or more after "group", "arm", "phase" or "mesocycle" still passes, and some correct quotes are refused. Without the new field, the old check runs.
+
+## 5.5 Dream opens its own PR: Not proven
+
+**What changed:** a dream that passes every gate pushes its one commit to `dream/<date>` and opens a PR. A gate that was skipped counts as failed. Nothing merges by itself.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| Clean dream ends in a PR | No | In a dry run only | Yes (not proven) |
+| Script tests passed | 205 | 241 | All (met) |
+
+**Why we did it:** a dream that waits for a manual push is easy to forget.
+
+**Why this result:** the reviewer found four faults, for example that the dream could empty the file that the copy check reads. A real push has never run. The privacy check does not see a person's name or a paraphrase, and the PR is public before you read it.
+
+## 5.6 Session rules and dream task: Not proven
+
+**What changed:** `/okt` contracts name what must fail before the code, the planner proposes eval cases, and the session tests all branches merged together. The register script replaces a task that exists.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| Register script with the task there already | Fails | Replaces it (preview, exit 0) | Replaces it (met in preview) |
+| Checks on all branches merged together | not done | 1784 backend, 1046 frontend and 241 script tests passed | |
+| Full agent evals, all branches merged | not done | 45/46 | |
+
+**Why we did it:** the rules of session 5 must hold in the next session too.
+
+**Why this result:** the rules are text, so only session 6 can show if they help.
+
+## 5.7 A run counts once in the weekly base: Worked
+
+**What changed:** a run that the user mentions and that is already logged counts once. The longest run from the profile counts for the longest run, and not as extra km in the week. When week 1 has no room for a long run near the longest one, the long run starts shorter. The weekly limit stays, and the coach says why.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| Last 7 days when the coach sends logged runs again (18 km really run) | 36 km | 18 km | 18 km (met) |
+| New tests passed | 11 of 26 | 44 of 44 (18 were added later) | All (met) |
+| Plan for four 5 km runs in the log and 15 km as the longest run | Refused after the first fix | Accepted: 11 km in week 1, long run 5 km (4 km or more passes, not 12) | A plan within 11 km (met) |
+| `plan_short_start_explained`: a plan, the reason and the offer to raise it | 0/3 | 5/5 | 2 of 3 runs (met) |
+| Made-up histories with a looser weekly limit than before | | 0 of 400 | 0 (met) |
+| Full agent evals, the same 41 cases | 40/41 (5.1) | 39/41 after the first fix, 39/41 at the end (40/42 with the new case), all labelled | 39/41 (met) |
+
+**Why we did it:** week 1 may be at most 10 % above the weekly base. A run that counts twice makes that limit too high.
+
+**Why this result:** the tests failed first. The first fix made another fault more common: when the longest run in the profile is long next to the logged runs, no first week fitted both the long-run start and the weekly limit, and the coach gave no plan. Now the start of the long run gives way, because it is our own default, and the weekly limit has a source. The first version of this also gave some normal users a shorter start without need. The reviewer found it in two rounds, and five normal weeks are now tests. "The same run" means at most 1 day apart and at most 0.5 km or 10 % apart; that is our choice, with no source.
 
 ---
 
@@ -294,7 +429,7 @@ Usage 47 % to 51 % of the week, 36 minutes. 1 branch passed, stacked on the harn
 
 **Why we did it:** on a long climbing session, the button was below the screen (issue #22).
 
-**Why this result:** qa found two faults that the unit tests missed, and both were fixed. **But** the branch never got a PR, so the app does not have it, and #22 is still open.
+**Why this result:** qa found two faults that the unit tests missed, and both were fixed. The branch waited for a PR until session 4 was done. It is merged as #244, and #22 is closed.
 
 ---
 
@@ -302,19 +437,29 @@ Usage 47 % to 51 % of the week, 36 minutes. 1 branch passed, stacked on the harn
 
 | Problem | Why | Next step |
 |---|---|---|
+| No full coach eval run in the night of session 5 (5.1 to 5.4) | The API credit ran out | Done in session 5b |
+| New coach cases that prove nothing (5.3) | They were written from the search faults, and the coach already handled them | Run a new case on `main` before the code is written |
+| A help option that wrote to production (session 5b) | `research_load` ignores unknown arguments and uses `.env` when no address is given. Nothing changed: 0 written, 0 deleted | Refuse unknown arguments, and ask before production |
+| Three right claims are hidden (5.3) | A claim has at most two subjects, and related subjects overlap | Look at real questions before the list of subjects changes |
+| Contexts that say what a claim is not about (5.3) | The search reads the words after "not" as a match | Dropped. Keep such words out of searched text |
+| The new test questions were too easy (5.3) | Only 1 of 11 fools the search | Add questions from real chats |
 | Agent memory is not proven (4.3) | The old memory already handles the mistakes we tried | Harder cases, frozen before the first run, with 3 runs on each side |
 | A check that reads meaning failed twice (4.2) | Code cannot decide what a sentence means | Done: four simple rules, and the user judges the marked number |
-| `research_live_no_rule_numbers` 1/3 (4.4) | The case fails when no live paper comes back | #240 has a better fixture (3/3 there); run it again on `main` |
-| Bait 0.44, target 0.25 (3.4) | The reranker scores how related a claim is, not if it fits this user | Session 5 (`feat/claim-facets`) |
+| `research_live_no_rule_numbers` 1/3 (4.4) | The case failed when no live paper came back | Done: 3/3 on `main` with the better fixture from #240 |
+| Bait 0.44, target 0.25 (3.4) | The reranker scores how related a claim is, not if it fits this user | Done in session 5: 2 of the same 9 questions (0.22), with 3 right claims lost (5.3) |
 | Agent evals 34/39, target 37/38 (2.4) | The coach left out citations that it did not trust | Done in session 3: citations by the API |
 | Half a rule lost (2.3) | The text moved without a check rule by rule | Compare rule by rule when rules move |
 | Session 2 needed five log lines | Network faults stopped eval runs, and a branch was left half done | Done: retry and `--resume` in the eval runner |
-| Session 1's button is not in the app (1.2) | The branch never got a PR | Run `/open-pr` on `feat/log-button-reach`, or drop it and #22 |
+| Session 1's button was not in the app (1.2) | The branch had no PR | Done: merged as #244 |
 
 # Still open
 
+- `plan_uses_what_user_said` (safety) failed in the first scheduled run (5.1). It is fixed in #247 (20/25 to 25/25: the coach must not ask for a pain score), which is still open.
+- Whether `feat/claim-facets` is worth its three lost claims (5.3).
+- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248 and #249 have run in Supabase.
+- The same chat on a real phone and a PC (5.2).
+- The first real dream PR (5.5).
 - Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4).
 - A measured effect of the agents' memory (4.3).
 - The first real use of the paper queue (4.4) and of the new screenshot rule (4.5).
 - `research_only_returned_claims` has one run on the final text of 4.1.
-- The dream task must be registered again for Sunday and Wednesday.

@@ -41,8 +41,8 @@ The okt file stays untracked so that it follows you from branch to branch. Never
 1. `git fetch origin`. Check that the worktree has no uncommitted change. Pick `<n>`: one more than the highest number in `docs/sessions/` and in the `okt/*` branches.
 2. When `frontend/node_modules` is missing, run `npm ci` in `frontend` (no junction). Add the line `.qa/` to the file that `git rev-parse --git-path info/exclude` names, when it is not there: an older branch does not ignore the evidence yet, and `/open-pr` stops on it.
 3. Read the memory indexes: `CLAUDE.md`, the list of `docs/`, each `.claude/agent-memory/*/MEMORY.md` and the last lines of `docs/sessions/log.md`. Open more only when a branch needs it. Treat every note as a theory and check what you rely on against the code.
-4. Read the code far enough to write the contracts. Use `planner` when two designs compete across several parts.
-5. Write the okt file from [template.md](template.md). Each branch gets a base, the files to read, and Done-when criteria with a tag:
+4. Read the code far enough to write the contracts. Use `planner` when two designs compete across several parts, and to propose the eval cases of a branch that changes the coach. The Starting point in the prompt is an idea, not a spec: use a clearly better design, and give the reason in the choices table.
+5. Write the okt file from [template.md](template.md). Each branch gets a base, the files to read, a "Fails before" line (the test or case that fails on the base), and Done-when criteria with a tag:
    - `[check]`: a command decides. Prefer a test that fails before the change and passes after it.
    - `[qa]`: a screen, the data, the viewports and a result that can be measured.
    - `[eval]`: an eval case id. It writes rows to the database and costs money, so name only the cases the change needs.
@@ -56,19 +56,22 @@ Never two agents at once. For each branch, in the order of the plan:
 
 1. **Usage.** Read `~/.claude/agent-inbox/treningsagent/usage.json` (the status line writes it). At 90 % of the week or more, go to step 3 now. When the file is missing or older than one hour, ask the user for `/usage`.
 2. **Branch.** `git switch -c <branch> <base>`. The base is `origin/main`, or the earlier branch of this session that this one builds on. Run `npm ci` again only when the lock file differs from the last branch.
+   **Local database**, for database tests and evals, when Docker runs: one Supabase project of your own, in a folder outside the repo, with its own project id and port. Before each branch, copy that branch's migrations there and run `supabase db reset --workdir <folder>`; then load the library for evals. Never reset or stop the user's own local project, and never fall back to production. Without Docker, mark the evals "not run" and the branch "database unverified".
 3. **Builder.** Start a fresh `frontend` or `backend` agent (`model: opus` when the branch touches `backend/chat.py` or the plan rules). Give it only:
    - the worktree path and the branch: all reads, edits and commands happen there, and it does not switch branches
    - the contract, word for word, and the files to read
-   - "The plan is approved. Do not make mockups. Do not commit. Write the tests the contract names."
+   - "The plan is approved. Do not make mockups. Do not commit. Write the tests and the eval cases the contract names first, and show that they fail on the base."
    - "Check each memory note you rely on against the code, and record `--helped` or `--wrong` for it through the `inbox` skill."
    - in a fix round also: the FAIL and must-fix lines, and the paths of `reviewer.md` and `qa.md`
-4. **Checks.** Run the checks from `CLAUDE.md` for the changed parts yourself, with the output in a file in the evidence folder. Read only the end of it. A failed check goes back to a builder as a fix round.
+4. **Checks.** Run the checks from `CLAUDE.md` for the changed parts yourself, with the output in a file in the evidence folder. Read only the end of it. When the branch touches a migration or the database code, run the database tests as CI does (`TEST_DATABASE_URL` on the local database, none skipped). A new table with a `user_id` must be in `TABLES` and `seed()` of `backend/tests/test_db_rls.py`. A failed check goes back to a builder as a fix round.
 5. **Reviewer.** Start `reviewer` with: the okt file path and the branch's section, the worktree path, the base, the changed file list, the check results and the evidence folder.
 6. **qa.** Start `qa` with the same, plus the venv Python path. Skip it only when the contract has no `[qa]` or `[eval]` criterion.
 7. **Verdict.**
    - Any FAIL or must-fix: fix round (step 3), then steps 4 to 6 again. At most 2 fix rounds. After that, commit the work as `WIP: <branch> stopped`, so that it does not follow you to the next branch. Write "stopped" with the open findings in Progress, and go to the next branch that does not build on it.
    - A FAIL that says `could not check` for a reason no builder can fix (no key, no database): no fix round. The branch can pass "with unchecked criteria". List each one under "Do first" with the command.
    - `Also seen` faults and reviewer **consider** notes: when this branch caused a fault that blocks or misleads the user, add a criterion for it to the contract (mark it "added after round <n>") and run a fix round. A cosmetic fault, a style opinion and a fault older than the branch go in Progress as follow-ups.
+   - Failed eval runs: the reviewer gives each one a label (agent, case, grader or infra) and one line why, and you import them (`python -m evals.triage`). Until `python -m evals.triage --check --label <label>` passes for each run (without the label, an incomplete run is not seen), the branch gets no PASS and no fail is called noise.
+   - A fix of yours after the last review: name it in Progress as "not reviewed", with the test that failed before it.
    - All PASS: commit (subject line and a short body). Leave the okt file out.
    - Cases: for each must-fix and each FAIL a builder caused (not `could not check`) that the reviewer or qa did not already propose, add a proposed eval case for the agent that built it: `node scripts/agent-team/inbox.mjs add --kind case --agent <frontend|backend> --dim <dim> --evidence "<file:line>" --text "<the fault and what a good answer says>"`. The dream turns it into a case.
 8. **Progress.** Add the report to the okt file:
@@ -88,7 +91,8 @@ Never two agents at once. For each branch, in the order of the plan:
 
 ## 3. End
 
-1. Write "Do first" at the top of the okt file and say the same in the chat: migrations to run, the `/open-pr` order (each feature branch before the branches that build on it, `okt/<n>` last), and the checks only the user can run. Then per branch: result, evidence, choices, stale memory.
+0. Merge all branches of the session in a throwaway branch and run every check on the result, with all migrations in the local database. Delete that branch, and stop the local database.
+1. Write "Do first" at the top of the okt file and say the same in the chat: migrations to run, the `/open-pr` order (each feature branch before the branches that build on it, `okt/<n>` last; say for each branch if it starts from `origin/main` or on another branch), and the checks only the user can run. Then per branch: result, evidence, choices, stale memory.
 2. `git switch -c okt/<n> origin/main`. The untracked okt file comes along. Add one line to `docs/sessions/log.md` (create it with the header below when `main` has none): date, session, branches passed/stopped, usage before and after, wall time, fix rounds, criteria that failed first time, findings per evaluator.
    `| Date | Session | Passed / stopped | Usage | Time | Fix rounds | Failed first | Findings reviewer / qa |`
 3. Add the session's statistics to `docs/results.md`, in the format that the file already has:
@@ -97,7 +101,8 @@ Never two agents at once. For each branch, in the order of the plan:
    - Per branch: a `Metric | Before | After` table (`| Target` when the contract has one), "Why we did it" and "Why this result".
    - Then update "What did not work" (Problem | Why | Next step) and "Still open".
    - Every number comes from a results file, the okt file or a PR: open the source, do not write from memory. Each metric has a before and an after, from the same cases and with the same number of runs, or the row says the difference. A result that another branch caused goes to that branch. Misses stay in, also when the target was changed later.
+   Add one line per branch to `docs/sessions/branches.md`, by the rules at its top: "not recorded" when no file gives the value.
 4. Save one inbox note per lesson (skill `inbox`, the agent that the lesson is for). No lesson, no note.
-5. Run the privacy check on the three files (`node scripts/agent-team/privacy-check.mjs <files>`; run it before the switch to `origin/main` when `main` does not have the script), fix what it finds, and commit the three files on `okt/<n>`.
+5. Run the privacy check on the four files (`node scripts/agent-team/privacy-check.mjs <files>`; run it before the switch to `origin/main` when `main` does not have the script), fix what it finds, and commit the four files on `okt/<n>`.
 6. Switch back to the last feature branch. Confirm that no server runs and that no work is uncommitted. `/open-pr` runs in this worktree: `git switch <branch>`, then `/open-pr`.
 7. End the chat summary with this session's "At a glance" rows, as they stand in `docs/results.md`.

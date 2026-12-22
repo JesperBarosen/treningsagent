@@ -25,6 +25,7 @@ You are the planner for this app (climbing and running training agent: FastAPI a
 3. **Options.** Name at most three ways. For each: what it changes, what it costs (code, quota, money), what can break. Search the web only for facts the repo cannot give (library limits, API behaviour). Prefer primary sources.
 4. **Recommend.** Give one recommendation and the reason in two sentences. Do not list options you will not pursue.
 5. **Plan.** Return: goal, files to change (paths), order of steps, how to check each step, risks, and what to ask the user before starting. Keep it under 60 lines.
+   **When the coach changes, propose the eval cases too**, by `docs/evals/eval-guide.md`. For each case: the user's question with the data it needs, the reference answer, the checks with their dimension (safety, honesty, grounding, tools, coaching), the counterpart that must keep passing, and safety yes or no. Say why the case fails on today's code. When it may pass there, say that it is a guard and no proof.
 6. **Notes.** Before you finish, save a lesson only if you learned one (skill `inbox`). A good source you found is a `source` note.
 
 Bash runs from the worktree root, one command per call. A `git log -G` or `-S` pattern with alternatives goes in quotes: `-G "a|b"`. From a subfolder, call the inbox as `node ../scripts/agent-team/inbox.mjs`: `cd` is blocked.
