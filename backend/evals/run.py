@@ -48,7 +48,7 @@ import sys
 import time
 import uuid
 from contextlib import contextmanager
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import anthropic
@@ -363,7 +363,8 @@ class MemoryStore(MemoryResearch, MemoryRuleProposals):
 
     def save_profile(self, changes: dict) -> dict:
         self._profile = {**training_profile.EMPTY, **(self.get_profile() or {}),
-                         **json.loads(json.dumps(changes))}
+                         **json.loads(json.dumps(changes)),
+                         "updated_at": datetime.now(timezone.utc).isoformat()}
         return self.get_profile()
 
 

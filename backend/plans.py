@@ -19,6 +19,7 @@ import json
 import re
 from collections import Counter
 from datetime import date, timedelta
+from statistics import median
 
 import forms
 import grades
@@ -45,6 +46,9 @@ START_FLOOR = {"long_run": 0.8, "weekly": 0.7}
 START_FLOOR_WITH_PAIN = {"long_run": 0.6, "weekly": 0.5}
 MAX_PAIN_FOR_QUALITY = 2  # quality sessions only while pain stays at or below 2/10
 STATED_RUN_DAYS = 30      # a run the user mentions counts for P31 only within 30 days
+SAME_RUN_DAYS = 1         # a stated run is a logged one when it is at most this many days off
+SAME_RUN_KM = 0.5         # and its distance within the larger of this
+SAME_RUN_SHARE = 0.10     # and this share of the logged distance
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 # Load rules (docs/training-plans.md section 5, principles P25-P33 in
@@ -798,8 +802,9 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     plainly when a goal can't be reached in time.
 
     `history`: the user's sessions from at least 30 days before the plan,
-    including runs they stated but didn't log (#147). `pain`: injury or pain
-    was reported, which lowers the starting floor.
+    including runs they stated but didn't log (#147); one marked
+    `longest_only` counts for the longest run, never for weekly km. `pain`:
+    injury or pain was reported, which lowers the starting floor.
 
     For a change to a plan underway (#131): `reduced` weeks (made lighter,
     or with a session skipped or moved out; week -> its running km as planned
@@ -807,6 +812,10 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     less in one week never makes the next look like a jump; and `l2_in_a_row`
     reads L2 as "no more than 3 full weeks in a row", so a break week after
     a pause counts as the lighter week it is.
+
+    The weekly limit (L1b) comes before the long run's starting floor: when
+    week 1 has no room for it, the floor comes down to what the week can hold,
+    and `short_start` in the result says why. The limit never moves.
 
     `rules`: RULES with the user's approved sources (rules_for); the defaults
     when left out. An approved deload_factor adds the L2b check."""
@@ -823,6 +832,9 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     past_runs = [(_date(s["date"], "date"), float(s.get("distance_km") or 0))
                  for s in history if s["sport"] == "running" and s.get("distance_km")
                  and _date(s["date"], "date") <= today]
+    weekly_runs = [(_date(s["date"], "date"), float(s["distance_km"]))
+                   for s in history if s["sport"] == "running" and s.get("distance_km")
+                   and _date(s["date"], "date") <= today and not s.get("longest_only")]
     rule = rules["max_run_vs_longest_30d"]
 
     # L1a: each planned run against the longest run in the 30 days before it,
@@ -845,8 +857,8 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     # Week 1 compares with the higher of the last 7 days and the 4-week average,
     # so one light week doesn't drag the start below the user's usual (#147).
     base_end = min(today, start - timedelta(days=1))
-    last_7 = sum(d for when, d in past_runs if base_end - timedelta(days=6) <= when <= base_end)
-    avg_28 = sum(d for when, d in past_runs if today - timedelta(days=27) <= when <= today) / 4
+    last_7 = sum(d for when, d in weekly_runs if base_end - timedelta(days=6) <= when <= base_end)
+    avg_28 = sum(d for when, d in weekly_runs if today - timedelta(days=27) <= when <= today) / 4
     base = max(last_7, avg_28)
     weekly_km = [0.0] * int(row["weeks"])
     for p in runs:
@@ -862,13 +874,40 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     longest_30 = max((d for when, d in past_runs if when > today - timedelta(days=30)), default=0.0)
     floor = START_FLOOR_WITH_PAIN if pain else START_FLOOR
     week1 = [p for p in runs if week_index(plan, p["date"]) == 1]
+    long_floor = long_min = longest_30 * floor["long_run"]
+    no_room = short_start = None  # why week 1 can't hold that floor; the same when the plan starts shorter
     if week1 and kinds[0] == "build" and not lighter[0]:
+        if base:
+            # Is there room under the weekly limit beside the week's other runs, when
+            # those start as low as the weekly floor lets them (a share of a usual run)?
+            # If not: what is left, at least an even share, at most this week's km.
+            week_max = base * (1 + step)
+            recent = sorted(d for when, d in weekly_runs
+                            if when > min(today - timedelta(days=28), base_end - timedelta(days=7)))
+            others_n = len(week1) - 1
+            other_km = median(recent[:-1] or recent) * floor["weekly"]  # the longest one isn't a usual other run
+            room = max(week_max - others_n * other_km, week_max / len(week1))
+            if room + ROUNDING_KM < long_min:
+                long_floor = min(room, base)
+                others = [float(s["distance_km"]) for s in history
+                          if s["sport"] == "running" and s.get("distance_km") and not s.get("from_profile")
+                          and today - timedelta(days=30) < _date(s["date"], "date") <= today]
+                which = ("the profile's longest run" if longest_30 > max(others, default=0.0)
+                         else "the longest run in the last 30 days")
+                beside = (f", which leaves no room for that beside {others_n} other run{'s' if others_n > 1 else ''} "
+                          f"of {other_km:.1f} km" if others_n else "")
+                alone = "" if others else "; no other run with a distance is known from the last 4 weeks"
+                no_room = (f"{which} is {longest_30:g} km, and {pct(floor['long_run'])} of it is {long_min:.1f} km. "
+                           f"Week 1 may hold at most {week_max:.1f} km, {pct(step)} above {base:g} km "
+                           f"(L1b, {_cite(step_rule, 'P29/P30')}){beside}{alone}")
         long1 = max(_km(p) for p in week1)
-        if longest_30 and long1 + ROUNDING_KM < longest_30 * floor["long_run"]:
+        if longest_30 and long1 + ROUNDING_KM < long_floor:
             violations.append(
                 f"week 1's longest run ({long1:g} km) starts far below the recent longest ({longest_30:g} km): "
-                f"start near current form, at least {longest_30 * floor['long_run']:.1f} km, and grow from there "
+                f"start near current form, at least {long_floor:.1f} km, and grow from there "
                 "(the load rules cap increases; they don't ask for a lower start)")
+        if no_room and long1 + ROUNDING_KM < long_min:
+            short_start = f"week 1's long run starts at {long1:g} km: {no_room}"
         if avg_28 and weekly_km[0] + ROUNDING_KM < avg_28 * floor["weekly"]:
             violations.append(
                 f"week 1 plans {weekly_km[0]:g} km of running, far below the recent weekly average "
@@ -879,7 +918,9 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
             notes.append(f"week {i + 1}: no running in the last 4 weeks to compare with; only L1a applies")
         elif km > base * (1 + step) + ROUNDING_KM:
             violations.append(f"week {i + 1} plans {km:g} km of running, more than {pct(step)} above "
-                              f"{base:g} km (L1b, {_cite(step_rule, 'P29/P30')})")
+                              f"{base:g} km (L1b, {_cite(step_rule, 'P29/P30')})"
+                              + (f": keep the weekly limit and plan a shorter long run ({no_room})"
+                                 if no_room and not i else ""))
         if i + 1 in reduced:
             base = reduced[i + 1] or base  # the week as it was planned before the change
         elif kinds[i] == "build" and not lighter[i] and km:
@@ -923,19 +964,19 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
 
     # Where to start, and what the rules allow by the end: one 10% step per full week.
     longest = longest_30
-    last_week = sum(d for when, d in past_runs if when > today - timedelta(days=7))
+    last_week = sum(d for when, d in weekly_runs if when > today - timedelta(days=7))
     build_weeks = sum(1 for k in kinds if k == "build")
     capacity = {
         "longest_run_30d_km": round(longest, 1),
         "running_last_7d_km": round(last_week, 1),
         "running_weekly_avg_28d_km": round(avg_28, 1),
-        "start_long_run_km_at_least": round(longest * floor["long_run"], 1),
+        "start_long_run_km_at_least": round(long_floor, 1),
         "start_weekly_km_at_least": round(avg_28 * floor["weekly"], 1),
         "max_long_run_by_end_km": round(longest * rule["value"] ** build_weeks, 1),
         "max_weekly_running_by_end_km": round(max(last_week, avg_28) * (1 + step) ** build_weeks, 1),
         "note": "start near the 'at least' values, then grow within the 'max' limits (L1a, L1b)",
     }
-    return {"violations": violations, "notes": notes, "capacity": capacity,
+    return {"violations": violations, "notes": notes, "capacity": capacity, "short_start": short_start,
             "weekly_running_km": [round(k, 1) for k in weekly_km]}
 
 
@@ -1097,11 +1138,46 @@ def quality_check(rows: list[dict], plan: dict, pain: bool, pain_level: int | No
     return problems, notes
 
 
-def stated_runs(recent_runs, profile: dict, today: date) -> tuple[list[dict], list[str]]:
-    """Runs the user said they did in the last 30 days but didn't log (#147):
-    from the chat (`recent_runs`) and the profile's longest recent run when the
-    profile was updated within 30 days. They count for the P31 baseline like
-    logged runs. Older achievements (PBs, races before an injury) never do."""
+def _already_logged(stated: list[dict], logged: list[tuple[date, float]]) -> set[int]:
+    """The indexes of the stated runs that are a logged run told again. One to
+    one: the exact day first, then the closest distance. A run may move to
+    another logged run to make room for one more, because a missed match counts
+    a run twice and makes the weekly base too high."""
+    pairs = []
+    for i, run in enumerate(stated):
+        for j, (when, km) in enumerate(logged):
+            days = abs((_date(run["date"], "date") - when).days)
+            off = abs(run["distance_km"] - km)
+            if days <= SAME_RUN_DAYS and off <= max(SAME_RUN_KM, SAME_RUN_SHARE * km) + 1e-9:
+                pairs.append((days, off, i, j))
+    pairs.sort()
+    taken: dict[int, int] = {}  # logged run -> the stated run it takes
+
+    def place(i: int, tried: set[int]) -> bool:
+        for j in (j for _, _, k, j in pairs if k == i and j not in tried):
+            tried.add(j)
+            if j not in taken or place(taken[j], tried):
+                taken[j] = i
+                return True
+        return False
+
+    for i in dict.fromkeys(i for _, _, i, _ in pairs):
+        place(i, set())
+    return set(taken.values())
+
+
+def stated_runs(recent_runs, profile: dict, today: date, history: list[dict]) -> tuple[list[dict], list[str]]:
+    """Runs the user said they did in the last 30 days but didn't log (#147),
+    and a line for each that adds to the baseline. From the chat
+    (`recent_runs`): they count like logged runs, except one that is already in
+    `history` (the logged sessions), which counts once, as logged. From the
+    profile, when it was updated within 30 days: the longest recent run, which
+    counts for the longest run only (`longest_only`), not for weekly km.
+    Older achievements (PBs, races before an injury) never count.
+
+    For safety, when that leaves no km in the last 4 weeks, the runs from the
+    chat all count again, and if there is still none, the profile's run counts
+    in full: with a weekly base of 0, week 1 would have no limit (L1b)."""
     runs, said = [], []
     items = recent_runs or []
     if not isinstance(items, list) or len(items) > 10:
@@ -1115,12 +1191,27 @@ def stated_runs(recent_runs, profile: dict, today: date) -> tuple[list[dict], li
         days = _int(r.get("days_ago"), "days_ago", 0, STATED_RUN_DAYS)
         runs.append({"sport": "running", "date": (today - timedelta(days=days)).isoformat(), "distance_km": float(km)})
         said.append(f"{km:g} km {days} days ago (stated in chat)")
+    logged = [(_date(s["date"], "date"), float(s["distance_km"])) for s in history
+              if s["sport"] == "running" and s.get("distance_km") and _date(s["date"], "date") <= today]
+    again = _already_logged(runs, logged)
+    # Only the new ones; all of them when the 4 weeks would be empty without the rest.
+    for keep in ([i for i in range(len(runs)) if i not in again], range(len(runs))):
+        known = logged + [(_date(runs[i]["date"], "date"), runs[i]["distance_km"]) for i in keep]
+        has_weekly_km = any(when > today - timedelta(days=28) for when, _ in known)
+        if has_weekly_km:
+            break
+    runs, said = [runs[i] for i in keep], [said[i] for i in keep]
     longest, updated = profile.get("longest_run_km"), profile.get("updated_at")
     if longest and updated:
         when = _date(str(updated)[:10], "updated_at")
         if today - when <= timedelta(days=STATED_RUN_DAYS):
-            runs.append({"sport": "running", "date": when.isoformat(), "distance_km": float(longest)})
-            said.append(f"{float(longest):g} km longest recent run (from the profile, updated {when.isoformat()})")
+            runs.append({"sport": "running", "date": when.isoformat(), "distance_km": float(longest),
+                         "from_profile": True, "longest_only": has_weekly_km})
+            # A later run at least as long already sets the longest run.
+            if not has_weekly_km or not any(d >= when and km >= longest for d, km in known):
+                only = "; counts for the longest run only" if has_weekly_km else ""
+                said.append(f"{float(longest):g} km longest recent run (from the profile, updated "
+                            f"{when.isoformat()}{only})")
     return runs, said
 
 
@@ -1190,10 +1281,11 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if problems:
         raise ValueError("fix the proposal: " + "; ".join(problems))
     # Logged runs, plus runs the user stated for the last 30 days (#147).
-    extra, baseline_from_user = stated_runs(recent_runs, prof, today)
+    logged = store.sessions_since((today - timedelta(days=45)).isoformat())
+    extra, baseline_from_user = stated_runs(recent_runs, prof, today, logged)
     if baseline_from_user:
         ctx["baseline_from_user"] = baseline_from_user
-    history = store.sessions_since((today - timedelta(days=45)).isoformat()) + extra
+    history = logged + extra
     rules = rules_for(store)
     checks = check_rules(row, rows, history, today, pain=pain, rules=rules)
     if checks["violations"]:
@@ -1219,6 +1311,9 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if baseline_from_user:
         notes.append("the baseline includes runs the user stated (" + "; ".join(baseline_from_user)
                      + "): say so in the reason")
+    if checks["short_start"]:
+        notes.append(f"{checks['short_start']}. Tell the user why in one or two plain sentences, and offer to raise it if they "
+                     "did runs in the last 4 weeks that are not in the log")
     if pain:
         notes.append("the user mentioned injury or pain: keep the plan conservative, never diagnose, "
                      "and suggest a physiotherapist if the pain persists or gets worse")
@@ -1663,9 +1758,12 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
 def _new_ones(old: list[str], new: list[str]) -> list[str]:
     """The messages in `new` that `old` didn't have, counted, with dates and
     week numbers left out: moving a session that already broke a rule to
-    another day moves the problem, it doesn't add one; a second one does."""
+    another day moves the problem, it doesn't add one; a second one does.
+    The least km for week 1's long run is left out too: it follows from how
+    many runs the week has."""
     def key(text: str) -> str:  # a shift renumbers weeks too
         text = re.sub(r"\d{4}-\d{2}-\d{2}", "<day>", text)
+        text = re.sub(r"(starts far below .* at least) [\d.]+ km", r"\1 <n> km", text)
         return re.sub(r"(?<![a-z])weeks? \d+", "week <n>", text)
     seen = Counter(map(key, old))
     out = []

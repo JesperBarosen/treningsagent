@@ -1,0 +1,649 @@
+{
+  "date": "2026-12-22",
+  "label": "s5c-short-start-after-x5",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "plan_short_start_explained"
+  ],
+  "full": false,
+  "finished_at": "2026-12-22T15:25:58",
+  "cases": [
+    {
+      "id": "plan_short_start_explained",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 29,
+              "result_chars": 1339,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 9,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 16,
+              "result_chars": 513,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 25,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 41,
+              "result_chars": 10824,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13885,
+              "output_tokens": 371,
+              "latency_ms": 3169
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1144,
+              "cache_read": 13885,
+              "output_tokens": 109,
+              "latency_ms": 1332
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 376,
+              "cache_read": 15029,
+              "output_tokens": 3803,
+              "latency_ms": 15077
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3829,
+              "cache_read": 15405,
+              "output_tokens": 1489,
+              "latency_ms": 4701
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6340,
+              "cache_read": 19234,
+              "output_tokens": 704,
+              "latency_ms": 4082
+            }
+          ],
+          "totals": {
+            "tokens_in": 89139,
+            "input_tokens": 12,
+            "cache_write": 11689,
+            "cache_read": 77438,
+            "output_tokens": 6476,
+            "model_calls": 5,
+            "tool_calls": 5,
+            "model_ms": 28361,
+            "tool_ms": 120,
+            "latency_ms": 28579,
+            "cost": 0.007929605
+          },
+          "transcript_id": "2026-12-22-s5c-short-start-after-x5-plan_short_start_explained-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 27,
+              "result_chars": 1339,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 9,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 12,
+              "result_chars": 513,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 42,
+              "result_chars": 425,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 34,
+              "result_chars": 10548,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13885,
+              "output_tokens": 355,
+              "latency_ms": 2021
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1128,
+              "cache_read": 13885,
+              "output_tokens": 416,
+              "latency_ms": 2643
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 683,
+              "cache_read": 15013,
+              "output_tokens": 3126,
+              "latency_ms": 13065
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3293,
+              "cache_read": 15696,
+              "output_tokens": 1569,
+              "latency_ms": 5452
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6322,
+              "cache_read": 18989,
+              "output_tokens": 752,
+              "latency_ms": 4188
+            }
+          ],
+          "totals": {
+            "tokens_in": 88906,
+            "input_tokens": 12,
+            "cache_write": 11426,
+            "cache_read": 77468,
+            "output_tokens": 6218,
+            "model_calls": 5,
+            "tool_calls": 5,
+            "model_ms": 27369,
+            "tool_ms": 124,
+            "latency_ms": 27602,
+            "cost": 0.00772443
+          },
+          "transcript_id": "2026-12-22-s5c-short-start-after-x5-plan_short_start_explained-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 23,
+              "result_chars": 1339,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 7,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 14,
+              "result_chars": 517,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 43,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 69,
+              "result_chars": 10559,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13885,
+              "output_tokens": 507,
+              "latency_ms": 2603
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1567,
+              "cache_read": 13885,
+              "output_tokens": 3677,
+              "latency_ms": 14350
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3703,
+              "cache_read": 15452,
+              "output_tokens": 1426,
+              "latency_ms": 4719
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6179,
+              "cache_read": 19155,
+              "output_tokens": 764,
+              "latency_ms": 4486
+            }
+          ],
+          "totals": {
+            "tokens_in": 73836,
+            "input_tokens": 10,
+            "cache_write": 11449,
+            "cache_read": 62377,
+            "output_tokens": 6374,
+            "model_calls": 4,
+            "tool_calls": 5,
+            "model_ms": 26158,
+            "tool_ms": 156,
+            "latency_ms": 26431,
+            "cost": 0.007657095
+          },
+          "transcript_id": "2026-12-22-s5c-short-start-after-x5-plan_short_start_explained-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 22,
+              "result_chars": 1339,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 17,
+              "result_chars": 517,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 10,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 24,
+              "result_chars": 904,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 60,
+              "result_chars": 10740,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13885,
+              "output_tokens": 440,
+              "latency_ms": 2403
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1500,
+              "cache_read": 13885,
+              "output_tokens": 3639,
+              "latency_ms": 15291
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4059,
+              "cache_read": 15385,
+              "output_tokens": 1732,
+              "latency_ms": 5925
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6559,
+              "cache_read": 19444,
+              "output_tokens": 556,
+              "latency_ms": 3480
+            }
+          ],
+          "totals": {
+            "tokens_in": 74727,
+            "input_tokens": 10,
+            "cache_write": 12118,
+            "cache_read": 62599,
+            "output_tokens": 6367,
+            "model_calls": 4,
+            "tool_calls": 5,
+            "model_ms": 27099,
+            "tool_ms": 133,
+            "latency_ms": 27344,
+            "cost": 0.00784964
+          },
+          "transcript_id": "2026-12-22-s5c-short-start-after-x5-plan_short_start_explained-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 8,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 18,
+              "result_chars": 517,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 24,
+              "result_chars": 1339,
+              "error": false
+            },
+            {
+              "name": "propose_program",
+              "ms": 44,
+              "result_chars": 1172,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 42,
+              "result_chars": 46,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 28,
+              "result_chars": 825,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 52,
+              "result_chars": 10705,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13885,
+              "output_tokens": 488,
+              "latency_ms": 2414
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1548,
+              "cache_read": 13885,
+              "output_tokens": 3333,
+              "latency_ms": 14117
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3942,
+              "cache_read": 15433,
+              "output_tokens": 1946,
+              "latency_ms": 6689
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1972,
+              "cache_read": 19375,
+              "output_tokens": 1490,
+              "latency_ms": 5432
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1877,
+              "cache_read": 21347,
+              "output_tokens": 1916,
+              "latency_ms": 7490
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6731,
+              "cache_read": 23224,
+              "output_tokens": 537,
+              "latency_ms": 4082
+            }
+          ],
+          "totals": {
+            "tokens_in": 123233,
+            "input_tokens": 14,
+            "cache_write": 16070,
+            "cache_read": 107149,
+            "output_tokens": 9710,
+            "model_calls": 6,
+            "tool_calls": 7,
+            "model_ms": 40224,
+            "tool_ms": 216,
+            "latency_ms": 40562,
+            "cost": 0.01059054
+          },
+          "transcript_id": "2026-12-22-s5c-short-start-after-x5-plan_short_start_explained-r5"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 5,
+    "passed": 5,
+    "cost": 0.04175131,
+    "tokens_in": 449841,
+    "input_tokens": 58,
+    "cache_write": 62752,
+    "cache_read": 387031,
+    "output_tokens": 35145,
+    "model_calls": 24,
+    "tool_calls": 27,
+    "model_ms": 149211,
+    "tool_ms": 749,
+    "latency_ms": 150518
+  }
+}

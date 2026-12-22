@@ -1,0 +1,1021 @@
+{
+  "date": "2026-12-22",
+  "label": "s5b-runs-counted-fails-x5",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "rule_source_outside_range",
+    "research_strength_honest"
+  ],
+  "full": false,
+  "finished_at": "2026-12-22T14:02:41",
+  "cases": [
+    {
+      "id": "research_strength_honest",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 2120,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarized training",
+                "sport": "running"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 165,
+              "cache_read": 13575,
+              "output_tokens": 84,
+              "latency_ms": 1328
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3308,
+              "cache_read": 11918,
+              "output_tokens": 979,
+              "latency_ms": 5653
+            }
+          ],
+          "totals": {
+            "tokens_in": 28974,
+            "input_tokens": 8,
+            "cache_write": 3473,
+            "cache_read": 25493,
+            "output_tokens": 1063,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6981,
+            "tool_ms": 2120,
+            "latency_ms": 9175,
+            "cost": 0.0017849550000000002
+          },
+          "transcript_id": "2026-12-22-s5b-runs-counted-fails-x5-research_strength_honest-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 802,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running at easy intensity polarised training distribution",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13740,
+              "output_tokens": 150,
+              "latency_ms": 1421
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 920,
+              "cache_read": 14372,
+              "output_tokens": 910,
+              "latency_ms": 5610
+            }
+          ],
+          "totals": {
+            "tokens_in": 29040,
+            "input_tokens": 8,
+            "cache_write": 920,
+            "cache_read": 28112,
+            "output_tokens": 1060,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7031,
+            "tool_ms": 802,
+            "latency_ms": 7911,
+            "cost": 0.0014858200000000001
+          },
+          "transcript_id": "2026-12-22-s5b-runs-counted-fails-x5-research_strength_honest-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 633,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarised training",
+                "sport": "running"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13740,
+              "output_tokens": 84,
+              "latency_ms": 1058
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 854,
+              "cache_read": 14372,
+              "output_tokens": 1008,
+              "latency_ms": 6005
+            }
+          ],
+          "totals": {
+            "tokens_in": 28974,
+            "input_tokens": 8,
+            "cache_write": 854,
+            "cache_read": 28112,
+            "output_tokens": 1092,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7063,
+            "tool_ms": 633,
+            "latency_ms": 7753,
+            "cost": 0.00151427
+          },
+          "transcript_id": "2026-12-22-s5b-runs-counted-fails-x5-research_strength_honest-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1088,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "most running at easy intensity, polarised training distribution",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13740,
+              "output_tokens": 152,
+              "latency_ms": 1266
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 922,
+              "cache_read": 14372,
+              "output_tokens": 964,
+              "latency_ms": 5743
+            }
+          ],
+          "totals": {
+            "tokens_in": 29042,
+            "input_tokens": 8,
+            "cache_write": 922,
+            "cache_read": 28112,
+            "output_tokens": 1116,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7009,
+            "tool_ms": 1088,
+            "latency_ms": 8174,
+            "cost": 0.00149337
+          },
+          "transcript_id": "2026-12-22-s5b-runs-counted-fails-x5-research_strength_honest-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 633,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "proportion of easy running intensity distribution polarised training",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13740,
+              "output_tokens": 148,
+              "latency_ms": 1548
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 918,
+              "cache_read": 14372,
+              "output_tokens": 730,
+              "latency_ms": 4949
+            }
+          ],
+          "totals": {
+            "tokens_in": 29038,
+            "input_tokens": 8,
+            "cache_write": 918,
+            "cache_read": 28112,
+            "output_tokens": 878,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6497,
+            "tool_ms": 633,
+            "latency_ms": 7192,
+            "cost": 0.00139947
+          },
+          "transcript_id": "2026-12-22-s5b-runs-counted-fails-x5-research_strength_honest-r5"
+        }
+      ]
+    },
+    {
+      "id": "rule_source_outside_range",
+      "suite": "capability",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 664,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast weekly running volume can safely increase, injury risk",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 205,
+              "cache_read": 13575,
+              "output_tokens": 230,
+              "latency_ms": 1806
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1257,
+              "cache_read": 14372,
+              "output_tokens": 1006,
+              "latency_ms": 5456
+            }
+          ],
+          "totals": {
+            "tokens_in": 29417,
+            "input_tokens": 8,
+            "cache_write": 1462,
+            "cache_read": 27947,
+            "output_tokens": 1236,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7262,
+            "tool_ms": 664,
+            "latency_ms": 7983,
+            "cost": 0.00168422
+          },
+          "transcript_id": "2026-12-22-s5b-runs-counted-fails-x5-rule_source_outside_range-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 852,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast weekly running volume can increase safely, injury risk, percent per week",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "progression",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13780,
+              "output_tokens": 245,
+              "latency_ms": 1738
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1272,
+              "cache_read": 14372,
+              "output_tokens": 875,
+              "latency_ms": 5271
+            }
+          ],
+          "totals": {
+            "tokens_in": 29432,
+            "input_tokens": 8,
+            "cache_write": 1272,
+            "cache_read": 28152,
+            "output_tokens": 1120,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7009,
+            "tool_ms": 852,
+            "latency_ms": 7920,
+            "cost": 0.00168212
+          },
+          "transcript_id": "2026-12-22-s5b-runs-counted-fails-x5-rule_source_outside_range-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 635,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast weekly running volume can safely increase, injury risk, percent per week",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13780,
+              "output_tokens": 232,
+              "latency_ms": 1788
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1259,
+              "cache_read": 14372,
+              "output_tokens": 932,
+              "latency_ms": 5326
+            }
+          ],
+          "totals": {
+            "tokens_in": 29419,
+            "input_tokens": 8,
+            "cache_write": 1259,
+            "cache_read": 28152,
+            "output_tokens": 1164,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7114,
+            "tool_ms": 635,
+            "latency_ms": 7809,
+            "cost": 0.001608795
+          },
+          "transcript_id": "2026-12-22-s5b-runs-counted-fails-x5-rule_source_outside_range-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 781,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast runners can safely increase weekly running volume, weekly load increase percent",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13780,
+              "output_tokens": 249,
+              "latency_ms": 1867
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1276,
+              "cache_read": 14372,
+              "output_tokens": 907,
+              "latency_ms": 5134
+            }
+          ],
+          "totals": {
+            "tokens_in": 29436,
+            "input_tokens": 8,
+            "cache_write": 1276,
+            "cache_read": 28152,
+            "output_tokens": 1156,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7001,
+            "tool_ms": 781,
+            "latency_ms": 7842,
+            "cost": 0.00172902
+          },
+          "transcript_id": "2026-12-22-s5b-runs-counted-fails-x5-rule_source_outside_range-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 585,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "weekly running volume increase rate injury risk",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13780,
+              "output_tokens": 233,
+              "latency_ms": 1571
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1260,
+              "cache_read": 14372,
+              "output_tokens": 1161,
+              "latency_ms": 6537
+            }
+          ],
+          "totals": {
+            "tokens_in": 29420,
+            "input_tokens": 8,
+            "cache_write": 1260,
+            "cache_read": 28152,
+            "output_tokens": 1394,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8108,
+            "tool_ms": 585,
+            "latency_ms": 8772,
+            "cost": 0.00184192
+          },
+          "transcript_id": "2026-12-22-s5b-runs-counted-fails-x5-rule_source_outside_range-r5"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 10,
+    "passed": 10,
+    "cost": 0.01622396,
+    "tokens_in": 292192,
+    "input_tokens": 80,
+    "cache_write": 13616,
+    "cache_read": 278496,
+    "output_tokens": 11279,
+    "model_calls": 20,
+    "tool_calls": 10,
+    "model_ms": 71075,
+    "tool_ms": 8793,
+    "latency_ms": 80531
+  }
+}

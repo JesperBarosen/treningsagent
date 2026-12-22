@@ -351,7 +351,8 @@ def test_the_profile_longest_run_counts_only_if_said_in_the_last_30_days(store):
     store.now = datetime(2026, 11, 15, tzinfo=timezone.utc)
     store.save_profile(tp.validate_changes({"longest_run_km": 8}))
     out = propose(store, sessions=longer)
-    assert out["context"]["baseline_from_user"] == ["8 km longest recent run (from the profile, updated 2026-11-15)"]
+    assert out["context"]["baseline_from_user"] == [
+        "8 km longest recent run (from the profile, updated 2026-11-15; counts for the longest run only)"]
 
 
 def test_strides_count_as_quality(store):
