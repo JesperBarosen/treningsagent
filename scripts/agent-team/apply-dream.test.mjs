@@ -5,8 +5,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { LEARNED_END, LEARNED_START, applyDream, caseProblems, formatCases, mergeCases, outsideLearned, parseFrontmatter, parseRule, repoLinks, reportSections, revertStray, settleNewCases } from "./apply-dream.mjs";
+import { LEARNED_END, LEARNED_START, applyDream, applyPromotions, caseProblems, formatCases, mergeCases, outsideLearned, parseFrontmatter, parseRule, repoLinks, reportSections, revertStray, settleNewCases } from "./apply-dream.mjs";
 import { checkText, shingles } from "./privacy-check.mjs";
+import { formatNote } from "./inbox.mjs";
 
 function setup() {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "apply-test-"));
@@ -457,4 +458,147 @@ test("the case layout matches the hand-written case files byte for byte", () => 
     const text = fs.readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n");
     assert.equal(formatCases(JSON.parse(text)), text, f);
   }
+});
+
+// --- the eval guide and promotions (session 5) ---
+
+test("the eval guide goes through the same checks: privacy, size and links", () => {
+  const rel = "docs/evals/eval-guide.md";
+  const one = (text, other = {}) => {
+    const s = setup();
+    s.put(s.root, "docs/results.md", "x");
+    for (const [k, v] of Object.entries(other)) s.put(s.staging, k, v);
+    s.put(s.staging, rel, text);
+    return s.run();
+  };
+  assert.deepEqual(one("# Eval guide\n\n- Name what fails. See [results](../results.md). (session 3)\n").accepted, [rel]);
+  assert.match(one("- See C:\\Users\\someone\\x. (session 3)\n").rejected[0].reason, /privacy/);
+  assert.match(one("- See [x](../missing.md). (session 3)\n").rejected[0].reason, /broken link/);
+  assert.match(one("- A lesson. (session 3)\n".repeat(201)).rejected[0].reason, /over 200 lines/);
+  assert.deepEqual(one("- A lesson. (session 3)\n", { "docs/evals/other.md": "x" }).rejected.map((r) => r.path), ["docs/evals/other.md"]);
+});
+
+const FULL = ["2026-12-20-a", "2026-12-21-b", "2026-12-22-c"];
+const CASE_TEXT = (suite) => `{\r\n  "id": "x",\r\n  "suite":   "${suite}",\r\n  "note": "\u00e5 \\"suite\\": \\"capability\\"",\r\n  "n": [1,2]\r\n}`; // CRLF, odd spacing, no last newline
+
+// A repo with two cases (plan_a is capability, plan_b regression) and three green full runs.
+function promotionRepo() {
+  const s = setup();
+  const file = (id) => path.join(s.root, "backend", "evals", "cases", `${id}.json`);
+  const results = (name, { runs = [true], id = "plan_a", ...extra } = {}) =>
+    s.put(s.root, `backend/evals/results/${name}.json`, JSON.stringify({ date: name.slice(0, 10), complete: true, full: true, finished_at: `${name.slice(0, 10)}T10:00:00`, cases: [{ id, runs: runs.map((passed) => ({ passed })) }, { id: "plan_b", runs: [{ passed: true }] }], ...extra }));
+  s.put(s.root, "backend/evals/cases/plan_a.json", CASE_TEXT("capability"));
+  s.put(s.root, "backend/evals/cases/plan_b.json", CASE_TEXT("regression"));
+  for (const n of FULL) results(n);
+  const note = ({ id = "plan_a", files = FULL, to = "regression", cases = `backend/evals/cases/${id}.json:1`, agent = "backend" } = {}) =>
+    fs.appendFileSync(
+      (fs.mkdirSync(path.join(s.input, "inbox"), { recursive: true }), path.join(s.input, "inbox", `${agent}.md`)),
+      formatNote({ type: "promotion", confidence: "high", evidence: [cases, ...files.map((f) => `backend/evals/results/${f}.json:1`)].join(", "), text: `Promote eval case ${id} to ${to}: it passed every run in the last 3 complete full runs (${files.join(", ")}).` }, "bac-202612221000-ab"),
+    );
+  return { ...s, file, results, note, promote: () => applyPromotions({ root: s.root, input: s.input }) };
+}
+const refused = (p, re, id = "plan_a") => {
+  const r = p.promote();
+  assert.deepEqual(r.promoted, []);
+  assert.equal(r.refused.length, 1);
+  assert.match(r.refused[0].reason, re);
+  assert.equal(fs.readFileSync(p.file("plan_a"), "utf8"), CASE_TEXT("capability"), `${id}: no case file may change`);
+  assert.equal(fs.readFileSync(p.file("plan_b"), "utf8"), CASE_TEXT("regression"));
+};
+
+test("a promotion with three green full runs changes only the suite, byte for byte", () => {
+  const p = promotionRepo();
+  p.note();
+  p.note(); // the same note twice is one promotion
+  const r = p.promote();
+  assert.deepEqual(r, { promoted: ["plan_a"], refused: [] });
+  assert.equal(fs.readFileSync(p.file("plan_a"), "utf8"), CASE_TEXT("regression"));
+  assert.equal(fs.readFileSync(p.file("plan_b"), "utf8"), CASE_TEXT("regression"));
+});
+
+test("no promotion notes: nothing happens, also with no inbox", () => {
+  const p = promotionRepo();
+  assert.deepEqual(p.promote(), { promoted: [], refused: [] });
+});
+
+test("a promotion is refused when the results files do not prove it", () => {
+  const check = (change, re) => {
+    const p = promotionRepo();
+    p.note(change(p) ?? {});
+    refused(p, re);
+  };
+  check((p) => p.results(FULL[1], { runs: [true, false, true] }), /failed a run in 2026-12-21-b/);
+  check((p) => p.results(FULL[1], { runs: [] }), /2026-12-21-b/);
+  check((p) => p.results(FULL[1], { id: "plan_z" }), /2026-12-21-b/);
+  check((p) => p.results(FULL[2], { complete: false }), /not a complete full run/);
+  check((p) => p.results(FULL[2], { full: false }), /not a complete full run/);
+  check((p) => p.results(FULL[2], { full: undefined, id: "plan_z" }), /not a complete full run/); // an old file, without every case
+  check((p) => p.results("2026-12-23-newer", { runs: [false] }), /failed a run in 2026-12-23-newer/); // three in a row, not three that suit
+  check((p) => p.results("2026-12-21-between", { runs: [false] }), /failed a run in 2026-12-21-between/);
+  // Without a finish time a run of the oldest named day can be later than that one, so it counts.
+  check((p) => p.results("2026-12-20-no-time", { runs: [false], finished_at: undefined }), /failed a run in 2026-12-20-no-time/);
+  check(() => ({ files: FULL.slice(0, 2) }), /three results files/);
+  check(() => ({ files: [FULL[0], FULL[0], FULL[1]] }), /three results files/);
+  check(() => ({ files: [FULL[0], FULL[1], "2026-12-22-gone"] }), /2026-12-22-gone.*not in this checkout/);
+  check((p) => p.put(p.root, `backend/evals/results/${FULL[0]}.json`, "{"), /not a complete full run/);
+});
+
+test("an old results file without `full` counts when it holds every case, and a partial run is no obstacle", () => {
+  const p = promotionRepo();
+  p.results(FULL[0], { full: undefined, finished_at: undefined });
+  p.results("2026-12-22-partial", { full: false, runs: [false] });
+  p.results("2026-12-19-older", { runs: [false], finished_at: undefined }); // a red run from the day before
+  p.note();
+  assert.deepEqual(p.promote().promoted, ["plan_a"]);
+});
+
+test("regression to capability, an unknown case and a path that leaves the folder are refused", () => {
+  const check = (note, re) => {
+    const p = promotionRepo();
+    p.put(p.root, "backend/evals/outside.json", CASE_TEXT("capability"));
+    p.note(note);
+    refused(p, re);
+    assert.equal(fs.readFileSync(path.join(p.root, "backend/evals/outside.json"), "utf8"), CASE_TEXT("capability"));
+  };
+  check({ id: "plan_b", to: "capability" }, /only.*capability to regression/);
+  check({ to: "capability" }, /only.*capability to regression/);
+  check({ id: "plan_b" }, /already in the regression suite/);
+  check({ id: "plan_nope" }, /unknown case/);
+  check({ id: "../outside" }, /not a case id/);
+  check({ id: "..\\outside" }, /not a case id/);
+  check({ cases: "backend/evals/cases/plan_b.json:1" }, /evidence names another case/);
+  check({ files: [FULL[0], FULL[1], `../results/${FULL[2]}`] }, /three results files/);
+});
+
+test("a case file whose suite is not one plain value is refused", () => {
+  for (const [text, re] of [
+    ['{"suite": "capability", "x": {"suite": "capability"}}', /one "suite"/],
+    ['{"suite": "other"}', /suite is "other"/],
+    ["{", /not JSON/],
+  ]) {
+    const p = promotionRepo();
+    fs.writeFileSync(p.file("plan_a"), text);
+    p.note();
+    const r = p.promote();
+    assert.deepEqual(r.promoted, []);
+    assert.match(r.refused[0].reason, re);
+    assert.equal(fs.readFileSync(p.file("plan_a"), "utf8"), text);
+  }
+});
+
+test("a staged case file is refused, whatever it changes", () => {
+  const p = promotionRepo();
+  p.put(p.staging, "backend/evals/cases/plan_a.json", CASE_TEXT("regression"));
+  p.put(p.staging, "backend/evals/cases/plan_new.json", "{}");
+  const r = p.run();
+  assert.deepEqual(r.accepted, []);
+  assert.deepEqual(r.rejected.map((x) => x.reason), ["path is not allowed", "path is not allowed"]);
+  assert.equal(fs.readFileSync(p.file("plan_a"), "utf8"), CASE_TEXT("capability"));
+});
+
+test("the report lists promotions and refusals", () => {
+  assert.match(reportSections({}), /## Eval promotions\n\n- Promoted to regression: none\.\n/);
+  const text = reportSections({ promotions: { promoted: ["plan_a"], refused: [{ id: "plan_b", reason: "it is already in the regression suite" }] } });
+  assert.match(text, /Promoted to regression: plan_a\./);
+  assert.match(text, /Refused: plan_b \(it is already in the regression suite\)/);
 });

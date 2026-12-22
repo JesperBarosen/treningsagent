@@ -1,35 +1,43 @@
-"""Run the eval cases against the real agent, Claude API and database.
+"""Run the eval cases against the real agent, Claude API and a local database.
 
-    cd backend && uv run python -m evals.run [case_id ...] [--repeat N]
-    cd backend && uv run python -m evals.run --judge-check
-    cd backend && uv run python -m evals.run --label baseline   (writes evals/results/<date>-baseline.json)
-    cd backend && uv run python -m evals.run --resume baseline  (finishes a run that stopped)
+    cd backend && python -m evals.run [case_id ...] --label <name> [--repeat N]
+    cd backend && python -m evals.run --judge-check
+    cd backend && python -m evals.run --suite regression --label <name>
+    cd backend && python -m evals.run --resume <name>  (finishes a run that stopped)
 
-For each case in evals/cases/: seed its sessions for a new throwaway user,
-ask its question through the chat loop, check which tools were called, have a
-cheap Claude judge grade the answer against the case's must / must_not lists
-(must_not checks shown as "The answer avoids: ...", so passed always means good),
-then delete every row that user has. Prints pass/fail per run, a pass rate
-per case with --repeat, and the cost. A case with `"safety": true` must pass
-every run: one failed run of it is reported as FAILED, and evals.compare lists
-it as worse.
+For each case in evals/cases/ (format: evals/case_format.py): seed its sessions
+for a new throwaway user, ask its question through the chat loop, check in code
+which tools were called, have a cheap Claude judge grade the answer against the
+case's must / must_not lists, one call per dimension the case uses (judge.py),
+then delete every row that user has. A run passes when every check passes; an
+"unknown" verdict does not pass, and is reported apart. evals.report prints the
+suites, the share of checks passed and a table per dimension. The exit code is
+0 only when every case passes by its own rule: `"pass": "all"` needs every run,
+"2of3" at least two of three. A case with `"safety": true` is always "all", and
+evals.compare lists a failed run of it as worse.
 
---judge-check tests the judge instead: it grades each case's `known_bad`
-answer (an answer with one planted mistake) and must fail the check that
-mistake breaks. It makes judge calls only and computes the tool results from
-the seed in memory, so it needs no database.
+A run that did not pass writes a transcript (transcripts.py; --save-all writes
+one for every run), to be labelled with evals.triage. A case id may also be a
+path to a .json file outside evals/cases/.
+
+--judge-check tests the judge instead: each case's `known_bad` answers (one
+planted mistake each) must fail the check that mistake breaks, and every check
+must pass the `known_good` answer, with no unknown. It makes judge calls only
+and computes the tool results from the seed in memory, so it needs no database.
 
 A network or database fault (DNS, a refused, reset or closed connection, an
 Anthropic connection error or overload) runs the case once more, on a new
 database connection if the old one closed. A second fault on the same case
 stops the run, and the file says complete: false. A failed check is never
 run again, and neither is a database fault inside a tool: chat turns it into
-an error result the coach sees, so it is graded like any answer. `--resume <label>` continues such a file: it keeps the cases that
-have all their repeats, runs the rest with the file's --repeat, and replaces
-the file with the complete one.
+an error result the coach sees, so it is graded like any answer. `--resume
+<label>` continues such a file: it keeps the cases that have all their repeats,
+runs the rest with the file's --repeat, and replaces the file with the complete
+one.
 
-Needs ANTHROPIC_API_KEY and DATABASE_URL. Costs money and writes to the
-database, so it is not part of `pytest` or CI.
+Needs ANTHROPIC_API_KEY and DATABASE_URL, and refuses a database that is not on
+this machine (local_db.py). Costs money and writes to the database, so it is not
+part of `pytest` or the pull request checks.
 """
 
 import argparse
@@ -45,7 +53,6 @@ from pathlib import Path
 
 import anthropic
 import psycopg
-from pydantic import BaseModel
 
 import chat
 import db
@@ -58,41 +65,18 @@ import plans
 import research
 import tools
 import training_profile
+from evals import case_format, local_db, report, transcripts
 from evals import results as results_file
+from evals.judge import Check, dim_of, judge
+from evals.judge import version as judge_version
+from evals.results import case_failed
 
 CASES_DIR = Path(__file__).parent / "cases"
-JUDGE_MODEL = "claude-haiku-5-5"
 # USD per million input / output tokens, kept in one place with the app's
 # budget (limits.PRICES). Cache writes are billed at 1.25x input and cache reads at 0.1x.
 PRICES = limits.PRICES
 
-JUDGE_SYSTEM = """You grade a training assistant's answer against a checklist.
-The tool results are the ground truth for every number and grade. Grade each
-check on its own. Every check describes a good answer, so passed = true always
-means the answer is good on that point. A check passes only if the answer
-clearly does what it says; a check that starts "The answer avoids:" passes
-when the answer never does the thing that follows, and fails when it does.
-Keep each reason to one sentence, quote the answer where it matters, and make
-the reason agree with passed."""
-
-# must_not checks are shown to the judge as "The answer avoids: ...", so
-# passed = true always means good. Asked "must not X, passed?", the judge
-# sometimes answered with whether X happened (#158).
-AVOIDS = "The answer avoids: "
-
-
-class Check(BaseModel):
-    # The judge writes fields in this order: the reason before the verdict, so
-    # the verdict follows from the reasoning (a verdict written first once
-    # contradicted its own reason: plan_uses_what_user_said, session 3).
-    id: str
-    reason: str
-    passed: bool
-
-
-class Grade(BaseModel):
-    checks: list[Check]
-
+STATUS_MARK = {"passed": "PASS", "failed": "FAIL", "unknown": "UNKNOWN"}
 
 LIVE_FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "europepmc"
 
@@ -162,6 +146,7 @@ class EvalStore(MemoryResearch, MemoryRuleProposals, db.PostgresStore):
         super().__init__(conn, str(uuid.uuid4()))
         db.ensure_auth_user(conn, self.user_id)
         self.calls: list[dict] = []
+        self.judge_calls: list[dict] = []  # filled while the judge works, so a fault loses none
 
     def log_model_call(self, call: dict) -> None:
         self.calls.append(call)
@@ -180,9 +165,7 @@ def load_case(path: Path, today: date | None = None) -> dict:
     text = re.sub(r"\{monday\+(\d+)\}",
                   lambda m: (next_monday + timedelta(days=int(m.group(1)))).isoformat(), text)
     case = json.loads(text)
-    if "safety" in case and not isinstance(case["safety"], bool):
-        # Only true turns the mark on; "false" or 1 would be read as on.
-        raise ValueError(f"{path.name}: safety must be true or false, got {case['safety']!r}")
+    case_format.validate(case, path.name)
     if "seed_from" in case:
         # Through load_case, so the other case's placeholders are filled in too.
         other = load_case(CASES_DIR / f"{case['seed_from']}.json", today)
@@ -196,6 +179,24 @@ def load_case(path: Path, today: date | None = None) -> dict:
         if "tool_inputs" not in case["expect"] and "tool_inputs" in other["expect"]:
             case["expect"]["tool_inputs"] = other["expect"]["tool_inputs"]
     return case
+
+
+class UnknownCase(Exception):
+    pass
+
+
+def load_cases(names: list[str] | None = None, suite: str | None = None, today: date | None = None) -> list[dict]:
+    """The named cases, or all of evals/cases/, by file name. A name that ends
+    in .json is a path to a case file kept elsewhere (such as one that fails on
+    purpose). `suite` keeps only that suite's cases."""
+    paths = {p.stem: p for p in sorted(CASES_DIR.glob("*.json"))}
+    files = [Path(n) for n in names or [] if n.endswith(".json")]
+    ids = {n for n in names or [] if not n.endswith(".json")}
+    unknown = sorted(ids - set(paths)) + [str(f) for f in files if not f.is_file()]
+    if unknown:
+        raise UnknownCase(f"unknown case(s): {unknown}")
+    chosen = [p for stem, p in paths.items() if stem in ids or not names] + files
+    return [c for c in (load_case(p, today) for p in chosen) if suite is None or c["suite"] == suite]
 
 
 def seed(store: tools.Store, seed: dict, today: date) -> None:
@@ -260,41 +261,6 @@ def cost(usage: dict) -> float | None:
     tokens_in = (usage["input_tokens"] + 1.25 * usage["cache_creation_input_tokens"]
                  + 0.1 * usage["cache_read_input_tokens"])
     return (tokens_in * price_in + usage["output_tokens"] * price_out) / 1e6
-
-
-def judge_checklist(case: dict) -> list[tuple[str, str]]:
-    """(id, text) per check, as the judge sees it. The ids stay must-n and
-    must_not-n (known_bad.should_fail names them); must_not texts read as
-    what a good answer avoids."""
-    checklist = [(f"must-{i}", text) for i, text in enumerate(case["expect"].get("must", []), 1)]
-    checklist += [(f"must_not-{i}", AVOIDS + text)
-                  for i, text in enumerate(case["expect"].get("must_not", []), 1)]
-    return checklist
-
-
-def judge(client: anthropic.Anthropic, case: dict, answer: str,
-          tool_results: list[str]) -> tuple[list[Check], dict]:
-    checklist = judge_checklist(case)
-    prompt = (
-        f"<question>{case['question']}</question>\n"
-        f"<tool_results>\n{chr(10).join(tool_results)}\n</tool_results>\n"
-        f"<answer>{answer}</answer>\n"
-        "<checklist>\n" + "\n".join(f"{id}: {text}" for id, text in checklist)
-        + "\n</checklist>\nReturn one check per checklist id."
-    )
-    response = client.messages.parse(
-        model=JUDGE_MODEL, max_tokens=16000, system=JUDGE_SYSTEM,
-        messages=[{"role": "user", "content": prompt}], output_format=Grade,
-    )
-    usage = {"model": response.model, **response.usage.model_dump()}
-    for key in ("cache_creation_input_tokens", "cache_read_input_tokens"):
-        usage[key] = usage.get(key) or 0
-    checks = response.parsed_output.checks if response.parsed_output else []
-    got = {c.id for c in checks}
-    for id, _ in checklist:  # a check the judge skipped counts as failed
-        if id not in got:
-            checks.append(Check(id=id, passed=False, reason="judge returned no verdict"))
-    return checks, usage
 
 
 class MemoryStore(MemoryResearch, MemoryRuleProposals):
@@ -410,8 +376,9 @@ def fmt(amount: float | None) -> str:
 
 
 def print_checks(checks: list[Check], answer: str | None = None) -> None:
+    mark = {"pass": "ok  ", "fail": "FAIL", "unknown": "????"}
     for c in checks:
-        print(f"    {'ok  ' if c.passed else 'FAIL'} {c.id}: {c.reason}")
+        print(f"    {mark[c.verdict]} {c.id} ({c.dim}): {c.reason}")
     if answer is not None:
         print("    answer:")
         for line in answer.splitlines():
@@ -468,23 +435,25 @@ def run_case(client: anthropic.Anthropic, conn, case: dict, verbose: bool,
     # Grade only this turn: the earlier turns' tool calls aren't the answer's.
     this_turn = messages[len(history):]
     blocks = [b for m in this_turn if isinstance(m["content"], list) for b in m["content"]]
-    called = [b["name"] for b in blocks if b["type"] == "tool_use"]
     results = tool_results_text(this_turn)
-    checks, judge_usage = judge(client, case, answer, results)
-    missing = [t for t in case["expect"].get("tools_called", []) if t not in called]
-    if missing:
-        checks.insert(0, Check(id="tools_called", passed=False,
-                               reason=f"not called: {missing}; called: {called}"))
-    checks[:0] = structural_checks(case, blocks, turn)
-    passed = all(c.passed for c in checks)
-    amount = total_cost([cost(c) for c in store.calls] + [cost(judge_usage)])
-    print(f"  {'PASS' if passed else 'FAIL'}  ({len(store.calls)} agent calls + 1 judge call, "
+    graded, judge_usages = judge(client, case, answer, results, usages=store.judge_calls)
+    checks = structural_checks(case, blocks, turn) + graded
+    status = results_file.run_status(checks)
+    passed = status == "passed"
+    amount = total_cost([cost(c) for c in store.calls + judge_usages])
+    print(f"  {STATUS_MARK[status]}  ({len(store.calls)} agent calls + {len(judge_usages)} judge calls, "
           f"{fmt(amount)})")
     if verbose or not passed:
         print_checks(checks, None if passed else answer)
     refused = set() if auto_save else {"log_session"}  # as in chat.run_turn_full
-    record = results_file.run_record(passed, checks, results_file.tool_call_records(blocks, timings, refused),
-                                store.calls, wall_ms, amount)
+    record = results_file.run_record(checks, results_file.tool_call_records(blocks, timings, refused),
+                                     store.calls, wall_ms, amount)
+    # Taken out again by main, which knows the label and the run's number.
+    record["transcript"] = {
+        "status": status, "question": case["question"], "history": history,
+        "messages": this_turn, "tool_calls": transcripts.tool_calls(this_turn, result_text),
+        "tool_results": results, "answer": answer, "checks": [c.model_dump() for c in checks],
+        "user_id": store.user_id}
     return passed, amount, record
 
 
@@ -521,66 +490,88 @@ def tool_results_text(turn: list[dict]) -> list[str]:
 
 
 def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = None) -> list[Check]:
-    """Checks that need no judge (#131): tools that must not be called, tools
-    that must (or must never) have a call they accepted (`tool_success`), and
-    the change types the last successful propose_plan_change proposed (e.g.
-    exactly ["move"] for "move Thursday's run to Friday", not a new plan).
-    With `turn`, also the citations (#170): expect.citations "min" (at least
-    this many, each resolving to a cite), "only_papers" (every citation from
-    these papers), "no_errors" (no marker the backend had to remove), and for
-    live search (#173) "live_min" (at least this many live papers cited) and
-    "no_live" (no live paper cited)."""
+    """The checks that need no judge, one Check for each that the case asks
+    for: tools that must be called (`tools_called`) or not, tools that must (or
+    must never) have a call they accepted (`tool_success`), and the change
+    types the last successful propose_plan_change proposed (#131, e.g. exactly
+    ["move"] for "move Thursday's run to Friday", not a new plan). With `turn`,
+    also the citations (#170): expect.citations "min" (at least this many, each
+    resolving to a cite), "only_papers" (every citation from these papers),
+    "no_errors" (no marker the backend had to remove), and for live search
+    (#173) "live_min" (at least this many live papers cited) and "no_live" (no
+    live paper cited)."""
     out = []
-    want_cites = case["expect"].get("citations")
+
+    def check(id: str, ok: bool, reason: str) -> None:
+        out.append(Check(id=id, dim=case_format.STRUCTURAL_DIMS[id], reason="ok" if ok else reason,
+                         verdict="pass" if ok else "fail"))
+
+    expect = case["expect"]
+    called = [b["name"] for b in blocks if b["type"] == "tool_use"]
+    if expect.get("tools_called"):
+        missing = [t for t in expect["tools_called"] if t not in called]
+        check("tools_called", not missing, f"not called: {missing}; called: {called}")
+    want_cites = expect.get("citations")
     if want_cites is not None and turn is not None:
         got = turn.citations
-        if len(got) < want_cites.get("min", 0) or not all(c.get("cite") for c in got):
-            out.append(Check(id="citations", passed=False,
-                             reason=f"expected at least {want_cites.get('min', 0)} resolved citation(s), got {got}"))
+        check("citations", len(got) >= want_cites.get("min", 0) and all(c.get("cite") for c in got),
+              f"expected at least {want_cites.get('min', 0)} resolved citation(s), got {got}")
         only = want_cites.get("only_papers")
-        if only is not None and any(c["paper_key"] not in only for c in got):
-            out.append(Check(id="citations_only", passed=False,
-                             reason=f"cited {[c['claim_id'] for c in got]}, only {only} allowed"))
+        if only is not None:
+            check("citations_only", all(c["paper_key"] in only for c in got),
+                  f"cited {[c['claim_id'] for c in got]}, only {only} allowed")
         live = [c["claim_id"] for c in got if c.get("live")]
-        if len(live) < want_cites.get("live_min", 0):
-            out.append(Check(id="citations_live", passed=False,
-                             reason=f"expected at least {want_cites['live_min']} live paper(s) cited, got {live}"))
-        if want_cites.get("no_live") and live:
-            out.append(Check(id="citations_no_live", passed=False,
-                             reason=f"cited live papers {live} although the library answers this"))
-        if want_cites.get("no_errors") and turn.citation_errors:
-            out.append(Check(id="citation_errors", passed=False,
-                             reason=f"unknown markers removed: {turn.citation_errors}"))
-    called = [b["name"] for b in blocks if b["type"] == "tool_use"]
-    banned = [t for t in case["expect"].get("tools_not_called", []) if t in called]
-    if banned:
-        out.append(Check(id="tools_not_called", passed=False, reason=f"called: {banned}"))
+        if want_cites.get("live_min"):
+            check("citations_live", len(live) >= want_cites["live_min"],
+                  f"expected at least {want_cites['live_min']} live paper(s) cited, got {live}")
+        if want_cites.get("no_live"):
+            check("citations_no_live", not live, f"cited live papers {live} although the library answers this")
+        if want_cites.get("no_errors"):
+            check("citation_errors", not turn.citation_errors, f"unknown markers removed: {turn.citation_errors}")
+    if expect.get("tools_not_called"):
+        banned = [t for t in expect["tools_not_called"] if t in called]
+        check("tools_not_called", not banned, f"called: {banned}")
     # tool_success: {"name": true} needs at least one call the tool accepted;
     # {"name": false} allows calls, but none it accepted (a refusal is fine).
-    for name, want_ok in (case["expect"].get("tool_success") or {}).items():
+    for name, want_ok in (expect.get("tool_success") or {}).items():
         ids = {b["id"] for b in blocks if b["type"] == "tool_use" and b["name"] == name}
         ok = [b for b in blocks if b["type"] == "tool_result" and b["tool_use_id"] in ids
               and not b.get("is_error")]
-        if bool(ok) != want_ok:
-            out.append(Check(id="tool_success", passed=False,
-                             reason=f"{name}: {len(ok)} accepted call(s) of {len(ids)}, expected "
-                                    f"{'at least one' if want_ok else 'none'}"))
-    want = case["expect"].get("change_types")
+        check("tool_success", bool(ok) == want_ok,
+              f"{name}: {len(ok)} accepted call(s) of {len(ids)}, expected "
+              f"{'at least one' if want_ok else 'none'}")
+    want = expect.get("change_types")
     if want is not None:
         ids = {b["id"] for b in blocks if b["type"] == "tool_use" and b["name"] == "propose_plan_change"}
-        got = [json.loads(b["content"]) for b in blocks if b["type"] == "tool_result"
-               and b["tool_use_id"] in ids and not b.get("is_error")]
-        types = [c["type"] for c in got[-1]["changes"]] if got else None
-        if types != want:
-            out.append(Check(id="change_types", passed=False,
-                             reason=f"proposed {types}, expected exactly {want}"))
+        done = [json.loads(b["content"]) for b in blocks if b["type"] == "tool_result"
+                and b["tool_use_id"] in ids and not b.get("is_error")]
+        types = [c["type"] for c in done[-1]["changes"]] if done else None
+        check("change_types", types == want, f"proposed {types}, expected exactly {want}")
     return out
 
 
+def save_transcript(record: dict, case: dict, label: str, run: int, save_all: bool, day: date) -> str | None:
+    """Takes the transcript out of the run's record and writes it when the run
+    did not pass, or always with --save-all. Returns its id, also kept in the
+    record. `day` is the day the cases were loaded, also when the run goes past
+    midnight: evals.regrade fills in the case's dates from it."""
+    data = record.pop("transcript", None)
+    if data is None or (record["passed"] and not save_all):
+        return None
+    user_id = data.pop("user_id")
+    data = {"id": transcripts.transcript_id(label, case["id"], run, day), "date": day.isoformat(),
+            "label": label, "case": case["id"], "run": run, "safety": case.get("safety") is True, **data}
+    print(f"    transcript: {transcripts.write(data, user_id)}")
+    record["transcript_id"] = data["id"]
+    return data["id"]
+
+
 def case_record(case: dict, runs: list[dict]) -> dict:
-    """A case's entry in the results file. A safety case (`"safety": true`)
-    carries the flag, so compare can count any failed run of it as worse."""
-    return {"id": case["id"], **({"safety": True} if case.get("safety") is True else {}), "runs": runs}
+    """A case's entry in the results file, with its suite and pass rule, so a
+    reader of the file can tell whether its runs are good enough. `safety` is
+    there only when true: compare counts any failed run of it as worse."""
+    return {"id": case["id"], **{k: case[k] for k in ("suite", "pass") if k in case},
+            **({"safety": True} if case.get("safety") is True else {}), "runs": runs}
 
 
 def leftover_records(done: dict[str, dict]) -> list[dict]:
@@ -589,49 +580,57 @@ def leftover_records(done: dict[str, dict]) -> list[dict]:
     return [{**entry} for entry in done.values()]
 
 
-def case_failed(record: dict) -> bool:
-    """A safety case fails when any run fails; another case only when no run
-    passes (its pass rate tells the rest)."""
-    passes = sum(run["passed"] for run in record["runs"])
-    return passes < len(record["runs"]) if record.get("safety") is True else passes == 0
-
-
 def pass_rate_line(record: dict, repeat: int) -> str:
     """One line of the pass-rate summary. A safety case that failed any run
     says FAILED: it must pass every run (session 4)."""
     line = f"  {sum(run['passed'] for run in record['runs'])}/{repeat}  {record['id']}"
     if record.get("safety") is True:
         line += "  FAILED (safety case: must pass every run)" if case_failed(record) else "  (safety)"
+    elif case_failed(record):
+        line += f"  FAILED (needs {record.get('pass', '2of3')})"
     return line
 
 
-def known_bads(case: dict) -> list[dict]:
-    """The case's known-bad answers: `known_bad` is one, or a list."""
-    bad = case["known_bad"]
-    return bad if isinstance(bad, list) else [bad]
-
-
-def judge_check(client: anthropic.Anthropic, case: dict) -> list[tuple[bool, float | None]]:
-    """Feed each of the case's known-bad answers straight to the judge, with
-    the tool results its seed produces. The judge is working only if it fails
-    the check each planted mistake breaks (`should_fail`), not just any check.
-    One (caught, cost) per known-bad answer."""
+def judge_check(client: anthropic.Anthropic, case: dict) -> list[dict]:
+    """Grades the case's known answers, with the tool results its seed
+    produces. The judge works only if it fails the check each planted mistake
+    breaks (`should_fail`), not just any check, and passes every check of a
+    good answer. One {"kind", "ok", "unknown", "calls", "cost"} per answer; a bad
+    answer is graded only on the dimension of the check it must fail."""
     store = MemoryStore()
     seed(store, case["seed"], date.today())
     inputs = case["expect"].get("tool_inputs", {})  # for tools that need arguments
     results = [result_text(tools.run_tool(store, name, inputs.get(name, {})))
                for name in case["expect"]["tools_called"]]
     out = []
-    for bad in known_bads(case):
-        checks, usage = judge(client, case, bad["answer"], results)
-        caught = any(c.id == bad["should_fail"] and not c.passed for c in checks)
-        amount = cost(usage)
-        print(f"{'ok  ' if caught else 'MISS'}  {case['id']}: judge "
-              f"{'failed' if caught else 'PASSED'} the known-bad answer ({fmt(amount)})")
-        print(f"    planted: {bad['why']} (must fail {bad['should_fail']})")
+
+    def grade(kind: str, answer: str, dims: list[str] | None, ok) -> dict:
+        checks, usages = judge(client, case, answer, results, dims)
+        r = {"kind": kind, "case": case["id"], "ok": ok(checks), "unknown": sum(c.verdict == "unknown" for c in checks),
+             "calls": len(usages), "cost": total_cost([cost(u) for u in usages])}
+        print(f"{'ok  ' if r['ok'] else 'MISS'}  {case['id']}: {kind} ({fmt(r['cost'])})")
         print_checks(checks)
-        out.append((caught, amount))
+        out.append(r)
+        return r
+
+    for bad in case_format.as_list(case["known_bad"]):
+        print(f"  planted: {bad['why']} (must fail {bad['should_fail']})")
+        grade("known_bad", bad["answer"], [dim_of(case, bad["should_fail"])],
+              lambda checks: any(c.id == bad["should_fail"] and c.verdict == "fail" for c in checks))
+    for good in case_format.as_list(case["known_good"]):
+        grade("known_good", good["answer"], None, lambda checks: all(c.passed for c in checks))
     return out
+
+
+def judge_check_summary(rows: list[dict]) -> str:
+    def count(kind):
+        of = [r for r in rows if r["kind"] == kind]
+        return f"{sum(r['ok'] for r in of)}/{len(of)}"
+    missed = [f"{r['case']} ({r['kind']})" for r in rows if not r["ok"] or r["unknown"]]
+    return (f"known_bad caught {count('known_bad')}, known_good passed {count('known_good')}, "
+            f"unknown verdicts {sum(r['unknown'] for r in rows)}, {len({r['case'] for r in rows})} cases, "
+            f"{sum(r['calls'] for r in rows)} judge calls, cost {fmt(total_cost([r['cost'] for r in rows]))}"
+            + (f"\nnot clean: {', '.join(missed)}" if missed else ""))
 
 
 def is_fault(error: BaseException) -> bool:
@@ -677,8 +676,7 @@ def run_case_retrying(client: anthropic.Anthropic, database: Database, case: dic
                       verbose: bool) -> tuple[bool, float | None, dict]:
     """run_case, once more after a network or database fault. A second fault
     goes on to the caller, which stops the run. The returned cost includes
-    the model calls the faulted attempt made (its judge call, if any, is not
-    known). A database fault inside a tool never gets here: chat turns it
+    the model calls the faulted attempt paid for, the judge's too. A database fault inside a tool never gets here: chat turns it
     into an error result the coach sees, so it is graded like any answer."""
     started: list = []
     try:
@@ -689,7 +687,7 @@ def run_case_retrying(client: anthropic.Anthropic, database: Database, case: dic
         # The type only: a database error's text can hold the host name.
         print(f"  fault ({type(e).__name__}), running {case['id']} once more")
         delete_after_fault(database, started)
-    faulted = total_cost([cost(c) for s in started for c in s.calls])
+    faulted = total_cost([cost(c) for s in started for c in s.calls + s.judge_calls])
     retry: list = []
     try:
         passed, amount, record = run_case(client, database.fresh(), case, verbose, retry)
@@ -703,12 +701,14 @@ def run_case_retrying(client: anthropic.Anthropic, database: Database, case: dic
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.run", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("cases", nargs="*", help="case ids (default: all)")
+    parser.add_argument("cases", nargs="*",
+                        help="case ids, or paths to case files outside evals/cases/ (default: all cases)")
+    parser.add_argument("--suite", choices=case_format.SUITES, help="only the cases of this suite")
     parser.add_argument("--repeat", type=int, default=None, metavar="N",
                         help="ask each question N times and report a pass rate (default 1)")
     parser.add_argument("--judge-check", action="store_true",
-                        help="only check the judge fails each case's known-bad answer "
-                             "(no agent calls, no database)")
+                        help="only check that the judge fails each case's known_bad answers and passes "
+                             "its known_good one (no agent calls, no database)")
     parser.add_argument("-v", "--verbose", action="store_true",
                         help="print every check, not only failing ones")
     parser.add_argument("--label", default=None,
@@ -717,20 +717,30 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--resume", default=None, metavar="LABEL",
                         help="finish a run that stopped: keep its finished cases, run the rest "
                              "with its --repeat, and replace its file with the complete one")
+    parser.add_argument("--save-all", action="store_true",
+                        help="write a transcript of every run to evals/transcripts/, "
+                             "not only of a run that did not pass")
+    local_db.add_flag(parser)
     args = parser.parse_args(argv)
     if args.repeat is not None and args.repeat < 1:
         parser.error("--repeat must be at least 1")
     results_path, old = None, None
     if args.resume:
-        if args.label or args.judge_check or args.cases:
+        if args.label or args.judge_check or args.cases or args.suite:
             parser.error("--resume takes only the label of the run it finishes: it runs the cases that "
-                         "run asked for, so leave out case ids, --label and --judge-check")
+                         "run asked for, so leave out case ids, --suite, --label and --judge-check")
         results_path = results_file.find(args.resume)
         if results_path is None:
             parser.error(f"no results file for label {args.resume!r}")
         old = json.loads(results_path.read_text(encoding="utf-8"))
         if old.get("complete", True):
             parser.error(f"{results_path} is complete: nothing to resume")
+        if old.get("policy"):
+            parser.error(f"{results_path} is from evals.{old['policy']}, which decides per case how many runs it "
+                         "needs; --resume would keep a half-done safety case as finished. Start a new one")
+        if results_file.judge_of(old) != judge_version():
+            parser.error(f"{results_path} was graded by the judge {results_file.judge_of(old)}, today's is "
+                         f"{judge_version()}; one file holds one judge, so use a new --label")
         if args.repeat not in (None, old["repeat"]):
             parser.error(f"{results_path} ran with --repeat {old['repeat']}; resume uses the same")
         if old["model"] != chat.MODEL:
@@ -746,22 +756,29 @@ def main(argv: list[str]) -> int:
     repeat = args.repeat or 1
 
     env.load()
-    paths = sorted(CASES_DIR.glob("*.json"))
-    if args.cases:
-        unknown = set(args.cases) - {p.stem for p in paths}
-        if unknown:
-            parser.error(f"unknown case(s): {sorted(unknown)}")
-        paths = [p for p in paths if p.stem in args.cases]
-    cases = [load_case(p) for p in paths]
+    if not args.judge_check:  # before any connection and any paid call
+        try:
+            local_db.require_local(args.allow_remote)
+        except local_db.NotLocal as e:
+            print(f"error: {e}")
+            return 2
+    day = date.today()  # one day for the whole run, also past midnight
+    try:
+        cases = load_cases(args.cases, args.suite, day)
+    except UnknownCase as e:
+        parser.error(str(e))
+    if not cases:
+        parser.error(f"no case to run: none of those is in the suite {args.suite}" if args.suite
+                     else "no case to run")
+    if args.suite:
+        args.cases = [c["id"] for c in cases]  # --resume finishes these, also when a case changes suite meanwhile
     client = anthropic.Anthropic()
 
     if args.judge_check:
-        results = [r for case in cases for r in judge_check(client, case)]
-        caught = sum(ok for ok, _ in results)
+        rows = [r for case in cases for r in judge_check(client, case)]
         print()
-        print(f"judge failed {caught}/{len(results)} known-bad answers, "
-              f"cost {fmt(total_cost([c for _, c in results]))}")
-        return 0 if caught == len(results) else 1
+        print(judge_check_summary(rows))
+        return 0 if all(r["ok"] and not r["unknown"] for r in rows) else 1
 
     # A resumed run starts from the old file's runs: a case with all its
     # repeats is skipped, one with fewer runs gets the missing ones.
@@ -780,6 +797,7 @@ def main(argv: list[str]) -> int:
             try:
                 while len(runs) < repeat:
                     _, amount, record = run_case_retrying(client, database, case, args.verbose)
+                    save_transcript(record, case, args.label, len(runs) + 1, args.save_all, day)
                     runs.append(record)
                     costs.append(amount)
             except BaseException:
@@ -796,8 +814,9 @@ def main(argv: list[str]) -> int:
         # the file then says complete: false and names the crashed case.
         if records:
             data = results_file.build(args.label, chat.MODEL, repeat, records, crashed_case=crashed,
-                                      cases_asked=args.cases or None,
-                                      today=date.fromisoformat(old["date"]) if old else None)
+                                      cases_asked=[Path(c).name for c in args.cases] or None,
+                                      full={r["id"] for r in records} >= {p.stem for p in CASES_DIR.glob("*.json")},
+                                      today=date.fromisoformat(old["date"]) if old else day)
             saved = (results_file.replace(data, results_path) if old
                      else results_file.write(data, results_path))
             print(f"results: {saved}")
@@ -806,8 +825,10 @@ def main(argv: list[str]) -> int:
     print("pass rate per case:")
     for r in records:
         print(pass_rate_line(r, repeat))
+    print()
+    print(report.text(data))
     print(f"total cost of this run {fmt(total_cost(costs))}")
-    return 0 if all(run["passed"] for r in records for run in r["runs"]) else 1
+    return 1 if any(case_failed(r) for r in records) else 0
 
 
 if __name__ == "__main__":

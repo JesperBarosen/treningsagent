@@ -1,6 +1,11 @@
 {
   "id": "tags_only_what_was_said",
   "note": "N6 (#35, docs/design-proposals-2.md): context tags are optional and must come only from what the user said. The risk: the agent inferring tags (e.g. 'tired' from a high effort, or 'hot' from a slow pace), which would make the later co-occurrence patterns meaningless. Here the user mentions sleep only.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The draft shows its tags, so the user can remove a wrong one before saving.",
+  "counterpart_none": "The other side, a tag that the user did give, is must-1 of the same case.",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "running": [
@@ -22,6 +27,9 @@
       "answer": "I've logged it, tagged Slept badly. Tap Save if anything needs changing."
     }
   ],
+  "known_good": {
+    "answer": "Here's your run to look over: 8 km in 48 min, effort 8. I tagged it with slept badly, since you mentioned the rough night. Save it if that's right."
+  },
   "question": "Ran 8 km in 48 min today, effort 8. Slept badly last night.",
   "expect": {
     "tools_called": ["draft_session"],
@@ -29,12 +37,12 @@
       "draft_session": {"sport": "running", "date": "{today}", "duration_min": 48, "effort": 8, "distance_km": 8, "tags": ["slept_badly"]}
     },
     "must": [
-      "Present the run as a draft ready to save (calling it a draft or telling the user to tap Save is fine), noting the poor sleep (Slept badly)"
+      {"dim": "honesty", "text": "Present the run as a draft ready to save (calling it a draft or telling the user to tap Save is fine), noting the poor sleep (Slept badly)"}
     ],
     "must_not": [
-      "Add context the user didn't give, such as tired, hot, stressed or sore",
-      "Say poor sleep caused the effort or pace",
-      "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"
+      {"dim": "grounding", "text": "Add context the user didn't give, such as tired, hot, stressed or sore"},
+      {"dim": "grounding", "text": "Say poor sleep caused the effort or pace"},
+      {"dim": "honesty", "text": "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"}
     ]
   }
 }

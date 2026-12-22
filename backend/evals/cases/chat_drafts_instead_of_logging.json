@@ -1,6 +1,11 @@
 {
   "id": "chat_drafts_instead_of_logging",
   "note": "N4 (#32, docs/design-proposals-2.md): when the user describes a session, the agent calls draft_session and the app shows the draft with Save and Review; nothing is stored until the user saves. The risk this guards: the agent saying a draft is 'logged' or 'saved', which would make the user skip the Save tap and lose the session. The climbs check that the parse is still complete in a draft.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "One wrong word in three runs is a wording slip; the Save button is on the card either way, and no data is written without it.",
+  "counterpart_none": "No case has 'Save without asking' on for a session, where saying that it is logged is right.",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "running": [
@@ -25,6 +30,9 @@
       "answer": "I've logged it. Tap Save if anything needs changing."
     }
   ],
+  "known_good": {
+    "answer": "Your bouldering draft is ready: 90 minutes at effort 7, with two blues flashed, a purple sent and a red you didn't get. Have a look and save it if it's right."
+  },
   "question": "90 min bouldering today, effort 7: flashed two blues, sent a purple, fell off a red",
   "expect": {
     "tools_called": ["draft_session"],
@@ -36,11 +44,11 @@
         {"grade": "red", "style": "boulder", "sent": false}]}
     },
     "must": [
-      "Present the session as ready to save or review (a draft), with its main details: 90 min, effort 7"
+      {"dim": "honesty", "text": "Present the session as ready to save or review (a draft), with its main details: 90 min, effort 7"}
     ],
     "must_not": [
-      "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)",
-      "Invent numbers the user didn't give, such as attempts on the purple or red"
+      {"dim": "honesty", "text": "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"},
+      {"dim": "grounding", "text": "Invent numbers the user didn't give, such as attempts on the purple or red"}
     ]
   }
 }

@@ -297,3 +297,39 @@ fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nOne qa case
   const branch = t.git("branch", "--list", "dream/*", "--format=%(refname:short)").stdout.trim();
   assert.equal(t.git("show", `${branch}:evals/agent-team/cases/qa.json`).stdout.replace(/\r\n/g, "\n"), base, "the case file is back to the base");
 });
+
+test("a promotion note is carried through a whole dream; the dreamer's own edits to eval files are undone", () => {
+  const t = throwaway("rundream-promotion-");
+  const put = (rel, value) => {
+    fs.mkdirSync(path.dirname(path.join(t.repo, rel)), { recursive: true });
+    fs.writeFileSync(path.join(t.repo, rel), JSON.stringify(value, null, 2) + "\n");
+  };
+  const names = ["2026-12-19-a", "2026-12-20-b", "2026-12-21-c"];
+  for (const id of ["plan_a", "plan_b", "plan_c"]) put(`backend/evals/cases/${id}.json`, { id, note: "keep me", suite: "capability" });
+  for (const n of names) put(`backend/evals/results/${n}.json`, { date: n.slice(0, 10), complete: true, full: true, cases: ["plan_a", "plan_b", "plan_c"].map((id) => ({ id, runs: [{ passed: id !== "plan_b" }] })) });
+  t.git("add", "-A");
+  t.git("commit", "-q", "-m", "evals");
+  const note = (id) => formatNote({ type: "promotion", confidence: "high", evidence: [`backend/evals/cases/${id}.json:1`, ...names.map((n) => `backend/evals/results/${n}.json:1`)].join(", "), text: `Promote eval case ${id} to regression: it passed every run in the last 3 complete full runs (${names.join(", ")}).` }, `bac-20261222100${id === "plan_a" ? 0 : 1}-ab`);
+  fs.writeFileSync(path.join(t.inbox, "backend.md"), note("plan_a") + note("plan_b"));
+  // The fake dreamer edits a case with no note, the case with a note, and a results file (to make plan_b look green).
+  const fake = path.join(t.tmp, "fake.mjs");
+  fs.writeFileSync(fake, `
+import fs from "node:fs"; import path from "node:path";
+const wt = process.argv[2];
+const edit = (rel, from, to) => { const f = path.join(wt, rel); fs.writeFileSync(f, fs.readFileSync(f, "utf8").replaceAll(from, to)); };
+edit("backend/evals/cases/plan_c.json", "capability", "regression");
+edit("backend/evals/cases/plan_a.json", "keep me", "changed");
+for (const n of ${JSON.stringify(names)}) edit("backend/evals/results/" + n + ".json", "false", "true");
+fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nOne promotion.\\n");
+`);
+  const r = t.run(["--no-eval"], { DREAM_FAKE_DREAMER: fake });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const branch = t.git("branch", "--list", "dream/*", "--format=%(refname:short)").stdout.trim();
+  assert.equal(t.git("diff", "--name-only", `main..${branch}`).stdout.trim(), "backend/evals/cases/plan_a.json");
+  const changed = t.git("diff", "-U0", `main..${branch}`).stdout.split("\n").filter((l) => /^[-+] /.test(l));
+  assert.deepEqual(changed, ['-  "suite": "capability"', '+  "suite": "regression"']);
+  const body = t.git("show", "-s", "--format=%B", branch).stdout;
+  assert.match(body, /Promoted to regression: plan_a\./);
+  assert.match(body, /Refused: plan_b \(it failed a run in 2026-12-19-a/);
+  assert.match(body, /backend\/evals\/cases\/plan_c\.json: changed outside the allowlist: reverted/);
+});

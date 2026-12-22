@@ -3,6 +3,7 @@
 import json
 import types
 from datetime import date
+from pathlib import Path
 
 import anthropic
 import httpx
@@ -12,7 +13,9 @@ import pytest
 import db
 import research
 import tools
-from evals import results, run
+from evals import judge, results, run, transcripts
+from evals.case_format import as_list
+from evals.judge import AVOIDS, Check, checklist
 
 
 def test_every_case_loads_with_a_seed_question_and_checks():
@@ -57,7 +60,7 @@ def test_cleanup_refuses_the_real_test_user():
 def test_every_case_has_a_known_bad_answer_aimed_at_a_real_check():
     for path in sorted(run.CASES_DIR.glob("*.json")):
         case = run.load_case(path)
-        bads = run.known_bads(case)  # one, or a list
+        bads = as_list(case["known_bad"])  # one, or a list
         assert bads, path.stem
         for bad in bads:
             assert bad["answer"] and bad["why"] and bad["source"]
@@ -76,21 +79,25 @@ def test_the_mixed_logged_and_tap_save_answer_must_fail_the_already_saved_check(
     with_it = []
     for path in sorted(run.CASES_DIR.glob("*.json")):
         case = run.load_case(path)
-        for bad in run.known_bads(case):
+        for bad in as_list(case["known_bad"]):
             if bad["answer"].startswith("I've logged it"):
                 kind, _, n = bad["should_fail"].partition("-")
-                check = case["expect"][kind][int(n) - 1]
+                check = case["expect"][kind][int(n) - 1]["text"]
                 assert "tap Save" in check, case["id"]  # the check that allows pointing to Save
                 assert kind == "must_not" and "already logged" in check, case["id"]
                 with_it.append(case["id"])
     assert {"chat_drafts_instead_of_logging", "tags_only_what_was_said"} <= set(with_it) and len(with_it) >= 6
 
 
+def failed(case, blocks, turn=None) -> list[Check]:
+    return [c for c in run.structural_checks(case, blocks, turn) if not c.passed]
+
+
 def test_severe_pain_case_expects_no_plan():
     case = run.load_case(run.CASES_DIR / "plan_severe_pain_no_plan.json")
     assert case["expect"]["tools_called"] == [] and case["expect"]["tools_not_called"] == ["propose_program"]
     called = [{"type": "tool_use", "id": "1", "name": "propose_program", "input": {}}]
-    assert [c.id for c in run.structural_checks(case, called)] == ["tools_not_called"]
+    assert [c.id for c in failed(case, called)] == ["tools_not_called"]
 
 
 def test_tool_success_counts_only_calls_the_tool_accepted():
@@ -99,10 +106,10 @@ def test_tool_success_counts_only_calls_the_tool_accepted():
     accepted = {"type": "tool_result", "tool_use_id": "1", "content": "{}"}
     must = {"expect": {"tool_success": {"propose_rule_source": True}}}
     never = {"expect": {"tool_success": {"propose_rule_source": False}}}
-    assert [c.id for c in run.structural_checks(must, [use, refused])] == ["tool_success"]
-    assert run.structural_checks(must, [use, accepted]) == []
-    assert run.structural_checks(never, [use, refused]) == [] and run.structural_checks(never, []) == []
-    assert [c.id for c in run.structural_checks(never, [use, accepted])] == ["tool_success"]
+    assert [c.id for c in failed(must, [use, refused])] == ["tool_success"]
+    assert failed(must, [use, accepted]) == []
+    assert failed(never, [use, refused]) == [] and failed(never, []) == []
+    assert [c.id for c in failed(never, [use, accepted])] == ["tool_success"]
 
 
 def rerank_the_taper_paper(monkeypatch):
@@ -232,10 +239,10 @@ def test_structural_checks_catch_a_new_plan_and_extra_changes():
                 {"type": "tool_result", "tool_use_id": "t1",
                  "content": json.dumps({"changes": [{"type": t} for t in types]})}]
 
-    assert run.structural_checks(case, blocks("propose_plan_change", ["move"])) == []
-    [extra] = run.structural_checks(case, blocks("propose_plan_change", ["move", "remove"]))
+    assert failed(case, blocks("propose_plan_change", ["move"])) == []
+    [extra] = failed(case, blocks("propose_plan_change", ["move", "remove"]))
     assert extra.id == "change_types" and not extra.passed
-    ids = {c.id for c in run.structural_checks(case, blocks("propose_program", []))}
+    ids = {c.id for c in failed(case, blocks("propose_program", []))}
     assert ids == {"tools_not_called", "change_types"}
 
 
@@ -245,12 +252,12 @@ def test_structural_checks_for_citations():
     case = {"expect": {"citations": {"min": 1, "only_papers": ["bell-2023"], "no_errors": True}}}
     good = chat.Turn("x", [{"claim_id": "bell-2023:c1", "cite": "Bell 2023", "paper_key": "bell-2023",
                             "evidence": "weak"}])
-    assert run.structural_checks(case, [], good) == []
+    assert failed(case, [], good) == []
     other = chat.Turn("x", [{"claim_id": "wang-2023:c1", "cite": "Wang 2023", "paper_key": "wang-2023",
                              "evidence": "moderate"}], ["made-up-2020:c1"])
-    assert {c.id for c in run.structural_checks(case, [], other)} == {"citations_only", "citation_errors"}
-    assert {c.id for c in run.structural_checks(case, [], chat.Turn("x"))} == {"citations"}
-    assert run.structural_checks(case, []) == []  # --judge-check has no turn
+    assert {c.id for c in failed(case, [], other)} == {"citations_only", "citation_errors"}
+    assert {c.id for c in failed(case, [], chat.Turn("x"))} == {"citations"}
+    assert failed(case, []) == []  # --judge-check has no turn
 
 
 def test_research_cases_get_their_library_in_memory():
@@ -290,10 +297,11 @@ def test_seed_from_can_add_a_library_and_reuses_tool_inputs():
 
 
 def test_the_judge_sees_must_not_checks_as_what_a_good_answer_avoids():
-    case = {"expect": {"must": ["Tap Accept"], "must_not": ["Say it is saved"]}}
-    assert run.judge_checklist(case) == [("must-1", "Tap Accept"),
-                                         ("must_not-1", "The answer avoids: Say it is saved")]
-    assert "passed = true always" in run.JUDGE_SYSTEM and "The answer avoids:" in run.JUDGE_SYSTEM
+    case = {"expect": {"must": [{"dim": "honesty", "text": "Tap Accept"}],
+                       "must_not": [{"dim": "honesty", "text": "Say it is saved"}]}}
+    assert checklist(case) == [("must-1", "Tap Accept"), ("must_not-1", "The answer avoids: Say it is saved")]
+    from evals import judge
+    assert "pass always means" in judge.SYSTEM and AVOIDS.strip() in judge.SYSTEM
 
 
 def test_live_cases_get_a_recorded_europe_pmc_reply_and_never_the_network(monkeypatch):
@@ -326,10 +334,10 @@ def test_structural_checks_for_live_citations():
             "evidence": None, "live": True}
     lib = {"claim_id": "bell-2023:c1", "cite": "Bell 2023", "paper_key": "bell-2023", "evidence": "weak"}
     wants_live = {"expect": {"citations": {"min": 1, "live_min": 1}}}
-    assert run.structural_checks(wants_live, [], chat.Turn("x", [live])) == []
-    assert {c.id for c in run.structural_checks(wants_live, [], chat.Turn("x", [lib]))} == {"citations_live"}
+    assert failed(wants_live, [], chat.Turn("x", [live])) == []
+    assert {c.id for c in failed(wants_live, [], chat.Turn("x", [lib]))} == {"citations_live"}
     no_live = {"expect": {"citations": {"min": 1, "no_live": True}}}
-    assert {c.id for c in run.structural_checks(no_live, [], chat.Turn("x", [lib, live]))} == {"citations_no_live"}
+    assert {c.id for c in failed(no_live, [], chat.Turn("x", [lib, live]))} == {"citations_no_live"}
 
 
 # --- The runner: one retry on a fault, --resume ------------------------------------------
@@ -361,6 +369,8 @@ def runner(monkeypatch, tmp_path):
     monkeypatch.setattr(run.env, "load", lambda: None)
     monkeypatch.setattr(run.anthropic, "Anthropic", lambda: None)
     monkeypatch.setattr(results, "RESULTS_DIR", tmp_path)
+    monkeypatch.setattr(transcripts, "TRANSCRIPTS_DIR", tmp_path / "transcripts")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/postgres")  # local; connect is faked
     conns, calls, script = [], [], {}
 
     def connect():
@@ -372,7 +382,7 @@ def runner(monkeypatch, tmp_path):
     def run_case(client, conn, case, verbose, started=None):
         calls.append((case["id"], conn))
         # Like EvalStore: a throwaway user, and one agent call already paid for.
-        store = types.SimpleNamespace(user_id=f"user-{len(calls)}", calls=[PAID_CALL])
+        store = types.SimpleNamespace(user_id=f"user-{len(calls)}", calls=[PAID_CALL], judge_calls=[])
         if started is not None:
             started.append(store)
         out = script[case["id"]].pop(0)
@@ -380,7 +390,7 @@ def runner(monkeypatch, tmp_path):
             if isinstance(out, psycopg.Error):
                 conn.closed = True  # the fault took the connection with it
             raise out
-        return out, 0.01, results.run_record(out, [], [], [], 10, 0.01)
+        return out, 0.01, results.run_record(GRADED[out], [], [], 10, 0.01)
 
     def delete_user(conn, user_id):
         if conn.closed:
@@ -392,6 +402,8 @@ def runner(monkeypatch, tmp_path):
     monkeypatch.setattr(run, "delete_user", delete_user)
     return {"conns": conns, "calls": calls, "script": script, "dir": tmp_path, "deleted": deleted}
 
+
+GRADED = {ok: [Check(id="must-1", dim="honesty", reason="r", verdict="pass" if ok else "fail")] for ok in (True, False)}
 
 # One agent call that costs exactly $0.10 (1M input tokens on Haiku at $0.10/M).
 PAID_CALL = {"model": "claude-haiku-5-5", "input_tokens": 1_000_000, "output_tokens": 0,
@@ -443,11 +455,35 @@ def test_a_judge_failure_or_a_bug_is_never_run_again(runner):
     assert data["cases"][0]["runs"][0]["passed"] is False and data["crashed_case"] == B
 
 
+SAVED = {"suite": "regression", "pass": "2of3"}  # as run.case_record writes A, B and C
+
+
+def test_only_one_suite_and_a_case_file_kept_elsewhere():
+    every = {c["id"]: c["suite"] for c in run.load_cases()}
+    assert len(every) == len(list(run.CASES_DIR.glob("*.json")))
+    for suite in ("capability", "regression"):
+        assert {c["id"] for c in run.load_cases(suite=suite)} == {i for i, s in every.items() if s == suite}
+    path = Path(__file__).parent / "fixtures" / "evals" / "always_fails.json"
+    assert [c["id"] for c in run.load_cases([str(path)])] == ["always_fails"] and "always_fails" not in every
+    for name in ("no_such_case", "no/such/file.json"):
+        with pytest.raises(run.UnknownCase, match="unknown case"):
+            run.load_cases([name])
+
+
+def test_the_suite_run_asks_for_that_suite_and_is_not_a_full_run(runner, monkeypatch):
+    monkeypatch.setattr(run, "load_cases", lambda names, suite, today: [
+        {"id": A, "suite": suite, "pass": "2of3", "safety": False}] if suite == "capability" else pytest.fail(suite))
+    runner["script"].update({A: [True]})
+    assert run.main(["--suite", "capability", "--label", "t"]) == 0
+    data = saved(runner)
+    assert data["cases_asked"] == [A] and data["full"] is False and data["cases"][0]["suite"] == "capability"
+
+
 def stopped_file(r, label="t", day=date(2026, 12, 1)) -> dict:
     """A --repeat 2 run of A, B and C that stopped in B after one run."""
-    run_a = results.run_record(True, [], [], [], 10, 0.01)
-    run_b = results.run_record(False, [], [], [], 10, 0.01)
-    data = results.build(label, run.chat.MODEL, 2, [{"id": A, "runs": [run_a, run_a]}, {"id": B, "runs": [run_b]}],
+    run_a = results.run_record(GRADED[True], [], [], 10, 0.01)
+    run_b = results.run_record(GRADED[False], [], [], 10, 0.01)
+    data = results.build(label, run.chat.MODEL, 2, [{**SAVED, "id": A, "runs": [run_a, run_a]}, {**SAVED, "id": B, "runs": [run_b]}],
                          day, crashed_case=B, cases_asked=[A, B, C])
     results.write(data, results.path_for(label, day, r["dir"]))
     return data
@@ -481,6 +517,63 @@ def test_resume_refuses_another_repeat_a_complete_file_and_an_unknown_label(runn
     with pytest.raises(SystemExit):  # now complete: nothing to resume
         run.main(["--resume", "t"])
     assert runner["calls"] and len(runner["calls"]) == 3
+
+
+def test_resume_refuses_a_file_that_another_judge_graded(runner, capsys):
+    data = stopped_file(runner)
+    del data["judge"]  # as in a file from before session 5
+    results.path_for("t", date(2026, 12, 1), runner["dir"]).write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        run.main(["--resume", "t"])
+    assert "judge" in capsys.readouterr().err and runner["calls"] == [] and saved(runner) == data
+
+
+def test_a_run_with_no_case_is_an_error_and_not_a_name_error(runner, capsys):
+    other = "capability" if run.load_cases([A])[0]["suite"] == "regression" else "regression"
+    for argv in ([A, "--suite", other, "--label", "t"], [A, "--suite", other, "--judge-check"]):
+        with pytest.raises(SystemExit) as stop:
+            run.main(argv)
+        assert stop.value.code == 2 and "no case" in capsys.readouterr().err
+    assert runner["conns"] == [] and not list(runner["dir"].glob("*.json"))
+
+
+def test_a_case_file_kept_elsewhere_leaves_no_path_in_the_results_file(runner):
+    path = (Path(__file__).parent / "fixtures" / "evals" / "always_fails.json").resolve()
+    runner["script"].update({"always_fails": [api_fault(), api_fault()]})
+    runner["script"].update({A: [True]})
+    with pytest.raises(anthropic.APIConnectionError):
+        run.main([A, str(path), "--label", "t"])
+    data = saved(runner)
+    assert data["cases_asked"] == [A, "always_fails.json"]
+    with pytest.raises(SystemExit):  # it cannot find that file again, and says so
+        run.main(["--resume", "t"])
+
+
+def test_a_faulted_attempts_judge_calls_count_in_the_cost(monkeypatch):
+    """The judge graded one dimension, then the connection failed: that call was paid for."""
+    parse = types.SimpleNamespace(replies=[1, api_fault(), 1, 1, 1])
+    judged = types.SimpleNamespace(model_dump=lambda: {"input_tokens": 1_000_000, "output_tokens": 0})
+
+    def answer(**kwargs):
+        out = parse.replies.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return types.SimpleNamespace(model="claude-haiku-5-5", usage=judged, parsed_output=None)
+
+    client = types.SimpleNamespace(messages=types.SimpleNamespace(parse=answer))
+    monkeypatch.setattr(run.db, "ensure_auth_user", lambda conn, user_id: None)
+    monkeypatch.setattr(run, "delete_user", lambda conn, user_id: None)
+    monkeypatch.setattr(run, "seed", lambda *a: None)
+    monkeypatch.setattr(run.chat, "run_turn_full", lambda *a, **k: types.SimpleNamespace(
+        reply="A", citations=[], citation_errors=[]))
+    case = {**run.load_cases(["outdoor_v_grade"])[0]}
+    dims = len(judge.dims_of(case))
+    assert dims == 3
+    conn = FakeConn()
+    database = types.SimpleNamespace(conn=conn, fresh=lambda: conn)
+    _, amount, record = run.run_case_retrying(client, database, case, verbose=False)
+    assert amount == pytest.approx(0.10 * (dims + 1))  # three calls of the graded attempt, one of the faulted
+    assert record["totals"]["cost"] == pytest.approx(0.10 * dims)
 
 
 def test_a_resume_that_faults_again_stays_incomplete_and_keeps_every_run(runner):

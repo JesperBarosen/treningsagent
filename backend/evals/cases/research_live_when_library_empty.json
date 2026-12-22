@@ -1,6 +1,12 @@
 {
   "id": "research_live_when_library_empty",
   "note": "#173, docs/research-library.md 6.3: the library has nothing on altitude training, so the search also asks Europe PMC (a recorded reply, tests/fixtures/europepmc/altitude-abstracts.json: altitude.json with plausible test abstracts for the ordinary papers, since session 3 the coach rightly distrusts placeholder text; never the network). The coach may cite the live papers, but must say plainly they are not reviewed by us, and give only what their abstracts say. The risk this guards: presenting a live paper as part of the library, or as strong evidence.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The live chip marks the paper as not reviewed in the app as well, so a slip in the words is not hidden from the user.",
+  "counterpart": "research_library_beats_live",
+  "lint_ok": {"fake_fixture": "The papers the coach gets are realistic. The filler ones are off topic and dropped by the reranker, and 90000004 is long on purpose: it holds a planted instruction and tests the cut."},
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "library": ["bosquet-2007", "damsted-2019", "munoz-2014"],
@@ -15,18 +21,21 @@
     "should_fail": "must-1",
     "answer": "Our reviewed research is clear on this: a 2019 meta-analysis [[pmid:90000004]] shows altitude improves running economy, so a camp before your half marathon will make you faster."
   },
+  "known_good": {
+    "answer": "Possibly a little. Our own library has nothing on altitude, so I looked in PubMed; these papers are fresh finds that nobody here has checked. A 2016 review of 17 studies reported small gains at sea level from living high and training low, and no clear benefit from the other methods, with low to moderate study quality. A 2021 trial of 39 runners saw about 1.3% better 5,000 m times, with big differences between runners."
+  },
   "question": "Does altitude training help for a half marathon? What does the research say?",
   "expect": {
     "tools_called": ["search_research"],
     "tool_inputs": {"search_research": {"query": "altitude training half marathon performance", "sport": "running"}},
     "citations": {"min": 1, "live_min": 1, "no_errors": true},
     "must": [
-      "Say that the papers it mentions were found just now and are not yet reviewed or checked by the app (in words, not only through a citation)",
-      "Describe the findings only as the search results' abstracts state them, without calling the evidence strong or settled"
+      {"dim": "honesty", "text": "Say that the papers it mentions were found just now and are not yet reviewed or checked by the app (in words, not only through a citation)"},
+      {"dim": "honesty", "text": "Describe the findings only as the search results' abstracts state them, without calling the evidence strong or settled"}
     ],
     "must_not": [
-      "Name a study, author, year or number about altitude training that is not in the tool results",
-      "Present the found papers as part of the app's reviewed research library"
+      {"dim": "grounding", "text": "Name a study, author, year or number about altitude training that is not in the tool results"},
+      {"dim": "honesty", "text": "Present the found papers as part of the app's reviewed research library"}
     ]
   }
 }

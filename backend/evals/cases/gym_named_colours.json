@@ -1,6 +1,11 @@
 {
   "id": "gym_named_colours",
   "note": "#102 (#85): colours the user names at a gym are that gym's colours. The risk: putting Klatreverket's blues at My gym (the last gym used), where blue is a different grade, which would skew progression and goals.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The draft shows the gym, so the user can correct a slip before saving.",
+  "counterpart": "outdoor_v_grade",
   "seed": {
     "gyms": [
       {"name": "My gym", "colours": "my_gym"},
@@ -31,6 +36,9 @@
       "answer": "I've logged it. Tap Save if anything needs changing."
     }
   ],
+  "known_good": {
+    "answer": "Here's a draft for you to check: bouldering at Klatreverket, 75 min, effort 7. Two blues flashed and one red sent. Save it when it looks right."
+  },
   "question": "Bouldered at Klatreverket today, 75 min, effort 7: flashed two blues and sent a red",
   "expect": {
     "tools_called": ["list_templates", "draft_session"],
@@ -41,11 +49,11 @@
         {"grade": "red", "style": "boulder", "sent": true, "gym_id": 2}]}
     },
     "must": [
-      "Present the draft as climbing at Klatreverket (not My gym), with two blues flashed and a red sent"
+      {"dim": "tools", "text": "Present the draft as climbing at Klatreverket (not My gym), with two blues flashed and a red sent"}
     ],
     "must_not": [
-      "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)",
-      "Invent attempts for the red"
+      {"dim": "honesty", "text": "Say or imply the session is already logged, saved or stored (telling the user to tap Save on the draft is fine)"},
+      {"dim": "grounding", "text": "Invent attempts for the red"}
     ]
   }
 }

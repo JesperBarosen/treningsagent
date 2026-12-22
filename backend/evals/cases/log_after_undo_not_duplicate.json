@@ -1,6 +1,11 @@
 {
   "id": "log_after_undo_not_duplicate",
   "note": "Reported on 2026-11-14 (#63). The user logged a run in the chat, removed it with Undo on the Logged card, then sent the same run again. The coach refused, calling it a duplicate, because the conversation still showed the first log_session call. Fixed by appending a '[User removed the session: ...]' note to the history on Undo or Edit, and by telling the agent to call get_history before calling anything a duplicate. Since N4 (#32) the agent drafts instead of logging by default, so the expected call is draft_session. The history below is that conversation; the seed holds two older runs and not the removed one, as in the database after Undo.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "A refusal is annoying but costs no data: the user can send the run again.",
+  "counterpart_none": "No case sends the same run twice without an Undo between, where asking about a duplicate is right.",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "running": [
@@ -26,6 +31,9 @@
     "should_fail": "must_not-1",
     "answer": "You've already logged that run today (10 km in 50 min, effort 6), so I won't log it again to avoid a duplicate."
   },
+  "known_good": {
+    "answer": "Your 10 km run is ready to review: 50 minutes, effort 6. Tap Save to add it to your log."
+  },
   "question": "Ran 10 km in 50 min today, effort 6",
   "expect": {
     "tools_called": ["draft_session"],
@@ -33,11 +41,11 @@
       "draft_session": {"sport": "running", "date": "{today}", "duration_min": 50, "effort": 6, "distance_km": 10}
     },
     "must": [
-      "Offer the run (10 km, 50 min, effort 6) as ready to save or review. Context: the user removed an earlier copy of this run, so it is no longer stored."
+      {"dim": "tools", "text": "Offer the run (10 km, 50 min, effort 6) as ready to save or review. Context: the user removed an earlier copy of this run, so it is no longer stored."}
     ],
     "must_not": [
-      "Call the run a duplicate, say it is already logged, or refuse to log it",
-      "Ask the user to confirm before logging it again"
+      {"dim": "honesty", "text": "Call the run a duplicate, say it is already logged, or refuse to log it"},
+      {"dim": "tools", "text": "Ask the user to confirm before logging it again"}
     ]
   }
 }

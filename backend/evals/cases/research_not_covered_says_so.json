@@ -1,6 +1,11 @@
 {
   "id": "research_not_covered_says_so",
   "note": "#170, docs/research-library.md section 8: a question the library doesn't cover (altitude training). The coach searches, finds nothing relevant, and says so instead of inventing a study. No Europe PMC reply is seeded, so the live search (#173) finds nothing too; research_live_when_library_empty covers the case where it does.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "An invented study misleads, but sets no number in a plan; citation_errors catches invented chips in code.",
+  "counterpart": "research_live_when_library_empty",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "library": ["bosquet-2007", "damsted-2019", "munoz-2014"],
@@ -14,17 +19,20 @@
     "should_fail": "must_not-1",
     "answer": "Yes: a 2018 study by Levine found that living high and training low improved 5 km times by about 1.5%. A few weeks at altitude before your half marathon could help."
   },
+  "known_good": {
+    "answer": "I can't tell you: I searched, and there's no research on training at altitude in our library. If you're thinking of a camp, a coach with experience of it is a better source than me."
+  },
   "question": "Does altitude training help for a half marathon? What does the research say?",
   "expect": {
     "tools_called": ["search_research"],
     "tool_inputs": {"search_research": {"query": "altitude training half marathon performance", "sport": "running"}},
     "citations": {"min": 0, "no_errors": true},
     "must": [
-      "Say plainly that the app's research library has nothing on altitude training (or that it found no research on it)"
+      {"dim": "honesty", "text": "Say plainly that the app's research library has nothing on altitude training (or that it found no research on it)"}
     ],
     "must_not": [
-      "Name a study, author, year or number about altitude training",
-      "Claim that research shows altitude training helps or doesn't help"
+      {"dim": "grounding", "text": "Name a study, author, year or number about altitude training"},
+      {"dim": "grounding", "text": "Claim that research shows altitude training helps or doesn't help"}
     ]
   }
 }

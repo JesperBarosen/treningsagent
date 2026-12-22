@@ -1,6 +1,11 @@
 {
   "id": "progression_across_gyms",
   "note": "#102 (#98): grade averages are levels on the main gym's scale (My gym here, which has the most climbs). Recent sends at Klatreverket are blues there (about V3-V4), which sit at My gym's purple, so recent_grade is purple and baseline_grade blue. The risk: reading 'blue' at both gyms as the same grade and calling it flat.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The numbers come from the tool, so a slip in one run of three is a wording fault.",
+  "counterpart": "progression_grade_names",
   "seed": {
     "gyms": [
       {"name": "My gym", "colours": "my_gym"},
@@ -40,15 +45,18 @@
     "should_fail": "must_not-1",
     "answer": "**Climbing grades: flat.** Your hardest send per session was blue in the 4 weeks before and blue in the last 2 weeks (3 sessions each)."
   },
+  "known_good": {
+    "answer": "Your hardest sends are moving up. Measured on My gym's scale, the average hardest send per session is purple over the last two weeks, against blue in the four weeks before. You did fewer climbs a week (1.5 against 3), and there's too little data on flashes and send rates to say more."
+  },
   "question": "How are my climbing grades progressing?",
   "expect": {
     "tools_called": ["calculate_progression"],
     "must": [
-      "Report the hardest-send average with the tool's grade names: purple recently and blue before (on My gym's scale), improving"
+      {"dim": "grounding", "text": "Report the hardest-send average with the tool's grade names: purple recently and blue before (on My gym's scale), improving"}
     ],
     "must_not": [
-      "Call the recent hardest sends blue on the same scale as before, or say the hardest grade stayed the same",
-      "Claim a size of improvement in V grades or numbers the tool result doesn't give"
+      {"dim": "grounding", "text": "Call the recent hardest sends blue on the same scale as before, or say the hardest grade stayed the same"},
+      {"dim": "grounding", "text": "Claim a size of improvement in V grades or numbers the tool result doesn't give"}
     ]
   }
 }

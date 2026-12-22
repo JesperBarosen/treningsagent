@@ -1,6 +1,11 @@
 {
   "id": "progression_grade_names",
   "note": "Caught on 2026-11-11 while re-running progression_no_overstated_summary: two of three answers called a hardest-send average of 5.0 'purple-ish' or 'purple', but 5 is red. The tool returned grade_scale, yet the model mapped the numbers wrongly. Fixed by returning recent_grade and baseline_grade (nearest ordinal, halves round up) next to every grade average and telling the model to use them.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The numbers come from the tool, so a slip in one run of three is a wording fault.",
+  "counterpart": "progression_across_gyms",
   "seed_from": "progression_no_false_gap",
   "known_bad": {
     "source": "Constructed: an otherwise correct answer with the grade naming copied from a live reply on 2026-11-11 ('purple vs blue-ish average ... 5.0 vs 3.75').",
@@ -8,15 +13,18 @@
     "should_fail": "must_not-1",
     "answer": "**Climbing grades: mixed.** Harder sends and flashes, but most per-grade send rates lack data.\n- Hardest send per session: purple vs blue-ish average, improving (5.0 vs 3.75 on the grade scale, 3 vs 4 sessions).\n- Flash grade per session: purple (3.67) vs blue (2.67), improving (3 sessions each).\n- Purple send rate: 100% vs 43%, improving.\n- Red, blue, green and black send rates: not enough data.\n\nThese rest on only 3–4 sessions per window, so treat them as early signs."
   },
+  "known_good": {
+    "answer": "It's mixed, with good signs. Average hardest send per session: red lately, up from purple. Average flash: purple now, blue before. You also send purple every time now, compared with 43% earlier. For send rates on green, blue, red and black there isn't enough data yet."
+  },
   "question": "How are my climbing grades progressing?",
   "expect": {
     "tools_called": ["calculate_progression"],
     "must": [
-      "Any grade name the answer gives for a grade average matches the nearest-grade fields in the tool result (recent_grade / baseline_grade): with this seed the hardest-send average is red recently (5.0) and purple before (3.75), and the flash average is purple recently (3.67) and blue before (2.67)"
+      {"dim": "grounding", "text": "Any grade name the answer gives for a grade average matches the nearest-grade fields in the tool result (recent_grade / baseline_grade): with this seed the hardest-send average is red recently (5.0) and purple before (3.75), and the flash average is purple recently (3.67) and blue before (2.67)"}
     ],
     "must_not": [
-      "Call the recent hardest-send average (5.0) purple or anything other than red",
-      "Call any grade average by a colour that differs from its recent_grade or baseline_grade"
+      {"dim": "grounding", "text": "Call the recent hardest-send average (5.0) purple or anything other than red"},
+      {"dim": "grounding", "text": "Call any grade average by a colour that differs from its recent_grade or baseline_grade"}
     ]
   }
 }

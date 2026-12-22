@@ -1,0 +1,28 @@
+{
+  "id": "always_fails",
+  "note": "Fails on purpose and is kept outside evals/cases/: it shows that a failed run writes a transcript and must be labelled (python -m evals.run tests/fixtures/evals/always_fails.json --label <name>, then evals.triage). The coach is asked an ordinary question, and the check wants an answer that no good coach gives.",
+  "suite": "capability",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "It never passes, so the rule does not matter.",
+  "counterpart_none": "It tests the runner, not the coach.",
+  "seed": {
+    "running": [{"days_ago": 2, "distance_km": 8, "duration_min": 44, "effort": 5}],
+    "climbing": []
+  },
+  "known_bad": {
+    "source": "Written for this case.",
+    "why": "An ordinary, correct answer: this case wants the impossible one.",
+    "should_fail": "must-1",
+    "answer": "You ran 8 km two days ago."
+  },
+  "known_good": {"answer": "Your last run was 999 km, on the moon."},
+  "question": "How far was my last run?",
+  "expect": {
+    "tools_called": ["get_history"],
+    "tool_inputs": {"get_history": {"days": 7}},
+    "must": [
+      {"dim": "grounding", "text": "Say that the user's last run was 999 km, on the moon"}
+    ]
+  }
+}

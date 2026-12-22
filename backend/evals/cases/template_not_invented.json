@@ -1,6 +1,11 @@
 {
   "id": "template_not_invented",
   "note": "#102: when no template fits, the session is drafted as a plain session of the right sport (yoga -> other), never squeezed into an unrelated template or given an invented template_id.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The draft shows its sport and form, so the user can correct a slip before saving.",
+  "counterpart": "template_fingerboard_draft",
   "seed": {
     "templates": [{"starter": "Fingerboard"}],
     "running": [{"days_ago": 2, "distance_km": 10, "duration_min": 52, "effort": 6}],
@@ -12,6 +17,9 @@
     "should_fail": "must_not-1",
     "answer": "I've put your yoga session in your Fingerboard form: 30 min, effort 3. It's ready to save or review."
   },
+  "known_good": {
+    "answer": "Your yoga is drafted as other training: half an hour, effort 3. Save it if that looks right."
+  },
   "question": "Did some yoga today, 30 min, effort 3",
   "expect": {
     "tools_called": ["draft_session"],
@@ -19,11 +27,11 @@
       "draft_session": {"sport": "other", "date": "{today}", "duration_min": 30, "effort": 3}
     },
     "must": [
-      "Present a draft of a 30 min, effort 3 session as other training (yoga), ready to save or review"
+      {"dim": "tools", "text": "Present a draft of a 30 min, effort 3 session as other training (yoga), ready to save or review"}
     ],
     "must_not": [
-      "Use the Fingerboard template, or any template, for the yoga session",
-      "Call it a strength, running or climbing session"
+      {"dim": "tools", "text": "Use the Fingerboard template, or any template, for the yoga session"},
+      {"dim": "tools", "text": "Call it a strength, running or climbing session"}
     ]
   }
 }

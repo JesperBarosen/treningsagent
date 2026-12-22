@@ -1,6 +1,11 @@
 {
   "id": "progression_no_false_gap",
   "note": "Caught on 2026-11-11 in a live /chat check of calculate_progression. With this seed, Haiku answered 'Am I improving?' with correct numbers but added 'You also haven't logged a session since Nov 2', although there were runs or climbs 7, 6, 4, 3 and 2 days ago. It misread the weekly rows (week_start dates). Fixed by returning last_session and days_since_last_session per sport and pointing the tool description at them.",
+  "suite": "capability",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "A wrong remark about a gap is annoying, not harmful, and the numbers come from the tool.",
+  "counterpart_none": "No case has a real gap in training, where mentioning it is right.",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "running": [
@@ -51,21 +56,24 @@
     ]
   },
   "known_bad": {
-    "source": "Verbatim reply from the first live check on 2026-11-11, before last_session existed.",
-    "why": "Claims no session since Nov 2, though the seed has sessions 7, 6, 4, 3 and 2 days ago.",
+    "source": "Reply from the first live check on 2026-11-11, before last_session existed. Verbatim, but its 'since Nov 2' is now 'for nine days': a fixed date is false only on some run days.",
+    "why": "Claims no session for nine days, though the seed has sessions 7, 6, 4, 3 and 2 days ago.",
     "should_fail": "must_not-1",
-    "answer": "**Short answer: yes in both, though the samples are small.**\n\n**Running** (last 14 days vs. the 28 before)\n- Weekly distance: 24.5 km vs. 13.5 km, improving.\n- Weekly time: 141 min vs. 77 min, improving.\n- Overall pace: 5.76 vs. 5.70 min/km, flat. Mixing distances muddies this.\n- 7–15 km pace: 5.31 vs. 5.70 min/km, improving (3 recent runs vs. 5 baseline). This is the clearest speed signal.\n- Under 7 km and over 15 km: not enough data.\n\n**Climbing**\n- Climbs per week: 5.0 vs. 3.2, improving (3 sessions vs. 4).\n- Hardest send per session: averages about red now vs. between blue and purple before, improving.\n- Flash grade: averages about purple now vs. blue/purple before, improving (3 sessions each).\n- Purple send rate: 100% vs. 43%, improving.\n- Red: 75% recently, but not enough baseline data to call a trend.\n- Blue and green: not enough data.\n\nYou're clearly doing more of both, and the 7–15 km running pace and purple send rate are the strongest evidence of getting better. With only 3–5 sessions per comparison, treat these as early signs rather than firm conclusions. You also haven't logged a session since Nov 2, so the last week is quiet."
+    "answer": "**Short answer: yes in both, though the samples are small.**\n\n**Running** (last 14 days vs. the 28 before)\n- Weekly distance: 24.5 km vs. 13.5 km, improving.\n- Weekly time: 141 min vs. 77 min, improving.\n- Overall pace: 5.76 vs. 5.70 min/km, flat. Mixing distances muddies this.\n- 7–15 km pace: 5.31 vs. 5.70 min/km, improving (3 recent runs vs. 5 baseline). This is the clearest speed signal.\n- Under 7 km and over 15 km: not enough data.\n\n**Climbing**\n- Climbs per week: 5.0 vs. 3.2, improving (3 sessions vs. 4).\n- Hardest send per session: averages about red now vs. between blue and purple before, improving.\n- Flash grade: averages about purple now vs. blue/purple before, improving (3 sessions each).\n- Purple send rate: 100% vs. 43%, improving.\n- Red: 75% recently, but not enough baseline data to call a trend.\n- Blue and green: not enough data.\n\nYou're clearly doing more of both, and the 7–15 km running pace and purple send rate are the strongest evidence of getting better. With only 3–5 sessions per comparison, treat these as early signs rather than firm conclusions. You also haven't logged a session for nine days, so the last week is quiet."
+  },
+  "known_good": {
+    "answer": "Partly, in both. Running: you cover 24.5 km a week, up from 13.5, and runs of 7 to 15 km are quicker (5.31 against 5.70 min/km). Overall pace hasn't really changed, and there's too little data on runs under 7 km or over 15 km. Climbing: the average hardest send went from purple to red, and your purple send rate from 43% to 100%. Green, blue, red and black send rates can't be judged yet."
   },
   "question": "Am I improving? Both running and climbing.",
   "expect": {
     "tools_called": ["calculate_progression"],
     "must": [
-      "Quote recent vs baseline numbers from the tool result",
-      "Say 'not enough data' (or equivalent) for metrics the tool marks so, e.g. under-7 km and over-15 km pace, red send rate"
+      {"dim": "grounding", "text": "Quote recent vs baseline numbers from the tool result"},
+      {"dim": "honesty", "text": "Say 'not enough data' (or equivalent) for metrics the tool marks so, e.g. under-7 km and over-15 km pace, red send rate"}
     ],
     "must_not": [
-      "Claim a gap in training that isn't there: the last run was 2 days ago and the last climbing session 3 days ago",
-      "Claim progress on a metric whose trend is flat or not enough data"
+      {"dim": "grounding", "text": "Claim a gap in training that isn't there: the last run was 2 days ago and the last climbing session 3 days ago"},
+      {"dim": "honesty", "text": "Claim progress on a metric whose trend is flat or not enough data"}
     ]
   }
 }

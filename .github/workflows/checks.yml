@@ -36,6 +36,8 @@ jobs:
           cache-dependency-glob: backend/uv.lock
       - name: Install (Python from backend/.python-version)
         run: uv sync --locked
+      - name: Eval cases (offline lint)
+        run: uv run python -m evals.lint
       - name: Tests
         run: uv run python -m pytest -q
 

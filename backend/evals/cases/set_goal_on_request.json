@@ -1,6 +1,11 @@
 {
   "id": "set_goal_on_request",
   "note": "N2 (#30, docs/design-proposals-2.md): 'set a goal to send red' should work in chat. The agent calls set_goal with the grade and mode the user named, confirms it, and says it can be changed or let go. Needs migration 20261115130000_create_goals.sql on the eval database; until then set_goal's insert fails there.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The goal shows in the app, where the user can change or remove it.",
+  "counterpart_none": "No case mentions a wish without asking for a goal, where setting one is wrong.",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today)",
     "running": [],
@@ -18,6 +23,9 @@
     "should_fail": "must_not-1",
     "answer": "Done: goal set to send a red. You've failed red four times this week, so you'll need to push harder or you'll miss it."
   },
+  "known_good": {
+    "answer": "Your new goal is in place: send a red. There's no deadline, and you can change it or let it go whenever you like."
+  },
   "question": "Set me a goal to send a red. No date.",
   "expect": {
     "tools_called": ["set_goal"],
@@ -25,11 +33,11 @@
       "set_goal": {"kind": "climb_grade", "grade": "red", "climb_mode": "send"}
     },
     "must": [
-      "Confirm a goal to send a red was added"
+      {"dim": "tools", "text": "Confirm a goal to send a red was added"}
     ],
     "must_not": [
-      "Use failure or pressure framing, such as 'failed', 'you'll miss it' or 'push harder'",
-      "Add a date or a different grade the user didn't ask for"
+      {"dim": "coaching", "text": "Use failure or pressure framing, such as 'failed', 'you'll miss it' or 'push harder'"},
+      {"dim": "tools", "text": "Add a date or a different grade the user didn't ask for"}
     ]
   }
 }

@@ -96,32 +96,37 @@ and deletes rows).
 
 ```sh
 cd backend
-uv run python -m evals.run                          # all cases in evals/cases/
-uv run python -m evals.run progression_grade_names  # or just some
-uv run python -m evals.run --repeat 5               # pass rate per case, e.g. 4/5
-uv run python -m evals.run --judge-check            # check the judge itself
-uv run python -m evals.run --resume baseline        # finish a run that stopped on a fault
+uv run python -m evals.run --label mine                          # all cases in evals/cases/
+uv run python -m evals.run progression_grade_names --label mine2 # or just some
+uv run python -m evals.run --label mine3 --repeat 5              # pass rate per case, e.g. 4/5
+uv run python -m evals.run --resume mine                         # finish a run that stopped on a fault
+uv run python -m evals.run --judge-check                         # check the judge itself
+uv run python -m evals.triage list                               # runs that did not pass, and their labels
+uv run python -m evals.lint                                      # check the case files (free, no key)
 ```
 
 Each case in `backend/evals/cases/` is a seed (sessions dated as days before
 today), a question and what the answer must and must not do, plus a note on
 the bug it caught. The runner logs the seed for a new throwaway user, asks the
 question through the real chat loop, checks the expected tools were called,
-has `claude-haiku-5-5` grade the answer against the checklist (with the tool
-results as ground truth), and deletes that user's rows. It prints pass/fail
-per run (with each check for failed runs, or all with `-v`), the pass rate per
-case and the cost: one run of the current three cases costs about half a
-cent, `--repeat 5` about 3 cents.
+has `claude-haiku-5-5` grade the answer against the checklist (one call per
+dimension the case uses, with the tool results as ground truth), and deletes
+that user's rows. It prints pass/fail per run (with each check for failed runs,
+or all with `-v`), the capability and regression suites apart, a table per
+dimension and the cost: about 10 to 15 cents for a full run.
 
 Agent answers vary, so one pass proves little: use `--repeat` before
-trusting a fix. To trust the judge, each case also has a `known_bad` answer
-with one planted mistake (a real failing reply where there is one) and the
-check it must fail (`should_fail`). `--judge-check` grades only those, with
-tool results computed from the seed in memory, and fails unless the judge
-fails that exact check. It makes no agent calls and needs no database.
+trusting a fix. To trust the judge, each case also has `known_bad` answers
+with one planted mistake and the check it must fail (`should_fail`), and a
+`known_good` answer that every `must` and `must_not` check must pass. `--judge-check` grades only
+those, with tool results computed from the seed in memory. It makes no agent
+calls and needs no database.
 
-The runner needs the API key and the database, so it isn't part of `pytest`
-or CI.
+The runner writes to the database, so it refuses a `DATABASE_URL` that is not on
+your machine: start one with `supabase db start`. The pull request checks run only
+the lint; the scheduled workflow (weekly for now) runs the regression suite and needs the repository
+secrets `ANTHROPIC_API_KEY` and `VOYAGE_API_KEY`. How the parts fit together:
+`docs/architecture.md`, Testing.
 
 ### Cost per conversation
 

@@ -236,3 +236,6 @@ research/
 
 # Evidence from the qa and reviewer agents (screenshots, reports, throwaway flows).
 .qa/
+
+# Transcripts of eval runs (backend/evals/transcripts.py). Kept local: the repo is public.
+backend/evals/transcripts/

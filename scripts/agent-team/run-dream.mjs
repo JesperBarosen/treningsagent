@@ -13,7 +13,8 @@
 //    (the transcripts stay on this PC).
 // 4. Start the dreamer headless. It writes only to .dream/ in that worktree.
 // 5. apply-dream.mjs copies the staged files in, behind its checks, and merges proposed eval
-//    cases (.dream/cases/<agent>.json) into evals/agent-team/cases/.
+//    cases (.dream/cases/<agent>.json) into evals/agent-team/cases/. It also reads the promotion
+//    notes in the inbox copy and moves proven coach cases to the regression suite.
 // 6. eval.mjs compares the old and the new memory for each agent whose memory or cases changed,
 //    one agent at a time; a change whose agent scores worse (twice) is reverted.
 // 7. One commit. Processed inbox notes and transcripts are marked done.

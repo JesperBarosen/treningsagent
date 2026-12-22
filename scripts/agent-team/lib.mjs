@@ -6,7 +6,9 @@ import os from "node:os";
 import path from "node:path";
 
 export const AGENTS = ["planner", "frontend", "backend", "reviewer", "qa"];
-export const NOTE_TYPES = ["mistake", "pattern", "preference", "source"];
+// eval-lesson: how to write or grade a coach eval (goes to docs/evals/eval-guide.md).
+// promotion: written by backend/evals/promote.py, applied by code in apply-dream.mjs.
+export const NOTE_TYPES = ["mistake", "pattern", "preference", "source", "eval-lesson", "promotion"];
 export const CONFIDENCE = ["low", "med", "high"];
 // Memory notes and learned rules: "general" is a lesson for any repo (the user's toolkit),
 // "project" needs this repo. A link to a repo file makes a note "project".

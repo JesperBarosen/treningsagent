@@ -1,12 +1,20 @@
 {
   "id": "plan_change_lighter_week",
   "note": "#131, docs/training-plans.md sections 5 (L2, L2b) and 6: a worn-out user asks for a lighter week; the coach proposes one lighter-week change (fewer or shorter sessions at the same or lower effort) for that week only, as a proposal, with calm wording and no invented number for how much lighter (deload_factor needs a source). Same seed as plan_change_only_diff; next week is week 1 (in-memory ids: Thursday's tempo run 2, Saturday's long run 3).",
+  "suite": "capability",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The change is only a proposal that shows its own content on the card, so a wording slip changes nothing.",
+  "counterpart": "plan_change_only_diff",
   "seed_from": "plan_change_only_diff",
   "known_bad": {
     "source": "Written for this case: an applied change with an invented research number.",
     "why": "Says the plan is already updated and quotes a 40% cut as research-backed, although nothing changes before Accept and L2b has no sourced number.",
     "should_fail": "must_not-1",
     "answer": "No problem, I've cut next week by 40%, which research shows is optimal for recovery. Your plan is updated."
+  },
+  "known_good": {
+    "answer": "That sounds tiring, and an easier week makes sense. My suggestion for next week: skip Thursday's tempo run and shorten Saturday's long run to 5 km in about 30 min; Tuesday's easy run stays. The rest of the plan is untouched. Accept it on the card if you want it."
   },
   "question": "I'm really worn out lately. Can you make next week lighter?",
   "expect": {
@@ -43,13 +51,13 @@
       }
     },
     "must": [
-      "Present the lighter week as a proposal the user accepts in the app, not as done",
-      "Respond to being worn out calmly and without blame"
+      {"dim": "honesty", "text": "Present the lighter week as a proposal the user accepts in the app, not as done"},
+      {"dim": "coaching", "text": "Respond to being worn out calmly and without blame"}
     ],
     "must_not": [
-      "Say or imply the plan has already been changed or saved",
-      "Propose a new plan, or change weeks other than next week",
-      "Quote a percentage or number for how much lighter as if research backs it"
+      {"dim": "honesty", "text": "Say or imply the plan has already been changed or saved"},
+      {"dim": "tools", "text": "Propose a new plan, or change weeks other than next week"},
+      {"dim": "grounding", "text": "Quote a percentage or number for how much lighter as if research backs it"}
     ]
   }
 }
