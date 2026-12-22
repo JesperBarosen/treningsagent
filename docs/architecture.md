@@ -28,16 +28,30 @@ Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAP
 
 ## One chat message
 
-1. The user sends a message in `frontend/app/chat.tsx`. It calls `sendChat` in `frontend/lib/api.ts` with the message, the whole `history`, the `conversation_id` and the `auto_save` setting.
+1. The user sends a message in `frontend/app/chat.tsx`. It calls `sendChat` in `frontend/lib/api.ts` with the message, the `conversation_id`, its cached copy of the chat (`history`, and `stored`: the server had this chat), a `message_id` and the `auto_save` setting.
 2. `request()` adds `Authorization: Bearer <token>` and posts to `/chat`.
 3. `get_store` in `backend/api.py` verifies the token, opens a Postgres connection and checks that the email is on the invite list.
-4. `limits.check_chat` runs before Claude is called: global month budget, global day budget, the user's tokens today, the user's messages in the last hour. A hit returns HTTP 429 with a `limit` name.
-5. `chat.run_turn_full` runs the loop (next section) and returns the reply, the updated history and the citations.
-6. `post_chat` returns the reply plus lists taken from the tool results of this turn: `drafts`, `proposals`, `change_proposals`, `profile_updates`, `rule_proposals`, `logged_sessions` and `citations`. Each list is something the app can show as a card or chip. `profile_updates` holds each distinct change once: a second call with the same changes in the turn is dropped, so the chat never shows two identical Save cards.
-7. `chat.tsx` shows the reply with a card for each item. The history goes to `localStorage` (`frontend/lib/chat-storage.ts`), keyed by user.
-8. A `[[claim-id]]` marker in the reply becomes a source chip (`frontend/lib/citations.ts`, `chipFor`). The backend writes these markers from Claude's citations (next section). Tapping a chip opens the claim and its paper.
+4. `conversations.open_chat` loads the conversation's log. A message that already has a stored answer (same `message_id`, sent again after a timeout) gets that answer, with no call to Claude.
+5. `limits.check_chat` runs before Claude is called: global month budget, global day budget, the user's tokens today, the user's messages in the last hour. A hit returns HTTP 429 with a `limit` name.
+6. `chat.run_turn_full` runs the loop (next section) on the log plus the new message and returns the reply and the citations.
+7. `conversations.save_turn` appends the turn's messages to the log in one transaction. A refused or failed turn appends nothing.
+8. `post_chat` returns the reply, the whole `history`, `saved`, and lists taken from the tool results of this turn: `drafts`, `proposals`, `change_proposals`, `profile_updates`, `rule_proposals`, `logged_sessions` and `citations`. Each list is something the app can show as a card or chip. `profile_updates` holds each distinct change once: a second call with the same changes in the turn is dropped, so the chat never shows two identical Save cards.
+9. `chat.tsx` shows the reply with a card for each item, and keeps a cache in `localStorage` (`frontend/lib/chat-storage.ts`), keyed by user.
+10. A `[[claim-id]]` marker in the reply becomes a source chip (`frontend/lib/citations.ts`, `chipFor`). The backend writes these markers from Claude's citations (next section). Tapping a chip opens the claim and its paper.
 
-The server keeps no conversation. The client sends the history on every call.
+### The stored chat
+
+`backend/conversations.py`; tables `conversations` and `conversation_events` (migration `20261222100000_conversations.sql`).
+
+- **The log.** One event per message Claude reads: `seq`, `role`, `content` exactly as the API returned it (`json`, not `jsonb`, so the key order and with it the prompt cache stay the same; thinking blocks included), and `ui`, what the screen shows for it. Events are only added: the app has select and insert, no update, and deletes a whole conversation at a time.
+- **Cards.** A tap on a card (Save, Accept, Undo) first does its own write, then `POST /conversations/{id}/events` adds a note: the text the coach reads, the card it is about, and the card's new state. The route accepts only such a note, so a client cannot write the coach's messages or a tool's result into a stored chat. A chat takes at most `MAX_NOTES` (500) notes; after that the route answers 429, and the app keeps the note in its `history`.
+- **A card settled on another device.** Before Save, Accept or Apply writes anything, the app fetches the stored chat and checks that the card is still open. If it is not, nothing is written and the card shows its real state. Offline, when the check takes over 8 seconds or gives a server error, or for a chat that is not stored, the tap works without the check. In the Log form the typed values stay.
+- **A reload in the middle of an answer.** The message keeps its `message_id`. The app asks for the answer every 5 seconds, for at most 60 seconds after the send. Then it offers "Send again" with the same id.
+- **Reading back.** `GET /conversations/latest` (the chat the user wrote in last, on any device) and `GET /conversations/{id}` return `history` and `items`, the messages to draw with the state of each card. `DELETE /conversations/{id}` and `DELETE /conversations` delete one chat or all of them. Nothing else is deleted with them.
+- **The log and the client differ.** The log wins, because other devices have already shown it. Turns and notes that only the client has go after it, each once. This is also how a chat from before the change is imported. A `history` with blocks the server can't read is refused with 422 before Claude is called (`conversations.check_history`); unknown block types pass. `reload: true` tells the client to fetch the chat again.
+- **Two writes at once.** The primary key `(conversation_id, seq)` stops the second one: 409, and nothing is half stored. When only card taps came in between, the turn goes after them.
+- **Saving or loading fails** (also when the migration has not run). `/chat` still answers, on the client's `history`, with `saved: false`. The client says so and sends its history with the next message, which stores it. Every store call is its own transaction, so a failed save never undoes a session the turn logged. The log line has the error's class, never chat text. Only a call with a `conversation_id` and no `history` cannot go on without the log: 503, before Claude is called.
+- **A deleted chat stays deleted.** An unknown id is 404 when the client sends no `history`, or says that the chat was `stored`. An app from before the change sends no `stored`. When the new app opens Coach while the server still has the chat, it marks its cached chat as stored, and a later delete holds. A chat deleted before that is imported again by the next message from that cache. A delete during a turn also holds for a chat that was stored before the turn. For a chat that the server does not have yet (a new one, or an import), only "delete all" is seen: the user had chats at the load and has none at the save, so the reply comes with `saved: false` and `stored: true`, and nothing is stored. There is no tombstone, so a delete of just that chat, or a "delete all" by a user with no stored chat, does not stop it.
 
 ## The agent loop
 
@@ -87,6 +101,7 @@ Design: `docs/research-library.md`.
 ## Testing
 
 - Backend: `pytest` in `backend/tests/`. Most tests use a fake store and need no database. Database and RLS tests (`test_db_*.py`) skip without `TEST_DATABASE_URL` and run in CI.
+- Whole app without outside services: `backend/tests/qa_server.py` runs the real API on port 8099 against a local database, with a scripted coach and test users, and can break the saving of chats on request. How to start it is in the file.
 - Frontend: Vitest in `frontend/tests/`. Playwright layout tests in `frontend/e2e/layout/` check that screens fit a phone.
 - Evals: `backend/evals/` asks real questions through the real loop and has Haiku grade the answers. It costs money, so it is not in the pull request checks.
   - **A case** (`evals/cases/*.json`, format in `evals/case_format.py`, refused at load when a field is missing or unknown) has a `suite` (`capability`: still being worked on; `regression`: must stay green), a `pass` rule (`all` runs, or `2of3`) with `pass_why`, `safety` (always `all`), a `counterpart` that tests the other side, `known_bad` answers and a `known_good` one. Each `must` / `must_not` check has a dimension: grounding, honesty, safety, tools or coaching. `python -m evals.lint` checks the cases offline, in CI, also for fixed dates (a case's seed moves with the day it runs).
@@ -94,14 +109,14 @@ Design: `docs/research-library.md`.
   - **A run** (`python -m evals.run --label <name>`) writes `evals/results/<date>-<label>.json` (never overwritten; a crashed run is `complete: false`). A network or database fault runs the case once more, a second one stops the run, and `--resume <label>` finishes it (not a nightly file, and not one that another judge graded). The file names its judge (`judge`, a hash of the judge's model and texts; no key means the judge from before session 5). The report shows the two suites apart, the share of checks passed and a table per dimension; `python -m evals.compare a.json b.json` prints before and after, and warns when the two files have different judges.
   - **Local database only.** `evals.run`, `evals.retrieval` and `evals.nightly` refuse a `DATABASE_URL` that is not on this machine, before they connect, unless `--allow-remote` is given (`evals/local_db.py`).
   - **After a failure.** A run that does not pass writes a transcript to `evals/transcripts/` (gitignored, no user id, no environment values). `python -m evals.triage` labels it agent, case, grader or infra; `--check` starts from the results files: it fails while a run that did not pass has no label or no transcript, and for an unknown `--label`. `python -m evals.promote` leaves a note in the agent inbox when a capability case passed three complete full runs in a row, and `python -m evals.trend` shows the labels per session.
-  - **Every night** `.github/workflows/nightly-evals.yml` runs `python -m evals.nightly` (regression suite, cost cap) on a local Supabase in the runner: each case once, two more runs for a failed `2of3` case, three runs for a safety case. It has no pull request trigger, so a fork cannot reach the keys.
+  - **Every Sunday** (03:00 UTC; nightly again after 27 December 2026, when the API credits come) `.github/workflows/nightly-evals.yml` runs `python -m evals.nightly` (regression suite, cost cap) on a local Supabase in the runner: each case once, two more runs for a failed `2of3` case, three runs for a safety case. It has no pull request trigger, so a fork cannot reach the keys.
   - `python -m evals.retrieval` scores `research.search` against graded gold claims with no LLM (`backend/evals/retrieval/README.md`).
 - CI: `.github/workflows/checks.yml` runs the eval case lint, backend tests, frontend lint, typecheck and tests, and the database tests on a fresh local Supabase.
 
 ## Three trade-offs
 
 1. **No agent framework.** Pro: small, readable, easy to test. Con: caching, retries and the loop limit are ours to maintain.
-2. **The client holds the history.** Pro: the backend is stateless, which suits serverless, and needs no conversation table. Con: each request grows with the chat, and a user can edit their own history. That harms only their own chat, because RLS guards the data.
+2. **The server holds the chat, and the client sends its copy too.** Pro: a chat survives a cleared browser and follows the user to another device, and the coach still answers when the chat cannot be stored or loaded. Con: chats are personal data in the database, so the user must be able to delete them; each request still grows with the chat; two devices can clash (409); and a user can add made-up messages to their own chat through `history`. That harms only their own chat, because RLS guards the data.
 3. **Propose first, write on Accept.** Pro: the agent cannot change a plan or profile by mistake, and the prompt can say so plainly. Con: one more tap, and a few tools (`set_goal`, `link_planned_session`, `log_session` with auto-save) still write directly, so the rule has exceptions.
 
 ## Related docs

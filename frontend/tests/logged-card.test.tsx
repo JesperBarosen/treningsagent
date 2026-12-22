@@ -165,6 +165,19 @@ describe("telling the coach about changes made on the card (#63)", () => {
     });
   });
 
+  it("adds one note for two edits that read the same, as the server stores it", async () => {
+    api.updateSession.mockResolvedValue({ ...RUN, duration_min: 35 });
+    const user = await logARun();
+    for (let i = 0; i < 2; i++) {
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.click(within(screen.getByRole("dialog", { hidden: true })).getByRole("button", { name: "Save changes" }));
+      await screen.findByText(/Edited ·/);
+    }
+    expect(api.updateSession).toHaveBeenCalledTimes(2);
+    const history = await nextHistory(user);
+    expect(history.filter((m) => String(m.content).startsWith("[User edited"))).toHaveLength(1);
+  });
+
   it("adds no note when nothing changed (Cancel)", async () => {
     const user = await logARun();
     await user.click(screen.getByRole("button", { name: "Edit" }));

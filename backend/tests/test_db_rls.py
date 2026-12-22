@@ -48,6 +48,9 @@ TABLES = {
     "research_suggestions": "title",
     "rule_proposals": "status",
     "exercises": "name",
+    # No update policy or grant: a stored chat is append-only.
+    "conversations": "created_at",
+    "conversation_events": "role",
 }
 
 
@@ -89,6 +92,10 @@ def seed(conn: psycopg.Connection, uid: str) -> dict[str, int]:
         " values (%s, 'taper_factor', 0.55, '17762369', 'Bosquet 2007', 'Effects of tapering on performance',"
         " 'review', 'A test sentence with a 45%% cut in it.', 'A test reason.') returning id")
     one("insert into public.exercises (user_id, name) values (%s, 'Test exercise') returning id")
+    ids["conversation"] = one("insert into public.conversations (user_id, id)"
+                              " values (%s, gen_random_uuid()) returning id")["id"]
+    one("insert into public.conversation_events (user_id, conversation_id, seq, role, content)"
+        " values (%s, %s, 0, 'user', '\"Hello\"') returning seq", ids["conversation"])
     return ids
 
 
@@ -275,6 +282,10 @@ POINTING = {
     "planned session relinked to B's session": (
         "update public.planned_sessions set session_id = %s where plan_id = %s",
         lambda own, other: (other["session"], own["plan"])),
+    "message in B's conversation": (
+        "insert into public.conversation_events (conversation_id, seq, role, content)"
+        " values (%s, 1, 'user', '\"Hi\"')",
+        lambda own, other: (other["conversation"],)),
 }
 
 
@@ -287,7 +298,8 @@ def test_a_cannot_point_at_bs_rows_through_a_foreign_key(world, case):
     assert attempt(a._as_user, query, params(mine, mine)) == 1
     try:
         touched = attempt(a._as_user, query, params(mine, theirs))
-    except REFUSED:
+    except (REFUSED, psycopg.errors.ForeignKeyViolation):
+        # The second: a foreign key that includes user_id, so B's row is not there for A.
         return
     pytest.fail(f"{case}: {touched} row(s) written pointing at another user's row")
 

@@ -152,7 +152,8 @@ export function SessionForm({
   editing?: boolean;
   /** Prefill the date from `session` too (a chat draft), instead of today. */
   keepDate?: boolean;
-  onSubmit: (input: SessionInput) => Promise<void>;
+  /** "not-saved": nothing was stored, and the form stays as it is. */
+  onSubmit: (input: SessionInput) => Promise<void | "not-saved">;
   onCancel?: () => void;
   /** Keep the save button in view. `true` is the Log page: above the tab bar
    *  and the keyboard. `"sheet"` is the bottom of the session sheet. */
@@ -325,7 +326,7 @@ export function SessionForm({
     setBusy(true);
     setError(null);
     try {
-      await onSubmit(input);
+      if ((await onSubmit(input)) === "not-saved") setBusy(false);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't save the session.");
       setBusy(false);

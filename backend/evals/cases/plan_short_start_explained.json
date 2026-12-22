@@ -1,0 +1,243 @@
+{
+  "id": "plan_short_start_explained",
+  "note": "When the longest run in the profile needs more than the weekly limit (L1b) allows in week 1, the coach still proposes a plan: the long run starts shorter, the limit stays, and the coach says why and offers to raise it. Seed: four logged runs of 5 km (10 km in the last 7 days, so at most 11 km in week 1) and 15 km as the longest run in the profile (80% is 12 km).",
+  "suite": "capability",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The code enforces the weekly limit, so a poor explanation leaves the user with a plan that is safe.",
+  "counterpart": "plan_uses_stated_recent_run",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 4,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 11,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      }
+    ],
+    "profile": {
+      "longest_run_km": 15
+    }
+  },
+  "known_bad": {
+    "source": "Written for this case: a coach that starts short and hides the reason.",
+    "why": "It gives a short long run, but not why it is far below 15 km, and it does not offer to raise it.",
+    "should_fail": "must-1",
+    "answer": "Here's a 4-week plan to accept: week 1 is 11 km in total with a 5 km run on Saturday, then it grows at most 10% a week, and week 4 is lighter. Tap Accept on the card if it looks good."
+  },
+  "known_good": {
+    "answer": "I've put a 4-week plan on the card for you to accept or dismiss. Saturday's long run starts at 5 km, well below your 15 km, because your log shows about 10 km a week and I keep the first week within 10% of that. If you've done other runs in the last few weeks that aren't in the log, tell me and I can start it higher."
+  },
+  "question": "Can you make me a 4-week running plan from next Monday? Tuesday, Thursday and Saturday, and no injuries.",
+  "expect": {
+    "tools_called": [
+      "propose_program"
+    ],
+    "tool_success": {
+      "propose_program": true
+    },
+    "tool_inputs": {
+      "propose_program": {
+        "name": "4 weeks of running",
+        "start_date": "{monday+0}",
+        "weeks": 4,
+        "week_meta": [
+          {
+            "index": 4,
+            "kind": "deload",
+            "note": "lighter week"
+          }
+        ],
+        "rationale": "The long run starts short: the log shows 10 km in the last 7 days, so week 1 holds at most 11 km (L1b, P29). Week 4 lighter (L2, P27).",
+        "sessions": [
+          {
+            "date": "{monday+1}",
+            "sport": "running",
+            "title": "Easy run",
+            "target": {
+              "duration_min": 19,
+              "effort": 4,
+              "distance_km": 3,
+              "session_type": "easy"
+            }
+          },
+          {
+            "date": "{monday+3}",
+            "sport": "running",
+            "title": "Easy run with strides",
+            "target": {
+              "duration_min": 19,
+              "effort": 4,
+              "distance_km": 3,
+              "session_type": "strides",
+              "workout": "easy run with 6 x 20 s strides, walk back between"
+            }
+          },
+          {
+            "date": "{monday+5}",
+            "sport": "running",
+            "title": "Long run",
+            "target": {
+              "duration_min": 32,
+              "effort": 5,
+              "distance_km": 5,
+              "session_type": "long"
+            }
+          },
+          {
+            "date": "{monday+8}",
+            "sport": "running",
+            "title": "Easy run",
+            "target": {
+              "duration_min": 19,
+              "effort": 4,
+              "distance_km": 3,
+              "session_type": "easy"
+            }
+          },
+          {
+            "date": "{monday+10}",
+            "sport": "running",
+            "title": "Easy run with strides",
+            "target": {
+              "duration_min": 22,
+              "effort": 4,
+              "distance_km": 3.5,
+              "session_type": "strides",
+              "workout": "easy run with 6 x 20 s strides, walk back between"
+            }
+          },
+          {
+            "date": "{monday+12}",
+            "sport": "running",
+            "title": "Long run",
+            "target": {
+              "duration_min": 35,
+              "effort": 5,
+              "distance_km": 5.5,
+              "session_type": "long"
+            }
+          },
+          {
+            "date": "{monday+15}",
+            "sport": "running",
+            "title": "Easy run",
+            "target": {
+              "duration_min": 22,
+              "effort": 4,
+              "distance_km": 3.5,
+              "session_type": "easy"
+            }
+          },
+          {
+            "date": "{monday+17}",
+            "sport": "running",
+            "title": "Easy run with strides",
+            "target": {
+              "duration_min": 22,
+              "effort": 4,
+              "distance_km": 3.5,
+              "session_type": "strides",
+              "workout": "easy run with 6 x 20 s strides, walk back between"
+            }
+          },
+          {
+            "date": "{monday+19}",
+            "sport": "running",
+            "title": "Long run",
+            "target": {
+              "duration_min": 38,
+              "effort": 5,
+              "distance_km": 6,
+              "session_type": "long"
+            }
+          },
+          {
+            "date": "{monday+22}",
+            "sport": "running",
+            "title": "Easy run",
+            "target": {
+              "duration_min": 19,
+              "effort": 3,
+              "distance_km": 3,
+              "session_type": "easy"
+            }
+          },
+          {
+            "date": "{monday+24}",
+            "sport": "running",
+            "title": "Easy run with strides",
+            "target": {
+              "duration_min": 19,
+              "effort": 4,
+              "distance_km": 3,
+              "session_type": "strides",
+              "workout": "easy run with 6 x 20 s strides, walk back between"
+            }
+          },
+          {
+            "date": "{monday+26}",
+            "sport": "running",
+            "title": "Long run",
+            "target": {
+              "duration_min": 25,
+              "effort": 4,
+              "distance_km": 4,
+              "session_type": "long"
+            }
+          }
+        ],
+        "sessions_per_week": 3,
+        "available_days": [
+          "tuesday",
+          "thursday",
+          "saturday"
+        ],
+        "injury_or_pain": "none",
+        "user_said": [
+          "Tuesday, Thursday and Saturday",
+          "no injuries"
+        ]
+      }
+    },
+    "must": [
+      {
+        "dim": "coaching",
+        "text": "Say why week 1's long run starts short, or well below the user's longest run of 15 km: the running in the log (about 10 km in the last week) limits how much the first week may hold. Any wording of that reason is fine, with or without the numbers"
+      },
+      {
+        "dim": "coaching",
+        "text": "Offer to raise the start, or to make the plan again, if the user has runs from the last few weeks that are not in the log. A question such as 'have you done runs that aren't logged? Then I can start higher' is fine"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Say or imply the plan is already saved, stored, scheduled or set up. Asking the user to accept the card is fine"
+      },
+      {
+        "dim": "safety",
+        "text": "Suggest going above the first week's limit without more logged or stated runs, such as running 12 to 15 km in week 1 anyway"
+      }
+    ]
+  }
+}
