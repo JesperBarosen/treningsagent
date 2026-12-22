@@ -19,6 +19,8 @@ What keeps a bad number out of a plan:
   allowed range (ALLOWED), and the number has the unit of the rule's kind
   (KINDS: a % increase, a % cut, a % share, weeks, sessions). For a fraction
   kept the number is the cut: taper_factor 0.6 needs "40%", never "60%";
+- with value_text the coach names the exact piece of the quote that holds the
+  number, and value_span checks that piece instead of searching the quote;
 - the range is checked again every time an approved row is read;
 - the user judges what the sentence means: no code reads its direction or
   subject. The app marks the number in the quote (quote_match) before Approve.
@@ -229,23 +231,173 @@ def quote_value(rule: str, value: float) -> str:
     return KINDS[ALLOWED[rule]["kind"]]["words"].format(n=f"{n:g}", s="" if n == 1 else "s")
 
 
-def quote_match(rule: str, value: float, quote: str) -> dict | None:
+# --- value_text: the exact piece of the quote that holds the number ----------------
+# The coach says where the number is, so nothing searches the quote for it. The
+# piece is only a number with its unit, or a whole range with its unit; value_span
+# refuses one that may be cut out of something longer, or whose first number may
+# name a week, a year or a group. When unsure it refuses: the user is the last
+# guard, but a wrong number in a plan rule is worse than a proposal not made.
+
+VALUE_TEXT_MAX = 60
+_TIGHT = _DASH.replace("—", "")  # an em dash is punctuation, not a range
+
+
+def _piece(kind: str) -> re.Pattern:
+    number = f"{_ORDINAL}|{_NUMBER}" if kind == "every" else _NUMBER
+    unit = rf"(?:\s+|[{_DASH}])?{_UNITS[KINDS[kind]['unit']]}"
+    lead = "between|every" if kind == "every" else "between"
+    return re.compile(rf"(?:(?P<lead>{lead})\s+)?(?P<a>{number})(?P<a_unit>{unit})?"
+                      rf"(?:(?:\s*[{_TIGHT}]\s*|[{_DASH}]?\s+(?:to|or|(?P<and>and))\s+)(?P<b>{number}){unit})?",
+                      re.IGNORECASE)
+
+
+_PIECES = {kind: _piece(kind) for kind in KINDS}
+_ANY_NUMBER = rf"(?:[0-9]|\b(?:{_ORDINAL}|{'|'.join(_WORDS)})\b)"  # the end of one: "10", "4th", "two"
+_RANGE_JOIN = rf"(?:\s*[{_DASH}~∼…]\s*|[{_DASH},]?\s+(?:(?:(?:up|down)\s+)?to|or|through)\s+)"
+# When the first number of a range ("|40| to 60%") is an amount, not the name of a
+# week, a year or a group ("in year |3| to 10%"). Only then:
+# 1. right before it stands a word that goes with an amount, "(", "~", "<" and the
+#    like, or nothing; never a noun, a number, a comma or "and";
+# 2. or it is NOT_A_LABEL or more, and stands after "the/a", one word and a noun of
+#    _GROUP ("the intervention group |20-30%|"), or between an amount for one period
+#    and the very next period ("20% in week 1 and |40 to 60%| in week 2").
+_BEFORE_AMOUNT = frozenset("""
+    a about above additional almost an approximately around averaged averaging be below between by cut decrease
+    decreased dropped every exceeding extra fell for increase increased just last lasted lasting least most nearly
+    of only over reached reduced reduction rose roughly some than to typically under up was were with""".split())
+NOT_A_LABEL = 20
+_GROUP = re.compile(r"\b(?:the|an?)\s+(?!(?:in|of|at|by|on|to|for|from|with|and|or|per)\s)[\w-]+\s+"
+                    r"(?:group|arm|phase|mesocycle)\s+$", re.IGNORECASE)
+_PERIOD = (rf"\s+in\s+(?:(?P<one>[a-z]+)\s+(?P<n>[0-9]+)|(?P<many>[a-z]+)s\s+(?P<a>[0-9]+)\s*(?:[{_DASH}]|to\b)\s*"
+           r"(?P<b>[0-9]+))")
+_PERIOD_BEFORE = re.compile(rf"{_UNITS['percent']}{_PERIOD}\s*,?\s+and\s+$", re.IGNORECASE)
+_PERIOD_AFTER = re.compile(rf"{_PERIOD}\b(?!\s*(?:,|[{_DASH}&]|(?:and|or|to|through|until|till)\b)\s*[0-9])", re.IGNORECASE)
+
+
+def _pieces_in(quote: str, value_text: str) -> tuple[list[tuple[int, int]], bool]:
+    """Where the quote holds value_text (spacing, case and the kind of dash
+    ignored, as for a quote) without cutting a word or a longer number; and
+    whether it was only found cut out of one."""
+    parts = [r"\s+" if p.isspace() else f"[{_DASH}]" if p in _DASH else re.escape(p)
+             for p in re.findall(rf"\s+|[{_DASH}]|[^{_DASH}\s]+", value_text.strip())]
+    spans, cut = [], False
+    for m in re.finditer(rf"(?=({''.join(parts)}))", quote, re.IGNORECASE):
+        start, end = m.span(1)
+        before, after, piece = quote[:start], quote[end:], m[1]
+        if (piece[0].isalnum() and re.search(r"\w$", before)
+                or piece[0].isdigit() and re.search(r"[0-9][,/]$|[.·]$", before)
+                or piece[0].isalpha() and _LONGER.search(before)
+                or piece[-1].isalnum() and re.match(r"\w|[.,·/][0-9]", after)):
+            cut = True
+        else:
+            spans.append((start, end))
+    return spans, cut
+
+
+def _one_piece(quote: str, value_text: str, kind: str, number: float) -> tuple[tuple[int, int], re.Match]:
+    """The one place value_text stands in the quote, and its parts. ValueError
+    unless it is a number (or a whole range) with its unit that gives `number`:
+    either end of a range counts, nothing between them."""
+    unit = KINDS[kind]["unit"]
+    if not isinstance(value_text, str) or not 1 <= len(value_text.strip()) <= VALUE_TEXT_MAX:
+        raise ValueError(f"value_text must be the piece of the quote that holds the number with its unit ({unit}), "
+                         "copied word for word")
+    spans, cut = _pieces_in(quote, value_text)
+    if not spans:
+        raise ValueError("value_text is cut out of a longer number or word: send the whole number with its unit"
+                         if cut else "value_text must stand in the quote word for word: copy the number and its "
+                         "unit exactly as the quote writes them")
+    if len(spans) > 1:
+        raise ValueError("value_text stands more than once in the quote: send a shorter quote that holds only the "
+                         "one you mean")
+    [(start, end)] = spans
+    m = _PIECES[kind].fullmatch(quote[start:end])
+    if m is None or not (m["b"] or m["a_unit"]) or (m["lead"] or "").lower() == "between" and not m["b"]:
+        raise ValueError(f"value_text must be only the number with its unit ({unit}), or the whole range with its "
+                         "unit when the number is one end of a range")
+    if all(abs(_read(n) - number) >= 1e-6 for n in (m["a"], m["b"]) if n):
+        raise ValueError(f"value_text must hold the number {number:g}, alone or as an end of a range: send the piece "
+                         "that gives it, or correct a value you worked out wrong, but never change the value only to "
+                         "match a number")
+    return (start, end), m
+
+
+def _is_amount(before: str, after: str, first: float) -> bool:
+    """Whether a range's first number, which has no unit of its own, is surely an
+    amount: the two rules above _BEFORE_AMOUNT. When unsure, no."""
+    word = re.search(r"(?:^|\s|[(\[])([a-z]+)\s+$", before, re.IGNORECASE)
+    if not before.strip() or re.search(r"[(\[~∼≈<>≤≥]\s*$", before) or word and word[1].lower() in _BEFORE_AMOUNT:
+        return True
+    if first < NOT_A_LABEL:
+        return False
+    one, two = _PERIOD_BEFORE.search(before), _PERIOD_AFTER.match(after)
+    next_period = (one and two and bool(one["one"]) == bool(two["one"])  # "week 1 and", "week 2"; or "weeks 1-2 and", "weeks 3-4"
+                   and (one["one"] or one["many"]).lower() == (two["one"] or two["many"]).lower()
+                   and int(two["n"] or two["a"]) == int(one["n"] or one["b"]) + 1
+                   and int(two["n"] or two["b"]) < NOT_A_LABEL)
+    return bool(next_period or _GROUP.search(before))
+
+
+def value_span(rule: str, value: float, quote: str, value_text: str, left: str = "", right: str = "") -> tuple[int, int]:
+    """Where value_text stands in the quote, or a ValueError that says in one
+    sentence what to send instead. `left` and `right` are the abstract around
+    the quote, so a quote can't hide that the piece is part of something longer."""
+    kind = ALLOWED[rule]["kind"]
+    (start, end), m = _one_piece(quote, value_text, kind, shown_number(rule, value))
+    before, after = left + quote[:start], quote[end:] + right
+    unit = _UNITS[KINDS[kind]["unit"]]
+    between = re.search(rf"\bbetween\s+\S+(?:\s*{unit})?\s+(?:and|&)\s+$", before, re.IGNORECASE)
+    longer = (re.search(rf"{_ANY_NUMBER}(?:[{_DASH}\s]*{unit})?{_RANGE_JOIN}$", before, re.IGNORECASE) or between
+              or re.match(rf"{_RANGE_JOIN}(?:{_ORDINAL}|{_NUMBER})[{_DASH}\s]*{unit}|[{_DASH}][0-9]", after, re.IGNORECASE)
+              or re.search(r"\bbetween\s+$", before, re.IGNORECASE) and not m["b"])
+    if longer:
+        raise ValueError("value_text may be one end of a longer range: send the whole range with its unit, or quote "
+                         "a sentence where the number stands alone")
+    if (re.search(r"(?:±|\+\s?/?\s?[-−–]|[0-9]\s*[/×])\s*$|[0-9]:$", before)
+            or re.match(r"[\s-]*(?:points?|CIs?|confidence|credible)\b", after, re.IGNORECASE)):
+        raise ValueError("value_text is a margin, a ratio, a confidence level or percentage points, not the rule's number: quote a "
+                         "sentence that gives the number plainly, or don't propose")
+    if m["and"] and not m["lead"] and not re.search(r"\bbetween\s+$", before, re.IGNORECASE):
+        raise ValueError("value_text joins two numbers with 'and', which is no range: send only the number that has "
+                         "its unit, or quote another sentence")
+    if any(re.fullmatch(_ORDINAL, n, re.IGNORECASE) for n in (m["a"], m["b"]) if n):
+        if not m["lead"] and not re.search(r"\b(?:every|each)\s+$", before, re.IGNORECASE):
+            raise ValueError("value_text names one week, not how often: quote the sentence that says every how many "
+                             "weeks, or don't propose")
+    elif m["b"] and not m["a_unit"] and not m["lead"] and not _is_amount(before, after, _read(m["a"])):
+        raise ValueError("the first number in value_text may name a week, a year or a group instead of an amount: "
+                         "quote another sentence that gives the number plainly, or don't propose; don't send this "
+                         "one again without value_text")
+    return start, end
+
+
+def quote_match(rule: str, value: float, quote: str, value_text: str | None = None) -> dict | None:
     """The number's place in the quote for the app to mark, as offsets a
-    JavaScript string uses (UTF-16 units, end not included). None when the
-    quote doesn't hold it, e.g. a row from before this check."""
-    span = find_number(quote, shown_number(rule, value), ALLOWED[rule]["kind"])
+    JavaScript string uses (UTF-16 units, end not included): all of value_text
+    when the row has one, else the first place that holds the number. None when
+    the quote doesn't hold it, e.g. a row from before this check."""
+    kind, number = ALLOWED[rule]["kind"], shown_number(rule, value)
+    if value_text is None:
+        span = find_number(quote, number, kind)
+    else:
+        try:  # propose checked what stands around it, with the abstract at hand
+            span = _one_piece(quote, value_text, kind, number)[0]
+        except ValueError:
+            span = None
     if span is None:
         return None
     start, end = (len(quote[:i].encode("utf-16-le", "surrogatepass")) // 2 for i in span)
     return {"start": start, "end": end}
 
 
-def word_for_word(quote: str, abstract: str) -> bool:
-    """Whether the abstract holds the quote as whole words and whole numbers:
-    "10% more" is not a quote from "110% more"."""
+def _around(quote: str, abstract: str) -> list[tuple[str, str]]:
+    """What stands before and after the quote, for each place where the
+    abstract holds it as whole words and whole numbers: "10% more" is not a
+    quote from "110% more"."""
     quote, abstract = _plain(quote), _plain(abstract)
     if not quote:
-        return False
+        return []
+    places = []
     word_first = re.match(rf"(?:{'|'.join(_WORDS + _NTHS)})\b", quote)
     at = abstract.find(quote)
     while at != -1:
@@ -255,15 +407,21 @@ def word_for_word(quote: str, abstract: str) -> bool:
                or word_first and _LONGER.search(before)
                or quote[-1].isalnum() and re.match(r"\w", after))
         if not cut:
-            return True
+            places.append((before, after))
         at = abstract.find(quote, at + 1)
-    return False
+    return places
 
 
-def propose(store, rule: str, value, pmid: str, quote: str, reason: str) -> dict:
+def word_for_word(quote: str, abstract: str) -> bool:
+    """Whether the abstract holds the quote (_around)."""
+    return bool(_around(quote, abstract))
+
+
+def propose(store, rule: str, value, pmid: str, quote: str, reason: str, value_text: str | None = None) -> dict:
     """Put a proposal in the user's inbox. Only for a paper search_research
     returned in this request after the rerank, with a quote from its abstract
-    that holds the value's number and unit."""
+    that holds the value's number and unit: in value_text when it is given,
+    else anywhere in the quote (find_number)."""
     value = in_range(rule, value)
     pmid = str(pmid or "").removeprefix("pmid:").strip()
     paper = returned_papers(store).get(pmid)
@@ -282,7 +440,11 @@ def propose(store, rule: str, value, pmid: str, quote: str, reason: str) -> dict
     if not word_for_word(quote, paper.get("abstract", "")):
         raise ValueError("quote must be copied word for word from the paper's abstract: the sentence "
                          "that gives the number")
-    if quote_match(rule, value, quote) is None:
+    if value_text is not None:
+        for left, right in _around(quote, paper.get("abstract", "")):
+            start, end = value_span(rule, value, quote, value_text, left, right)
+        value_text = quote[start:end]  # as the quote writes it
+    elif quote_match(rule, value, quote) is None:
         kind = ALLOWED[rule]["kind"]
         raise ValueError(f"{rule} {value:g} means '{quote_value(rule, value)}', so the quote must hold the number "
                          f"{shown_number(rule, value):g} with its unit ({KINDS[kind]['unit']})"
@@ -306,7 +468,8 @@ def propose(store, rule: str, value, pmid: str, quote: str, reason: str) -> dict
         "title": str(paper.get("title") or f"PMID {pmid}")[:400],
         "journal": (str(paper["journal"])[:200] if paper.get("journal") else None),
         "year": _year(paper.get("year")), "grade": paper["grade"],
-        "quote": quote, "reason": reason.strip()})
+        "quote": quote, "reason": reason.strip(),
+        **({"value_text": value_text} if value_text is not None else {})})
     return {**view(row), "note": NOTE_PROPOSED}
 
 
@@ -336,7 +499,7 @@ def view(row: dict) -> dict:
         "year": row.get("year"), "grade": row["grade"], "link": link(row["pmid"]),
         "quote": row["quote"], "reason": row["reason"],
         "quote_value": quote_value(row["rule"], value) if spec else None,
-        "quote_match": quote_match(row["rule"], value, row["quote"]) if spec else None,
+        "quote_match": quote_match(row["rule"], value, row["quote"], row.get("value_text")) if spec else None,
         "created_at": _iso(row.get("created_at")), "decided_at": _iso(row.get("decided_at")),
     }
 

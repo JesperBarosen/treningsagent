@@ -229,6 +229,17 @@ describe("the number in the quote (P20)", () => {
     expect(c.querySelector("blockquote")!.className).not.toMatch(/line-clamp|truncate|overflow/);
   });
 
+  it("marks the whole piece the coach named, not the same number earlier in the quote", () => {
+    const quote = "Of 48 runners 40 per cent were women, and volume was cut by 20% in week 1 and 40 to 60% in week 2";
+    const start = quote.indexOf("40 to 60%");
+    const c = card({ ...MARKED, quote, quote_match: { start, end: start + 9 }, quote_value: "40% cut" });
+    const marks = c.querySelectorAll("mark");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveTextContent(/^40 to 60%$/);
+    expect(marks[0].previousSibling).toHaveTextContent(/in week 1 and$/);
+    expect(c).toHaveTextContent(`“${quote}”`);
+  });
+
   it("marks the number in an approved row without a check line", () => {
     const c = card({ ...MARKED, status: "approved", in_use: true }, true);
     expect(within(c).getByText("5%").tagName).toBe("MARK");

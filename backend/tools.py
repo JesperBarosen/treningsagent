@@ -1323,6 +1323,12 @@ PROPOSE_RULE_SOURCE = {
             "quote": {"type": "string", "description": "The abstract's sentence that gives the number, "
                                                        "copied word for word, number included "
                                                        "(20-600 characters)"},
+            "value_text": {"type": "string", "description": "Always send it: the exact piece of the quote "
+                                                            "that holds the number with its unit, copied "
+                                                            "word for word and nothing more ('N%', 'N "
+                                                            "weeks'). When the number is one end of a range, "
+                                                            "send the whole range ('N to M%'). A number that "
+                                                            "names a week, a year or a group is not it"},
             "reason": {"type": "string", "description": "One or two plain sentences for the user: why "
                                                         "this paper and number fit them (max 400 characters)"},
         },

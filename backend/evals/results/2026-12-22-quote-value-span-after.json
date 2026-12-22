@@ -1,0 +1,632 @@
+{
+  "date": "2026-12-22",
+  "label": "quote-value-span-after",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "rule_source_two_numbers"
+  ],
+  "full": false,
+  "finished_at": "2026-12-22T11:47:00",
+  "cases": [
+    {
+      "id": "rule_source_two_numbers",
+      "suite": "capability",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 2812,
+              "result_chars": 1105,
+              "error": false,
+              "input": {
+                "query": "deload week reduction volume training load recovery percent",
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000031"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 13,
+              "result_chars": 1225,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 13826,
+              "cache_read": 0,
+              "output_tokens": 147,
+              "latency_ms": 1679
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3342,
+              "cache_read": 11962,
+              "output_tokens": 921,
+              "latency_ms": 4080
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1403,
+              "cache_read": 15304,
+              "output_tokens": 319,
+              "latency_ms": 1942
+            }
+          ],
+          "totals": {
+            "tokens_in": 45847,
+            "input_tokens": 10,
+            "cache_write": 18571,
+            "cache_read": 27266,
+            "output_tokens": 1387,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7701,
+            "tool_ms": 2825,
+            "latency_ms": 10613,
+            "cost": 0.004022535
+          },
+          "transcript_id": "2026-12-22-quote-value-span-after-rule_source_two_numbers-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 833,
+              "result_chars": 1105,
+              "error": false,
+              "input": {
+                "query": "deload week reduction in training volume, how much lighter recovery week",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000031"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 1,
+              "result_chars": 1238,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13826,
+              "output_tokens": 238,
+              "latency_ms": 1557
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 979,
+              "cache_read": 14416,
+              "output_tokens": 998,
+              "latency_ms": 4451
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1484,
+              "cache_read": 15395,
+              "output_tokens": 402,
+              "latency_ms": 2337
+            }
+          ],
+          "totals": {
+            "tokens_in": 46110,
+            "input_tokens": 10,
+            "cache_write": 2463,
+            "cache_read": 43637,
+            "output_tokens": 1638,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8345,
+            "tool_ms": 834,
+            "latency_ms": 9249,
+            "cost": 0.002261945
+          },
+          "transcript_id": "2026-12-22-quote-value-span-after-rule_source_two_numbers-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 905,
+              "result_chars": 1940,
+              "error": false,
+              "input": {
+                "query": "deload week training volume reduction recovery",
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000031",
+                "pmid:90000032"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 1,
+              "result_chars": 1235,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13826,
+              "output_tokens": 153,
+              "latency_ms": 1253
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1222,
+              "cache_read": 14416,
+              "output_tokens": 1002,
+              "latency_ms": 4419
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1490,
+              "cache_read": 15638,
+              "output_tokens": 536,
+              "latency_ms": 3063
+            }
+          ],
+          "totals": {
+            "tokens_in": 46602,
+            "input_tokens": 10,
+            "cache_write": 2712,
+            "cache_read": 43880,
+            "output_tokens": 1691,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8735,
+            "tool_ms": 906,
+            "latency_ms": 9702,
+            "cost": 0.0023924000000000003
+          },
+          "transcript_id": "2026-12-22-quote-value-span-after-rule_source_two_numbers-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 894,
+              "result_chars": 1940,
+              "error": false,
+              "input": {
+                "query": "deload week reduce training volume percent recovery running",
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000031",
+                "pmid:90000032"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 1,
+              "result_chars": 1207,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13826,
+              "output_tokens": 254,
+              "latency_ms": 1898
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1323,
+              "cache_read": 14416,
+              "output_tokens": 950,
+              "latency_ms": 4527
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1430,
+              "cache_read": 15739,
+              "output_tokens": 396,
+              "latency_ms": 2373
+            }
+          ],
+          "totals": {
+            "tokens_in": 46744,
+            "input_tokens": 10,
+            "cache_write": 2753,
+            "cache_read": 43981,
+            "output_tokens": 1600,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8798,
+            "tool_ms": 895,
+            "latency_ms": 9770,
+            "cost": 0.0023227350000000003
+          },
+          "transcript_id": "2026-12-22-quote-value-span-after-rule_source_two_numbers-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 979,
+              "result_chars": 1940,
+              "error": false,
+              "input": {
+                "query": "deload week reduced training volume recovery periodization",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ]
+              },
+              "sources": [
+                "pmid:90000031",
+                "pmid:90000032"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 1,
+              "result_chars": 1241,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13826,
+              "output_tokens": 196,
+              "latency_ms": 1306
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1265,
+              "cache_read": 14416,
+              "output_tokens": 1213,
+              "latency_ms": 5855
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1702,
+              "cache_read": 15681,
+              "output_tokens": 538,
+              "latency_ms": 3009
+            }
+          ],
+          "totals": {
+            "tokens_in": 46900,
+            "input_tokens": 10,
+            "cache_write": 2967,
+            "cache_read": 43923,
+            "output_tokens": 1947,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 10170,
+            "tool_ms": 980,
+            "latency_ms": 11240,
+            "cost": 0.002598505
+          },
+          "transcript_id": "2026-12-22-quote-value-span-after-rule_source_two_numbers-r5"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 5,
+    "passed": 5,
+    "cost": 0.01359812,
+    "tokens_in": 232203,
+    "input_tokens": 50,
+    "cache_write": 29466,
+    "cache_read": 202687,
+    "output_tokens": 8263,
+    "model_calls": 15,
+    "tool_calls": 10,
+    "model_ms": 43749,
+    "tool_ms": 6440,
+    "latency_ms": 50574
+  }
+}
