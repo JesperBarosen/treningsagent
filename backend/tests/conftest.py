@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from anthropic.types import Message
@@ -38,6 +38,11 @@ class FakeStore:
         self.plan_rows: list[dict] = []
         self.planned_rows: list[dict] = []
         self.fail_next_change = False
+        # Stored chats (#220): conversation id -> its events, and what the next
+        # loads and saves raise (an exception), to stand in for a broken database.
+        self.chats: dict[str, list[dict]] = {}
+        self.load_error: Exception | None = None
+        self.save_error: Exception | None = None
 
     def insert_session(self, row: dict, climbs: list[dict] = ()) -> int:
         session_id = len(self.rows) + 1
@@ -406,6 +411,52 @@ class FakeStore:
 
     def log_model_call(self, call: dict) -> None:
         self.model_calls.append({"created_at": self.now, **call})
+
+    # --- Stored chats (#220), with the same errors as db.PostgresStore ---
+    def _chat_time(self) -> str:
+        self.now += timedelta(seconds=1)
+        return self.now.isoformat()
+
+    def load_conversation(self, conversation_id: str) -> list[dict] | None:
+        if self.load_error:
+            raise self.load_error
+        events = self.chats.get(str(conversation_id))
+        return json.loads(json.dumps(events)) if events else None
+
+    def find_chat_message(self, message_id: str) -> str | None:
+        if self.load_error:
+            raise self.load_error
+        return next((cid for cid, events in self.chats.items() for e in events
+                     if (e["ui"] or {}).get("message_id") == str(message_id)), None)
+
+    def append_events(self, conversation_id: str, base: int, events: list[dict], create: bool) -> str:
+        import conversations
+        if self.save_error:
+            raise self.save_error
+        cid = str(conversation_id)
+        if not create and cid not in self.chats:
+            raise conversations.Gone
+        stored = self.chats.get(cid, [])
+        ids = {(e["ui"] or {}).get("message_id") for es in self.chats.values() for e in es} - {None}
+        if (create and stored) or base < len(stored) or any((e["ui"] or {}).get("message_id") in ids for e in events):
+            raise conversations.Conflict
+        when = self._chat_time()
+        self.chats[cid] = stored + [{"seq": base + i, "created_at": when, **json.loads(json.dumps(e))}
+                                    for i, e in enumerate(events)]
+        return when
+
+    def latest_conversation_id(self) -> str | None:
+        if self.load_error:
+            raise self.load_error
+        times = [(e["created_at"], cid) for cid, events in self.chats.items() for e in events
+                 if (e["ui"] or {}).get("kind") == "user"]
+        return max(times)[1] if times else None
+
+    def delete_conversation(self, conversation_id: str) -> bool:
+        return self.chats.pop(str(conversation_id), None) is not None
+
+    def delete_conversations(self) -> None:
+        self.chats.clear()
 
     # The research library (#170): empty unless a test sets `library`.
     library = None

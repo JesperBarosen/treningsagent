@@ -6,6 +6,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { PlanIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { Button, EmptyState } from "@/components/states";
+import { answeredElsewhere } from "@/lib/card-check";
 import { ApiError, createPlan, type PlannedSession } from "@/lib/api";
 import { dateRange, goalLine, weekContaining } from "@/lib/plans";
 import { parsePreview, peekPreview, reportProposalSettled, subscribePreview } from "@/lib/plan-preview";
@@ -22,6 +23,8 @@ export function ProposalPreview() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Answered on another device before this Accept: no buttons left.
+  const [stale, setStale] = useState(false);
 
   if (!handed) {
     return (
@@ -54,6 +57,10 @@ export function ProposalPreview() {
     setBusy(true);
     setError(null);
     try {
+      if (await answeredElsewhere(ref, "proposals")) {
+        setStale(true);
+        return;
+      }
       const stored = await createPlan(proposal.accept);
       reportProposalSettled(ref, { accepted: stored });
       router.push("/plan");
@@ -114,6 +121,15 @@ export function ProposalPreview() {
           {error}
         </p>
       )}
+      {stale ? (
+        <p role="alert" className="mt-4 rounded-md bg-sunken px-4 py-3 text-sm">
+          This plan was already answered on another device, so nothing was saved now.{" "}
+          <Link href="/coach" className="inline-flex min-h-11 items-center font-bold underline">
+            Back to the coach
+          </Link>
+        </p>
+      ) : (
+      <>
       <div className="mt-4 flex gap-2">
         <Button onClick={accept} disabled={busy} className="flex-1">
           {busy ? "Saving…" : "Accept"}
@@ -128,6 +144,8 @@ export function ProposalPreview() {
         </button>
       </div>
       <p className="mt-2 text-center text-meta text-ink-muted">Nothing is saved until you tap Accept.</p>
+      </>
+      )}
     </div>
   );
 }

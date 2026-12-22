@@ -1154,13 +1154,16 @@
   }
 }
 
-/* The bottom sheet (components/bottom-sheet.tsx): the elevated colour, a
+/* The bottom sheet and the row menu: the elevated colour, a
    little see-through, with a glass edge and a strong blur. */
 @utility glass-sheet {
   background-color: color-mix(in srgb, var(--elevated) 94%, transparent);
   border: 1px solid var(--glass-line);
   -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
+  @media (prefers-contrast: more) {
+    border-color: var(--control);
+  }
 }
 
 /* The one small label style for sections and stat names, shared by Today,

@@ -84,9 +84,11 @@ Talk to the API:
 curl -s localhost:8000/chat -H "content-type: application/json"   -H "authorization: Bearer $ACCESS_TOKEN" -d '{"message": "Ran 10 km in 50 min today, effort 6"}'
 ```
 
-The response has `reply`, `history` and `conversation_id`. The server keeps no
-conversation state: send `history` and `conversation_id` back unchanged with
-the next message.
+The response has `reply`, `history` and `conversation_id`. The server stores the
+chat: send `conversation_id` with the next message to go on with it. A client can
+send `history` back unchanged too, which keeps the context when the chat can't be
+loaded or saved (`saved: false` in the response). See "The stored chat" in
+`docs/architecture.md`.
 
 `tests/test_db.py` checks the database and RLS against a real Postgres. It is
 skipped unless `TEST_DATABASE_URL` is set (use a separate dev project: it writes

@@ -5,20 +5,24 @@ pyproject.toml, limits in vercel.json); see docs/deploy.md.
 """
 
 import json
+import logging
 import uuid
 from datetime import date, timedelta
 from typing import Literal
 from collections.abc import Iterator
+from contextlib import contextmanager
 from functools import cache
 
 import anthropic
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 import auth
 import chat
+import conversations
 import db
 import env
 import exercises
@@ -30,10 +34,12 @@ import plans
 import rule_proposals
 import tools
 import training_profile
+from conversations import logged_sessions, profile_updates, tool_results  # noqa: F401 (also api.tool_results)
 
 env.load()  # ANTHROPIC_API_KEY, DATABASE_URL, SUPABASE_URL and the limits (limits.py) from the root .env
 
 app = FastAPI(title="treningsagent")
+log = logging.getLogger(__name__)
 
 
 @app.exception_handler(limits.LimitHit)
@@ -54,22 +60,52 @@ app.add_middleware(
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
-    # The `history` returned by the previous /chat call, unchanged. The server
-    # keeps no conversation state and never edits earlier messages: it only
-    # appends. What Claude reads is built from it per request (chat.request_view,
-    # chat.CONTEXT_MANAGEMENT). Send thinking blocks back as they are.
-    history: list[dict] = []
-    # Returned by the first /chat call; send it back to group cost per conversation.
+    # The chat to go on with, as an earlier /chat or GET /conversations gave it.
+    # Left out, a new chat starts and the server picks its id.
     conversation_id: uuid.UUID | None = None
+    # The client's copy of the chat: the `history` it got last, unchanged, plus
+    # any notes it couldn't store. The server's log wins (conversations.missing);
+    # this is what the turn runs on when the log can't be read, and it holds the
+    # messages the log lacks: a chat from before chats were stored, or turns
+    # that couldn't be saved. A client that sends only this keeps working.
+    history: list[dict] | None = None
+    # The `stored` of the last response, sent back: the server had this chat.
+    # If it doesn't now, the chat was deleted and `history` must not bring it back.
+    stored: bool = False
+    # A new id for each message the user sends, the same one when the app sends
+    # that message again: an answer already stored is returned, not asked for twice.
+    message_id: uuid.UUID | None = None
     # The user's "Save chat sessions without asking" setting. Off (the default):
     # the agent drafts sessions for the user to save (N4); on: it stores them.
     auto_save: bool = False
 
+    @field_validator("history")
+    @classmethod
+    def messages_only(cls, history: list[dict] | None) -> list[dict] | None:
+        for m in history or []:
+            if m.get("role") not in ("user", "assistant") or not isinstance(m.get("content"), (str, list)):
+                raise ValueError("every message needs a role and a content")
+        conversations.check_history(history or [])
+        return history
+
 
 class ChatResponse(BaseModel):
     reply: str
+    # The whole chat as Claude reads it, after this turn. Keep it and send it back.
     history: list[dict]
     conversation_id: uuid.UUID
+    # False: the answer is here, but the chat could not be stored. The client
+    # says so, and sends `history` with its next message, which stores it then.
+    saved: bool
+    # The server has this chat; the client sends it back as `stored`.
+    stored: bool
+    # The log held something the client didn't send, or stored something the
+    # client had alone: fetch GET /conversations/{id} to draw the chat again.
+    reload: bool = False
+    # This reply's place in the log, which a tap on its cards names. None when not saved.
+    seq: int | None = None
+    # When the user last wrote in this chat, on the server's clock.
+    updated_at: str | None = None
     # Sessions stored by log_session during this turn, as the tool returned them,
     # so a client can show what was logged without parsing `history`.
     logged_sessions: list[dict] = []
@@ -120,56 +156,163 @@ def post_chat(
     client: anthropic.Anthropic = Depends(get_client),
     store: db.PostgresStore = Depends(get_store),
 ) -> ChatResponse:
+    """One message. The server's log is what Claude reads and what the turn is
+    added to; when that fails the chat goes on with the client's history
+    (conversations.py)."""
+    turn_of_chat = _open_chat(store, req)
+    if (known := conversations.answered(turn_of_chat, req.message_id)) is not None:
+        return _stored_answer(store, turn_of_chat, known)
     # Global budget, then the user's own limits, before Claude is called (limits.py).
     limits.check_chat(store)
-    conversation_id = req.conversation_id or uuid.uuid4()
-    messages = [*req.history, {"role": "user", "content": req.message}]
-    turn_start = len(req.history)
+    messages = [*turn_of_chat.messages, {"role": "user", "content": req.message}]
+    turn_start = len(messages) - 1
     try:
-        turn = chat.run_turn_full(client, store, messages, str(conversation_id),
-                                  auto_save=req.auto_save)
+        turn = chat.run_turn_full(client, store, messages, turn_of_chat.id, auto_save=req.auto_save)
     except anthropic.APIError as e:
         raise HTTPException(502, f"Claude API error: {e.message}") from e
-    return ChatResponse(reply=turn.reply, history=messages, conversation_id=conversation_id,
-                        citations=turn.citations,
-                        logged_sessions=logged_sessions(messages[turn_start:]),
-                        drafts=tool_results(messages[turn_start:], "draft_session"),
-                        proposals=tool_results(messages[turn_start:], "propose_program"),
-                        change_proposals=tool_results(messages[turn_start:], "propose_plan_change"),
-                        profile_updates=profile_updates(messages[turn_start:]),
-                        rule_proposals=tool_results(messages[turn_start:], "propose_rule_source"))
+    new = messages[turn_start:]
+    shown = {"reply": turn.reply, "citations": turn.citations, **conversations.cards(new)}
+    if not new:  # refused: the turn is not part of the chat
+        saved = conversations.Saved(turn_of_chat.readable and not turn_of_chat.pending,
+                                    updated_at=conversations.updated_at(turn_of_chat.events))
+        return _chat_response(turn_of_chat, saved, messages, shown)
+    try:
+        saved = conversations.save_turn(store, turn_of_chat,
+                                        conversations.turn_events(new, shown, req.message_id))
+    except conversations.Conflict:
+        # The same message sent twice, and the other one was first: its answer counts.
+        again = _open_chat(store, req)
+        if (known := conversations.answered(again, req.message_id)) is not None:
+            return _stored_answer(store, again, known)
+        raise HTTPException(409, "This chat changed on another device while the coach answered. "
+                                 "Load it again and resend your message.") from None
+    return _chat_response(turn_of_chat, saved, messages, shown)
 
 
-def profile_updates(turn: list[dict]) -> list[dict]:
-    """The profile changes propose_profile_update proposed in these messages,
-    once each: a second call with the same changes (e.g. made again next to a
-    retried propose_program) would show the user two identical Save cards."""
-    unique: list[dict] = []
-    for update in tool_results(turn, "propose_profile_update"):
-        if all(update.get("changes") != seen.get("changes") for seen in unique):
-            unique.append(update)
-    return unique
+def _open_chat(store, req: ChatRequest) -> conversations.Chat:
+    try:
+        return conversations.open_chat(store, req.conversation_id, req.history, req.stored, req.message_id)
+    except conversations.Gone:
+        raise HTTPException(404, "Chat not found.") from None
+    except conversations.HistoryNeeded:
+        raise HTTPException(503, "The chat can't be loaded right now. Send it with its history.") from None
 
 
-def logged_sessions(turn: list[dict]) -> list[dict]:
-    """The sessions log_session stored in these messages."""
-    return tool_results(turn, "log_session")
+def _stored_answer(store, found: conversations.Chat, answer: dict) -> ChatResponse:
+    """The answer to a message the client sends again. No call to Claude."""
+    try:
+        saved = conversations.save_turn(store, found, [])  # what else the client has unsaved
+    except conversations.Conflict:
+        saved = conversations.Saved(False)
+    saved.seq, saved.updated_at = answer["seq"], conversations.updated_at(found.events)
+    found.reload = True
+    return _chat_response(found, saved, found.messages, {k: v for k, v in answer["ui"].items() if k != "kind"})
 
 
-def tool_results(turn: list[dict], name: str) -> list[dict]:
-    """The JSON results of the `name` calls that succeeded in these messages,
-    in call order."""
-    calls = {block["id"] for m in turn if m["role"] == "assistant"
-             for block in _blocks(m) if block.get("type") == "tool_use"
-             and block.get("name") == name}
-    return [json.loads(block["content"]) for m in turn if m["role"] == "user"
-            for block in _blocks(m) if block.get("type") == "tool_result"
-            and block.get("tool_use_id") in calls and not block.get("is_error")]
+def _chat_response(found: conversations.Chat, saved: conversations.Saved, messages: list[dict],
+                   shown: dict) -> ChatResponse:
+    # The log can hold more than this turn started with: a card tapped meanwhile.
+    history = found.messages if saved.ok else messages
+    return ChatResponse(history=history, conversation_id=found.id, saved=saved.ok, stored=found.known,
+                        reload=found.reload, seq=saved.seq, updated_at=saved.updated_at, **shown)
 
 
-def _blocks(message: dict) -> list[dict]:
-    content = message["content"]
-    return content if isinstance(content, list) else []
+# --- Stored chats (#220) -------------------------------------------------------------
+
+class CardRef(BaseModel, extra="forbid"):
+    """A card in a reply: the list it is in, the reply's seq, and its place in the list."""
+    type: Literal[conversations.CARD_TYPES]
+    seq: int = Field(ge=0)
+    index: int = Field(ge=0)
+
+
+class CardEvent(BaseModel, extra="forbid"):
+    """What the user did with a card. Only a note in the user's own name: a
+    client can't write the coach's messages or a tool's results."""
+    # Read by the coach, like "[User saved the draft as: ...]".
+    note: str = Field(min_length=1, max_length=4000, pattern=r"^\[User (?s:.+)\]$")
+    # Left out for a card from another chat, which the coach should know about here.
+    card: CardRef | None = None
+    status: str | None = None
+    # What the card shows now, e.g. the saved session.
+    data: dict | None = None
+
+    @model_validator(mode="after")
+    def fits(self) -> "CardEvent":
+        if self.card is None and (self.status is not None or self.data is not None):
+            raise ValueError("status and data belong to a card")
+        if self.card is not None and self.status not in conversations.CARD_STATUSES[self.card.type]:
+            raise ValueError(f"not a status of {self.card.type}")
+        if self.data is not None and len(json.dumps(self.data)) > 20000:
+            raise ValueError("data is too large")
+        return self
+
+
+@contextmanager
+def _stored_chats():
+    """The errors of the /conversations routes. Nothing here is paid for, so
+    unlike /chat they fail when the chats can't be read or saved."""
+    try:
+        yield
+    except conversations.Gone:
+        raise HTTPException(404, "Chat not found.") from None
+    except conversations.Conflict:
+        raise HTTPException(409, "This chat changed on another device. Load it again.") from None
+    except psycopg.Error as e:
+        log.warning("stored chats failed: %s", type(e).__name__)
+        raise HTTPException(503, "Saved chats aren't available right now.") from None
+
+
+def _view(store, conversation_id: str) -> dict:
+    events = store.load_conversation(conversation_id)
+    if events is None:
+        raise conversations.Gone
+    return conversations.view(conversation_id, events)
+
+
+@app.get("/conversations/latest")
+def get_latest_conversation(store: db.PostgresStore = Depends(get_store)) -> dict | None:
+    """The chat the user wrote in last, on any device, or null."""
+    with _stored_chats():
+        latest = store.latest_conversation_id()
+        try:
+            return _view(store, latest) if latest else None
+        except conversations.Gone:  # deleted between the two reads
+            return None
+
+
+@app.get("/conversations/{conversation_id}")
+def get_conversation(conversation_id: uuid.UUID, store: db.PostgresStore = Depends(get_store)) -> dict:
+    with _stored_chats():
+        return _view(store, str(conversation_id))
+
+
+@app.post("/conversations/{conversation_id}/events", status_code=201)
+def post_conversation_event(conversation_id: uuid.UUID, body: CardEvent,
+                            store: db.PostgresStore = Depends(get_store)) -> dict:
+    """A tap on a card: the note for the coach, and the card's new state."""
+    with _stored_chats():
+        try:
+            return {"seq": conversations.add_note(store, str(conversation_id), body.note,
+                                                  body.card and body.card.model_dump(), body.status, body.data)}
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        except conversations.TooManyNotes:
+            raise HTTPException(429, "This chat can't store more card changes.") from None
+
+
+@app.delete("/conversations/{conversation_id}", status_code=204)
+def delete_conversation(conversation_id: uuid.UUID, store: db.PostgresStore = Depends(get_store)) -> None:
+    with _stored_chats():
+        if not store.delete_conversation(str(conversation_id)):
+            raise conversations.Gone
+
+
+@app.delete("/conversations", status_code=204)
+def delete_conversations(store: db.PostgresStore = Depends(get_store)) -> None:
+    """Every chat the user has. Logged sessions, plans and goals stay."""
+    with _stored_chats():
+        store.delete_conversations()
 
 
 # Read-only views for the frontend. Each reuses the agent's own tool function,

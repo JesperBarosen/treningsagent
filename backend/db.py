@@ -14,7 +14,9 @@ from datetime import datetime, timezone
 import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
-from psycopg.types.json import Jsonb
+from psycopg.types.json import Json, Jsonb
+
+import conversations
 
 # Fixed user for tests and dev scripts (seed.py, agent.py). The API takes the
 # user id from the verified Supabase JWT instead (auth.py).
@@ -70,6 +72,11 @@ def delete_auth_user(conn: psycopg.Connection, user_id: str) -> None:
     if user_id == TEST_USER_ID:
         raise RuntimeError("refusing to delete the test user")
     conn.execute("delete from auth.users where id = %s and email is null", (user_id,))
+
+
+def _utc(when: datetime) -> str:
+    """One fixed format, so the app can compare two times as text."""
+    return when.astimezone(timezone.utc).isoformat(timespec="microseconds")
 
 
 class PostgresStore:
@@ -805,6 +812,72 @@ class PostgresStore:
                 return True
         except psycopg.errors.UndefinedTable:
             return False
+
+    # --- Stored chats (#220, conversations.py) -----------------------------------
+    # Need migration 20261222100000_conversations.sql. Every call is its own
+    # transaction, so a failed one leaves the connection usable and never undoes
+    # what the turn's tools wrote. The caller decides what a missing table means.
+
+    def load_conversation(self, conversation_id: str) -> list[dict] | None:
+        """The conversation's events in order, or None if this user has no such one."""
+        with self._as_user() as conn:
+            rows = conn.execute("select seq, role, content, ui, created_at from public.conversation_events"
+                                " where conversation_id = %s order by seq", (conversation_id,)).fetchall()
+        return [{**r, "created_at": _utc(r["created_at"])} for r in rows] or None
+
+    def latest_conversation_id(self) -> str | None:
+        """The conversation the user wrote in last."""
+        with self._as_user() as conn:
+            row = conn.execute("select conversation_id from public.conversation_events"
+                               " where user_id = %s and ui ->> 'kind' = 'user'"
+                               " order by created_at desc limit 1", (self.user_id,)).fetchone()
+        return str(row["conversation_id"]) if row else None
+
+    def find_chat_message(self, message_id: str) -> str | None:
+        """The conversation that holds the message the app sent with this id."""
+        with self._as_user() as conn:
+            row = conn.execute("select conversation_id from public.conversation_events"
+                               " where user_id = %s and ui ->> 'message_id' = %s",
+                               (self.user_id, message_id)).fetchone()
+        return str(row["conversation_id"]) if row else None
+
+    def append_events(self, conversation_id: str, base: int, events: list[dict], create: bool) -> str:
+        """Write `events` ({role, content, ui}) at seq `base` and on, all or
+        nothing, and the conversation first when `create`. Returns the time they
+        got. Conflict when a seq, the conversation or a message id is already
+        there; Gone when the conversation isn't."""
+        values = sql.SQL(", ").join([sql.SQL("(%s, %s, %s, %s, %s)")] * len(events))
+        params = [p for i, e in enumerate(events) for p in (
+            conversation_id, base + i, e["role"], Json(e["content"]), None if e["ui"] is None else Jsonb(e["ui"]))]
+        try:
+            with self._as_user() as conn:
+                if create:
+                    conn.execute("insert into public.conversations (id) values (%s)", (conversation_id,))
+                row = conn.execute(sql.SQL("insert into public.conversation_events"
+                                           " (conversation_id, seq, role, content, ui) values {}"
+                                           " returning created_at").format(values), params).fetchone()
+        except psycopg.errors.UniqueViolation:
+            raise conversations.Conflict from None
+        except psycopg.errors.ForeignKeyViolation:
+            raise conversations.Gone from None
+        return _utc(row["created_at"])
+
+    def delete_conversation(self, conversation_id: str) -> bool:
+        """Delete a chat (its events go by cascade). False if there is none."""
+        try:
+            with self._as_user() as conn:
+                return conn.execute("delete from public.conversations where id = %s returning id",
+                                    (conversation_id,)).fetchone() is not None
+        except psycopg.errors.UndefinedTable:  # nothing is stored yet
+            return False
+
+    def delete_conversations(self) -> None:
+        """Delete every chat this user has."""
+        try:
+            with self._as_user() as conn:
+                conn.execute("delete from public.conversations where user_id = %s", (self.user_id,))
+        except psycopg.errors.UndefinedTable:
+            pass
 
     # --- Rule proposals (rule_proposals.py) -------------------------------------
     # Need migration 20261221100000_rule_proposals.sql. Before it runs there are
