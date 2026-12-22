@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 22 December 2026, after session 5b. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). The session 5 branches have no PR yet. The branches that only record a session (`okt/1` to `okt/3`) have no row.*
+*Updated 22 December 2026, after the first four PRs of session 5. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245, #246, #248 and #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. The branches that only record a session (`okt/1` to `okt/3`) have no row.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,13 +12,13 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
-| 5.1 | Eval-driven coach work | `chore/eval-driven` | Eval cases with a suite, a pass rule and a dimension per check | 0 of 41 | 41 of 41 | Worked |
-| 5.2 | Chat stored in Supabase | `feat/durable-session` | Chat comes back after a cleared browser and on a second device | No | Yes | Worked, with cost |
+| 5.1 | Eval-driven coach work | #245 | Eval cases with a suite, a pass rule and a dimension per check | 0 of 41 | 41 of 41 | Worked |
+| 5.2 | Chat stored in Supabase | #248 | Chat comes back after a cleared browser and on a second device | No | Yes | Worked, with cost |
 | 5.3 | Research claims by subject | `feat/claim-facets` | Questions with a wrong claim in top 5 | 5 of 20 | 3 of 20 | Worked, but **Missed** the stricter rule |
-| 5.4 | Exact number in a quote | `fix/quote-value-span` | `rule_source_two_numbers` passed | 1/5 | 5/5 | Worked |
+| 5.4 | Exact number in a quote | #249 | `rule_source_two_numbers` passed | 1/5 | 5/5 | Worked |
 | 5.5 | Dream opens its own PR | `chore/dream-auto-pr` | Clean dream ends in a PR | No | In a dry run only | Not proven |
 | 5.6 | Session rules and dream task | `okt/5` | Register script with the task there already | Fails | Replaces it (preview) | Not proven |
-| 5.7 | A run counts once in the weekly base | `fix/runs-counted-twice` | Last 7 days when the coach sends logged runs again (18 km really run) | 36 km | 18 km | Worked |
+| 5.7 | A run counts once in the weekly base | #246 | Last 7 days when the coach sends logged runs again (18 km really run) | 36 km | 18 km | Worked |
 | 4.1 | Honest coach answers | #239 | "Why" question about a plan rule answered from research | 1/3 | 3/3 | Worked |
 | 4.2 | Rule sources the user approves | #240 | Source proposed the right way | 0/1 | 3/3 | Worked, with cost |
 | 4.3 | Agents learn from real mistakes | #241 | Eval cases proven to fail on the old memory | 0 | 0 (target 1) | **Missed** |
@@ -40,7 +40,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 # Session 5 (22 December 2026)
 
-Usage 18 % to 22 % of the week for the night run, and 0 % to about 1 % (after a reset) for session 5b. 6 branches passed, 0 stopped, none merged yet. The Anthropic API credit ran out in the night. Session 5b ran the missing evals on the same day, on a local database, for about $1.80. Every fail has a label.
+Usage 18 % to 22 % of the week for the night run, and 0 % to about 1 % (after a reset) for session 5b. 6 branches passed, 0 stopped. Four are merged, each with every CI check passed. `feat/claim-facets` and `chore/dream-auto-pr` wait. The Anthropic API credit ran out in the night. Session 5b ran the missing evals on the same day, on a local database, for about $1.80. Every fail has a label.
 
 ## 5.1 Eval-driven coach work: Worked
 
@@ -54,11 +54,12 @@ Usage 18 % to 22 % of the week for the night run, and 0 % to about 1 % (after a 
 | Same 41 transcripts passed, old judge and new judge | 39 | 39 | |
 | Cost to judge those transcripts | $0.022 | $0.040 | |
 | Agent evals passed, own full run | 38/41 (old judge) | 40/41 | 40/41, or a label per fail (met) |
-| Nightly command, 34 regression cases | not there | 33/34 for $0.19 | Under $0.50 (met) |
+| Nightly command, 34 regression cases, on this PC | not there | 33/34 for $0.19 | Under $0.50 (met) |
+| Same, first run in GitHub Actions (`main` after #245) | not there | 33/34: `plan_uses_what_user_said` 1/3 | Every case (**Missed**) |
 
 **Why we did it:** cases were written after the code, failed transcripts were lost, and many fails were the judge failing good answers.
 
-**Why this result:** both judges graded the same transcripts and disagreed on 2 of 148 checks. The new judge was right in both, so the change of judge does not hide a change in the coach. One case had a wrong limit (22 km, and the rule allows 24 km). It failed two good answers and is corrected.
+**Why this result:** both judges graded the same transcripts and disagreed on 2 of 148 checks. The new judge was right in both, so the change of judge does not hide a change in the coach. One case had a wrong limit (22 km, and the rule allows 24 km). It failed two good answers and is corrected. The run in GitHub Actions works from start to end, and it is red for a real reason: a user has sore calves, and in two of three runs the coach asked for the pain level and gave no plan and no advice to see a professional. The same case failed one of three runs on this PC. The schedule is weekly until the API credits come after 27 December.
 
 ## 5.2 Chat stored in Supabase: Worked, with cost
 
@@ -72,6 +73,7 @@ Usage 18 % to 22 % of the week for the night run, and 0 % to about 1 % (after a 
 | Sessions stored when an old card is tapped on a second device | not possible | 1 (2 in the first round) | 1 (met) |
 | Full agent evals | 40/41 (5.1) | 38/41, each fail labelled "agent" | Nothing worse without a label (met) |
 | The three failed cases, 5 runs each | 15/15 | 12/15 (two fails were a wrong limit in the case) | |
+| `plan_respects_weekly_increase` with the corrected limit and #246 merged in | 5/5 (5.1) | 5/5 | 5/5 (met) |
 | Edit of a logged run shows on the second device | not possible | Yes (No until session 5b) | Yes (met) |
 
 **Why we did it:** the chat was lost with the browser, and the coach memory in session 6 needs it.
@@ -452,9 +454,10 @@ Usage 47 % to 51 % of the week, 36 minutes. 1 branch passed, stacked on the harn
 
 # Still open
 
-- The first nightly run in GitHub Actions.
+- `plan_uses_what_user_said` (safety) fails in the scheduled run: 1/3 in GitHub Actions, 2/3 on this PC (5.1).
 - Whether `feat/claim-facets` is worth its three lost claims (5.3).
-- The three migrations of session 5 (5.2, 5.3, 5.4).
+- Confirm that the migrations of #248 and #249 are run in Supabase (5.2, 5.4). `feat/claim-facets` has one more, for when it is merged.
+- The same chat on a real phone and a PC (5.2).
 - The first real dream PR (5.5).
 - Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4).
 - A measured effect of the agents' memory (4.3).

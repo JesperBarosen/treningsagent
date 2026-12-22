@@ -7,8 +7,7 @@
   or replaces it when it exists already. The OFF file stays as it is.
   (run-dream.mjs skips a run when nothing is new since the last dream). The task
   runs `node scripts/agent-team/run-dream.mjs` in the main repo folder. That script makes its
-  own worktree on a dream/<date> branch and commits there. When every
-  gate passed, it pushes that branch and opens a PR (docs/agent-team.md). It never merges.
+  own worktree on a dream/<date> branch and commits locally. It never pushes.
 
   -Off  Stops the dream without removing the task: creates the OFF file in the inbox folder
         (run-dream.mjs checks it). Also use it to pause for a week.
@@ -85,7 +84,7 @@ $existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
 $verb = if ($existing) { 'Replace the registered task' } else { 'Register' }
 if ($PSCmdlet.ShouldProcess($TaskName, "${verb}: every Sunday and Wednesday at $Time run $node `"$script`" in $RepoFolder")) {
   Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Force `
-    -Description 'Builds the Treningsagent agents memory from the inbox and transcripts. Commits on dream/<date> and opens a PR when every gate passed. Never merges.' | Out-Null
+    -Description 'Builds the Treningsagent agents memory from the inbox and transcripts. Commits locally on dream/<date>. Never pushes.' | Out-Null
   $done = if ($existing) { 'Replaced' } else { 'Registered' }
   Write-Host "$done '$TaskName': Sundays and Wednesdays at $Time. Switch it off with -Off, remove it with -Unregister."
 }
