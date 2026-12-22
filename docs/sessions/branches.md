@@ -36,12 +36,12 @@ One line per branch of the `/okt` sessions. `python -m evals.trend` (from `backe
 | 5 | `fix/quote-value-span` | no | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 21 % to 21 % | about 25 min |
 | 5 | `chore/dream-auto-pr` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | 21 % to 22 % | about 55 min |
 | 5 | `okt/5` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | 22 % to 22 % | not recorded |
-| 5 | `fix/runs-counted-twice` | no | 0 | 2 | 1 | 0 | 1 | 0 | 0 | not recorded | about 50 min |
+| 5 | `fix/runs-counted-twice` | yes | 1 | 4 | 2 | 0 | 0 | 0 | 0 | not recorded | not recorded |
 
 Notes:
 
 - Session 5: the labels are from the first complete full run of each branch, in session 5b. Usage and time are from the night run only. `fix/quote-value-span` wrote one coach case, and it fails on the base code (1/5) and passes after (5/5), but this was measured after the code. `feat/claim-facets` wrote four, and all four pass on the base code, so they are regression cases.
-- `fix/runs-counted-twice` has no new coach case: its tests are unit tests, and 15 of 26 failed before the code. Its labels are from the full run on the final code.
+- `fix/runs-counted-twice`: the first part has unit tests only, and 15 of 26 failed before the code. The second part (the shorter week 1 start) has one coach case, written first: 0/3 before the code and 5/5 after. The labels are from the full run on the final code.
 - `feat/log-button-reach` was the only branch that session 1 built, so the session's usage and time are its own.
 - `refactor/prompt-vs-tools`: one fix round in each of its two follow-ups and one in the finish. Its first usage (part of 59 % to 71 %) and the time of the finish are not recorded per branch.
 - `fix/tags-not-causes`: the main session did its fix round after the review.

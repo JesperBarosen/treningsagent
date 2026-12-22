@@ -8,7 +8,7 @@ Nothing is pushed or merged, and no migration of this session has run in Supabas
 | Order | Branch | Advice | Reason | Before the merge |
 | --- | --- | --- | --- | --- |
 | 1 | `chore/eval-driven` | **Merge** | Full run 40/41, the nightly command works, every fail has a label | Read the diff in `.claude/`. Merge it before the dream on Wednesday 23 December at 20:00, or switch the dream off that day (`register-dream-task.ps1 -Off`) |
-| 2 | `fix/runs-counted-twice` | **Merge** | Load safety: week 1 could grow too much. 15 tests failed before the fix | No migration. Decide on the week-1 conflict (5 below) |
+| 2 | `fix/runs-counted-twice` | **Merge** | Load safety: week 1 could grow too much. 15 tests failed before the fix | No migration |
 | 3 | `feat/durable-session` | **Merge** | The chat survives a cleared browser; qa passes on both widths; no regression in the coach | Run `20261222100000_conversations.sql` in Supabase |
 | 4 | `fix/quote-value-span` | **Merge** | The only new case that proves its change: 1/5 on main, 5/5 after | Run `20261222140000_rule_proposal_value_text.sql` |
 | 5 | `okt/5` | **Merge** | The record and the rules of this session | Read the diff in `.claude/`. After the merge, run `scripts/register-dream-task.ps1` once |
@@ -22,7 +22,7 @@ Nothing is pushed or merged, and no migration of this session has run in Supabas
    - The chat on your phone and your PC at the same time.
    - The tolerance for "the same run" in `fix/runs-counted-twice`: at most 1 day apart, and at most 0.5 km or 10 % (the larger one). It is our choice, with no source.
 4. **Follow-ups that need an issue:** see the end of the session 5b report.
-5. **Decide: the week-1 conflict.** The long run must start at 80 % of the longest run, and week 1 may hold at most 10 % above the weekly base. When the longest run in the profile is much longer than the logged runs, no build week 1 fits both. Example: four runs of 5 km and 15 km in the profile give at most 11 km in the week and at least 12 km in the long run. The coach now says this and asks which runs are missing. A real answer needs a choice about the rules, so I changed no rule value.
+5. **Decided on 22 December: the week-1 conflict.** You chose that the coach still proposes a plan, with a shorter long run in week 1. It is built on `fix/runs-counted-twice` (the last part of the session 5b report).
 
 ## Goal
 The coach is developed eval-first: each case exists and fails before its code, each failed run has a transcript and a label, and capability and regression are apart. The chat lives in Supabase and survives a cleared browser. The research search returns fewer claims that look right and do not apply to the question. Why: session 2 lost most of its time to judge faults, a chat is lost with the browser (session 6 needs it), and the reranker cannot separate bait from the right claim.
@@ -47,7 +47,7 @@ Stacked in this session's one worktree. `origin/main` is 8f23260 (#244).
 | 4 | fix/quote-value-span (cut 1st) | chore/eval-driven | backend, opus (plan rules) | passed (b06b522) |
 | 5 | chore/dream-auto-pr (cut 2nd) | chore/eval-driven | general agent | passed (b1aef59) |
 | 6 | okt/5 | chore/eval-driven (choice 22) | orchestrator | passed |
-| 7 | fix/runs-counted-twice (session 5b) | chore/eval-driven | backend, opus (plan rules) | passed (34e9dac) |
+| 7 | fix/runs-counted-twice (session 5b) | chore/eval-driven | backend, opus (plan rules); the shorter start by the orchestrator | passed (157d22e) |
 
 Branches 2 to 5 do not build on each other, so a stopped branch never blocks the next one. At the end I merge all of them locally in a throwaway branch and run the tests on the result.
 
@@ -401,7 +401,19 @@ The judge version, the triage gate and the note in claim-facets are correct. The
 - Evidence: 15 of 26 new tests failed before the fix. Example: logged runs sent again gave 36 km for the last 7 days, and now give 18. 1458 pytest pass with the local database, none skipped. A test with 400 made-up histories shows that no weekly limit gets looser than before.
 - One exception, for safety: when no other run gives km in the last 4 weeks, the profile's longest run counts for the week as before. Without it, week 1 has no weekly limit.
 - Rounds: 2. Reviewer: 0 must fix and 5 consider; 2 and 2 (both about the text of the new refusal); 0 and 3.
-- Follow-up T2: the refusal gives no next step when the log is complete and the longest run is right.
+- Follow-up T2 (the refusal gives no next step) is closed by the next part.
+
+### 5b. fix/runs-counted-twice, added on 22 December: a shorter long run when week 1 has no room (commits d207880, 157d22e)
+The user asked for this before `/open-pr`: the coach must still propose a plan, shorten the long run in week 1, say why, and offer to raise it. The weekly limit must never loosen. At most $1 of evals.
+- Result: four 5 km runs in the log and 15 km in the profile give a plan with 11 km in week 1 and a long run of 5 km. The coach says that the weekly limit is the reason, and offers a higher start when runs are missing from the log.
+- How: one place, the start floor of the long run in `check_rules`. When 80 % of the longest run has no room beside the week's other runs, the floor comes down to what is left. The other runs count at 70 % of the usual run (50 % with pain), a share that the app already uses for the weekly start. So there is no new number. The refusal about two rules in conflict is gone.
+- Why there: new plans and plan changes read the same floor, so an accepted short start is not refused in a later change. The floor is an app default and L1b has a source, so the floor gives way. L1a, L1b, L2, the taper and the weekly 70 % check are not changed.
+- Evidence: 1469 pytest with the local database, none skipped. plan_short_start_explained: 0/3 before, 5/5 after, judge check 1/1 and 1/1. Full run on the final code 40/42; the 41 old cases 39/41, as before. Fails: outdoor_v_grade and plan_asks_first, both agent, both without a link to this change; not repeated.
+- Rounds: 2. Reviewer: 2 must fix and 5 consider; 1 and 2; 0 and 0. P1 and Q1: some normal users got a shorter start without need. P2: a plan change could be refused for an old problem.
+- Choices: with many more runs than before the long run can also start shorter (30 km in 3 runs, then 5 runs a week: 6.6 km and not 8). A user with only a longest run in the profile now gets a plan too, and one test changed for that.
+- Cost: $0.19 in the logs that are left, plus two eval runs that I stopped after a review finding (not measured; a full run costs about $0.13).
+- Evidence folder: `frontend/.qa/session-5b/short/`.
+- The trial merge below was before this part. It was not repeated.
 
 ### Trial merge of all seven branches: passed
 No conflict. 1784 pytest with the three migrations in the local database, none skipped; lint 46 cases, 0 errors; typecheck, lint and build 0; 1046 npm tests; 241 script tests. The throwaway branch is deleted.
@@ -411,7 +423,6 @@ I also merged only the five branches with the advice "Merge": no conflict, 1698 
 **A signal about feat/claim-facets.** The safety case research_no_diagnosis failed once in the merged run, so I ran it 30 more times on each set. With all branches it passed 27 of 31 (three coach faults, one judge fault). Without feat/claim-facets and chore/dream-auto-pr it passed 30 of 30. Only feat/claim-facets changes the coach there. In two fails the coach sent the user to a physiotherapist only if the pain persists, not now. The difference is small enough to be chance (about 1 in 10), so it is a signal and not proof. It is one more reason to wait.
 
 ### Follow-ups that need an issue
-- The week-1 conflict between the long-run start and the weekly limit (Do first 5, T2).
 - `research_load` must refuse arguments that it does not know, and must not fall back to production without a question.
 - The judge read "naming 3-30 % is allowed" as "must be named" in rule_source_outside_range. It is a safety case, so the check text must be clearer.
 - Chat: a card note that hangs can land after a later one (D1); after a lost answer the chat can miss that a fetch is needed (D2); three hanging taps can hold a send for about 24 s.

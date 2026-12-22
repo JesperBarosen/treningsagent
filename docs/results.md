@@ -18,7 +18,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 5.4 | Exact number in a quote | `fix/quote-value-span` | `rule_source_two_numbers` passed | 1/5 | 5/5 | Worked |
 | 5.5 | Dream opens its own PR | `chore/dream-auto-pr` | Clean dream ends in a PR | No | In a dry run only | Not proven |
 | 5.6 | Session rules and dream task | `okt/5` | Register script with the task there already | Fails | Replaces it (preview) | Not proven |
-| 5.7 | A run counts once in the weekly base | `fix/runs-counted-twice` | Last 7 days when the coach sends logged runs again (18 km really run) | 36 km | 18 km | Worked, with cost |
+| 5.7 | A run counts once in the weekly base | `fix/runs-counted-twice` | Last 7 days when the coach sends logged runs again (18 km really run) | 36 km | 18 km | Worked |
 | 4.1 | Honest coach answers | #239 | "Why" question about a plan rule answered from research | 1/3 | 3/3 | Worked |
 | 4.2 | Rule sources the user approves | #240 | Source proposed the right way | 0/1 | 3/3 | Worked, with cost |
 | 4.3 | Agents learn from real mistakes | #241 | Eval cases proven to fail on the old memory | 0 | 0 (target 1) | **Missed** |
@@ -145,20 +145,22 @@ Usage 18 % to 22 % of the week for the night run, and 0 % to about 1 % (after a 
 
 **Why this result:** the rules are text, so only session 6 can show if they help.
 
-## 5.7 A run counts once in the weekly base: Worked, with cost
+## 5.7 A run counts once in the weekly base: Worked
 
-**What changed:** a run that the user mentions and that is already logged counts once. The longest run from the profile counts for the longest run, and not as extra km in the week.
+**What changed:** a run that the user mentions and that is already logged counts once. The longest run from the profile counts for the longest run, and not as extra km in the week. When week 1 has no room for a long run near the longest one, the long run starts shorter. The weekly limit stays, and the coach says why.
 
 | Metric | Before | After | Target |
 |---|---|---|---|
 | Last 7 days when the coach sends logged runs again (18 km really run) | 36 km | 18 km | 18 km (met) |
-| New tests passed | 11 of 26 | 26 of 26 (36 of 36 after the review) | All (met) |
+| New tests passed | 11 of 26 | 44 of 44 (18 were added later) | All (met) |
+| Plan for four 5 km runs in the log and 15 km as the longest run | Refused after the first fix | Accepted: 11 km in week 1, long run 5 km (4 km or more passes, not 12) | A plan within 11 km (met) |
+| `plan_short_start_explained`: a plan, the reason and the offer to raise it | 0/3 | 5/5 | 2 of 3 runs (met) |
 | Made-up histories with a looser weekly limit than before | | 0 of 400 | 0 (met) |
-| Full agent evals | 40/41 (5.1) | 39/41, both labelled, both 5/5 on repeat | Nothing worse without a label (met) |
+| Full agent evals, the same 41 cases | 40/41 (5.1) | 39/41 after the first fix, 39/41 at the end (40/42 with the new case), all labelled | 39/41 (met) |
 
 **Why we did it:** week 1 may be at most 10 % above the weekly base. A run that counts twice makes that limit too high.
 
-**Why this result:** the tests failed first, and the reviewer read three versions. **The cost:** when the longest run in the profile is much longer than the logged runs, no normal first week fits both the long-run start and the weekly limit. This could happen before too, but it happens more often now. The coach says so and asks which runs are missing. "The same run" means at most 1 day apart and at most 0.5 km or 10 % apart; that is our choice, with no source.
+**Why this result:** the tests failed first. The first fix made another fault more common: when the longest run in the profile is long next to the logged runs, no first week fitted both the long-run start and the weekly limit, and the coach gave no plan. Now the start of the long run gives way, because it is our own default, and the weekly limit has a source. The first version of this also gave some normal users a shorter start without need. The reviewer found it in two rounds, and five normal weeks are now tests. "The same run" means at most 1 day apart and at most 0.5 km or 10 % apart; that is our choice, with no source.
 
 ---
 
@@ -454,7 +456,6 @@ Usage 47 % to 51 % of the week, 36 minutes. 1 branch passed, stacked on the harn
 - Whether `feat/claim-facets` is worth its three lost claims (5.3).
 - The three migrations of session 5 (5.2, 5.3, 5.4).
 - The first real dream PR (5.5).
-- A first week that fits both the long-run start and the weekly limit, for a user with a long run in the profile and few logged runs (5.7).
 - Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4).
 - A measured effect of the agents' memory (4.3).
 - The first real use of the paper queue (4.4) and of the new screenshot rule (4.5).
