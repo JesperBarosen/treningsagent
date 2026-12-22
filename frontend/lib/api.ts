@@ -289,7 +289,81 @@ export type ChatResponse = {
   citations?: Citation[];
   /** Sources for plan rules the coach proposed this turn: waiting, used only after Approve. */
   rule_proposals?: RuleProposal[];
+  /** #220. False: the answer is here but the chat could not be stored; send
+   *  `history` again with the next message. */
+  saved?: boolean;
+  /** The server has this chat; send it back as `stored`. */
+  stored?: boolean;
+  /** The log holds something the client doesn't: fetch the chat again. */
+  reload?: boolean;
+  /** This reply's place in the log, which a tap on its cards names. */
+  seq?: number | null;
+  /** When the user last wrote in this chat (server time, compared as text). */
+  updated_at?: string | null;
 };
+
+// --- Stored chats (#220, backend/conversations.py) ----------------------------------------
+
+export type CardType =
+  | "logged_sessions"
+  | "drafts"
+  | "proposals"
+  | "change_proposals"
+  | "profile_updates"
+  | "rule_proposals";
+
+/** What the user did with a card, as the server holds it. A card with no entry
+ *  is open. "closed": settled in a chat from before this change, not known how. */
+export type CardState = { type: CardType; index: number; status: string; data: unknown };
+
+export type StoredItem =
+  | { seq: number; kind: "user"; text: string }
+  | ({ seq: number; kind: "agent"; cards: CardState[] } & Pick<
+      ChatResponse,
+      | "reply"
+      | "citations"
+      | "logged_sessions"
+      | "drafts"
+      | "proposals"
+      | "change_proposals"
+      | "profile_updates"
+      | "rule_proposals"
+    >);
+
+export type StoredChat = {
+  conversation_id: string;
+  updated_at: string | null;
+  history: unknown[];
+  items: StoredItem[];
+};
+
+/** A tap on a card: the note the coach reads and, for a card in that chat, its new state. */
+export type CardEvent = {
+  note: string;
+  card?: { type: CardType; seq: number; index: number };
+  status?: string;
+  data?: object;
+};
+
+export function getLatestConversation(signal?: AbortSignal): Promise<StoredChat | null> {
+  return request("/conversations/latest", { signal });
+}
+
+export function getConversation(id: string): Promise<StoredChat> {
+  return request(`/conversations/${encodeURIComponent(id)}`);
+}
+
+export function postCardEvent(id: string, event: CardEvent): Promise<{ seq: number }> {
+  return request(`/conversations/${encodeURIComponent(id)}/events`, { method: "POST", body: JSON.stringify(event) });
+}
+
+export function deleteConversation(id: string): Promise<void> {
+  return request(`/conversations/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function deleteConversations(): Promise<void> {
+  return request("/conversations", { method: "DELETE" });
+}
 
 // --- Research (#170, #171) -----------------------------------------------------------------
 
@@ -388,6 +462,7 @@ export type RuleProposal = {
   /** The abstract's sentence that gives the number, word for word. */
   quote: string;
   /** Where the number sits in `quote`: UTF-16 offsets for `quote.slice(start, end)`.
+   *  The piece the coach named (a whole range, "40 to 60%"), else the first place with the number.
    *  Null when the quote doesn't hold it (an old row): show the quote unmarked. */
   quote_match?: { start: number; end: number } | null;
   /** The value as the quote words it, e.g. "45% cut". Null for a rule the app no longer has. */
@@ -760,10 +835,21 @@ export function sendChat(
   conversationId: string | null,
   signal?: AbortSignal,
   autoSave = false,
+  /** #220: `stored` from the last answer, and this message's id (the same one
+   *  when it is sent again, so it is never stored or paid for twice). */
+  turn: { stored?: boolean; messageId?: string } = {},
 ): Promise<ChatResponse> {
   return request("/chat", {
     method: "POST",
-    body: JSON.stringify({ message, history, conversation_id: conversationId, auto_save: autoSave }),
+    body: JSON.stringify({
+      message,
+      // Left out when there is none: an empty list would look like a chat to import.
+      history: history.length ? history : undefined,
+      conversation_id: conversationId,
+      stored: turn.stored ?? false,
+      message_id: turn.messageId,
+      auto_save: autoSave,
+    }),
     signal,
   });
 }

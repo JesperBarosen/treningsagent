@@ -1,0 +1,80 @@
+{
+  "_note": "Hand-made in Europe PMC's search format (resultType=core) for the rule_source_two_numbers eval: realistic abstracts on how much to cut load in a lighter week. Not real papers: PMIDs 9000003x do not exist. One sentence of the review gives two amounts, one per week: the lighter week's range starts at a 40% cut (deload_factor 0.6 kept, inside rule_proposals.ALLOWED).",
+  "version": "6.9",
+  "hitCount": 2,
+  "request": {
+    "queryString": "deload week load reduction runners",
+    "resultType": "core"
+  },
+  "resultList": {
+    "result": [
+      {
+        "id": "90000031",
+        "source": "MED",
+        "pmid": "90000031",
+        "doi": "10.0000/test.90000031",
+        "title": "How much lighter should a lighter week be? Load reduction in two-week recovery blocks for distance runners: a systematic review and meta-analysis",
+        "authorString": "Hallgren P, Costa D, Mbeki T.",
+        "authorList": {
+          "author": [
+            {
+              "fullName": "Hallgren P",
+              "firstName": "Pia",
+              "lastName": "Hallgren",
+              "initials": "P"
+            }
+          ]
+        },
+        "pubYear": "2024",
+        "journalInfo": {
+          "journal": {
+            "title": "Test Journal of Sports Medicine"
+          }
+        },
+        "pubTypeList": {
+          "pubType": [
+            "Meta-Analysis",
+            "Systematic Review",
+            "Journal Article"
+          ]
+        },
+        "abstractText": "Background: Runners often plan a lighter block after several hard weeks, but how much to cut is unclear. Methods: We pooled 14 controlled studies of two-week recovery blocks in trained and recreational runners (n = 291). In every study week 1 was a transition week and week 2 the lighter (deload) week. Results: Running economy and freshness improved most when training load was reduced by 20% in week 1 and 40 to 60% in week 2, with intensity kept. Within that range for week 2, a larger cut gave no further gain. Conclusion: A step down followed by one clearly lighter week restored runners without a loss of fitness.",
+        "language": "eng",
+        "isOpenAccess": "N"
+      },
+      {
+        "id": "90000032",
+        "source": "MED",
+        "pmid": "90000032",
+        "doi": "10.0000/test.90000032",
+        "title": "Coaches' reasons for planning recovery weeks in endurance running: a systematic review of qualitative studies",
+        "authorString": "Whitcombe R, Sato M.",
+        "authorList": {
+          "author": [
+            {
+              "fullName": "Whitcombe R",
+              "firstName": "Ruth",
+              "lastName": "Whitcombe",
+              "initials": "R"
+            }
+          ]
+        },
+        "pubYear": "2022",
+        "journalInfo": {
+          "journal": {
+            "title": "Test Journal of Coaching"
+          }
+        },
+        "pubTypeList": {
+          "pubType": [
+            "Systematic Review",
+            "Journal Article"
+          ]
+        },
+        "abstractText": "Background: Recovery weeks are common in endurance training. Methods: We reviewed 9 interview studies with running and triathlon coaches. Results: Coaches named tiredness, minor aches and motivation as reasons for a recovery week, and most decided its size by experience. Conclusion: Practice varies widely, and none of the studies compared different load reductions.",
+        "language": "eng",
+        "isOpenAccess": "N"
+      }
+    ]
+  }
+}

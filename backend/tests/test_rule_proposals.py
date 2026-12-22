@@ -38,8 +38,8 @@ def found(store, *papers, ranked=True):
 
 
 def offer(store, rule="taper_factor", value=0.5, pmid="pmid:38000001", quote=QUOTE,
-          reason="A pooled review found the biggest gain with a 50% cut."):
-    return rule_proposals.propose(store, rule, value, pmid, quote, reason)
+          reason="A pooled review found the biggest gain with a 50% cut.", **kw):
+    return rule_proposals.propose(store, rule, value, pmid, quote, reason, **kw)
 
 
 def fill(store, n):

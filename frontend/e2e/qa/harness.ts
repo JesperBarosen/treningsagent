@@ -12,7 +12,9 @@ export const test = base.extend({
   page: async ({ page, context, baseURL }, provide) => {
     const { name, value } = sessionCookie();
     await context.addCookies([{ name, value, url: baseURL! }]);
-    await mockApi(page);
+    // QA_REAL_API=1: the calls go to the real backend on port 8099 instead
+    // (backend/tests/qa_server.py, a local database only).
+    if (!process.env.QA_REAL_API) await mockApi(page);
     await provide(page);
   },
 });
