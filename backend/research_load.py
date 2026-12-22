@@ -1,8 +1,9 @@
 """Load the research library into the database (#168, docs/research-library.md section 5.3).
 
-    cd backend && uv run python research_load.py           # validate, then load
-    cd backend && uv run python research_load.py --check   # validate only
-    cd backend && uv run python research_load.py --embed   # load, then embed (#170)
+    cd backend && uv run python research_load.py                  # validate, then load the local database
+    cd backend && uv run python research_load.py --check          # validate only, no database
+    cd backend && uv run python research_load.py --embed          # load, then embed (#170)
+    cd backend && uv run python research_load.py --embed --prod   # the same, in production
 
 Reads every research-library/papers/*.yaml, refuses to load anything if one
 file is invalid, then makes the database match the files: new and changed
@@ -14,6 +15,7 @@ claim with no embedding or one from another model (research_embed.MODEL).
 Without VOYAGE_API_KEY, --embed is skipped with a message.
 """
 
+import argparse
 import hashlib
 import json
 import sys
@@ -22,6 +24,8 @@ from pathlib import Path
 import psycopg
 from psycopg.types.json import Jsonb
 
+import db_target
+import env
 import research_embed
 import research_library as rl
 
@@ -156,21 +160,25 @@ def embed_missing(conn: psycopg.Connection, embedder: research_embed.Embedder) -
 
 
 def main(argv: list[str], papers_dir: Path = rl.PAPERS_DIR) -> int:
+    parser = argparse.ArgumentParser(prog="research_load.py", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true", help="validate the files only, without a database")
+    parser.add_argument("--embed", action="store_true", help="after the load, embed the claims that need it")
+    db_target.add_flag(parser)
+    args = parser.parse_args(argv)
     papers, errors = read_all(papers_dir)
     if errors:
         print("Not loaded; fix these first:", *errors, sep="\n  ")
         return 1
     print(f"{len(papers)} paper(s) valid.")
-    if "--check" in argv:
+    if args.check:
         return 0
-    import db
-    import env
     env.load()
-    embedder = research_embed.from_env() if "--embed" in argv else None
-    with db.connect() as conn:
+    embedder = research_embed.from_env() if args.embed else None
+    with db_target.connect(args.prod) as conn:
         counts = load(conn, papers)
         print(f"Written {counts['written']}, unchanged {counts['unchanged']}, deleted {counts['deleted']}.")
-        if "--embed" in argv:
+        if args.embed:
             if embedder is None:
                 print("VOYAGE_API_KEY is not set: embeddings skipped. Search uses full text only.")
                 return 0

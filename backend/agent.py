@@ -1,21 +1,32 @@
-"""Terminal chat with the training agent. Run: uv run python agent.py"""
+"""Terminal chat with the training agent, as the test user.
 
+    cd backend && uv run python agent.py          # the local database
+    cd backend && uv run python agent.py --prod   # production
+"""
+
+import argparse
 import logging
+import sys
 import uuid
 
 import anthropic
 
 import chat
 import db
+import db_target
 import env
 
 
-def main() -> None:
+def main(argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(prog="agent.py", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    db_target.add_flag(parser)
+    args = parser.parse_args(argv)
     env.load()  # ANTHROPIC_API_KEY and DATABASE_URL from the root .env
     logging.basicConfig(format="  [%(name)s] %(message)s")
     logging.getLogger("chat").setLevel(logging.INFO)  # show tool calls
     client = anthropic.Anthropic()
-    conn = db.connect()
+    conn = db_target.connect(args.prod)
     db.ensure_auth_user(conn, db.TEST_USER_ID)  # the terminal chat runs as the test user
     store = db.PostgresStore(conn, db.TEST_USER_ID)
     messages: list = []  # the whole conversation, kept across turns
@@ -36,4 +47,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

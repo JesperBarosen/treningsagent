@@ -140,7 +140,7 @@ def _main_with_fakes(monkeypatch, conn):
     import db
     import env
     monkeypatch.setattr(env, "load", lambda: None)
-    monkeypatch.setattr(db, "connect", lambda: conn)
+    monkeypatch.setattr(db, "connect", lambda *a: conn)
     monkeypatch.setattr(research_load, "load", lambda c, papers: {"written": 0, "unchanged": 1, "deleted": 0})
 
 

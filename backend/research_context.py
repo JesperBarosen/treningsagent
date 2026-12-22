@@ -12,6 +12,7 @@ call per claim. A draft is inserted as one line before the claim's `where:`
 line; every other line of the file stays as it was (comments and order too).
 """
 
+import argparse
 import json
 import re
 import sys
@@ -94,11 +95,15 @@ def fill(client, papers_dir: Path = rl.PAPERS_DIR, dry_run: bool = False) -> dic
 
 
 def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="research_context.py", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--dry-run", action="store_true", help="print the drafts and write nothing")
+    args = parser.parse_args(argv)
     env.load()
-    drafted = fill(anthropic.Anthropic(), dry_run="--dry-run" in argv)
+    drafted = fill(anthropic.Anthropic(), dry_run=args.dry_run)
     for claim_id, text in drafted.items():
         print(f"{claim_id} ({len(text)}): {text}")
-    print(f"{len(drafted)} context(s) {'drafted' if '--dry-run' in argv else 'written'}.")
+    print(f"{len(drafted)} context(s) {'drafted' if args.dry_run else 'written'}.")
     return 0
 
 
