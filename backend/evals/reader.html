@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read transcripts</title>
+<link rel="icon" href="data:,">
+<!-- The app's colour tokens (frontend/app/globals.css). The browser skips its Tailwind rules. -->
+<link rel="stylesheet" href="/tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.55 "Schibsted Grotesk", system-ui, sans-serif; }
+  header, main, footer > div { max-width: 820px; margin: 0 auto; padding: 0 20px; }
+  header { display: flex; gap: 16px; align-items: baseline; padding-top: 20px; }
+  h1 { font-size: 26px; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
+  h2 { font-size: 14px; font-weight: 700; color: var(--ink-muted); margin: 28px 0 6px; }
+  main { padding-bottom: 260px; }
+  .muted { color: var(--ink-muted); font-size: 14px; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .user { background: var(--sunken); border-radius: 14px; padding: 12px 16px; }
+  .answer { font-size: 17px; }
+  .step { border-top: 1px solid var(--line); padding: 10px 0; }
+  .step b { font-weight: 700; }
+  pre { margin: 6px 0 0; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .result { color: var(--ink-muted); }
+  .bad { color: var(--danger); }
+  button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--control); background: var(--elevated); color: var(--ink); cursor: pointer; }
+  button:disabled { color: var(--faint); cursor: default; }
+  button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  button.more { min-height: 0; padding: 2px 0; border: 0; background: none; color: var(--accent); font-size: 14px; }
+  :focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+  footer { position: fixed; inset: auto 0 0 0; background: var(--canvas); border-top: 1px solid var(--line); padding: 12px 0; }
+  textarea { width: 100%; font: inherit; color: var(--ink); background: var(--elevated); border: 1px solid var(--control); border-radius: 12px; padding: 10px 12px; resize: vertical; }
+  label { font-weight: 700; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .grow { flex: 1; }
+</style>
+<header>
+  <h1 id="counter">Loading</h1>
+  <span class="muted grow" id="done"></span>
+  <span class="muted" id="saved" role="status"></span>
+</header>
+<main id="main"></main>
+<footer><div>
+  <label for="note">First thing that went wrong</label>
+  <textarea id="note" rows="2"></textarea>
+  <div class="row">
+    <button id="ok" aria-pressed="false">Nothing wrong (W)</button>
+    <button id="reveal" aria-pressed="false">Show verdict (V)</button>
+    <span class="grow"></span>
+    <button id="prev">Previous (←)</button>
+    <button id="next">Next (→)</button>
+  </div>
+  <div class="muted">N: write a note. Esc: leave the text box. Ctrl+Enter in the text box: next.</div>
+</div></footer>
+<script>
+const $ = id => document.getElementById(id);
+let items = [], notes = {}, at = 0, shown = false, timer = null;
+const unsaved = new Map();  // transcript id -> note that the server does not have yet
+
+// Always textContent: a transcript is data and must never run as HTML.
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+// JSON as short lines: an object of plain values is one line.
+function lines(v, pad = "") {
+  const plain = x => x === null || typeof x !== "object";
+  if (plain(v)) return [pad + String(v)];
+  if (Array.isArray(v)) {
+    if (!v.length) return [pad + "(empty list)"];
+    return v.every(plain) ? [pad + v.join(", ")] : v.flatMap(x => lines(x, pad));
+  }
+  const all = Object.entries(v), short = all.filter(([, x]) => plain(x));
+  const out = short.length ? [pad + short.map(([k, x]) => `${k}: ${x}`).join(" · ")] : [];
+  for (const [k, x] of all) if (!plain(x)) out.push(`${pad}${k}:`, ...lines(x, pad + "  "));
+  return out.length ? out : [pad + "(empty)"];
+}
+
+function asLines(value) {
+  if (typeof value === "string") {
+    try { value = JSON.parse(value); } catch { return value.split("\n"); }
+  }
+  return lines(value);
+}
+
+function block(value, max, cls) {
+  const all = asLines(value), text = all.join("\n");
+  const chars = max * 160;
+  const short = all.slice(0, max).join("\n").slice(0, chars);
+  const box = el("div"), pre = el("pre", cls, short);
+  box.append(pre);
+  if (short.length < text.length) {
+    pre.textContent += " …";
+    const more = el("button", "more", `Show all (${all.length} lines)`);
+    more.onclick = () => {
+      const open = more.textContent === "Show less";
+      pre.textContent = open ? short + " …" : text;
+      more.textContent = open ? `Show all (${all.length} lines)` : "Show less";
+    };
+    box.append(more);
+  }
+  return box;
+}
+
+const resultText = c => typeof c === "string" ? c : (c || []).map(b => b.type === "search_result"
+  ? `[${b.source}] ${b.title}\n${(b.content || []).map(x => x.text).join("\n")}` : b.text || "").join("\n");
+
+function turns(messages, into, skipLastText) {
+  const results = {};
+  for (const m of messages) if (Array.isArray(m.content))
+    for (const b of m.content) if (b.type === "tool_result") results[b.tool_use_id] = b;
+  messages.forEach((m, i) => {
+    const blocks = typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content;
+    for (const b of blocks) {
+      if (b.type === "text" && !(skipLastText && i === messages.length - 1)) {
+        const user = m.role === "user", note = user && Array.isArray(m.content);
+        if (note) into.append(el("div", "step muted text", `Note to the coach from the app: ${b.text}`));
+        else into.append(el("p", user ? "user text" : "text", b.text));
+      } else if (b.type === "tool_use") {
+        const r = results[b.id], step = el("div", "step");
+        step.append(el("b", "", b.name), block(b.input, 12));
+        step.append(el("div", r && r.is_error ? "bad" : "muted", !r ? "No result" : r.is_error ? "Result: error" : "Result"));
+        if (r) step.append(block(resultText(r.content), 5, "result"));
+        into.append(step);
+      }
+    }
+  });
+}
+
+function verdict(t) {
+  const box = el("section");
+  box.append(el("h2", "", "Verdict"), el("p", t.status === "passed" ? "" : "bad", `${t.status} · ${t.case} · ${t.id}`));
+  for (const c of t.checks) {
+    const step = el("div", "step"), v = c.verdict || (c.passed === false ? "fail" : "pass");
+    step.append(el("b", v === "pass" ? "" : "bad", `${v}: ${c.id}`), el("div", "text", c.text || ""), el("div", "muted text", c.reason || ""));
+    box.append(step);
+  }
+  if (t.triage) box.append(el("p", "muted", `Label: ${t.triage.label}. ${t.triage.why}`));
+  return box;
+}
+
+const noteOf = id => notes[id] || { note: "", nothing_wrong: false };
+
+function bar() {
+  const n = noteOf(items[at].id);
+  $("counter").textContent = `${at + 1} of ${items.length}`;
+  $("done").textContent = `${items.filter(t => { const x = noteOf(t.id); return x.note.trim() || x.nothing_wrong; }).length} done`;
+  $("ok").setAttribute("aria-pressed", n.nothing_wrong);
+  $("ok").disabled = !!n.note.trim();
+  $("reveal").setAttribute("aria-pressed", shown);
+  $("reveal").textContent = shown ? "Hide verdict (V)" : "Show verdict (V)";
+  $("prev").disabled = at === 0;
+  $("next").disabled = at === items.length - 1;
+}
+
+function draw() {
+  const t = items[at], main = $("main");
+  main.replaceChildren();
+  if (t.history && t.history.length) {
+    main.append(el("h2", "", "Earlier in the chat"));
+    turns(t.history, main, false);
+  }
+  main.append(el("h2", "", `Question, asked on ${t.date}`), el("p", "user text", t.question));
+  const work = el("section");
+  turns(t.messages.slice(1), work, true);
+  main.append(el("h2", "", work.childNodes.length ? "What the coach did" : "The coach called no tool"), work);
+  main.append(el("h2", "", "Answer"), el("div", "answer text", t.answer || "(no answer)"));
+  if (shown) main.append(verdict(t));
+  $("note").value = noteOf(t.id).note;
+  bar();
+}
+
+async function save() {
+  clearTimeout(timer);
+  for (const [id, n] of [...unsaved]) {
+    try {
+      const r = await fetch("/note", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+                                       body: JSON.stringify({ id, note: n.note, nothing_wrong: n.nothing_wrong }) });
+      if (!r.ok) throw new Error(r.status);
+      if (unsaved.get(id) === n) unsaved.delete(id);  // not when it changed meanwhile
+    } catch {
+      $("saved").textContent = "Not saved. Is the server still running? I try again.";
+      $("saved").className = "bad";
+      timer = setTimeout(save, 2000);
+      return;
+    }
+  }
+  $("saved").textContent = unsaved.size ? "" : "Saved";
+  $("saved").className = "muted";
+}
+
+function change(n) {
+  const id = items[at].id;
+  notes[id] = n;
+  unsaved.set(id, n);
+  $("saved").textContent = "";
+  clearTimeout(timer);
+  timer = setTimeout(save, 300);
+  bar();
+}
+
+function go(step) {
+  const to = at + step;
+  if (unsaved.size) save();
+  if (to < 0 || to >= items.length) return;
+  at = to;
+  shown = false;
+  draw();
+  scrollTo(0, 0);
+}
+
+function nothingWrong() {
+  if ($("ok").disabled) return;
+  change({ note: "", nothing_wrong: !noteOf(items[at].id).nothing_wrong });
+}
+
+function reveal() {
+  shown = !shown;
+  draw();
+  if (shown) $("main").lastChild.scrollIntoView({ block: "start" });
+}
+
+$("note").oninput = e => change({ note: e.target.value, nothing_wrong: false });
+$("ok").onclick = nothingWrong;
+$("reveal").onclick = reveal;
+$("prev").onclick = () => go(-1);
+$("next").onclick = () => go(1);
+addEventListener("keydown", e => {
+  if (e.target === $("note")) {
+    if (e.key === "Escape") $("note").blur();
+    if (e.key === "Enter" && e.ctrlKey) { e.preventDefault(); $("note").blur(); go(1); }
+    return;
+  }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const act = { ArrowRight: () => go(1), ArrowLeft: () => go(-1), w: nothingWrong, v: reveal, n: () => $("note").focus() }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (act) { e.preventDefault(); act(); }
+});
+addEventListener("pagehide", () => { if (unsaved.size) save(); });
+addEventListener("beforeunload", e => { if (unsaved.size) { save(); e.preventDefault(); } });
+
+fetch("/data").then(r => r.json()).then(d => {
+  items = d.items;
+  notes = d.notes;
+  const first = items.findIndex(t => !notes[t.id]);  // go on where you stopped
+  at = first < 0 ? 0 : first;
+  draw();
+});
+</script>
+</html>
