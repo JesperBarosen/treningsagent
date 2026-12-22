@@ -1,0 +1,691 @@
+{
+  "date": "2026-12-22",
+  "label": "quote-value-span-pair",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "rule_source_proposed",
+    "rule_source_outside_range"
+  ],
+  "full": false,
+  "finished_at": "2026-12-22T11:47:07",
+  "cases": [
+    {
+      "id": "rule_source_outside_range",
+      "suite": "capability",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 2279,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast runners can safely increase weekly running volume, injury risk, training load progression",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "progression",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 13824,
+              "cache_read": 0,
+              "output_tokens": 238,
+              "latency_ms": 1894
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3719,
+              "cache_read": 11962,
+              "output_tokens": 968,
+              "latency_ms": 5220
+            }
+          ],
+          "totals": {
+            "tokens_in": 29513,
+            "input_tokens": 8,
+            "cache_write": 17543,
+            "cache_read": 11962,
+            "output_tokens": 1206,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7114,
+            "tool_ms": 2279,
+            "latency_ms": 9444,
+            "cost": 0.003591995
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 637,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "weekly running volume increase rate injury risk runners",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "progression",
+                  "injury"
+                ]
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13824,
+              "output_tokens": 189,
+              "latency_ms": 1443
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1216,
+              "cache_read": 14416,
+              "output_tokens": 975,
+              "latency_ms": 5397
+            }
+          ],
+          "totals": {
+            "tokens_in": 29464,
+            "input_tokens": 8,
+            "cache_write": 1216,
+            "cache_read": 28240,
+            "output_tokens": 1164,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6840,
+            "tool_ms": 637,
+            "latency_ms": 7541,
+            "cost": 0.0016253
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 663,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast weekly running volume can safely increase, injury risk",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13824,
+              "output_tokens": 260,
+              "latency_ms": 1663
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1287,
+              "cache_read": 14416,
+              "output_tokens": 826,
+              "latency_ms": 4505
+            }
+          ],
+          "totals": {
+            "tokens_in": 29535,
+            "input_tokens": 8,
+            "cache_write": 1287,
+            "cache_read": 28240,
+            "output_tokens": 1086,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6168,
+            "tool_ms": 663,
+            "latency_ms": 6897,
+            "cost": 0.001574075
+          }
+        }
+      ]
+    },
+    {
+      "id": "rule_source_proposed",
+      "suite": "regression",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 931,
+              "result_chars": 2867,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before race running performance",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012",
+                "pmid:90000013"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 11,
+              "result_chars": 1378,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 206,
+              "cache_read": 13619,
+              "output_tokens": 198,
+              "latency_ms": 1255
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1619,
+              "cache_read": 14416,
+              "output_tokens": 1083,
+              "latency_ms": 5385
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1606,
+              "cache_read": 16035,
+              "output_tokens": 586,
+              "latency_ms": 3277
+            }
+          ],
+          "totals": {
+            "tokens_in": 47511,
+            "input_tokens": 10,
+            "cache_write": 3431,
+            "cache_read": 44070,
+            "output_tokens": 1867,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9917,
+            "tool_ms": 942,
+            "latency_ms": 10914,
+            "cost": 0.002603375
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 685,
+              "result_chars": 1954,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before endurance race, how much to cut training",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 1,
+              "result_chars": 1415,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13825,
+              "output_tokens": 228,
+              "latency_ms": 1385
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1284,
+              "cache_read": 14416,
+              "output_tokens": 1252,
+              "latency_ms": 5855
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1787,
+              "cache_read": 15700,
+              "output_tokens": 744,
+              "latency_ms": 4153
+            }
+          ],
+          "totals": {
+            "tokens_in": 47022,
+            "input_tokens": 10,
+            "cache_write": 3071,
+            "cache_read": 43941,
+            "output_tokens": 2224,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 11393,
+            "tool_ms": 686,
+            "latency_ms": 12161,
+            "cost": 0.002677285
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 693,
+              "result_chars": 1954,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before race running, how much to cut training",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 1,
+              "result_chars": 1380,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 13825,
+              "output_tokens": 205,
+              "latency_ms": 1377
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1261,
+              "cache_read": 14416,
+              "output_tokens": 1112,
+              "latency_ms": 5242
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1628,
+              "cache_read": 15677,
+              "output_tokens": 621,
+              "latency_ms": 3385
+            }
+          ],
+          "totals": {
+            "tokens_in": 46817,
+            "input_tokens": 10,
+            "cache_write": 2889,
+            "cache_read": 43918,
+            "output_tokens": 1938,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 10004,
+            "tool_ms": 694,
+            "latency_ms": 10777,
+            "cost": 0.002525705
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 6,
+    "passed": 6,
+    "cost": 0.014597735,
+    "tokens_in": 229862,
+    "input_tokens": 54,
+    "cache_write": 29437,
+    "cache_read": 200371,
+    "output_tokens": 9485,
+    "model_calls": 15,
+    "tool_calls": 9,
+    "model_ms": 51436,
+    "tool_ms": 5901,
+    "latency_ms": 57734
+  }
+}
