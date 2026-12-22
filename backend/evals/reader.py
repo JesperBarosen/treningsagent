@@ -11,7 +11,8 @@ that has notes is never built again: use a new name.
 
 `open` serves the page (reader.html) on this machine only, until Ctrl+C. The
 page shows no verdict, check or case name until you ask, so they do not steer
-the reader. Each note is saved while you type, in notes.json next to set.json:
+the reader. In a set made by evals.explore each transcript also has a suspicion,
+and there the verdict opens only after the note. Each note is saved while you type, in notes.json next to set.json:
 
     {"<transcript id>": {"note", "nothing_wrong", "case", "status", "saved_at"}}
 

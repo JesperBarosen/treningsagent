@@ -65,6 +65,13 @@ function el(tag, cls, text) {
   return e;
 }
 
+// The coach's text with **bold** as the app shows it.
+function said(tag, cls, text) {
+  const e = el(tag, cls);
+  text.split(/\*\*(.+?)\*\*/).forEach((part, i) => e.append(i % 2 ? el("strong", "", part) : part));
+  return e;
+}
+
 // JSON as short lines: an object of plain values is one line.
 function lines(v, pad = "") {
   const plain = x => x === null || typeof x !== "object";
@@ -118,7 +125,7 @@ function turns(messages, into, skipLastText) {
       if (b.type === "text" && !(skipLastText && i === messages.length - 1)) {
         const user = m.role === "user", note = user && Array.isArray(m.content);
         if (note) into.append(el("div", "step muted text", `Note to the coach from the app: ${b.text}`));
-        else into.append(el("p", user ? "user text" : "text", b.text));
+        else into.append(user ? el("p", "user text", b.text) : said("p", "text", b.text));
       } else if (b.type === "tool_use") {
         const r = results[b.id], step = el("div", "step");
         step.append(el("b", "", b.name), block(b.input, 12));
@@ -138,20 +145,26 @@ function verdict(t) {
     step.append(el("b", v === "pass" ? "" : "bad", `${v}: ${c.id}`), el("div", "text", c.text || ""), el("div", "muted text", c.reason || ""));
     box.append(step);
   }
+  if (!t.checks.length) box.append(el("p", "muted", "No eval has checked this one."));
+  if (t.suspicion) box.append(el("h2", "", "What Claude suspects"), el("p", "text", t.suspicion));
   if (t.triage) box.append(el("p", "muted", `Label: ${t.triage.label}. ${t.triage.why}`));
   return box;
 }
 
+// A suspicion must not steer the note, so a set that has them waits for it.
+const done = t => { const n = noteOf(t.id); return !!n.note.trim() || n.nothing_wrong; };
+const locked = t => !!t.suspicion && !done(t);
 const noteOf = id => notes[id] || { note: "", nothing_wrong: false };
 
 function bar() {
   const n = noteOf(items[at].id);
   $("counter").textContent = `${at + 1} of ${items.length}`;
-  $("done").textContent = `${items.filter(t => { const x = noteOf(t.id); return x.note.trim() || x.nothing_wrong; }).length} done`;
+  $("done").textContent = `${items.filter(done).length} done`;
   $("ok").setAttribute("aria-pressed", n.nothing_wrong);
   $("ok").disabled = !!n.note.trim();
   $("reveal").setAttribute("aria-pressed", shown);
-  $("reveal").textContent = shown ? "Hide verdict (V)" : "Show verdict (V)";
+  $("reveal").disabled = !shown && locked(items[at]);
+  $("reveal").textContent = shown ? "Hide verdict (V)" : $("reveal").disabled ? "Verdict: after your note" : "Show verdict (V)";
   $("prev").disabled = at === 0;
   $("next").disabled = at === items.length - 1;
 }
@@ -167,7 +180,7 @@ function draw() {
   const work = el("section");
   turns(t.messages.slice(1), work, true);
   main.append(el("h2", "", work.childNodes.length ? "What the coach did" : "The coach called no tool"), work);
-  main.append(el("h2", "", "Answer"), el("div", "answer text", t.answer || "(no answer)"));
+  main.append(el("h2", "", "Answer"), said("div", "answer text", t.answer || "(no answer)"));
   if (shown) main.append(verdict(t));
   $("note").value = noteOf(t.id).note;
   bar();
@@ -218,6 +231,7 @@ function nothingWrong() {
 }
 
 function reveal() {
+  if ($("reveal").disabled) return;
   shown = !shown;
   draw();
   if (shown) $("main").lastChild.scrollIntoView({ block: "start" });

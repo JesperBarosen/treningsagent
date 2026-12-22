@@ -108,6 +108,7 @@ uv run python -m evals.run --judge-check                         # check the jud
 uv run python -m evals.triage list                               # runs that did not pass, and their labels
 uv run python -m evals.reader build memory --label mine          # choose 30 saved transcripts to read
 uv run python -m evals.reader open memory                        # read them in the browser and write notes
+uv run python -m evals.explore run error-analysis-2             # play chats no case covers, without a judge (evals/explore/)
 uv run python -m evals.lint                                      # check the case files (free, no key)
 ```
 
