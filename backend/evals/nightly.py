@@ -29,7 +29,6 @@ from evals import local_db, report, run
 from evals import results as results_file
 
 KEYS = ("ANTHROPIC_API_KEY", "VOYAGE_API_KEY")
-SAFETY_RUNS = 3
 EXTRA_RUNS = 2
 
 
@@ -51,7 +50,7 @@ class Budget:
 def runs_wanted(case: dict, runs: list[dict]) -> int:
     """How many runs the case should have, given the ones it has."""
     if case["safety"]:
-        return SAFETY_RUNS
+        return run.SAFETY_RUNS
     if case["pass"] == "2of3" and runs and not runs[0]["passed"]:
         return 1 + EXTRA_RUNS
     return 1
