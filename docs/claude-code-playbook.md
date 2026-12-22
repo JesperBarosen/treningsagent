@@ -230,6 +230,8 @@ Built in the `chore/agent-team` branch; see [agent team](agent-team.md). The des
 
 **Every session ends with its results (21 Dec 2026, `okt/4`):** the last step of `/okt` writes before and after numbers per branch to `docs/results.md`, with misses in, and the chat summary shows the session's rows. Why: the results were spread over eval files, okt files and PRs, and a miss is easy to forget. `/open-pr` updates the file on the `okt/<n>` branch, because the feature PRs open after `/okt` writes it. General: any project with measured work.
 
+**The contract names what fails before (22 Dec 2026, `okt/5`):** the `/okt` skill and its template now have a "Fails before" line, a table of eval cases and a column for optional improvements. `planner` proposes the cases. `/okt` runs the database tests and evals on a local database of its own, gives no PASS while a failed eval run has no label, and tests all branches merged together at the end. Why: a case written after the code proves little, and CI ran the database tests only after the session. Reusable.
+
 **Memory notes are theories (20 Dec 2026):** the backend and frontend agents now check each note they rely on against the code and record `--helped` or `--wrong` through the inbox, as the reviewer already did. Why: before, only the reviewer recorded use, so the dream could not tell which builder notes helped. `/okt` also puts the line in every builder brief, because an agent file may be read only when a session starts.
 
 **Agent training (21 Dec 2026, `chore/agent-training`):** each changed part, with how to run it, why, and whether it fits the toolkit.

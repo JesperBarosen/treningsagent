@@ -3,7 +3,7 @@
 One line per branch of the `/okt` sessions. `python -m evals.trend` (from `backend/`) reads this table. The numbers come from the okt files, `log.md` and, for session 1, `okt-1.md` in commit fe8818d.
 
 - **not recorded**: no file gives the value. We never estimate one, and we never divide a session's total over its branches. The session totals are in [log.md](log.md).
-- **Eval-first**: the branch used the flow from session 5 (the case exists and fails before the code, each failed run has a transcript and a label). That flow did not exist in sessions 1 to 4, so they all say "no".
+- **Eval-first**: the branch used the flow from session 5 (the case exists and fails before the code, each failed run has a transcript and a label). That flow did not exist in sessions 1 to 4, so they all say "no". Session 5 built the flow, but the API credit ran out before a new case could fail first, so its branches say "no" too.
 - **Cases before code**: new coach cases that failed before the code was written. 0 means that the branch added no coach case.
 - **Fix rounds**: rounds after the first build, without small corrections by the main session.
 - **Agent, Case, Grader, Infra**: how many failed runs got each label. A branch counts only when all fails of a full run were labelled.
@@ -30,9 +30,16 @@ One line per branch of the `/okt` sessions. `python -m evals.trend` (from `backe
 | 4 | `chore/agent-training` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 1 | not recorded | not recorded |
 | 4 | `feat/library-intake` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 1 | not recorded | not recorded |
 | 4 | `okt/4` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 5 | `chore/eval-driven` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | 18 % to 20 % | about 70 min |
+| 5 | `feat/durable-session` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | 20 % to 20 % | about 115 min |
+| 5 | `feat/claim-facets` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | 20 % to 21 % | about 40 min |
+| 5 | `fix/quote-value-span` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | 21 % to 21 % | about 25 min |
+| 5 | `chore/dream-auto-pr` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | 21 % to 22 % | about 55 min |
+| 5 | `okt/5` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | 22 % to 22 % | not recorded |
 
 Notes:
 
+- Session 5: `feat/claim-facets` wrote four coach cases and `fix/quote-value-span` one, but no eval showed that they fail before the code. The stopped full run of `chore/eval-driven` had 4 fails (2 agent, 1 case, 1 grader); it is not a full run, so the labels are not counted.
 - `feat/log-button-reach` was the only branch that session 1 built, so the session's usage and time are its own.
 - `refactor/prompt-vs-tools`: one fix round in each of its two follow-ups and one in the finish. Its first usage (part of 59 % to 71 %) and the time of the finish are not recorded per branch.
 - `fix/tags-not-causes`: the main session did its fix round after the review.
