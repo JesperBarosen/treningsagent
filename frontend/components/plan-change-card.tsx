@@ -7,6 +7,7 @@ import { chipFor, liveChips, sourcesFor } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { CoachOrbMark } from "./coach-orb";
 import { CheckIcon } from "./icons";
+import { LoadNotes } from "./load-notes";
 import { SourceChips } from "./paper-sheet";
 import { Button } from "./states";
 
@@ -27,6 +28,8 @@ export function PlanChangeCard({
   onAccept,
   onDismiss,
   onCite,
+  onSlower,
+  slowerDisabled,
 }: {
   proposal: PlanChangeProposal;
   status: ChangeStatus;
@@ -37,6 +40,9 @@ export function PlanChangeCard({
   onDismiss: () => void;
   /** Open the paper behind a warning's source chip (#171). Without it, no chips. */
   onCite?: (c: Citation) => void;
+  /** Ask the coach for the slower version of a faster change, as a new chat turn. */
+  onSlower?: () => void;
+  slowerDisabled?: boolean;
 }) {
   const all = proposal.changes.map((c) => c.index);
   const [reviewing, setReviewing] = useState(false);
@@ -117,6 +123,15 @@ export function PlanChangeCard({
       )}
 
       {proposal.reason && <p className="mt-3 pl-11 text-sm">{proposal.reason}</p>}
+      {!done && (
+        <LoadNotes
+          advice={proposal.load_advice}
+          limit={proposal.load_limit}
+          className="mt-2 pl-11"
+          onSlower={onSlower}
+          disabled={busy || slowerDisabled}
+        />
+      )}
       {!done && proposal.warnings.length > 0 && (
         <ul className="mt-2 space-y-1 pl-11 text-sm text-ink-muted" aria-label="Notes">
           {proposal.warnings.map((w) => {

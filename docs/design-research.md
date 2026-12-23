@@ -410,10 +410,12 @@ injury.
 - **Summary.** Only four studies met the criteria. Three found that recent
   increases in distance, speed or frequency went with more injuries; one found
   no difference between about 10% and about 24% weekly increases.
-- **Key result.** Runners increasing weekly distance by more than 30% had a
-  higher injury rate than those under 10% (hazard ratio about 1.6, with a
-  confidence interval that includes no effect). The authors call the evidence
-  very limited.
+- **Key result.** Runners increasing weekly distance by more than 30% had more
+  *distance-related* injuries than those under 10% (hazard ratio about 1.6,
+  with a confidence interval that includes no effect). The number comes from
+  one study (P37) and counts only that group of injuries; for all injuries
+  together that study found no significant difference. The authors call the
+  evidence very limited.
 - **Study type and size.** Systematic review of four studies.
 - **Evidence.** Weak: very few studies, mixed results.
 - **Principle.** Large jumps in running volume are the thing to avoid; the
@@ -518,7 +520,9 @@ injury.
 - **Weekly increases.** P29 points to keeping increases under 20%, P30 says the
   10% rule isn't evidence-based, and P31 found no week-to-week effect at all.
   The safer reading is a 10% weekly cap as a cautious default, clearly labelled
-  as such, with the single-run cap (P31) as the better-supported rule.
+  as such, with the single-run cap (P31) as the better-supported rule. A user
+  who asks for it may build faster, up to 30%: P37's authors suggest staying
+  under that, but it is not a proven limit, so it is the app's own maximum.
 - **The acute:chronic ratio.** P33 (2016) suggests it may help plan a return;
   P26 (2020) and P31 (2025) are later and argue against relying on it. The
   later work wins: soft warning only.
@@ -577,6 +581,27 @@ These are about performance, not injury.
 - **Principle.** Keep most running easy and the hard sessions clearly hard.
   The share is time in zone, which the app can't measure from km per session,
   so it is shown, not checked.
+
+### 1.9 The maximum weekly increase (added 2026-12-23)
+
+#### P37. No clear link between weekly increases and injury in new runners [Nielsen 2014]
+
+- **Paper.** Nielsen, Parner, Nohr, Sørensen, Lind and Rasmussen. 2014.
+  *Excessive progression in weekly running distance and risk of running-related
+  injuries: an association which varies according to type of injury.* Journal of
+  Orthopaedic & Sports Physical Therapy 44(10):739–747. **Read from the abstract
+  only.**
+- **Summary.** New runners with GPS watches were followed for a year in three
+  groups: under 10% more a week, 10–30%, and over 30%. 202 were injured.
+- **Key result.** No significant difference between the groups for all injuries.
+  Distance-related injuries over 30% against under 10%: hazard ratio 1.59 (95%
+  interval 0.96 to 2.66, P = .07), so not significant either.
+- **Study type and size.** Exploratory prospective cohort, 874 healthy novice
+  runners in Denmark.
+- **Evidence.** Weak: exploratory, not significant, new runners only.
+- **Principle.** The authors suggest staying under 30% "over a 2-week period",
+  which the abstract does not define. The app uses 30% as its maximum, over one
+  week and over two, and never calls it proven or safe.
 
 ## 2. Limits
 
@@ -761,7 +786,7 @@ W3C Web Accessibility Initiative. 2024. Understanding Success Criterion 2.5.8:
 Target Size (Minimum). Retrieved November 14, 2026 from
 https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
 
-**Training load papers (section 1.7).**
+**Training load papers (sections 1.7 and 1.9).**
 
 Clare L. Ardern, Philip Glasgow, Anthony Schneiders, Erik Witvrouw, Benjamin
 Clarsen, Ann Cools, et al. 2016. 2016 Consensus statement on return to sport
@@ -813,3 +838,9 @@ Franco M. Impellizzeri, Alan McCall, Patrick Ward, Luke Bornn, and Aaron J.
 Coutts. 2020. Training Load and Its Role in Injury Prevention, Part 2:
 Conceptual and Methodologic Pitfalls. *Journal of Athletic Training* 55, 9
 (2020), 893–901. https://doi.org/10.4085/1062-6050-501-19 [Impellizzeri 2020]
+
+Rasmus Østergaard Nielsen, Erik Thorlund Parner, Ellen Aagaard Nohr, Henrik
+Sørensen, Martin Lind, and Sten Rasmussen. 2014. Excessive Progression in Weekly
+Running Distance and Risk of Running-Related Injuries: An Association Which Varies
+According to Type of Injury. *Journal of Orthopaedic & Sports Physical Therapy* 44,
+10 (2014), 739–747. https://doi.org/10.2519/jospt.2014.5164 [Nielsen 2014]

@@ -525,6 +525,13 @@ export function Chat() {
     }
   }
 
+  // A card's "Ask for the slower version": a new turn that leaves what the user is typing.
+  function askSlower(text: string) {
+    const typed = draft;
+    void send(text);
+    setDraft(typed);
+  }
+
   function quickReply(q: { send: string } | Extract<(typeof QUICK_REPLIES)[number], { fill: string }>) {
     if ("send" in q) return send(q.send);
     setDraft(q.fill);
@@ -860,6 +867,7 @@ export function Chat() {
   const handlers = {
     onCite: setPaper,
     onRetry: send,
+    onSlower: askSlower,
     disabled: busy,
     onEdit: setEditing,
     onUndone: (s: Session) => updateLogged(s.id, (old) => ({ ...old, undone: true }), removedNote(s), "removed"),
@@ -1224,10 +1232,12 @@ function Message({
   onRuleNotNow,
   onReviewDraft,
   onDismissDraft,
+  onSlower,
 }: {
   item: Item;
   onCite: (c: Citation) => void;
   onRetry: (text: string, messageId?: string) => void;
+  onSlower: (text: string) => void;
   disabled: boolean;
   onEdit: (s: Session) => void;
   onUndone: (s: Session) => void;
@@ -1365,6 +1375,8 @@ function Message({
             onDismiss={() => onDismissProposal(ref, proposal)}
             onView={() => handProposalToPreview(ref, proposal)}
             onCite={onCite}
+            onSlower={() => onSlower("Make the slower version of this plan.")}
+            slowerDisabled={disabled}
           />
         );
       })}
@@ -1380,6 +1392,8 @@ function Message({
             onAccept={(indexes) => onAcceptChange(ref, proposal, indexes)}
             onDismiss={() => onDismissChange(ref, proposal)}
             onCite={onCite}
+            onSlower={() => onSlower("Make the slower version of this change.")}
+            slowerDisabled={disabled}
           />
         );
       })}

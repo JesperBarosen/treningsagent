@@ -27,9 +27,11 @@ CLIMB = {"date": "2026-11-25", "sport": "climbing", "title": "Limit bouldering",
 
 
 def plan_body(**over) -> dict:
+    """A plan made by hand: a coach plan is also checked against the user's log when it is saved
+    (test_load_advice.py), and these tests have none."""
     return {"name": "6 weeks to a red", "start_date": NEXT_MONDAY, "weeks": 6,
             "week_meta": [{"index": 4, "kind": "deload", "note": "lighter week"}],
-            "rationale": "Two climbing days and one easy run a week.", "source": "coach",
+            "rationale": "Two climbing days and one easy run a week.", "source": "user",
             "sessions": [RUN, CLIMB], **over}
 
 
@@ -47,7 +49,7 @@ def board(store) -> dict:
 # --- What a plan is -----------------------------------------------------------------------
 
 def test_a_valid_plan_gets_every_week_slots_and_planned_load():
-    row, rows = validate(plan_body())
+    row, rows = validate(plan_body(source="coach"))
     assert row["weeks"] == 6 and row["start_date"] == NEXT_MONDAY and row["source"] == "coach"
     assert [w["kind"] for w in row["week_meta"]] == ["build", "build", "build", "deload", "build", "build"]
     assert row["week_meta"][3]["note"] == "lighter week"

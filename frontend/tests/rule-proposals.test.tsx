@@ -42,7 +42,7 @@ const PROPOSAL: RuleProposal = {
   id: 1, rule: "max_weekly_run_increase", code: "L1b", value: 0.05, status: "pending",
   text: "weekly running distance at most 5% above the last full (not lighter) week",
   default_value: 0.1,
-  default_text: "weekly running distance at most 10% above the last full (not lighter) week",
+  default_text: "weekly running distance at most 10% above the last full (not lighter) week, a cautious default: the 10% rule itself isn't evidence-based. Up to 30%, over one week or over two, only if you ask to build faster, and never with pain or a recent injury. 30% is the app's own maximum, not a proven limit",
   pmid: "38000002", cite: "Lee 2024", title: "Weekly increases and running injuries", journal: "Br J Sports Med",
   year: 2024, grade: "single trial", link: "https://pubmed.ncbi.nlm.nih.gov/38000002/",
   quote: "Runners who added 5% a week had fewer injuries", reason: "You had a calf strain this autumn.",

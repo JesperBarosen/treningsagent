@@ -3,10 +3,12 @@
 import Link, { useAppRouter } from "@/components/app-link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { PlanIcon } from "@/components/icons";
+import { LoadNotes } from "@/components/load-notes";
 import { PageHeader } from "@/components/page-header";
 import { Button, EmptyState } from "@/components/states";
 import { answeredElsewhere } from "@/lib/card-check";
 import { ApiError, createPlan, type PlannedSession } from "@/lib/api";
+import { SENSITIVE } from "@/lib/discreet";
 import { dateRange, goalLine, weekContaining } from "@/lib/plans";
 import { parsePreview, peekPreview, reportProposalSettled, subscribePreview } from "@/lib/plan-preview";
 import { PlanCalendar } from "../plan-view";
@@ -92,9 +94,15 @@ export function ProposalPreview() {
         }
       />
 
-      {(plan.rationale || said.length > 0) && (
+      {(plan.rationale || said.length > 0 || proposal.short_start || proposal.load_advice || proposal.load_limit) && (
         <div className="mt-4 space-y-2 border-y border-line py-3 text-sm">
           {plan.rationale && <p>{plan.rationale}</p>}
+          {proposal.short_start && (
+            <p {...SENSITIVE} className="text-ink-muted">
+              {proposal.short_start}
+            </p>
+          )}
+          <LoadNotes advice={proposal.load_advice} limit={proposal.load_limit} />
           {said.length > 0 && (
             <p className="text-ink-muted">
               Based on what you said: {said.map((s) => `“${s}”`).join(", ")}

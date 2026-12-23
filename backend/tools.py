@@ -1051,6 +1051,15 @@ PROPOSE_PROGRAM = {
         "the sourced load rules (`rules_applied`: L1a longest run, L1b weekly running increase, "
         "L2 lighter week every 4th week, L3 taper) and refuses a proposal that breaks one, listing why "
         "and the `capacity` the rules allow: then change the plan, never the rules. "
+        "FASTER THAN 10%: weekly running grows by at most 10% by default. Only when the user asked, in this chat, to "
+        "build faster, set faster_than_default: then a week may grow by up to 30%, and no full week may be more than "
+        "30% above the full week two before it, so after a steep week the next one grows little. The longest-run rule "
+        "still holds, so spread the km over the week's runs. In your reply say that the plan is faster than the "
+        "cautious default, and that they can ask for the slower version (then propose again without the flag). Never "
+        "call 30% safe or proven. More than 30% is never possible: say so, and propose what is. With pain, an injury "
+        "in the profile or a recent injury break it stays at 10%. If they asked for more, say why, as the refusal or "
+        "`notes` puts it; otherwise don't bring it up. When a normal plan can't reach what they want, say so in one sentence and that they can ask for a "
+        "faster version; never make one unasked. "
         "When week 1 has no room for a long run near the longest one, the long run starts shorter, never a higher limit: "
         "propose that, say why in your reply, and offer to raise it if the user has runs that aren't logged. If the plan "
         "won't reach the user's goal (its date is too close for the rules, or the last long run "
@@ -1088,6 +1097,9 @@ PROPOSE_PROGRAM = {
                           "description": "Short quotes from the user that shaped the plan"},
             "pain_level": {"type": "integer", "minimum": 0, "maximum": 10,
                            "description": "The pain the user reported, 0-10, if they gave one (the profile's is used otherwise)"},
+            "faster_than_default": {"type": "boolean",
+                                    "description": "True only when the user asked, in this chat, to build up faster than usual"},
+            "goal_weekly_km": {"type": "number", "description": "The weekly running km they want to reach, if they named one"},
             "recent_runs": {"type": "array", "maxItems": 10, "items": {
                 "type": "object",
                 "properties": {"km": {"type": "number"},
@@ -1154,7 +1166,10 @@ PROPOSE_PLAN_CHANGE = {
         "changes, with Accept, Review (pick some) and Not now. The server runs the new plan's "
         "guardrails (L1a, L1b, L2, days, sessions a week) on "
         "the plan after the changes and refuses a change that adds a rule break: then tell the user "
-        "plainly what can't be done, or propose a smaller change, never change the rules. If the user "
+        "plainly what can't be done, or propose a smaller change, never change the rules. A week's running may "
+        "grow by more than 10%, up to 30% (also over the full week two before it), only with faster_than_default; "
+        "with pain, an injury in the profile or a recent injury break it stays at 10%. For a faster week say that it is faster than the "
+        "cautious default and that they can ask for the slower version, and never call 30% safe or proven. If the user "
         "names a day that isn't in their usual days, pass available_days including it. Put a calm "
         "one-line reason in `reason` (it is shown on the card)."
     ),
@@ -1169,6 +1184,8 @@ PROPOSE_PLAN_CHANGE = {
             "sessions_per_week": {"type": "integer", "minimum": 1, "maximum": 14},
             "injury_or_pain": {"type": "string", "description": "What the user said about pain, or 'none'"},
             "pain_level": {"type": "integer", "minimum": 0, "maximum": 10},
+            "faster_than_default": {"type": "boolean",
+                                    "description": "True only when the user asked, in this chat, to build up faster than usual"},
             "user_said": {"type": "array", "items": {"type": "string"}, "maxItems": 5},
         },
         "required": ["changes", "reason"],

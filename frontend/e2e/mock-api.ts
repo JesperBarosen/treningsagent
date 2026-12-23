@@ -45,6 +45,46 @@ export const CHANGES = {
   }],
 };
 
+const LOAD_SESSIONS = [0, 2, 5].map((day) => ({
+  date: `2026-11-${24 + day}`, sport: "running", title: "Easy run", template_id: null,
+  target: { duration_min: 48, effort: 4, distance_km: 8 },
+}));
+
+/** A plan that builds faster than the default (fix/load-advice), with the server's longest text. */
+export const LOAD_PROPOSAL = {
+  proposal: true, stored: false, goal: null, rules_applied: [],
+  plan: {
+    id: null, status: "proposed", name: "Four weeks towards a first half marathon", goal_id: null,
+    start_date: "2026-11-23", end_date: "2026-12-20", weeks: 4, source: "coach",
+    rationale: "You asked to build faster, so weeks 1 and 3 go up more than usual and week 4 is lighter.",
+    week_meta: [1, 2, 3, 4].map((index) => ({ index, kind: index === 4 ? "deload" : "build", note: null })),
+    sessions: LOAD_SESSIONS.map((s, i) => ({ ...s, id: null, plan_id: null, slot: 0, status: "planned",
+      skip_reason: null, session_id: null, week: 1 + i, planned_load: 192 })),
+    weekly: [576, 576, 660, 320].map((planned_load, i) => ({
+      index: i + 1, kind: i === 3 ? "deload" : "build", week_start: "2026-11-23", sessions: 3, planned_load })),
+    weekly_running_km: [24, 24, 29, 18],
+  },
+  accept: {
+    name: "Four weeks towards a first half marathon", start_date: "2026-11-23", weeks: 4, goal_id: null,
+    rationale: null, source: "coach", week_meta: [], sessions: LOAD_SESSIONS,
+    context: { injury_or_pain: "none", checked_on: "2026-11-18", faster_than_default: true },
+  },
+  load_advice: {
+    weeks: [{ week: 1, from_km: 20, km: 24, pct: 20, cautious_km: 22 }],
+    default_pct: 10, limit_pct: 30, max_pct: 20,
+    text: "This plan builds faster than the cautious default of at most 10% more running a week: week 1 goes up 20% (from 20 to 24 km) and week 3 goes up 20.8% (from 24 to 29 km). In one study of 261 runners (Damsted 2019), increases of 20 to 60% went with more injuries in the first three weeks than increases under 20%. The estimate was uncertain (a wide interval), and there was no significant difference at 8 and 14 weeks. 30% is the app's own maximum, not a proven limit: the one study behind it, of new runners, was not statistically certain.",
+  },
+};
+
+/** The chat answer when the message names a "faster plan": one plan above the default. */
+export const LOAD_CHAT = {
+  reply: "This is faster than usual, because you asked. Nothing is saved until you accept it.",
+  history: [{ role: "user", content: "x" }, { role: "assistant", content: [{ type: "text", text: "…" }] }],
+  conversation_id: "00000000-0000-0000-0000-000000000003",
+  logged_sessions: [],
+  proposals: [LOAD_PROPOSAL],
+};
+
 /** Where the backend would mark the number: offsets into the quote. */
 function markAt(quote: string, text: string) {
   const start = quote.indexOf(text);
@@ -57,8 +97,8 @@ const L3_QUOTE = "A taper that cuts training volume by 50% over the last one to 
 /** A source for a plan rule the coach proposed (feat/rule-proposals): a long title and quote. */
 export const RULE_PROPOSAL = {
   id: 1, rule: "max_weekly_run_increase", code: "L1b", value: 0.05, status: "pending",
-  text: "weekly running distance at most 5% above the last full (not lighter) week",
-  default_value: 0.1, default_text: "weekly running distance at most 10% above the last full (not lighter) week",
+  text: "weekly running distance at most 5% above the last full (not lighter) week. Up to 30%, over one week or over two, only if you ask to build faster, and never with pain or a recent injury. 30% is the app's own maximum, not a proven limit",
+  default_value: 0.1, default_text: "weekly running distance at most 10% above the last full (not lighter) week, a cautious default: the 10% rule itself isn't evidence-based. Up to 30%, over one week or over two, only if you ask to build faster, and never with pain or a recent injury. 30% is the app's own maximum, not a proven limit",
   pmid: "90000002", cite: "Nielsen 2014", journal: "Journal of Orthopaedic and Sports Physical Therapy", year: 2014,
   title: "Excessive progression in weekly running distance and risk of running-related injuries: an association which varies according to type of injury",
   grade: "single trial", link: "https://pubmed.ncbi.nlm.nih.gov/90000002/",
@@ -83,7 +123,7 @@ export const RULE_APPROVED = {
 /** Plan rules with the approved source (L3), for You → Plan rules and the Why sheet. */
 export const RULE_SOURCES = {
   L1a: { text: "no planned run more than 10% longer than the longest run in the 30 days before it", sources: ["frandsen-2025:c1"] },
-  L1b: { text: "weekly running distance at most 10% above the last full (not lighter) week", sources: ["damsted-2018:c1", "damsted-2019:c1"] },
+  L1b: { text: "weekly running distance at most 10% above the last full (not lighter) week, a cautious default: the 10% rule itself isn't evidence-based. Up to 30%, over one week or over two, only if you ask to build faster, and never with pain or a recent injury. 30% is the app's own maximum, not a proven limit", sources: ["damsted-2018:c1", "damsted-2019:c1"] },
   L3: {
     text: RULE_APPROVED.text, sources: ["pmid:90000003"],
     live: [{ id: "pmid:90000003", cite: "Mujika 2003", title: RULE_APPROVED.title, journal: RULE_APPROVED.journal,
@@ -109,7 +149,9 @@ export async function mockApi(page: Page) {
     const url = new URL(req.url());
     const sport = url.searchParams.get("sport");
     // Mock switch for qa: a chat message that says "plan rule" gets one pending rule proposal.
-    const chatBody = url.pathname === "/chat" && /plan rule/i.test(req.postData() ?? "") ? RULE_CHAT : CHANGES;
+    // And one that says "faster plan" gets a plan that builds faster than the default.
+    const said = url.pathname === "/chat" ? (req.postData() ?? "") : "";
+    const chatBody = /plan rule/i.test(said) ? RULE_CHAT : /faster plan/i.test(said) ? LOAD_CHAT : CHANGES;
     const decision = /^\/rule-proposals\/(\d+)\/(approve|reject|stop)$/.exec(url.pathname);
     if (decision) {
       const status = { approve: "approved", reject: "rejected", stop: "rejected" }[decision[2]];

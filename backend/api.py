@@ -803,6 +803,15 @@ class PlannedIn(BaseModel):
     target: dict = {}
 
 
+class PlanContext(BaseModel):
+    """What the coach knew when it proposed the plan, from the proposal's
+    `accept`: the server checks the load rules again with it."""
+    injury_or_pain: str | None = None
+    recent_runs: list[dict] | None = None
+    faster_than_default: bool | None = None
+    checked_on: str | None = None
+
+
 class PlanIn(BaseModel):
     name: str
     start_date: str
@@ -813,6 +822,7 @@ class PlanIn(BaseModel):
     rationale: str | None = None
     source: Literal["coach", "user"] = "user"
     sessions: list[PlannedIn] = []
+    context: PlanContext | None = None
 
 
 class PlanChange(BaseModel):
@@ -933,7 +943,9 @@ def get_plans(store: db.PostgresStore = Depends(get_store)) -> dict:
 
 @app.post("/plans", status_code=201)
 def post_plan(body: PlanIn, store: db.PostgresStore = Depends(get_store)) -> dict:
-    """Store a plan the user accepted (Q5: never without their tap)."""
+    """Store a plan the user accepted (Q5: never without their tap). A coach
+    plan must pass the load rules again, checked from the user's own data: 422
+    if not. A plan made by hand is never refused for its load."""
     data = body.model_dump(exclude_none=True)
     data["sessions"] = [s.model_dump(exclude_none=True) for s in body.sessions]
     return _plans_call(plans.create_plan, store, data)

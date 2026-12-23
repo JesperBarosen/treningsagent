@@ -27,7 +27,7 @@ limits: >
   Four studies, mixed results, wide intervals.
 claims:
   - id: c1
-    text: "Runners who increased weekly distance by more than 30% had a higher injury rate than those under 10% (hazard ratio about 1.6, with an interval that includes no effect); the authors call the evidence very limited."
+    text: "Runners who increased weekly distance by more than 30% had more distance-related injuries than those under 10% (hazard ratio about 1.6 for distance-related injuries only, with an interval that includes no effect); the authors call the evidence very limited."
     numbers: {threshold_high_pct: 30, threshold_low_pct: 10, hazard_ratio: 1.6}
     context: "From a systematic review of four studies of runners, about whether sharp weekly increases in running distance go with more running injuries; only four studies met the criteria, with mixed results and wide intervals."
     where: "Results"
