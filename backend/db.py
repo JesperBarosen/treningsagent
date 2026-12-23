@@ -104,16 +104,22 @@ class PostgresStore:
     def claim_message(self, message_id: str, run_id: str, seconds: float) -> bool:
         """Claim the message for this run, for `seconds` on the database's clock.
         False when another run's claim has not ended. One short transaction, so
-        nothing is held while Claude answers. Ended claims of the user go too."""
+        nothing is held while Claude answers. The user's other ended claims go
+        too, but never by waiting for a row that another request has: two claims
+        that wait for each other are a deadlock, and one would run unclaimed."""
+        values = {"message": message_id, "run": run_id, "seconds": seconds}
         with self._as_user() as conn:
-            return conn.execute(
-                "with ended as (delete from public.chat_runs where expires_at <= now() and message_id <> %(message)s)"
-                " insert into public.chat_runs (message_id, run_id, expires_at)"
+            claimed = conn.execute(
+                "insert into public.chat_runs (message_id, run_id, expires_at)"
                 " values (%(message)s, %(run)s, now() + make_interval(secs => %(seconds)s))"
                 " on conflict (user_id, message_id) do update"
                 " set run_id = excluded.run_id, expires_at = excluded.expires_at"
-                " where chat_runs.expires_at <= now() returning run_id",
-                {"message": message_id, "run": run_id, "seconds": seconds}).fetchone() is not None
+                " where chat_runs.expires_at <= now() returning run_id", values).fetchone() is not None
+            if claimed:
+                conn.execute(
+                    "delete from public.chat_runs where message_id in (select message_id from public.chat_runs"
+                    " where expires_at <= now() and message_id <> %(message)s for update skip locked)", values)
+            return claimed
 
     def release_message(self, message_id: str, run_id: str) -> None:
         """End this run's claim. A claim that another run took over stays."""

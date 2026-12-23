@@ -9,8 +9,10 @@ front of the same database, with a pool that is smaller than TURNS
 pool_mode = "transaction", default_pool_size = 2)."""
 
 import os
+import random
 import subprocess
 import sys
+import threading
 import time
 import uuid
 
@@ -63,6 +65,59 @@ def test_claims_go_with_the_user(conn):
     assert a.claim_message(str(uuid.uuid4()), str(uuid.uuid4()), 60)
     db.delete_auth_user(conn[0], a.user_id)
     assert rows(conn, a.user_id) == []
+
+
+def test_a_claim_never_waits_for_the_users_other_ended_claims(conn):
+    """Two messages sent again at once, both first runs killed: when each claim
+    waited to remove the other's row, Postgres stopped one, which ran unclaimed."""
+    store, m1, m2 = make_store(conn), str(uuid.uuid4()), str(uuid.uuid4())
+    for mid in (m1, m2):
+        assert store.claim_message(mid, str(uuid.uuid4()), 60)
+    conn[0].execute("update public.chat_runs set expires_at = now() - interval '1 s' where user_id = %s", (store.user_id,))
+    with db.connect(URL) as other, db.connect(URL) as mine:
+        mine.execute("set lock_timeout = '2s'")  # fail, do not hang
+        with other.transaction():
+            other.execute("select 1 from public.chat_runs where message_id = %s for update", (m2,))
+            assert db.PostgresStore(mine, store.user_id).claim_message(m1, str(uuid.uuid4()), 60)
+        assert {str(r["message_id"]) for r in rows(conn, store.user_id)} == {m1, m2}
+        assert store.claim_message(str(uuid.uuid4()), str(uuid.uuid4()), 60)  # m2 is free now, so it goes
+        assert m2 not in {str(r["message_id"]) for r in rows(conn, store.user_id)}
+
+
+def test_claims_at_the_same_moment_never_fail(conn):
+    """Random takeovers from several connections: no deadlock, and one winner for each message."""
+    user_id, workers, rounds = make_store(conn).user_id, 6, 40
+    pick, start, won, errors = random.Random(1), threading.Barrier(workers), [], []
+    plan = [[pick.randrange(4) for _ in range(workers)] for _ in range(rounds)]
+    mids = [str(uuid.uuid4()) for _ in range(4)]
+
+    def reset():
+        conn[0].execute("delete from public.chat_runs where user_id = %s", (user_id,))
+        for mid in pick.sample(mids, 4):
+            conn[0].execute("insert into public.chat_runs (user_id, message_id, run_id, expires_at)"
+                            " values (%s, %s, gen_random_uuid(), now() - interval '1 s')", (user_id, mid))
+
+    def work(i: int):
+        with db.connect(URL) as c:
+            store = db.PostgresStore(c, user_id)
+            for n in range(rounds):
+                if start.wait(20) == 0:
+                    reset()
+                start.wait(20)
+                try:
+                    if store.claim_message(mids[plan[n][i]], str(uuid.uuid4()), 60):
+                        won.append((n, plan[n][i]))
+                except psycopg.Error as e:
+                    errors.append(type(e).__name__)
+                start.wait(20)
+
+    threads = [threading.Thread(target=work, args=(i,), daemon=True) for i in range(workers)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(100)
+    assert errors == []
+    assert sorted(won) == sorted({(n, m) for n in range(rounds) for m in plan[n]})
 
 
 def test_before_the_migration_the_chat_goes_on(conn):
