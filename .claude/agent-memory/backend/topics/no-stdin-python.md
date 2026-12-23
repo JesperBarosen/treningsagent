@@ -2,7 +2,7 @@
 id: no-stdin-python
 type: mistake
 confidence: high
-last-used: 2026-12-20
+last-used: 2026-12-23
 evidence: commit 0795fca; backend/evals/results.py:12; docs/prompt-template.md:30
 ---
 # Never pipe a script into Python here

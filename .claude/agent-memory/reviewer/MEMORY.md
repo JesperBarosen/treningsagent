@@ -8,6 +8,11 @@ Mistakes found in earlier reviews. Check the diff for each one that applies.
 - [Copy early, move late loses appended notes](topics/copy-early-move-late.md) — rename shared input files first, read them after
 - [Two dedupe rules can drop deferred items](topics/two-dedupe-rules.md) — a deferred item must pass every filter on the next run
 
+## Guards and shared state
+
+- [Try fresh inputs on a changed guard](topics/changed-guard-fresh-inputs.md) — trace old refusals through each new path; tiny bases and combined changes
+- [Compare the guards of all callers of a merge](topics/compare-all-callers.md) — one sync path without the check loses a local change
+
 ## Evals and prompts
 
 - [Eval results that read better than the run was](topics/eval-results-that-mislead.md) — missing cases, resume completeness, one-sided mode labels

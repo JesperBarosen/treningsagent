@@ -2,7 +2,7 @@
 id: fresh-db-default-grants
 type: source
 confidence: high
-last-used: 2026-12-15
+last-used: 2026-12-23
 evidence: supabase/migrations/20261110000000_no_default_grants.sql:1-17; commit 64d6eac; #163; #164
 ---
 # Fresh databases get default grants

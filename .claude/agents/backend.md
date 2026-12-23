@@ -31,8 +31,9 @@ You build the backend of this app (FastAPI, Claude tool use, Supabase Postgres w
 These are added by the weekly dream, from evidence. Do not edit them.
 
 <!-- learned:start -->
-- Call an eval case regressed or fixed only after --repeat 3 on both the baseline and the final code, and give the run count. (eval-baseline)
-- When you move or shorten a prompt rule, keep its condition and every input the tool requires, and diff it against main first. (keep-tool-required-items)
-- When the judge's reason contradicts its verdict, rewrite the check so the allowed and the forbidden parts are separate, then run --judge-check. (judge-check-wording)
-- Never pipe or heredoc a script into Python; use the Edit tool or a scratch .py file. (no-stdin-python)
+- Call an eval case regressed or fixed only after --repeat 3 on both the baseline and the final code, and give the run count. (eval-baseline, project)
+- When you move or shorten a prompt rule, keep its condition and every input the tool requires, and diff it against main first. (keep-tool-required-items, general)
+- When the judge's reason contradicts its verdict, rewrite the check so the allowed and the forbidden parts are separate, then run --judge-check. (judge-check-wording, project)
+- Never pipe or heredoc a script into Python; use the Edit tool or a scratch .py file. (no-stdin-python, general)
+- Before the first review of a guard, write a test with generated or random inputs, and check that it fails on the old code. (guard-needs-generated-test, general)
 <!-- learned:end -->

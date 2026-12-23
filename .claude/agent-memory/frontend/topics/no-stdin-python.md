@@ -2,7 +2,7 @@
 id: no-stdin-python
 type: mistake
 confidence: high
-last-used: 2026-12-20
+last-used: 2026-12-23
 evidence: docs/prompt-template.md:30; commit 0795fca
 ---
 # Never pipe a script into Python here

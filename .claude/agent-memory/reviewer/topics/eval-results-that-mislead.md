@@ -2,7 +2,7 @@
 id: eval-results-that-mislead
 type: mistake
 confidence: med
-last-used: 2026-12-20
+last-used: 2026-12-23
 evidence: backend/evals/compare.py:52; backend/evals/run.py:617; backend/evals/retrieval/runner.py:99
 ---
 # Eval results that read better than the run was

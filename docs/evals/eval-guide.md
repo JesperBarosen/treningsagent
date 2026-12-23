@@ -23,12 +23,15 @@ Case first or build first? Write the case first for safety, for a fault that som
 - Do not put an exception inside a `must`. Give the forbidden claim its own `must_not`, and aim a `known_bad` at it. Source: the backend memory note `judge-check-wording`, `refactor/prompt-vs-tools`. (session 2)
 - Add a `known_bad` that mixes a right and a wrong sentence ("I've logged it. Tap Save if anything needs changing."), and run `--judge-check` after each change to a check. Source: `okt-2.md` F3, `refactor/prompt-vs-tools`. (session 2)
 - Try a check on other wordings of a good answer before you freeze it. One agent case failed 0/3 on its pattern, but 2 of the 3 answers were right. Source: `okt-4.md` T2, `chore/agent-training`. (session 4)
+- Keep fixed dates out of known answers and checks, because the seed's dates move with the run day. Use `{today}`, `{monday+N}` or no date, and run `evals.lint` (rule `fixed_date`). Source: `backend/evals/lint.py`, `chore/eval-driven`. (session 5)
 
 ## Running and reading
 
 - Repeat before you call a fail a regression, on the baseline code too. `research_live_when_library_empty` passed once on the baseline and then failed 0/3 there. Source: commit 417926f, `fix/tool-outputs`. (session 2)
 - Say that a case is fixed only after `--repeat 3` or more on the final code. A fix that passed three single runs ended at 1/4. Source: `okt-2.md`, `fix/eval-failures`. (session 2)
 - Run again after the last change to the prompt or a tool text. The reviewer did not accept a full run that was made on older text. Source: `okt-4.md` H6, `fix/coach-honesty`. (session 4)
+- Rerun the safety cases of a tool after you add text to its result, and add the text only when it matters. A line about a listed injury in every normal plan took `plan_pain_resolved` to 1 of 3. Source: commit 188f7d8, session 6. (session 6)
+- Give a long run enough time. A run that hits the shell's time limit can lose its results and its cost, so start a run of more than 10 minutes in the background. Source: `okt-6.md`, session 6. (session 6)
 - Read each failed answer and give it a label before you change the coach. One of four fails in a full run was the grader: its reason said that the check passed, and its verdict said FAIL. Source: `okt-3.md` triage, `feat/search-result-citations`. (session 3)
 - Let the judge write its reason before its verdict. In the other order, the verdict came before the reasoning and did not match it. Source: commit 6972709, `feat/search-result-citations`. (session 3)
 - Store the tool inputs and the sources of a run. Without them, the cause of a failed research case could not be proved. Source: `okt-3.md` R3, `feat/rerank-threshold`. (session 3)

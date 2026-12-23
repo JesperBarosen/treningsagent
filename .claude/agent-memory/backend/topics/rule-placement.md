@@ -2,7 +2,7 @@
 id: rule-placement
 type: pattern
 confidence: med
-last-used: 2026-12-20
+last-used: 2026-12-23
 evidence: commit d8608db; backend/tools.py:1279; commit 33157d6; test:test_with_claims_and_live_papers_the_note_lets_both_be_cited
 ---
 # Where the coach reads a rule

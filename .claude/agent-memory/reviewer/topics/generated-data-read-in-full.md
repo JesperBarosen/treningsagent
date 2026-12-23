@@ -2,7 +2,7 @@
 id: generated-data-read-in-full
 type: mistake
 confidence: high
-last-used: 2026-12-20
+last-used: 2026-12-21
 evidence: research-library/papers/damsted-2018.yaml:32; commit 0795fca
 ---
 # Read model-written data in full against its source

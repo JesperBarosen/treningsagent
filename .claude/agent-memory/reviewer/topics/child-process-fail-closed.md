@@ -2,7 +2,7 @@
 id: child-process-fail-closed
 type: mistake
 confidence: high
-last-used: 2026-12-20
+last-used: 2026-12-23
 evidence: scripts/agent-team/run-dream.mjs (bug in commit 9f8845f, fix in commit eb16a22); scripts/agent-team/eval.mjs:127 (fix in commit 6dec775)
 ---
 # A check that could not run must stop the job

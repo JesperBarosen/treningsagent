@@ -2,7 +2,7 @@
 id: eval-inputs-and-fixtures
 type: pattern
 confidence: med
-last-used: 2026-12-20
+last-used: 2026-12-23
 evidence: backend/evals/cases/research_live_when_library_empty.json:6; commit 33157d6; commit 13eb5b0
 ---
 # Read the tool inputs and fixtures before blaming the prompt

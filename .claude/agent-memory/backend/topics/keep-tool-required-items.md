@@ -2,7 +2,7 @@
 id: keep-tool-required-items
 type: mistake
 confidence: high
-last-used: 2026-12-20
+last-used: 2026-12-23
 evidence: commit 451c19f; commit 57fedf6; commit 6d55b84; backend/plans.py:1092; backend/chat.py:74
 ---
 # Rewrite a prompt rule without losing what a tool needs

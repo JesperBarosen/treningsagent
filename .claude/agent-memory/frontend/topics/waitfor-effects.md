@@ -2,7 +2,7 @@
 id: waitfor-effects
 type: pattern
 confidence: med
-last-used: 2026-12-15
+last-used: 2026-12-23
 evidence: frontend/tests/coach-goal.test.tsx:81; #222 (commit f2a88b9); frontend/tests/workout.test.tsx:549-553 with frontend/components/workout-screen.tsx:909
 ---
 # Wait for effects and timers in tests
