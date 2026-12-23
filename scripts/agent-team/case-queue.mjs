@@ -20,12 +20,20 @@ const HARM = /\b(safety|injur\w*|pain|secrets?|privacy|private|RLS|saved? twice|
 export const rank = (n) => (n.dim === "security" || HARM.test(n.text) ? 0 : n.dim === "correctness" ? 1 : 2);
 
 function* notesIn(dir) {
-  const seen = new Set(); // a stopped run can leave a note twice
+  const seen = new Set(); // a stopped run can leave a note twice, with the same text
+  const used = new Set(); // two notes of one minute can get the same id: the second case note gets a new one
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWith(".md")) : []) {
-    for (const record of records(fs.readFileSync(path.join(dir, f), "utf8"))) {
-      const note = noteOf(record);
-      if (!note || seen.has(note.id)) continue;
-      seen.add(note.id);
+    for (let record of records(fs.readFileSync(path.join(dir, f), "utf8"))) {
+      let note = noteOf(record);
+      if (!note || seen.has(record.trim())) continue;
+      seen.add(record.trim());
+      if (note.type === "case" && used.has(note.id)) {
+        let n = 2;
+        while (used.has(`${note.id}-${n}`)) n += 1;
+        record = record.replace(note.id, `${note.id}-${n}`);
+        note = noteOf(record);
+      }
+      used.add(note.id);
       yield { file: f, agent: f.replace(/\.md$/, ""), record, note };
     }
   }

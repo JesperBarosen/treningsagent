@@ -68,6 +68,19 @@ test("only the exact words close a case note, and at most six close as checked",
   assert.deepEqual([plan.checked.length, plan.back.filter((x) => x.agent === "qa").length], [6, 3]);
 });
 
+test("two different case notes with one id are both read, and one word closes only one of them", () => {
+  const { dir, dream } = setup();
+  const at = "2026-12-26T10:00:00Z";
+  const two = caseNote("qa-1", "tests", at, "The first fault, in the sum of the week.") + caseNote("qa-1", "tests", at, "The second fault, in the colour of the card.");
+  fs.writeFileSync(path.join(dir, "qa.md"), two + two);
+  const qa = openCases(dir, now).open.filter((x) => x.agent === "qa");
+  assert.deepEqual(qa.map((x) => x.note.id), ["qa-1", "qa-1-2"]);
+  assert.deepEqual(qa.map((x) => parseInbox(x.record).notes[0].id), ["qa-1", "qa-1-2"], "the dreamer sees the new id");
+  fs.writeFileSync(path.join(dream, "cases-done.txt"), "qa-1 checked\n");
+  const plan = planNotes(dir, dream);
+  assert.deepEqual(plan.back.filter((x) => x.agent === "qa").map((x) => x.note.text), ["The second fault, in the colour of the card."]);
+});
+
 test("with no list from the dreamer, no case note is closed; unread.txt keeps another note open", () => {
   const { dir, dream } = setup();
   assert.deepEqual(planNotes(dir, dream).back.map((x) => x.note.id), ["bac-old", "bac-tests", "bac-correct", "fro-twice", "fro-security"]);
