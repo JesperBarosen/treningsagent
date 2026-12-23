@@ -84,6 +84,7 @@ export function claudeRunner({ dir, agent, prompt, maxTurns = 8, budget = 0.5 })
     return {
       answer: String(o.result ?? ""),
       isError: Boolean(o.is_error),
+      model: Object.entries(o.modelUsage ?? {}).sort((x, y) => (y[1].costUSD ?? 0) - (x[1].costUSD ?? 0))[0]?.[0] ?? null, // the model that did the work
       num_turns: o.num_turns ?? null,
       duration_ms: o.duration_ms ?? null,
       tokens: (u.input_tokens ?? 0) + (u.output_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
@@ -102,14 +103,14 @@ export function scoreAgent({ root, dir, agent, runner = claudeRunner, ref = "", 
   for (const c of loadCases(root, agent)) {
     if (only && !only.includes(c.id)) continue;
     const key = caseKey(c, agent, hash);
-    const cached = !fresh && history.find((h) => h.key === key);
+    const cached = !fresh && history.findLast((h) => h.key === key);
     if (cached) {
       results.push({ ...cached, cached: true });
       continue;
     }
     const run = runner({ dir, agent, prompt: c.prompt });
     const failed = run.isError ? ["run error"] : checkAnswer(run.answer, c);
-    const rec = { ts: now().toISOString(), key, agent, case: c.id, ref, pass: failed.length === 0, failed, num_turns: run.num_turns, duration_ms: run.duration_ms, tokens: run.tokens, cost: run.cost };
+    const rec = { ts: now().toISOString(), key, agent, case: c.id, ref, pass: failed.length === 0, failed, model: run.model ?? null, num_turns: run.num_turns, duration_ms: run.duration_ms, tokens: run.tokens, cost: run.cost };
     if (!run.isError) appendHistory(root, rec);
     results.push({ ...rec, cached: false, answer: run.answer }); // the answer is shown with --show, never stored
   }
@@ -132,8 +133,15 @@ const allRunErrors = (runs) => runs.length > 0 && runs.every((r) => r.failed.inc
 // Keep the change unless the new memory scores lower, twice in a row.
 export function compareAgent({ root, oldDir, newDir, agent, runner, now }) {
   const run = (dir, ref, opts = {}) => scoreAgent({ root, dir, agent, runner, ref, now, ...opts });
-  const oldFirst = run(oldDir, "old");
+  let oldFirst = run(oldDir, "old");
   const newFirst = run(newDir, "new");
+  // An agent file names an alias (opus, sonnet), so a cached old result can come from an earlier model
+  // than the new run. Then the score would compare two models, not two memories: run the old side again.
+  const moved = oldFirst.filter((o) => o.cached && newFirst.some((n) => n.case === o.case && !n.cached && n.model && n.model !== o.model)).map((o) => o.case);
+  if (moved.length) {
+    const again = run(oldDir, "old", { only: moved, fresh: true });
+    oldFirst = oldFirst.map((o) => again.find((r) => r.case === o.case) ?? o);
+  }
   const verdict = { agent, old: rate(oldFirst), new: rate(newFirst), cases: oldFirst.length, cost: [...oldFirst, ...newFirst].filter((r) => !r.cached).reduce((s, r) => s + r.cost, 0), retried: [], perCase: perCase(oldFirst, newFirst) };
   // If claude could not run, every case is a run error: that says nothing about the memory.
   // The same on the old side: an old memory that never ran would read as 0 %, keep any change
