@@ -309,6 +309,41 @@ def test_a_resend_gets_the_stored_answer_and_saves_nothing(clock, store, post, s
     assert again.json()["reply"] == first.json()["reply"] and sessions(store) == 1
 
 
+def test_a_resend_while_the_first_still_runs_keeps_one_session(clock, store, post):
+    """The app offers "Send again" 60 s after a reload; the first may still run."""
+    message_id = str(uuid.uuid4())
+    slow = TimedClient(clock, (1, call(*LOG)), (1, say("From the first.")))
+    answer = slow.create
+
+    def meanwhile(**kwargs):
+        slow.create = answer
+        assert post(message_id, (1, call(*LOG)), (1, say("From the resend."))).status_code == 200
+        return answer(**kwargs)
+    slow.create = meanwhile
+    body = post(message_id, client=slow).json()
+    assert body["reply"] == "From the resend."  # stored first, so it counts
+    assert [r["id"] for r in store.rows] == [body["logged_sessions"][0]["id"]]
+
+
+def test_a_turn_that_saved_goes_after_another_devices_turn(clock, store, post):
+    """A 409 would ask the user to send it again, and save it twice."""
+    first = post(str(uuid.uuid4()), (1, say("Hi."))).json()
+    chat_ = {"conversation_id": first["conversation_id"], "history": first["history"], "stored": True}
+    slow = TimedClient(clock, (1, call(*LOG)), (1, say("Logged.")))
+    answer = slow.create
+
+    def other_device(**kwargs):
+        slow.create = answer
+        post(str(uuid.uuid4()), (1, say("From the PC.")), message="Hello", **chat_)
+        return answer(**kwargs)
+    slow.create = other_device
+    res = post(str(uuid.uuid4()), client=slow, **chat_)
+    assert res.status_code == 200 and res.json()["reload"] and sessions(store) == 1
+    said = [e["content"] for e in store.chats[first["conversation_id"]] if isinstance(e["content"], str)]
+    assert said == ["Ran 10 km", "Hello", "Ran 10 km"]
+    api_accepts(res.json()["history"])
+
+
 # --- Any turn ---------------------------------------------------------------------------------------
 
 def random_step(rng: random.Random):

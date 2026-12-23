@@ -186,17 +186,38 @@ def post_chat(
         saved = conversations.Saved(turn_of_chat.readable and not turn_of_chat.pending,
                                     updated_at=conversations.updated_at(turn_of_chat.events))
         return _chat_response(turn_of_chat, saved, messages, shown)
+    events = conversations.turn_events(new, shown, req.message_id)
     try:
-        saved = conversations.save_turn(store, turn_of_chat,
-                                        conversations.turn_events(new, shown, req.message_id))
+        saved = conversations.save_turn(store, turn_of_chat, events)
     except conversations.Conflict:
-        # The same message sent twice, and the other one was first: its answer counts.
         again = _open_chat(store, req)
         if (known := conversations.answered(again, req.message_id)) is not None:
+            # The same message sent twice, and the other one was first: its answer
+            # counts, and what this run saved is there twice.
+            _take_back(store, new)
             return _stored_answer(store, again, known)
-        raise HTTPException(409, "This chat changed on another device while the coach answered. "
-                                 "Load it again and resend your message.") from None
+        changed = HTTPException(409, "This chat changed on another device while the coach answered. "
+                                     "Load it again and resend your message.")
+        if not chat.saved(new):
+            raise changed from None
+        # A resend would save it twice: the turn goes after the other device's.
+        try:
+            saved = conversations.save_turn(store, again, events)
+        except conversations.Conflict:
+            raise changed from None
+        turn_of_chat = again
     return _chat_response(turn_of_chat, saved, messages, shown)
+
+
+def _take_back(store, turn: list[dict]) -> None:
+    """Delete the sessions and goals this turn stored. Only for a turn whose
+    answer nobody sees, so no card could undo them."""
+    for name, delete in (("log_session", store.delete_session), ("set_goal", store.delete_goal)):
+        for row in tool_results(turn, name):
+            try:
+                delete(row["id"])
+            except Exception as e:
+                log.warning("a second %s was not taken back: %s", name, type(e).__name__)
 
 
 def _open_chat(store, req: ChatRequest) -> conversations.Chat:
