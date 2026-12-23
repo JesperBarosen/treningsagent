@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CoachOrb } from "@/components/coach-orb";
+import { isDemo } from "@/lib/demo/mode";
 import { DemoAnswerNote, DemoSteps, useDemoReplies } from "@/components/demo/demo-chat";
 import { InfoIcon, MicIcon, PlusIcon, SendIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
@@ -252,6 +253,7 @@ export function Chat() {
   const [showWaiting, setShowWaiting] = useState(false);
 
   useEffect(() => {
+    if (isDemo()) return; // a question about today has no recorded answer
     const controller = new AbortController();
     const today = todayIso();
     Promise.allSettled([getPlans(controller.signal), getSessions(1, controller.signal)]).then(([plans, sessions]) => {

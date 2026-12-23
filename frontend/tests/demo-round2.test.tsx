@@ -141,3 +141,14 @@ describe("D17: Today's sheets", () => {
     expect(screen.queryByText(/Ask the coach/)).toBeNull();
   });
 });
+
+it("D17: an empty Coach asks no question about today's session", async () => {
+  vi.resetModules();
+  at("/demo/coach");
+  const { Chat } = await import("@/app/chat");
+  render(<Chat />);
+  await screen.findByRole("button", { name: "Am I improving?" });
+  await new Promise((r) => setTimeout(r, 300)); // the plan and today's log arrive
+  expect(screen.queryByText(/How do you feel before|How did the/)).toBeNull();
+  expect(screen.getByText("What should we work on today?")).toBeInTheDocument();
+});
