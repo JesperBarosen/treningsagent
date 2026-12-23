@@ -58,7 +58,7 @@ def test_a_change_is_judged_against_the_real_weeks(store):
 
 def test_weeks_that_were_run_change_nothing(store):
     """M2, also for one shorter run and one missed run a week."""
-    for share, only in ((1, None), (0.75, None), (1, ("Tempo run", "Long run"))):
+    for share, only in ((1, None), (0.75, None), (1, ("Tempo run", "Long run")), (1, ("Easy run", "Tempo run"))):
         store.__init__()
         plan = build(store)
         run_week(store, plan, 1)
@@ -92,8 +92,98 @@ def test_a_missed_lighter_week_after_a_full_one_changes_nothing(store):
     meta = [{**w, "kind": "deload" if w["index"] in (2, 4) else "build"} for w in store.plan_rows[0]["week_meta"]]
     store.plan_rows[0]["week_meta"] = meta
     run_week(store, plan, 1)
-    missed = plans.missed_weeks(store.plan_rows[0], store.planned_rows, store.sessions_since("2026-01-01"), WEEK3)
-    assert missed == {}
+    assert now(store, plan)["allowed_km"] == 20.4  # 10% above the 18.5 km of week 1, the last full week
+
+
+def test_the_long_run_missed_twice_in_a_row_no_longer_counts(store):
+    plan = build(store)
+    for row in store.planned_rows:
+        week = plans.week_index(plan, row["date"])
+        if row["title"] == "Long run" and week < 4:
+            row["target"] = {**row["target"], "distance_km": {1: 14, 2: 16, 3: 17}[week]}
+    plan = plans.get_plan(store, plan["id"], MONDAY)
+    run_week(store, plan, 1, 1.6, ("Easy run", "Tempo run"))  # over 70% of the week, no long run
+    assert now(store, plan, MONDAY + timedelta(days=7)) is None
+    run_week(store, plan, 2, 1.6, ("Easy run", "Tempo run"))
+    assert now(store, plan)["allowed_run_km"] == 11.4  # 10% above the longest run that was run, 10.4 km
+
+
+def test_skipped_weeks_count_as_not_run_in_a_change_too(store):
+    """R1 of the review."""
+    plan = build(store)
+    for s in plan["sessions"]:
+        if s["week"] < 3:
+            plans.skip_planned(store, s["id"])
+    long3 = session(plan, "Long run", 3)
+    assert now(store, plan)
+    with pytest.raises(ValueError, match="L1b"):
+        propose(store, [{"type": "edit", "planned_id": long3["id"], "target": {
+            **long3["target"], "distance_km": 8, "duration_min": 49}}], today=WEEK3)
+
+
+def test_after_four_empty_weeks_a_change_makes_no_week_longer(store):
+    """R2 of the review: with nothing to build from there was no limit at all."""
+    plan = build(store)
+    store.rows = [r for r in store.rows if r["date"] < "2026-10-25"]
+    long4 = session(plan, "Long run", 4)
+    longer = {**long4["target"], "distance_km": 15, "duration_min": 95}
+    with pytest.raises(ValueError, match="to build from"):
+        propose(store, [{"type": "edit", "planned_id": long4["id"], "target": longer}], today=MONDAY + timedelta(days=21))
+
+
+def test_a_shorter_week_that_was_run_is_what_the_next_one_builds_from(store):
+    """R4 of the review."""
+    plan = build(store)
+    for row in store.planned_rows:
+        if plans.week_index(plan, row["date"]) == 3:
+            row["target"] = {**row["target"], "distance_km": 3}
+    store.plan_rows[0]["week_meta"][3]["kind"] = "build"
+    run_week(store, plans.get_plan(store, plan["id"], WEEK3), 3)
+    found = now(store, plan, MONDAY + timedelta(days=21))
+    assert found["week"] == 4 and found["km"] == 16 and found["allowed_km"] < 11
+
+
+def test_a_shift_after_a_pause_and_a_shorter_later_run_are_accepted(store):
+    """R5 of the review."""
+    plan = build(store)
+    store.pauses.append({"id": 1, "start_date": MONDAY.isoformat(), "planned_end": None, "ended_on": WEEK3.isoformat(),
+                         "reason": "travel", "body_part": None, "pain": None, "note": None, "resume_choice": None})
+    assert propose(store, [{"type": "shift", "days": 14}], today=WEEK3)["change_proposal"]
+    long3 = session(plan, "Long run", 3)
+    day = (date.fromisoformat(long3["date"]) + timedelta(days=1)).isoformat()
+    assert propose(store, [{"type": "move", "planned_id": long3["id"], "date": day},
+                           {"type": "edit", "planned_id": long3["id"], "target": {
+                               **long3["target"], "distance_km": 7, "duration_min": 42}}], today=WEEK3)
+
+
+def test_a_short_jog_in_a_break_hides_nothing(store):
+    """R6 of the review."""
+    plan = build(store)
+    for w in store.plan_rows[0]["week_meta"][:2]:
+        w.update(kind="deload", note="break")
+    store.planned_rows = [p for p in store.planned_rows if p["date"] >= WEEK3.isoformat()]
+    store.rows = [r for r in store.rows if r["date"] < "2026-11-10"]
+    log_run(store, MONDAY, 1)
+    log_run(store, MONDAY + timedelta(days=8), 1)
+    assert now(store, plan)["allowed_km"] < 12
+
+
+def test_an_old_pause_is_not_the_reason(store):
+    """R8 of the review."""
+    plan = build(store)
+    store.pauses.append({"id": 1, "start_date": MONDAY.isoformat(), "planned_end": None,
+                         "ended_on": (MONDAY + timedelta(days=7)).isoformat(), "reason": "travel", "body_part": None,
+                         "pain": None, "note": None, "resume_choice": None})
+    assert "After your break" not in now(store, plan)["text"]
+
+
+def test_a_run_without_distance_in_a_low_week_is_known(store):
+    """R9 of the review."""
+    plan = build(store)
+    store.rows = []
+    easy = session(plan, "Easy run", 2)
+    plans.link_planned(store, easy["id"], log_run(store, date.fromisoformat(easy["date"]), None))
+    assert "up to" in now(store, plan)["text"]
 
 
 def test_no_running_at_all_offers_a_short_start(store):
@@ -114,27 +204,35 @@ def test_reading_a_plan_stores_nothing(store):
 
 
 def test_running_less_never_allows_more(store):
-    """M3."""
+    """M3, on the app's own limits, with lighter and break weeks in every place."""
     rng = random.Random(7)
-    for _ in range(300):
+    top, seen = float("inf"), 0
+    for _ in range(1500):
         store.__init__()
-        plan = build(store)
-        days = sorted(rng.sample(range(0, 21), rng.randint(1, 10)))
-        logged = [(MONDAY + timedelta(days=d), round(rng.uniform(1, 9), 1)) for d in days]
+        build(store)
+        row, planned = copy.deepcopy(store.plan_rows[0]), copy.deepcopy(store.planned_rows)
+        for w in row["week_meta"]:
+            w["kind"] = rng.choice(("build", "build", "deload"))
+            w["note"] = "break" if w["kind"] == "deload" and rng.random() < 0.3 else None
+        for p in planned:
+            p["target"]["distance_km"] = round(rng.uniform(3, 12), 1)
+            p["status"] = rng.choice(("planned", "planned", "planned", "skipped"))
+        row["load_choice"] = rng.choice((None, {"choice": "faster", "max_pct": 25}))
+        logged = [(MONDAY + timedelta(days=d), round(rng.uniform(1, 12), 1))
+                  for d in sorted(rng.sample(range(0, 28), rng.randint(1, 14)))]
         less = [(d, round(km * rng.choice((0, 0.3, 0.6, 0.9, 1)), 1)) for d, km in logged]
-        today = MONDAY + timedelta(days=rng.choice((7, 14, 21)))
-        row, planned = store.plan_rows[0], store.planned_rows
-        history = store.sessions_since("2026-01-01")
+        today = MONDAY + timedelta(days=rng.randint(7, 27))
+        history = store.sessions_since(rng.choice(("2026-01-01", "2026-11-01", "2027-01-01")))
 
         def allowed(runs):
             rows = history + [{"id": 900 + i, "sport": "running", "date": d.isoformat(), "distance_km": km}
                               for i, (d, km) in enumerate(runs) if km]
-            week = plans.week_index(row, today)
-            planned_km = sum(plans._km(p) for p in planned if plans.week_index(row, p["date"]) == week)
-            missed = plans.missed_weeks(row, planned, rows, today)
-            last = missed.get(week - 1)
-            return planned_km if last is None else min(planned_km, round(last * 1.1, 1))
-        assert allowed(less) <= allowed(logged) + 1e-9, (today, logged, less)
+            now = plans.limits_now(row, planned, rows, today) or {}
+            return [top if now.get(k) is None else now[k] for k in ("allowed_km", "allowed_run_km")]
+        a, b = allowed(less), allowed(logged)
+        assert a[0] <= b[0] and a[1] <= b[1], (today, logged, less, row["week_meta"], planned)
+        seen += a[0] < b[0]
+    assert seen > 100
 
 
 @pytest.mark.parametrize("weekday", range(7))
