@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/app-link";
 import type { ReactNode } from "react";
 import { DiscreetToggle } from "./discreet-toggle";
 import { ChevronIcon } from "./icons";
@@ -31,7 +31,7 @@ export function PageHeader({
   big?: boolean;
 }) {
   return (
-    <header className="pt-[max(1rem,env(safe-area-inset-top))]">
+    <header data-demo-header="" className="pt-[max(1rem,env(safe-area-inset-top))]">
       {back && (
         <Link
           href={back}

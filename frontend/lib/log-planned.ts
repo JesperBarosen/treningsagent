@@ -3,6 +3,7 @@
 // the two on save (#117). Browser storage, like the chat's Review hand-off, so
 // a reload of the Log page keeps it.
 
+import { sessionStore } from "./demo/storage";
 import type { PlannedSession } from "./api";
 
 const KEY = "treningsagent.logPlanned";
@@ -10,7 +11,7 @@ const CHANGE_EVENT = "treningsagent:log-planned";
 
 export function handPlannedToForm(planned: PlannedSession): void {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(planned));
+    sessionStore().setItem(KEY, JSON.stringify(planned));
   } catch {}
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -28,7 +29,7 @@ export function subscribeLogPlanned(onChange: () => void): () => void {
 /** The raw hand-off, a stable string for useSyncExternalStore; null if none. */
 export function peekPlannedForForm(): string | null {
   try {
-    return sessionStorage.getItem(KEY);
+    return sessionStore().getItem(KEY);
   } catch {
     return null;
   }
@@ -46,7 +47,7 @@ export function parseHandedPlanned(raw: string | null): PlannedSession | null {
 
 export function clearPlannedForForm(): void {
   try {
-    sessionStorage.removeItem(KEY);
+    sessionStore().removeItem(KEY);
   } catch {}
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }

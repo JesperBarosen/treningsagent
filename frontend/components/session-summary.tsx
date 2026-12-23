@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/app-link";
 import { useEffect, useState } from "react";
 import { getPlans, type Plan, type Session } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";

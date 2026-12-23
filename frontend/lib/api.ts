@@ -2,6 +2,7 @@
 // pace come from the backend's tool functions; the frontend only formats them.
 
 import { clearSavedChats } from "./chat-storage";
+import { isDemo } from "./demo/mode";
 import { LIMITS, limitMessage, type LimitBody } from "./limits";
 import { accessToken, supabaseBrowser } from "./supabase/client";
 
@@ -738,6 +739,8 @@ function asLimit(body: unknown): LimitBody | null {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // The demo answers from memory: no token, no network. Loaded only there.
+  if (isDemo()) return (await import("./demo/backend")).demoRequest<T>(path, init);
   const token = await accessToken();
   let res: Response;
   try {

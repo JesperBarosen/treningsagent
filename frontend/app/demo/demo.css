@@ -1,0 +1,18 @@
+/* The demo's one line sits above the page. Nothing here reaches the real app.
+   The selectors are attributes made for the demo, so a redesign keeps them. */
+[data-demo] {
+  --demo-bar-h: calc(2.75rem + env(safe-area-inset-top, 0px));
+}
+/* The line already clears the notch. */
+[data-demo] [data-demo-header] {
+  padding-top: 1rem;
+}
+/* Coach is a fixed column (app/chat.tsx): it starts under the line. */
+[data-demo] [data-demo-column] {
+  top: var(--demo-bar-h);
+  height: calc(100dvh - var(--demo-bar-h));
+}
+/* Typing on a phone the column gets the visible height inline: from the top, over the line. */
+[data-demo] [data-demo-column="typing"] {
+  top: 0;
+}

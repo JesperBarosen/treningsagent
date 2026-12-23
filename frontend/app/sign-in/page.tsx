@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TryDemo } from "@/components/demo/try-demo";
 import { SignInForm, SignInFormFromUrl } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -11,6 +12,9 @@ export default function SignInPage() {
       <Suspense fallback={<SignInForm />}>
         <SignInFormFromUrl />
       </Suspense>
+      <div className="mt-4">
+        <TryDemo />
+      </div>
     </div>
   );
 }

@@ -2,6 +2,8 @@
 // stored per user and cleared on sign-out, so someone else signing in on the
 // same browser never sees it.
 
+import { localStore } from "./demo/storage";
+
 const PREFIX = "treningsagent.chat.";
 const VERSION = "v2";
 
@@ -12,7 +14,7 @@ export const chatKey = (userId: string) => `${PREFIX}${VERSION}.${userId}`;
 
 export function loadChat(userId: string): unknown {
   try {
-    const raw = localStorage.getItem(chatKey(userId));
+    const raw = localStore().getItem(chatKey(userId));
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null; // blocked storage or a corrupt entry: start fresh
@@ -21,7 +23,7 @@ export function loadChat(userId: string): unknown {
 
 export function saveChat(userId: string, chat: unknown): void {
   try {
-    localStorage.setItem(chatKey(userId), JSON.stringify(chat));
+    localStore().setItem(chatKey(userId), JSON.stringify(chat));
   } catch {
     // private mode or full storage: the chat still works, it just won't survive a reload
   }
@@ -30,16 +32,16 @@ export function saveChat(userId: string, chat: unknown): void {
 /** Drops chats saved before they were keyed by user. */
 export function dropLegacyChats(): void {
   try {
-    LEGACY_KEYS.forEach((k) => localStorage.removeItem(k));
+    LEGACY_KEYS.forEach((k) => localStore().removeItem(k));
   } catch {}
 }
 
 /** Removes every saved chat on this browser, for any user. Called on sign-out. */
 export function clearSavedChats(): void {
   try {
-    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+    const keys = Array.from({ length: localStore().length }, (_, i) => localStore().key(i));
     keys.forEach((k) => {
-      if (k?.startsWith(PREFIX)) localStorage.removeItem(k);
+      if (k?.startsWith(PREFIX)) localStore().removeItem(k);
     });
   } catch {}
 }

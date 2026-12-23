@@ -29,7 +29,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 }));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 const search = vi.hoisted(() => ({ params: new URLSearchParams() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, useSearchParams: () => search.params }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router, useSearchParams: () => search.params }));
 
 const { buildWeekReview, coachSentence, lastWeekStart, weekRange, weeksAgo } = await import(
   "@/lib/week-review"

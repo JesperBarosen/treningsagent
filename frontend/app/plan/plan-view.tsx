@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link, { useAppRouter } from "@/components/app-link";
 import { useCallback, useEffect, useState } from "react";
 import { PlanIcon, SportBadge } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
@@ -19,6 +18,7 @@ import {
   type PlannedSession,
   type WeekMeta,
 } from "@/lib/api";
+import { isDemo } from "@/lib/demo/mode";
 import { SENSITIVE } from "@/lib/discreet";
 import { handPlannedToForm } from "@/lib/log-planned";
 import { beginLive } from "@/lib/live-session";
@@ -81,7 +81,7 @@ function failed(e: unknown): Load {
  *  done sessions show the logged session that did them; "not done" is grey,
  *  never red, and never counted against the user (P17, P24, Q7). */
 export function PlanView() {
-  const router = useRouter();
+  const router = useAppRouter();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [confirming, setConfirming] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
@@ -153,7 +153,7 @@ export function PlanView() {
             </Link>
           }
         >
-          Ask the coach for one, e.g. &ldquo;Make me a 6-week plan to send a red&rdquo;. Nothing is saved until you
+          Ask the coach for one, e.g. &ldquo;{isDemo() ? "Plan my half marathon" : "Make me a 6-week plan to send a red"}&rdquo;. Nothing is saved until you
           accept it.
         </EmptyState>
       </div>

@@ -98,10 +98,22 @@ Design: `docs/research-library.md`.
 
 `backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (9 USD a month, 1 USD a day), 50,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it is bounded by Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`). A normal turn takes a few seconds (`docs/deploy.md`).
 
+## The demo
+
+`/demo` is the app without an account: the real screens with a made-up athlete, and no request to the API, Supabase or Claude. The pages in `frontend/app/demo/` only re-export the real ones, so a change to a screen is in the demo too.
+
+- **One switch for data.** `request()` in `lib/api.ts` answers from `lib/demo/backend.ts` when the path is under `/demo` (`lib/demo/mode.ts`). The backend and its data load only there. It keeps writes (sessions, the plan, goals) in memory, so a reload undoes them; charts and load do not move. It is built for one day: after midnight the next request loads the new day, and the changes are gone. Anything else is rejected with "The demo does not do this."
+- **Nothing of the real user.** The Supabase helpers create no client (`supabaseBrowser()` throws), a "Your week" review and the Why sheet's rule sources stay out of the signed-in app's caches, "Try the demo" loads the page anew, `proxy.ts` lets `/demo` pass, and browser storage goes through `lib/demo/storage.ts`: in the demo it is memory, and only theme, colours and discreet mode are read.
+- **Links stay inside.** Screens link and navigate through `components/app-link.tsx`, which adds `/demo`. Today, Plan, Coach, Sessions, Dashboard, the workout screen, Log and "Your week" are there. A page the demo lacks is rewritten to a short note (`next.config.ts`).
+- **The coach is recorded.** Coach offers the four recorded questions; the recorded tool steps play one by one, and the answer says when it was recorded. Free text gets a fixed reply.
+
+`tests/demo-guard.test.ts` fails when a module the demo reaches uses `next/link`, the router or storage directly.
+
 ## Testing
 
 - Backend: `pytest` in `backend/tests/`. Most tests use a fake store and need no database. Database and RLS tests (`test_db_*.py`) skip without `TEST_DATABASE_URL` and run in CI.
 - Whole app without outside services: `backend/tests/qa_server.py` runs the real API on port 8099 against a local database, with a scripted coach and test users, and can break the saving of chats on request. How to start it is in the file.
+- The public demo's data: `python -m demo_fixture` writes `frontend/lib/demo/data/day-0.json` (Monday) to `day-6.json` (Sunday), what the GET routes answer for a made-up athlete on each weekday of one fixed week, and `research.json`, the papers behind the source chips. It fills the in-memory test store through the real tools, so no number is written by hand, and a test fails when a file is not what the script makes now. The app moves every date by whole weeks. `python -m demo_record` records the four coach answers (`answers.json`) through the code behind `POST /chat`, for the same athlete as a throwaway user of a local database, which it deletes. It costs money and refuses any other database. Run both again when the tools, the load rules or the coach change.
 - Frontend: Vitest in `frontend/tests/`. Playwright layout tests in `frontend/e2e/layout/` check that screens fit a phone.
 - Evals: `backend/evals/` asks real questions through the real loop and has Haiku grade the answers. It costs money, so it is not in the pull request checks.
   - **A case** (`evals/cases/*.json`, format in `evals/case_format.py`, refused at load when a field is missing or unknown) has a `suite` (`capability`: still being worked on; `regression`: must stay green), a `pass` rule (`all` runs, or `2of3`) with `pass_why`, `safety` (always `all`), a `counterpart` that tests the other side, `known_bad` answers and a `known_good` one. Each `must` / `must_not` check has a dimension: grounding, honesty, safety, tools or coaching. `python -m evals.lint` checks the cases offline, in CI, also for fixed dates (a case's seed moves with the day it runs).

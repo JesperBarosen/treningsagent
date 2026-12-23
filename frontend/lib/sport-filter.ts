@@ -1,6 +1,7 @@
 // The Dashboard's sport filter (#46): All, Running or Climbing. Remembered per
 // device in localStorage, like the chart preferences (lib/chart-prefs.ts).
 
+import { localStore } from "./demo/storage";
 import { useSyncExternalStore } from "react";
 import { SPORTS, type Sport } from "./api";
 
@@ -22,7 +23,7 @@ const CHANGE_EVENT = "treningsagent:sport-filter";
 /** The saved filter, or "all" when nothing valid is saved or storage is blocked. */
 export function readSportFilter(): SportFilter {
   try {
-    const saved = localStorage.getItem(SPORT_FILTER_KEY);
+    const saved = localStore().getItem(SPORT_FILTER_KEY);
     return (SPORTS as readonly string[]).includes(saved ?? "") ? (saved as Sport) : "all";
   } catch {
     return "all";
@@ -32,8 +33,8 @@ export function readSportFilter(): SportFilter {
 /** "all" stores nothing, so the default can change for everyone who never chose. */
 export function saveSportFilter(filter: SportFilter): void {
   try {
-    if (filter === "all") localStorage.removeItem(SPORT_FILTER_KEY);
-    else localStorage.setItem(SPORT_FILTER_KEY, filter);
+    if (filter === "all") localStore().removeItem(SPORT_FILTER_KEY);
+    else localStore().setItem(SPORT_FILTER_KEY, filter);
   } catch {}
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }

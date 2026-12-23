@@ -1,11 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isDemoPath } from "@/lib/demo/mode";
 import { PUBLIC_PATHS, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 /** Refreshes the Supabase session cookie on every page request and sends
  *  signed-out visitors to /sign-in. The backend checks the token again on
  *  every API call, so this is only the first gate. */
 export async function proxy(request: NextRequest) {
+  // The demo has no account: no Supabase work, and no redirect.
+  if (isDemoPath(request.nextUrl.pathname)) return NextResponse.next();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     cookies: {
