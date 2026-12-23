@@ -172,6 +172,14 @@ describe("Coach as a fixed-height column", () => {
     act(() => viewport.keyboard(300));
     await nextFrame();
     expect(top).toBe(1200);
+
+    // The user scrolled up to a card and presses its button: the keyboard goes away, and nothing jumps.
+    top = 300;
+    act(() => input.blur());
+    act(() => viewport.keyboard(0));
+    await nextFrame();
+    await wait(BLUR_GRACE_MS + 50);
+    expect(top).toBe(300);
   });
 
   it("keeps its place while focus moves inside the composer, e.g. to Send", async () => {

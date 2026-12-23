@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CoachOrb } from "@/components/coach-orb";
 import { isDemo } from "@/lib/demo/mode";
 import { DemoAnswerNote, DemoSteps, useDemoReplies } from "@/components/demo/demo-chat";
@@ -305,10 +305,19 @@ export function Chat() {
   // The last message sits right above the composer: keep the messages area
   // scrolled to its end on a new message and when the keyboard opens or the
   // visible height changes (#144). The document itself never scrolls.
-  useEffect(() => {
+  const toEnd = useCallback(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [convo.items.length, convo.saved, busy, keyboard.active, keyboard.height]);
+  }, []);
+  useEffect(toEnd, [toEnd, convo.items.length, convo.saved, busy]);
+  // Only when the keyboard takes room. When it closes, the reader stays where they
+  // are: a press on a card closes it, and a jump would move the button away.
+  const roomWas = useRef<number | null>(null);
+  useEffect(() => {
+    const room = keyboard.height;
+    if (room !== null && (roomWas.current === null || room < roomWas.current)) toEnd();
+    roomWas.current = room;
+  }, [toEnd, keyboard.height]);
 
   // Back on this tab: another device may have written meanwhile. Not while a
   // message or an error bubble is last, which the server's chat does not hold.
