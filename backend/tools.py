@@ -1087,7 +1087,7 @@ PROPOSE_PROGRAM = {
                                "note": {"type": "string"}},
                 "required": ["index", "kind"]},
                 "description": "Weeks left out are build weeks"},
-            "rationale": {"type": "string"},
+            "rationale": {"type": "string", "description": "1-2 sentences, at most 300 characters"},
             "sessions_per_week": {"type": "integer", "minimum": 1, "maximum": 14,
                                   "description": "As the user said; left out, the profile's is used"},
             "available_days": {"type": "array", "items": {"type": "string"},

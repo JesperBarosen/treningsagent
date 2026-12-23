@@ -16,6 +16,12 @@ def test_no_text_names_the_logging_tool_of_the_other_mode():
         assert not named, f"{other} is not offered with auto_save={auto_save}, but {named} name it"
 
 
+def test_the_rationale_limit_is_said_where_the_coach_writes_it():
+    """The check itself is in test_plans.py."""
+    field = tools.PROPOSE_PROGRAM["input_schema"]["properties"]["rationale"]
+    assert field["description"] == "1-2 sentences, at most 300 characters"
+
+
 def test_the_rule_numbers_are_called_defaults():
     """rules_for(store) can hold a number from a source the user approved."""
     text = tools.PROPOSE_PROGRAM["description"]
