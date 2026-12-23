@@ -25,6 +25,13 @@ Three questions that an interviewer could ask about tonight's design:
 2. "How can the demo show the real app with no backend, and still have today's dates?" Answer: `docs/architecture.md`, "The demo", and `frontend/lib/demo/backend.ts`.
 3. "Reviews missed holes in your limit rule. How did you find them?" Answer: `test_no_random_change_gets_past_the_rule` in `backend/tests/test_load_advice.py`.
 
+## Answers after the session
+1. The injury text stays as it is: it shows only when the injury holds the user back.
+2. Yes to comparing with what was really run, but not now. See the first item below.
+
+## For session 7
+1. **Judge the next week against what the user really ran.** Today weeks that the user missed count as run, so after two missed weeks the third may be as long as planned. It gets its own branch, because it changes plans that are under way. Write the case first: it is a safety rule.
+
 ## Goal
 A stranger can try the app without an account, the README shows it, the harness has real numbers from sessions 1 to 5, and the 10 % weekly limit is advice up to 30 %. Why: the user applies for internships with this project, and cannot tell which part of /okt pays.
 
