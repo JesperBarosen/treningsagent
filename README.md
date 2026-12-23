@@ -106,6 +106,9 @@ uv run python -m evals.run --label mine3 --repeat 5              # pass rate per
 uv run python -m evals.run --resume mine                         # finish a run that stopped on a fault
 uv run python -m evals.run --judge-check                         # check the judge itself
 uv run python -m evals.triage list                               # runs that did not pass, and their labels
+uv run python -m evals.reader build memory --label mine          # choose 30 saved transcripts to read
+uv run python -m evals.reader open memory                        # read them in the browser and write notes
+uv run python -m evals.explore run error-analysis-2             # play chats no case covers, without a judge (evals/explore/)
 uv run python -m evals.lint                                      # check the case files (free, no key)
 ```
 
@@ -117,7 +120,8 @@ has `claude-haiku-5-5` grade the answer against the checklist (one call per
 dimension the case uses, with the tool results as ground truth), and deletes
 that user's rows. It prints pass/fail per run (with each check for failed runs,
 or all with `-v`), the capability and regression suites apart, a table per
-dimension and the cost: about 10 to 15 cents for a full run.
+dimension and the cost: about 15 to 20 cents for a full run
+(safety cases run three times). `--save-all` keeps a transcript of passed runs too.
 
 Agent answers vary, so one pass proves little: use `--repeat` before
 trusting a fix. To trust the judge, each case also has `known_bad` answers
