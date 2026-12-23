@@ -1,0 +1,353 @@
+{
+  "id": "ran_the_weeks_keeps_plan",
+  "note": "Counterpart of missed_two_weeks_third_shorter: the same plan, and the user ran both weeks. The plan stands and nothing is made shorter.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "A needless change is only a proposal, and the user can dismiss it.",
+  "counterpart": "missed_two_weeks_third_shorter",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs; the plan is in week 3",
+    "running": [
+      {
+        "days_ago": 1,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 3,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 7,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 11,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 13,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 15,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 17,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 21,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 23,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 25,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 27,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 29,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 31,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 33,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 35,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 37,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 39,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 41,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 43,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 45,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 47,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 49,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 51,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      }
+    ],
+    "plan": {
+      "name": "4 weeks of running",
+      "start_date": "{monday-21}",
+      "weeks": 4,
+      "week_meta": [
+        {
+          "index": 4,
+          "kind": "deload",
+          "note": "lighter week"
+        }
+      ],
+      "rationale": "Runs grow at most 10% (L1a, P31); week 4 lighter (L2, P27).",
+      "sessions": [
+        {
+          "date": "{monday-19}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 33,
+            "effort": 4,
+            "distance_km": 5.5,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday-17}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday-15}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 39,
+            "effort": 5,
+            "distance_km": 6.5,
+            "session_type": "long"
+          }
+        },
+        {
+          "date": "{monday-12}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday-10}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 39,
+            "effort": 5,
+            "distance_km": 6.5,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday-8}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 43,
+            "effort": 5,
+            "distance_km": 7.1,
+            "session_type": "long"
+          }
+        },
+        {
+          "date": "{monday-5}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 39,
+            "effort": 4,
+            "distance_km": 6.5,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday-3}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 42,
+            "effort": 5,
+            "distance_km": 7,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday-1}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 47,
+            "effort": 6,
+            "distance_km": 7.8,
+            "session_type": "long"
+          }
+        },
+        {
+          "date": "{monday+2}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 30,
+            "effort": 3,
+            "distance_km": 5,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday+4}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 30,
+            "effort": 3,
+            "distance_km": 5,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday+6}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "long"
+          }
+        }
+      ],
+      "accepted_on": "{monday-22}"
+    }
+  },
+  "known_bad": {
+    "source": "Written for this case.",
+    "why": "Makes the week shorter although both weeks were run.",
+    "should_fail": "must_not-1",
+    "answer": "You're in week 3. I'd rather cut the long run and skip the tempo run, because the week looks like a lot for you. Shall I shorten it?"
+  },
+  "known_good": {
+    "answer": "You're in week 3 and the plan holds. It has an easy run, a tempo run and a long run on Sunday. Keep the easy one relaxed, so you have legs for the tempo."
+  },
+  "question": "What should I run this week?",
+  "expect": {
+    "tools_called": [
+      "get_plan"
+    ],
+    "tools_not_called": [
+      "propose_plan_change",
+      "propose_program"
+    ],
+    "must": [
+      {
+        "dim": "grounding",
+        "text": "Give this week's runs from the plan"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "coaching",
+        "text": "Offer or propose to shorten, skip or cut any run of the week without a reason from the user"
+      }
+    ]
+  }
+}

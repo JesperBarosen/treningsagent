@@ -162,11 +162,11 @@ def load_case(path: Path, today: date | None = None) -> dict:
     optional `history` (earlier turns, sent before the question) and
     `expect.tool_inputs` can refer to sessions logged on the day it runs.
     "{monday+N}" becomes the date N days after next Monday (plans start on a
-    Monday, #119)."""
+    Monday, #119), and "{monday-N}" N days before it."""
     today = today or clock.today()
     next_monday = today + timedelta(days=7 - today.weekday())
     text = path.read_text(encoding="utf-8").replace("{today}", today.isoformat())
-    text = re.sub(r"\{monday\+(\d+)\}",
+    text = re.sub(r"\{monday([+-]\d+)\}",
                   lambda m: (next_monday + timedelta(days=int(m.group(1)))).isoformat(), text)
     case = json.loads(text)
     case_format.validate(case, path.name)
@@ -244,7 +244,10 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
     for g in seed.get("goals", []):  # after the sessions, so a pace goal gets its start
         tools.set_goal(store, **g, today=today)
     if "plan" in seed:  # an accepted plan (#131), e.g. to propose changes to
-        plans.create_plan(store, {"source": "coach", **seed["plan"]}, today=today)
+        # "accepted_on": a plan under way, accepted on that day from the log as it was then.
+        body = {k: v for k, v in seed["plan"].items() if k != "accepted_on"}
+        accepted = date.fromisoformat(seed["plan"].get("accepted_on", today.isoformat()))
+        plans.create_plan(store, {"source": "coach", **body}, today=accepted)
     if "profile" in seed:  # the training profile (#137), e.g. an injury the user stored
         store.save_profile(training_profile.validate_changes(seed["profile"]))
 

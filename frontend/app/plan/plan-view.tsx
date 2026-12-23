@@ -232,6 +232,14 @@ export function PlanView() {
           {loadChoiceLine(plan.load_choice)}
         </p>
       )}
+      {plan.load_now && (
+        <div {...SENSITIVE} data-testid="load-now" className="mt-3 rounded-md bg-elevated px-3 pt-3 pb-1 text-sm">
+          <p>{plan.load_now.text} The plan stays as it is until you change it.</p>
+          <Link href="/coach" className="inline-flex min-h-11 items-center font-bold text-accent">
+            Ask the coach for a shorter week
+          </Link>
+        </div>
+      )}
 
       {/* Days (#184) is a timeline from yesterday to next week; Weeks is the week-by-week view (#118). */}
       <Segmented label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />

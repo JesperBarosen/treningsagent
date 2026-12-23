@@ -609,6 +609,8 @@ export type Plan = {
   weekly: PlanWeek[];
   /** Null or left out on a plan at the default (and before the column exists). */
   load_choice?: LoadChoice | null;
+  /** After weeks with little running: the next week is longer than that allows. `text` is the server's. */
+  load_now?: { week: number; text: string } | null;
   today?: string;
   current_week?: number | null;
 };
