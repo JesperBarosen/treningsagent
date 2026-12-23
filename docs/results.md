@@ -80,7 +80,7 @@ One task outside `/okt`, on two branches: `chore/harness-signals` (the harness) 
 | `/okt`: the plan turn, and the turn after "go" | not set | high, medium |
 | One `backend` run with a raised level | not possible to see | high |
 | `/deep` starts by itself: hard prompts, small prompts | - | 3 of 3, 0 of 3 (one run each) |
-| `main` code that passes the new tests | - | 0 of 7 test files |
+| `main` code that passes the new tests | - | 0 of 8 test files |
 
 **What it costs:** the clock hook starts Node after each batch of tool calls, about 0.65 seconds on this PC. An agent file that changed makes the next dream run the old side of its evals once more (a guess: $2 to $4).
 
@@ -118,15 +118,18 @@ The lines are those of `main` at 9c298c9. The P and A rows are on `fix/coach-lim
 
 ## The coach: an answer in time (`fix/coach-limits`): Not proven
 
-**What changed:** the coach starts no new tool round after 240 seconds or 10 rounds. It then answers from what it already has, before Vercel stops the request at 300 seconds. When two runs of the same message overlap, only one session stays.
+**What changed:** the coach starts no new tool round after 240 seconds or 10 rounds. It then answers from what it already has, before Vercel stops the request at 300 seconds. When the same message comes twice at once, only one run asks the coach. The other waits for its answer. If the database refuses the lock, or the first run is killed after a save, two sessions are still possible. The user can then see and remove one.
 
 | Metric | Before | After |
 |---|---|---|
-| New cases for slow turns, last rounds, failed calls and resends | 89 of 328 pass | 328 of 328 |
+| New cases for slow turns, last rounds, failed calls and resends (first version of the tests) | 89 of 328 pass | 328 of 328 |
+| Cases for the same message twice at once (before: the first version on this branch, not `main`) | 3 of 20 pass | 20 of 20 |
 | Real last call without tools, after thinking and three tool results | - | A real answer (1 call) |
-| Backend tests, with the database tests | - | 2348 passed |
+| Backend tests, with the database tests | - | 2372 passed |
 | Full eval run, 49 cases | 51 of 55 runs, stopped at case 31 | **Not run** |
 | Cost per eval run | $0.0059 | **Not run** |
+
+**What the review found:** the first version deleted a session when two runs overlapped, and it could delete the only copy. The reviewer found this by reading; all 2348 tests passed. The app now never deletes a saved session by itself.
 
 The API credit ran out during the "before" run. The run that it stopped is infra and does not count. The four fails finished earlier: two are coach faults and two are grader faults. The branch is not done until the full run is finished before and after, and no safety case is worse.
 
