@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { applyPlan, openCases, planLine, planNotes, writeCaseInput } from "./case-queue.mjs";
+import { formatNote, formatUsed, parseInbox } from "./inbox.mjs";
+
+const now = new Date("2026-12-27T20:00:00Z");
+const caseNote = (id, dim, at, text = "A fault that gives a wrong number on the card.") => formatNote({ kind: "case", dim, evidence: "a/b.ts:3", text }, id, new Date(at));
+const ids = (file) => parseInbox(fs.readFileSync(file, "utf8")).notes.map((n) => n.id);
+
+function setup() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "case-queue-"));
+  const dir = path.join(root, "processing");
+  const dream = path.join(root, ".dream");
+  const inbox = path.join(root, "inbox");
+  for (const d of [dir, inbox, path.join(dream, "input", "inbox")]) fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(path.join(dir, "backend.md"),
+    caseNote("bac-old", "security", "2026-11-28T19:59:00Z") +
+    caseNote("bac-tests", "tests", "2026-12-26T10:00:00Z") +
+    caseNote("bac-correct", "correctness", "2026-12-23T10:00:00Z") +
+    formatUsed({ note: "x", helped: true }, now) +
+    formatNote({ type: "mistake", evidence: "a/b.py:3", text: "A lesson that is long enough." }, "bac-lesson", now));
+  fs.writeFileSync(path.join(dir, "frontend.md"),
+    caseNote("fro-twice", "correctness", "2026-12-20T10:00:00Z", "The draft can be saved twice after a reload.") +
+    caseNote("fro-security", "security", "2026-12-22T10:00:00Z"));
+  return { dir, dream, inbox };
+}
+
+test("the dreamer reads safety and security first, then newest first; its inbox copy keeps the other notes", () => {
+  const { dir, dream } = setup();
+  const { open, expired } = openCases(dir, now);
+  assert.deepEqual(open.map((x) => x.note.id), ["fro-security", "fro-twice", "bac-correct", "bac-tests"]);
+  assert.deepEqual([...expired], ["bac-old"], "28 days by the note's own date");
+  const input = path.join(dream, "input");
+  for (const f of fs.readdirSync(dir)) fs.copyFileSync(path.join(dir, f), path.join(input, "inbox", f));
+  writeCaseInput(input, open);
+  assert.deepEqual(ids(path.join(input, "cases.md")), ["fro-security", "fro-twice", "bac-correct", "bac-tests"]);
+  const left = parseInbox(fs.readFileSync(path.join(input, "inbox", "backend.md"), "utf8"));
+  assert.deepEqual([left.notes.map((n) => n.id), left.used.length], [["bac-lesson"], 1]);
+});
+
+test("a case note closes only when the dreamer names it; duplicates and old ones are archived with the reason", () => {
+  const { dir, dream, inbox } = setup();
+  const { expired } = openCases(dir, now);
+  fs.writeFileSync(path.join(dream, "cases-done.txt"), "fro-security checked\r\nfro-twice duplicate of bac-correct\r\n");
+  fs.writeFileSync(path.join(inbox, "backend.md"), caseNote("bac-newer", "tests", "2026-12-27T20:05:00Z"));
+  const plan = planNotes(dir, dream, expired);
+  assert.match(planLine(plan), /1 checked, 1 duplicates and 1 older than 28 days archived, 2 stay open\. Other notes that stay open: 0/);
+  applyPlan(plan, inbox, "2026-12-27");
+  assert.deepEqual(ids(path.join(inbox, "backend.md")), ["bac-tests", "bac-correct", "bac-newer"]);
+  assert.equal(parseInbox(fs.readFileSync(path.join(inbox, "backend.md"), "utf8")).notes[0].at, "2026-12-26T10:00:00.000Z", "the note keeps its own date");
+  assert.equal(fs.existsSync(path.join(inbox, "frontend.md")), false);
+  const archive = fs.readFileSync(path.join(inbox, "archive", "cases.md"), "utf8");
+  assert.match(archive, /bac-old[^]*Closed 2026-12-27: older than 28 days/);
+  assert.match(archive, /fro-twice[^]*Closed 2026-12-27: duplicate of bac-correct/);
+});
+
+test("with no list from the dreamer, no case note is closed; unread.txt keeps another note open", () => {
+  const { dir, dream } = setup();
+  assert.deepEqual(planNotes(dir, dream).back.map((x) => x.note.id), ["bac-old", "bac-tests", "bac-correct", "fro-twice", "fro-security"]);
+  fs.writeFileSync(path.join(dream, "unread.txt"), "some-session\nbac-lesson\n");
+  assert.ok(planNotes(dir, dream).back.some((x) => x.note.id === "bac-lesson"));
+});

@@ -274,6 +274,26 @@ console.log(JSON.stringify({ subtype: "success", num_turns: 3, total_cost_usd: 0
   assert.match(t.git("show", "-s", "--format=%B", branch).stdout, /Denied tool calls: `Bash: git log -G "a\|b" -- frontend`/);
 });
 
+test("a clean run closes the lesson, and the case note the dreamer did not name goes back to the inbox", () => {
+  const t = throwaway("rundream-queue-");
+  const at = new Date();
+  const c = (id) => formatNote({ kind: "case", dim: "tests", evidence: "a/b.ts:3", text: `The fault of ${id}, in one line.` }, id, at);
+  fs.writeFileSync(path.join(t.inbox, "backend.md"), c("bac-1") + c("bac-2") + formatNote({ type: "mistake", evidence: "a/b.ts:3", text: "A lesson that is long enough." }, "bac-3", at));
+  const fake = path.join(t.tmp, "fake.mjs");
+  fs.writeFileSync(fake, `
+import fs from "node:fs"; import path from "node:path";
+const d = path.join(process.argv[2], ".dream");
+if (!fs.readFileSync(path.join(d, "input", "cases.md"), "utf8").includes("bac-2")) throw new Error("no cases.md");
+fs.writeFileSync(path.join(d, "cases-done.txt"), "bac-1 checked\\n");
+fs.writeFileSync(path.join(d, "report.md"), "# Dream\\n\\nOne case checked.\\n");
+`);
+  const r = t.run(["--no-eval"], { DREAM_FAKE_DREAMER: fake });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Case notes: 1 checked, 0 duplicates and 0 older than 28 days archived, 1 stay open/);
+  const left = fs.readFileSync(path.join(t.inbox, "backend.md"), "utf8");
+  assert.deepEqual([...left.matchAll(/^## (\S+)/gm)].map((m) => m[1]), ["bac-2"]);
+});
+
 test("T8: with no eval, a staged case is not proven, so it is dropped and named in the report", () => {
   const t = throwaway("rundream-case-");
   fs.mkdirSync(path.join(t.repo, "evals", "agent-team", "cases"), { recursive: true });

@@ -17,7 +17,8 @@
 //    notes in the inbox copy and moves proven coach cases to the regression suite.
 // 6. eval.mjs compares the old and the new memory for each agent whose memory or cases changed,
 //    one agent at a time; a change whose agent scores worse (twice) is reverted.
-// 7. One commit. Processed inbox notes and transcripts are marked done.
+// 7. One commit. Processed inbox notes and transcripts are marked done. A case note that the dreamer
+//    did not handle goes back to the inbox (case-queue.mjs).
 // Nothing is pushed. The user reviews the branch and runs /open-pr.
 //
 // A step that crashes, times out or leaves no result stops the run: nothing is committed,
@@ -29,6 +30,7 @@ import path from "node:path";
 import { AGENTS, day, git, inboxDir, parseArgs, readJson, repoRoot, writeJson } from "./lib.mjs";
 import { reportSections, settleNewCases } from "./apply-dream.mjs";
 import { changedAgents } from "./eval.mjs";
+import { CASES_PER_DREAM, applyPlan, openCases, planLine, planNotes, writeCaseInput } from "./case-queue.mjs";
 
 const LOG = () => path.join(inboxDir(), "dream.log");
 const log = (msg) => {
@@ -98,7 +100,7 @@ export function commitMessage(report, date) {
   let first = para.replace(/\s+/g, " ").split(/(?<=\.)\s/)[0].replace(/\.$/, "");
   if (first.length > 60) first = first.slice(0, 60).replace(/\s+\S*$/, "");
   const subject = `Dream ${date}: ${first || "update agent memory"}`;
-  return `${subject}\n\n${report.trim()}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n`;
+  return `${subject}\n\n${report.trim()}\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n`;
 }
 
 // stdout, or stderr when stdout is empty. Never null: a process that could not start has neither.
@@ -201,9 +203,12 @@ function main() {
   const processing = path.join(processingRoot, branch.replace("/", "-"));
   const inboxFiles = AGENTS.map((ag) => path.join(inboxDir(), `${ag}.md`)).filter((f) => fs.existsSync(f));
   fs.mkdirSync(processing, { recursive: true });
+  let cases;
   try {
     for (const f of inboxFiles) fs.renameSync(f, path.join(processing, path.basename(f)));
     for (const f of fs.readdirSync(processing)) fs.copyFileSync(path.join(processing, f), path.join(input, "inbox", f));
+    cases = openCases(processing);
+    writeCaseInput(input, cases.open);
   } catch (e) {
     restoreInbox(processing);
     throw e;
@@ -236,7 +241,7 @@ function main() {
       gitOk(root, ["branch", "-D", branch]);
       return;
     }
-    writeJson(path.join(wt, ".dream", "context.json"), { date: today, mode: a.backfill ? "backfill" : "weekly", since, base, sessions: stats.included.length, inboxNotes: inboxFiles.length, digestLeftOver: stats.left });
+    writeJson(path.join(wt, ".dream", "context.json"), { date: today, mode: a.backfill ? "backfill" : "scheduled", since, base, sessions: stats.included.length, inboxNotes: inboxFiles.length, digestLeftOver: stats.left, casesOpen: cases.open.length, casesPerDream: CASES_PER_DREAM });
 
     // Dreamer.
     const budget = String(a.budget ?? (a.backfill ? 4 : 2));
@@ -354,6 +359,11 @@ function main() {
       log(`dream: ${unchecked}`);
     }
     const clean = dreamOk && !usageStop;
+    const plan = clean ? planNotes(processing, path.join(wt, ".dream"), cases.expired) : null;
+    if (plan) {
+      report += `- ${planLine(plan)}.\n`;
+      log(`dream: ${planLine(plan)}`);
+    }
     if (!clean) report += `- The dreamer did not finish cleanly, so the inbox and the sessions stay open for the next dream. That dream must check for topics that already exist here, so it does not write them twice.\n`;
     report += `\n## Apply\n\n- Accepted ${applied.accepted.length} files. Rejected ${applied.rejected.length}${applied.rejected.map((r) => `\n  - ${r.path}: ${r.reason}`).join("")}\n- Archived: ${(applied.archived ?? []).join(", ") || "none"}. Orphans: ${(applied.orphans ?? []).join(", ") || "none"}.\n`;
     if ((applied.warnings ?? []).length) report += `- Warnings:${applied.warnings.map((w) => `\n  - ${w}`).join("")}\n`;
@@ -380,6 +390,7 @@ function main() {
       fs.mkdirSync(done, { recursive: true });
       for (const f of fs.readdirSync(processing)) fs.renameSync(path.join(processing, f), path.join(done, f));
       fs.rmSync(processing, { recursive: true, force: true });
+      applyPlan(plan, inboxDir(), today);
       const unread = unreadIds(path.join(wt, ".dream", "unread.txt"), stats.included);
       if (unread.size) log(`dream: ${unread.size} session(s) the dreamer did not read stay open for the next dream`);
       writeJson(path.join(inboxDir(), "state.json"), { lastDream: today, processed: processedAfter(processed, stats, unread) });
