@@ -93,6 +93,7 @@ Never two agents at once. For each branch, in the order of the plan:
 - Result: <what works now>
 - Evidence: <check results>; <paths of reviewer.md, qa.md, shots>
 - Rounds: <fix rounds>; failed first time: <criteria>; findings: reviewer <n>, qa <n>
+- Considers: <n> written; fixed <ids>; left <ids>, each with why in a few words
 - Choices: <choices the builder or you made that the plan did not>
 - Stale memory: <notes that were wrong, or "none">
 ```

@@ -85,8 +85,8 @@ test("the CLI appends to the inbox folder and refuses bad input", () => {
 
 // --- eval lessons and promotions (session 5) ---
 
-test("eval-lesson and promotion notes are valid and round-trip, the hyphen included", () => {
-  for (const type of ["eval-lesson", "promotion"]) {
+test("eval-lesson, problem and promotion notes are valid and round-trip, the hyphen included", () => {
+  for (const type of ["eval-lesson", "problem", "promotion"]) {
     assert.deepEqual(validateNote({ ...good, type }), [], type);
     const { notes } = parseInbox(formatNote({ ...good, type }, "bac-1"));
     assert.deepEqual([notes.length, notes[0]?.type, notes[0]?.evidence], [1, type, good.evidence]);

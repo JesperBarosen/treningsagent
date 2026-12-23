@@ -7,8 +7,10 @@ import path from "node:path";
 
 export const AGENTS = ["planner", "frontend", "backend", "reviewer", "qa"];
 // eval-lesson: how to write or grade a coach eval (goes to docs/evals/eval-guide.md).
+// problem: something in the harness stood in the way (a hook, a tool, a missing file, a rule that
+//   contradicts another). It becomes a proposal in the dream report, never a memory topic.
 // promotion: written by backend/evals/promote.py, applied by code in apply-dream.mjs.
-export const NOTE_TYPES = ["mistake", "pattern", "preference", "source", "eval-lesson", "promotion"];
+export const NOTE_TYPES = ["mistake", "pattern", "preference", "source", "eval-lesson", "problem", "promotion"];
 export const CONFIDENCE = ["low", "med", "high"];
 // Memory notes and learned rules: "general" is a lesson for any repo (the user's toolkit),
 // "project" needs this repo. A link to a repo file makes a note "project".

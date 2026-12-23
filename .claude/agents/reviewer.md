@@ -48,7 +48,7 @@ When the prompt gives a contract (a file and a section) and an evidence folder, 
 
 1. Grade every criterion PASS or FAIL from the code, the tests and the check results in the prompt. A test that would also pass without the change is FAIL. For a `qa` or `eval` criterion you do not run the app: PASS means the code and its tests give no reason for it to fail (`qa` measures the behaviour). For any other criterion, one that you cannot check is FAIL.
 2. Write your full report (step 5 above) to `reviewer.md` in the evidence folder.
-3. Return only one line per criterion (`C1 PASS — path:line: why`), one line per **must fix** finding (`R1 must fix — path:line: what`), and the totals. No other prose. A **consider** finding stays in the file.
+3. Return only one line per criterion (`C1 PASS — path:line: why`), one line per **must fix** finding (`R1 must fix — path:line: what`), and the totals. No other prose. A **consider** finding stays in the file, with an id (`N1`, `N2`), so that the session can record which ones it used.
 
 ## Learned rules
 
