@@ -316,10 +316,9 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             stopped = "a reply without text"
             break
 
-        # Keep every block (text, thinking, tool_use) exactly as returned:
+        # Keep the blocks (text, thinking, tool_use) exactly as returned:
         # thinking blocks must be sent back unchanged on the next request.
-        messages.append({"role": "assistant",
-                         "content": [b.to_dict() for b in response.content]})
+        messages.append({"role": "assistant", "content": _sendable(response)})
         _log_model_call(store, conversation_id, response, seconds)
 
         # Run every tool Claude asked for; send all results back in one message.
@@ -403,14 +402,19 @@ def _has_text(response: anthropic.types.beta.BetaMessage) -> bool:
     return any(b.type == "text" and b.text.strip() for b in response.content)
 
 
+def _sendable(response: anthropic.types.beta.BetaMessage) -> list[dict]:
+    """The response's blocks as returned, without a text block that is empty or
+    only spaces: the API refuses a history that holds one."""
+    return [b.to_dict() for b in response.content if b.type != "text" or b.text.strip()]
+
+
 def _ended(response: anthropic.types.beta.BetaMessage) -> list[dict]:
     """The blocks of the turn's last message, as the next request can send
     them. A reply cut off at max_tokens can hold a tool call that never runs,
-    and the API refuses a history with a tool_use without its tool_result, and
-    an empty text block. Without any text, the message would be empty once
-    request_view has left out the thinking."""
-    kept = [b.to_dict() for b in response.content
-            if b.type != "tool_use" and not (b.type == "text" and not b.text.strip())]
+    and the API refuses a history with a tool_use without its tool_result.
+    Without any text, the message would be empty once request_view has left out
+    the thinking."""
+    kept = [b for b in _sendable(response) if b["type"] != "tool_use"]
     return kept if _has_text(response) else [*kept, {"type": "text", "text": NO_TEXT}]
 
 

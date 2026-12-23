@@ -65,7 +65,7 @@ Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAP
 - The same last call follows when a model call fails after a tool ran, and when a reply has no text (only thinking, or a tool call cut off at `max_tokens`).
 - When the last call fails too, the answer is "(stopped after ...)" with what the turn saved, also in the history. An API error before any tool ran is a 502: nothing is saved, so the user can send the message again.
 - `chat._create` sets each call's timeout from the time that is left and does the retries itself (3 tries, the errors the SDK retries). The SDK's own retries are off, because each of them starts with the full timeout again.
-- The last message of a turn never holds an open tool call or an empty text (`chat._ended`): the API would refuse every later message in that chat.
+- The history never holds an empty text block (`chat._sendable`), and the last message of a turn never an open tool call (`chat._ended`): the API would refuse every later message in that chat.
 
 **A refusal** drops the turn from the history, unless a tool saved something in it (`log_session`, `set_goal` or `link_planned_session`; a draft or a proposal is not a save). Then the turn stays, and the answer names what was saved: the user sees the card, and a resend gets this answer instead of a second save. The cost is that Claude reads the refused message again in that chat; if it goes on declining, the user starts a new chat.
 

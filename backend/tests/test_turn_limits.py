@@ -256,6 +256,16 @@ def test_a_reply_without_text_is_asked_for_once_more(clock, store, content):
         assert reply.startswith(chat.NO_TEXT) and ("cut off" in reply) == (stop_reason == "max_tokens")
 
 
+@pytest.mark.parametrize("text", ["", " ", "\n\n"])
+def test_a_tool_round_drops_an_empty_text_block(clock, store, text):
+    log_run = {"type": "tool_use", "id": "toolu_1", "name": "log_session", "input": RUN}
+    said = {"type": "text", "text": "One moment."}
+    reply, messages, client = run(clock, store, (1, make_message("tool_use", [
+        THINKING, {"type": "text", "text": text}, said, log_run])), (1, say("Logged.")))
+    assert reply == "Logged." and sessions(store) == 1
+    assert messages[1]["content"] == client.requests[1][1]["content"] == [THINKING, said, log_run]
+
+
 def test_a_cut_off_reply_keeps_its_text_and_drops_the_open_call(clock, store):
     reply, messages, _ = run(clock, store, (1, make_message("max_tokens", [
         THINKING, {"type": "text", "text": "I will log"}, CUT_CALL])))
@@ -371,7 +381,11 @@ def random_step(rng: random.Random):
     seconds = rng.choice([1, 3, 30, 90, 200, 700]) * rng.uniform(0.5, 1)
     kind = rng.random()
     if kind < 0.6:
-        return seconds, call(*rng.choice([LOG, ("get_goals", {}), ("log_session", {**RUN, "effort": 11})]))
+        message = call(*rng.choice([LOG, ("get_goals", {}), ("log_session", {**RUN, "effort": 11})]))
+        if rng.random() < 0.3:  # an empty text before the tool call
+            thinking, tool = [b.to_dict() for b in message.content]
+            message = make_message("tool_use", [thinking, {"type": "text", "text": rng.choice(["", " "])}, tool])
+        return seconds, message
     if kind < 0.8:
         return seconds, rng.choice([anthropic.APIConnectionError(request=REQUEST), status_error(400),
                                     status_error(529), status_error(429, {"retry-after": "20"})])
