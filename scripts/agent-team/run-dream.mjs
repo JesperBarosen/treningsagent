@@ -58,6 +58,8 @@ export function usageUnchecked(start, runStartMs, dir = inboxDir()) {
   return Number.isNaN(at) || at < runStartMs ? "usage.json was not updated during the run, so the +5 points stop could not check the week's usage" : null;
 }
 
+const DREAM_TURNS = 80;
+const DREAM_MINUTES = 45;
 export const USAGE_RISE_STOP = 5;
 // A reason to stop at the next clean point, or null: the week's usage rose 5 points since the run began.
 export function usageRiseStop(start, current) {
@@ -241,10 +243,10 @@ function main() {
       gitOk(root, ["branch", "-D", branch]);
       return;
     }
-    writeJson(path.join(wt, ".dream", "context.json"), { date: today, mode: a.backfill ? "backfill" : "scheduled", since, base, sessions: stats.included.length, inboxNotes: inboxFiles.length, digestLeftOver: stats.left, casesOpen: cases.open.length, casesPerDream: CASES_PER_DREAM });
+    const budget = String(a.budget ?? (a.backfill ? 4 : 2));
+    writeJson(path.join(wt, ".dream", "context.json"), { date: today, mode: a.backfill ? "backfill" : "scheduled", since, base, sessions: stats.included.length, inboxNotes: inboxFiles.length, digestLeftOver: stats.left, casesOpen: cases.open.length, casesPerDream: CASES_PER_DREAM, maxTurns: DREAM_TURNS, budgetUsd: Number(budget), maxMinutes: DREAM_MINUTES });
 
     // Dreamer.
-    const budget = String(a.budget ?? (a.backfill ? 4 : 2));
     let dreamJson = {};
     let dreamOk = false;
     if (process.env.DREAM_FAKE_DREAMER) {
@@ -262,7 +264,7 @@ function main() {
       const r = run("claude", ["-p", "/dream", "--agent", "dreamer", "--permission-mode", "dontAsk",
         // An Edit rule covers Write too. "Write(.dream/**)" is denied in dontAsk mode (checked 15 Dec).
         "--allowedTools", "Read,Grep,Glob,Edit(.dream/**),Bash(git log:*),Bash(git show:*),Bash(git diff:*)",
-        "--max-budget-usd", budget, "--max-turns", "80", "--output-format", "json"], { cwd: wt, timeout: 45 * 60 * 1000 });
+        "--max-budget-usd", budget, "--max-turns", String(DREAM_TURNS), "--output-format", "json"], { cwd: wt, timeout: DREAM_MINUTES * 60 * 1000, env: { ...process.env, CLOCK_LIMIT_MIN: String(DREAM_MINUTES) } });
       if (r.error) log(`dream: the dreamer did not run: ${r.error.message}`);
       try {
         dreamJson = JSON.parse(String(r.stdout ?? "")) ?? {};

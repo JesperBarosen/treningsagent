@@ -63,6 +63,8 @@ Output, the only place you write: `.dream/staging/<repo-relative path>` (a file 
       "known_good": "<a short answer that passes must and must_not>" }]
    ```
 
+   The regexes are JavaScript and always ignore case, so write no `(?i)`.
+
    The case must fail on the agent's old memory and pass once the lesson is learned: ask for the specific fix, not a word any answer uses. A habit a strong model already has (Tab order, a failing request, a roving tabindex) makes a case that passes without memory; aim `must` at the part of the lesson only this repo teaches. Write a topic with the lesson too, so the new memory can pass it. Write the case before you look at any answer, and never change it after: run-dream keeps a new case only when it failed on the old memory and passed on the new one, and drops the rest with the reason in the report. Read the agent's case file first and skip a case it already has (same fault or same prompt). apply-dream checks the fields, checks that `known_good` passes, runs the privacy check, drops duplicates and keeps at most 12 cases per agent (the oldest learned case goes first). List each case you added or skipped under `## Knowledge`, with the reason. You may also update the four notes in `docs/` (`claude-code-playbook.md`, `workflow.md`, `toolkit-plan.md`, `skills-guide.md`) when the evidence shows a line there is wrong or missing.
 5c. **Write eval lessons.** Each inbox note of type `eval-lesson` is about writing, running or grading the coach evals (`backend/evals/`). Check it as in step 2. If it holds and `docs/evals/eval-guide.md` does not say it yet, stage the full guide with one more line under the heading that fits: `- <what to do, why>. Source: <okt file, PR or commit>, <branch>. (session <n>)`. Merge it with a line that says nearly the same. The guide may hold at most 200 lines. Do not write a topic for it as well.
 
@@ -77,7 +79,7 @@ Output, the only place you write: `.dream/staging/<repo-relative path>` (a file 
    - `## Proposed changes to CLAUDE.md, hooks and settings`: a proposal only, with the evidence. Write "None" if there is none.
    - `## Proposed changes to /dream`: what in this run failed, was slow or weak (a step that cost much for little, a format that agents misused, a check that rejected good work, something you had to guess), and the exact edit to this skill that would fix it. A proposal only. Write "None" if the run went well.
    - `## Next`: what the next dream should look at.
-8. **Stay in budget.** Do not read files you do not need. If you run low, finish the report and stage what you have, newest evidence first. Write the id of every digest session and every inbox note you did not read, one per line, to `.dream/unread.txt` (use Write; the file may be new). They stay open for the next dream. Skip the file if you read all of them.
+8. **Stay in budget.** The run stops at `maxTurns` turns, `budgetUsd` dollars or `maxMinutes` minutes (`.dream/context.json`), whichever comes first. A clock line shows the elapsed time now and then: it is information, not a reason to hurry. Stage each finished part as you go, newest evidence first, and write the report before the limit. Write the id of every digest session and every inbox note you did not read, one per line, to `.dream/unread.txt` (use Write; the file may be new). They stay open for the next dream. Skip the file if you read all of them.
 
 ### Never
 
