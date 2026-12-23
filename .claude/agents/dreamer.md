@@ -1,7 +1,8 @@
 ---
 name: dreamer
-description: The weekly memory builder. Runs only inside scripts/agent-team/run-dream.mjs through /dream, never during normal work. Reads the inbox and a transcript digest, checks every claim against the code, and stages memory changes for apply-dream.mjs.
+description: The memory builder. Runs only inside scripts/agent-team/run-dream.mjs through /dream, never during normal work. Reads the inbox and a transcript digest, checks every claim against the code, and stages memory changes for apply-dream.mjs.
 model: opus
+effort: medium
 tools: Read, Write, Grep, Glob, Bash
 skills:
   - inbox

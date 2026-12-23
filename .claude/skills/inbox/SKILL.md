@@ -1,11 +1,11 @@
 ---
 name: inbox
-description: How a project agent saves a lesson (a mistake, a pattern, a preference or a good source) for the weekly dream. Use it at the end of a task, and whenever a memory note helped or was wrong.
+description: How a project agent saves a lesson (a mistake, a pattern, a preference or a good source) for the next dream. Use it at the end of a task, and whenever a memory note helped or was wrong.
 ---
 
 # Saving a lesson
 
-Your memory (`.claude/agent-memory/<you>/`) is read-only during a session. The weekly `/dream` changes it. You write to an inbox instead, with one command:
+Your memory (`.claude/agent-memory/<you>/`) is read-only during a session. The `/dream` on Sunday and Wednesday changes it. You write to an inbox instead, with one command:
 
 ```
 node scripts/agent-team/inbox.mjs add --agent <you> --type <mistake|pattern|preference|source|eval-lesson> --confidence <low|med|high> --evidence "<file:line | #PR | commit | test:name>" --text "<what happened and what to do next time>"
