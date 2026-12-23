@@ -83,7 +83,8 @@ export function claudeRunner({ dir, agent, prompt, maxTurns = 8, budget = 0.5 })
     const u = o.usage ?? {};
     return {
       answer: String(o.result ?? ""),
-      isError: Boolean(o.is_error),
+      isError: Boolean(o.is_error) || (o.subtype ?? "success") !== "success",
+      error: o.subtype ?? null, // e.g. error_max_turns, error_max_budget_usd
       model: Object.entries(o.modelUsage ?? {}).sort((x, y) => (y[1].costUSD ?? 0) - (x[1].costUSD ?? 0))[0]?.[0] ?? null, // the model that did the work
       num_turns: o.num_turns ?? null,
       duration_ms: o.duration_ms ?? null,
@@ -92,7 +93,7 @@ export function claudeRunner({ dir, agent, prompt, maxTurns = 8, budget = 0.5 })
       cost: o.total_cost_usd ?? 0,
     };
   } catch {
-    return { answer: "", isError: true, num_turns: null, duration_ms: null, tokens: 0, cost: 0 };
+    return { answer: "", isError: true, error: r.error?.message ?? "no JSON result", num_turns: null, duration_ms: null, tokens: 0, cost: 0 };
   }
 }
 
@@ -110,7 +111,7 @@ export function scoreAgent({ root, dir, agent, runner = claudeRunner, ref = "", 
       continue;
     }
     const run = runner({ dir, agent, prompt: c.prompt });
-    const failed = run.isError ? ["run error"] : checkAnswer(run.answer, c);
+    const failed = run.isError ? ["run error", run.error ?? "unknown"] : checkAnswer(run.answer, c);
     const rec = { ts: now().toISOString(), key, agent, case: c.id, ref, pass: failed.length === 0, failed, model: run.model ?? null, num_turns: run.num_turns, duration_ms: run.duration_ms, tokens: run.tokens, usage: run.usage ?? null, cost: run.cost };
     if (!run.isError) appendHistory(root, rec);
     results.push({ ...rec, cached: false, answer: run.answer }); // the answer is shown with --show, never stored
@@ -149,6 +150,7 @@ export function compareAgent({ root, oldDir, newDir, agent, runner, now }) {
   // and "prove" every new case.
   if (allRunErrors(newFirst)) return { ...verdict, keep: false, error: true, reason: "the eval did not run (every case was a run error)" }; // run-dream stops on error: it is not a verdict
   if (allRunErrors(oldFirst)) return { ...verdict, keep: false, error: true, reason: "the eval did not run on the old memory (every case was a run error)" };
+  verdict.runErrors = [...oldFirst, ...newFirst].filter((r) => r.failed.includes("run error")).map((r) => `${r.ref} ${r.case}: ${r.failed[1]}`);
   if (verdict.new >= verdict.old) return { ...verdict, keep: true, reason: verdict.new > verdict.old ? "new memory scores higher" : "new memory scores the same or better" };
 
   const differing = newFirst.filter((n) => oldFirst.find((o) => o.case === n.case)?.pass && !n.pass).map((n) => n.case);
@@ -209,7 +211,7 @@ function main() {
     const agents = a.agents ? String(a.agents).split(",") : changedAgents(oldDir, newDir);
     const verdicts = agents.map((agent) => compareAgent({ root, oldDir, newDir, agent }));
     if (typeof a.out === "string") fs.writeFileSync(a.out, JSON.stringify(verdicts, null, 2) + "\n");
-    for (const v of verdicts) console.log(`${v.agent}: ${v.keep ? "KEEP" : "DROP"} old ${Math.round(v.old * 100)}% new ${Math.round(v.new * 100)}% (${v.cases} cases, $${v.cost.toFixed(2)}): ${v.reason}`);
+    for (const v of verdicts) console.log(`${v.agent}: ${v.keep ? "KEEP" : "DROP"} old ${Math.round(v.old * 100)}% new ${Math.round(v.new * 100)}% (${v.cases} cases, $${v.cost.toFixed(2)}): ${v.reason}${v.runErrors?.length ? `. Run errors: ${v.runErrors.join("; ")}` : ""}`);
     if (!verdicts.length) console.log("No agent memory changed: no eval needed.");
   } else {
     console.error("usage: eval.mjs compare|run|trend (see the header of this file)");
