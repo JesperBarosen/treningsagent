@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { INBOX_ID } from "./apply-dream.mjs";
 import { applyPlan, openCases, planLine, planNotes, writeCaseInput } from "./case-queue.mjs";
 import { formatNote, formatUsed, parseInbox } from "./inbox.mjs";
 
@@ -71,14 +72,19 @@ test("only the exact words close a case note, and at most six close as checked",
 test("two different case notes with one id are both read, and one word closes only one of them", () => {
   const { dir, dream } = setup();
   const at = "2026-12-26T10:00:00Z";
-  const two = caseNote("qa-1", "tests", at, "The first fault, in the sum of the week.") + caseNote("qa-1", "tests", at, "The second fault, in the colour of the card.");
+  const id = "qa-202612261000-0l";
+  const two = caseNote(id, "tests", at, "The first fault, in the sum of the week.") + caseNote(id, "tests", at, "The second fault, in the colour of the card.");
   fs.writeFileSync(path.join(dir, "qa.md"), two + two);
   const qa = openCases(dir, now).open.filter((x) => x.agent === "qa");
-  assert.deepEqual(qa.map((x) => x.note.id), ["qa-1", "qa-1-2"]);
-  assert.deepEqual(qa.map((x) => parseInbox(x.record).notes[0].id), ["qa-1", "qa-1-2"], "the dreamer sees the new id");
-  fs.writeFileSync(path.join(dream, "cases-done.txt"), "qa-1 checked\n");
+  assert.deepEqual(qa.map((x) => x.note.id), [id, `${id}2`]);
+  assert.ok(qa.every((x) => INBOX_ID.test(x.note.id)), "apply-dream accepts an eval case from either note");
+  assert.deepEqual(qa.map((x) => parseInbox(x.record).notes[0].id), [id, `${id}2`], "the dreamer sees the new id");
+  fs.writeFileSync(path.join(dream, "cases-done.txt"), `${id} checked\n`);
   const plan = planNotes(dir, dream);
-  assert.deepEqual(plan.back.filter((x) => x.agent === "qa").map((x) => x.note.text), ["The second fault, in the colour of the card."]);
+  const back = plan.back.filter((x) => x.agent === "qa");
+  assert.deepEqual(back.map((x) => x.note.text), ["The second fault, in the colour of the card."]);
+  fs.appendFileSync(path.join(dir, "backend.md"), `\n${back[0].record.trim()}\n`);
+  assert.equal(openCases(dir, now).open.filter((x) => x.note.text.startsWith("The second fault")).length, 1, "a renamed note that is there twice is read once");
 });
 
 test("with no list from the dreamer, no case note is closed; unread.txt keeps another note open", () => {

@@ -28,9 +28,13 @@ function* notesIn(dir) {
       if (!note || seen.has(record.trim())) continue;
       seen.add(record.trim());
       if (note.type === "case" && used.has(note.id)) {
+        // No hyphen: apply-dream takes an eval case only from an id of the form agent-minute-letters.
+        const renamed = (n) => record.replace(note.id, `${note.id}${n}`);
         let n = 2;
-        while (used.has(`${note.id}-${n}`)) n += 1;
-        record = record.replace(note.id, `${note.id}-${n}`);
+        while (used.has(`${note.id}${n}`) && !seen.has(renamed(n).trim())) n += 1;
+        if (seen.has(renamed(n).trim())) continue; // it already went back once under its new id
+        record = renamed(n);
+        seen.add(record.trim());
         note = noteOf(record);
       }
       used.add(note.id);
