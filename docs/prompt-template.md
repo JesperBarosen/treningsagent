@@ -11,6 +11,15 @@ The reason, so you can make good trade-offs on your own.
 ## Starting point (optional)
 My idea of how to do it. Say it in a few lines.
 
+## Go deeper first (long prompts only: a session, or a branch with a plan)
+I want a deeper version of this task, not a bigger one. Before you start:
+1. Say what a top professional in this field would do here that I am not asking for.
+2. Name the rawest material they would start from, instead of what has already been digested.
+3. Name the specific methods and tools that expert would use.
+4. Say what, other than you or me, would show that the result is right.
+
+Then rewrite this prompt with your answers and work from the new version. Show me the answers and the new prompt together with your plan. The goal and the Hard limits stay.
+
 ## Room to do better
 The Starting point is an idea, not a spec. When you see a clearly better design (simpler, fewer moving parts, closer to how the code already works), use it and give the reason. Propose up to two improvements I did not ask for, marked optional, and build them only when the rest is done and the budget allows. The goal, Done when and Hard limits stay fixed.
 
@@ -19,6 +28,8 @@ How we both know it worked: tests, build, a screenshot, an eval number.
 
 ## Budget
 Up to <N> minutes and about <M> % of my usage. Use it if it makes the result better, and don't hold back to save it. When it runs out, stop and report where you are.
+
+For a long prompt, let Claude suggest it instead: "Suggest a budget with your plan: time, share of my week and API credit, for each main part. Base it on the measured numbers from earlier sessions (docs/sessions/), name the ones you used, and say when it is a guess. Say what a smaller budget would cut and what a larger one would buy. I approve it with the plan. When it runs out, stop and report where you are, and compare the budget with what was used. Fixed ceiling: stop at 89 % of the week."
 
 ## Context (optional)
 Issue, branch and worktree, and files worth reading first.
@@ -38,7 +49,7 @@ Ask only when the goal is unclear or a choice would change it.
 
 ## A session prompt for /okt
 
-Start the session with `Start-Okt`, so the worktree has the env files. `/okt` holds the procedure, the Hard limits and Room to do better, so the prompt holds only this. The `qa` agent can only test what a flow or a program can decide, so write Done when that way. There is no maximum number of branches: the session stops at 89 % of the week. After it, `/ship` merges the branches.
+Start the session with `Start-Okt`, so the worktree has the env files. `/okt` holds the procedure, the Hard limits, Room to do better and Go deeper first, and it suggests the budget, so the prompt holds only this. The `qa` agent can only test what a flow or a program can decide, so write Done when that way. There is no maximum number of branches: the session stops at 89 % of the week. After it, `/ship` merges the branches.
 
 ```
 /okt
@@ -46,5 +57,5 @@ Start the session with `Start-Okt`, so the worktree has the env files. `/okt` ho
 ## Why
 ## Starting point (optional)
 ## Done when
-## Budget
+## Budget (optional: a ceiling)
 ```
