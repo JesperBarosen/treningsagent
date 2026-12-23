@@ -105,9 +105,13 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
   }
 
   const p = load.paper;
+  // A review's sample can count studies, and its population line then says so
+  // ("27 taper studies of ..."): never call that number people.
+  const countsStudies =
+    p.sample_size !== null && new RegExp(`\\b${p.sample_size} (?:[a-z-]+ ){0,2}studies\\b`).test(p.population ?? "");
   const facts = [
     STUDY_TYPE_LABEL[p.study_type] ?? p.study_type,
-    p.sample_size ? `${p.sample_size} people` : null,
+    p.sample_size && !countsStudies ? `${p.sample_size} people` : null,
     p.population,
   ].filter(Boolean);
   return (

@@ -2,6 +2,7 @@
 // exercises in progress with a row per set, what was done last time, and the
 // value the Log form saves. Pure functions, so tests need no screen.
 
+import { localStore } from "./demo/storage";
 import type { ExerciseEntry, Session, SetKind, TemplateField, WorkoutSet } from "./api";
 
 /** A set row while the workout runs: the typed text, and whether it is ticked. */
@@ -197,7 +198,7 @@ export const REST_KEY = "workout-rest-s";
 
 export function readDraft(templateId: number, now: number): Workout | null {
   try {
-    const raw = localStorage.getItem(draftKey(templateId));
+    const raw = localStore().getItem(draftKey(templateId));
     if (!raw) return null;
     const w = JSON.parse(raw) as Workout & { savedAt?: number };
     const keep = w.pausedAt ? SAVED_DAYS * 24 * 3600_000 : DRAFT_HOURS * 3600_000;
@@ -210,8 +211,8 @@ export function readDraft(templateId: number, now: number): Workout | null {
 
 export function writeDraft(templateId: number, w: Workout | null, now: number) {
   try {
-    if (w) localStorage.setItem(draftKey(templateId), JSON.stringify({ ...w, savedAt: now }));
-    else localStorage.removeItem(draftKey(templateId));
+    if (w) localStore().setItem(draftKey(templateId), JSON.stringify({ ...w, savedAt: now }));
+    else localStore().removeItem(draftKey(templateId));
   } catch {
     // Private mode or full storage: the workout just isn't kept across a reload.
   }
@@ -233,8 +234,8 @@ export function resumeWorkout(w: Workout, now: number): Workout {
 export function savedWorkouts(now: number): { templateId: number; done: number; total: number; pausedAt: number }[] {
   const out: { templateId: number; done: number; total: number; pausedAt: number }[] = [];
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i) ?? "";
+    for (let i = 0; i < localStore().length; i++) {
+      const key = localStore().key(i) ?? "";
       const m = /^workout-draft-(\d+)$/.exec(key);
       if (!m) continue;
       const w = readDraft(Number(m[1]), now);

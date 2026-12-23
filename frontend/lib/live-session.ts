@@ -4,6 +4,7 @@
 // while the screen was off are passed in order. The state is kept in
 // localStorage, so a reload or a closed tab picks the session up again.
 
+import { localStore } from "./demo/storage";
 import type { PlannedSession } from "./api";
 import { stepsFor, type Step } from "./workout";
 
@@ -126,8 +127,8 @@ const CHANGE_EVENT = "treningsagent:live";
 
 export function saveLive(l: Live | null): void {
   try {
-    if (l) localStorage.setItem(KEY, JSON.stringify(l));
-    else localStorage.removeItem(KEY);
+    if (l) localStore().setItem(KEY, JSON.stringify(l));
+    else localStore().removeItem(KEY);
   } catch {}
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -135,7 +136,7 @@ export function saveLive(l: Live | null): void {
 /** For useSyncExternalStore: the raw saved state, a stable string. */
 export function peekLive(): string | null {
   try {
-    return localStorage.getItem(KEY);
+    return localStore().getItem(KEY);
   } catch {
     return null;
   }

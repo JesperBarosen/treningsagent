@@ -13,6 +13,7 @@ import {
   type TrendWord,
 } from "./api";
 import { parseDay, shortDate, weekStart } from "./format";
+import { isDemo } from "./demo/mode";
 import { supabaseBrowser } from "./supabase/client";
 
 function toIso(d: Date): string {
@@ -132,8 +133,12 @@ export function coachSentence(d: Omit<WeekReviewData, "sentence">): string {
 export type WeekReviewStatus = "done" | "skipped";
 export type StoredWeekReview = { status: WeekReviewStatus; note: string | null };
 
+/** The demo's reviews, gone on reload. */
+const demoReviews = new Map<string, StoredWeekReview>();
+
 /** The stored review for `start`, or null. Throws when it can't be read. */
 export async function getWeekReview(start: string): Promise<StoredWeekReview | null> {
+  if (isDemo()) return demoReviews.get(start) ?? null;
   const { data, error } = await supabaseBrowser()
     .from("week_reviews")
     .select("status, note")
@@ -146,6 +151,7 @@ export async function getWeekReview(start: string): Promise<StoredWeekReview | n
 export const NOTE_MAX = 500;
 
 export async function saveWeekReview(start: string, review: StoredWeekReview): Promise<void> {
+  if (isDemo()) return void demoReviews.set(start, review);
   const note = review.note?.trim().slice(0, NOTE_MAX) || null;
   const { error } = await supabaseBrowser()
     .from("week_reviews")

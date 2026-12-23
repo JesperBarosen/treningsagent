@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link, { useAppRouter } from "@/components/app-link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { PlanIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
@@ -20,7 +19,7 @@ const today = () => new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local
 export function ProposalPreview() {
   const raw = useSyncExternalStore(subscribePreview, peekPreview, () => null);
   const handed = useMemo(() => parsePreview(raw), [raw]);
-  const router = useRouter();
+  const router = useAppRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Answered on another device before this Accept: no buttons left.

@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { sessionStore } from "@/lib/demo/storage";
+import Link from "@/components/app-link";
 import { useEffect, useState } from "react";
 import { getSessions, type Session } from "@/lib/api";
 import { formatKm, sportName } from "@/lib/format";
@@ -11,8 +12,8 @@ const REPEAT_KEY = "treningsagent.repeatLast";
 /** The Log page repeats the last session once, if a shortcut asked for it. */
 export function takeRepeatIntent(): boolean {
   try {
-    const asked = sessionStorage.getItem(REPEAT_KEY) === "1";
-    sessionStorage.removeItem(REPEAT_KEY);
+    const asked = sessionStore().getItem(REPEAT_KEY) === "1";
+    sessionStore().removeItem(REPEAT_KEY);
     return asked;
   } catch {
     return false;
@@ -21,7 +22,7 @@ export function takeRepeatIntent(): boolean {
 
 function askToRepeat() {
   try {
-    sessionStorage.setItem(REPEAT_KEY, "1");
+    sessionStore().setItem(REPEAT_KEY, "1");
   } catch {}
 }
 

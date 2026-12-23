@@ -1,0 +1,23 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
+/** The demo's one line on every page, and its way out. The plain anchor loads
+ *  the app anew, so nothing of the demo comes along. */
+export function DemoBar() {
+  // The two screens with charts or load on them.
+  const charts = ["/demo", "/demo/dashboard"].includes(usePathname());
+  return (
+    <div
+      data-testid="demo-bar"
+      className="-mx-4 flex h-(--demo-bar-h) items-center justify-center gap-2 border-b border-line px-4 pt-[env(safe-area-inset-top)] sm:-mx-6 sm:px-6"
+    >
+      <p className="min-w-0 text-meta text-ink-muted">
+        Sample athlete. Changes disappear when you reload.{charts && " Charts and load stay the same."}
+      </p>
+      <a href="/sign-in" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-meta font-bold text-accent">
+        Sign in
+      </a>
+    </div>
+  );
+}

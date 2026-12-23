@@ -2,6 +2,7 @@
 // the user confirms it. This holds the device setting that turns drafting off,
 // and the hand-off between the chat's Review button and the Log form.
 
+import { localStore, sessionStore } from "./demo/storage";
 import type { Draft, Session } from "./api";
 
 /** "Save chat sessions without asking": per device, like the theme. */
@@ -9,7 +10,7 @@ export const AUTO_SAVE_KEY = "treningsagent.chatAutoSave";
 
 export function readAutoSave(): boolean {
   try {
-    return localStorage.getItem(AUTO_SAVE_KEY) === "on";
+    return localStore().getItem(AUTO_SAVE_KEY) === "on";
   } catch {
     return false;
   }
@@ -17,8 +18,8 @@ export function readAutoSave(): boolean {
 
 export function saveAutoSave(on: boolean): void {
   try {
-    if (on) localStorage.setItem(AUTO_SAVE_KEY, "on");
-    else localStorage.removeItem(AUTO_SAVE_KEY);
+    if (on) localStore().setItem(AUTO_SAVE_KEY, "on");
+    else localStore().removeItem(AUTO_SAVE_KEY);
   } catch {}
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -32,7 +33,7 @@ const CHANGE_EVENT = "treningsagent:chat-drafts";
 
 function put(key: string, value: unknown) {
   try {
-    sessionStorage.setItem(key, JSON.stringify(value));
+    sessionStore().setItem(key, JSON.stringify(value));
   } catch {}
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -50,8 +51,8 @@ export function subscribeChatDrafts(onChange: () => void): () => void {
 /** Read and remove: a hand-off is used once. */
 function take<T>(key: string): T | null {
   try {
-    const raw = sessionStorage.getItem(key);
-    sessionStorage.removeItem(key);
+    const raw = sessionStore().getItem(key);
+    sessionStore().removeItem(key);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
@@ -68,7 +69,7 @@ export type HandedDraft = { ref: DraftRef; draft: Draft };
 /** The raw hand-off, a stable string for useSyncExternalStore; null if none. */
 export function peekDraftForForm(): string | null {
   try {
-    return sessionStorage.getItem(REVIEW_KEY);
+    return sessionStore().getItem(REVIEW_KEY);
   } catch {
     return null;
   }
@@ -86,7 +87,7 @@ export function parseHandedDraft(raw: string | null): HandedDraft | null {
 
 export function clearDraftForForm(): void {
   try {
-    sessionStorage.removeItem(REVIEW_KEY);
+    sessionStore().removeItem(REVIEW_KEY);
   } catch {}
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }

@@ -8,6 +8,8 @@
 // element (or on the nearest [data-reveal-unit] around it, such as a whole
 // session row) reveals it instead of acting; the next tap acts as usual.
 
+import { localStore } from "./demo/storage";
+
 export const DISCREET_KEY = "treningsagent.discreet";
 const CHANGE_EVENT = "treningsagent:discreet";
 const ATTR = "data-discreet";
@@ -25,7 +27,7 @@ export const REVEAL_UNIT = { "data-reveal-unit": "" } as const;
 
 export function readDiscreet(): boolean {
   try {
-    return localStorage.getItem(DISCREET_KEY) === "on";
+    return localStore().getItem(DISCREET_KEY) === "on";
   } catch {
     return false;
   }
@@ -41,8 +43,8 @@ export function applyDiscreet(on: boolean, doc: Document = document): void {
 
 export function saveDiscreet(on: boolean): void {
   try {
-    if (on) localStorage.setItem(DISCREET_KEY, "on");
-    else localStorage.removeItem(DISCREET_KEY);
+    if (on) localStore().setItem(DISCREET_KEY, "on");
+    else localStore().removeItem(DISCREET_KEY);
   } catch {}
   applyDiscreet(on);
   window.dispatchEvent(new Event(CHANGE_EVENT));

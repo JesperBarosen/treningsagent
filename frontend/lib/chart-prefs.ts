@@ -5,6 +5,7 @@
 // per device in localStorage. The palette is set as data-chart-palette on
 // <html> before the first paint (globals.css swaps the chart tokens).
 
+import { localStore } from "./demo/storage";
 import { DEFAULT_PALETTE, type PaletteId } from "@/lib/palettes";
 
 export type ChartPalette = "standard" | "cvd";
@@ -53,7 +54,7 @@ export const DENSITY_LABELS: Record<DashboardDensity, { title: string; hint: str
 
 function read(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return localStore().getItem(key);
   } catch {
     return null;
   }
@@ -61,8 +62,8 @@ function read(key: string): string | null {
 
 function write(key: string, value: string | null): void {
   try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
+    if (value === null) localStore().removeItem(key);
+    else localStore().setItem(key, value);
   } catch {}
 }
 

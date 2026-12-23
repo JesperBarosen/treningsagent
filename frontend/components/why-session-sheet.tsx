@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getResearchRules, type Citation, type PlannedSession, type RuleSources, type WeekKind } from "@/lib/api";
 import { approvedChip, chipFor, onePerPaper } from "@/lib/citations";
+import { isDemo } from "@/lib/demo/mode";
 import { ruleSentence, whySession } from "@/lib/why-session";
 import { BottomSheet } from "./bottom-sheet";
 import { InfoIcon } from "./icons";
@@ -14,6 +15,8 @@ import { Button } from "./states";
 let rulesRequest: Promise<RuleSources> | null = null;
 
 function loadRules(): Promise<RuleSources> {
+  // The demo keeps nothing in this cache, and shows nothing a signed-in page left in it.
+  if (isDemo()) return getResearchRules().then((r) => r.rules);
   rulesRequest ??= getResearchRules()
     .then((r) => r.rules)
     .catch((e) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/app-link";
 import { ApiError, decideRuleProposal, type RuleDecision, type RuleProposal } from "@/lib/api";
 import { LIVE_GRADE_LABEL } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
