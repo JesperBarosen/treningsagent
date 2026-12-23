@@ -6,6 +6,8 @@ Each lesson is one line: what to do, why, and its source with the branch it came
 
 ## Before you write code
 
+Case first or build first? Write the case first for safety, for a fault that someone has seen, and for a rule with a clear yes or no. For open behaviour (tone, how much to say, what good advice is), build first, let the user read 20 to 30 answers, and write the cases from what they mark as wrong. The user decided this on 22 December 2026: a case written before anyone has read the answers tests a guess.
+
 - Write the case first, run it on the old code, and see it fail. Both rule-source cases failed before the tool existed, so 3/3 afterwards means something. Source: `okt-4.md` P1, `feat/rule-proposals`. (session 4)
 - Measure the "before" with more than one run. `tags_only_what_was_said` passed 3/3 in one run before the change and 1/5 in another. Source: `okt-3.md`, `fix/tags-not-causes`. (session 3)
 - Seed the data that the question talks about. `research_used_for_why` asked about "my plan" with no plan in the seed, so the coach looked for one and found none. Source: `okt-3.md` triage, `feat/search-result-citations`. (session 3)

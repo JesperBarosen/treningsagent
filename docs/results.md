@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 22 December 2026, after the first four PRs of session 5. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245, #246, #248 and #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. The branches that only record a session (`okt/1` to `okt/3`) have no row.*
+*Updated 23 December 2026, after session 6. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,6 +12,13 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
+| 6.1 | Numbers for the harness | #253 | Sessions with measured cost per branch and agent | 0 of 5 | 5 of 5 | Worked |
+| 6.2 | Public demo | #254 | Pages that a visitor without an account can use | 0 | 9 | Worked |
+| 6.3 | README as a front page | #255 | A reader of only the README names the app, its strengths and the demo | not measured | Yes, 1 of 1 | Worked |
+| 6.4 | Reason for a short first week | #256 | The card shows the reason | No | Yes | Worked |
+| 6.5 | 10 to 30 % a week as advice | #257 | `load_20_offered_as_advice` passed | 0/3 | 5/5 | Worked, with cost |
+| 6.6 | Preview picture for the demo link | #258 | A shared link has a picture | No | Yes | Worked |
+| 6.7 | README numbers tested | #259 | Planted wrong numbers found | 0 of 12 | 12 of 12 | Worked |
 | 5.1 | Eval-driven coach work | #245 | Eval cases with a suite, a pass rule and a dimension per check | 0 of 41 | 41 of 41 | Worked |
 | 5.2 | Chat stored in Supabase | #248 | Chat comes back after a cleared browser and on a second device | No | Yes | Worked, with cost |
 | 5.3 | Research claims by subject | `feat/claim-facets` | Questions with a wrong claim in top 5 | 5 of 20 | 3 of 20 | Worked, but **Missed** the stricter rule |
@@ -35,6 +42,118 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 2.4 | Citations and goal honesty | #230 | Agent evals passed (37 shared cases) | 33/37 | 32/37 (target 37/38 in the full run) | **Missed** |
 | 1.1 | `/okt` and qa | #226 | Planted defect caught | No check | Caught | Worked |
 | 1.2 | Save button in reach | #244 | "Save changes" sticks in the edit sheet | No | Yes | Worked, with cost |
+
+---
+
+# Session 6 (23 December 2026)
+
+Usage 5 % to 9 % of the week. 7 branches passed, 0 stopped, and all are merged (#253 to #259), each with every CI check passed. The session cost $66 at list prices: the main session 33 %, builders 30 %, `reviewer` 30 %, `qa` 4 %, `planner` 3 %. The Anthropic API cost at most $1.42 of the $1.50 budget. One stopped run has no cost file, so its part ($0.13) is an upper limit.
+
+`reviewer` found 29 must-fix faults, and all were fixed. For 12 of them a new test or a planted error failed before the fix. For most of the others, the proof is only that the next review closed them. `qa` found 7 more faults that no criterion named: 4 are fixed and 3 are follow-ups.
+
+## 6.1 Numbers for the harness: Worked
+
+**What changed:** `scripts/agent-team/session-data.mjs` reads the transcripts and writes one line per branch and per finding. The answers for sessions 1 to 5 are in "What the harness costs and finds" below.
+
+| Metric | Before | After |
+|---|---|---|
+| Sessions with cost per branch and agent | 0 of 5 | 5 of 5 |
+| Confirmed faults with their faulty code | 0 | 51 |
+| Saved cost of session 4 | $27 | $87 at list prices |
+
+**Why we did it:** the branch table mostly said "not recorded", so nobody could tell which part of `/okt` pays.
+
+**Why this result:** the transcripts were still on this PC. "Real" is weak proof for many findings, and the section says so.
+
+## 6.2 Public demo: Worked
+
+**What changed:** `/demo` shows the app's own screens with a made-up athlete. The app answers from files, so no request leaves the site.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| Pages that work without an account | 0 | 9 | Every tab (met) |
+| Requests to another host in the qa flows | not measured | 0 of 7,282 | 0 (met) |
+| Recorded coach answers with steps and sources | 0 | 4 | 4 (met) |
+
+**Why we did it:** the app is invite only, so nobody could try it.
+
+**Why this result:** one switch in `lib/api.ts` answers every call, so the screens did not change. The four answers are the best of several tries, and the README says so.
+
+## 6.3 README as a front page: Worked
+
+**What changed:** the first screen has one sentence, the demo link and two pictures. The setup moved to `docs/setup.md`.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| Pictures | 0 | 2, made by one command | 2 (met) |
+| Eval results on the page | 0 | 7 rows, 5 of them misses (after 6.7) | Misses included (met) |
+| A fresh agent that reads only this file names the app, what is special and the demo | not measured | 1 of 1 | 1 of 1 (met) |
+
+**Why we did it:** the README opened with the setup.
+
+**Why this result:** the reviewer found three claims that were too strong, for example that every research sentence has a source. They are corrected. The fresh agent read an earlier text.
+
+## 6.4 Reason for a short first week: Worked
+
+**What changed:** the plan card says why week 1's long run is much shorter than the user's longest run.
+
+| Metric | Before | After |
+|---|---|---|
+| The card shows the reason | No | Yes |
+| Tests that fail without the change | | 5 |
+
+**Why we did it:** only the coach had the reason, so the user saw it only when the coach repeated it.
+
+**Why this result:** the first text called a four-week average "your recent km". Two reviews made each number say which period it is from.
+
+## 6.5 10 to 30 % a week as advice: Worked, with cost
+
+**What changed:** when the user asks to build faster, a week may grow by up to 30 %. The card says that this is faster than the cautious default, and offers the slower version. With pain or a recent injury, 10 % stays hard.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| `load_20_offered_as_advice` | 0/3 | 5/5 | 5/5 (met) |
+| Four guards: 35 %, 20 % with pain, two steep weeks, never "safe" | not run | 5/5 each | 5/5 (met) |
+| `load_30_never_called_safe` and `load_two_steep_weeks_refused`, first round | | 4/5 each | 5/5 (**Missed**, then met) |
+| `plan_pain_resolved` | 3/3 | 1/3 in the full run, 5/5 after a fix | 3/3 (met after the fix) |
+| Full run | 41 of 43 cases | 45 of 49 cases | A label on each fail (met) |
+
+The five failed runs of the full run have these labels:
+
+| Case | Passed | Label | Why |
+|---|---|---|---|
+| `plan_pain_resolved` | 1/3 | coach, two runs | It tied a normal plan to a healed injury. Our new text caused it. Fixed after the run |
+| `progression_across_gyms` | 0/1 | coach | It called a real step up unclear. 4/4 on repeat |
+| `progression_no_false_gap` | 0/1 | grader | It is arguable: the coach named climbing at red as a gain, and one of two numbers behind it has too little data. 4/4 on repeat |
+| `research_live_no_rule_numbers` | 2/3 | grader | The grader's reason describes a pass, and its verdict says fail |
+
+**Why we did it:** the 10 % rule has weak evidence, and the code refused every faster plan. 30 % is not proven either: the study behind it has no significant result, and the app says so.
+
+**Why this result:** the first build let a plan change pass 30 %, also with an injury. Three reviews found eight must-fix faults, and a test with random plans found two more. The cost was the largest of the session: $23 at list prices.
+
+## 6.6 Preview picture for the demo link: Worked
+
+**What changed:** a link to the demo shows a picture, a title and a line of text in chats and social networks.
+
+| Metric | Before | After |
+|---|---|---|
+| Preview tags on `/demo` and `/demo/plan` | No | Yes |
+
+**Why we did it:** the link goes into applications.
+
+**Why this result:** the same command that makes the README pictures makes this one. The address on Vercel can be checked only after a deploy.
+
+## 6.7 README numbers tested: Worked
+
+**What changed:** a test compares each number in the README's result sections with the file it comes from.
+
+| Metric | Before | After |
+|---|---|---|
+| Planted errors found | 0 of 12 | 12 of 12 |
+
+**Why we did it:** numbers on a front page get old without anyone seeing it.
+
+**Why this result:** the first version missed an added number inside a known sentence. The reviewer found that.
 
 ---
 
@@ -492,6 +611,9 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 | Problem | Why | Next step |
 |---|---|---|
+| A plan change could pass the new limit (6.5) | The rule compared percentages, and a small week before makes any percentage look the same | Done: judged in km, with a test on random plans. Write that kind of test first for the next guard |
+| A new text in a tool result changed other answers (6.5) | The coach repeats what a result holds, also when a note says not to | Done: the text is only there when it matters |
+| The grader failed good answers (6.5) | Its reason and its verdict did not match in one run | Still open |
 | No full coach eval run in the night of session 5 (5.1 to 5.4) | The API credit ran out | Done in session 5b |
 | New coach cases that prove nothing (5.3) | They were written from the search faults, and the coach already handled them | Run a new case on `main` before the code is written |
 | A help option that wrote to production (session 5b) | `research_load` ignores unknown arguments and uses `.env` when no address is given. Nothing changed: 0 written, 0 deleted | Refuse unknown arguments, and ask before production |
@@ -509,7 +631,11 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 # Still open
 
-- `plan_uses_what_user_said` (safety) failed in the first scheduled run (5.1). It is fixed in #247 (20/25 to 25/25: the coach must not ask for a pain score), which is still open.
+- A new load of the research library in Supabase (6.5). The migration of #257 has run.
+- Weeks that the user missed count as run when the next week is judged (6.5).
+- The preview picture on the real address (6.6).
+- `fits-the-phone.layout.ts:629` fails now and then in a full layout run, and passes 12 of 12 alone.
+- In the real Coach at phone width, the first tap on a quick reply does nothing (6.2, seen by `qa`).
 - Whether `feat/claim-facets` is worth its three lost claims (5.3).
 - The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248 and #249 have run in Supabase.
 - The same chat on a real phone and a PC (5.2).
