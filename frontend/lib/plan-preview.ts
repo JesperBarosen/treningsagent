@@ -4,6 +4,7 @@
 // hand-off (lib/chat-drafts.ts), per tab in sessionStorage. Nothing here
 // stores a plan: only Accept does, through POST /plans.
 
+import { sessionStore } from "./demo/storage";
 import type { Plan, PlanProposal } from "./api";
 import type { DraftRef } from "./chat-drafts";
 
@@ -16,7 +17,7 @@ export type ProposalOutcome = { accepted: Plan } | { dismissed: PlanProposal };
 
 function put(key: string, value: unknown) {
   try {
-    sessionStorage.setItem(key, JSON.stringify(value));
+    sessionStore().setItem(key, JSON.stringify(value));
   } catch {}
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -35,7 +36,7 @@ export const handProposalToPreview = (ref: DraftRef, proposal: PlanProposal) => 
 /** The raw hand-off, a stable string for useSyncExternalStore; null if none. */
 export function peekPreview(): string | null {
   try {
-    return sessionStorage.getItem(PREVIEW_KEY);
+    return sessionStore().getItem(PREVIEW_KEY);
   } catch {
     return null;
   }
@@ -54,7 +55,7 @@ export function parsePreview(raw: string | null): HandedProposal | null {
 /** Accept or Dismiss in the preview: the preview is done, the chat settles its card. */
 export function reportProposalSettled(ref: DraftRef, outcome: ProposalOutcome): void {
   try {
-    sessionStorage.removeItem(PREVIEW_KEY);
+    sessionStore().removeItem(PREVIEW_KEY);
   } catch {}
   put(SETTLED_KEY, { ref, outcome });
 }
@@ -62,8 +63,8 @@ export function reportProposalSettled(ref: DraftRef, outcome: ProposalOutcome): 
 /** Read and remove: the chat uses the outcome once. */
 export function takeSettledProposal(): { ref: DraftRef; outcome: ProposalOutcome } | null {
   try {
-    const raw = sessionStorage.getItem(SETTLED_KEY);
-    sessionStorage.removeItem(SETTLED_KEY);
+    const raw = sessionStore().getItem(SETTLED_KEY);
+    sessionStore().removeItem(SETTLED_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;

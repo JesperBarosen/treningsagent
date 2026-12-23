@@ -72,6 +72,25 @@ async function chatWithProposal() {
   return { user, card };
 }
 
+it("says why week 1 starts short", async () => {
+  const reason = "Week 1 has a long run of 5 km, and your longest run is 15 km.";
+  api.sendChat.mockResolvedValue({
+    reply: "Here's a proposal.", history: [], conversation_id: "c2", logged_sessions: [],
+    proposals: [{ ...PROPOSAL, short_start: reason }],
+  });
+  const { card } = await chatWithProposal();
+  expect(within(card).getByText(reason)).toBeInTheDocument();
+});
+
+it("says nothing about the start of a normal plan", async () => {
+  api.sendChat.mockResolvedValue({
+    reply: "Here's a proposal.", history: [], conversation_id: "c2", logged_sessions: [],
+    proposals: [{ ...PROPOSAL, short_start: null }],
+  });
+  const { card } = await chatWithProposal();
+  expect(within(card).queryByTestId("short-start")).toBeNull();
+});
+
 const lastHistory = () => {
   const calls = api.sendChat.mock.calls;
   return calls[calls.length - 1][1] as { role: string; content: unknown }[];

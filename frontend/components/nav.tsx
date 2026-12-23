@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import Link, { useAppRouter } from "@/components/app-link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { PUBLIC_PATHS } from "@/lib/supabase/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { clearSavedChats } from "@/lib/chat-storage";
+import { isDemoPath } from "@/lib/demo/mode";
 import { CoachOrbMark } from "./coach-orb";
-import { ListIcon, PlanIcon, SunIcon, UserIcon } from "./icons";
+import { ChartIcon, ListIcon, PlanIcon, SunIcon, UserIcon } from "./icons";
 
 /** The Coach tab's icon: the orb as a small still mark, a little larger than
  *  the line icons since it is a filled shape. Its lines follow the tab's colour. */
@@ -22,7 +23,7 @@ const isPublic = (pathname: string) => PUBLIC_PATHS.includes(pathname);
 
 /** Sign out and land on /sign-in (the You page). */
 export function useSignOut() {
-  const router = useRouter();
+  const router = useAppRouter();
   const [busy, setBusy] = useState(false);
   async function signOut() {
     setBusy(true);
@@ -48,10 +49,16 @@ export const TABS = [
   { href: "/you", label: "You", Icon: UserIcon },
 ];
 
+/** The demo has no account, so no You tab; the Dashboard takes its place. */
+const DEMO_TABS = [...TABS.slice(0, 4), { href: "/dashboard", label: "Dashboard", Icon: ChartIcon }];
+
 /** The tab bar, on glass: it floats over the page, on phones and desktops alike. */
 export function TabBar() {
   const pathname = usePathname();
   if (isPublic(pathname)) return null;
+  // In the demo the tabs are compared without "/demo"; the links get it back (app-link).
+  const demo = isDemoPath(pathname);
+  const path = demo ? pathname.slice("/demo".length) || "/" : pathname;
   return (
     <nav
       aria-label="Main"
@@ -59,11 +66,11 @@ export function TabBar() {
       className="glass fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto flex max-w-md">
-        {TABS.map(({ href, label, Icon }) => (
+        {(demo ? DEMO_TABS : TABS).map(({ href, label, Icon }) => (
           <li key={href} className="flex-1">
             <Link
               href={href}
-              aria-current={isCurrent(href, pathname) ? "page" : undefined}
+              aria-current={isCurrent(href, path) ? "page" : undefined}
               className="group flex h-(--tab-bar-h) flex-col items-center justify-center gap-1 text-xs font-medium text-ink-muted aria-[current=page]:text-accent"
             >
               <span className="grid h-7 w-12 place-items-center">

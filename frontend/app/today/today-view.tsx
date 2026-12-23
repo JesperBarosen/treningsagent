@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link, { useAppRouter } from "@/components/app-link";
 import { useCallback, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { BottomSheet, sheetBehind } from "@/components/bottom-sheet";
 import { WhySessionSheet } from "@/components/why-session-sheet";
@@ -30,6 +29,7 @@ import {
 } from "@/lib/api";
 import { loadChat } from "@/lib/chat-storage";
 import { pendingFromChat, type Pending } from "@/lib/coach-pending";
+import { isDemo } from "@/lib/demo/mode";
 import { SENSITIVE } from "@/lib/discreet";
 import { formatPace, nf, todayIso, weekStart } from "@/lib/format";
 import { handPlannedToForm } from "@/lib/log-planned";
@@ -91,7 +91,7 @@ const useToday = () => useSyncExternalStore(noSubscribe, todayIso, () => null);
  *  says so calmly. The hero, the goal and the load open a sheet with details
  *  and quick actions. It fades in once, on first load. */
 export function TodayView() {
-  const router = useRouter();
+  const router = useAppRouter();
   const today = useToday();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [pending, setPending] = useState<Pending[]>([]);
@@ -644,7 +644,7 @@ function TodaySheet({
         rows: [
           { href: "", label: "Why this session?", colour: "var(--chart-run)", onClick: () => onWhy(s) },
           { href: "/plan", label: "Open the plan", colour: "var(--chart-strength)" },
-          { href: "/coach", label: "Ask the coach about it", colour: "var(--chart-climb)" },
+          ...(isDemo() ? [] : [{ href: "/coach", label: "Ask the coach about it", colour: "var(--chart-climb)" }]), // no recorded answer
         ],
         cta: (
           <button type="button" onClick={() => onStart(s)} className={cta}>
@@ -669,7 +669,7 @@ function TodaySheet({
         note: null,
         rows: [
           { href: "/dashboard", label: "Goals and progress", colour: "var(--chart-run)" },
-          { href: "/coach", label: "Ask the coach about it", colour: "var(--chart-climb)" },
+          ...(isDemo() ? [] : [{ href: "/coach", label: "Ask the coach about it", colour: "var(--chart-climb)" }]), // no recorded answer
         ],
         cta: (
           <Link href={hero.kind === "no-plan" ? "/dashboard" : "/plan"} className={cta}>
@@ -691,7 +691,7 @@ function TodaySheet({
         note: null,
         rows: [
           { href: "/dashboard", label: "Load over the last weeks", colour: "var(--chart-run)" },
-          { href: "/coach", label: "Ask the coach about my load", colour: "var(--chart-strength)" },
+          ...(isDemo() ? [] : [{ href: "/coach", label: "Ask the coach about my load", colour: "var(--chart-strength)" }]), // no recorded answer
         ],
         cta: (
           <Link href="/dashboard" className={cta}>

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link, { useAppRouter } from "@/components/app-link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Figures } from "@/components/figures";
 import { Button } from "@/components/states";
@@ -79,7 +78,7 @@ function useWakeLock(active: boolean) {
 }
 
 export function LiveView() {
-  const router = useRouter();
+  const router = useAppRouter();
   const raw = useSyncExternalStore(subscribeLive, peekLive, () => null);
   const saved = useMemo(() => parseLive(raw), [raw]);
   const running = saved !== null && saved.finishedAt === null;

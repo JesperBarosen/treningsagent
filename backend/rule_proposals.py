@@ -32,7 +32,9 @@ from datetime import datetime, timezone
 import plans
 
 # What a source may set, per rule key in plans.RULES: the allowed range (a
-# paper can make a rule stricter or a little looser, never unsafe), the code
+# paper can make a rule stricter or a little looser), the code
+# (for L1b the value is where the advice starts: its `limit` in plans.RULES, 30%,
+# stays the most a user can ask for, and pain or an injury means at most 10%),
 # the app and the coach use, the kind of number (KINDS) a quote must give, and
 # the rule's words for a value.
 ALLOWED: dict[str, dict] = {
@@ -41,7 +43,8 @@ ALLOWED: dict[str, dict] = {
         "text": lambda v: f"no planned run more than {plans.pct(v - 1)} longer than the longest run in the 30 days before it"},
     "max_weekly_run_increase": {
         "code": "L1b", "kind": "increase", "low": 0.03, "high": 0.3, "unit": "fraction, 0.10 = 10% more a week",
-        "text": lambda v: f"weekly running distance at most {plans.pct(v)} above the last full (not lighter) week"},
+        "text": lambda v: f"weekly running distance at most {plans.pct(v)} above the last full (not lighter) week. "
+                          f"{plans.faster_text(v)}"},
     "deload_every": {
         "code": "L2", "kind": "every", "low": 3, "high": 6, "integer": True, "unit": "whole weeks, 4 = every 4th week",
         "text": lambda v: f"every {_nth(int(v))} week is a lighter week, with less planned load than the week before"},

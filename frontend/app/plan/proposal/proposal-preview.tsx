@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link, { useAppRouter } from "@/components/app-link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { PlanIcon } from "@/components/icons";
+import { LoadNotes } from "@/components/load-notes";
 import { PageHeader } from "@/components/page-header";
 import { Button, EmptyState } from "@/components/states";
 import { answeredElsewhere } from "@/lib/card-check";
 import { ApiError, createPlan, type PlannedSession } from "@/lib/api";
+import { SENSITIVE } from "@/lib/discreet";
 import { dateRange, goalLine, weekContaining } from "@/lib/plans";
 import { parsePreview, peekPreview, reportProposalSettled, subscribePreview } from "@/lib/plan-preview";
 import { PlanCalendar } from "../plan-view";
@@ -20,7 +21,7 @@ const today = () => new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local
 export function ProposalPreview() {
   const raw = useSyncExternalStore(subscribePreview, peekPreview, () => null);
   const handed = useMemo(() => parsePreview(raw), [raw]);
-  const router = useRouter();
+  const router = useAppRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Answered on another device before this Accept: no buttons left.
@@ -93,9 +94,15 @@ export function ProposalPreview() {
         }
       />
 
-      {(plan.rationale || said.length > 0) && (
+      {(plan.rationale || said.length > 0 || proposal.short_start || proposal.load_advice || proposal.load_limit) && (
         <div className="mt-4 space-y-2 border-y border-line py-3 text-sm">
           {plan.rationale && <p>{plan.rationale}</p>}
+          {proposal.short_start && (
+            <p {...SENSITIVE} className="text-ink-muted">
+              {proposal.short_start}
+            </p>
+          )}
+          <LoadNotes advice={proposal.load_advice} limit={proposal.load_limit} />
           {said.length > 0 && (
             <p className="text-ink-muted">
               Based on what you said: {said.map((s) => `“${s}”`).join(", ")}

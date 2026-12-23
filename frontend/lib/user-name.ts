@@ -1,3 +1,4 @@
+import { isDemo } from "./demo/mode";
 import { supabaseBrowser } from "./supabase/client";
 
 /** The first word of a name in account metadata (`first_name`, `name`,
@@ -14,6 +15,7 @@ export function firstName(meta: Record<string, unknown> | null | undefined): str
  *  The app never asks for it and never guesses it from the email. Reads the
  *  local session (no network); any failure is just "no name". */
 export async function currentUserName(): Promise<string | null> {
+  if (isDemo()) return null;
   try {
     const { data } = await supabaseBrowser().auth.getSession();
     return firstName(data.session?.user.user_metadata);

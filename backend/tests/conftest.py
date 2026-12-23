@@ -293,7 +293,7 @@ class FakeStore:
             raise RuntimeError("there is already an active plan; leave or finish it first")
 
     def insert_plan(self, row: dict, sessions: list[dict]) -> dict:
-        plan = {"id": len(self.plan_rows) + 1, "status": "active", "ended_on": None,
+        plan = {"id": len(self.plan_rows) + 1, "status": "active", "ended_on": None, "load_choice": None,
                 "created_at": "2026-11-18T00:00:00+00:00", **json.loads(json.dumps(row))}
         self._one_current(None, plan["status"])
         self.plan_rows.append(plan)

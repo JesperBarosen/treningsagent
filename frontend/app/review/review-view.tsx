@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useAppRouter } from "@/components/app-link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TrendChip } from "@/app/dashboard/dashboard-view";
 import { GradeDot } from "@/components/grade";
@@ -140,7 +141,7 @@ function Review({
   review: WeekReviewData | null;
   stored: StoredWeekReview | null;
 }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [note, setNote] = useState(stored?.note ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

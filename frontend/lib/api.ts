@@ -2,6 +2,7 @@
 // pace come from the backend's tool functions; the frontend only formats them.
 
 import { clearSavedChats } from "./chat-storage";
+import { isDemo } from "./demo/mode";
 import { LIMITS, limitMessage, type LimitBody } from "./limits";
 import { accessToken, supabaseBrowser } from "./supabase/client";
 
@@ -606,6 +607,8 @@ export type Plan = {
   source: "coach" | "user";
   sessions: PlannedSession[];
   weekly: PlanWeek[];
+  /** Null or left out on a plan at the default (and before the column exists). */
+  load_choice?: LoadChoice | null;
   today?: string;
   current_week?: number | null;
 };
@@ -620,6 +623,29 @@ export type PlanInput = {
   rationale: string | null;
   source: "coach" | "user";
   sessions: Pick<PlannedSession, "date" | "sport" | "template_id" | "title" | "target">[];
+  /** What the coach knew when it proposed the plan: the server checks the load rules again with it. Passed on unread. */
+  context?: Record<string, unknown>;
+};
+
+/** Weeks above the cautious weekly increase, because the user asked to build faster. `text` is the server's. */
+export type LoadAdvice = {
+  weeks: { week: number; from_km: number; km: number; pct: number; cautious_km: number }[];
+  default_pct: number;
+  limit_pct: number;
+  max_pct: number;
+  text: string;
+};
+
+/** Why the weekly increase stays at the default whatever the user asks. `text` is the server's. */
+export type LoadLimit = { pct: number; reason: "profile" | "break" | "pain"; text: string };
+
+/** What is stored with a plan that builds faster than the default. */
+export type LoadChoice = {
+  choice: "faster" | "own";
+  max_pct: number;
+  default_pct: number;
+  limit_pct: number;
+  chosen_on: string;
 };
 
 /** propose_program's result: shown as a card, stored only on Accept. */
@@ -638,6 +664,11 @@ export type PlanProposal = {
   rule_live?: Record<string, RuleLiveSource>;
   /** Per week: runs, quality sessions and the easy share of running km (L8, needs source). */
   intensity?: { week: number; runs: number; quality_sessions: number; easy_share: number | null }[];
+  /** Why week 1's long run is much shorter than the user's longest, in plain words. Null on a normal plan. */
+  short_start?: string | null;
+  /** Both null on a normal plan, and left out in old saved chats. */
+  load_advice?: LoadAdvice | null;
+  load_limit?: LoadLimit | null;
 };
 
 export type PlanChangeType = "move" | "remove" | "add" | "edit" | "lighter" | "shift";
@@ -657,6 +688,10 @@ export type PlanChangeProposal = {
   reason: string;
   changes: { index: number; type: PlanChangeType; label: string; description: string }[];
   warnings: string[];
+  /** Only for the steps this change makes steeper. */
+  load_advice?: LoadAdvice | null;
+  /** Only when the user asked to build faster and the limit stays. */
+  load_limit?: LoadLimit | null;
   /** The library claims behind each sourced rule, by rule code (#170). */
   rule_sources?: Record<string, string[]>;
   /** Papers the user approved as rule sources, by "pmid:N" (Plan rules). */
@@ -738,6 +773,8 @@ function asLimit(body: unknown): LimitBody | null {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // The demo answers from memory: no token, no network. Loaded only there.
+  if (isDemo()) return (await import("./demo/backend")).demoRequest<T>(path, init);
   const token = await accessToken();
   let res: Response;
   try {

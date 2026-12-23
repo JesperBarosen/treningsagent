@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link, { useAppRouter } from "@/components/app-link";
 import { useCallback, useEffect, useState } from "react";
 import { PlanIcon, SportBadge } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
@@ -15,10 +14,12 @@ import {
   getPlans,
   leavePlan,
   type Goal,
+  type LoadChoice,
   type Plan,
   type PlannedSession,
   type WeekMeta,
 } from "@/lib/api";
+import { isDemo } from "@/lib/demo/mode";
 import { SENSITIVE } from "@/lib/discreet";
 import { handPlannedToForm } from "@/lib/log-planned";
 import { beginLive } from "@/lib/live-session";
@@ -57,6 +58,15 @@ const CONFIRM: Record<Action, { question: string; yes: string }> = {
   },
 };
 
+/** The stored choice to build faster than the cautious default, in one line. */
+function loadChoiceLine(c: LoadChoice): string {
+  if (c.choice === "own") {
+    return `Your own plan builds faster than the cautious default of ${c.default_pct}%: up to ${c.max_pct}% more running in a week.`;
+  }
+  const on = new Date(`${c.chosen_on}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `You asked to build faster: up to ${c.max_pct}% more running in a week, above the cautious default of ${c.default_pct}% (chosen ${on}).`;
+}
+
 const DAY_FMT = { weekday: "short", timeZone: "UTC" } as const;
 
 const VIEWS = [
@@ -81,7 +91,7 @@ function failed(e: unknown): Load {
  *  done sessions show the logged session that did them; "not done" is grey,
  *  never red, and never counted against the user (P17, P24, Q7). */
 export function PlanView() {
-  const router = useRouter();
+  const router = useAppRouter();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [confirming, setConfirming] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
@@ -153,7 +163,7 @@ export function PlanView() {
             </Link>
           }
         >
-          Ask the coach for one, e.g. &ldquo;Make me a 6-week plan to send a red&rdquo;. Nothing is saved until you
+          Ask the coach for one, e.g. &ldquo;{isDemo() ? "Plan my half marathon" : "Make me a 6-week plan to send a red"}&rdquo;. Nothing is saved until you
           accept it.
         </EmptyState>
       </div>
@@ -217,6 +227,11 @@ export function PlanView() {
         </div>
       </div>
       {hint && <p className="mt-2 text-sm text-ink-muted">{hint}. A week counts when 80 % of it is done, rest days included.</p>}
+      {plan.load_choice && (
+        <p {...SENSITIVE} data-testid="load-choice" className="mt-2 text-sm text-ink-muted">
+          {loadChoiceLine(plan.load_choice)}
+        </p>
+      )}
 
       {/* Days (#184) is a timeline from yesterday to next week; Weeks is the week-by-week view (#118). */}
       <Segmented label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />

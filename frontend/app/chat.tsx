@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CoachOrb } from "@/components/coach-orb";
+import { isDemo } from "@/lib/demo/mode";
+import { DemoAnswerNote, DemoSteps, useDemoReplies } from "@/components/demo/demo-chat";
 import { InfoIcon, MicIcon, PlusIcon, SendIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { LoggedSessionCard } from "@/components/session-card";
@@ -10,7 +12,7 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { RowMenu } from "@/components/row-menu";
 import { Button, HIT_AREA_Y, OfflineHint, Skeleton } from "@/components/states";
 import { asSession, DraftCard } from "@/components/draft-card";
-import Link from "next/link";
+import Link from "@/components/app-link";
 import { PlanChangeCard } from "@/components/plan-change-card";
 import { PlanProposalCard } from "@/components/plan-proposal-card";
 import { CitationChip, PaperSheet } from "@/components/paper-sheet";
@@ -243,12 +245,15 @@ export function Chat() {
   // The messages area: the only thing on Coach that scrolls (#144).
   const scrollRef = useRef<HTMLDivElement>(null);
   const keyboard = useComposerKeyboard();
+  // Null outside the demo; in it, the recorded questions not asked yet.
+  const demoReplies = useDemoReplies(convo.items);
   // A new chat's one question, from today's plan and what is logged today. An
   // extra: on any error it stays the open question.
   const [question, setQuestion] = useState(() => coachQuestion({ kind: "no-plan" }, false));
   const [showWaiting, setShowWaiting] = useState(false);
 
   useEffect(() => {
+    if (isDemo()) return; // a question about today has no recorded answer
     const controller = new AbortController();
     const today = todayIso();
     Promise.allSettled([getPlans(controller.signal), getSessions(1, controller.signal)]).then(([plans, sessions]) => {
@@ -520,7 +525,14 @@ export function Chat() {
     }
   }
 
-  function quickReply(q: (typeof QUICK_REPLIES)[number]) {
+  // A card's "Ask for the slower version": a new turn that leaves what the user is typing.
+  function askSlower(text: string) {
+    const typed = draft;
+    void send(text);
+    setDraft(typed);
+  }
+
+  function quickReply(q: { send: string } | Extract<(typeof QUICK_REPLIES)[number], { fill: string }>) {
     if ("send" in q) return send(q.send);
     setDraft(q.fill);
     requestAnimationFrame(() => {
@@ -855,6 +867,7 @@ export function Chat() {
   const handlers = {
     onCite: setPaper,
     onRetry: send,
+    onSlower: askSlower,
     disabled: busy,
     onEdit: setEditing,
     onUndone: (s: Session) => updateLogged(s.id, (old) => ({ ...old, undone: true }), removedNote(s), "removed"),
@@ -878,13 +891,17 @@ export function Chat() {
   };
 
   return (
-    // Coach is a fixed-height column (#144): the document never scrolls; only the
-    // messages area does, and the composer is its last child, not position: fixed.
-    // The screen's full height (there is no top bar at any width), with
-    // room for the tab bar; while typing on a phone, the visible height
-    // above the keyboard.
+    <>
+    {/* Outside the column: its z-10 would keep the sheet under the tab bar. */}
+    <PaperSheet citation={paper} onClose={() => setPaper(null)} />
+    {/* Coach is a fixed-height column (#144): the document never scrolls; only the
+        messages area does, and the composer is its last child, not position: fixed.
+        The screen's full height (there is no top bar at any width), with
+        room for the tab bar; while typing on a phone, the visible height
+        above the keyboard. */}
     <div
       data-testid="coach"
+      data-demo-column={keyboard.height !== null ? "typing" : "rest"}
       style={keyboard.height !== null ? { height: `${keyboard.height}px`, paddingBottom: 0 } : undefined}
       className="fixed inset-x-0 top-0 z-10 flex h-dvh flex-col bg-canvas pb-tab-bar"
     >
@@ -971,7 +988,7 @@ export function Chat() {
           ))}
           {busy && (
             <li aria-label="Coach is thinking">
-              <Thinking />
+              {demoReplies ? <DemoSteps /> : <Thinking />}
             </li>
           )}
         </ol>
@@ -983,8 +1000,6 @@ export function Chat() {
           {wasDeleted && <ChatNote>This chat was deleted. Send your message to start a new one.</ChatNote>}
         </div>
       </div>
-
-      <PaperSheet citation={paper} onClose={() => setPaper(null)} />
 
       <SessionSheet
         session={editing}
@@ -1021,18 +1036,21 @@ export function Chat() {
             hit area (HIT_AREA_Y). */}
         <div
           className={
-            empty || loading
+            empty || loading || demoReplies
               ? "mb-2 flex flex-wrap justify-center gap-2 py-1"
               : "scrollbar-none -mx-4 mb-1 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6"
           }
           role="group"
           aria-label="Quick replies"
         >
-          {(empty || loading ? QUICK_REPLIES.slice(0, 2) : QUICK_REPLIES).map((q) => (
+          {(demoReplies ?? (empty || loading ? QUICK_REPLIES.slice(0, 2) : QUICK_REPLIES)).map((q) => (
             <button
               key={q.label}
               type="button"
               onClick={() => quickReply(q)}
+              // Demo only: a tapped suggestion takes no focus. Focus turns on the phone's
+              // keyboard mode, which moves the chip before the tap lands on it.
+              onMouseDown={demoReplies ? (e) => e.preventDefault() : undefined}
               disabled={busy || loading}
               className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-line bg-elevated px-3 text-sm font-medium whitespace-nowrap text-ink disabled:opacity-40`}
             >
@@ -1055,7 +1073,7 @@ export function Chat() {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
             rows={1}
-            placeholder="Ran 10 km in 50 min, effort 6"
+            placeholder={demoReplies ? "Tap a question above" : "Ran 10 km in 50 min, effort 6"}
             className="field-sizing-content max-h-36 min-h-12 flex-1 resize-none bg-transparent py-3 text-base placeholder:text-ink-muted focus:outline-none focus-visible:outline-none"
           />
           <button
@@ -1070,6 +1088,7 @@ export function Chat() {
       </div>
       </div>
     </div>
+    </>
   );
 }
 
@@ -1213,10 +1232,12 @@ function Message({
   onRuleNotNow,
   onReviewDraft,
   onDismissDraft,
+  onSlower,
 }: {
   item: Item;
   onCite: (c: Citation) => void;
   onRetry: (text: string, messageId?: string) => void;
+  onSlower: (text: string) => void;
   disabled: boolean;
   onEdit: (s: Session) => void;
   onUndone: (s: Session) => void;
@@ -1274,6 +1295,7 @@ function Message({
   }
   return (
     <div className="space-y-3">
+      <DemoAnswerNote text={item.text} />
       {item.logged.map((s) =>
         s.closed ? (
           <Answered key={s.id} what="logged session" label={sessionSummary(s)} />
@@ -1353,6 +1375,8 @@ function Message({
             onDismiss={() => onDismissProposal(ref, proposal)}
             onView={() => handProposalToPreview(ref, proposal)}
             onCite={onCite}
+            onSlower={() => onSlower("Make the slower version of this plan.")}
+            slowerDisabled={disabled}
           />
         );
       })}
@@ -1368,6 +1392,8 @@ function Message({
             onAccept={(indexes) => onAcceptChange(ref, proposal, indexes)}
             onDismiss={() => onDismissChange(ref, proposal)}
             onCite={onCite}
+            onSlower={() => onSlower("Make the slower version of this change.")}
+            slowerDisabled={disabled}
           />
         );
       })}

@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { localStore } from "@/lib/demo/storage";
+import Link from "@/components/app-link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getExercises, getSessions, type ExerciseEntry, type SetKind, type TemplateField, type TemplateValue } from "@/lib/api";
@@ -54,7 +55,7 @@ const UNDO_MS = 5000;
 
 function readRest(): number {
   try {
-    const n = Number(localStorage.getItem(REST_KEY));
+    const n = Number(localStore().getItem(REST_KEY));
     return Number.isInteger(n) && n >= 15 && n <= 600 ? n : DEFAULT_REST_S;
   } catch {
     return DEFAULT_REST_S;
@@ -63,7 +64,7 @@ function readRest(): number {
 
 function saveRest(seconds: number) {
   try {
-    localStorage.setItem(REST_KEY, String(seconds));
+    localStore().setItem(REST_KEY, String(seconds));
   } catch {
     // Not kept; the next workout starts at the default.
   }

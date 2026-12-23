@@ -155,6 +155,11 @@ def test_the_profile_alone_is_named_as_the_weekly_baseline_too(store):
         "8 km longest recent run (from the profile, updated 2026-11-15)"]
     assert any("the profile's longest run is 8 km" in n and "no other run with a distance is known from the last 4 weeks" in n
                for n in out["notes"])
+    # On the card: no "km you ran", because the weekly km come from the profile too.
+    assert out["short_start"] == (
+        "Week 1 has a long run of 3.5 km, and the longest recent run in your profile is 8 km. The week can hold at most "
+        "8.8 km in all, and the other 2 runs need room too. No other run with a distance is known from the last 4 weeks. "
+        "If you ran more than this, tell the coach.")
 
 
 def test_a_match_logged_before_the_four_weeks_keeps_the_limit(store):
@@ -207,6 +212,33 @@ def test_week_1_starts_with_a_shorter_long_run_when_the_week_has_no_room(store):
     assert "80% of it is 12.0 km" in note and "at most 11.0 km" in note and "L1b" in note
     assert "the profile's longest run is 15 km" in note and "beside 2 other runs of 3.5 km" in note
     assert "one or two" in note and "offer to raise it" in note and "not in the log" in note
+    # The plan card shows the same reason itself, in plain words without rule codes.
+    assert out["short_start"] == (
+        "Week 1 has a long run of 5 km, and the longest recent run in your profile is 15 km. The week can hold at most "
+        "11 km in all, 10% more than the 10 km you ran in the last 7 days, and the other 2 runs need room too. "
+        "If you ran more than this, tell the coach.")
+
+
+def test_a_run_before_the_four_weeks_isnt_named_as_a_run_in_them(store):
+    """Logged 29 days ago: in the 30 days of the longest run, not in the 28 of the weekly km."""
+    log(store, 29, 7)
+    profile_longest(store, 8, days_ago=3)
+    weeks = [(1, 2.5), (3, 2.5), (5, 3.5), (8, 2.5), (10, 3), (12, 3.8), (15, 3), (17, 3), (19, 4.2)]
+    lighter = [run(22, 2.5, 20, 3), run(24, 2.5, 20, 3), run(26, 3, 25, 3)]
+    out = propose(store, sessions=[run(offset, km) for offset, km in weeks] + lighter)
+    known = "o other run with a distance is known from the last 4 weeks"
+    assert known in out["short_start"] and "km you ran" not in out["short_start"]
+    assert any(known in n for n in out["notes"])
+
+
+def test_the_card_reason_names_no_other_runs_when_there_are_none(store):
+    log(store, 10, 20)
+    log(store, 12, 4)
+    out = propose(store, sessions=[run(5, 6.5), run(12, 7), run(19, 7.5), run(26, 5, 35, 3)])
+    assert out["short_start"] == (
+        "Week 1 has a long run of 6.5 km, and your longest run in the last 30 days is 20 km. The week can hold at most "
+        "6.6 km in all, 10% more than your average of 6 km a week over the last 4 weeks. "
+        "If you ran more than this, tell the coach.")
 
 
 @pytest.mark.parametrize("week1, problem", [
@@ -277,7 +309,8 @@ def test_a_logged_long_run_isnt_blamed_on_the_profile(store):
 
 def test_no_note_when_the_long_run_starts_near_the_longest(store):
     history(store)
-    assert not any("offer to raise it" in n for n in propose(store)["notes"])
+    out = propose(store)
+    assert not any("offer to raise it" in n for n in out["notes"]) and out["short_start"] is None
 
 
 def make_plan(store, sessions) -> list[dict]:

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/app-link";
 import { useState } from "react";
 import { ApiError, type Citation, type PlanProposal } from "@/lib/api";
 import { chipFor, liveChips, onePerPaper, ruleCodes } from "@/lib/citations";
@@ -8,6 +8,7 @@ import { SENSITIVE } from "@/lib/discreet";
 import { dateRange, KIND_WORD, weekChip, weekVolume } from "@/lib/plans";
 import { CoachOrbMark } from "./coach-orb";
 import { CheckIcon, PlanIcon } from "./icons";
+import { LoadNotes } from "./load-notes";
 import { SourceChips } from "./paper-sheet";
 import { Button } from "./states";
 
@@ -25,6 +26,8 @@ export function PlanProposalCard({
   onDismiss,
   onView,
   onCite,
+  onSlower,
+  slowerDisabled,
 }: {
   proposal: PlanProposal;
   status: "open" | "accepted" | "dismissed";
@@ -35,6 +38,9 @@ export function PlanProposalCard({
   onView?: () => void;
   /** Open the paper behind a source chip (#171). Without it, no chips. */
   onCite?: (c: Citation) => void;
+  /** Ask the coach for the slower version of a faster plan, as a new chat turn. */
+  onSlower?: () => void;
+  slowerDisabled?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,6 +132,18 @@ export function PlanProposalCard({
       </div>
 
       {plan.rationale && <p className="mt-3 pl-11 text-sm">{plan.rationale}</p>}
+      {proposal.short_start && (
+        <p {...SENSITIVE} data-testid="short-start" className="mt-2 pl-11 text-sm text-ink-muted">
+          {proposal.short_start}
+        </p>
+      )}
+      <LoadNotes
+        advice={proposal.load_advice}
+        limit={proposal.load_limit}
+        className="mt-2 pl-11"
+        onSlower={status === "open" ? onSlower : undefined}
+        disabled={busy || slowerDisabled}
+      />
       {said.length > 0 && (
         // What the user said that shaped the plan (#135), in their words.
         <p className="mt-2 pl-11 text-sm text-ink-muted">

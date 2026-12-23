@@ -158,3 +158,54 @@ def test_a_change_proposal_is_applied_in_one_transaction_and_refused_when_stale(
         store.apply_plan_changes(plan["id"], fresh, plans.plan_version, {},
                                  [(p["id"], {"date": "2026-11-28"})], [{**PLANNED, "title": ""}])
     assert store.planned_sessions(plan_id=plan["id"])[0]["date"] == "2026-11-25"
+
+
+CHOICE = {"choice": "faster", "max_pct": 20, "default_pct": 10, "limit_pct": 30, "chosen_on": "2026-11-18"}
+
+
+def test_the_load_choice_is_stored_changed_and_cleared(conn):
+    """20261223120000_plan_load_choice.sql."""
+    import plans
+    alice, bob = make_store(conn), make_store(conn)
+    plan = alice.insert_plan({**PLAN, "load_choice": CHOICE}, [PLANNED])
+    assert plan["load_choice"] == CHOICE and alice.plans()[0]["load_choice"] == CHOICE
+    assert bob.insert_plan(PLAN, [])["load_choice"] is None
+
+    def change(changes: dict):
+        version = plans.plan_version(alice.plans()[0], alice.planned_sessions(plan_id=plan["id"]))
+        alice.apply_plan_changes(plan["id"], version, plans.plan_version, changes, [], [])
+        return alice.plans()[0]["load_choice"]
+
+    assert change({"load_choice": {**CHOICE, "max_pct": 25}})["max_pct"] == 25
+    assert change({"weeks": 7})["max_pct"] == 25
+    with bob._as_user() as c:  # RLS: another user's choice can't be read or changed
+        assert c.execute("select load_choice from public.training_plans where id = %s", (plan["id"],)).fetchall() == []
+        assert c.execute("update public.training_plans set load_choice = null where id = %s returning id",
+                         (plan["id"],)).fetchall() == []
+    assert change({"load_choice": None}) is None
+
+
+@pytest.mark.parametrize("bad", ['[]', '"faster"', 'null', '{"choice": "%s"}' % ("x" * 1100)])
+def test_a_load_choice_is_a_small_object(conn, bad):
+    store = make_store(conn)
+    plan = store.insert_plan(PLAN, [])
+    with pytest.raises(psycopg.errors.CheckViolation), store._as_user() as c:
+        c.execute("update public.training_plans set load_choice = %s::jsonb where id = %s", (bad, plan["id"]))
+
+
+def test_before_the_load_choice_migration_plans_still_work(conn):
+    import plans
+    store = make_store(conn)
+    with store.conn.transaction(force_rollback=True):
+        store.conn.execute("alter table public.training_plans drop column load_choice")
+        plan = store.insert_plan({**PLAN, "load_choice": CHOICE}, [PLANNED])
+        assert plan["load_choice"] is None and store.plans()[0]["load_choice"] is None
+        rows = store.planned_sessions(plan_id=plan["id"])
+        store.apply_plan_changes(plan["id"], plans.plan_version(store.plans()[0], rows), plans.plan_version,
+                                 {"weeks": 7, "load_choice": CHOICE}, [], [])
+        assert store.plans()[0]["weeks"] == 7
+        store.update_plan(plan["id"], {"name": "Renamed"})
+        # The choice alone, with nothing else to change on the plan.
+        store.apply_plan_changes(plan["id"], plans.plan_version(store.plans()[0], rows), plans.plan_version,
+                                 {"load_choice": CHOICE}, [], [])
+        assert store.plans()[0]["name"] == "Renamed"
