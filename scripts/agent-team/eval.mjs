@@ -88,6 +88,7 @@ export function claudeRunner({ dir, agent, prompt, maxTurns = 8, budget = 0.5 })
       num_turns: o.num_turns ?? null,
       duration_ms: o.duration_ms ?? null,
       tokens: (u.input_tokens ?? 0) + (u.output_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
+      usage: { input: u.input_tokens ?? 0, cache_write: u.cache_creation_input_tokens ?? 0, cache_read: u.cache_read_input_tokens ?? 0, output: u.output_tokens ?? 0 },
       cost: o.total_cost_usd ?? 0,
     };
   } catch {
@@ -110,7 +111,7 @@ export function scoreAgent({ root, dir, agent, runner = claudeRunner, ref = "", 
     }
     const run = runner({ dir, agent, prompt: c.prompt });
     const failed = run.isError ? ["run error"] : checkAnswer(run.answer, c);
-    const rec = { ts: now().toISOString(), key, agent, case: c.id, ref, pass: failed.length === 0, failed, model: run.model ?? null, num_turns: run.num_turns, duration_ms: run.duration_ms, tokens: run.tokens, cost: run.cost };
+    const rec = { ts: now().toISOString(), key, agent, case: c.id, ref, pass: failed.length === 0, failed, model: run.model ?? null, num_turns: run.num_turns, duration_ms: run.duration_ms, tokens: run.tokens, usage: run.usage ?? null, cost: run.cost };
     if (!run.isError) appendHistory(root, rec);
     results.push({ ...rec, cached: false, answer: run.answer }); // the answer is shown with --show, never stored
   }
