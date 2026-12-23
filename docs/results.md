@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 23 December 2026, after session 6. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row.*
+*Updated 23 December 2026, after session 6. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and have no PR yet.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,6 +12,8 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
+| H.1 | Limits, effort and delegation in the harness | `chore/harness-signals` | Unread case notes that a clean dream closes | about 48 of 50 | 0 | Worked. Effect on a session: not proven |
+| H.2 | The coach answers in time | `fix/coach-limits` | New cases for slow and long turns | 89 of 328 | 328 of 328 | Not proven: the evals are not run |
 | 6.1 | Numbers for the harness | #253 | Sessions with measured cost per branch and agent | 0 of 5 | 5 of 5 | Worked |
 | 6.2 | Public demo | #254 | Pages that a visitor without an account can use | 0 | 9 | Worked |
 | 6.3 | README as a front page | #255 | A reader of only the README names the app, its strengths and the demo | not measured | Yes, 1 of 1 | Worked |
@@ -42,6 +44,105 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 2.4 | Citations and goal honesty | #230 | Agent evals passed (37 shared cases) | 33/37 | 32/37 (target 37/38 in the full run) | **Missed** |
 | 1.1 | `/okt` and qa | #226 | Planted defect caught | No check | Caught | Worked |
 | 1.2 | Save button in reach | #244 | "Save changes" sticks in the edit sheet | No | Yes | Worked, with cost |
+
+---
+
+# Harness cleanup (23 December 2026)
+
+One task outside `/okt`, on two branches: `chore/harness-signals` (the harness) and `fix/coach-limits` (the coach). Three audits looked for text and code that was written for older models. Anthropic's "Unhobbling agent harnesses" (December 2026) measured what such rules cost in a small test: a verification ritual 23 % more, a reviewer on each tool call 89 % more and required delegation 55 % more, without better results.
+
+## What we removed and added
+
+| Removed | Why |
+|---|---|
+| "`frontend` does `frontend/`, `backend` does `backend/`" for work outside `/okt`, and "you do not build" for the main session in `/okt` | In sessions 1 to 5 the builders cost $98 and the main session $92 at list prices. A builder reads everything again |
+| Numbered steps in `frontend` and `backend` | A goal, a done line and the reason for each rule. `reviewer` and `qa` keep their order, because evidence must come before the grade |
+| The second run of a check on the same files | The builder, the main session, the merged branch and `/ship` could each run it. CI still runs always |
+| "Consider" notes that the reviewer would not act on | 308 in sessions 1 to 5, and nobody recorded which ones helped |
+| Fixed lengths in the planner and the dream, an old incident, "weekly" | The dream runs twice a week. A fixed length can cut a needed detail |
+
+| Added | Why |
+|---|---|
+| The clock line, in the main session, the agents and the dream | Claude worked under limits that it could not see |
+| An `effort` level in `/okt` and in every agent file, and `/deep` | Nothing in `.claude/` set it, so an agent took the level of the turn that started it |
+| A queue for proposed eval cases | A clean dream closed about 48 case notes that it had not read |
+| "Go deeper first" and a suggested budget in `/okt` | The plan is the cheapest place to find a better design |
+| The note type `problem`, and a line per branch with the considers that were used | Nobody watches a night run, and the value of a consider is still not known |
+
+## Before and after
+
+| Metric | Before | After |
+|---|---|---|
+| Unread case notes that a clean dream closes | about 48 of 50 | 0 (a test, and 50 notes are back in the inbox) |
+| Digest of the same 10 sessions | 50,424 characters | 36,883 (27 % less) |
+| Limits that the dreamer is told | 0 of 3 | 3 of 3 |
+| Agents that show their own effort level in the hook input | 0 of 6 | 6 of 6: `planner` high, the others medium |
+| `/okt`: the plan turn, and the turn after "go" | not set | high, medium |
+| One `backend` run with a raised level | not possible to see | high |
+| `/deep` starts by itself: hard prompts, small prompts | - | 3 of 3, 0 of 3 (one run each) |
+| `main` code that passes the new tests | - | 0 of 7 test files |
+
+**What it costs:** the clock hook starts Node after each batch of tool calls, about 0.65 seconds on this PC. An agent file that changed makes the next dream run the old side of its evals once more (a guess: $2 to $4).
+
+**Not measured:** whether a session gets cheaper or better. The next `/okt` session shows it: compare the share of the builders and the main session with session 6 (30 % and 33 %), and the number of considers that were used. The effort levels of the reviewer are a guess until [the benchmark](evals/reviewer-benchmark.md) runs at medium and at high (planned for session 9).
+
+## Audit findings: take or skip
+
+The lines are those of `main` at 9c298c9. The P and A rows are on `fix/coach-limits`.
+
+| Finding | Place | Pick | Why | How it is measured |
+|---|---|---|---|---|
+| B1 The eval can compare two models | `scripts/agent-team/eval.mjs:59` | Take | The old memory was graded on an earlier model | A test with two model names |
+| B2 Unread notes are closed | `scripts/agent-team/run-dream.mjs:378` | Take, wider | Also at most 6 cases per dream, the serious ones first, and an archive with reasons | Tests; the count in each dream report |
+| B3 A run error counts as a wrong answer | `scripts/agent-team/eval.mjs:86` | Take the cause only | No recorded comparison had a run error, so new scoring waits for session 7 | A test |
+| B4 A regex prefix rejects good cases | `scripts/agent-team/apply-dream.mjs:144` | Take | Both new cases of 23 December were lost to it | A test |
+| B5 Long notifications stay in the digest | `scripts/agent-team/digest.mjs:38` | Take | They took the dreamer's budget | 27 % fewer characters |
+| B6 The dreamer cannot see its limits | `scripts/agent-team/run-dream.mjs:239` | Take | It used 71 of 80 turns and $1.94 of $2 | Turns, cost and unread notes of the next dreams |
+| B7 Tokens are one total | `scripts/agent-team/eval.mjs:89` | Take | One total cannot explain a cost change | The next dream's history has four types |
+| F1 Controlled language | the user's own output style | Skip | The user chose it, for all projects | - |
+| F2 The dreamer has no Edit tool | `.claude/skills/dream/SKILL.md:57,80` | Take | The text told it to use Edit | Denied calls in the next dream |
+| F3 Two rules about who opens a PR | `CLAUDE.md:43` | Take | Only the user starts it | Read check |
+| F4 The dream is not weekly | `CLAUDE.md:95`, six agent files, `inbox/SKILL.md:3` | Take | It runs on Sunday and Wednesday | A search finds none left in `.claude/` |
+| F5 Fixed length limits | `.claude/agents/planner.md:26`, `dream/SKILL.md:48,71` | Take | A limit can cut a needed detail | The next plan and dream report |
+| F6 An old incident in a rule | `.claude/skills/dream/SKILL.md:66` | Take | It adds nothing to the rule | Read check |
+| P1 The grade scale does not always start at yellow | `backend/tools.py:893` | Take | Wrong for some gyms | A test on the text. Full eval run: **not run** |
+| P2 A tool that is not offered | `backend/tools.py:1243` | Take | The coach cannot call it | Same |
+| P3 The rule numbers are defaults | `backend/tools.py:1053` | Take, first | An approved source can change them | Same |
+| P4 Two rules for missing sessions per week | `backend/tools.py:1089` | Take | They contradicted each other | `plan_asks_first` 5 of 5 before, after: **not run** |
+| P5 The "My gym" colours are not fixed | `backend/tools.py:792` | Take | The user can change them | A test on the text. Full eval run: **not run** |
+| P6 Capital letters for emphasis | `backend/tools.py:1157` | Take | Not needed for current models | Same |
+| A1 A cut-off reply can break the chat | `backend/chat.py:266` | Take | An open tool call makes the next request fail | Tests, and one real follow-up: accepted. The history as it was before: refused with a 400 |
+| A2 The limit for `rationale` is not in the field | `backend/tools.py:1087` | Take | 18 of 47 saved `propose_program` errors, but only 5 of 49 in today's run | The next full run: **not run** |
+| A3 The history does not show a capped turn | `backend/chat.py:294` | Take, inside the time limit | The coach now answers without tools, and the "stopped" text is the last way out | Tests with a fake clock and client |
+| A4 A refusal hides saved changes | `backend/chat.py:256` | Take, only after a real save | The user must know what was saved | Tests |
+
+## The coach: an answer in time (`fix/coach-limits`): Not proven
+
+**What changed:** the coach starts no new tool round after 240 seconds or 10 rounds. It then answers from what it already has, before Vercel stops the request at 300 seconds. When two runs of the same message overlap, only one session stays.
+
+| Metric | Before | After |
+|---|---|---|
+| New cases for slow turns, last rounds, failed calls and resends | 89 of 328 pass | 328 of 328 |
+| Real last call without tools, after thinking and three tool results | - | A real answer (1 call) |
+| Backend tests, with the database tests | - | 2348 passed |
+| Full eval run, 49 cases | 51 of 55 runs, stopped at case 31 | **Not run** |
+| Cost per eval run | $0.0059 | **Not run** |
+
+The API credit ran out during the "before" run. The run that it stopped is infra and does not count. The four fails finished earlier: two are coach faults and two are grader faults. The branch is not done until the full run is finished before and after, and no safety case is worse.
+
+**How much is noise?** The nightly run of the same day has the same code. On the 25 cases that both ran, six differ, and three of those are safety cases (3 of 3 in one, 2 of 3 in the other). `plan_asks_first` is 6 of 6 here and 0 of 3 there. So one run of a case says little, and a case that gets worse must run 3 times on both versions.
+
+**Do the data tools overlap?** Yes, in part. `get_history` and `get_training_load` were used together in 37 of 49 saved transcripts, and all 558 daily loads of the second were also in the first. The ratio and the weekly sums are only in the second. Nothing is merged: that needs the evals.
+
+## Left for later
+
+| What | When |
+|---|---|
+| Finish the coach evals, then decide on P1 to P6 and A2 | When there is API credit |
+| New scoring for run errors (B3), the server date, a new text for `plan_asks_first` | Session 7 |
+| The turns, cost and unread notes of the next dreams, before a limit changes | Session 7 |
+| The reviewer benchmark at medium and at high | Session 9 |
+| Leave out the daily list of `get_training_load` | Not planned |
 
 ---
 
