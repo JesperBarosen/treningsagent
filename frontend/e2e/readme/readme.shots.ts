@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const OUT = "../docs/screenshots/readme";
@@ -27,4 +28,32 @@ test("coach", async ({ page }) => {
   await label.evaluate((el) => el.scrollIntoView({ block: "start" }));
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${OUT}/coach.png` });
+});
+
+// The picture in a link preview (app/demo/layout.tsx): the two pictures above, on the app's own colours and font.
+test("link preview", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, colorScheme: "dark", isMobile: false });
+  await page.goto("/demo/coach");
+  await page.evaluate(() => document.fonts.ready);
+  const [today, coach] = ["today", "coach"].map((n) => `data:image/png;base64,${readFileSync(`${OUT}/${n}.png`, "base64")}`);
+  await page.evaluate(
+    async ([a, b]) => {
+      const phone = (src: string, top: number) =>
+        `<img src="${src}" style="width:290px;border-radius:28px;border:1px solid var(--line);margin-top:${top}px;align-self:flex-start">`;
+      const card = document.createElement("div");
+      card.style.cssText =
+        "position:fixed;inset:0;z-index:9999;display:flex;gap:28px;padding-left:64px;overflow:hidden;background:var(--canvas);color:var(--ink)";
+      card.innerHTML = `
+        <div style="width:460px;align-self:center;margin-right:16px">
+          <p style="font-size:30px;font-weight:700;color:var(--accent)">treningsagent</p>
+          <p style="font-size:58px;line-height:1.08;font-weight:800;margin-top:20px">An AI coach for running and climbing</p>
+          <p style="font-size:30px;line-height:1.3;margin-top:28px;color:var(--ink-muted)">Try the demo. No account needed.</p>
+        </div>${phone(a, 56)}${phone(b, 112)}`;
+      document.body.append(card);
+      await Promise.all([...card.querySelectorAll("img")].map((i) => i.decode()));
+    },
+    [today, coach],
+  );
+  await page.screenshot({ path: "app/demo/opengraph-image.png" });
+  await page.close();
 });

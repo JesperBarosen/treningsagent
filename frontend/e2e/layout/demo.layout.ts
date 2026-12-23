@@ -103,3 +103,21 @@ test("demo: a source sheet on Coach clears the tab bar", async ({ page }) => {
     expect(onTop, `${width}px: the link is not covered`).toBe(true);
   }
 });
+
+test("a link to the demo has a preview picture that opens without an account", async ({ playwright, baseURL }) => {
+  const visitor = await playwright.request.newContext({ baseURL });
+  for (const path of ["/demo", "/demo/plan"]) {
+    const html = await (await visitor.get(path)).text();
+    const tag = (p: string) => html.match(new RegExp(`<meta (?:property|name)="${p}" content="([^"]*)"`))?.[1];
+    expect(tag("og:title"), path).toBe("An AI coach for running and climbing");
+    expect(tag("twitter:card")).toBe("summary_large_image");
+    expect(tag("og:image:alt")).toContain("Today page");
+    expect([tag("og:image:width"), tag("og:image:height")]).toEqual(["1200", "630"]);
+    const { pathname, search } = new URL(tag("og:image")!);
+    const picture = await visitor.get(pathname + search, { maxRedirects: 0 });
+    expect(picture.status()).toBe(200);
+    expect(picture.headers()["content-type"]).toBe("image/png");
+  }
+  expect(await (await visitor.get("/sign-in")).text()).not.toContain("og:image");
+  await visitor.dispose();
+});
