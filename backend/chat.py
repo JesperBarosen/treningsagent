@@ -24,6 +24,7 @@ MAX_STEPS = 10  # max tool rounds per user message, guards against runaway loops
 ROUNDS_UNTIL_S = 240  # no new tool round after this, and a round's model call is cut here
 TOOLS_UNTIL_S = 260  # a tool that has not started by now is not run
 ANSWER_UNTIL_S = 285  # the last call, without tools, is cut here; the rest is for storing the turn
+KILLED_AT_S = 300  # maxDuration in vercel.json: nothing of a run goes on after this
 CALL_TRIES = 3  # tries per model call, as many as the SDK makes by default
 MAX_TOKENS = 16000  # room for a whole plan in one propose_program call
 ANSWER_MAX_TOKENS = 4000  # the last call writes only the answer, and has as little as 25 s

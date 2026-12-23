@@ -12,6 +12,7 @@ import uuid
 
 import anthropic
 import httpx2
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
@@ -309,8 +310,10 @@ def test_a_resend_gets_the_stored_answer_and_saves_nothing(clock, store, post, s
     assert again.json()["reply"] == first.json()["reply"] and sessions(store) == 1
 
 
-def test_a_resend_while_the_first_still_runs_keeps_one_session(clock, store, post):
-    """The app offers "Send again" 60 s after a reload; the first may still run."""
+def test_without_the_lock_both_sessions_stay(clock, store, post):
+    """The app never deletes a session by itself: the user can remove one that is
+    there twice (tests/test_overlapping_runs.py has the lock)."""
+    store.lock_error = psycopg.OperationalError("down")
     message_id = str(uuid.uuid4())
     slow = TimedClient(clock, (1, call(*LOG)), (1, say("From the first.")))
     answer = slow.create
@@ -320,9 +323,7 @@ def test_a_resend_while_the_first_still_runs_keeps_one_session(clock, store, pos
         assert post(message_id, (1, call(*LOG)), (1, say("From the resend."))).status_code == 200
         return answer(**kwargs)
     slow.create = meanwhile
-    body = post(message_id, client=slow).json()
-    assert body["reply"] == "From the resend."  # stored first, so it counts
-    assert [r["id"] for r in store.rows] == [body["logged_sessions"][0]["id"]]
+    assert post(message_id, client=slow).json()["reply"] == "From the resend." and sessions(store) == 2
 
 
 def test_a_turn_that_saved_goes_after_another_devices_turn(clock, store, post):
@@ -342,6 +343,26 @@ def test_a_turn_that_saved_goes_after_another_devices_turn(clock, store, post):
     said = [e["content"] for e in store.chats[first["conversation_id"]] if isinstance(e["content"], str)]
     assert said == ["Ran 10 km", "Hello", "Ran 10 km"]
     api_accepts(res.json()["history"])
+
+
+def test_a_turn_that_saved_goes_after_several_turns(clock, store, post, monkeypatch):
+    """Another turn can land between the reload of the chat and the save."""
+    first = post(str(uuid.uuid4()), (1, say("Hi."))).json()
+    cid, real, left = first["conversation_id"], store.append_events, [3]
+
+    def append(conversation_id, base, events, create):
+        if left[0]:
+            left[0] -= 1
+            real(cid, len(store.chats[cid]), [{"role": "user", "content": f"Hello {left[0]}", "ui": {"kind": "user"}},
+                                              {"role": "assistant", "content": [{"type": "text", "text": "Hi."}],
+                                               "ui": {"kind": "agent"}}], create=False)
+        return real(conversation_id, base, events, create)
+    monkeypatch.setattr(store, "append_events", append)
+    body = {"conversation_id": cid, "history": first["history"], "stored": True}
+    res = post(str(uuid.uuid4()), (1, call(*LOG)), (1, say("Logged.")), **body)
+    assert res.status_code == 200 and res.json()["saved"] and sessions(store) == 1
+    left[0] = 1  # a turn that saved nothing can be sent again
+    assert post(str(uuid.uuid4()), (1, say("Hi.")), **body).status_code == 409
 
 
 # --- Any turn ---------------------------------------------------------------------------------------

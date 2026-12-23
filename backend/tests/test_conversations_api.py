@@ -180,7 +180,9 @@ def test_a_resent_first_message_finds_its_chat(app, store):
     assert len(store.chats) == 1
 
 
-def test_a_resend_while_the_first_still_runs_gets_the_first_answer(app, store):
+def test_without_the_lock_a_resend_still_gets_the_first_answer(app, store):
+    """Two runs at once (tests/test_overlapping_runs.py has the lock)."""
+    store.lock_error = DB_DOWN
     mid = str(uuid.uuid4())
     http, fake = app(say("Second answer"))
     answer = fake.create

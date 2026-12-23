@@ -1,4 +1,5 @@
 import json
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -12,6 +13,24 @@ def no_voyage_key(monkeypatch):
     """No test calls Voyage by accident (a loaded .env would give search a key);
     a test that wants the key sets it itself, or passes a fake client."""
     monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
+
+
+class FakeLock:
+    """db.MessageLock in memory: `held` is message id -> (holder, when it ends)."""
+
+    def __init__(self, held: dict, message_id: str):
+        self.held, self.message_id = held, message_id
+
+    def take(self, seconds: float) -> bool:
+        holder, ends = self.held.get(self.message_id, (None, 0.0))
+        if holder is not None and time.perf_counter() < ends:
+            return False
+        self.held[self.message_id] = (self, time.perf_counter() + seconds)
+        return True
+
+    def close(self) -> None:
+        if self.held.get(self.message_id, (None,))[0] is self:
+            del self.held[self.message_id]
 
 
 class FakeStore:
@@ -43,6 +62,13 @@ class FakeStore:
         self.chats: dict[str, list[dict]] = {}
         self.load_error: Exception | None = None
         self.save_error: Exception | None = None
+        self.locks: dict = {}  # the chat messages being answered (FakeLock)
+        self.lock_error: Exception | None = None
+
+    def message_lock(self, message_id: str) -> FakeLock:
+        if self.lock_error:
+            raise self.lock_error
+        return FakeLock(self.locks, message_id)
 
     def insert_session(self, row: dict, climbs: list[dict] = ()) -> int:
         session_id = len(self.rows) + 1

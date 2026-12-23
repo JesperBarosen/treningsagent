@@ -60,6 +60,43 @@ def connect(url: str | None = None) -> psycopg.Connection:
     return psycopg.connect(url, autocommit=True, prepare_threshold=None, row_factory=dict_row)
 
 
+class MessageLock:
+    """Held while one run answers a chat message, so that a second run of the
+    same message, maybe on another server, does not ask the coach too.
+
+    An advisory lock of a transaction on a connection of its own: the store's
+    connection commits each call, and a session's lock would be left behind in
+    Supabase's transaction pooler, which gives each transaction any of its
+    connections. Postgres frees the lock when the transaction ends: by close(),
+    when the connection is lost (the function was killed), and at the latest
+    after the time given to take(), because the transaction then has been idle
+    for too long. So a run that is frozen or gone never holds a message longer."""
+
+    def __init__(self, like: psycopg.Connection, key: str):
+        """On the database that `like` is connected to."""
+        self.key = key
+        self.conn = psycopg.connect(**{**like.info.get_parameters(), "password": like.info.password,
+                                       "connect_timeout": 5}, prepare_threshold=None, row_factory=dict_row)
+
+    def take(self, seconds: float) -> bool:
+        """Try once, for at most `seconds`. False when another run has it;
+        nothing is left open then, so a wait keeps no pooler connection."""
+        got = self.conn.execute(
+            "select set_config('idle_in_transaction_session_timeout', %s, true),"
+            " pg_try_advisory_xact_lock(hashtextextended(%s, 0)) as got",
+            (f"{max(round(seconds * 1000), 1)}ms", self.key)).fetchone()["got"]
+        if not got:
+            self.conn.rollback()
+        return got
+
+    def close(self) -> None:
+        try:
+            self.conn.rollback()
+        except psycopg.Error:
+            pass  # the lock ended by itself, and the connection with it
+        self.conn.close()
+
+
 def ensure_auth_user(conn: psycopg.Connection, user_id: str) -> None:
     """Make sure `user_id` exists in auth.users, so rows can reference it.
 
@@ -97,6 +134,10 @@ class PostgresStore:
             self.conn.execute("set local role authenticated")
             self.conn.execute("select set_config('request.jwt.claims', %s, true)", (claims,))
             yield self.conn
+
+    def message_lock(self, message_id: str) -> MessageLock:
+        """The lock for this user's chat message, not taken yet."""
+        return MessageLock(self.conn, f"chat message {self.user_id} {message_id}")
 
     # Context tags (N6) need migration 20261115140000_add_session_tags.sql. Until it
     # runs, reads leave tags out and writes drop them, so nothing breaks. "Present"
