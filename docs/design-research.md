@@ -413,9 +413,9 @@ injury.
 - **Key result.** Runners increasing weekly distance by more than 30% had more
   *distance-related* injuries than those under 10% (hazard ratio about 1.6,
   with a confidence interval that includes no effect). The number comes from
-  one study (P37) and counts only that group of injuries; for all injuries
-  together that study found no significant difference. The authors call the
-  evidence very limited.
+  one study (P37) and counts only that group of injuries. For all
+  running-related injuries the same comparison was 1.17 (95% CI 0.84 to 1.63,
+  Table 3), so no clear difference. The authors call the evidence very limited.
 - **Study type and size.** Systematic review of four studies.
 - **Evidence.** Weak: very few studies, mixed results.
 - **Principle.** Large jumps in running volume are the thing to avoid; the
