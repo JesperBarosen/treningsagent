@@ -235,7 +235,7 @@ export function createDemoBackend(today: string, { delay = 0 }: { delay?: number
     });
     const end = addDays(input.start_date, input.weeks * 7 - 1);
     const plan: Plan = {
-      ...input,
+      ...without(input, "context"),
       id,
       status: "active",
       ended_on: null,

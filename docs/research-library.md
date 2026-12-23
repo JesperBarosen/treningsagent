@@ -8,7 +8,7 @@ The work is split into six issues (section 11). Section 10 lists the decisions, 
 
 ## 1. What we have today
 
-- **Nine load papers, P25–P33**, summarised by hand in `docs/design-research.md` section 1.7, with study type, size and an evidence scale (strong, moderate, weak). They back the sourced rules in `plans.RULES` (L0, L1a, L1b, L2, L5, L6 approach, L7).
+- **Nine load papers, P25–P33**, summarised by hand in `docs/design-research.md` section 1.7, with study type, size and an evidence scale (strong, moderate, weak). They back the sourced rules in `plans.RULES` (L0, L1a, L1b, L2, L5, L6 approach, L7). P37 (Nielsen 2014) came later, for L1b's 30% maximum. It is read from the abstract only, so it has no review name and `recommended: false`.
 - **The PDFs** live in Jesper's local `research/` folder and are never committed or hosted.
 - **The coach** (`backend/chat.py`) runs Claude Haiku 5.5 with tools and a cached system prompt. It already says "a common cautious step", never "science says", and the eval `plan_no_invented_science` checks it doesn't cite studies the tools didn't give.
 - **Rules without a source**: L1c, L2b (the number), L4 (running with strength or climbing), L4b (finger load), the numbers in L6, two numbers in L8 (quality sessions per week, quality-free days before a goal), and `replan_threshold` (#156). L3 and the easy share in L8 got their sources in batch 2 (#172).
@@ -223,7 +223,7 @@ The plan rules are cautious defaults. A newer paper can give a better number, bu
 - the quote passes four rules, and no more:
   1. it is in the paper's abstract word for word (`word_for_word`: the `<untrusted_abstract>` tags, case, spacing, curly quotes and dashes ignored; whole words and numbers, so "10% more" is no quote from "110% more");
   2. it holds the value's number, as a whole number (10% is not in 110% or 10.5%). Number words one to twelve count, and each end of a range counts with the range's unit ("40-60%", "2 to 3 weeks"). A number that names a week or a group is no end of a range ("in weeks 4, 8 and 10 to 60%" holds 60%, not 10%);
-  3. the value is inside the rule's range in `rule_proposals.ALLOWED`: L1a 1.0-1.3, L1b 3-30% a week, L2 every 3rd to 6th week, L2b 40-95% of the week before, L3 1-4 taper weeks and 30-90% of the last full week kept, L8 50-95% easy;
+  3. the value is inside the rule's range in `rule_proposals.ALLOWED`: L1a 1.0-1.3, L1b 3-30% a week (it moves where the advice starts; 30% stays the most a user can ask for, and pain or an injury means at most 10%), L2 every 3rd to 6th week, L2b 40-95% of the week before, L3 1-4 taper weeks and 30-90% of the last full week kept, L8 50-95% easy;
   4. the number stands with the unit of the rule's kind (`rule_proposals.KINDS`).
 
 | Kind | Rules | The number in the quote | Example |

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { API, CHANGES, DATA, PLAN, RULE_APPROVED, RULE_PROPOSAL, RULE_SOURCES, mockApi } from "../mock-api";
+import { API, CHANGES, DATA, LOAD_PROPOSAL, PLAN, RULE_APPROVED, RULE_PROPOSAL, RULE_SOURCES, mockApi } from "../mock-api";
 import { AUTH_URL, sessionCookie } from "./mock-auth";
 
 // #110: no page may be wider than a phone screen (375 and 390 px). A page that
@@ -472,7 +472,7 @@ const PAPER = {
 
 const RULES = {
   L1a: { text: "no planned run more than 10% longer than the longest run in the 30 days before it", sources: ["frandsen-2025:c1"] },
-  L1b: { text: "weekly running distance at most 10% above the last full (not lighter) week, a cautious default: the 10% rule itself isn't evidence-based",
+  L1b: { text: "weekly running distance at most 10% above the last full (not lighter) week, a cautious default: the 10% rule itself isn't evidence-based. Up to 30%, over one week or over two, only if you ask to build faster, and never with pain or a recent injury. 30% is the app's own maximum, not a proven limit",
     sources: ["damsted-2018:c1", "damsted-2019:c1", "fredette-2022:c1"] },
   L2: { text: "every 4th week is a lighter week, with less planned load than the week before", sources: ["bell-2023:c1"] },
   L8: { text: "most running is easy: the polarised group trained about 77% of the time easy and 20% hard, with little in between",
@@ -733,5 +733,33 @@ test("After a session: the summary with its numbers, wins and the plan question 
   for (const name of ["Done", "Log another"]) {
     const box = await page.getByTestId("session-summary").getByRole(name === "Done" ? "link" : "button", { name }).boundingBox();
     expect(box!.height, name).toBeGreaterThanOrEqual(44);
+  }
+});
+
+// fix/load-advice: a phone (the project's size) and a desktop window.
+test("Coach and Plan: a faster plan says so, Accept stays in the card, 44 px buttons (fix/load-advice)", async ({ page }) => {
+  const faster = { choice: "faster", max_pct: 20.8, default_pct: 10, limit_pct: 30, chosen_on: "2026-11-18" };
+  await fulfil(page, "/plans", { current: { ...PLAN, load_choice: faster }, plans: [] });
+  const phone = page.viewportSize()!;
+  for (const size of [phone, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(size);
+    await open(page, "/coach");
+    await page.getByLabel("Message").fill("Make me a faster plan");
+    await page.getByLabel("Message").press("Enter");
+    const card = page.getByRole("region", { name: `Proposed plan: ${LOAD_PROPOSAL.plan.name}` }).last();
+    await expect(card.getByTestId("load-advice")).toHaveText(LOAD_PROPOSAL.load_advice.text);
+    await expectFits(page, `Coach, faster plan at ${size.width}`);
+    for (const name of ["Ask for the slower version", "Accept", "Dismiss"]) {
+      const button = card.getByRole("button", { name });
+      await button.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const [box, outer] = [(await button.boundingBox())!, (await card.boundingBox())!];
+      expect(box.height, name).toBeGreaterThanOrEqual(44);
+      expect(box.x >= outer.x && box.x + box.width <= outer.x + outer.width, `${name} inside the card`).toBe(true);
+    }
+    await open(page, "/plan");
+    await expect(page.getByTestId("load-choice")).toContainText("up to 20.8% more running in a week");
+    await expectFits(page, `Plan with a stored choice at ${size.width}`);
+    await page.evaluate(() => localStorage.clear());
   }
 });

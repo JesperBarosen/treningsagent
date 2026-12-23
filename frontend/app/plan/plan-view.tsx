@@ -14,6 +14,7 @@ import {
   getPlans,
   leavePlan,
   type Goal,
+  type LoadChoice,
   type Plan,
   type PlannedSession,
   type WeekMeta,
@@ -56,6 +57,15 @@ const CONFIRM: Record<Action, { question: string; yes: string }> = {
     yes: "Leave plan",
   },
 };
+
+/** The stored choice to build faster than the cautious default, in one line. */
+function loadChoiceLine(c: LoadChoice): string {
+  if (c.choice === "own") {
+    return `Your own plan builds faster than the cautious default of ${c.default_pct}%: up to ${c.max_pct}% more running in a week.`;
+  }
+  const on = new Date(`${c.chosen_on}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `You asked to build faster: up to ${c.max_pct}% more running in a week, above the cautious default of ${c.default_pct}% (chosen ${on}).`;
+}
 
 const DAY_FMT = { weekday: "short", timeZone: "UTC" } as const;
 
@@ -217,6 +227,11 @@ export function PlanView() {
         </div>
       </div>
       {hint && <p className="mt-2 text-sm text-ink-muted">{hint}. A week counts when 80 % of it is done, rest days included.</p>}
+      {plan.load_choice && (
+        <p {...SENSITIVE} data-testid="load-choice" className="mt-2 text-sm text-ink-muted">
+          {loadChoiceLine(plan.load_choice)}
+        </p>
+      )}
 
       {/* Days (#184) is a timeline from yesterday to next week; Weeks is the week-by-week view (#118). */}
       <Segmented label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />

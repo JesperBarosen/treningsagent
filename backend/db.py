@@ -28,11 +28,14 @@ SESSION_COLUMNS = ("id", "sport", "date", "duration_min", "effort", "notes", "di
 TEMPLATE_COLUMNS = ("id", "name", "sport", "core_fields", "fields", "position", "archived_at")
 EXERCISE_COLUMNS = ("id", "name", "archived_at")
 # jsonb columns: psycopg needs their Python values wrapped (text[] lists such as tags are not).
-JSON_COLUMNS = {"custom_values", "fields", "week_meta", "target", "injuries"}
+JSON_COLUMNS = {"custom_values", "fields", "week_meta", "target", "injuries", "load_choice"}
 PROFILE_COLUMNS = ("longest_run_km", "weekly_run_km", "climbing_level", "injuries", "sessions_per_week",
                    "preferred_days", "other_sports", "goals_note", "onboarding", "updated_at")
 PLAN_COLUMNS = ("id", "name", "goal_id", "start_date", "weeks", "week_meta", "status", "ended_on",
-                "rationale", "source", "created_at")
+                "rationale", "source", "created_at", "load_choice")
+# Columns whose migration may not have run yet: read through to_jsonb, which gives
+# null for a missing column instead of an error.
+LATE_COLUMNS = {"load_choice": "to_jsonb(training_plans) -> 'load_choice' as load_choice"}
 PLANNED_COLUMNS = ("id", "plan_id", "date", "slot", "sport", "template_id", "title", "target",
                    "status", "skip_reason", "session_id")
 PAUSE_COLUMNS = ("id", "start_date", "planned_end", "ended_on", "reason", "body_part", "pain",
@@ -120,7 +123,9 @@ class PostgresStore:
 
     @staticmethod
     def _params(row: dict) -> tuple:
-        return tuple(Jsonb(v) if k in JSON_COLUMNS else v for k, v in row.items())
+        # load_choice is cleared with a real null; its check refuses a json null.
+        return tuple(Jsonb(v) if k in JSON_COLUMNS and not (k == "load_choice" and v is None) else v
+                     for k, v in row.items())
 
     @staticmethod
     def _insert(conn: psycopg.Connection, table: str, row: dict) -> int:
@@ -532,7 +537,22 @@ class PostgresStore:
     # --- Training plans (#116) -------------------------------------------------------
     # Need migrations 20261118120000_create_training_plans.sql and
     # 20261118120100_create_planned_sessions.sql. Before they run, reads return
-    # nothing, like goals.
+    # nothing, like goals. The load choice needs 20261223120000_plan_load_choice.sql:
+    # before it runs, plans read and save without one.
+
+    @staticmethod
+    def _columns(columns: tuple[str, ...]) -> sql.Composed:
+        return sql.SQL(", ").join(sql.SQL(LATE_COLUMNS[c]) if c in LATE_COLUMNS else sql.Identifier(c) for c in columns)
+
+    @staticmethod
+    def _without_load_choice(write, row: dict):
+        """`write(row)`, and once more without load_choice when its column is missing."""
+        try:
+            return write(row)
+        except psycopg.errors.UndefinedColumn:
+            if "load_choice" not in row:
+                raise
+            return write({k: v for k, v in row.items() if k != "load_choice"})
 
     @staticmethod
     def _iso(row: dict) -> dict:
@@ -540,14 +560,14 @@ class PostgresStore:
 
     def _select(self, table: str, columns: tuple[str, ...], where: sql.Composable, order: str) -> sql.Composed:
         return sql.SQL("select {} from public.{} {} order by " + order).format(
-            sql.SQL(", ").join(map(sql.Identifier, columns)), sql.Identifier(table), where)
+            self._columns(columns), sql.Identifier(table), where)
 
     def _update(self, conn, table: str, columns: tuple[str, ...], row_id: int, changes: dict) -> dict | None:
         values = {**changes, "updated_at": datetime.now(timezone.utc)}
         query = sql.SQL("update public.{} set {} where id = %s returning {}").format(
             sql.Identifier(table),
             sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(k)) for k in values),
-            sql.SQL(", ").join(map(sql.Identifier, columns)))
+            self._columns(columns))
         row = conn.execute(query, (*self._params(values), row_id)).fetchone()
         return self._iso(row) if row else None
 
@@ -562,6 +582,9 @@ class PostgresStore:
 
     def insert_plan(self, row: dict, sessions: list[dict]) -> dict:
         """A plan and its planned sessions in one transaction: all or nothing."""
+        return self._without_load_choice(lambda r: self._insert_plan(r, sessions), row)
+
+    def _insert_plan(self, row: dict, sessions: list[dict]) -> dict:
         try:
             with self._as_user() as conn:
                 plan_id = self._insert(conn, "training_plans", row)
@@ -590,6 +613,12 @@ class PostgresStore:
         sessions)`) checked again inside the transaction, so a change made in
         between (the Plan view, a link) refuses it (RuntimeError) instead of
         being overwritten."""
+        return self._without_load_choice(
+            lambda changes: self._apply_plan_changes(plan_id, version, fingerprint, changes, updates, inserts),
+            plan_changes)
+
+    def _apply_plan_changes(self, plan_id: int, version: str, fingerprint, plan_changes: dict,
+                            updates: list[tuple[int, dict]], inserts: list[dict]) -> dict:
         try:
             with self._as_user() as conn:
                 row = conn.execute(self._select("training_plans", PLAN_COLUMNS, sql.SQL("where id = %s"),

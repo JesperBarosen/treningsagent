@@ -1,0 +1,40 @@
+key: nielsen-2014
+title: "Excessive progression in weekly running distance and risk of running-related injuries: an association which varies according to type of injury"
+authors: ["Nielsen RØ", "Parner ET", "Nohr EA", "Sørensen H", "Lind M", "Rasmussen S"]
+year: 2014
+journal: "Journal of Orthopaedic & Sports Physical Therapy"
+doi: "10.2519/jospt.2014.5164"
+pmid: "25155475"
+url: "https://pubmed.ncbi.nlm.nih.gov/25155475/"
+open_access: false
+licence: null
+study_type: prospective_cohort
+sample_size: 874
+population: "Healthy novice runners who started a self-structured programme, Denmark"
+evidence: weak
+evidence_reason: "Read from the abstract only. Exploratory, no significant difference for all injuries, and an interval that includes no effect."
+sports: [running]
+categories: [load, progression, injury]
+recommended: false      # not reviewed: the coach's search leaves it out, plan rules cite it
+summary: >
+  New runners were followed with GPS watches for a year, and 202 of 874 were
+  injured. Injury rates did not differ significantly between those who
+  increased weekly distance by under 10%, 10-30% and over 30%. A group of
+  distance-related injuries was more common above 30%, but not with
+  statistical certainty.
+why_recommended: >
+  Not recommended on its own: only the abstract has been read. Kept because it
+  is where the app's 30% maximum for a faster plan comes from.
+limits: >
+  Read from the abstract only. New runners, an exploratory study, and the
+  abstract does not define its "2-week period". The authors ask for trials.
+claims:
+  - id: c1
+    text: "For all running injuries there was no significant difference between new runners who increased weekly distance by under 10%, 10-30% and over 30%. Distance-related injuries alone were more common over 30% than under 10% (hazard ratio 1.59, 95% interval 0.96 to 2.66, P = .07), which is not statistically significant."
+    numbers: {threshold_high_pct: 30, threshold_low_pct: 10, hazard_ratio: 1.59, ci_low: 0.96, ci_high: 2.66}
+    context: "From a 1-year prospective cohort of 874 healthy novice runners in Denmark with GPS watches, 202 of them injured; about weekly distance increases and injury. Read from the abstract only, which does not define its 2-week period."
+    where: "Abstract"
+    categories: [load, progression, injury]
+    supports_rules: [L1b]
+reviewed_by: null
+reviewed_on: null

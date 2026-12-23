@@ -1,0 +1,46 @@
+import type { LoadAdvice, LoadLimit } from "@/lib/api";
+import { SENSITIVE } from "@/lib/discreet";
+
+/** What a proposed plan or change says about the weekly increase: that it is
+ *  faster than the cautious default, or why it stays there. The words are the
+ *  server's. With `onSlower`, a faster one offers the slower version. */
+export function LoadNotes({
+  advice,
+  limit,
+  className = "",
+  onSlower,
+  disabled,
+}: {
+  advice?: LoadAdvice | null;
+  limit?: LoadLimit | null;
+  /** Layout from the card or page around it. */
+  className?: string;
+  onSlower?: () => void;
+  disabled?: boolean;
+}) {
+  if (!advice && !limit) return null;
+  return (
+    <div className={`text-sm text-ink-muted ${className}`}>
+      {advice && (
+        <p {...SENSITIVE} data-testid="load-advice">
+          {advice.text}
+        </p>
+      )}
+      {limit && (
+        <p {...SENSITIVE} data-testid="load-limit">
+          {limit.text}
+        </p>
+      )}
+      {advice && onSlower && (
+        <button
+          type="button"
+          onClick={onSlower}
+          disabled={disabled}
+          className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline-offset-2 hover:underline disabled:opacity-40"
+        >
+          Ask for the slower version
+        </button>
+      )}
+    </div>
+  );
+}

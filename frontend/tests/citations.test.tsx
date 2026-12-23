@@ -62,7 +62,7 @@ const BELL: PaperSheetData = {
 const RULES = {
   L1a: { text: "no planned run more than 10% longer than the longest run in the 30 days before it", sources: ["frandsen-2025:c1"] },
   L1b: {
-    text: "weekly running distance at most 10% above the last full (not lighter) week",
+    text: "weekly running distance at most 10% above the last full (not lighter) week, a cautious default: the 10% rule itself isn't evidence-based. Up to 30%, over one week or over two, only if you ask to build faster, and never with pain or a recent injury. 30% is the app's own maximum, not a proven limit",
     sources: ["damsted-2018:c1", "damsted-2019:c1", "fredette-2022:c1", "fredette-2022:c2"],
   },
   L2: { text: "every 4th week is a lighter week", sources: ["bell-2023:c1", "bell-2023:c2"] },

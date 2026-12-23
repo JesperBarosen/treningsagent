@@ -45,6 +45,26 @@ QUALITY = ("strides", "intervals", "tempo")
 START_FLOOR = {"long_run": 0.8, "weekly": 0.7}
 START_FLOOR_WITH_PAIN = {"long_run": 0.6, "weekly": 0.5}
 MAX_PAIN_FOR_QUALITY = 2  # quality sessions only while pain stays at or below 2/10
+# When the weekly increase stays at 10%, also when the user asks to build faster
+# (`strict`, strict_limit): pain, an injury in the profile, or an injury break
+# that is on or ended this recently. 28 days is an app default with no source.
+STRICT_WEEKLY = 0.10
+RECENT_INJURY_DAYS = 28
+MAX_WEEKLY = 0.30         # the most a user can ask for: the app's own maximum
+
+
+def faster_text(value: float) -> str:
+    """The end of L1b's text: what holds above `value`, the default or a number the user approved."""
+    most = f"{MAX_WEEKLY:.0%}"
+    pain = f"at most {STRICT_WEEKLY:.0%} with pain or a recent injury"
+    own = f"{most} is the app's own maximum, not a proven limit"
+    if value >= MAX_WEEKLY:
+        return f"The same {most} holds over two weeks together, and {pain}. {own}"
+    return (f"Up to {most}, over one week or over two, only if you ask to build faster, and never with pain or "
+            f"a recent injury{f' ({pain})' if value > STRICT_WEEKLY else ''}. {own}")
+
+
+PROPOSAL_DAYS = 7         # how long a proposal can be accepted
 STATED_RUN_DAYS = 30      # a run the user mentions counts for P31 only within 30 days
 SAME_RUN_DAYS = 1         # a stated run is a logged one when it is at most this many days off
 SAME_RUN_KM = 0.5         # and its distance within the larger of this
@@ -64,10 +84,15 @@ _SOURCED = {
         "sources": ["frandsen-2025:c1"],
         "text": "no planned run more than 10% longer than the longest run in the 30 days before it"},
     "max_weekly_run_increase": {
-        "value": 0.10, "rule": "L1b", "source": "P29 (Damsted 2019), P30 (Fredette 2022)",
-        "sources": ["damsted-2018:c1", "damsted-2019:c1", "fredette-2022:c1", "fredette-2022:c2"],
+        # `value` is where the advice starts, `limit` the most a user can ask for.
+        # The limit also holds over two weeks: no full week more than 30% above
+        # the full week two before it (the paper's "2 weeks", read strictly).
+        "value": 0.10, "limit": MAX_WEEKLY, "rule": "L1b",
+        "source": "P29 (Damsted 2019), P30 (Fredette 2022), P37 (Nielsen 2014)",
+        "sources": ["damsted-2018:c1", "damsted-2019:c1", "fredette-2022:c1", "fredette-2022:c2",
+                    "nielsen-2014:c1"],
         "text": "weekly running distance at most 10% above the last full (not lighter) week, "
-                "a cautious default: the 10% rule itself isn't evidence-based"},
+                "a cautious default: the 10% rule itself isn't evidence-based. " + faster_text(0.10)},
     "deload_every": {
         "value": 4, "rule": "L2", "source": "P27 (Bell 2023)",
         "sources": ["bell-2023:c1", "bell-2023:c2"],
@@ -523,12 +548,59 @@ def create_plan(store, body: dict, today: date | None = None) -> dict:
     RuntimeError (a conflict) while another plan is active or paused (Q3)."""
     if current_plan(store):
         raise RuntimeError("there is already an active plan; leave or finish it first")
+    context = body.get("context")
+    body = {k: v for k, v in body.items() if k != "context"}
     # One-offs already on the plan's days keep their slots.
     taken = store.planned_sessions(since=monday(today or date.today()).isoformat()) if body.get("sessions") else []
     row, rows = validate_plan(body, goals=store.goals(), templates=store.templates(),
                               gym_list=store.gyms(), today=today, taken=taken)
-    plan = store.insert_plan(row, rows)
+    choice = _accepted_load(store, row, rows, context, today or date.today())
+    plan = store.insert_plan({**row, **({"load_choice": choice} if choice else {})}, rows)
     return get_plan(store, plan["id"])
+
+
+def _accepted_load(store, row: dict, rows: list[dict], context: dict | None, today: date) -> dict | None:
+    """The load rules once more when a plan is saved, worked out here from the
+    user's log, profile and breaks. Returns the plan's `load_choice`. A coach
+    plan that breaks a rule is refused (ValueError); a plan made by hand never is.
+
+    Three things come from the client and are trusted: `source` ("user" skips
+    the refusal), and in `context` the runs the user stated and the day of the
+    check, which both move the km a plan is compared with. So this stops a
+    mistake or an old proposal, not a user who changes the request to their
+    own plan. Advice or a choice from the client is never used.
+
+    `context`: what the coach knew (propose_program's `accept`). The history
+    counts as it was on `checked_on`, at most PROPOSAL_DAYS ago, so a run
+    logged since then doesn't refuse the plan; injuries count as they are now.
+    A week 1 that starts low is no reason to refuse here: it is on the easy
+    side, and the user has seen it."""
+    coach = row["source"] == "coach"
+    context = {k: v for k, v in (context or {}).items() if v is not None} if coach else {}
+    unknown = set(context) - {"injury_or_pain", "recent_runs", "faster_than_default", "checked_on"}
+    if unknown:
+        raise ValueError(f"context has unknown fields: {sorted(unknown)}")
+    checked_on = _date(context.get("checked_on", today), "checked_on")
+    if checked_on > today:
+        raise ValueError("checked_on is in the future")
+    if today - checked_on > timedelta(days=PROPOSAL_DAYS):
+        raise ValueError(f"this proposal is more than {PROPOSAL_DAYS} days old; ask the coach for a new one")
+    faster = _asked_faster(context.get("faster_than_default"))
+    pain = _is_pain(_text(context.get("injury_or_pain"), "injury_or_pain", 200, optional=True) or "none")
+    rules = rules_for(store)
+    since = (checked_on - timedelta(days=45)).isoformat()
+    logged = store.sessions_since(since) if hasattr(store, "sessions_since") else []
+    prof = (store.get_profile() if hasattr(store, "get_profile") else None) or {}
+    extra, _ = stated_runs(context.get("recent_runs"), prof, checked_on, logged)
+    strict = strict_limit(store, pain, rules, today) if coach else None
+    checks = check_rules(row, rows, logged + extra, checked_on, pain=pain, rules=rules, faster=faster,
+                         strict=bool(strict))
+    problems = [v for v in checks["violations"] if v not in checks["low_start"]]
+    if coach and problems:
+        raise ValueError("this plan breaks the load rules: " + "; ".join(problems)
+                         + (f". {strict['text']}" if strict else ".") + " Please ask the coach to make it again")
+    step = rules["max_weekly_run_increase"]["value"]
+    return load_choice(checks["steps"], "faster" if coach else "own", rules, step, today)
 
 
 def update_plan(store, plan_id: int, changes: dict, today: date | None = None) -> dict:
@@ -795,11 +867,17 @@ def _km(p: dict) -> float:
 
 def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, pain: bool = False, *,
                 reduced: dict[int, float] | None = None, l2_in_a_row: bool = False,
-                rules: dict | None = None) -> dict:
+                rules: dict | None = None, faster: bool = False, strict: bool = False) -> dict:
     """Check a proposed plan against the sourced load rules and the starting
     floor. Returns the violations (the proposal is refused while there are
     any), notes, and what the rules allow (`capacity`), so the coach can say
-    plainly when a goal can't be reached in time.
+    plainly when a goal can't be reached in time. `low_start` holds the
+    violations that only say week 1 starts too low.
+
+    The weekly increase (L1b): up to the rule's value (10%) is normal. With
+    `faster` (the user asked to build faster), up to its `limit` (30%) passes
+    and comes back as `load_advice`. `strict` (strict_limit) keeps it at 10%
+    at most, whatever the user asked. `steps` has each week's increase.
 
     `history`: the user's sessions from at least 30 days before the plan,
     including runs they stated but didn't log (#147); one marked
@@ -815,12 +893,14 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
 
     The weekly limit (L1b) comes before the long run's starting floor: when
     week 1 has no room for it, the floor comes down to what the week can hold,
-    and `short_start` in the result says why. The limit never moves.
+    and `short_start` in the result says why. The floor never asks for a week
+    above the default; a week that is above it has the room it has.
 
     `rules`: RULES with the user's approved sources (rules_for); the defaults
     when left out. An approved deload_factor adds the L2b check."""
     rules = rules or RULES
     violations: list[str] = []
+    low_start: list[str] = []
     notes: list[str] = []
     plan = {**row, "id": 0}
     start = _date(row["start_date"], "start_date")
@@ -860,6 +940,12 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     last_7 = sum(d for when, d in weekly_runs if base_end - timedelta(days=6) <= when <= base_end)
     avg_28 = sum(d for when, d in weekly_runs if today - timedelta(days=27) <= when <= today) / 4
     base = max(last_7, avg_28)
+    # The full week before that one, measured the same way, for the two-week limit.
+    week_ago = base_end - timedelta(days=7)
+    before, before_what = max(
+        (sum(d for when, d in weekly_runs if week_ago - timedelta(days=n) < when <= week_ago) / (n // 7), what)
+        for n, what in ((7, "the 7 days before the last 7"),
+                        (28, "a week on average in the 4 weeks before the last 7 days")))
     weekly_km = [0.0] * int(row["weeks"])
     for p in runs:
         weekly_km[week_index(plan, p["date"]) - 1] += _km(p)
@@ -867,7 +953,11 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     reduced = reduced or {}
     lighter = [k in ("deload", "taper") or i + 1 in reduced for i, k in enumerate(kinds)]
     step_rule = rules["max_weekly_run_increase"]
-    step = step_rule["value"]
+    step = min(step_rule["value"], STRICT_WEEKLY) if strict else step_rule["value"]
+    limit = step_rule["limit"]
+    most = limit if faster and not strict else step
+    steps, unknown = weekly_steps(weekly_km, kinds, lighter, reduced, base, before, step=step, most=most, limit=limit,
+                                  cite=_cite(step_rule, "P29/P30"), before_what=before_what)
 
     # The starting point (#147): week 1 near current form, not below it. The
     # rules above are ceilings on increases, never a reason to start lower.
@@ -882,7 +972,12 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
             # Is there room under the weekly limit beside the week's other runs, when
             # those start as low as the weekly floor lets them (a share of a usual run)?
             # If not: what is left, at least an even share, at most this week's km.
-            week_max = base * (1 + step)
+            # A week the user asked to be above the default has the room it has.
+            default_max = base * (1 + step)
+            first = next((s for s in steps if s["week"] == 1), None)  # none when its runs have no km
+            above = most > step and first is not None and first["above_default"]
+            week_max = min(weekly_km[0], first["most_km"]) if above else default_max
+            share = pct(week_max / base - 1)
             recent = sorted(d for when, d in weekly_runs
                             if when > min(today - timedelta(days=28), base_end - timedelta(days=7)))
             others_n = len(week1) - 1
@@ -902,21 +997,24 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
                           f"of {other_km:.1f} km" if others_n else "")
                 alone = "" if own_km else "; no other run with a distance is known from the last 4 weeks"
                 no_room = (f"{which} is {longest_30:g} km, and {pct(floor['long_run'])} of it is {long_min:.1f} km. "
-                           f"Week 1 may hold at most {week_max:.1f} km, {pct(step)} above {base:g} km "
+                           f"Week 1 {'holds' if above and weekly_km[0] <= week_max else 'may hold at most'} "
+                           f"{week_max:.1f} km, {share} above {base:g} km "
                            f"(L1b, {_cite(step_rule, 'P29/P30')}){beside}{alone}")
                 whose = ("the longest recent run in your profile" if longest_30 > max(others, default=0.0)
                          else "your longest run in the last 30 days")
                 than = ("" if not own_km else
-                        f", {pct(step)} more than the {round(last_7, 1):g} km you ran in the last 7 days" if last_7 >= avg_28
-                        else f", {pct(step)} more than your average of {round(avg_28, 1):g} km a week over the last 4 weeks")
+                        f", {share} more than the {round(last_7, 1):g} km you ran in the last 7 days" if last_7 >= avg_28
+                        else f", {share} more than your average of {round(avg_28, 1):g} km a week over the last 4 weeks")
                 too = (f", and the other {f'{others_n} runs need' if others_n > 1 else 'run needs'} room too"
                        if others_n else "")
                 known = "" if own_km else " No other run with a distance is known from the last 4 weeks."
-                no_room_plain = (f"{whose} is {longest_30:g} km. The week can hold at most {round(week_max, 1):g} km "
+                holds = ("The week holds" if above else "The week can hold at most" if most <= step
+                         else "At the cautious default, the week can hold at most")
+                no_room_plain = (f"{whose} is {longest_30:g} km. {holds} {round(week_max, 1):g} km "
                                  f"in all{than}{too}.{known} If you ran more than this, tell the coach.")
         long1 = max(_km(p) for p in week1)
         if longest_30 and long1 + ROUNDING_KM < long_floor:
-            violations.append(
+            low_start.append(
                 f"week 1's longest run ({long1:g} km) starts far below the recent longest ({longest_30:g} km): "
                 f"start near current form, at least {long_floor:.1f} km, and grow from there "
                 "(the load rules cap increases; they don't ask for a lower start)")
@@ -924,22 +1022,17 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
             short_start = f"week 1's long run starts at {long1:g} km: {no_room}"
             short_start_plain = f"Week 1 has a long run of {long1:g} km, and {no_room_plain}"
         if avg_28 and weekly_km[0] + ROUNDING_KM < avg_28 * floor["weekly"]:
-            violations.append(
+            low_start.append(
                 f"week 1 plans {weekly_km[0]:g} km of running, far below the recent weekly average "
                 f"({avg_28:.1f} km): start at least at {avg_28 * floor['weekly']:.1f} km")
 
-    for i, km in enumerate(weekly_km):
-        if km and not base:
-            notes.append(f"week {i + 1}: no running in the last 4 weeks to compare with; only L1a applies")
-        elif km > base * (1 + step) + ROUNDING_KM:
-            violations.append(f"week {i + 1} plans {km:g} km of running, more than {pct(step)} above "
-                              f"{base:g} km (L1b, {_cite(step_rule, 'P29/P30')})"
-                              + (f": keep the weekly limit and plan a shorter long run ({no_room})"
-                                 if no_room and not i else ""))
-        if i + 1 in reduced:
-            base = reduced[i + 1] or base  # the week as it was planned before the change
-        elif kinds[i] == "build" and not lighter[i] and km:
-            base = km  # lighter weeks don't reset the base
+    violations += low_start
+    for s in steps:
+        problem = s["step_problem"] or s["two_week_problem"]
+        if problem:
+            violations.append(problem + (f": keep the weekly limit and plan a shorter long run ({no_room})"
+                                         if no_room and s["week"] == 1 else ""))
+    notes += [f"week {week}: no running in the last 4 weeks to compare with; only L1a applies" for week in unknown]
 
     # L2: every 4th week is lighter, with less planned load than the week before.
     loads = [w["planned_load"] for w in weekly_load(plan, rows)]
@@ -977,10 +1070,13 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     violations += taper_violations
     notes += taper_notes
 
-    # Where to start, and what the rules allow by the end: one 10% step per full week.
+    # Where to start, and what the rules allow by the end: the most L1b takes, one full week at a time.
     longest = longest_30
     last_week = sum(d for when, d in weekly_runs if when > today - timedelta(days=7))
     build_weeks = sum(1 for k in kinds if k == "build")
+    top, top_before = base, before
+    for i in range(build_weeks if base else 0):
+        top, top_before = min(week_caps(top, top_before, step=step, most=most, limit=limit, own_log=i == 0)), top
     capacity = {
         "longest_run_30d_km": round(longest, 1),
         "running_last_7d_km": round(last_week, 1),
@@ -988,12 +1084,153 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
         "start_long_run_km_at_least": round(long_floor, 1),
         "start_weekly_km_at_least": round(avg_28 * floor["weekly"], 1),
         "max_long_run_by_end_km": round(longest * rule["value"] ** build_weeks, 1),
-        "max_weekly_running_by_end_km": round(max(last_week, avg_28) * (1 + step) ** build_weeks, 1),
+        "max_weekly_running_by_end_km": round(top, 1),
         "note": "start near the 'at least' values, then grow within the 'max' limits (L1a, L1b)",
     }
     return {"violations": violations, "notes": notes, "capacity": capacity, "short_start": short_start,
-            "short_start_plain": short_start_plain,
+            "short_start_plain": short_start_plain, "low_start": low_start,
+            "steps": steps, "load_advice": load_advice([s for s in steps if s["level"] == "advice"], step, limit),
             "weekly_running_km": [round(k, 1) for k in weekly_km]}
+
+
+def _tenth_pct(km: float, base: float) -> float:
+    """How much `km` is above `base`, to a tenth of a percent, for showing."""
+    return round((km / base - 1) * 100, 1) + 0.0
+
+
+def week_caps(base: float, before: float, *, step: float, most: float, limit: float,
+              own_log: bool) -> tuple[float, float]:
+    """The most km a week may hold: over the last full week (`base`), and over
+    the full week before that (`before`). Both to the nearest 100 m, so the km
+    a refusal names is the km that passes.
+
+    `own_log`: both are from the user's log, not planned weeks. Such a week may
+    always grow 10%, also right after a jump in the log: the two-week limit
+    then only stops a faster start."""
+    over_two = round(before * (1 + limit), 1)
+    if own_log:
+        over_two = max(over_two, round(base * (1 + min(step, STRICT_WEEKLY)), 1))
+    return round(base * (1 + most), 1), over_two
+
+
+def weekly_steps(weekly_km: list[float], kinds: list[str], lighter: list[bool], reduced: dict[int, float],
+                 base: float, before: float, *, step: float, most: float, limit: float,
+                 cite: str, before_what: str) -> tuple[list[dict], list[int]]:
+    """Each week's running against the last full week (`base` for week 1) and
+    against the full week before that (`before`): lighter weeks are skipped.
+    `step` is the default increase, `most` what this plan may use, `limit` the
+    most for anyone, over one week and over two. Levels: normal (up to the
+    default), advice (above it, allowed) and over (refused), with the reasons.
+    Also returns the weeks with running that have nothing to compare with.
+
+    Judged in km, to the nearest 100 m (week_caps); the percentages are for
+    showing. `before_what` says in words what `before` is for week 1."""
+    steps, unknown = [], []
+    own_log = True  # `base` is still the user's log, not a planned week
+    base_week = None
+    for i, km in enumerate(weekly_km):
+        week = i + 1
+        if km and not base:
+            unknown.append(week)
+        elif km:
+            km = round(km, 2)
+            one_cap, two_cap = week_caps(base, before, step=step, most=most, limit=limit, own_log=own_log)
+            above_default = km > round(base * (1 + step), 1)
+            plans_km = f"week {week} plans {km:g} km of running"
+            at_most = f"at most {min(one_cap, two_cap):g} km"
+            step_problem = two_week_problem = None
+            if km > one_cap:
+                rule = "L1b, the most the app allows" if most > step else f"L1b, {cite}"
+                step_problem = f"{plans_km}, more than {pct(most)} above {base:g} km ({rule}), so {at_most}"
+            if km > two_cap:
+                what = before_what if own_log else "the full week two before it"
+                two_week_problem = (
+                    f"{plans_km}, more than {pct(limit)} above {round(before, 1):g} km, {what} "
+                    f"(L1b, the most the app allows over two weeks), so {at_most}" if before else
+                    f"{plans_km}, and no running is known from before the last 7 days, so there is nothing to build "
+                    f"faster on (L1b, the most the app allows over two weeks), so {at_most}")
+            up = _tenth_pct(km, base)
+            if not step_problem and above_default:
+                up = min(up, round(limit * 100, 1))  # 100 m over 30% is the maximum, and is shown as that
+            steps.append({
+                "week": week, "km": km, "base_km": round(base, 2), "base_week": base_week, "pct": up,
+                "growth": km / base, "two_week_growth": km / before if before else 0.0,
+                "most_km": min(one_cap, two_cap), "most": most,
+                "level": "over" if step_problem or two_week_problem else "advice" if above_default else "normal",
+                "above_default": above_default,
+                "step_problem": step_problem, "two_week_problem": two_week_problem})
+        if week in reduced:
+            before, base = base, reduced[week] or base  # the week as it was planned before the change
+            own_log, base_week = False, week
+        elif kinds[i] == "build" and not lighter[i] and km:
+            before, base = base or km, km  # lighter weeks don't reset the base
+            own_log, base_week = False, week
+    return steps, unknown
+
+
+def load_advice(steps: list[dict], step: float, limit: float, what: str = "plan") -> dict | None:
+    """What the card says about the weeks above the default, or None: which
+    weeks, what the cautious default would be, and how sure the papers are.
+    Never "safe" and never "proven": no study shows that a number is either."""
+    if not steps:
+        return None
+    default_pct, limit_pct = round(step * 100, 1), round(limit * 100, 1)
+    weeks = [{"week": s["week"], "from_km": s["base_km"], "km": s["km"], "pct": s["pct"],
+              "cautious_km": round(s["base_km"] * (1 + step), 1)} for s in steps]
+    each = [f"week {w['week']} goes up {w['pct']:g}% (from {round(w['from_km'], 1):g} to {round(w['km'], 1):g} km)"
+            for w in weeks]
+    text = (f"This {what} builds faster than the cautious default of at most {default_pct:g}% more running a week: "
+            f"{each[0] if len(each) == 1 else ', '.join(each[:-1]) + ' and ' + each[-1]}.")
+    top = max(w["pct"] for w in weeks)
+    if top >= 20:  # the paper's group starts at 20%
+        text += (" In one study of 261 runners (Damsted 2019), increases of 20 to 60% went with more injuries in the "
+                 "first three weeks than increases under 20%. The estimate was uncertain (a wide interval), and "
+                 "there was no significant difference at 8 and 14 weeks.")
+    text += (f" {limit_pct:g}% is the app's own maximum, not a proven limit: the one study behind it, "
+             "of new runners, was not statistically certain.")
+    return {"weeks": weeks, "default_pct": default_pct, "limit_pct": limit_pct, "max_pct": top, "text": text}
+
+
+def strict_limit(store, pain: bool, rules: dict, today: date) -> dict | None:
+    """Why the weekly increase stays at 10% whatever the user asks, with the
+    words for the user, or None: an injury the profile lists (also when the
+    coach passes "none": the user changes the profile when it has healed), an
+    injury break that is on or ended within RECENT_INJURY_DAYS, or pain in this
+    chat. Only for L1b: `pain` alone decides the start floor and hard sessions."""
+    import training_profile  # it imports this module
+    step = min(rules["max_weekly_run_increase"]["value"], STRICT_WEEKLY)
+    at_most = f"at most {pct(step)}, also if you ask to build faster"
+    prof = (store.get_profile() if hasattr(store, "get_profile") else None) or {}
+    listed = training_profile.injury_text(prof)
+    reasons = []
+    if listed:
+        reasons.append(("profile", f"Your profile lists an injury or pain: {listed}. So your weekly running grows by "
+                                   f"{at_most}. If it has healed, you can change it in your profile."))
+    since = today - timedelta(days=RECENT_INJURY_DAYS)
+    breaks = [p for p in (store.pauses_since(since.isoformat()) if hasattr(store, "pauses_since") else [])
+              if p["reason"] == "injury"]
+    if breaks:
+        last = max(breaks, key=lambda p: (not p.get("ended_on"), str(p.get("ended_on"))))
+        body = f" ({last['body_part']})" if last.get("body_part") else ""
+        when = (f"Your injury break{body} ended in the last {RECENT_INJURY_DAYS} days" if last.get("ended_on")
+                else f"Your injury break{body} is still on")
+        reasons.append(("break", f"{when}. So your weekly running grows by {at_most}."))
+    if pain and not reasons:
+        reasons.append(("pain", f"You mentioned pain or an injury. So your weekly running grows by {at_most}."))
+    if not reasons:
+        return None
+    return {"pct": round(step * 100, 1), "reason": reasons[0][0], "text": " ".join(text for _, text in reasons)}
+
+
+def load_choice(steps: list[dict], choice: str, rules: dict, step: float, today: date) -> dict | None:
+    """What is stored with a plan that builds faster than the default
+    (training_plans.load_choice): "faster" when the user asked the coach for
+    it, "own" for a plan they made by hand. None when no week is above it."""
+    above = [s["pct"] for s in steps if s["above_default"]]
+    if not above:
+        return None
+    return {"choice": choice, "max_pct": max(above), "default_pct": round(step * 100, 1),
+            "limit_pct": round(rules["max_weekly_run_increase"]["limit"] * 100, 1), "chosen_on": today.isoformat()}
 
 
 def taper_check(kinds: list[str], weekly_km: list[float], runs: list[int], quality: list[int],
@@ -1066,6 +1303,23 @@ def _context(sessions_per_week, available_days, injury_or_pain, user_said) -> di
     said = [_text(s, "a user_said quote", 80) for s in said]
     return {"sessions_per_week": spw, "available_days": days,
             "injury_or_pain": pain, "user_said": said}
+
+
+# "None", "no pain", "no injuries reported", "nothing hurts": only these words, starting with a no.
+_NO_PAIN = re.compile(r"(?:no|none|nothing|nil)"
+                      r"(?:(?: or| nor)?(?: known| any| pains?| injur(?:y|ies)| hurts?| hurting))*"
+                      r"(?: reported| mentioned| stated| known)?|not injured")
+
+
+def _is_pain(text: str) -> bool:
+    """Whether what the user said about pain or injury counts as pain. When in
+    doubt it does: every part must be a plain no, with nothing added ("no pain
+    at rest" and "no new pain" are pain)."""
+    text = " ".join(text.lower().split())
+    if text == "n/a":
+        return False
+    parts = [p.strip() for p in re.split(r"[,.;]|\band\b", text.replace("/", " or "))]
+    return not any(parts) or not all(_NO_PAIN.fullmatch(p) for p in parts if p)
 
 
 def _weekdays(values: list) -> list[str]:
@@ -1219,7 +1473,8 @@ def stated_runs(recent_runs, profile: dict, today: date, history: list[dict]) ->
     runs, said = [runs[i] for i in keep], [said[i] for i in keep]
     longest, updated = profile.get("longest_run_km"), profile.get("updated_at")
     if longest and updated:
-        when = _date(str(updated)[:10], "updated_at")
+        # Saving a plan looks back to the day it was proposed: a profile saved since then still counts.
+        when = min(_date(str(updated)[:10], "updated_at"), today)
         if today - when <= timedelta(days=STATED_RUN_DAYS):
             runs.append({"sport": "running", "date": when.isoformat(), "distance_km": float(longest),
                          "from_profile": True, "longest_only": has_weekly_km})
@@ -1231,16 +1486,77 @@ def stated_runs(recent_runs, profile: dict, today: date, history: list[dict]) ->
     return runs, said
 
 
+ADVICE_NOTE = ("this is faster than the cautious default, because the user asked. Your reply must say in plain "
+               "words that it is faster than the cautious default, name the weeks, and say that they can "
+               "ask for the slower version. Never call it, or 30%, safe or proven")
+
+
+def _asked_faster(value) -> bool:
+    if value is not None and not isinstance(value, bool):
+        raise ValueError("faster_than_default must be true or false")
+    return bool(value)
+
+
+def _over_default(steps: list[dict], faster: bool, strict: dict | None, rules: dict) -> str:
+    """What a refusal adds when a week is over the default increase, so the
+    coach learns when more is allowed, and never makes it on its own."""
+    rule = rules["max_weekly_run_increase"]
+    if not any(s["step_problem"] for s in steps):
+        return ""
+    if strict:
+        return f". {strict['text']} Tell the user so"
+    if faster or rule["value"] >= rule["limit"]:  # there is no more to ask for
+        return ""
+    return (". A week above the default is only for a user who asked, in this chat, to build faster "
+            "(faster_than_default). If this one didn't, keep to the default; when that can't reach their goal, say so "
+            "in one sentence and that they can ask for a faster version")
+
+
+BAND_KM = {"7_to_15km": 7, "over_15km": 15}  # the shortest race a pace goal in the band can mean
+
+
+def _faster_hint(checks: dict, rows: list[dict], goal: dict | None, goal_weekly_km, rules: dict) -> str | None:
+    """A sentence for the user when a normal plan ends short of their goal: the
+    weekly distance they named, or the shortest race of the plan's pace goal.
+    The race only when the longest run can reach it by the end: when L1a holds
+    it back, more km a week would not help."""
+    top_week = max(checks["weekly_running_km"])
+    longest = max(_km(r) for r in rows if r["sport"] == "running")
+    race = BAND_KM.get((goal or {}).get("band"))
+    if goal_weekly_km and top_week + ROUNDING_KM < goal_weekly_km:
+        short = f"This plan reaches {top_week:g} km a week, not the {goal_weekly_km:g} km you want."
+    elif race and longest + ROUNDING_KM < race <= checks["capacity"]["max_long_run_by_end_km"]:
+        short = f"The longest run in this plan is {longest:g} km, and your goal is a race of at least {race} km."
+    else:
+        return None
+    rule = rules["max_weekly_run_increase"]
+    if rule["value"] >= rule["limit"]:
+        return None
+    return (f"{short} Weekly running grows by at most {pct(rule['value'])} here, the cautious default. You can ask for a "
+            f"faster version, up to {pct(rule['limit'])} a week.")
+
+
 def propose_program(store, today: date | None = None, *, sessions_per_week=None, available_days=None,
-                    injury_or_pain=None, user_said=None, pain_level=None, recent_runs=None, **body) -> dict:
+                    injury_or_pain=None, user_said=None, pain_level=None, recent_runs=None,
+                    faster_than_default=None, goal_weekly_km=None, **body) -> dict:
     """A plan the coach proposes: validated and checked against the load rules,
     never stored. The app shows it as a card; only the user's Accept stores it
     (POST /plans), whatever the "Save without asking" setting (Q5).
 
     The coach must first know the user's sessions per week, available days and
     any injury or pain (#135): without them the tool refuses, so the coach asks.
-    During an active injury or illness pause it proposes no regular plan."""
+    During an active injury or illness pause it proposes no regular plan.
+
+    `faster_than_default`: the user asked, in this chat, to build faster, so a
+    week may go above the default increase (check_rules); the result then has
+    `load_advice` for the card. `goal_weekly_km`: the weekly distance the user
+    wants to reach. A normal plan that ends short of it, or whose longest run
+    is short of the goal's race, has a `faster_hint`, never faster weeks."""
     today = today or date.today()
+    faster = _asked_faster(faster_than_default)
+    if goal_weekly_km is not None and (isinstance(goal_weekly_km, bool) or not isinstance(goal_weekly_km, (int, float))
+                                       or not 0 < goal_weekly_km <= 500):
+        raise ValueError("goal_weekly_km must be between 0 and 500")
     current = current_plan(store) if hasattr(store, "plans") else None
     if current:
         raise ValueError(f"the user already has a plan ({current['name']!r}, {current['status']}): to "
@@ -1284,7 +1600,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
                               goals=store.goals() if hasattr(store, "goals") else [],
                               templates=store.templates() if hasattr(store, "templates") else [],
                               gym_list=store.gyms() if hasattr(store, "gyms") else [], today=today)
-    pain = ctx["injury_or_pain"].strip().lower() not in ("none", "no", "nothing")
+    pain = _is_pain(ctx["injury_or_pain"])
     if pain_level is None and prof.get("injuries") and "injury_or_pain" in from_profile:
         known = [i["pain"] for i in prof["injuries"] if i.get("pain") is not None]
         pain_level = max(known) if known else None
@@ -1303,10 +1619,12 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
         ctx["baseline_from_user"] = baseline_from_user
     history = logged + extra
     rules = rules_for(store)
-    checks = check_rules(row, rows, history, today, pain=pain, rules=rules)
+    strict = strict_limit(store, pain, rules, today)
+    checks = check_rules(row, rows, history, today, pain=pain, rules=rules, faster=faster, strict=bool(strict))
     if checks["violations"]:
         raise ValueError("the proposal breaks the load rules; change it or tell the user "
                          "plainly what can't be reached in time: " + "; ".join(checks["violations"])
+                         + _over_default(checks["steps"], faster, strict, rules)
                          + f". Capacity: {json.dumps(checks['capacity'])}")
     goal = next((g for g in (store.goals() if hasattr(store, "goals") else [])
                  if g["id"] == row["goal_id"]), None)
@@ -1320,6 +1638,10 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     accept = {"name": row["name"], "start_date": row["start_date"], "weeks": row["weeks"],
               "goal_id": row["goal_id"], "week_meta": row["week_meta"], "rationale": row["rationale"],
               "source": "coach",
+              # What the server needs to check the plan again when it is saved (_accepted_load).
+              "context": {"injury_or_pain": ctx["injury_or_pain"], "checked_on": today.isoformat(),
+                          **({"recent_runs": recent_runs} if recent_runs else {}),
+                          **({"faster_than_default": True} if faster else {})},
               "sessions": [{k: r[k] for k in ("date", "sport", "template_id", "title", "target")}
                            for r in rows]}
     mix = intensity(rows, row)
@@ -1330,12 +1652,25 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if checks["short_start"]:
         notes.append(f"{checks['short_start']}. Tell the user why in one or two plain sentences, and offer to raise it if they "
                      "did runs in the last 4 weeks that are not in the log")
+    has_runs = any(checks["weekly_running_km"])
+    short = _faster_hint(checks, rows, goal, goal_weekly_km, rules) if has_runs and not faster else None
+    hint = None if strict else short
+    if checks["load_advice"]:
+        notes.append(ADVICE_NOTE)
+    if hint:
+        notes.append(f"{hint} Say this in one sentence in your reply. Never make the faster version unasked")
+    # Named only when it holds something back: a faster plan, a goal, or a higher limit the user approved.
+    lowered = rules["max_weekly_run_increase"]["value"] > STRICT_WEEKLY
+    held = strict if has_runs and (faster or short or lowered) else None
+    if held:
+        notes.append(f"say this in your reply, in one or two sentences: {strict['text']}")
     if pain:
         notes.append("the user mentioned injury or pain: keep the plan conservative, never diagnose, "
                      "and suggest a physiotherapist if the pain persists or gets worse")
     return {"proposal": True, "stored": False, "plan": shown, "accept": accept,
             "goal": goal, "context": ctx, "intensity": mix["weeks"],
-            "short_start": checks["short_start_plain"],
+            "short_start": checks["short_start_plain"], "load_advice": checks["load_advice"],
+            "load_limit": held, "faster_hint": hint,
             **_rule_fields(rules),
             "needs_source": [k for k in _UNSOURCED if rules[k].get("status") != "sourced"],
             "notes": notes, "capacity": checks["capacity"]}
@@ -1353,7 +1688,9 @@ def plan_for_coach(store, today: date | None = None) -> dict:
         week = 1  # not started yet: its first two weeks, so a change can name their ids (#131)
     near = [s for s in plan["sessions"] if week and s["week"] in (week, week + 1)]
     return {"plan": {k: plan[k] for k in ("id", "name", "status", "start_date", "end_date", "weeks",
-                                          "week_meta", "goal_id", "current_week", "weekly")},
+                                          "week_meta", "goal_id", "current_week", "weekly")}
+            # The user asked for a faster plan, or made one by hand: only then.
+            | ({"load_choice": plan["load_choice"]} if plan.get("load_choice") else {}),
             "this_and_next_week": near}
 
 
@@ -1408,7 +1745,7 @@ def _target_text(t: dict) -> str:
 
 
 def _change_context(store, available_days=None, sessions_per_week=None, injury_or_pain=None,
-                    pain_level=None, user_said=None) -> dict:
+                    pain_level=None, user_said=None, faster_than_default=None) -> dict:
     """What the guardrails check a change against: the user's days, sessions a
     week and pain, from the coach (what the user just said) or the profile.
     Unlike a new plan, nothing is required: moving one run shouldn't need a
@@ -1434,11 +1771,12 @@ def _change_context(store, available_days=None, sessions_per_week=None, injury_o
         raise ValueError("user_said must be a list of at most 5 short quotes")
     return {"available_days": days, "sessions_per_week": spw, "injury_or_pain": pain_text,
             "pain_level": _int(pain_level, "pain_level", 0, 10) if pain_level is not None else None,
-            "user_said": [_text(s, "a user_said quote", 80) for s in said]}
+            "user_said": [_text(s, "a user_said quote", 80) for s in said],
+            "faster_than_default": _asked_faster(faster_than_default) or None}
 
 
 def _has_pain(ctx: dict) -> bool:
-    return ctx["injury_or_pain"].strip().lower() not in ("none", "no", "nothing")
+    return _is_pain(ctx["injury_or_pain"])
 
 
 class _Draft:
@@ -1456,6 +1794,8 @@ class _Draft:
         self.added: list[dict] = []
         self.reduced: dict[int, int] = {}  # weeks the changes made lighter: week now -> week before
         self.gaps: set[int] = set()  # break weeks a shift inserted, as numbered now
+        # Where each old session would be with the shifts alone, without the other changes.
+        self.home = {p["id"]: _date(p["date"], "date") for p in self.original}
         # One-offs share the days: they hold slots too.
         last = (self.start + timedelta(days=7 * MAX_WEEKS - 1)).isoformat()
         self.others = [p for p in store.planned_sessions(since=self.start.isoformat(), until=last)
@@ -1699,6 +2039,9 @@ class _Draft:
             self.check_day(day)
             r["slot"] = self.slot(day, r, r["slot"])
             r["date"] = day
+        for p in self.original:  # by its own old day: a run moved here or away keeps the week it came from
+            if self.home[p["id"]] >= frm and not p.get("session_id"):
+                self.home[p["id"]] += timedelta(days=days)
         when = ("a week" if days == 7 else f"{days // 7} weeks" if days % 7 == 0
                 else "a day" if days == 1 else f"{days} days")
         text = f"Move the remaining {len(moving)} session{'s' if len(moving) != 1 else ''} {when} later"
@@ -1739,10 +2082,25 @@ def _per_week(plan: dict, rows: list[dict]) -> dict[int, int]:
 
 
 def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, after: list[dict],
-                ctx: dict, today: date, reduced: dict[int, int] | None = None) -> tuple[list[str], list[str]]:
+                ctx: dict, today: date, reduced: dict[int, int] | None = None, gaps: set[int] = frozenset(),
+                home: dict[int, date] | None = None) -> dict:
     """The new plan's checks (_check_proposal, the quality rule, L1a, L1b, L2)
-    on the plan before and after the changes. Returns the problems the changes
-    add, which refuse the proposal, and the new notes."""
+    on the plan before and after the changes. Returns the `problems` the
+    changes add, which refuse the proposal, and the new `notes`.
+
+    The weekly increase (L1b) is compared week by week, not by its message: a
+    week the user accepted above the default may be edited. A week over what is
+    allowed is refused when the change makes its step steeper or adds km to it:
+    a percentage alone says nothing after two small weeks. A week that gets
+    more km is also checked against the weeks as they really become, so km
+    taken out of one week (`reduced`) make no room in the next. Only a plain
+    move over the week border keeps the old km of the week it came from
+    (_WeekKm.only_moved). Km a shift brings along are no gain (`home`:
+    the day each old session would have with the shifts alone).
+    `advice` is for the weeks above the default that the change makes steeper
+    or longer because the user asked; `steps` holds (before, after) for the
+    plan's stored choice. `gaps` are the break weeks a shift put in, so a week
+    finds its old number."""
     before = [r for r in before if r.get("status") != "skipped"]
     after = [r for r in after if r.get("status") != "skipped"]
     reduced = reduced or {}
@@ -1752,24 +2110,91 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
     since = (min(_date(before_plan["start_date"], "start_date"), today) - timedelta(days=45)).isoformat()
     history = store.sessions_since(since) if hasattr(store, "sessions_since") else []
     rules = rules_for(store)
+    strict = strict_limit(store, pain, rules, today)
+    faster = bool(ctx.get("faster_than_default"))
 
     def problems(plan, rows, reduced_km=None):
         found = _check_proposal(rows, check_ctx, plan) + quality_check(rows, plan, pain, ctx["pain_level"])[0]
         checks = check_rules(plan, rows, history, today, pain=pain, reduced=reduced_km, l2_in_a_row=True,
-                             rules=rules)
-        return found + checks["violations"], checks["notes"] + intensity(rows, plan)["notes"], checks
+                             rules=rules, faster=faster, strict=bool(strict))
+        weekly = {v for v in checks["violations"] if any(v.startswith(p) for p in _step_problems(checks))}
+        return (found + [v for v in checks["violations"] if v not in weekly],
+                checks["notes"] + intensity(rows, plan)["notes"], checks)
 
     old_problems, old_notes, old_checks = problems(before_plan, before)
     km_before = old_checks["weekly_running_km"]
     reduced_km = {w: km_before[old - 1] if 0 < old <= len(km_before) else 0.0 for w, old in reduced.items()}
-    new_problems, new_notes, _ = problems(after_plan, after, reduced_km)
+    new_problems, new_notes, new_checks = problems(after_plan, after, reduced_km)
     added = _new_ones(old_problems, new_problems)
+    as_it_becomes = {s["week"]: s for s in problems(after_plan, after)[2]["steps"]} if reduced_km else {}
+    was_step = {s["week"]: s for s in old_checks["steps"]}
+    week_km = _WeekKm(before, after, after_plan, home or {})
+    steeper, refused = [], []
+    for s in new_checks["steps"]:
+        # A break week that takes the rest of a split week compares with that week.
+        old = was_step.get(s["week"] - sum(1 for g in gaps if g <= s["week"]))
+        longer = week_km.gain(s["week"]) > 0
+        more = old is None or longer or s["growth"] > old["growth"] + 1e-9
+        more_over_two = old is None or longer or s["two_week_growth"] > old["two_week_growth"] + 1e-9
+        real = as_it_becomes.get(s["week"], s) if longer else s
+        source = real["base_week"]
+        if (source and week_km.only_moved(source, s["week"])
+                and s["km"] <= round(week_km.was[source] * (1 + s["most"]), 1)):
+            # Within the old km of the week the run came from; the two-week limit stays the real one.
+            real = {**s, "two_week_problem": s["two_week_problem"] or real["two_week_problem"]}
+        for step in (s, real):
+            if step["step_problem"] and more:
+                refused.append(step)
+                added.append(step["step_problem"])
+                break
+            if step["two_week_problem"] and more_over_two:
+                added.append(step["two_week_problem"])
+                break
+        else:
+            if real["above_default"] and more:
+                steeper.append(real)
     if ctx["sessions_per_week"] is None:  # no week busier than the plan's busiest so far
         was, now = _per_week(before_plan, before), _per_week(after_plan, after)
         cap = max(was.values(), default=0)
         added += [f"week {w} would have {n} sessions, more than the plan's busiest week ({cap})"
                   for w, n in sorted(now.items()) if n > cap and n > was.get(w, 0)]
-    return added, _new_ones(old_notes, new_notes)
+    rule = rules["max_weekly_run_increase"]
+    return {"problems": added, "why": _over_default(refused, faster, strict, rules),
+            "notes": _new_ones(old_notes, new_notes), "strict": strict, "rules": rules,
+            "advice": load_advice(steeper, rule["value"], rule["limit"], "change"),
+            # With the steps as the card says them: judged on the real weeks they can be steeper.
+            "steps": (old_checks["steps"], new_checks["steps"] + steeper)}
+
+
+class _WeekKm:
+    """Running km per week of the new plan: as it becomes (`now`), and as the
+    old sessions alone would give, on the days the shifts moved them to (`was`)."""
+
+    def __init__(self, before: list[dict], after: list[dict], plan: dict, home_day: dict[int, date]):
+        self.now, self.was, self.over = Counter(), Counter(), Counter()
+        home = {}
+        for r in before:
+            if r["sport"] == "running" and _km(r):
+                home[r["id"]] = (week_index(plan, home_day.get(r["id"], r["date"])), _km(r))
+                self.was[home[r["id"]][0]] += _km(r)
+        for r in after:
+            if r["sport"] == "running" and _km(r):
+                week = week_index(plan, r["date"])
+                self.now[week] += _km(r)
+                came_from, km = home.get(r["id"], (week, 0))
+                if came_from != week:
+                    self.over[came_from, week] += min(km, _km(r))  # km that moved from one week to another
+
+    def gain(self, week: int) -> float:
+        return round(self.now[week] - self.was[week], 2)
+
+    def only_moved(self, source: int, week: int) -> bool:
+        """`week` gained nothing but runs from `source`, and `source` lost no more than that."""
+        return 0 < self.gain(week) <= round(self.over[source, week], 2) and -self.gain(source) <= self.gain(week)
+
+
+def _step_problems(checks: dict) -> list[str]:
+    return [s["step_problem"] or s["two_week_problem"] for s in checks["steps"] if s["level"] == "over"]
 
 
 def _new_ones(old: list[str], new: list[str]) -> list[str]:
@@ -1808,18 +2233,18 @@ def _evaluate(store, plan: dict, changes, ctx: dict, today: date) -> dict:
         except ValueError as e:
             raise ValueError(f"change {i}: {e}") from None
     after_plan = draft.view()
-    problems, notes = _guardrails(store, before_plan, draft.original, after_plan, draft.all(), ctx, today,
-                                  draft.reduced)
-    if problems:
+    found = _guardrails(store, before_plan, draft.original, after_plan, draft.all(), ctx, today, draft.reduced,
+                        draft.gaps, draft.home)
+    if found["problems"]:
         raise ValueError("the changes break the plan's rules; change only what the user asked, within "
-                         "the rules, or tell them plainly what can't be done: " + "; ".join(problems))
-    return {"draft": draft, "applied": applied, "before_plan": before_plan, "after_plan": after_plan,
-            "notes": notes}
+                         "the rules, or tell them plainly what can't be done: " + "; ".join(found["problems"])
+                         + found["why"])
+    return {"draft": draft, "applied": applied, "before_plan": before_plan, "after_plan": after_plan, **found}
 
 
 def propose_plan_change(store, today: date | None = None, *, changes=None, reason=None, plan_id=None,
                         available_days=None, sessions_per_week=None, injury_or_pain=None,
-                        pain_level=None, user_said=None) -> dict:
+                        pain_level=None, user_said=None, faster_than_default=None) -> dict:
     """Changes to the current plan, as the coach proposes them: validated and
     checked against the same guardrails as a new plan, never stored. The app
     shows only the changes, each with a one-line description; Accept applies
@@ -1832,7 +2257,8 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
     if plan_id is not None and plan_id != current["id"]:
         raise ValueError(f"plan {plan_id} isn't the current plan ({current['id']}, {current['name']!r})")
     reason = _text(reason, "reason", 200)
-    ctx = _change_context(store, available_days, sessions_per_week, injury_or_pain, pain_level, user_said)
+    ctx = _change_context(store, available_days, sessions_per_week, injury_or_pain, pain_level, user_said,
+                          faster_than_default)
     ev = _evaluate(store, current, changes, ctx, today)
     draft, after = ev["draft"], ev["after_plan"]
     version = plan_version(current, draft.original)
@@ -1842,6 +2268,8 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
                         "fewer or shorter sessions at the same or lower effort.")
     notes = ["only the changes listed here are proposed; never call them saved or applied until the "
              "user accepts", "never change the goal without asking"]
+    if ev["advice"]:
+        notes.append(ADVICE_NOTE)
     if _has_pain(ctx):
         notes.append("the user mentioned injury or pain: propose less, never more, never diagnose, and "
                      "suggest a physiotherapist or doctor if it persists or gets worse")
@@ -1852,14 +2280,16 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
                  "weeks": after["weeks"], "end_date": plan_end(after).isoformat()},
         "version": version, "reason": reason,
         "changes": [_shown(i, c, text) for i, (c, text) in enumerate(ev["applied"])],
-        "warnings": warnings, "notes": notes,
+        "warnings": warnings, "notes": notes, "load_advice": ev["advice"],
+        # Only when the user asked to build faster: a moved run needs no words about it.
+        "load_limit": ev["strict"] if ctx["faster_than_default"] else None,
         "weekly_before": weekly_load(ev["before_plan"], draft.original),
         "weekly_after": weekly_load(after, draft.all()),
         # What the app sends to POST /plans/{id}/changes on Accept: all of
         # `changes`, or the ones the user ticked in Review.
         "accept": {"version": version, "changes": [c for c, _ in ev["applied"]], "context": public_ctx},
         "context": public_ctx,
-        **_rule_fields(rules_for(store)),
+        **_rule_fields(ev["rules"]),
     }
 
 
@@ -1886,10 +2316,17 @@ def apply_plan_change(store, plan_id: int, version: str, changes, context: dict 
         raise RuntimeError("the plan has changed since this proposal; ask the coach again")
     context = context or {}
     if not isinstance(context, dict) or set(context) - {"available_days", "sessions_per_week", "injury_or_pain",
-                                                         "pain_level", "user_said"}:
+                                                         "pain_level", "user_said", "faster_than_default"}:
         raise ValueError("context has unknown fields")
     ctx = _change_context(store, **context)
     ev = _evaluate(store, plan, changes, ctx, today)
     plan_changes, updates, inserts = ev["draft"].writes()
+    old_steps, new_steps = ev["steps"]
+    step = ev["rules"]["max_weekly_run_increase"]["value"]
+    if ev["advice"]:
+        plan_changes["load_choice"] = load_choice(new_steps, "faster", ev["rules"], step, today)
+    elif plan.get("load_choice") and any(s["above_default"] for s in old_steps) and not any(
+            s["above_default"] for s in new_steps):
+        plan_changes["load_choice"] = None  # the slower version: nothing above the default is left
     store.apply_plan_changes(plan_id, version, plan_version, plan_changes, updates, inserts)
     return {"plan": get_plan(store, plan_id, today), "applied": [text for _, text in ev["applied"]]}
