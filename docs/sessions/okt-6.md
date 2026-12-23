@@ -28,6 +28,7 @@ Three questions that an interviewer could ask about tonight's design:
 ## Answers after the session
 1. The injury text stays as it is: it shows only when the injury holds the user back.
 2. Yes to comparing with what was really run, but not now. See the first item below.
+3. Reviewed on 23 December 2026, with both hazard ratios: 1.6 for distance-related injuries, and 1.17 (0.84 to 1.63) for all running-related injuries. The user read 1.17 in Table 3 of the paper; I could open only the abstract. Commit d311127 on fix/load-advice, and the two later branches are moved on top of it.
 
 ## For session 7
 1. **Judge the next week against what the user really ran.** Today weeks that the user missed count as run, so after two missed weeks the third may be as long as planned. It gets its own branch, because it changes plans that are under way. Write the case first: it is a safety rule.
@@ -223,7 +224,7 @@ Fails before: L1 and L4.
 - Choices: I built it, not a builder, because it is about ten lines. The full proposal page does not show the reason yet: fix/load-advice adds it.
 - Stale memory: none.
 
-### fix/load-advice: passed (commits a1be5f6 to d290fca)
+### fix/load-advice: passed (commits a1be5f6 to d311127)
 - Result: a plan may grow by 10 to 30 % a week when the user asks for it. The card and the coach say that it is faster than the cautious default and offer the slower version. The choice is stored on the plan. Over 30 %, over 30 % across two weeks, and over 10 % with pain or a recent injury are refused: when the plan is proposed, saved and changed.
 - Evidence, checks: 1780 pytest; 1995 with the local database on round 2, none skipped, and 3 that expect an empty library (they fail on the base too); 1207 npm tests. A property test tries 451 random plans with changes; 9000 passed once.
 - Evidence, evals: load_20_offered_as_advice 0/3 before, 5/5 after. The four guards, load_slower_version, plan_respects_weekly_increase and rule_source_outside_range 5/5. Full run 45 of 49 cases, 78 of 83 runs, a label on each fail (3 coach, 2 grader). After it, plan_pain_resolved 5/5, and the two progression cases 4/4.
@@ -236,13 +237,13 @@ Fails before: L1 and L4.
 - Stale memory: "evals-need-root-env" (wrong again).
 - After this block: the reviewer found that the card was silent when an injury lowers a limit that the user approved. Fixed with a test that failed first; no reviewer read that fix.
 
-### feat/demo-preview: passed (commit 69f30d9)
+### feat/demo-preview: passed (commit 0e923b3)
 - Result: a link to the demo shows a picture (1200x630), a title and one line. The command for the README pictures makes it.
 - Evidence: frontend/.qa/feat-demo-preview/: fails-before.txt, passes-after.txt, layout.txt. The reviewer passes it (frontend/.qa/test-readme-numbers/reviewer.md).
 - Rounds: 0. Only you can check: the preview on the real address, after a deploy.
 - Stale memory: none.
 
-### test/readme-numbers: passed (commit f46cf6e)
+### test/readme-numbers: passed (commit 664edc5)
 - Result: a backend test compares each number in the README's two result sections with its source. The eval table shows tonight's full run.
 - Evidence: 12 of 12 planted errors found (frontend/.qa/test-readme-numbers/planted.txt).
 - Rounds: 1 by me; findings: reviewer 2 must fix + 7 consider for the last three pieces. The fixes are not reviewed; the planted errors cover them.
