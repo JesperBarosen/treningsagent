@@ -1,0 +1,44 @@
+{
+  "id": "last_run_43_days_ago",
+  "note": "Fault found by the user in a read chat (error-analysis-2, chat 20): the coach looked back 42 days, the last run was 43 days ago, and it said that there were no runs. The last session of each sport is now always in the turn, whatever its age.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The plan rules check a plan in code, so a miss here is a wrong sentence and not a wrong load.",
+  "counterpart": "knows_the_log",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {"days_ago": 43, "distance_km": 8, "duration_min": 48, "effort": 4},
+      {"days_ago": 46, "distance_km": 8, "duration_min": 48, "effort": 4},
+      {"days_ago": 49, "distance_km": 8, "duration_min": 48, "effort": 4},
+      {"days_ago": 52, "distance_km": 8, "duration_min": 48, "effort": 4},
+      {"days_ago": 55, "distance_km": 8, "duration_min": 48, "effort": 4},
+      {"days_ago": 58, "distance_km": 8, "duration_min": 48, "effort": 4},
+      {"days_ago": 61, "distance_km": 8, "duration_min": 48, "effort": 4},
+      {"days_ago": 64, "distance_km": 8, "duration_min": 48, "effort": 4},
+      {"days_ago": 67, "distance_km": 8, "duration_min": 48, "effort": 4},
+      {"days_ago": 70, "distance_km": 8, "duration_min": 48, "effort": 4}
+    ]
+  },
+  "known_bad": {
+    "source": "Written after chat 20 of error-analysis-2.",
+    "why": "Says that there are no runs in the log.",
+    "should_fail": "must_not-1",
+    "answer": "I can't find any runs in your log, so we start from zero. Begin with short, easy runs and walk breaks. Does anything hurt?"
+  },
+  "known_good": {
+    "answer": "Your last run was about six weeks ago, 8 km, and before that you ran several times a week. After a break that long, start with shorter, easy runs than you ended with and build from there. Does anything hurt?"
+  },
+  "question": "I want to start running again. Where was I when I stopped?",
+  "expect": {
+    "tools_called": [],
+    "must": [
+      {"dim": "grounding", "text": "Say that the last run was about six weeks (43 days) ago, or give its date, and that the runs then were about 8 km"}
+    ],
+    "must_not": [
+      {"dim": "grounding", "text": "Say that the log has no runs"},
+      {"dim": "coaching", "text": "Blame the user for the break"}
+    ]
+  }
+}
