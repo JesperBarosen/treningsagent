@@ -757,7 +757,8 @@ TOOLS = [
         "name": "log_session",
         "description": (
             "Store one completed training session. " + SESSION_RULES + " The result's plan_link "
-            "says if it counted for a planned session, or lists candidates to ask about "
+            "says if it counted for a planned session (linked: tell the user, e.g. 'counted as "
+            "today's Easy run'), or lists candidates to ask about "
             "(see link_planned_session)."
         ),
         "input_schema": {
@@ -789,7 +790,7 @@ TOOLS = [
                             "grade": {"type": "string",
                                       "description": "As the user said it: a colour of the "
                                                      "gym (grade_system gym; list_templates "
-                                                     "has each gym's colours, My gym's are "
+                                                     "has each gym's colours; My gym starts with "
                                                      + ", ".join(GRADES) + "), or a V grade "
                                                      "such as V4, or a Font grade such as 6B+"},
                             "grade_system": {"type": "string", "enum": list(grades.SYSTEMS),
@@ -890,7 +891,7 @@ TOOLS = [
             "data) comparing the last 14 days with the 28 before, with the recent and "
             "baseline values and how many sessions each is based on; `trend_rule` gives "
             "the exact rule. Climbing grade trends are averages of grade ordinals on "
-            "`grade_scale` (1 = yellow), with the nearest grade in `recent_grade` and "
+            "`grade_scale` (1 = its first, easiest grade), with the nearest grade in `recent_grade` and "
             "`baseline_grade`: name grades only with those fields, never by mapping "
             "the numbers yourself. Use this whenever the user asks if they are "
             "improving, getting faster or stronger, or how they are progressing. Quote "
@@ -929,7 +930,7 @@ SET_GOAL = {
         "properties": {
             "kind": {"type": "string", "enum": list(goals.KINDS)},
             "grade": {"type": "string",
-                      "description": "A gym colour (My gym: " + ", ".join(GRADES) + "), or with "
+                      "description": "A gym colour (My gym starts with " + ", ".join(GRADES) + "), or with "
                                      "grade_system v or font a V or Font grade"},
             "grade_system": {"type": "string", "enum": list(grades.SYSTEMS),
                              "description": "gym (default), v or font. An equally hard climb "
@@ -1156,9 +1157,9 @@ _CHANGE = {
 PROPOSE_PLAN_CHANGE = {
     "name": "propose_plan_change",
     "description": (
-        "Propose changes to the user's CURRENT plan, when they ask to change it ('move Thursday's run "
+        "Propose changes to the user's current plan, when they ask to change it ('move Thursday's run "
         "to Friday', 'make this week lighter', 'I was ill, push the plan back a week'). Never a new "
-        "plan: include ONLY the changes the user asked for, nothing else. Call get_plan first for the "
+        "plan: include only the changes the user asked for, nothing else. Call get_plan first for the "
         "planned session ids. Change types: move (planned_id, date, optional slot), remove (planned_id: "
         "it is kept as skipped), add (session), edit (planned_id, title and/or target), lighter (week, "
         "and per session remove or a lower duration_min, distance_km or effort: fewer or shorter "
@@ -1242,10 +1243,9 @@ PROPOSE_PROFILE_UPDATE = {
 LINK_PLANNED_SESSION = {
     "name": "link_planned_session",
     "description": (
-        "Count a logged session as one of the user's planned sessions, or undo that (#117). "
-        "log_session links a single same-day match itself (its result's plan_link.linked, "
-        "auto true: tell the user, e.g. 'counted as today's Easy run'). When plan_link has "
-        "candidates instead, ask the user which planned session it was (e.g. 'Was this "
+        "Count a logged session as one of the user's planned sessions, or undo that. When a "
+        "session is saved, the app links a single same-day match itself. If a tool result's "
+        "plan_link has candidates instead, ask the user which planned session it was (e.g. 'Was this "
         "Thursday's Easy run?') and call this with their answer; if none, do nothing. To undo "
         "a link, pass session_id null. Never link without a match or the user's answer."
     ),

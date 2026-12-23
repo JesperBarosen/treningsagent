@@ -10,7 +10,21 @@ def offered(auto_save: bool) -> dict[str, str]:
     return {t["name"]: json.dumps(t, ensure_ascii=False) for t in tools.tools_for(auto_save)}
 
 
+def test_no_text_names_the_logging_tool_of_the_other_mode():
+    for auto_save, other in ((False, "log_session"), (True, "draft_session")):
+        named = [name for name, text in offered(auto_save).items() if other in text]
+        assert not named, f"{other} is not offered with auto_save={auto_save}, but {named} name it"
+
+
 def test_the_rule_numbers_are_called_defaults():
     """rules_for(store) can hold a number from a source the user approved."""
     text = tools.PROPOSE_PROGRAM["description"]
     assert "The rule numbers here are the defaults" in text and "`rules_applied` or the refusal" in text
+
+
+def test_no_text_says_that_a_gyms_colours_are_fixed():
+    """update_gym changes My gym's colours too, and grade 1 is the first of the user's own scale."""
+    colours = ", ".join(tools.GRADES)
+    for text in offered(True).values():
+        assert text.count(colours) == text.count("My gym starts with " + colours)
+        assert "1 = yellow" not in text
