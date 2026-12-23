@@ -1659,7 +1659,8 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
         notes.append(ADVICE_NOTE)
     if hint:
         notes.append(f"{hint} Say this in one sentence in your reply. Never make the faster version unasked")
-    if strict and has_runs and (faster or short):  # it holds something back; else only the card shows it
+    held = strict if has_runs and (faster or short) else None  # it holds something back; else nobody brings it up
+    if held:
         notes.append(f"say this in your reply, in one or two sentences: {strict['text']}")
     if pain:
         notes.append("the user mentioned injury or pain: keep the plan conservative, never diagnose, "
@@ -1667,7 +1668,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     return {"proposal": True, "stored": False, "plan": shown, "accept": accept,
             "goal": goal, "context": ctx, "intensity": mix["weeks"],
             "short_start": checks["short_start_plain"], "load_advice": checks["load_advice"],
-            "load_limit": strict if has_runs else None, "faster_hint": hint,
+            "load_limit": held, "faster_hint": hint,
             **_rule_fields(rules),
             "needs_source": [k for k in _UNSOURCED if rules[k].get("status") != "sourced"],
             "notes": notes, "capacity": checks["capacity"]}

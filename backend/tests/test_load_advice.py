@@ -181,10 +181,10 @@ def test_a_recent_injury_break_keeps_10_percent(store, days_ago, hard):
     if hard:
         text = refusal(store, FAST, **FASTER)
         assert "injury break (calf" in text and "10%" in text
-        assert propose(store)["load_limit"]["reason"] == "break"
+        assert propose(store, **FASTER)["load_limit"]["reason"] == "break"
     else:
         assert propose(store, FAST, **FASTER)["load_advice"]
-        assert propose(store)["load_limit"] is None
+        assert propose(store, **FASTER)["load_limit"] is None
 
 
 def test_a_travel_break_changes_nothing(store):
@@ -216,15 +216,18 @@ def test_a_listed_injury_is_named_with_the_profile(store):
     """U2. Also when the coach passes "none", because the profile still lists it."""
     steady(store)
     store.save_profile(training_profile.validate_changes({"injuries": [{"body_part": "right knee", "pain": 2}]}))
-    limit = propose(store)["load_limit"]
+    limit = propose(store, **FASTER)["load_limit"]
     assert limit["reason"] == "profile" and limit["pct"] == 10
     assert "right knee (pain 2/10)" in limit["text"] and "profile" in limit["text"] and "healed" in limit["text"]
     text = refusal(store, FAST, **FASTER)
     assert limit["text"] in text
-    # The coach says it when it holds the user back, and doesn't bring up an injury for nothing.
-    assert not any("right knee" in n for n in propose(store)["notes"])
+    # Card and coach say it when it holds the user back. A normal plan is not tied to an injury
+    # that may have healed (the eval case plan_pain_resolved).
+    normal = propose(store)
+    assert normal["load_limit"] is None and "right knee" not in str(normal)
     for asked in (FASTER, {"goal_weekly_km": 40}):
-        assert any(limit["text"] in n for n in propose(store, **asked)["notes"])
+        out = propose(store, **asked)
+        assert out["load_limit"] == limit and any(limit["text"] in n for n in out["notes"])
 
 
 def test_a_strict_limit_changes_nothing_else(store):
