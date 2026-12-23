@@ -284,13 +284,13 @@ export function PlanView() {
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="ghost" className="text-accent" onClick={() => setConfirming(plan.status === "paused" ? "resume" : "pause")}>
+          <Button variant="accent" onClick={() => setConfirming(plan.status === "paused" ? "resume" : "pause")}>
             {plan.status === "paused" ? "Resume plan" : "Pause plan"}
           </Button>
-          <Button variant="ghost" className="text-accent" onClick={() => setConfirming("finish")}>
+          <Button variant="accent" onClick={() => setConfirming("finish")}>
             Finish plan
           </Button>
-          <Button variant="ghost" className="text-accent" onClick={() => setConfirming("leave")}>
+          <Button variant="accent" onClick={() => setConfirming("leave")}>
             Leave plan
           </Button>
         </div>

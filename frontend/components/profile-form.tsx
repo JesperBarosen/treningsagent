@@ -242,8 +242,8 @@ export function ProfileForm({
         )}
         {injuries.length < 10 && editing === null && (
           <Button
-            variant="ghost"
-            className="-ml-3 text-accent"
+            variant="accent"
+            className="-ml-3"
             onClick={() => {
               setInjuries((list) => [...list, { body_part: "", pain: null, note: null }]);
               setEditing(injuries.length);

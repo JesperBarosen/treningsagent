@@ -109,6 +109,15 @@ describe("Coach as a fixed-height column", () => {
     expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(false);
   });
 
+  it("a tapped quick reply takes no focus, so nothing moves before the first tap lands", async () => {
+    await coach();
+    const chip = screen.getByRole("button", { name: "Log a run" });
+    expect(fireEvent.mouseDown(chip)).toBe(false); // prevented: the chip gets no focus
+    expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(false);
+    fireEvent.click(chip);
+    expect(screen.getByLabelText("Message")).toHaveValue("Ran  km in  min today, effort ");
+  });
+
   it("ends at the keyboard while typing, hides the tab bar and resets the document's scroll", async () => {
     const { input, column, composer } = await coach();
     Object.defineProperty(window, "scrollY", { value: 120, configurable: true }); // iOS scrolled on focus

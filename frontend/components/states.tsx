@@ -81,16 +81,22 @@ export function OfflineHint() {
  *  every tap target at least 44x44). Needs no `overflow-hidden` on the control. */
 export const HIT_AREA_Y = "relative before:absolute before:inset-x-0 before:-inset-y-1";
 
+const GHOST_INK = { ghost: "text-ink", accent: "text-accent", danger: "text-danger" };
+
 export function Button({
   variant = "primary",
   className = "",
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** `accent` and `danger` are ghost buttons with the colour of the word. A text
+   *  colour in `className` would compete with the variant's own, and may lose. */
+  variant?: "primary" | "ghost" | "accent" | "danger";
+}) {
   const look =
     variant === "primary"
       ? // Disabled: elevated with faint text, never a muddy half-transparent accent.
         "bg-accent text-on-accent hover:opacity-90 disabled:bg-elevated disabled:text-faint disabled:hover:opacity-100"
-      : "text-ink hover:bg-sunken disabled:opacity-40";
+      : `${GHOST_INK[variant]} hover:bg-sunken disabled:opacity-40`;
   return (
     <button
       type="button"

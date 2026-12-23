@@ -192,11 +192,13 @@ export { LATEST_WAIT_MS };
 
 /** After a reload in the middle of an answer: how often the server is asked for
  *  it, and for how long from the send. Send, New chat and Delete chat are off
- *  meanwhile, so the wait is short: most answers take seconds, and the message
- *  may never have left the browser. "Send again" gets a stored answer back by its
- *  message id; only a turn that still runs after this can run twice. */
+ *  meanwhile. The server may work on one answer for 300 s (backend/vercel.json),
+ *  so "Send again" comes only after that: before it, the first answer could still
+ *  arrive and the same turn would run twice. */
 export const ANSWER_POLL_MS = 5000;
-export const ANSWER_WAIT_MS = 60_000;
+export const ANSWER_WAIT_MS = 305_000;
+/** A send that lost the connection sooner than this never reached the server. */
+export const NOT_SENT_MS = 3000;
 
 const latestInTime = () => inTime((signal) => getLatestConversation(signal));
 
@@ -492,6 +494,11 @@ export function Chat() {
         change((c) => dropped(c, id, before.updatedAt));
         setDraft((typed) => (typed ? `${message}\n${typed}` : message));
         setWasDeleted(true);
+        return;
+      }
+      if (err.status === null && Date.now() - userItem.sentAt! >= NOT_SENT_MS) {
+        // The connection broke while the coach worked: the answer can still be stored.
+        setPending(userItem as UserItem);
         return;
       }
       // Drop the unanswered message; the error bubble offers to send it again.
@@ -1048,9 +1055,9 @@ export function Chat() {
               key={q.label}
               type="button"
               onClick={() => quickReply(q)}
-              // Demo only: a tapped suggestion takes no focus. Focus turns on the phone's
-              // keyboard mode, which moves the chip before the tap lands on it.
-              onMouseDown={demoReplies ? (e) => e.preventDefault() : undefined}
+              // A tapped suggestion takes no focus. Focus turns on the phone's keyboard
+              // mode, which moves the chip before the tap lands on it, so the first tap was lost.
+              onMouseDown={(e) => e.preventDefault()}
               disabled={busy || loading}
               className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-line bg-elevated px-3 text-sm font-medium whitespace-nowrap text-ink disabled:opacity-40`}
             >
