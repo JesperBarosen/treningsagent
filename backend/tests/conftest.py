@@ -498,7 +498,11 @@ class FakeClient:
         self.messages = self  # so client.messages.create(...) works
         self.beta = self  # and client.beta.messages.create(...)
 
+    def with_options(self, **_):
+        return self
+
     def create(self, **kwargs):
+        kwargs.pop("timeout", None)  # not JSON; tests/test_turn_limits.py tests it
         self.requests.append(json.loads(json.dumps(kwargs["messages"])))  # snapshot
         system = kwargs["system"]
         # The prompt as text, whether it is a string or a list of blocks.

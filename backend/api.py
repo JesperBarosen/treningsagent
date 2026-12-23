@@ -6,6 +6,7 @@ pyproject.toml, limits in vercel.json); see docs/deploy.md.
 
 import json
 import logging
+import time
 import uuid
 from datetime import date, timedelta
 from typing import Literal
@@ -150,9 +151,17 @@ def get_store(user: dict = Depends(auth.get_user)) -> Iterator[db.PostgresStore]
         conn.close()
 
 
+async def came_in() -> float:
+    """When the request came in, for the turn's time limit (chat.ROUNDS_UNTIL_S)."""
+    return time.perf_counter()
+
+
 @app.post("/chat")
 def post_chat(
     req: ChatRequest,
+    # First: FastAPI fills these in order, and signing in and opening the
+    # database take time that Vercel's limit counts too.
+    started: float = Depends(came_in),
     client: anthropic.Anthropic = Depends(get_client),
     store: db.PostgresStore = Depends(get_store),
 ) -> ChatResponse:
@@ -167,12 +176,13 @@ def post_chat(
     messages = [*turn_of_chat.messages, {"role": "user", "content": req.message}]
     turn_start = len(messages) - 1
     try:
-        turn = chat.run_turn_full(client, store, messages, turn_of_chat.id, auto_save=req.auto_save)
+        turn = chat.run_turn_full(client, store, messages, turn_of_chat.id, auto_save=req.auto_save,
+                                  started=started)
     except anthropic.APIError as e:
         raise HTTPException(502, f"Claude API error: {e.message}") from e
     new = messages[turn_start:]
     shown = {"reply": turn.reply, "citations": turn.citations, **conversations.cards(new)}
-    if not new:  # refused: the turn is not part of the chat
+    if not new:  # refused, and nothing was saved: the turn is not part of the chat
         saved = conversations.Saved(turn_of_chat.readable and not turn_of_chat.pending,
                                     updated_at=conversations.updated_at(turn_of_chat.events))
         return _chat_response(turn_of_chat, saved, messages, shown)

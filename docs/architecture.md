@@ -34,7 +34,7 @@ Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAP
 4. `conversations.open_chat` loads the conversation's log. A message that already has a stored answer (same `message_id`, sent again after a timeout) gets that answer, with no call to Claude.
 5. `limits.check_chat` runs before Claude is called: global month budget, global day budget, the user's tokens today, the user's messages in the last hour. A hit returns HTTP 429 with a `limit` name.
 6. `chat.run_turn_full` runs the loop (next section) on the log plus the new message and returns the reply and the citations.
-7. `conversations.save_turn` appends the turn's messages to the log in one transaction. A refused or failed turn appends nothing.
+7. `conversations.save_turn` appends the turn's messages to the log in one transaction. A refused turn that saved nothing appends nothing, and neither does a turn that failed before any tool ran (502).
 8. `post_chat` returns the reply, the whole `history`, `saved`, and lists taken from the tool results of this turn: `drafts`, `proposals`, `change_proposals`, `profile_updates`, `rule_proposals`, `logged_sessions` and `citations`. Each list is something the app can show as a card or chip. `profile_updates` holds each distinct change once: a second call with the same changes in the turn is dropped, so the chat never shows two identical Save cards.
 9. `chat.tsx` shows the reply with a card for each item, and keeps a cache in `localStorage` (`frontend/lib/chat-storage.ts`), keyed by user.
 10. A `[[claim-id]]` marker in the reply becomes a source chip (`frontend/lib/citations.ts`, `chipFor`). The backend writes these markers from Claude's citations (next section). Tapping a chip opens the claim and its paper.
@@ -55,7 +55,18 @@ Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAP
 
 ## The agent loop
 
-`run_turn_full` in `backend/chat.py` is a plain `for` loop, at most `MAX_STEPS = 10` rounds. Each round calls `client.messages.create`. If `stop_reason` is `tool_use`, it runs every requested tool with `tools.run_tool`, appends the results as one user message and loops. Otherwise it returns the text. A tool error (`ValueError`) goes back to Claude as an `is_error` result, so it can correct its call. Every call logs tokens and latency to `model_calls`. That table feeds the cost limits.
+`run_turn_full` in `backend/chat.py` is a plain `for` loop, at most `MAX_STEPS = 10` rounds. Each round calls `client.beta.messages.create`. If `stop_reason` is `tool_use`, it runs every requested tool with `tools.run_tool`, appends the results as one user message and loops. Otherwise it returns the text. A tool error (`ValueError`) goes back to Claude as an `is_error` result, so it can correct its call. Every call logs tokens and latency to `model_calls`. That table feeds the cost limits. A call that can't be logged is only missing there; it doesn't fail the turn.
+
+**A turn always ends with an answer, and in time.** Vercel stops a request 300 s after it came in, and then nothing of the turn is stored. So the turn ends itself (seconds from when the request came in, `api.came_in`):
+
+- No new tool round starts after 240 s (`ROUNDS_UNTIL_S`) or after round 10, and a round's model call is cut at 240 s. A tool that has not started by 260 s is not run, and its result says so.
+- Then Claude gets **one last call without tools**, which must end by 285 s (`ANSWER_UNTIL_S`). It sends the same tools with `tool_choice: none`, so the cached prefix and the turn's thinking blocks stay valid, and a note that it must answer from what it has. The note is only in that request, not in the history.
+- The same last call follows when a model call fails after a tool ran, and when a reply has no text (only thinking, or a tool call cut off at `max_tokens`).
+- When the last call fails too, the answer is "(stopped after ...)" with what the turn saved, also in the history. An API error before any tool ran is a 502: nothing is saved, so the user can send the message again.
+- `chat._create` sets each call's timeout from the time that is left and does the retries itself (3 tries, the errors the SDK retries). The SDK's own retries are off, because each of them starts with the full timeout again.
+- The last message of a turn never holds an open tool call or an empty text (`chat._ended`): the API would refuse every later message in that chat.
+
+**A refusal** drops the turn from the history, unless a tool saved something in it (`log_session`, `set_goal` or `link_planned_session`; a draft or a proposal is not a save). Then the turn stays, and the answer names what was saved: the user sees the card, and a resend gets this answer instead of a second save. The cost is that Claude reads the refused message again in that chat; if it goes on declining, the user starts a new chat.
 
 Tool results are JSON text, except `search_research`: it returns one `search_result` block per claim or live paper, with citations on (`research.to_content`). The API allows only search results in such a tool result, so the search's notes (keyword search only, how many claims were left out, live search capped or failed) come back as a text block, which the loop puts after all the tool results of that message. An empty search is plain text.
 
@@ -63,7 +74,7 @@ Two more things happen in the loop. First, citations (`citations.py`): Claude's 
 
 **The coach's prompt says each rule once, where it is used.** `SYSTEM_PROMPT` holds the rules for every turn, in sections: Role (voice, calm wording), Tools (history notes, weekdays), Plans (ask first, never unasked, never change the goal, proposals need Accept), Research (never cite from memory) and Safety (the one medical rule), then three marked examples. A rule for one tool (how to fill it in, how to report its result, how to use research) is in that tool's description. `tests/test_prompt_layout.py` checks this; `python -m evals.prompt_size` counts the system and tool tokens per mode.
 
-**Why no framework.** The loop is about 50 lines. Plain code makes every step visible and testable: the tests pass a fake client and a fake store. A framework would add a layer to learn and debug, and the app needs no feature from it.
+**Why no framework.** The loop is about 150 lines, half of them for the time limit and failed calls. Plain code makes every step visible and testable: the tests pass a fake client and a fake store. A framework would add a layer to learn and debug, and the app needs no feature from it.
 
 ## Tools
 
@@ -96,7 +107,7 @@ Design: `docs/research-library.md`.
 
 ## Limits and cost
 
-`backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (9 USD a month, 1 USD a day), 50,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it is bounded by Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`). A normal turn takes a few seconds (`docs/deploy.md`).
+`backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (9 USD a month, 1 USD a day), 50,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it must fit in Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`): the loop ends itself by 285 s (The agent loop, above). A normal turn takes a few seconds (`docs/deploy.md`).
 
 ## The demo
 
