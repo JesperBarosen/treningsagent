@@ -42,8 +42,9 @@ few seconds, far inside the limit. A slow turn ends itself: no new tool round
 starts after 240 s, then one last call without tools writes the answer by 285 s,
 and the turn is stored (`docs/architecture.md`, The agent loop). The seconds
 count from when the request came in, sign-in included. If you change
-`maxDuration`, change `ROUNDS_UNTIL_S`, `TOOLS_UNTIL_S` and `ANSWER_UNTIL_S` in
-`backend/chat.py` with it.
+`maxDuration`, change `KILLED_AT_S` in `backend/chat.py` to the same number, and
+`ROUNDS_UNTIL_S`, `TOOLS_UNTIL_S` and `ANSWER_UNTIL_S` there, and `RUN_FROM_S` in
+`backend/api.py`, with it.
 
 A 504 (`FUNCTION_INVOCATION_TIMEOUT`) is still possible when something else
 hangs, such as the database. The user's message then gets no reply, but a session
@@ -51,7 +52,9 @@ already logged in that turn is saved. If that happens in practice, see
 [Fallback: Render](#fallback-render-free-tier).
 
 **Database connections.** Each request opens its own Postgres connection, and
-serverless instances come and go. Use Supabase's **transaction pooler** (port
+serverless instances come and go. A `/chat` request opens a second one, which holds
+a pooler connection for the whole turn, so that one message never runs twice at
+once. The pool must be larger than the number of turns at the same time. Use Supabase's **transaction pooler** (port
 6543) for `DATABASE_URL` in production. The code already turns off prepared
 statements for it (`backend/db.py`). The session pooler (port 5432) also works,
 but it caps how many connections can be open at once.
