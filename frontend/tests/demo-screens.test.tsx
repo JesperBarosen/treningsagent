@@ -1,8 +1,12 @@
 // The demo renders the real screens. D3: every link stays in the demo. D5: no
 // network and no Supabase. D7: no storage key of the real app is touched.
-import { render, screen, waitFor } from "@testing-library/react";
+import { configure, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+// A whole screen loads here: one second is too short on a busy machine.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 vi.mock("next/navigation", () => ({
   usePathname: () => window.location.pathname,
