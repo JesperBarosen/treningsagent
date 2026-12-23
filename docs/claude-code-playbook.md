@@ -54,7 +54,7 @@ Click a section to jump to it.
 | `/security-review` | Security review of the changes on the branch |
 | `/simplify` | Cleans up changed code (reuse, needless layers). Candidate for a fixed step before `/open-pr` |
 | `/doctor` | Checks that the Claude Code install is healthy |
-| `/doctor prompt-audit`, `/claude-api prompt-audit <prompt files>`, `/claude-api harness-audit <loop files>` | Look for text and code written for older models: in the Claude Code setup, in a prompt and its tools, and in an agent loop. They only report. Run them at every model change and before a toolkit release, then run the evals before and after each change. Why: on 23 December 2026 they gave 17 findings, and one of them was a real loss of data (case notes that a dream never read). General |
+| `/doctor prompt-audit`, `/claude-api prompt-audit <prompt files>`, `/claude-api harness-audit <loop files>` | Look for text and code written for older models: in the Claude Code setup, in a prompt and its tools, and in an agent loop. They only report. Run them at every model change and before a toolkit release, then run the evals before and after each change. Why: on 23 December 2026 they gave 23 findings, and one of them was a real loss of data (case notes that a dream never read). General |
 
 ## My own (from chore/claude-setup)
 
