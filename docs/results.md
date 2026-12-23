@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 23 December 2026, after session 6. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. The branches of session 6 have no PR yet. The branches that only record a session have no row.*
+*Updated 23 December 2026, after session 6. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,13 +12,13 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
-| 6.1 | Numbers for the harness | `chore/session-data` | Sessions with measured cost per branch and agent | 0 of 5 | 5 of 5 | Worked |
-| 6.2 | Public demo | `feat/demo` | Pages that a visitor without an account can use | 0 | 9 | Worked |
-| 6.3 | README as a front page | `docs/readme-front` | A reader of only the README names the app, its strengths and the demo | not measured | Yes, 1 of 1 | Worked |
-| 6.4 | Reason for a short first week | `fix/short-start-reason` | The card shows the reason | No | Yes | Worked |
-| 6.5 | 10 to 30 % a week as advice | `fix/load-advice` | `load_20_offered_as_advice` passed | 0/3 | 5/5 | Worked, with cost |
-| 6.6 | Preview picture for the demo link | `feat/demo-preview` | A shared link has a picture | No | Yes | Worked |
-| 6.7 | README numbers tested | `test/readme-numbers` | Planted wrong numbers found | 0 of 12 | 12 of 12 | Worked |
+| 6.1 | Numbers for the harness | #253 | Sessions with measured cost per branch and agent | 0 of 5 | 5 of 5 | Worked |
+| 6.2 | Public demo | #254 | Pages that a visitor without an account can use | 0 | 9 | Worked |
+| 6.3 | README as a front page | #255 | A reader of only the README names the app, its strengths and the demo | not measured | Yes, 1 of 1 | Worked |
+| 6.4 | Reason for a short first week | #256 | The card shows the reason | No | Yes | Worked |
+| 6.5 | 10 to 30 % a week as advice | #257 | `load_20_offered_as_advice` passed | 0/3 | 5/5 | Worked, with cost |
+| 6.6 | Preview picture for the demo link | #258 | A shared link has a picture | No | Yes | Worked |
+| 6.7 | README numbers tested | #259 | Planted wrong numbers found | 0 of 12 | 12 of 12 | Worked |
 | 5.1 | Eval-driven coach work | #245 | Eval cases with a suite, a pass rule and a dimension per check | 0 of 41 | 41 of 41 | Worked |
 | 5.2 | Chat stored in Supabase | #248 | Chat comes back after a cleared browser and on a second device | No | Yes | Worked, with cost |
 | 5.3 | Research claims by subject | `feat/claim-facets` | Questions with a wrong claim in top 5 | 5 of 20 | 3 of 20 | Worked, but **Missed** the stricter rule |
@@ -47,7 +47,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 # Session 6 (23 December 2026)
 
-Usage 5 % to 9 % of the week. 7 branches passed, 0 stopped. The session cost $66 at list prices: the main session 33 %, builders 30 %, `reviewer` 30 %, `qa` 4 %, `planner` 3 %. The Anthropic API cost at most $1.42 of the $1.50 budget. One stopped run has no cost file, so its part ($0.13) is an upper limit.
+Usage 5 % to 9 % of the week. 7 branches passed, 0 stopped, and all are merged (#253 to #259), each with every CI check passed. The session cost $66 at list prices: the main session 33 %, builders 30 %, `reviewer` 30 %, `qa` 4 %, `planner` 3 %. The Anthropic API cost at most $1.42 of the $1.50 budget. One stopped run has no cost file, so its part ($0.13) is an upper limit.
 
 `reviewer` found 29 must-fix faults, and all were fixed. For 12 of them a new test or a planted error failed before the fix. For most of the others, the proof is only that the next review closed them. `qa` found 7 more faults that no criterion named: 4 are fixed and 3 are follow-ups.
 
@@ -631,7 +631,7 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 # Still open
 
-- The migration of `fix/load-advice`, and a new load of the research library in Supabase (6.5).
+- A new load of the research library in Supabase (6.5). The migration of #257 has run.
 - Weeks that the user missed count as run when the next week is judged (6.5).
 - The preview picture on the real address (6.6).
 - `fits-the-phone.layout.ts:629` fails now and then in a full layout run, and passes 12 of 12 alone.
