@@ -1,12 +1,13 @@
 ---
 id: evals-need-root-env
 type: source
-confidence: med
-last-used: 2026-12-20
-evidence: backend/env.py:1-14; #221 (session on refactor/append-only-session)
+confidence: high
+last-used: 2026-12-21
+evidence: backend/env.py:1-14; #221; #245 (worktree without a key); two "wrong" marks on 2026-12-23
+scope: project
 ---
-# Evals in a new worktree have no API key
+# Evals need the root .env, which only some worktrees have
 
-`backend/env.py` loads settings only from the `.env` at the repo root, a fixed path. A new worktree has no `.env`, so the evals and any live probe there have no Anthropic key. The guard hook blocks you from reading or copying `.env`. Tell the main session early to ask the user to copy the file into the worktree, and to remove it with the worktree. Unit tests with fakes do not need the key.
+`backend/env.py` loads settings only from the `.env` at the repo root. A worktree opened with `Start-Okt` already has that file, so evals run at once: do not ask for a key there. A worktree made by hand has none, and the guard hook blocks you from reading or copying it. Start one small eval case first. Only when it reports a missing key, tell the main session to ask the user to copy the file. Unit tests with fakes need no key.
 
-See also: [Run the eval on main first as a baseline](eval-baseline.md)
+See also: [Baseline and fixes need repeats, not one run](eval-baseline.md)

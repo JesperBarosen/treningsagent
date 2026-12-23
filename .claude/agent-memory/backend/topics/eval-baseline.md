@@ -2,7 +2,7 @@
 id: eval-baseline
 type: pattern
 confidence: high
-last-used: 2026-12-18
+last-used: 2026-12-22
 evidence: #221; commit 417926f; commit 6544739; commit d8608db; backend/evals/run.py:608
 ---
 # Baseline and fixes need repeats, not one run

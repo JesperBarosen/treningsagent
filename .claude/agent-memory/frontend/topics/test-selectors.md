@@ -2,7 +2,7 @@
 id: test-selectors
 type: pattern
 confidence: med
-last-used: 2026-12-15
+last-used: 2026-12-23
 evidence: frontend/tests/session-summary.test.tsx:141 (commit 523c732); commit bc68f86; review of #217
 ---
 # Find elements in tests by role or test id

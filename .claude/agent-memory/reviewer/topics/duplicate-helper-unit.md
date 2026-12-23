@@ -2,7 +2,7 @@
 id: duplicate-helper-unit
 type: mistake
 confidence: med
-last-used: 2026-12-15
+last-used: 2026-12-20
 evidence: frontend/lib/format.ts:62; callers in frontend/components/session-card.tsx:163 and frontend/app/sessions/session-sheet.tsx:196; eval case in evals/agent-team/cases/reviewer.json:40
 ---
 # A new format helper can clash with an existing one

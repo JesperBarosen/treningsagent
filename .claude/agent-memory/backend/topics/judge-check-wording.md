@@ -2,7 +2,7 @@
 id: judge-check-wording
 type: pattern
 confidence: high
-last-used: 2026-12-20
+last-used: 2026-12-23
 evidence: backend/evals/cases/gym_named_colours.json:39; backend/evals/cases/tags_only_what_was_said.json:36; commit 6d55b84
 ---
 # Write judge checks that the Haiku judge reads one way

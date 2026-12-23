@@ -2,7 +2,7 @@
 id: test-loses-its-proof
 type: mistake
 confidence: med
-last-used: 2026-12-20
+last-used: 2026-12-23
 evidence: backend/tests/test_research.py:44; backend/research.py:108; backend/tests/test_coach_history.py:95; backend/tests/test_research_rerank.py:196
 ---
 # A test or gate that quietly stops proving anything
