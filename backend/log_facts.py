@@ -68,14 +68,15 @@ def compute(store, today: date | None = None) -> dict:
         weeks = min(4, (end - _day(before[0])).days // 7 + 1)
         out["before_break"] = {"km_a_week": round(sum(map(_km, before)) / weeks, 1), "weeks": weeks,
                                "longest": max(map(_km, before))}
-    out["hardest_sent"] = _hardest(store, (today - timedelta(days=89)).isoformat(), today)
+    out["hardest_sent"] = _hardest(store, (today - timedelta(days=89)).isoformat(), {s["id"] for s in rows})
     return out
 
 
-def _hardest(store, since: str, today: date) -> str | None:
+def _hardest(store, since: str, sessions: set) -> str | None:
+    """The hardest climb sent in `sessions` (their ids) since a day."""
     if not hasattr(store, "climbs_since"):
         return None
-    climbs = [dict(c) for c in store.climbs_since(since) if c.get("sent")]
+    climbs = [dict(c) for c in store.climbs_since(since) if c.get("sent") and c["session_id"] in sessions]
     if not climbs:
         return None
     grades.annotate(climbs, store.gyms() if hasattr(store, "gyms") else [])

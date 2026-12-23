@@ -496,7 +496,7 @@ export function Chat() {
         setWasDeleted(true);
         return;
       }
-      if (err.status === null && Date.now() - userItem.sentAt! >= NOT_SENT_MS) {
+      if (err.status === null && err.waitedMs >= NOT_SENT_MS) {
         // The connection broke while the coach worked: the answer can still be stored.
         setPending(userItem as UserItem);
         return;

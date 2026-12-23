@@ -90,9 +90,62 @@ def test_a_change_adds_no_hard_session_while_something_hurts(store):
     easy = session(plan, "Easy run", 2)
     to_intervals = [{"type": "edit", "planned_id": easy["id"], "title": "Intervals", "target": {
         **easy["target"], "session_type": "intervals", "workout": "5 x 800 m, 90 s jog"}}]
-    with pytest.raises(ValueError, match="adds a hard session while something hurts"):
+    with pytest.raises(ValueError, match="while something hurts"):
         propose(store, to_intervals, injury_or_pain="shin, fine when warm")
     assert propose(store, to_intervals)["change_proposal"]
+
+
+def test_with_pain_no_session_gets_harder_or_comes_sooner(store):
+    """A swap keeps the number of hard sessions, so each session is compared with itself."""
+    plan = build(store)
+    tempo, easy = session(plan, "Tempo run", 2), session(plan, "Easy run", 2)
+    sooner = (date.fromisoformat(tempo["date"]) - timedelta(days=1)).isoformat()
+    for change in ({"type": "edit", "planned_id": tempo["id"], "target": {
+                        **tempo["target"], "effort": 9, "session_type": "intervals", "workout": "8 x 400 m"}},
+                   {"type": "edit", "planned_id": easy["id"], "target": {**easy["target"], "effort": 9}},
+                   {"type": "move", "planned_id": tempo["id"], "date": sooner}):
+        with pytest.raises(ValueError, match="while something hurts"):
+            propose(store, [change], injury_or_pain="shin", pain_level=8)
+    with pytest.raises(ValueError, match="while something hurts"):  # one out, one in
+        propose(store, [{"type": "remove", "planned_id": tempo["id"]},
+                        {"type": "edit", "planned_id": easy["id"], "target": {
+                            **easy["target"], "session_type": "tempo", "workout": "20 min tempo"}}], injury_or_pain="shin")
+    later = (date.fromisoformat(tempo["date"]) + timedelta(days=1)).isoformat()
+    assert propose(store, [{"type": "move", "planned_id": tempo["id"], "date": later}], injury_or_pain="shin")
+
+
+def test_hangboard_in_a_plan_gets_no_longer_with_a_sore_finger(store):
+    out = program(store, [hang(1), hang(8), hang(22, effort=4)])
+    plan = plans.create_plan(store, out["accept"], today=TODAY)
+    planned = plan["sessions"][0]
+    edit = [{"type": "edit", "planned_id": planned["id"], "target": {"duration_min": 40, "effort": 5}}]
+    with pytest.raises(ValueError, match="while something hurts"):
+        propose(store, edit, injury_or_pain="sore finger", pain_level=1)
+    assert propose(store, [{"type": "edit", "planned_id": planned["id"], "target": {"duration_min": 10, "effort": 3}}],
+                   injury_or_pain="sore finger")
+
+
+def test_an_injury_that_comes_before_accept_counts(store):
+    store.save_profile(tp.validate_changes({"injuries": [{"body_part": "calves", "pain": 3}]}))
+    out = program(store, [hang(1, "Limit bouldering", 8), hang(22, "Easy climbing", 4)])  # calves are fine now
+    store.save_profile(tp.validate_changes({"injuries": [{"body_part": "calves", "pain": 3}, {"body_part": "knee", "pain": 4}]}))
+    with pytest.raises(ValueError, match="hard climbing session"):
+        plans.create_plan(store, out["accept"], today=TODAY)
+    store.save_profile(tp.validate_changes({"injuries": [{"body_part": "calves", "pain": 3}]}))
+    assert plans.create_plan(store, out["accept"], today=TODAY)["id"]
+
+
+@pytest.mark.parametrize("pain, loads", [
+    ("tweaked my bicep on a heel hook", True), ("knee sore after a heel hook", False), ("shin", False),
+    ("neck and knee", True), ("something is off", True), ("none", False), ("venstre legg", False)])
+def test_which_pain_the_hangboard_loads(pain, loads):
+    assert plans._loads_fingers(pain) is loads
+
+
+@pytest.mark.parametrize("title, found", [
+    ("20 mm edge hangs", True), ("No-hangs", True), ("Crimp block", True), ("Hanging leg raises", False), ("Easy climbing", False)])
+def test_finger_training_is_found_by_name(title, found):
+    assert plans.is_hangboard(hang(1, title)) is found
 
 
 # --- 1b: an easier day ---------------------------------------------------------------------
@@ -154,6 +207,13 @@ def test_the_coach_knows_the_plan_or_that_there_is_none(store):
     assert "'4 weeks of running'" in text and "Leave plan" in text and "no training plan" not in text
 
 
+def test_an_easier_edit_keeps_what_a_session_must_say(store):
+    plan = build(store)
+    with pytest.raises(ValueError, match="needs duration_min and effort"):
+        propose(store, [{"type": "edit", "planned_id": session(plan, "Easy run")["id"],
+                         "target": {"distance_km": 4, "effort": 3}}])
+
+
 # --- 1c: the log's own numbers --------------------------------------------------------------
 
 def runs(store, *pairs, today):
@@ -190,6 +250,26 @@ def test_the_numbers_equal_a_plain_sum(store):
     assert [km for _, km in facts["km_weeks"]] == [
         round(sum(km for d, km in pairs if into + 7 * (n - 1) < d <= into + 7 * n), 1) for n in (4, 3, 2, 1)]
     assert facts["last"]["climbing"] == TODAY
+
+
+def test_one_run_and_a_pause(store):
+    runs(store, (2, 7), today=TODAY)
+    store.pauses.append({"id": 1, "start_date": (TODAY - timedelta(days=1)).isoformat(), "planned_end": None,
+                         "ended_on": None, "reason": "travel", "body_part": None, "pain": None, "note": None,
+                         "resume_choice": None})
+    facts = log_facts.compute(store, TODAY)
+    assert (facts["km_last_7_days"], facts["km_avg_28_days"], facts["longest_30_days"]) == (7, 1.8, (7, TODAY - timedelta(days=2)))
+    assert facts["before_break"] is None
+    text = chat.turn_context(store, False, TODAY)
+    assert "paused tracking" in text and "7 km" in text
+
+
+def test_a_climb_dated_tomorrow_is_not_the_hardest_sent(store):
+    for days, grade in ((-1, "V9"), (3, "V4")):
+        store.insert_session({"sport": "climbing", "date": (TODAY - timedelta(days=days)).isoformat(), "duration_min": 60,
+                              "effort": 6}, [{"grade": grade, "grade_system": "v", "sent": True, "style": "boulder",
+                                              "attempts": None, "gym_id": None, "gym_grade_id": None, "grade_ordinal": None}])
+    assert log_facts.compute(store, TODAY)["hardest_sent"] == "V4"
 
 
 def test_the_facts_are_in_every_turn_after_the_cached_part(store):

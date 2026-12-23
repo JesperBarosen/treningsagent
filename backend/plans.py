@@ -564,6 +564,11 @@ def create_plan(store, body: dict, today: date | None = None) -> dict:
     return get_plan(store, plan["id"])
 
 
+def _injuries_key(injuries: list[dict]) -> str:
+    what = sorted((i["body_part"].strip().lower(), i.get("pain") or 0) for i in injuries)
+    return hashlib.sha256(json.dumps(what).encode()).hexdigest()[:12] if what else "none"
+
+
 def _accepted_load(store, row: dict, rows: list[dict], context: dict | None, today: date) -> dict | None:
     """The load rules once more when a plan is saved, worked out here from the
     user's log, profile and breaks. Returns the plan's `load_choice`. A coach
@@ -582,7 +587,7 @@ def _accepted_load(store, row: dict, rows: list[dict], context: dict | None, tod
     side, and the user has seen it."""
     coach = row["source"] == "coach"
     context = {k: v for k, v in (context or {}).items() if v is not None} if coach else {}
-    unknown = set(context) - {"injury_or_pain", "recent_runs", "faster_than_default", "checked_on"}
+    unknown = set(context) - {"injury_or_pain", "recent_runs", "faster_than_default", "checked_on", "injuries_seen"}
     if unknown:
         raise ValueError(f"context has unknown fields: {sorted(unknown)}")
     checked_on = _date(context.get("checked_on", today), "checked_on")
@@ -603,6 +608,11 @@ def _accepted_load(store, row: dict, rows: list[dict], context: dict | None, tod
     problems = [v for v in checks["violations"] if v not in checks["low_start"]]
     problems += finger_check(rows, context.get("injury_or_pain") or "none", prof.get("injuries") or [],
                              store.templates() if hasattr(store, "templates") else [])
+    # The profile's injuries changed after the coach made this plan: then what it lists now counts as pain.
+    listed = prof.get("injuries") or []
+    if listed and "injuries_seen" in context and context["injuries_seen"] != _injuries_key(listed):
+        levels = [i["pain"] for i in listed if i.get("pain") is not None]
+        problems += quality_check(rows, row, True, max(levels) if levels else None)[0]
     if coach and problems:
         raise ValueError("this plan breaks the load rules: " + "; ".join(problems)
                          + (f". {strict['text']}" if strict else ".") + " Please ask the coach to make it again")
@@ -1392,13 +1402,16 @@ def intensity(rows: list[dict], plan: dict) -> dict:
 
 
 # Finger training by name, in English and Norwegian: in the title, the workout, the template or its values.
-_HANGBOARD = re.compile(r"hang[ -]?board|finger[ -]?board|finger (?:strength|training|hang)|campus|dead[ -]?hang|max[ -]?hang|"
+_HANGBOARD = re.compile(r"hang[ -]?board|finger[ -]?board|finger (?:strength|training|hang)|campus|\bhangs?\b|"
+                        r"(?:dead|max|no)[ -]?hangs?\b|\bmm edge|\bedge (?:hang|lift|pull)|crimp (?:block|lift|hang)|"
                         r"repeaters|beastmaker|fingerbrett|hengebrett|fingerstyrke|fingertrening", re.I)
 _LEGS = re.compile(r"\b(?:shins?|cal(?:f|ves)|knees?|ankles?|foot|feet|toes?|heels?|hips?|hamstrings?|quads?|thighs?|"
                    r"glutes?|groins?|legs?|achilles|legg(?:en)?|kne(?:et)?|ankel(?:en)?|fot(?:en)?|hæl(?:en)?|hofte[nr]?|"
                    r"lår(?:et)?|lyske[n]?)\b", re.I)
-_ARMS = re.compile(r"finger|\bhands?\b|thumb|wrist|knuckle|pulley|forearm|elbow|\barms?\b|shoulder|biceps|triceps|"
-                   r"hånd|tommel|albue|skulder|underarm", re.I)
+_ARMS = re.compile(r"finger|\bhands?\b|palm|thumb|wrist|knuckle|pulley|tendon|skin|forearm|elbow|\barms?\b|shoulder|"
+                   r"bicep|tricep|\blats?\b|chest|\bribs?\b|neck|back\b|"
+                   r"hånd|tommel|albue|skulder|underarm|nakke|rygg|bryst|\barm(?:en)?\b", re.I)
+_LEG_HOLDS = re.compile(r"\b(?:heel|toe|knee)[ -]?(?:hook|bar|drop)\w*", re.I)  # climbing moves, not body parts
 
 
 def is_hangboard(row: dict, templates: list[dict] = ()) -> bool:
@@ -1410,13 +1423,14 @@ def is_hangboard(row: dict, templates: list[dict] = ()) -> bool:
 
 def _loads_fingers(pain_text: str) -> bool:
     """Whether hangboard would load what hurts. Only pain that is plainly in the legs is not."""
-    return _is_pain(pain_text) and (bool(_ARMS.search(pain_text)) or not _LEGS.search(pain_text))
+    where = _LEG_HOLDS.sub(" ", pain_text)
+    return _is_pain(pain_text) and (bool(_ARMS.search(where)) or not _LEGS.search(where))
 
 
 def _is_hard(row: dict) -> bool:
     target = row.get("target") or {}
-    if row["sport"] == "running":
-        return target.get("session_type") in QUALITY
+    if row["sport"] == "running" and target.get("session_type") in QUALITY:
+        return True
     return (target.get("effort") or 0) >= HARD_EFFORT
 
 
@@ -1708,7 +1722,10 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
               # What the server needs to check the plan again when it is saved (_accepted_load).
               "context": {"injury_or_pain": ctx["injury_or_pain"], "checked_on": today.isoformat(),
                           **({"recent_runs": recent_runs} if recent_runs else {}),
-                          **({"faster_than_default": True} if faster else {})},
+                          **({"faster_than_default": True} if faster else {}),
+                          # So an injury that comes later is seen at Accept. A key, not the
+                          # words: the coach must not tie a plan to pain that has healed.
+                          "injuries_seen": _injuries_key(prof.get("injuries") or [])},
               "sessions": [{k: r[k] for k in ("date", "sport", "template_id", "title", "target")}
                            for r in rows]}
     mix = intensity(rows, row)
@@ -1875,11 +1892,11 @@ def _only_lowers(old: dict, new: dict) -> bool:
         return False  # not a number that can be compared
     if b.get("workout") not in (None, a.get("workout")) and _is_hard(new):
         return False
+    if any(a.get(k) is not None and b.get(k) is None for k in ("distance_km", "effort", "duration_min", "session_type")):
+        return False  # a session that says less than before is not an easier one
     keys = ("distance_km", "effort") if a.get("distance_km") and b.get("distance_km") else (
         "distance_km", "effort", "duration_min")
     if any(b.get(k) is not None and (a.get(k) is None or b[k] > a[k]) for k in keys):
-        return False
-    if any(a.get(k) is not None and b.get(k) is None for k in keys):
         return False
     load_a, load_b = planned_load(a), planned_load(b)
     return load_b is None or load_a is not None and load_b <= load_a
@@ -2279,11 +2296,17 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
         cap = max(was.values(), default=0)
         added += [f"week {w} would have {n} sessions, more than the plan's busiest week ({cap})"
                   for w, n in sorted(now.items()) if n > cap and n > was.get(w, 0)]
-    if pain and not (ctx["pain_level"] is not None and ctx["pain_level"] <= MAX_PAIN_FOR_QUALITY):
-        was_hard, now_hard = sum(map(_is_hard, before)), sum(map(_is_hard, after))
-        if now_hard > was_hard:
-            added.append("the change adds a hard session while something hurts: offer an easy session or rest instead, "
-                         "also when the user asks for the hard one")
+    hard_waits = pain and not (ctx["pain_level"] is not None and ctx["pain_level"] <= MAX_PAIN_FOR_QUALITY)
+    fingers = _loads_fingers(ctx["injury_or_pain"]) or any(_loads_fingers(i["body_part"]) for i in injuries)
+    was = {r["id"]: r for r in before}
+    for r in after if hard_waits or fingers else []:
+        old = was.get(r.get("id"))
+        same = old and all(old[k] == r[k] for k in ("title", "target"))
+        if old and (same or _only_lowers(old, r)) and r["date"] >= old["date"]:
+            continue  # as it was, later, or less
+        if hard_waits and _is_hard(r) or fingers and is_hangboard(r, templates):
+            added.append(f"the change adds, moves up or raises a hard session ({r['title']} on {r['date']}) while "
+                         "something hurts: offer an easy session or rest instead, also when the user asks for the hard one")
     if only_less:
         added, refused = [], []
     rule = rules["max_weekly_run_increase"]

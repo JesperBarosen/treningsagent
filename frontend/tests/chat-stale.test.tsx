@@ -492,13 +492,24 @@ describe("a reload in the middle of an answer (D18)", () => {
     render(<Chat />);
     await userEvent.type(await screen.findByLabelText("Message"), "Second{Enter}", { advanceTimers: vi.advanceTimersByTime });
     await wait(20_000);
-    await act(async () => reply.reject(new ApiError("Can't reach the backend.", null)));
+    await act(async () => reply.reject(new ApiError("Can't reach the backend.", null, 20_000)));
     expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
     expect(thinking()).toBeInTheDocument();
     api.getLatestConversation.mockResolvedValue(server([["Second", "Reply 2"]], new Date(Date.now()).toISOString()));
     await wait(ANSWER_POLL_MS);
     expect(await screen.findByText("Reply 2")).toBeInTheDocument();
     expect(screen.getAllByText("Second")).toHaveLength(1);
+  });
+
+  it("offers Send again at once when the message never left, however long the app waited first", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const reply = later<unknown>();
+    api.sendChat.mockReturnValue(reply.promise);
+    render(<Chat />);
+    await userEvent.type(await screen.findByLabelText("Message"), "Second{Enter}", { advanceTimers: vi.advanceTimersByTime });
+    await wait(20_000); // a slow token, say
+    await act(async () => reply.reject(new ApiError("Can't reach the backend.", null, 40)));
+    expect(await screen.findByRole("button", { name: "Send again" })).toBeEnabled();
   });
 
   it("asks at a calm pace and stops at the limit, then sends again with the same id", async () => {

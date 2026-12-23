@@ -751,6 +751,9 @@ export class ApiError extends Error {
     message: string,
     /** null when the backend could not be reached at all. */
     readonly status: number | null,
+    /** For a lost connection: how long the request was on its way. Short means that
+     *  it never left; long means that the backend may still be working on it. */
+    readonly waitedMs = 0,
   ) {
     super(message);
   }
@@ -777,6 +780,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (isDemo()) return (await import("./demo/backend")).demoRequest<T>(path, init);
   const token = await accessToken();
   let res: Response;
+  const sent = Date.now(); // after the token, which can take a while on its own
   try {
     res = await fetch(`${API_URL}${path}`, {
       ...init,
@@ -787,7 +791,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new ApiError("Can't reach the backend.", null);
+    throw new ApiError("Can't reach the backend.", null, Date.now() - sent);
   }
   if (res.status === 401) {
     // The backend rejected the session. Drop it here too (otherwise /sign-in

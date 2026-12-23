@@ -52,7 +52,9 @@ describe("Button", () => {
 
   it("no ghost button sets an accent or danger colour beside the variant's own", () => {
     const wrong = sources.flatMap(({ file, text }) =>
-      [...text.matchAll(/<Button[^>]*variant="ghost"[^>]*className="[^"]*\btext-(?:accent|danger)\b/g)].map(() => file));
+      [...text.matchAll(/<Button\b(?:=>|[^>])*>/g)]
+        .filter(([tag]) => tag.includes('variant="ghost"') && /className="[^"]*\btext-(?:accent|danger)\b/.test(tag))
+        .map(() => file));
     expect(wrong).toEqual([]);
   });
 });
