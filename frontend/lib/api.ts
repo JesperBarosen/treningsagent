@@ -639,6 +639,8 @@ export type PlanProposal = {
   rule_live?: Record<string, RuleLiveSource>;
   /** Per week: runs, quality sessions and the easy share of running km (L8, needs source). */
   intensity?: { week: number; runs: number; quality_sessions: number; easy_share: number | null }[];
+  /** Why week 1's long run is much shorter than the user's longest, in plain words. Null on a normal plan. */
+  short_start?: string | null;
 };
 
 export type PlanChangeType = "move" | "remove" | "add" | "edit" | "lighter" | "shift";

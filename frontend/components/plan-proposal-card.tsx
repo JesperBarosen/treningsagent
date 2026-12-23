@@ -126,6 +126,11 @@ export function PlanProposalCard({
       </div>
 
       {plan.rationale && <p className="mt-3 pl-11 text-sm">{plan.rationale}</p>}
+      {proposal.short_start && (
+        <p {...SENSITIVE} data-testid="short-start" className="mt-2 pl-11 text-sm text-ink-muted">
+          {proposal.short_start}
+        </p>
+      )}
       {said.length > 0 && (
         // What the user said that shaped the plan (#135), in their words.
         <p className="mt-2 pl-11 text-sm text-ink-muted">

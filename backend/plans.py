@@ -876,6 +876,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     week1 = [p for p in runs if week_index(plan, p["date"]) == 1]
     long_floor = long_min = longest_30 * floor["long_run"]
     no_room = short_start = None  # why week 1 can't hold that floor; the same when the plan starts shorter
+    no_room_plain = short_start_plain = None  # both again for the plan card, without rule codes
     if week1 and kinds[0] == "build" and not lighter[0]:
         if base:
             # Is there room under the weekly limit beside the week's other runs, when
@@ -892,14 +893,27 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
                 others = [float(s["distance_km"]) for s in history
                           if s["sport"] == "running" and s.get("distance_km") and not s.get("from_profile")
                           and today - timedelta(days=30) < _date(s["date"], "date") <= today]
+                # The weekly km look back 28 days, the longest run 30.
+                own_km = any(s["sport"] == "running" and s.get("distance_km") and not s.get("from_profile")
+                             and today - timedelta(days=28) < _date(s["date"], "date") <= today for s in history)
                 which = ("the profile's longest run" if longest_30 > max(others, default=0.0)
                          else "the longest run in the last 30 days")
                 beside = (f", which leaves no room for that beside {others_n} other run{'s' if others_n > 1 else ''} "
                           f"of {other_km:.1f} km" if others_n else "")
-                alone = "" if others else "; no other run with a distance is known from the last 4 weeks"
+                alone = "" if own_km else "; no other run with a distance is known from the last 4 weeks"
                 no_room = (f"{which} is {longest_30:g} km, and {pct(floor['long_run'])} of it is {long_min:.1f} km. "
                            f"Week 1 may hold at most {week_max:.1f} km, {pct(step)} above {base:g} km "
                            f"(L1b, {_cite(step_rule, 'P29/P30')}){beside}{alone}")
+                whose = ("the longest recent run in your profile" if longest_30 > max(others, default=0.0)
+                         else "your longest run in the last 30 days")
+                than = ("" if not own_km else
+                        f", {pct(step)} more than the {round(last_7, 1):g} km you ran in the last 7 days" if last_7 >= avg_28
+                        else f", {pct(step)} more than your average of {round(avg_28, 1):g} km a week over the last 4 weeks")
+                too = (f", and the other {f'{others_n} runs need' if others_n > 1 else 'run needs'} room too"
+                       if others_n else "")
+                known = "" if own_km else " No other run with a distance is known from the last 4 weeks."
+                no_room_plain = (f"{whose} is {longest_30:g} km. The week can hold at most {round(week_max, 1):g} km "
+                                 f"in all{than}{too}.{known} If you ran more than this, tell the coach.")
         long1 = max(_km(p) for p in week1)
         if longest_30 and long1 + ROUNDING_KM < long_floor:
             violations.append(
@@ -908,6 +922,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
                 "(the load rules cap increases; they don't ask for a lower start)")
         if no_room and long1 + ROUNDING_KM < long_min:
             short_start = f"week 1's long run starts at {long1:g} km: {no_room}"
+            short_start_plain = f"Week 1 has a long run of {long1:g} km, and {no_room_plain}"
         if avg_28 and weekly_km[0] + ROUNDING_KM < avg_28 * floor["weekly"]:
             violations.append(
                 f"week 1 plans {weekly_km[0]:g} km of running, far below the recent weekly average "
@@ -977,6 +992,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
         "note": "start near the 'at least' values, then grow within the 'max' limits (L1a, L1b)",
     }
     return {"violations": violations, "notes": notes, "capacity": capacity, "short_start": short_start,
+            "short_start_plain": short_start_plain,
             "weekly_running_km": [round(k, 1) for k in weekly_km]}
 
 
@@ -1319,6 +1335,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
                      "and suggest a physiotherapist if the pain persists or gets worse")
     return {"proposal": True, "stored": False, "plan": shown, "accept": accept,
             "goal": goal, "context": ctx, "intensity": mix["weeks"],
+            "short_start": checks["short_start_plain"],
             **_rule_fields(rules),
             "needs_source": [k for k in _UNSOURCED if rules[k].get("status") != "sourced"],
             "notes": notes, "capacity": checks["capacity"]}
