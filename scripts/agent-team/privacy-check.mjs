@@ -43,7 +43,11 @@ export function checkText(text, sourceShingles = null) {
 
 function main() {
   const a = parseArgs(process.argv.slice(2));
-  const source = typeof a.source === "string" && fs.existsSync(a.source) ? shingles(fs.readFileSync(a.source, "utf8")) : null;
+  if (a.source !== undefined && !(typeof a.source === "string" && fs.existsSync(a.source))) {
+    console.error("privacy-check: the --source file does not exist, so copied text cannot be found");
+    process.exit(2);
+  }
+  const source = a.source ? shingles(fs.readFileSync(a.source, "utf8")) : null;
   let bad = 0;
   for (const file of a._) {
     const findings = checkText(fs.readFileSync(file, "utf8"), source);
