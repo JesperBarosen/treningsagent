@@ -433,6 +433,61 @@ Usage 47 % to 51 % of the week, 36 minutes. 1 branch passed, stacked on the harn
 
 ---
 
+# What the harness costs and finds (sessions 1 to 5)
+
+Measured on 23 December 2026 from the Claude Code transcripts with `scripts/agent-team/session-data.mjs`. The rows are in `docs/sessions/data/`. A value that no source gives is null there.
+
+**Dollars are list prices**, worked out from the tokens. The work ran on a subscription, so nobody paid this amount. For sessions 1, 2, 3 and 5 it is within 3 % of the cost that Claude Code saved. For session 4 Claude Code saved $27 and the tokens give $87, so the saved number is not used.
+
+## What did each part of `/okt` cost?
+
+| Part | List price | Share | Transcripts |
+|---|---|---|---|
+| Builders (`backend`, `frontend` and general agents) | $98.0 | 37 % | 50 |
+| Main session (plans, checks, small fixes, records) | $91.9 | 35 % | - |
+| `reviewer` | $57.4 | 22 % | 47 |
+| `/open-pr` sessions | $12.8 | 5 % | 11 |
+| `qa` | $6.1 | 2 % | 13 |
+| `planner` and a web lookup | $0.1 | 0 % | 2 |
+| **All** | **$266.3** | | |
+
+**How sure:** high for tokens and dollars, because every token in the transcripts is in exactly one row. Low for the cost of one branch, because work after a switch to another branch counts for that branch. Fix rounds are known for 22 of 33 rows, and the weekly usage before and after for 5. The transcript of `okt/1` has no such branch, so it has no row. `/open-pr` ran in its own sessions only in sessions 3 and 4, and is part of the main session elsewhere.
+
+**What it means:** the main session costs almost as much as all builders. Input that is written to the cache or read from it is 73 % of the total, and output is 27 %.
+
+## What did `qa` find that `reviewer` did not?
+
+16 real faults, besides the one that was planted to test it. No must fix and no FAIL of `reviewer` names any of them. Its considers were not compared, because the data holds only their number.
+
+| Kind | Faults | Examples |
+|---|---|---|
+| Behaviour | 8 | An edit of a logged card never reached the server. A stale draft on a second device gave two sessions for one run |
+| Look | 5 | The chat menu was see-through over a message |
+| A target or rule in the contract | 3 | Two eval cases saved less than the target |
+
+**How sure:** medium. `qa` ran after `reviewer`, so it could not find first what the reviewer had already found. It ran on few branches, and 5 of the 16 come from one run on the chat branch.
+
+**What it means:** `qa` costs little and finds faults that a review of the code missed: about $0.40 per real fault. `reviewer` costs about $0.80 per real must fix or FAIL, and that price includes its considers. `reviewer` also found faults that a person would notice, so one does not replace the other.
+
+## How many findings were real?
+
+| Finding | Count | Real | Not real | Not known |
+|---|---|---|---|---|
+| `reviewer`, must fix | 61 | 61 | 0 | 0 |
+| `reviewer`, criterion FAIL | 13 | 12 | 1 | 0 |
+| `qa`, criterion FAIL | 6 | 5 | 1 | 0 |
+| `qa`, also seen | 13 | 12 | 0 | 1 |
+| `reviewer`, consider | 308 | - | - | 308 |
+| Both, could not check | 27 | - | - | 27 |
+
+Of the must-fix findings, 34 were about correctness, 14 about evidence that did not prove its claim, 7 about security, 3 about tests, 2 about scope and 1 about design.
+
+**How sure:** low for "61 of 61". Most of them count as real because the next review said that the fix closed them, and that is the same kind of agent. Nobody checked them blind. A false finding that a builder "fixed" without a protest would also count as real. Ten findings that repeat another one are left out.
+
+**What it means:** the number to doubt is the 308 considers. Nobody recorded which ones helped, so their value is unknown. The number can hold repeats, because a second review can name the same point again. A benchmark with known faults can answer both questions: [the list](evals/reviewer-benchmark.md).
+
+---
+
 # What did not work
 
 | Problem | Why | Next step |
