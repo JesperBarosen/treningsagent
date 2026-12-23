@@ -22,6 +22,12 @@ def test_the_rule_numbers_are_called_defaults():
     assert "The rule numbers here are the defaults" in text and "`rules_applied` or the refusal" in text
 
 
+def test_missing_sessions_per_week_come_from_the_profile_in_both_places():
+    field = tools.PROPOSE_PROGRAM["input_schema"]["properties"]["sessions_per_week"]["description"]
+    assert "left out, the profile's" in tools.PROPOSE_PROGRAM["description"]
+    assert "left out, the profile's" in field and "ask" not in field
+
+
 def test_no_text_says_that_a_gyms_colours_are_fixed():
     """update_gym changes My gym's colours too, and grade 1 is the first of the user's own scale."""
     colours = ", ".join(tools.GRADES)

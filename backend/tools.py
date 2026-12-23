@@ -1089,7 +1089,7 @@ PROPOSE_PROGRAM = {
                 "description": "Weeks left out are build weeks"},
             "rationale": {"type": "string"},
             "sessions_per_week": {"type": "integer", "minimum": 1, "maximum": 14,
-                                  "description": "As the user said; ask if unknown"},
+                                  "description": "As the user said; left out, the profile's is used"},
             "available_days": {"type": "array", "items": {"type": "string"},
                                "description": "Weekday names the user can train, e.g. ['tuesday', 'thursday', 'saturday']"},
             "injury_or_pain": {"type": "string",
