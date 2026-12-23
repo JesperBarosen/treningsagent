@@ -35,7 +35,8 @@ function stripInjected(text) {
   return text
     .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, "")
     .replace(/<pasted_content[\s\S]*?<\/pasted_content[^>]*>/g, "[pasted text]")
-    .replace(/<[a-z-]+>[\s\S]*?<\/[a-z-]+>/g, (m) => (m.length > 400 ? "" : m))
+    .replace(/<([a-z-]+)>[\s\S]*?<\/\1>/g, // to its own end tag: a wrapper can hold other tags
+      (m) => (m.length > 400 ? "" : m))
     .trim();
 }
 
