@@ -1659,7 +1659,9 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
         notes.append(ADVICE_NOTE)
     if hint:
         notes.append(f"{hint} Say this in one sentence in your reply. Never make the faster version unasked")
-    held = strict if has_runs and (faster or short) else None  # it holds something back; else nobody brings it up
+    # Named only when it holds something back: a faster plan, a goal, or a higher limit the user approved.
+    lowered = rules["max_weekly_run_increase"]["value"] > STRICT_WEEKLY
+    held = strict if has_runs and (faster or short or lowered) else None
     if held:
         notes.append(f"say this in your reply, in one or two sentences: {strict['text']}")
     if pain:

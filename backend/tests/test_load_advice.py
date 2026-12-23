@@ -230,6 +230,17 @@ def test_a_listed_injury_is_named_with_the_profile(store):
         assert out["load_limit"] == limit and any(limit["text"] in n for n in out["notes"])
 
 
+@pytest.mark.parametrize("approved", [0.2, 0.3])
+def test_an_injury_that_lowers_an_approved_limit_is_named(store, monkeypatch, approved):
+    """The user approved more than 10% as their normal, so the injury holds them back on every plan."""
+    steady(store)
+    monkeypatch.setattr(plans, "rules_for", lambda _: rules_with(approved))
+    assert propose(store)["load_limit"] is None
+    store.save_profile(training_profile.validate_changes({"injuries": [{"body_part": "right knee"}]}))
+    out = propose(store)
+    assert "right knee" in out["load_limit"]["text"] and any("right knee" in n for n in out["notes"])
+
+
 def test_a_strict_limit_changes_nothing_else(store):
     """An injury in the profile that the user says is gone: no lower start floor, no ban on tempo runs."""
     steady(store)
