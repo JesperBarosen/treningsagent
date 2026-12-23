@@ -8,6 +8,7 @@ from datetime import date, timedelta
 import pytest
 
 import plans
+import training_profile as tp
 from evals import run as evals_run
 from test_plan_changes import build, propose, session
 
@@ -201,6 +202,61 @@ def test_reading_a_plan_stores_nothing(store):
     before = copy.deepcopy((store.plan_rows, store.planned_rows, store.rows))
     assert now(store, plan)
     assert (store.plan_rows, store.planned_rows, store.rows) == before
+
+
+def test_an_old_problem_hides_no_longer_run(store):
+    """R10 of the second review: the messages of finished runs cancelled a new one."""
+    plan = build(store)
+    easy, tempo = session(plan, "Easy run", 3), session(plan, "Tempo run", 3)
+    with pytest.raises(ValueError, match="L1a"):
+        propose(store, [{"type": "edit", "planned_id": easy["id"], "target": {**easy["target"], "distance_km": 7.1}},
+                        {"type": "edit", "planned_id": tempo["id"], "target": {**tempo["target"], "distance_km": 6.4}}],
+                today=WEEK3)
+
+
+def test_the_check_goes_on_until_the_user_is_back_on_the_plan(store):
+    """R11 of the second review."""
+    plan = build(store)
+    row = store.plan_rows[0]
+    row["weeks"], row["week_meta"] = 7, [{"index": i, "kind": "build", "note": None} for i in range(1, 8)]
+    store.planned_rows = [p for p in store.planned_rows if plans.week_index(row, p["date"]) < 3]
+    for week, km in ((3, 10), (4, 11), (5, 12), (6, 13), (7, 24)):
+        for n in range(2):
+            day = MONDAY + timedelta(days=7 * (week - 1) + 1 + 2 * n)
+            store.planned_rows.append({**store.planned_rows[0], "id": 100 * week + n, "date": day.isoformat(),
+                                       "target": {"distance_km": km / 2, "duration_min": 40, "effort": 4, "session_type": "easy"}})
+            if week < 7:
+                log_run(store, day, km / 2)
+    found = now(store, plan, MONDAY + timedelta(days=42))
+    assert (found["km"], found["allowed_km"], found["after_pause"]) == (24, 14.3, False)
+
+
+def test_an_injury_break_keeps_the_increase_at_ten_percent(store):
+    """R12 of the second review."""
+    plan = build(store)
+    store.plan_rows[0]["load_choice"] = {"choice": "faster", "max_pct": 25}
+    store.plan_rows[0]["week_meta"][3]["kind"] = "build"
+    for p in store.planned_rows:
+        if plans.week_index(plan, p["date"]) == 3:
+            p["target"] = {**p["target"], "distance_km": 3}
+    run_week(store, plans.get_plan(store, plan["id"], WEEK3), 3)
+    today = MONDAY + timedelta(days=21)
+    assert now(store, plan, today)["allowed_km"] == 11.2  # 9 km was run, and the plan may grow 25%
+    store.save_profile(tp.validate_changes({"injuries": [{"body_part": "calf", "pain": 2}]}))
+    assert now(store, plan, today)["allowed_km"] == 9.9
+
+
+def test_skipping_the_rest_of_a_week_makes_no_room_in_it(store):
+    """R13 of the second review."""
+    plan = build(store)
+    for s in plan["sessions"]:
+        if s["week"] == 3:
+            plans.skip_planned(store, s["id"])
+    add = [{"type": "add", "session": {"date": (WEEK3 + timedelta(days=d)).isoformat(), "sport": "running", "title": "Easy run",
+                                       "target": {"distance_km": 6.5, "duration_min": 40, "effort": 4, "session_type": "easy"}}}
+           for d in (1, 3, 5)]
+    with pytest.raises(ValueError, match="L1b"):
+        propose(store, add, today=WEEK3)
 
 
 def test_running_less_never_allows_more(store):
