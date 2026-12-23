@@ -1,10 +1,19 @@
 import json
+import os
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from anthropic.types import Message
 
 import chat
+
+# The tests say date.today() for the app's day, which is the day in Oslo (clock.py).
+# CI runs in UTC, where the two differ for an hour or two each night. Windows has
+# no tzset, and the PC's own zone is used there.
+if hasattr(time, "tzset"):
+    os.environ["TZ"] = "Europe/Oslo"
+    time.tzset()
 
 
 @pytest.fixture(autouse=True)

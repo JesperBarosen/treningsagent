@@ -17,6 +17,7 @@ keep it, move the date or let it go.
 
 from datetime import date, timedelta
 
+import clock
 import grades
 from progression import distance_band
 
@@ -36,7 +37,7 @@ def validate_goal(kind: str, grade: str | None = None, climb_mode: str | None = 
 
     A grade goal is a colour of `gym` (grade_system "gym", the default; the
     caller passes the gym, "My gym" if none) or a V or Font grade (#98)."""
-    today = today or date.today()
+    today = today or clock.today()
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {KINDS}, got {kind!r}")
     if target_date is not None:

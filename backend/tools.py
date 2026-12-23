@@ -10,6 +10,7 @@ import json
 from datetime import date, timedelta
 from typing import Protocol
 
+import clock
 import exercises
 import forms
 import goals
@@ -242,7 +243,8 @@ def templates_for_coach(store: Store) -> dict:
                  for t in (store.templates() if hasattr(store, "templates") else [])
                  if not t.get("archived_at")]
     gym_list = [{"id": g["id"], "name": g["name"],
-                 "colours": [{"name": c["name"], "range": grades.range_text(c, "v")}
+                 "colours": [{"name": c["name"], "range": grades.range_text(c, "v"),
+                              "font": grades.range_text(c, "font")}
                              for c in grades.active_grades(g)]}
                 for g in (store.gyms() if hasattr(store, "gyms") else []) if not g.get("archived_at")]
     return {"templates": templates, "gyms": gym_list,
@@ -431,7 +433,7 @@ def get_history(store: Store, days: int, today: date | None = None) -> list[dict
     with derived metrics computed on the fly."""
     if days < 1:
         raise ValueError("days must be at least 1")
-    today = today or date.today()
+    today = today or clock.today()
     since = (today - timedelta(days=days - 1)).isoformat()
     climbs = annotated_climbs(store, since)
     climbs_by_session: dict[int, list[dict]] = {}
@@ -515,7 +517,7 @@ def get_training_load(store: Store, weeks: int = 4, today: date | None = None,
         raise ValueError("weeks must be between 1 and 12")
     if sport is not None and sport not in SPORTS:
         raise ValueError(f"sport must be one of {SPORTS}, got {sport!r}")
-    today = today or date.today()
+    today = today or clock.today()
     start = today - timedelta(days=today.weekday() + 7 * (weeks - 1))
     chronic_start = today - timedelta(days=27)
     sessions = store.sessions_since(min(start, chronic_start).isoformat())
@@ -580,7 +582,7 @@ def tag_patterns(store: Store, days: int = 56, today: date | None = None) -> dic
     of the weakest sessions had the tag against how many of the others."""
     if not 7 <= days <= 365:
         raise ValueError("days must be between 7 and 365")
-    today = today or date.today()
+    today = today or clock.today()
     since = (today - timedelta(days=days - 1)).isoformat()
     sessions = [s for s in store.sessions_since(since) if _parse_date(s["date"]) <= today]
     hardest: dict[int, float] = {}
@@ -621,7 +623,7 @@ def tag_patterns(store: Store, days: int = 56, today: date | None = None) -> dic
 def list_goals(store: Store, today: date | None = None) -> list[dict]:
     """Every goal with its progress (goals.py). An active goal that has been
     reached is marked achieved, with the day it was reached."""
-    today = today or date.today()
+    today = today or clock.today()
     rows = store.goals()
     if not rows:
         return []
@@ -647,7 +649,7 @@ def set_goal(store: Store, kind: str, grade: str | None = None, climb_mode: str 
     """Add a goal the user chose. A pace goal starts from the user's recent pace
     in that band, so progress shows how far they have come. A gym-colour goal
     is for `gym_id`, or the default gym (the last one used)."""
-    today = today or date.today()
+    today = today or clock.today()
     gym = None
     if kind == "climb_grade" and (grade_system or "gym") == "gym":
         gym_list = store.gyms()
@@ -683,7 +685,7 @@ def calculate_progression(store: Store, weeks: int = 8, today: date | None = Non
     progression.py for the metrics and the trend rule."""
     if not 1 <= weeks <= 26:
         raise ValueError("weeks must be between 1 and 26")
-    today = today or date.today()
+    today = today or clock.today()
     start = today - timedelta(days=today.weekday() + 7 * (weeks - 1))
     windows = progression.Windows(today)
     since = min(start, windows.baseline_start).isoformat()
@@ -769,6 +771,9 @@ TOOLS = [
                 "effort": {"type": "integer", "minimum": 1, "maximum": 10,
                            "description": "Perceived effort (RPE), 1 = very easy, 10 = max"},
                 "notes": {"type": "string"},
+                "confirmed": {"type": "boolean",
+                              "description": "true only after the user answered that an unusual time and "
+                                             "distance are right"},
                 "distance_km": {"type": "number", "description": "Running only"},
                 "elevation_m": {"type": "integer", "description": "Running only: elevation gain"},
                 "tags": {
@@ -805,7 +810,10 @@ TOOLS = [
                             "sent": {"type": "boolean",
                                      "description": "true if topped, false if not (yet)"},
                             "attempts": {"type": "integer", "minimum": 1,
-                                         "description": "Only if the user said; a flash is 1"},
+                                         "description": "Only if the user said how many; \"sent\" or "
+                                                        "\"did\" alone says nothing about attempts"},
+                            "flash": {"type": "boolean",
+                                      "description": "true only when the user said flash or first try"},
                             "notes": {"type": "string"},
                         },
                         "required": ["grade", "style", "sent"],
@@ -983,7 +991,8 @@ LIST_TEMPLATES = {
     "description": (
         "Get the user's log templates (custom forms per kind of session, with each field's "
         "key, label, type, unit and options) and gyms (each with its colours easiest first "
-        "and their approximate V range), and the gym used last. Call it before logging or "
+        "and their approximate V and Font range), and the gym used last. The app's own table from Font to V, "
+        "never another one: " + grades.FONT_TABLE + ". Call it before logging or "
         "drafting anything that isn't a plain run or climb (fingerboard, strength, intervals, "
         "mobility...), or when the user names a gym, a colour you don't know, or a V or Font "
         "grade. If one "
@@ -1067,7 +1076,9 @@ PROPOSE_PROGRAM = {
         "reaches (e.g. the last long run) and that more weeks are needed. Put the key reasons in `rationale` "
         "(max 300 characters), and name them in your reply too, citing "
         "the rule and principle, e.g. 'runs grow at most 10% (L1a, P31)'. Rules marked needs "
-        "source (combining sports, finger load) have no number: don't invent one. Call "
+        "source (combining sports) have no number: don't invent one. Hangboard and finger training: none while a finger, "
+        "hand, elbow or shoulder hurts, also a light version; else at most 3 days a week with a rest day between "
+        "(app defaults, not research). Call "
         "list_templates first for templated sessions such as hangboard."
     ),
     "input_schema": {
@@ -1166,7 +1177,8 @@ PROPOSE_PLAN_CHANGE = {
         "changes, with Accept, Review (pick some) and Not now. The server runs the new plan's "
         "guardrails (L1a, L1b, L2, days, sessions a week) on "
         "the plan after the changes and refuses a change that adds a rule break: then tell the user "
-        "plainly what can't be done, or propose a smaller change, never change the rules. A week's running may "
+        "plainly what can't be done, or propose a smaller change, never change the rules. A change that only makes sessions shorter, easier or skips "
+        "them is never refused, and needs no change to any other session or week. A week's running may "
         "grow by more than 10%, up to 30% (also over the full week two before it), only with faster_than_default; "
         "with pain, an injury in the profile or a recent injury break it stays at 10%. For a faster week say that it is faster than the "
         "cautious default and that they can ask for the slower version, and never call 30% safe or proven. If the user "
@@ -1381,11 +1393,72 @@ def tools_for(auto_save: bool) -> list[dict]:
     return [DRAFT_SESSION, *TOOLS[1:]]
 
 
+# When a run the coach is about to write down looks wrong. App defaults, no source.
+STRANGE_FASTER = 0.20      # this much faster than the best logged pace for a run at least half as long
+STRANGE_DAYS = 90
+FASTEST_PACE = 2 + 50 / 60  # min/km, close to the world records: a slip, whoever runs it
+EASY_FAST_PACE = 3.5        # min/km at EASY_EFFORT or below doesn't fit together
+EASY_EFFORT = 4
+
+
+def _pace_text(pace: float) -> str:
+    minutes, seconds = divmod(round(pace * 60), 60)
+    return f"{minutes}:{seconds:02d} per km"
+
+
+def strange_run(store: Store, session: dict, today: date | None = None) -> str | None:
+    """Why a run's time and distance don't look right next to the log, or None."""
+    km, minutes = session.get("distance_km"), session.get("duration_min")
+    if session.get("sport") != "running" or not km or not minutes:
+        return None
+    pace = minutes / km
+    if pace < FASTEST_PACE:
+        return f"{_pace_text(pace)} is as fast as the world's best runners"
+    since = ((today or clock.today()) - timedelta(days=STRANGE_DAYS)).isoformat()
+    logged = store.sessions_since(since) if hasattr(store, "sessions_since") else []
+    paces = [s["duration_min"] / float(s["distance_km"]) for s in logged
+             if s["sport"] == "running" and s.get("distance_km") and float(s["distance_km"]) >= km / 2]
+    if paces and pace < min(paces) * (1 - STRANGE_FASTER):
+        return (f"{_pace_text(pace)} is much faster than the fastest logged run of that kind in the last "
+                f"{STRANGE_DAYS} days ({_pace_text(min(paces))})")
+    if pace < EASY_FAST_PACE and (session.get("effort") or 10) <= EASY_EFFORT:
+        return f"{_pace_text(pace)} at effort {session['effort']} doesn't fit together"
+    return None
+
+
+def _from_coach(store: Store, tool_input: dict) -> dict:
+    """What only the coach's session tools ask: `confirmed` for a run that looks
+    wrong, and `flash`, so a send is stored as a flash only when the user said so."""
+    out = dict(tool_input)
+    confirmed = out.pop("confirmed", False)
+    if out.get("climbs"):
+        out["climbs"] = [_said_flash(c) if isinstance(c, dict) else c for c in out["climbs"]]
+    why = None if confirmed is True else strange_run(store, out)
+    if why:
+        raise ValueError(f"check this run with the user first: {why}. Ask in one short, friendly sentence whether the "
+                         "time and the distance are right, and draft nothing yet. If they say it is right, be glad with "
+                         "them and call this again with confirmed true")
+    return out
+
+
+def _said_flash(climb: dict) -> dict:
+    climb = dict(climb)
+    flash = climb.pop("flash", None)
+    if flash is True:
+        if climb.get("sent") is not True or climb.get("attempts") not in (None, 1):
+            raise ValueError("a flash is a climb sent on the first attempt")
+        climb["attempts"] = 1
+    elif climb.get("attempts") == 1 and climb.get("sent") is True:
+        raise ValueError("a climb sent in 1 attempt is a flash: set flash true if the user said flash or first try, "
+                         "otherwise leave attempts out")
+    return climb
+
+
 def run_tool(store: Store, name: str, tool_input: dict) -> str | list[dict]:
     """Dispatch a tool call from Claude and return the result: JSON text, or
     for search_research a list of content blocks (research.to_content)."""
     if name == "log_session":
-        result = log_session(store, **tool_input)
+        result = log_session(store, **_from_coach(store, tool_input))
         # A single same-day planned match is linked; several come back to ask about (#117).
         link = plans.link_after_logging(store, result)
         if link:
@@ -1398,7 +1471,7 @@ def run_tool(store: Store, name: str, tool_input: dict) -> str | list[dict]:
         except LookupError as e:  # shown to the coach as a tool error, like a ValueError
             raise ValueError(str(e)) from None
     elif name == "draft_session":
-        result = draft_session(store, **tool_input)
+        result = draft_session(store, **_from_coach(store, tool_input))
     elif name == "get_history":
         # Compact JSON: this is the largest result, and the coach reads it, not a person.
         return json.dumps(coach_history(store, **tool_input), separators=(",", ":"),

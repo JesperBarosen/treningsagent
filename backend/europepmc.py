@@ -15,15 +15,18 @@ as untrusted data.
 """
 
 import re
-from datetime import date
 
 import httpx
+
+import clock
 
 URL = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
 TIMEOUT_S = 3.0
 PAGE_SIZE = 25  # one page, ranked here; Europe PMC sorts it by relevance
 TOP = 3
-ABSTRACT_MAX = 600
+# An abstract gives its results at the end, so a long one loses its middle, never its last part.
+ABSTRACT_MAX = 3000
+ABSTRACT_END = 1500
 
 FILTERS = {
     # Peer reviewed and indexed in PubMed/MEDLINE: no preprints, no grey literature.
@@ -93,7 +96,7 @@ def rank(results: list[dict], this_year: int | None = None) -> list[dict]:
     """The reliable results, best first: trusted types before others (which
     only count when no trusted type matched), the last 15 years before older
     papers, then study type, then Europe PMC's relevance, then the newest."""
-    year = this_year or date.today().year
+    year = this_year or clock.today().year
     kept = [(i, r) for i, r in enumerate(results) if reliable(r)]
     trusted = [(i, r) for i, r in kept if type_rank(r) < 4]
     pool = trusted or kept
@@ -119,11 +122,12 @@ def _first_author(r: dict) -> str:
 
 
 def _untrusted(text: str) -> str:
-    """The abstract, without markup, trimmed at a word, wrapped as data."""
+    """The abstract, without markup, wrapped as data. A long one keeps its start and its end, cut at a word."""
     clean = re.sub(r"<[^>]*>", " ", text)
     clean = re.sub(r"\s+", " ", clean).strip()
     if len(clean) > ABSTRACT_MAX:
-        clean = clean[:ABSTRACT_MAX].rsplit(" ", 1)[0] + " …"
+        clean = (clean[:ABSTRACT_MAX - ABSTRACT_END].rsplit(" ", 1)[0] + " … "
+                 + clean[-ABSTRACT_END:].split(" ", 1)[-1])
     return f"<untrusted_abstract>{clean}</untrusted_abstract>"
 
 

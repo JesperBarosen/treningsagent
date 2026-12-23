@@ -57,6 +57,7 @@ import anthropic
 import psycopg
 
 import chat
+import clock
 import db
 import env
 import europepmc
@@ -162,7 +163,7 @@ def load_case(path: Path, today: date | None = None) -> dict:
     `expect.tool_inputs` can refer to sessions logged on the day it runs.
     "{monday+N}" becomes the date N days after next Monday (plans start on a
     Monday, #119)."""
-    today = today or date.today()
+    today = today or clock.today()
     next_monday = today + timedelta(days=7 - today.weekday())
     text = path.read_text(encoding="utf-8").replace("{today}", today.isoformat())
     text = re.sub(r"\{monday\+(\d+)\}",
@@ -424,7 +425,7 @@ def run_case(client: anthropic.Anthropic, conn, case: dict, verbose: bool,
     # that a plan still needs Accept (Q5).
     auto_save = case.get("auto_save", False)
     try:
-        seed(store, case["seed"], date.today())
+        seed(store, case["seed"], clock.today())
         history = case.get("history", [])
         messages = [*history, {"role": "user", "content": case["question"]}]
         start = time.perf_counter()
@@ -607,7 +608,7 @@ def judge_check(client: anthropic.Anthropic, case: dict) -> list[dict]:
     good answer. One {"kind", "ok", "unknown", "calls", "cost"} per answer; a bad
     answer is graded only on the dimension of the check it must fail."""
     store = MemoryStore()
-    seed(store, case["seed"], date.today())
+    seed(store, case["seed"], clock.today())
     inputs = case["expect"].get("tool_inputs", {})  # for tools that need arguments
     results = [result_text(tools.run_tool(store, name, inputs.get(name, {})))
                for name in case["expect"]["tools_called"]]
@@ -772,7 +773,7 @@ def main(argv: list[str]) -> int:
         except local_db.NotLocal as e:
             print(f"error: {e}")
             return 2
-    day = date.today()  # one day for the whole run, also past midnight
+    day = clock.today()  # one day for the whole run, also past midnight
     try:
         cases = load_cases(args.cases, args.suite, day)
     except UnknownCase as e:

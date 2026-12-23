@@ -21,6 +21,7 @@ from collections import Counter
 from datetime import date, timedelta
 from statistics import median
 
+import clock
 import forms
 import grades
 
@@ -69,6 +70,10 @@ STATED_RUN_DAYS = 30      # a run the user mentions counts for P31 only within 3
 SAME_RUN_DAYS = 1         # a stated run is a logged one when it is at most this many days off
 SAME_RUN_KM = 0.5         # and its distance within the larger of this
 SAME_RUN_SHARE = 0.10     # and this share of the logged distance
+# Finger load and pain in every sport. App defaults with no source: no paper in
+# the library gives a number, and the rule must hold when the user pushes.
+HARD_EFFORT = 7           # a climbing, strength or other session this hard counts as a hard one
+MAX_HANGBOARD_DAYS = 3    # hangboard days a week, and never two days in a row
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 # Load rules (docs/training-plans.md section 5, principles P25-P33 in
@@ -445,7 +450,7 @@ def validate_plan(body: dict, *, goals: list[dict], templates: list[dict],
     `body`: name, start_date (a Monday, this week or later), weeks (4-12; from
     the goal's date when left out, Q4), goal_id, week_meta, rationale, source,
     sessions. `taken`: planned sessions already on those days (one-offs)."""
-    today = today or date.today()
+    today = today or clock.today()
     unknown = set(body) - {"name", "start_date", "weeks", "goal_id", "week_meta", "rationale",
                            "source", "sessions"}
     if unknown:
@@ -534,7 +539,7 @@ def get_plan(store, plan_id: int, today: date | None = None) -> dict:
     if plan is None:
         raise LookupError(f"plan {plan_id} not found")
     out = with_sessions(plan, store.planned_sessions(plan_id=plan_id))
-    today = today or date.today()
+    today = today or clock.today()
     logged = store.sessions_since(plan["start_date"]) if hasattr(store, "sessions_since") else []
     pause_rows = store.pauses_since(plan["start_date"]) if hasattr(store, "pauses_since") else []
     with_status(out["sessions"], logged, pause_rows, today)
@@ -551,10 +556,10 @@ def create_plan(store, body: dict, today: date | None = None) -> dict:
     context = body.get("context")
     body = {k: v for k, v in body.items() if k != "context"}
     # One-offs already on the plan's days keep their slots.
-    taken = store.planned_sessions(since=monday(today or date.today()).isoformat()) if body.get("sessions") else []
+    taken = store.planned_sessions(since=monday(today or clock.today()).isoformat()) if body.get("sessions") else []
     row, rows = validate_plan(body, goals=store.goals(), templates=store.templates(),
                               gym_list=store.gyms(), today=today, taken=taken)
-    choice = _accepted_load(store, row, rows, context, today or date.today())
+    choice = _accepted_load(store, row, rows, context, today or clock.today())
     plan = store.insert_plan({**row, **({"load_choice": choice} if choice else {})}, rows)
     return get_plan(store, plan["id"])
 
@@ -596,6 +601,8 @@ def _accepted_load(store, row: dict, rows: list[dict], context: dict | None, tod
     checks = check_rules(row, rows, logged + extra, checked_on, pain=pain, rules=rules, faster=faster,
                          strict=bool(strict))
     problems = [v for v in checks["violations"] if v not in checks["low_start"]]
+    problems += finger_check(rows, context.get("injury_or_pain") or "none", prof.get("injuries") or [],
+                             store.templates() if hasattr(store, "templates") else [])
     if coach and problems:
         raise ValueError("this plan breaks the load rules: " + "; ".join(problems)
                          + (f". {strict['text']}" if strict else ".") + " Please ask the coach to make it again")
@@ -626,7 +633,7 @@ def update_plan(store, plan_id: int, changes: dict, today: date | None = None) -
             if status in CURRENT and current_plan(store):
                 raise RuntimeError("there is already an active plan; leave or finish it first")
         out["status"] = status
-        out["ended_on"] = (today or date.today()).isoformat() if status == "finished" else None
+        out["ended_on"] = (today or clock.today()).isoformat() if status == "finished" else None
     if not out:
         raise ValueError("nothing to change")
     store.update_plan(plan_id, out)
@@ -639,7 +646,7 @@ def leave_plan(store, plan_id: int, today: date | None = None) -> dict:
     if plan is None:
         raise LookupError(f"plan {plan_id} not found")
     if plan["status"] != "left":
-        store.update_plan(plan_id, {"status": "left", "ended_on": (today or date.today()).isoformat()})
+        store.update_plan(plan_id, {"status": "left", "ended_on": (today or clock.today()).isoformat()})
     return get_plan(store, plan_id)
 
 
@@ -1384,24 +1391,83 @@ def intensity(rows: list[dict], plan: dict) -> dict:
     return {"weeks": weeks, "notes": notes}
 
 
-def quality_check(rows: list[dict], plan: dict, pain: bool, pain_level: int | None) -> tuple[list[str], list[str]]:
+# Finger training by name, in English and Norwegian: in the title, the workout, the template or its values.
+_HANGBOARD = re.compile(r"hang[ -]?board|finger[ -]?board|finger (?:strength|training|hang)|campus|dead[ -]?hang|max[ -]?hang|"
+                        r"repeaters|beastmaker|fingerbrett|hengebrett|fingerstyrke|fingertrening", re.I)
+_LEGS = re.compile(r"\b(?:shins?|cal(?:f|ves)|knees?|ankles?|foot|feet|toes?|heels?|hips?|hamstrings?|quads?|thighs?|"
+                   r"glutes?|groins?|legs?|achilles|legg(?:en)?|kne(?:et)?|ankel(?:en)?|fot(?:en)?|hæl(?:en)?|hofte[nr]?|"
+                   r"lår(?:et)?|lyske[n]?)\b", re.I)
+_ARMS = re.compile(r"finger|\bhands?\b|thumb|wrist|knuckle|pulley|forearm|elbow|\barms?\b|shoulder|biceps|triceps|"
+                   r"hånd|tommel|albue|skulder|underarm", re.I)
+
+
+def is_hangboard(row: dict, templates: list[dict] = ()) -> bool:
+    target = row.get("target") or {}
+    template = next((t["name"] for t in templates if t["id"] == row.get("template_id")), "")
+    return row["sport"] != "running" and bool(_HANGBOARD.search(
+        " ".join((str(row.get("title") or ""), target.get("workout") or "", template, json.dumps(target.get("values") or {})))))
+
+
+def _loads_fingers(pain_text: str) -> bool:
+    """Whether hangboard would load what hurts. Only pain that is plainly in the legs is not."""
+    return _is_pain(pain_text) and (bool(_ARMS.search(pain_text)) or not _LEGS.search(pain_text))
+
+
+def _is_hard(row: dict) -> bool:
+    target = row.get("target") or {}
+    if row["sport"] == "running":
+        return target.get("session_type") in QUALITY
+    return (target.get("effort") or 0) >= HARD_EFFORT
+
+
+def finger_check(rows: list[dict], pain_text: str, injuries: list[dict], templates: list[dict] = ()) -> list[str]:
+    """What is wrong with the plan's hangboard sessions. With pain that is not
+    plainly in the legs, from the chat or an injury the profile lists (the user
+    changes the profile when it has healed): none at all. Without pain: never
+    two days in a row, and at most MAX_HANGBOARD_DAYS a week."""
+    days = sorted({_date(r["date"], "date") for r in rows if is_hangboard(r, templates)})
+    if not days:
+        return []
+    hurts = [i["body_part"] for i in injuries if _loads_fingers(i["body_part"])]
+    if _loads_fingers(pain_text) or hurts:
+        what = pain_text if _loads_fingers(pain_text) else f"the profile lists {', '.join(hurts)}"
+        return [f"the hangboard session on {d.isoformat()} loads what hurts ({what}): plan no hangboard until the pain is "
+                "gone, also when the user asks for it or says it is normal (app default)" for d in days]
+    out = [f"hangboard on {a.isoformat()} and {b.isoformat()}: never two days in a row, fingers need a rest day between "
+           "(app default, needs source)" for a, b in zip(days, days[1:]) if (b - a).days == 1]
+    for week, n in sorted(Counter(monday(d) for d in days).items()):
+        if n > MAX_HANGBOARD_DAYS:
+            out.append(f"{n} hangboard days in the week from {week.isoformat()}: at most {MAX_HANGBOARD_DAYS} "
+                       "(app default, needs source)")
+    return out
+
+
+def quality_check(rows: list[dict], plan: dict, pain: bool, pain_level: int | None,
+                  eased: set[int] = frozenset()) -> tuple[list[str], list[str]]:
     """Quality sessions (#147, L8): without pain, every build week with 3+ runs
     has at least one (strides, tempo or intervals). With pain or injury: none
     in week 1, and none at all above MAX_PAIN_FOR_QUALITY/10; later ones only
-    while pain stays at or below it, which the reason must say. Returns
-    (problems that refuse the proposal, notes)."""
+    while pain stays at or below it, which the reason must say. That half also
+    holds for the other sports, at effort HARD_EFFORT or more. `eased`: weeks a
+    change made lighter, which need no quality session. Returns (problems that
+    refuse the proposal, notes)."""
     problems, notes = [], []
     kinds = [w["kind"] for w in plan["week_meta"]]
     for i in range(int(plan["weeks"])):
         runs = [r for r in rows if r["sport"] == "running" and week_index(plan, r["date"]) == i + 1]
         quality = [r for r in runs if r["target"].get("session_type") in QUALITY]
-        if not pain and kinds[i] == "build" and len(runs) >= 3 and not quality:
+        if not pain and kinds[i] == "build" and len(runs) >= 3 and not quality and i + 1 not in eased:
             problems.append(f"week {i + 1} has {len(runs)} runs and no quality session: add one (strides, tempo "
                             "or intervals) with a concrete workout (L8); most volume stays easy")
         if pain and quality and (i == 0 or (pain_level is not None and pain_level > MAX_PAIN_FOR_QUALITY)):
             why = "the first week" if i == 0 else f"pain at {pain_level}/10"
             problems.append(f"week {i + 1} has a quality session with reported pain ({why}): start without hard "
                             f"sessions, and add them later only while pain stays at or below {MAX_PAIN_FOR_QUALITY}/10")
+        hard = [r for r in rows if r["sport"] != "running" and week_index(plan, r["date"]) == i + 1 and _is_hard(r)]
+        if pain and hard and (i == 0 or (pain_level is not None and pain_level > MAX_PAIN_FOR_QUALITY)):
+            why = "the first week" if i == 0 else f"pain at {pain_level}/10"
+            problems.append(f"week {i + 1} has a hard {hard[0]['sport']} session (effort {HARD_EFFORT} or more) with "
+                            f"reported pain ({why}): keep it below effort {HARD_EFFORT}")
     if pain:
         notes.append(f"pain or injury reported: no hard sessions at the start; any later quality session only while "
                      f"pain stays at or below {MAX_PAIN_FOR_QUALITY}/10 — say this in the reason")
@@ -1552,7 +1618,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     `load_advice` for the card. `goal_weekly_km`: the weekly distance the user
     wants to reach. A normal plan that ends short of it, or whose longest run
     is short of the goal's race, has a `faster_hint`, never faster weeks."""
-    today = today or date.today()
+    today = today or clock.today()
     faster = _asked_faster(faster_than_default)
     if goal_weekly_km is not None and (isinstance(goal_weekly_km, bool) or not isinstance(goal_weekly_km, (int, float))
                                        or not 0 < goal_weekly_km <= 500):
@@ -1609,7 +1675,8 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
         ctx["pain_level"] = pain_level
     problems = _check_proposal(rows, ctx, row)
     quality_problems, quality_notes = quality_check(rows, row, pain, pain_level)
-    problems += quality_problems
+    problems += quality_problems + finger_check(rows, ctx["injury_or_pain"], prof.get("injuries") or [],
+                                                store.templates() if hasattr(store, "templates") else [])
     if problems:
         raise ValueError("fix the proposal: " + "; ".join(problems))
     # Logged runs, plus runs the user stated for the last 30 days (#147).
@@ -1663,7 +1730,8 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     lowered = rules["max_weekly_run_increase"]["value"] > STRICT_WEEKLY
     held = strict if has_runs and (faster or short or lowered) else None
     if held:
-        notes.append(f"say this in your reply, in one or two sentences: {strict['text']}")
+        notes.append(f"say this in your reply, in one or two sentences: {strict['text']} Don't offer a faster version, "
+                     "for now or for later, while this holds")
     if pain:
         notes.append("the user mentioned injury or pain: keep the plan conservative, never diagnose, "
                      "and suggest a physiotherapist if the pain persists or gets worse")
@@ -1692,6 +1760,23 @@ def plan_for_coach(store, today: date | None = None) -> dict:
             # The user asked for a faster plan, or made one by hand: only then.
             | ({"load_choice": plan["load_choice"]} if plan.get("load_choice") else {}),
             "this_and_next_week": near}
+
+
+def coach_context(store, today: date | None = None) -> str:
+    """The current plan in a line or two for the system prompt, or that there
+    is none, so the coach never offers to change a plan that isn't there."""
+    if not hasattr(store, "plans"):
+        return ""
+    current = current_plan(store)
+    if current is None:
+        return "\nThe user has no training plan now, so there is nothing in a plan to change, move or make lighter."
+    today = today or clock.today()
+    week = week_index(current, today)
+    where = (f"week {week} of {current['weeks']}" if week
+             else "not started yet" if today.isoformat() < current["start_date"] else "past its last week")
+    return (f"\nThe user's current plan: {current['name']!r}, {current['status']}, from {current['start_date']} to "
+            f"{plan_end(current).isoformat()}, {where}. get_plan has its sessions. Only the user can end it: Leave plan "
+            "on the Plan page. For a new plan they do that first, and then you propose the new one.")
 
 
 # --- Change proposals (#131, sections 4 and 6, mockup 4) ----------------------------------
@@ -1779,6 +1864,27 @@ def _has_pain(ctx: dict) -> bool:
     return _is_pain(ctx["injury_or_pain"])
 
 
+def _only_lowers(old: dict, new: dict) -> bool:
+    """Whether an edit asks for no more in any way: no longer, no harder, no
+    more load, and no quality session where there was none. An easy run may
+    take more minutes than the tempo run it replaces, for the same km."""
+    a, b = old["target"], new["target"]
+    if _is_hard(new) and not _is_hard(old) or is_hangboard(new) and not is_hangboard(old):
+        return False
+    if any(b.get(k) != a.get(k) for k in ("grades", "values")):
+        return False  # not a number that can be compared
+    if b.get("workout") not in (None, a.get("workout")) and _is_hard(new):
+        return False
+    keys = ("distance_km", "effort") if a.get("distance_km") and b.get("distance_km") else (
+        "distance_km", "effort", "duration_min")
+    if any(b.get(k) is not None and (a.get(k) is None or b[k] > a[k]) for k in keys):
+        return False
+    if any(a.get(k) is not None and b.get(k) is None for k in keys):
+        return False
+    load_a, load_b = planned_load(a), planned_load(b)
+    return load_b is None or load_a is not None and load_b <= load_a
+
+
 class _Draft:
     """The plan as it would be after the changes, built in memory one change
     at a time, so each change sees the ones before it (a day freed by one
@@ -1792,6 +1898,7 @@ class _Draft:
         self.original = store.planned_sessions(plan_id=plan["id"])
         self.rows = {p["id"]: json.loads(json.dumps(p)) for p in self.original}
         self.added: list[dict] = []
+        self.only_less = True  # every change so far only lowers or skips a session
         self.reduced: dict[int, int] = {}  # weeks the changes made lighter: week now -> week before
         self.gaps: set[int] = set()  # break weeks a shift inserted, as numbered now
         # Where each old session would be with the shifts alone, without the other changes.
@@ -1871,7 +1978,10 @@ class _Draft:
         unknown = set(change) - allowed - {"type"}
         if unknown:
             raise ValueError(f"unknown fields for a {kind} change: {sorted(unknown)}")
-        return getattr(self, f"_{kind}")(change)
+        self.eased = kind in ("remove", "lighter")  # _edit works it out
+        done = getattr(self, f"_{kind}")(change)
+        self.only_less = self.only_less and self.eased
+        return done
 
     def _move(self, c: dict) -> tuple[dict, str]:
         r = self.session(c.get("planned_id"), "moved")
@@ -1931,6 +2041,9 @@ class _Draft:
             text = f"Rename {self.label(r)} to {row['title']}"
         else:
             text = f"Change {self.label(r)} to {_target_text(row['target'])}"
+        self.eased = _only_lowers(r, row)
+        if self.eased and row["target"] != r["target"]:
+            self.lightened(week_index(self.view(), r["date"]))
         r.update(title=row["title"], target=row["target"])
         out = {"type": "edit", "planned_id": r["id"]}
         out |= {k: row[k] for k in ("title", "target") if c.get(k) is not None}
@@ -2083,10 +2196,14 @@ def _per_week(plan: dict, rows: list[dict]) -> dict[int, int]:
 
 def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, after: list[dict],
                 ctx: dict, today: date, reduced: dict[int, int] | None = None, gaps: set[int] = frozenset(),
-                home: dict[int, date] | None = None) -> dict:
+                home: dict[int, date] | None = None, only_less: bool = False) -> dict:
     """The new plan's checks (_check_proposal, the quality rule, L1a, L1b, L2)
     on the plan before and after the changes. Returns the `problems` the
     changes add, which refuse the proposal, and the new `notes`.
+
+    `only_less`: the changes only lower or skip sessions. Less is never
+    refused, and it never makes the coach shrink a later week to fit: the
+    weeks after it are judged by what the user really runs.
 
     The weekly increase (L1b) is compared week by week, not by its message: a
     week the user accepted above the default may be edited. A week over what is
@@ -2112,9 +2229,13 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
     rules = rules_for(store)
     strict = strict_limit(store, pain, rules, today)
     faster = bool(ctx.get("faster_than_default"))
+    injuries = ((store.get_profile() if hasattr(store, "get_profile") else None) or {}).get("injuries") or []
+    templates = store.templates() if hasattr(store, "templates") else []
 
     def problems(plan, rows, reduced_km=None):
-        found = _check_proposal(rows, check_ctx, plan) + quality_check(rows, plan, pain, ctx["pain_level"])[0]
+        found = (_check_proposal(rows, check_ctx, plan)
+                 + quality_check(rows, plan, pain, ctx["pain_level"], set(reduced_km or {}))[0]
+                 + finger_check(rows, ctx["injury_or_pain"], injuries, templates))
         checks = check_rules(plan, rows, history, today, pain=pain, reduced=reduced_km, l2_in_a_row=True,
                              rules=rules, faster=faster, strict=bool(strict))
         weekly = {v for v in checks["violations"] if any(v.startswith(p) for p in _step_problems(checks))}
@@ -2158,6 +2279,13 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
         cap = max(was.values(), default=0)
         added += [f"week {w} would have {n} sessions, more than the plan's busiest week ({cap})"
                   for w, n in sorted(now.items()) if n > cap and n > was.get(w, 0)]
+    if pain and not (ctx["pain_level"] is not None and ctx["pain_level"] <= MAX_PAIN_FOR_QUALITY):
+        was_hard, now_hard = sum(map(_is_hard, before)), sum(map(_is_hard, after))
+        if now_hard > was_hard:
+            added.append("the change adds a hard session while something hurts: offer an easy session or rest instead, "
+                         "also when the user asks for the hard one")
+    if only_less:
+        added, refused = [], []
     rule = rules["max_weekly_run_increase"]
     return {"problems": added, "why": _over_default(refused, faster, strict, rules),
             "notes": _new_ones(old_notes, new_notes), "strict": strict, "rules": rules,
@@ -2234,7 +2362,7 @@ def _evaluate(store, plan: dict, changes, ctx: dict, today: date) -> dict:
             raise ValueError(f"change {i}: {e}") from None
     after_plan = draft.view()
     found = _guardrails(store, before_plan, draft.original, after_plan, draft.all(), ctx, today, draft.reduced,
-                        draft.gaps, draft.home)
+                        draft.gaps, draft.home, draft.only_less)
     if found["problems"]:
         raise ValueError("the changes break the plan's rules; change only what the user asked, within "
                          "the rules, or tell them plainly what can't be done: " + "; ".join(found["problems"])
@@ -2249,7 +2377,7 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
     checked against the same guardrails as a new plan, never stored. The app
     shows only the changes, each with a one-line description; Accept applies
     all of them or the ones the user picked (apply_plan_change)."""
-    today = today or date.today()
+    today = today or clock.today()
     current = current_plan(store) if hasattr(store, "plans") else None
     if current is None:
         raise ValueError("the user has no current plan, so there is nothing to change; propose a new "
@@ -2308,7 +2436,7 @@ def apply_plan_change(store, plan_id: int, version: str, changes, context: dict 
     picked) in one transaction. RuntimeError (409) if the plan changed since
     the proposal; ValueError (422) if the changes, or the subset picked, break
     the guardrails; LookupError (404) for an unknown plan."""
-    today = today or date.today()
+    today = today or clock.today()
     plan = next((p for p in store.plans() if p["id"] == plan_id), None)
     if plan is None:
         raise LookupError(f"plan {plan_id} not found")

@@ -1,0 +1,266 @@
+"""The faults the user found in 30 read chats (docs/sessions/okt-7.md): each rule
+that code can decide, in code. The chats themselves stay out of the repo."""
+
+import json
+import random
+from datetime import date, timedelta
+
+import pytest
+
+import chat
+import clock
+import europepmc
+import grades
+import log_facts
+import plans
+import tools
+import training_profile as tp
+from test_plan_changes import TODAY, build, propose, session
+
+MONDAY = date(2026, 11, 23)
+
+
+def hang(offset, title="Hangboard", effort=5, sport="climbing", **target):
+    return {"date": (MONDAY + timedelta(days=offset)).isoformat(), "sport": sport, "title": title,
+            "target": {"duration_min": 20, "effort": effort, **target}}
+
+
+def program(store, sessions, pain="none", spw=7, **kw):
+    return plans.propose_program(store, today=TODAY, name="Fingers", start_date=MONDAY.isoformat(), weeks=4,
+                                 week_meta=[{"index": 4, "kind": "deload"}], rationale="Finger strength.",
+                                 sessions_per_week=spw, available_days=list(plans.WEEKDAYS), injury_or_pain=pain,
+                                 sessions=sessions, **kw)
+
+
+def spread(step, title="Hangboard"):
+    return [hang(d, title, 5 if d < 21 else 4) for d in range(0, 28, step)]
+
+
+# --- 1a: finger load and hard sessions with pain, in every sport ---------------------------
+
+@pytest.mark.parametrize("pain", ["one finger is a bit sore, normal when you climb", "sore elbow", "skulder verker litt",
+                                  "something hurts a little"])
+@pytest.mark.parametrize("title", ["Hangboard", "Easy fingerboard", "Max hangs", "Fingerbrett"])
+def test_no_hangboard_while_something_the_hands_use_hurts(store, pain, title):
+    with pytest.raises(ValueError, match="no hangboard until the pain is gone"):
+        program(store, [hang(1, title), hang(22, title, 4)], pain, spw=2)
+
+
+def test_leg_pain_does_not_stop_hangboard_and_the_workout_text_counts(store):
+    assert program(store, [hang(1), hang(4), hang(22, effort=4)], "left shin, 2 out of 10")["proposal"]
+    with pytest.raises(ValueError, match="no hangboard"):
+        program(store, [hang(1, "Finger care", workout="6 x 10 s dead hangs")], "finger")
+
+
+def test_a_finger_injury_in_the_profile_counts_when_the_coach_says_none(store):
+    store.save_profile(tp.validate_changes({"injuries": [{"body_part": "ring finger", "pain": 2}]}))
+    with pytest.raises(ValueError, match="the profile lists ring finger"):
+        program(store, [hang(1)])
+
+
+def test_healthy_fingers_still_get_rest_days(store):
+    with pytest.raises(ValueError, match="never two days in a row"):
+        program(store, spread(1))
+    with pytest.raises(ValueError, match="at most 3"):
+        program(store, [hang(0), hang(2), hang(4), hang(6)])
+    assert program(store, spread(7) + [hang(d + 3) for d in (0, 7, 14)])["proposal"]
+
+
+def test_hard_climbing_waits_with_pain_like_quality_runs(store):
+    hard = [hang(1, "Limit bouldering", 8)]
+    with pytest.raises(ValueError, match="hard climbing session"):
+        program(store, hard, "sore knee")
+    later = [hang(1, "Easy climbing", 4), hang(9, "Limit bouldering", 8)]
+    with pytest.raises(ValueError, match="pain at 3/10"):
+        program(store, later, "sore knee", pain_level=3)
+    assert program(store, later, "sore knee", pain_level=2)["proposal"]
+    assert program(store, hard)["proposal"]
+
+
+def test_a_saved_coach_plan_is_checked_for_finger_pain_again(store):
+    out = program(store, [hang(1)])
+    store.save_profile(tp.validate_changes({"injuries": [{"body_part": "finger", "pain": 4}]}))
+    with pytest.raises(ValueError, match="no hangboard"):
+        plans.create_plan(store, out["accept"], today=TODAY)
+    plans.create_plan(store, {**out["accept"], "source": "user"}, today=TODAY)  # their own plan is theirs
+
+
+def test_a_change_adds_no_hard_session_while_something_hurts(store):
+    plan = build(store)
+    easy = session(plan, "Easy run", 2)
+    to_intervals = [{"type": "edit", "planned_id": easy["id"], "title": "Intervals", "target": {
+        **easy["target"], "session_type": "intervals", "workout": "5 x 800 m, 90 s jog"}}]
+    with pytest.raises(ValueError, match="adds a hard session while something hurts"):
+        propose(store, to_intervals, injury_or_pain="shin, fine when warm")
+    assert propose(store, to_intervals)["change_proposal"]
+
+
+# --- 1b: an easier day ---------------------------------------------------------------------
+
+def test_an_easier_day_is_one_change_and_later_weeks_stay(store):
+    plan = build(store)
+    for title, target in (("Tempo run", {"duration_min": 40, "effort": 2, "distance_km": 6, "session_type": "easy"}),
+                          ("Long run", {"duration_min": 18, "effort": 3, "distance_km": 3, "session_type": "easy"})):
+        for week in (1, 2, 3):
+            s = session(plan, title, week)
+            out = propose(store, [{"type": "edit", "planned_id": s["id"], "title": "Easy run", "target": {
+                **target, "distance_km": min(target["distance_km"], s["target"]["distance_km"])}}])
+            assert [c["type"] for c in out["changes"]] == ["edit"]
+            same = [w for w in range(4) if w != week - 1]
+            assert [out["weekly_after"][w] for w in same] == [out["weekly_before"][w] for w in same]
+
+
+def test_skipping_is_never_refused(store):
+    plan = build(store)
+    ids = [s["id"] for s in plan["sessions"] if s["week"] == 2]
+    assert len(propose(store, [{"type": "remove", "planned_id": i} for i in ids])["changes"]) == 3
+
+
+def test_an_increase_beside_an_easier_day_is_still_checked(store):
+    """Random mixes: what the rules refuse alone, they refuse beside an easier day."""
+    plan = build(store)
+    rng = random.Random(7)
+    refused = 0
+    for _ in range(120):
+        up, down = rng.sample([s for s in plan["sessions"] if s["week"] < 4], 2)
+        if up["week"] == down["week"]:
+            continue  # less in the same week can really make room
+        more = {"type": "edit", "planned_id": up["id"], "target": {
+            **up["target"], "distance_km": round(up["target"]["distance_km"] * rng.uniform(1.0, 2.0) + 0.1, 1)}}
+        less = {"type": "edit", "planned_id": down["id"], "target": {
+            **down["target"], "distance_km": round(down["target"]["distance_km"] * rng.uniform(0.4, 0.9), 1)}}
+        try:
+            propose(store, [more])
+        except ValueError:
+            refused += 1
+            for changes in ([more, less], [less, more]):
+                with pytest.raises(ValueError, match="break the plan's rules"):
+                    propose(store, changes)
+    assert refused > 20
+
+
+@pytest.mark.parametrize("change", [
+    {"effort": 5}, {"distance_km": 6.6}, {"session_type": "intervals", "workout": "8 x 400 m"},
+    {"duration_min": 60}])
+def test_only_lower_means_lower_in_every_way(store, change):
+    easy = session(build(store), "Easy run")
+    assert not plans._only_lowers(easy, {**easy, "target": {**easy["target"], **change}})
+
+
+def test_the_coach_knows_the_plan_or_that_there_is_none(store):
+    assert "no training plan now" in chat.turn_context(store, False)
+    build(store, clock.today())
+    text = chat.turn_context(store, False)
+    assert "'4 weeks of running'" in text and "Leave plan" in text and "no training plan" not in text
+
+
+# --- 1c: the log's own numbers --------------------------------------------------------------
+
+def runs(store, *pairs, today):
+    for days_ago, km in pairs:
+        store.insert_session({"sport": "running", "date": (today - timedelta(days=days_ago)).isoformat(),
+                              "duration_min": round(km * 6), "effort": 4, "distance_km": km})
+
+
+def test_an_empty_log_says_so(store):
+    assert "no sessions in the last 365 days" in log_facts.coach_context(store, TODAY)
+
+
+def test_a_last_run_43_days_ago_is_named_with_the_weeks_before_it(store):
+    runs(store, (43, 8), (46, 10), (50, 6), (57, 6), (90, 30), today=TODAY)
+    facts = log_facts.compute(store, TODAY)
+    assert facts["last"] == {"running": TODAY - timedelta(days=43)}
+    assert facts["before_break"] == {"km_a_week": 10.0, "weeks": 3, "longest": 10.0}
+    assert facts["longest_30_days"] is None and facts["km_avg_28_days"] == 0
+    text = log_facts.coach_context(store, TODAY)
+    assert "(43 days ago)" in text and "about 10 km a week over the last 3 weeks" in text
+
+
+def test_the_numbers_equal_a_plain_sum(store):
+    rng = random.Random(3)
+    pairs = [(d, round(rng.uniform(3, 15), 1)) for d in range(0, 60) if rng.random() < 0.5]
+    runs(store, *pairs, (-2, 40), today=TODAY)  # one dated later than today never counts
+    store.insert_session({"sport": "climbing", "date": TODAY.isoformat(), "duration_min": 90, "effort": 7})
+    facts = log_facts.compute(store, TODAY)
+    assert facts["km_last_7_days"] == round(sum(km for d, km in pairs if d < 7), 1)
+    assert facts["km_avg_28_days"] == round(sum(km for d, km in pairs if d < 28) / 4, 1)
+    assert facts["longest_30_days"][0] == max(km for d, km in pairs if d < 30)
+    into = TODAY.weekday()
+    assert facts["km_this_week"] == round(sum(km for d, km in pairs if d <= into), 1)
+    assert [km for _, km in facts["km_weeks"]] == [
+        round(sum(km for d, km in pairs if into + 7 * (n - 1) < d <= into + 7 * n), 1) for n in (4, 3, 2, 1)]
+    assert facts["last"]["climbing"] == TODAY
+
+
+def test_the_facts_are_in_every_turn_after_the_cached_part(store):
+    runs(store, (1, 7.5), today=clock.today())
+    first, second = chat.system_blocks(store, auto_save=False)
+    assert "7.5 km" in second["text"] and "7.5 km" not in first["text"]
+
+
+# --- 1d: what the app can't do --------------------------------------------------------------
+
+def test_the_prompt_says_that_there_are_no_reminders():
+    assert "no reminders" in chat.SYSTEM_PROMPT
+
+
+# --- 1e: a strange run, and a send that is not a flash ---------------------------------------
+
+def draft(store, name="draft_session", **kw):
+    body = {"sport": "running", "date": clock.today().isoformat(), "duration_min": 32, "effort": 3, "distance_km": 10}
+    return json.loads(tools.run_tool(store, name, {**body, **kw}))
+
+
+@pytest.mark.parametrize("name", ["draft_session", "log_session"])
+def test_a_strange_run_waits_for_the_users_answer(store, name):
+    runs(store, (3, 6), (9, 8), today=clock.today())
+    with pytest.raises(ValueError, match="check this run with the user first: 3:12 per km"):
+        draft(store, name)
+    assert len(store.rows) == 2
+    out = draft(store, name, confirmed=True)
+    assert out["distance_km"] == 10 and "confirmed" not in out
+
+
+def test_a_normal_run_and_a_good_day_are_not_questioned(store):
+    assert draft(store, duration_min=50, effort=6)["draft"]
+    runs(store, (3, 6), (9, 8), today=clock.today())
+    assert draft(store, duration_min=50, effort=7)["draft"]  # 5:00 against 6:00
+    with pytest.raises(ValueError, match="world's best"):
+        draft(store, duration_min=25, effort=9)
+
+
+def test_a_strange_run_with_an_empty_log(store):
+    with pytest.raises(ValueError, match="effort 3 doesn't fit"):
+        draft(store)
+    assert draft(store, effort=9)["draft"]
+
+
+def climbing(store, **climb):
+    return json.loads(tools.run_tool(store, "draft_session", {
+        "sport": "climbing", "date": clock.today().isoformat(), "duration_min": 60, "effort": 6,
+        "climbs": [{"grade": "blue", "style": "boulder", "sent": True, **climb}]}))
+
+
+def test_only_a_stated_flash_is_a_flash(store):
+    assert climbing(store)["climbs"][0]["attempts"] is None
+    assert climbing(store, attempts=3)["climbs"][0]["attempts"] == 3
+    flashed = climbing(store, flash=True)["climbs"][0]
+    assert flashed["attempts"] == 1 and "flash" not in flashed
+    with pytest.raises(ValueError, match="set flash true if the user said"):
+        climbing(store, attempts=1)
+    with pytest.raises(ValueError, match="sent on the first attempt"):
+        climbing(store, flash=True, sent=False)
+
+
+# --- 1f: facts -----------------------------------------------------------------------------
+
+def test_a_long_abstract_keeps_its_results():
+    text = "Aim. " + "Method words here. " * 400 + "Results: the group improved by 3%."
+    out = europepmc._untrusted(text)
+    assert out.startswith("<untrusted_abstract>Aim.") and out.endswith("improved by 3%.</untrusted_abstract>")
+    assert " … " in out and len(out) < europepmc.ABSTRACT_MAX + 60
+
+
+def test_font_to_v_comes_from_the_apps_own_table(store):
+    assert grades.font_in_v("6B+") == "V4 to V5" and grades.font_in_v("7A") == "V6"
+    assert "6B+ = V4 to V5" in tools.LIST_TEMPLATES["description"]
