@@ -37,9 +37,18 @@ One line per branch of the `/okt` sessions. `python -m evals.trend` (from `backe
 | 5 | `chore/dream-auto-pr` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | 21 % to 22 % | about 55 min |
 | 5 | `okt/5` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | 22 % to 22 % | not recorded |
 | 5 | `fix/runs-counted-twice` | yes | 1 | 4 | 2 | 0 | 0 | 0 | 0 | not recorded | not recorded |
+| 6 | `chore/session-data` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | 5 % to 6 % | about 26 min |
+| 6 | `feat/demo` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | 6 % to 7 % | about 115 min |
+| 6 | `docs/readme-front` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | 7 % to 7 % | about 16 min |
+| 6 | `fix/short-start-reason` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | 7 % to 8 % | about 13 min |
+| 6 | `fix/load-advice` | no | 0 | 2 | 3 | 0 | 2 | 0 | 0 | 8 % to 9 % | about 126 min |
+| 6 | `feat/demo-preview` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | 9 % to 9 % | about 3 min |
+| 6 | `test/readme-numbers` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | 9 % to 9 % | about 16 min |
+| 6 | `okt/6` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | 9 % to 9 % | not recorded |
 
 Notes:
 
+- Session 6: `fix/load-advice` wrote five new cases before the code. The main one fails on the base code (0/3) and passes after (5/5), but this was measured after the code, so it says "no" and 0. The other four are guards. Its fix rounds are the builder's: the main session did three small ones after them, each with a failing test first. Most branches did not change the coach, so they have no labels.
 - Session 5: the labels are from the first complete full run of each branch, in session 5b. Usage and time are from the night run only. `fix/quote-value-span` wrote one coach case, and it fails on the base code (1/5) and passes after (5/5), but this was measured after the code. `feat/claim-facets` wrote four, and all four pass on the base code, so they are regression cases.
 - `fix/runs-counted-twice`: the first part has unit tests only, and 15 of 26 failed before the code. The second part (the shorter week 1 start) has one coach case, written first: 0/3 before the code and 5/5 after. The labels are from the full run on the final code.
 - `feat/log-button-reach` was the only branch that session 1 built, so the session's usage and time are its own.

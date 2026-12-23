@@ -41,7 +41,7 @@ What will probably need the user during the build. The user answers here before 
 Build: <what, in two or three lines>
 Read: <files>
 Out of scope: <what the builder must not touch>
-Fails before: <the test or eval case that must fail on the base, and why it fails there; or "nothing", with the reason>
+Fails before: <the test or eval case that must fail on the base, and why it fails there; or "nothing", with the reason. Open behaviour has no case yet: "build first, the user reads 20 to 30 answers">
 Cases (only when the coach changes):
 
 | Case | Question | Reference answer | Checks (dim) | Counterpart | Safety |

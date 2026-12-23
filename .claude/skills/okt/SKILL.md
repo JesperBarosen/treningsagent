@@ -46,6 +46,7 @@ The okt file stays untracked so that it follows you from branch to branch. Never
    - `[check]`: a command decides. Prefer a test that fails before the change and passes after it.
    - `[qa]`: a screen, the data, the viewports and a result that can be measured.
    - `[eval]`: an eval case id. It writes rows to the database and costs money, so name only the cases the change needs.
+     Write the case first for safety, for a fault that someone has seen, and for a rule with a clear yes or no. For open behaviour (tone, how much to say, what good advice is), write no case before the code: build it, save 20 to 30 answers (`--save-all`), and put "read them in `evals.reader`" under "Only you can check". The cases come from what the user marks as wrong, in a later branch.
    A criterion that no program and no `qa` flow can decide is not a criterion: rewrite it, or move it to "Only you can check".
    Take as many branches as fit in the night: there is no maximum. Order them by use, because the only limit is the stop at 89 % of the week. A branch that few others build on is easier to ship.
    Fill in "Decisions likely to come up": what will probably need the user during the build (a threshold, a name, a trade-off, what to do when a target is missed), each with your pick and why. A decision that the user would have to make at 02:00 belongs here.
