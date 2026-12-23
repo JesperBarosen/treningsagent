@@ -24,8 +24,9 @@ def test_the_rationale_limit_is_said_where_the_coach_writes_it():
 
 def test_the_rule_numbers_are_called_defaults():
     """rules_for(store) can hold a number from a source the user approved."""
-    text = tools.PROPOSE_PROGRAM["description"]
-    assert "The rule numbers here are the defaults" in text and "`rules_applied` or the refusal" in text
+    for tool in (tools.PROPOSE_PROGRAM, tools.PROPOSE_PLAN_CHANGE):
+        text = tool["description"]
+        assert "The rule numbers here are the defaults" in text and "`rules_applied` or the refusal" in text
 
 
 def test_missing_sessions_per_week_come_from_the_profile_in_both_places():
