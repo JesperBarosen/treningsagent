@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "screenshots": "playwright test",
+    "screenshots:readme": "playwright test -c playwright.readme.config.ts",
     "test:layout": "playwright test -c playwright.layout.config.ts"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 # Treningsagent
 
-AI training agent for climbing and running: FastAPI + Claude tool use in `backend/`, Next.js 16 in `frontend/`, Supabase (migrations in `supabase/migrations/`). Setup and env vars: `README.md`. Feature designs: `docs/`.
+AI training agent for climbing and running: FastAPI + Claude tool use in `backend/`, Next.js 16 in `frontend/`, Supabase (migrations in `supabase/migrations/`). Setup and env vars: `docs/setup.md`. The README is the front page: `npm run screenshots:readme` (in `frontend`) makes its pictures. Feature designs: `docs/`.
 
 ## Design
 - Read `frontend/DESIGN.md` before any UI choice. It holds the rules; `docs/design/reference.md` only describes what exists.
