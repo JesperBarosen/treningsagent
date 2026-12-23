@@ -15,24 +15,6 @@ def no_voyage_key(monkeypatch):
     monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
 
 
-class FakeLock:
-    """db.MessageLock in memory: `held` is message id -> (holder, when it ends)."""
-
-    def __init__(self, held: dict, message_id: str):
-        self.held, self.message_id = held, message_id
-
-    def take(self, seconds: float) -> bool:
-        holder, ends = self.held.get(self.message_id, (None, 0.0))
-        if holder is not None and time.perf_counter() < ends:
-            return False
-        self.held[self.message_id] = (self, time.perf_counter() + seconds)
-        return True
-
-    def close(self) -> None:
-        if self.held.get(self.message_id, (None,))[0] is self:
-            del self.held[self.message_id]
-
-
 class FakeStore:
     """In-memory stand-in for db.PostgresStore, so tests need no database."""
 
@@ -62,13 +44,23 @@ class FakeStore:
         self.chats: dict[str, list[dict]] = {}
         self.load_error: Exception | None = None
         self.save_error: Exception | None = None
-        self.locks: dict = {}  # the chat messages being answered (FakeLock)
-        self.lock_error: Exception | None = None
+        # chat_runs: message id -> (run id, when its claim ends).
+        self.claims: dict[str, tuple[str, float]] = {}
+        self.claim_error: Exception | None = None
 
-    def message_lock(self, message_id: str) -> FakeLock:
-        if self.lock_error:
-            raise self.lock_error
-        return FakeLock(self.locks, message_id)
+    def claim_message(self, message_id: str, run_id: str, seconds: float) -> bool:
+        if self.claim_error:
+            raise self.claim_error
+        now = time.perf_counter()
+        self.claims = {m: c for m, c in self.claims.items() if c[1] > now}
+        if message_id in self.claims:
+            return False
+        self.claims[message_id] = (run_id, now + seconds)
+        return True
+
+    def release_message(self, message_id: str, run_id: str) -> None:
+        if self.claims.get(message_id, (None,))[0] == run_id:
+            del self.claims[message_id]
 
     def insert_session(self, row: dict, climbs: list[dict] = ()) -> int:
         session_id = len(self.rows) + 1

@@ -3,13 +3,13 @@ offers "Send again" 60 s after a reload. Only one run asks the coach. Real
 threads, on the fake store and, with TEST_DATABASE_URL, on real Postgres."""
 
 import os
-import subprocess
-import sys
 import threading
 import time
 import uuid
 from datetime import date
 
+import anthropic
+import httpx2
 import psycopg
 import pytest
 from fastapi import HTTPException
@@ -196,62 +196,104 @@ def test_two_messages_do_not_wait_for_each_other(user):
     first.answer()
 
 
-# --- The lock itself, on Postgres ----------------------------------------------------------
+# --- The claim itself -------------------------------------------------------------------------
 
-@pytest.fixture
-def lock():
-    if not URL:
-        pytest.skip("TEST_DATABASE_URL not set")
-    conn, made = db.connect(URL), []
-
-    def make(message_id: str, user_id: str = "a"):
-        made.append(db.PostgresStore(conn, user_id).message_lock(message_id))
-        return made[-1]
-    yield make
-    for m in made:
-        m.close()
-    conn.close()
+def ids() -> tuple[str, str, str]:
+    """A message and two runs of it."""
+    return str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
 
 
-def test_a_lock_is_per_user_and_message_and_free_after_close(lock):
-    mid = str(uuid.uuid4())
-    held = lock(mid)
-    assert held.take(60) and not lock(mid).take(60)
-    assert lock(mid, "b").take(60) and lock(str(uuid.uuid4())).take(60)
-    held.close()
-    assert lock(mid).take(60)
+def test_a_claim_is_free_after_its_release(user):
+    mid, a, b = ids()
+    store = user()
+    assert store.claim_message(mid, a, 60) and not user().claim_message(mid, b, 60)
+    assert store.claim_message(str(uuid.uuid4()), b, 60)  # another message
+    store.release_message(mid, a)
+    assert user().claim_message(mid, b, 60)
 
 
-def test_a_lock_ends_by_itself(lock):
-    """Also when the holder does nothing any more, and its later close is no error."""
-    mid = str(uuid.uuid4())
-    held, other = lock(mid), lock(mid)
-    assert held.take(0.5) and not other.take(60)
-    time.sleep(1)
-    assert other.take(60)
-    held.close()
-
-
-def test_a_killed_process_frees_its_lock(lock):
-    mid = str(uuid.uuid4())
-    code = ("import sys, time, db; c = db.connect(sys.argv[1]); l = db.PostgresStore(c, 'a').message_lock(sys.argv[2]);"
-            " print(l.take(60), flush=True); time.sleep(60)")
-    process = subprocess.Popen([sys.executable, "-c", code, URL, mid], stdout=subprocess.PIPE, text=True,
-                               cwd=os.path.dirname(db.__file__))
-    try:
-        assert process.stdout.readline().strip() == "True" and not lock(mid).take(60)
-    finally:
-        process.kill()
-        process.wait()
-    until = time.perf_counter() + 5
-    while not lock(mid).take(60):
-        assert time.perf_counter() < until
+def test_a_claim_ends_at_its_time_and_not_before(user):
+    """A killed run releases nothing."""
+    mid, a, b = ids()
+    begun = time.perf_counter()
+    assert user().claim_message(mid, a, 1.5)
+    store = user()
+    while not store.claim_message(mid, b, 60):
         time.sleep(0.05)
+    assert 1.5 <= time.perf_counter() - begun < 4
 
 
-def test_a_lock_that_cannot_be_asked_for_does_not_stop_the_chat(store, monkeypatch):
-    """Two sessions the user can see and remove are better than no coach."""
-    def broken(message_id):
-        raise psycopg.OperationalError("too many connections")
-    monkeypatch.setattr(store, "message_lock", broken, raising=False)
+def test_a_late_release_does_not_end_the_next_runs_claim(user):
+    mid, a, b = ids()
+    old, new = user(), user()
+    assert old.claim_message(mid, a, 0.2)
+    time.sleep(0.4)
+    assert new.claim_message(mid, b, 60)
+    old.release_message(mid, a)
+    assert not old.claim_message(mid, a, 60)
+
+
+def test_a_claim_removes_the_users_ended_claims(user):
+    (gone, a, _), (mid, b, _) = ids(), ids()
+    store = user()
+    assert store.claim_message(gone, a, 0.2)
+    time.sleep(0.4)
+    assert store.claim_message(mid, b, 60)
+    left = list(store.claims) if isinstance(store, FakeStore) else [
+        str(r["message_id"]) for r in store.conn.execute("select message_id from public.chat_runs where user_id = %s",
+                                                         (store.user_id,))]
+    assert left == [mid]
+
+
+@pytest.mark.parametrize("error", [psycopg.errors.UndefinedTable("no chat_runs"),
+                                   psycopg.errors.InsufficientPrivilege("no grant"),
+                                   psycopg.OperationalError("secret-host is down")])
+def test_without_the_table_the_chat_goes_on(store, monkeypatch, caplog, error):
+    """Code that is live before its migration, or a database that refuses: two
+    sessions the user can see and remove are better than no coach."""
+    store.claim_error = error
+    message_id = str(uuid.uuid4())
+    assert Request(store, message_id, FakeClient(log_run(), say("Logged."))).answer().reply == "Logged."
+    [line] = [r.getMessage() for r in caplog.records if "claim" in r.getMessage()]
+    assert type(error).__name__ in line and message_id not in line and "secret-host" not in line
+
+
+def test_a_failed_release_is_no_error_for_the_user(store, monkeypatch):
+    def broken(message_id, run_id):
+        raise psycopg.OperationalError("down")
+    monkeypatch.setattr(store, "release_message", broken, raising=False)
     assert Request(store, str(uuid.uuid4()), FakeClient(say("Hi."))).answer().reply == "Hi."
+
+
+def test_a_failed_turn_releases_the_message(user):
+    """A 502 asks the user to send it again: that must not wait."""
+    message_id = str(uuid.uuid4())
+    error = anthropic.BadRequestError("no", response=httpx2.Response(400, request=httpx2.Request("POST", "https://x")),
+                                      body=None)
+    client = FakeClient()
+    client.create = lambda **_: (_ for _ in ()).throw(error)
+    failed = Request(user(), message_id, client)
+    failed.join(20)
+    assert failed.error.status_code == 502
+    assert user().claim_message(message_id, str(uuid.uuid4()), 60)
+
+
+def test_a_connection_lost_while_waiting_starts_no_second_run(user, monkeypatch):
+    message_id = str(uuid.uuid4())
+    slow = SlowClient(log_run(), say("From the first."))
+    first = Request(user(), message_id, slow)
+    assert slow.saved.wait(20)
+    store, client = user(), FakeClient(log_run(), say("From the second."))
+    real, tries = store.claim_message, []
+
+    def flaky(*args):
+        tries.append(1)
+        if threading.current_thread() is not first and 1 < len(tries) < 4:
+            raise psycopg.OperationalError("lost")
+        return real(*args)
+    monkeypatch.setattr(store, "claim_message", flaky)
+    second = Request(store, message_id, client)
+    while len(tries) < 5:
+        time.sleep(0.02)
+    slow.go.set()
+    assert first.answer().reply == second.answer().reply == "From the first." and client.calls == []

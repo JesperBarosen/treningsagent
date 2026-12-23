@@ -320,10 +320,10 @@ def test_a_resend_gets_the_stored_answer_and_saves_nothing(clock, store, post, s
     assert again.json()["reply"] == first.json()["reply"] and sessions(store) == 1
 
 
-def test_without_the_lock_both_sessions_stay(clock, store, post):
+def test_without_a_claim_both_sessions_stay(clock, store, post):
     """The app never deletes a session by itself: the user can remove one that is
-    there twice (tests/test_overlapping_runs.py has the lock)."""
-    store.lock_error = psycopg.OperationalError("down")
+    there twice (tests/test_overlapping_runs.py has the claim)."""
+    store.claim_error = psycopg.OperationalError("down")
     message_id = str(uuid.uuid4())
     slow = TimedClient(clock, (1, call(*LOG)), (1, say("From the first.")))
     answer = slow.create

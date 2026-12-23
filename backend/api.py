@@ -183,28 +183,38 @@ def _only_run(store, message_id: uuid.UUID | None, started: float) -> Iterator[N
     So the second one waits, and then finds the first one's answer in the log.
     When its own time is up first, there is no answer yet (_no_answer_yet).
 
-    A database that can't give the lock does not stop the chat: then two runs
-    can both save, and the user sees both sessions and can remove one."""
-    lock, waiting = None, False
-    try:
-        while message_id is not None:
-            try:
-                lock = lock or store.message_lock(str(message_id))
-                if lock.take(started + chat.KILLED_AT_S - time.perf_counter()):
-                    break
-                waiting = True
-            except psycopg.Error as e:
-                log.warning("no lock for a chat message: %s", type(e).__name__)
-                if not waiting:
-                    break
-                lock = None  # the other run was still going: ask again on a new connection
+    The first run claims the message with a row that ends when Vercel would have
+    killed that run (store.claim_message), so a crash never blocks it for longer,
+    and nothing holds a database connection while Claude answers. When the
+    database gives no claim, the chat goes on without: then two runs can both
+    save, and the user sees both sessions and can remove one."""
+    if message_id is None:  # an app from before the id
+        yield
+        return
+    message, run = str(message_id), str(uuid.uuid4())
+    claimed = waiting = warned = False
+    while not claimed:
+        try:
+            claimed = store.claim_message(message, run, started + chat.KILLED_AT_S - time.perf_counter())
+            waiting = waiting or not claimed
+        except psycopg.Error as e:  # the class only: the message can hold a host or an id
+            if not warned:
+                log.warning("no claim on a chat message: %s", type(e).__name__)
+                warned = True
+            if not waiting:
+                break  # otherwise the other run was still going: ask again
+        if not claimed:
             if time.perf_counter() + ANSWER_POLL_S >= started + chat.ANSWER_UNTIL_S:
                 raise _no_answer_yet()
             time.sleep(ANSWER_POLL_S)
+    try:
         yield
     finally:
-        if lock is not None:
-            lock.close()
+        if claimed:
+            try:
+                store.release_message(message, run)
+            except psycopg.Error as e:  # it ends by itself
+                log.warning("a claim was not released: %s", type(e).__name__)
 
 
 def _no_answer_yet() -> HTTPException:
@@ -241,7 +251,7 @@ def _answer(req: ChatRequest, started: float, client: anthropic.Anthropic, store
             return _chat_response(turn_of_chat, saved, messages, shown)
         except conversations.Conflict:
             turn_of_chat = _open_chat(store, req)
-            # The same message ran twice after all (_only_run had no lock), and the
+            # The same message ran twice after all (_only_run had no claim), and the
             # other answer was first: it counts. What this run saved stays: the user
             # can remove a session that is there twice, but not get back a lost one.
             if (known := conversations.answered(turn_of_chat, req.message_id)) is not None:

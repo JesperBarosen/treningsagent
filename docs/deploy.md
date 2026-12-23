@@ -52,10 +52,13 @@ already logged in that turn is saved. If that happens in practice, see
 [Fallback: Render](#fallback-render-free-tier).
 
 **Database connections.** Each request opens its own Postgres connection, and
-serverless instances come and go. A `/chat` request opens a second one, which holds
-a pooler connection for the whole turn, so that one message never runs twice at
-once. The pool must be larger than the number of turns at the same time. Use Supabase's **transaction pooler** (port
-6543) for `DATABASE_URL` in production. The code already turns off prepared
+serverless instances come and go. Use Supabase's **transaction pooler** (port
+6543) for `DATABASE_URL` in production. There a request uses one of the pool's few
+connections only during a statement, so never keep a transaction open while Claude
+answers. That is why a `/chat` message is claimed with a row (`chat_runs`) and not
+with a lock. Run migration `20261223200000_chat_runs.sql` in the Supabase SQL
+Editor. Before that the chat works, but a message sent again while its first run
+is still going can save the same session twice. The code already turns off prepared
 statements for it (`backend/db.py`). The session pooler (port 5432) also works,
 but it caps how many connections can be open at once.
 
