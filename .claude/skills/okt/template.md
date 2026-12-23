@@ -29,7 +29,7 @@ New questions (at most 3):
 4. What, other than the user or Claude, shows that the result is right: <answer>
 
 ## Branches, in order
-Stacked in this session's one worktree. The base is `origin/main` or an earlier branch of the session. As many branches as fit: the most useful first, because the session stops at 89 % of the week.
+Stacked in this session's one worktree. The base is `origin/main` or an earlier branch of the session. As many branches as fit: the most useful first, because the session stops when the budget is used, and always at 89 % of the week.
 
 | Branch | Base | Builder | Optional improvement | Status |
 | --- | --- | --- | --- | --- |

@@ -20,9 +20,13 @@ const HARM = /\b(safety|injur\w*|pain|secrets?|privacy|private|RLS|saved? twice|
 export const rank = (n) => (n.dim === "security" || HARM.test(n.text) ? 0 : n.dim === "correctness" ? 1 : 2);
 
 function* notesIn(dir) {
+  const seen = new Set(); // a stopped run can leave a note twice
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWith(".md")) : []) {
     for (const record of records(fs.readFileSync(path.join(dir, f), "utf8"))) {
-      yield { file: f, agent: f.replace(/\.md$/, ""), record, note: noteOf(record) };
+      const note = noteOf(record);
+      if (!note || seen.has(note.id)) continue;
+      seen.add(note.id);
+      yield { file: f, agent: f.replace(/\.md$/, ""), record, note };
     }
   }
 }
@@ -33,7 +37,7 @@ export function openCases(dir, now = new Date()) {
   const open = [];
   const expired = new Set();
   for (const x of notesIn(dir)) {
-    if (x.note?.type !== "case") continue;
+    if (x.note.type !== "case") continue;
     if (Date.parse(x.note.at) < oldest) expired.add(x.note.id);
     else open.push(x);
   }
@@ -53,32 +57,29 @@ export function writeCaseInput(inputDir, open) {
 
 const lines = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : []);
 
-// What happens to each note of a clean run. A case note the dreamer does not name stays open:
-// forgetting the file costs a second read, never a note. Other notes are read in full every time,
+// What happens to each note of a clean run. A case note closes only on the exact words "<id> checked" or
+// "<id> duplicate of <id>", and at most CASES_PER_DREAM close as checked. Anything else stays open: a
+// wrong or missing list costs a second read, never a note. Other notes are read in full every time,
 // so they close unless unread.txt names them.
 export function planNotes(dir, dreamDir, expired = new Set()) {
   const handled = new Map(lines(path.join(dreamDir, "cases-done.txt")).map((l) => [l.split(/\s+/)[0], l.split(/\s+/).slice(1).join(" ")]));
   const unread = new Set(lines(path.join(dreamDir, "unread.txt")));
   const plan = { back: [], archive: [], checked: [] };
   for (const x of notesIn(dir)) {
-    if (!x.note) continue;
     const { id, type } = x.note;
     if (type !== "case") {
       if (unread.has(id)) plan.back.push(x);
     } else if (expired.has(id)) plan.archive.push({ ...x, reason: `older than ${CASE_MAX_DAYS} days` });
-    else if (!handled.has(id)) plan.back.push(x);
-    else if (/^duplicate/i.test(handled.get(id))) plan.archive.push({ ...x, reason: handled.get(id) });
-    else plan.checked.push(x);
+    else if (/^duplicate of \S+$/i.test(handled.get(id) ?? "")) plan.archive.push({ ...x, reason: handled.get(id) });
+    else if (/^checked$/i.test(handled.get(id) ?? "") && plan.checked.length < CASES_PER_DREAM) plan.checked.push(x);
+    else plan.back.push(x);
   }
   return plan;
 }
 
+// Appends, so a note that an agent writes at the same time is never overwritten.
 export function applyPlan(plan, dir, today) {
-  for (const f of new Set(plan.back.map((x) => x.file))) {
-    const target = path.join(dir, f);
-    const newer = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : "";
-    fs.writeFileSync(target, plan.back.filter((x) => x.file === f).map((x) => `\n${x.record.trim()}\n`).join("") + newer);
-  }
+  for (const x of plan.back) fs.appendFileSync(path.join(dir, x.file), `\n${x.record.trim()}\n`);
   if (!plan.archive.length) return;
   fs.mkdirSync(path.join(dir, "archive"), { recursive: true });
   fs.appendFileSync(path.join(dir, "archive", "cases.md"), plan.archive.map((x) => `\n${x.record.trim()}\nAgent: ${x.agent}\nClosed ${today}: ${x.reason}\n`).join(""));

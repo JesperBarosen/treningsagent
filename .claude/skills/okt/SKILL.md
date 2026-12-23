@@ -55,7 +55,7 @@ The okt file stays untracked so that it follows you from branch to branch. Never
    - `[eval]`: an eval case id. It writes rows to the database and costs money, so name only the cases the change needs.
      Write the case first for safety, for a fault that someone has seen, and for a rule with a clear yes or no. For open behaviour (tone, how much to say, what good advice is), write no case before the code: build it, save 20 to 30 answers (`--save-all`), and put "read them in `evals.reader`" under "Only you can check". The cases come from what the user marks as wrong, in a later branch.
    A criterion that no program and no `qa` flow can decide is not a criterion: rewrite it, or move it to "Only you can check".
-   Take as many branches as fit in the night: there is no maximum. Order them by use, because the only limit is the stop at 89 % of the week. A branch that few others build on is easier to ship.
+   Take as many branches as fit in the night: there is no maximum. Order them by use, because the session stops when the approved budget is used, and always at 89 % of the week. A branch that few others build on is easier to ship.
    Fill in "Decisions likely to come up": what will probably need the user during the build (a threshold, a name, a trade-off, what to do when a target is missed), each with your pick and why. A decision that the user would have to make at 02:00 belongs here.
    A new screen needs a picked variant in the contract. With no pick, the branch builds the two mockups only and stops.
 8. Show the user its path, the four answers, the budget, the choices that matter most and the decisions, then **end your turn**. The user reviews the file, may edit it, answers the decisions, and says to go. Start no build before that. After the go, read the file again: the user may have changed it. A decision with no answer gets your pick. After the go you do not stop to ask: a new decision gets the choice that is easiest to undo, and goes in Progress.
@@ -104,7 +104,7 @@ Never two agents at once. For each branch, in the order of the plan:
 
 ## 3. End
 
-0. Merge all branches of the session in a throwaway branch and run `pr.mjs checks` on the result, with all migrations in the local database. When the merge holds the same files as the last branch, the checks that passed there count. Delete that branch, and stop the local database.
+0. Merge all branches of the session in a throwaway branch and run `pr.mjs checks --uncommitted` on the result (the okt file is not committed yet), with all migrations in the local database. When the merge holds the same files as the last branch, the checks that passed there count. Delete that branch, and stop the local database.
 1. Write "Do first" at the top of the okt file: the merge table, in the form of the template, and at most 3 new questions.
    - `/ship` reads the table, so keep the columns Order, Branch and Advice. Each branch goes before the branches that build on it, and `okt/<n>` is last.
    - Advice is `Merge` or `Wait`. A branch that is stopped, or that did not prove its change, gets `Wait`. A `Merge` branch must not build on a `Wait` branch.

@@ -49,12 +49,23 @@ test("a case note closes only when the dreamer names it; duplicates and old ones
   const plan = planNotes(dir, dream, expired);
   assert.match(planLine(plan), /1 checked, 1 duplicates and 1 older than 28 days archived, 2 stay open\. Other notes that stay open: 0/);
   applyPlan(plan, inbox, "2026-12-27");
-  assert.deepEqual(ids(path.join(inbox, "backend.md")), ["bac-tests", "bac-correct", "bac-newer"]);
-  assert.equal(parseInbox(fs.readFileSync(path.join(inbox, "backend.md"), "utf8")).notes[0].at, "2026-12-26T10:00:00.000Z", "the note keeps its own date");
+  assert.deepEqual(ids(path.join(inbox, "backend.md")), ["bac-newer", "bac-tests", "bac-correct"]);
+  assert.equal(parseInbox(fs.readFileSync(path.join(inbox, "backend.md"), "utf8")).notes[1].at, "2026-12-26T10:00:00.000Z", "the note keeps its own date");
   assert.equal(fs.existsSync(path.join(inbox, "frontend.md")), false);
   const archive = fs.readFileSync(path.join(inbox, "archive", "cases.md"), "utf8");
   assert.match(archive, /bac-old[^]*Closed 2026-12-27: older than 28 days/);
   assert.match(archive, /fro-twice[^]*Closed 2026-12-27: duplicate of bac-correct/);
+});
+
+test("only the exact words close a case note, and at most six close as checked", () => {
+  const { dir, dream } = setup();
+  fs.writeFileSync(path.join(dream, "cases-done.txt"), "bac-tests not checked, out of turns\nbac-correct\nfro-twice duplicate\n");
+  assert.equal(planNotes(dir, dream).back.length, 5);
+  const many = Array.from({ length: 9 }, (_, i) => `qa-${i}`);
+  fs.writeFileSync(path.join(dir, "qa.md"), many.map((id) => caseNote(id, "tests", "2026-12-26T10:00:00Z")).join("") + caseNote("qa-0", "tests", "2026-12-26T10:00:00Z"));
+  fs.writeFileSync(path.join(dream, "cases-done.txt"), many.map((id) => `${id} checked`).join("\n"));
+  const plan = planNotes(dir, dream);
+  assert.deepEqual([plan.checked.length, plan.back.filter((x) => x.agent === "qa").length], [6, 3]);
 });
 
 test("with no list from the dreamer, no case note is closed; unread.txt keeps another note open", () => {

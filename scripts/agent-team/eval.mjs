@@ -84,7 +84,7 @@ export function claudeRunner({ dir, agent, prompt, maxTurns = 8, budget = 0.5 })
     return {
       answer: String(o.result ?? ""),
       isError: Boolean(o.is_error) || (o.subtype ?? "success") !== "success",
-      error: o.subtype ?? null, // e.g. error_max_turns, error_max_budget_usd
+      error: o.is_error && o.subtype === "success" ? String(o.result ?? "").slice(0, 120) : (o.subtype ?? null), // e.g. error_max_turns, or an API error
       model: Object.entries(o.modelUsage ?? {}).sort((x, y) => (y[1].costUSD ?? 0) - (x[1].costUSD ?? 0))[0]?.[0] ?? null, // the model that did the work
       num_turns: o.num_turns ?? null,
       duration_ms: o.duration_ms ?? null,
@@ -130,6 +130,7 @@ export function perCase(oldRuns, newRuns) {
   const ids = [...new Set([...oldRuns, ...newRuns].map((r) => r.case))];
   return ids.map((id) => ({ case: id, old: oldRuns.filter((r) => r.case === id).map(runResult), new: newRuns.filter((r) => r.case === id).map(runResult) }));
 }
+const runErrors = (runs) => runs.filter((r) => r.failed.includes("run error")).map((r) => `${r.ref} ${r.case}: ${r.failed[1]}`);
 const allRunErrors = (runs) => runs.length > 0 && runs.every((r) => r.failed.includes("run error"));
 
 // Keep the change unless the new memory scores lower, twice in a row.
@@ -144,13 +145,12 @@ export function compareAgent({ root, oldDir, newDir, agent, runner, now }) {
     const again = run(oldDir, "old", { only: moved, fresh: true });
     oldFirst = oldFirst.map((o) => again.find((r) => r.case === o.case) ?? o);
   }
-  const verdict = { agent, old: rate(oldFirst), new: rate(newFirst), cases: oldFirst.length, cost: [...oldFirst, ...newFirst].filter((r) => !r.cached).reduce((s, r) => s + r.cost, 0), retried: [], perCase: perCase(oldFirst, newFirst) };
+  const verdict = { agent, old: rate(oldFirst), new: rate(newFirst), cases: oldFirst.length, cost: [...oldFirst, ...newFirst].filter((r) => !r.cached).reduce((s, r) => s + r.cost, 0), retried: [], perCase: perCase(oldFirst, newFirst), runErrors: runErrors([...oldFirst, ...newFirst]) };
   // If claude could not run, every case is a run error: that says nothing about the memory.
   // The same on the old side: an old memory that never ran would read as 0 %, keep any change
   // and "prove" every new case.
   if (allRunErrors(newFirst)) return { ...verdict, keep: false, error: true, reason: "the eval did not run (every case was a run error)" }; // run-dream stops on error: it is not a verdict
   if (allRunErrors(oldFirst)) return { ...verdict, keep: false, error: true, reason: "the eval did not run on the old memory (every case was a run error)" };
-  verdict.runErrors = [...oldFirst, ...newFirst].filter((r) => r.failed.includes("run error")).map((r) => `${r.ref} ${r.case}: ${r.failed[1]}`);
   if (verdict.new >= verdict.old) return { ...verdict, keep: true, reason: verdict.new > verdict.old ? "new memory scores higher" : "new memory scores the same or better" };
 
   const differing = newFirst.filter((n) => oldFirst.find((o) => o.case === n.case)?.pass && !n.pass).map((n) => n.case);
@@ -159,6 +159,7 @@ export function compareAgent({ root, oldDir, newDir, agent, runner, now }) {
   const newAgain = run(newDir, "new-retry", { only: differing, fresh: true });
   verdict.cost += [...oldAgain, ...newAgain].reduce((s, r) => s + r.cost, 0);
   verdict.perCase = perCase([...oldFirst, ...oldAgain], [...newFirst, ...newAgain]);
+  verdict.runErrors = runErrors([...oldFirst, ...newFirst, ...oldAgain, ...newAgain]);
   const oldAll = [...oldFirst.filter((r) => !differing.includes(r.case)), ...oldAgain];
   const newAll = [...newFirst.filter((r) => !differing.includes(r.case)), ...newAgain];
   verdict.old = rate(oldAll);

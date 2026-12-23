@@ -8,7 +8,7 @@ How work gets from an idea to `main`. Updated 23 December 2026, after sessions 1
 |---|---|---|
 | 1. **Plan:** write the prompt, read the contract, answer "Decisions likely to come up", say go | You | ~10 min |
 | 2. **Run:** `/okt` suggests a budget and answers the "Go deeper first" questions, then builds every branch overnight; reviewer and qa grade each one against the contract | Claude | hours |
-| 3. **Ship:** `/ship <n>` opens the PRs in order and stops only for a migration (`done`) or a merge (`merge`) | You + Claude | ~30-60 min |
+| 3. **Ship:** `/ship <n>` opens the PRs in order and stops only for all PRs at once (`ok`), a migration (`done`) and a merge (`merge`) | You + Claude | ~30-60 min |
 | 4. **Verify:** the deployed app on a phone (dark mode) and the Nightly evals run | You | ~10 min |
 | 5. **Learn:** one line in `docs/sessions/log.md`; `docs/results.md` is updated by `/okt` | Claude | — |
 
@@ -21,7 +21,7 @@ Start-Okt <n>      # fetch, detached worktree from origin/main, env files, npm c
 ```
 - Always branch from `origin/main`, never the local `main` (a stale main once gave 14 conflicts).
 - One session per worktree. Start `claude` inside it, so hooks, skills and agents load.
-- `/usage` before you start. Stop at 89 % of the week. No limit on branches per session.
+- `/usage` before you start. A session stops at the approved budget, and always at 89 % of the week. No limit on branches per session.
 
 ## The prompt
 

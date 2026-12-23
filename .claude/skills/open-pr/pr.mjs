@@ -93,6 +93,10 @@ export function runChecks(f, dir, say = console.log, { again = false } = {}) {
     const output = `${r.stdout ?? ""}${r.stderr ?? ""}${r.error ? r.error.message : ""}`;
     fs.writeFileSync(path.join(logs, `${c.name.replace(/\W+/g, "-")}.log`), output);
     const seconds = Math.round((Date.now() - started) / 1000);
+    if (r.status !== 0 && passed[key]) {
+      delete passed[key]; // it passed before and fails now, on the same files: do not trust the old pass
+      fs.writeFileSync(store, JSON.stringify(passed, null, 1));
+    }
     if (r.status !== 0) return { ok: false, failed: c.name, output: output.trimEnd().split("\n").slice(-40).join("\n"), text: lines.join("\n") };
     c.after?.();
     // pytest and node --test print their counts; the others say nothing useful when they pass.

@@ -47,6 +47,16 @@ test("a check that passed on the same files is not run again: after a commit, on
   assert.equal(r.runs(), 2);
 });
 
+test("a check that fails now loses its old pass on the same files", () => {
+  const r = repo();
+  r.put("scripts/x.mjs", "1\n");
+  r.put(".gitignore", ".qa/\nbroken\n");
+  assert.equal(r.run().ok, true);
+  r.put("broken", "ignored by git, so the files count as the same");
+  assert.equal(r.run("feat-a", { again: true }).ok, false);
+  assert.equal(r.run().ok, false, "not skipped as passed");
+});
+
 test("any change runs the check again, and a failure is never remembered as a pass", () => {
   const r = repo();
   r.put("scripts/x.mjs", "1\n");

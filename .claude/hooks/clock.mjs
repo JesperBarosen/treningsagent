@@ -53,7 +53,9 @@ export function tick({ input, state, usage, stop, every, limit, now }) {
   if (event === "Stop") return { state: state && { ...state, idle: true }, line: null };
   if (event === "UserPromptSubmit") {
     const report = /^\s*<task-notification/.test(String(input.prompt ?? ""));
-    return { state: state && (report || !state.idle) ? { ...state, idle: false } : { start: now, last: now }, line: null };
+    // An interrupted turn sends no Stop, so an hour without a line also means that new work begins.
+    const working = state && !state.idle && now - state.last < 60 * MIN;
+    return { state: state && (report || working) ? { ...state, idle: false } : { start: now, last: now }, line: null };
   }
   if (event !== "PostToolBatch" && event !== "PostToolUse") return { state, line: null };
   if (!state) return { state: { start: now, last: now }, line: null };

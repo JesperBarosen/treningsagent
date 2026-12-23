@@ -69,6 +69,8 @@ test("the clock starts at the prompt that begins the work, not at a message duri
   assert.equal(s.start, 0, "a background task that reports back");
   s = at("UserPromptSubmit", at("Stop", s, 50), 60, "next task");
   assert.equal(s.start, 60 * MIN);
+  s = at("UserPromptSubmit", s, 600, "after an interrupted turn, which sends no Stop");
+  assert.equal(s.start, 600 * MIN);
 });
 
 test("the hook holds no path of this project", () => {

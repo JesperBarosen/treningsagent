@@ -80,7 +80,7 @@ export const denialLine = (d) => `${d?.tool_name ?? "?"}: ${String(d?.tool_input
 // A clean dreamer run: it ran, said "success", and no tool call was denied. Any denial counts,
 // a Bash lookup too: the claim it could not check goes to "Not confirmed" and is not written,
 // so its inbox note must stay open for the next dream (moving it to done/ would lose it).
-export const dreamClean = ({ error = null, subtype = null, denials = [] }) => !error && subtype === "success" && !denials.length;
+export const dreamClean = ({ error = null, isError = false, subtype = null, denials = [] }) => !error && !isError && subtype === "success" && !denials.length;
 
 // Off switch: a file or an env var. Usage gate: usage.json is optional input from a statusline script.
 export function shouldSkip(dir = inboxDir(), env = process.env, now = Date.now()) {
@@ -259,7 +259,7 @@ function main() {
       }
       dreamJson.subtype ??= "success";
       const denied = Array.isArray(dreamJson.permission_denials) ? dreamJson.permission_denials : [];
-      dreamOk = dreamClean({ error: r.error, subtype: dreamJson.subtype, denials: denied });
+      dreamOk = dreamClean({ error: r.error, isError: dreamJson.is_error, subtype: dreamJson.subtype, denials: denied });
     } else {
       const r = run("claude", ["-p", "/dream", "--agent", "dreamer", "--permission-mode", "dontAsk",
         // An Edit rule covers Write too. "Write(.dream/**)" is denied in dontAsk mode (checked 15 Dec).
@@ -273,7 +273,7 @@ function main() {
       }
       // Any denied call means some work was lost or not checked: the run is not clean, whatever the subtype says.
       const denied = Array.isArray(dreamJson.permission_denials) ? dreamJson.permission_denials : [];
-      dreamOk = dreamClean({ error: r.error, subtype: dreamJson.subtype, denials: denied });
+      dreamOk = dreamClean({ error: r.error, isError: dreamJson.is_error, subtype: dreamJson.subtype, denials: denied });
       log(`dream: dreamer ${dreamJson.subtype ?? "failed"}, ${dreamJson.num_turns ?? "?"} turns, $${(dreamJson.total_cost_usd ?? 0).toFixed(2)} of $${budget}`);
     }
     const denials = Array.isArray(dreamJson.permission_denials) ? dreamJson.permission_denials : [];
@@ -388,11 +388,12 @@ function main() {
 
     // Mark inputs done, only after a clean dreamer run that was not stopped for usage.
     if (clean) {
+      // The open notes go back first: when this fails, processing/ still holds every note for the catch.
+      applyPlan(plan, inboxDir(), today);
       const done = path.join(inboxDir(), "done", branch.replace("/", "-"));
       fs.mkdirSync(done, { recursive: true });
       for (const f of fs.readdirSync(processing)) fs.renameSync(path.join(processing, f), path.join(done, f));
       fs.rmSync(processing, { recursive: true, force: true });
-      applyPlan(plan, inboxDir(), today);
       const unread = unreadIds(path.join(wt, ".dream", "unread.txt"), stats.included);
       if (unread.size) log(`dream: ${unread.size} session(s) the dreamer did not read stay open for the next dream`);
       writeJson(path.join(inboxDir(), "state.json"), { lastDream: today, processed: processedAfter(processed, stats, unread) });

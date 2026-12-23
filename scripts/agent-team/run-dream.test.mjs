@@ -248,6 +248,7 @@ test("usage rise, nothing new, denial lines and lost work", () => {
   assert.equal(dreamClean({ subtype: "success", denials: [bash] }), false, "a denied Bash lookup keeps the run unclean");
   assert.equal(dreamClean({ subtype: "success", denials: [{ tool_name: "Write", tool_input: {} }] }), false);
   assert.equal(dreamClean({ subtype: "error_max_turns", denials: [] }), false);
+  assert.equal(dreamClean({ subtype: "success", isError: true, denials: [] }), false, "an API error can come with subtype success");
 });
 
 test("T7: a denied Bash call keeps the run unclean and the inbox open; the command is logged", () => {
@@ -292,6 +293,19 @@ fs.writeFileSync(path.join(d, "report.md"), "# Dream\\n\\nOne case checked.\\n")
   assert.match(r.stdout, /Case notes: 1 checked, 0 duplicates and 0 older than 28 days archived, 1 stay open/);
   const left = fs.readFileSync(path.join(t.inbox, "backend.md"), "utf8");
   assert.deepEqual([...left.matchAll(/^## (\S+)/gm)].map((m) => m[1]), ["bac-2"]);
+});
+
+test("when the open notes cannot go back, no note is lost", () => {
+  const t = throwaway("rundream-stuck-");
+  const c = formatNote({ kind: "case", dim: "tests", evidence: "a/b.ts:3", text: "A fault that nobody has checked." }, "bac-1", new Date("2020-01-01T00:00:00Z")) + formatNote({ kind: "case", dim: "tests", evidence: "a/b.ts:3", text: "Another fault that is open." }, "bac-2", new Date());
+  fs.writeFileSync(path.join(t.inbox, "backend.md"), c);
+  fs.writeFileSync(path.join(t.inbox, "archive"), "a file where the folder must go");
+  const fake = path.join(t.tmp, "fake.mjs");
+  fs.writeFileSync(fake, `import fs from "node:fs"; fs.writeFileSync(process.argv[2] + "/.dream/report.md", "# Dream\\n\\nNothing checked.\\n");`);
+  const r = t.run(["--no-eval"], { DREAM_FAKE_DREAMER: fake });
+  assert.notEqual(r.status, 0);
+  const left = fs.readFileSync(path.join(t.inbox, "backend.md"), "utf8");
+  assert.ok(left.includes("bac-1") && left.includes("bac-2"), left);
 });
 
 test("T8: with no eval, a staged case is not proven, so it is dropped and named in the report", () => {
