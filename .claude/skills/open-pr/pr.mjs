@@ -1,12 +1,15 @@
 // The parts of opening a PR that a program can do. Shared by /open-pr and /ship.
-//   node .claude/skills/open-pr/pr.mjs checks
-//        runs the checks the branch needs, stops at the first failure
+//   node .claude/skills/open-pr/pr.mjs checks [--uncommitted] [--again]
+//        runs the checks the branch needs, stops at the first failure. A check that passed on
+//        exactly these files before (another branch, a builder, /ship) is not run again;
+//        --again runs it anyway, --uncommitted includes work that is not committed yet
 //   node .claude/skills/open-pr/pr.mjs create <proposal.json> [--dry-run]
 //        pushes, publishes the screenshots, creates the PR and sets the board
 // The proposal is what Claude wrote and the user said OK to (proposal.md, "The proposal file").
 import { execFileSync, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { facts } from "./pr-facts.mjs";
 import { push as pushShots, repoName, shotFiles, slug, table } from "./pr-screenshots.mjs";
@@ -48,12 +51,42 @@ export function checkList(f) {
   return list;
 }
 
+// The id of the files as they are now, committed or not. The commit does not count, only the content,
+// so a commit, or a merge that changes nothing, keeps the id. The okt file is a record, not code.
+export function filesId(cwd) {
+  const git = (args, env) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, ...env } }).trim();
+  const index = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pr-index-")), "index");
+  const real = git(["rev-parse", "--path-format=absolute", "--git-path", "index"]);
+  if (fs.existsSync(real)) fs.copyFileSync(real, index);
+  const root = git(["rev-parse", "--show-toplevel"]);
+  git(["-C", root, "add", "-A", "--", ".", ":(exclude)docs/sessions/okt-*.md"], { GIT_INDEX_FILE: index });
+  const id = git(["write-tree"], { GIT_INDEX_FILE: index });
+  fs.rmSync(path.dirname(index), { recursive: true, force: true });
+  return id;
+}
+
 // Runs them in order. { ok, text, failed, output }: text goes in the PR.
-export function runChecks(f, dir, say = console.log) {
+// passed.json, next to the branches' evidence folders, holds what passed: { "<files id> <check>": result }.
+export function runChecks(f, dir, say = console.log, { again = false } = {}) {
   const logs = path.join(dir, "checks");
   fs.mkdirSync(logs, { recursive: true });
   const lines = [];
-  for (const c of checkList(f)) {
+  const list = checkList(f);
+  const store = path.join(path.dirname(dir), "passed.json");
+  let passed = {};
+  try {
+    passed = JSON.parse(fs.readFileSync(store, "utf8"));
+  } catch {
+    // No file, or a broken one: run everything.
+  }
+  const id = list.length ? filesId(list[0].cwd) : "";
+  for (const c of list) {
+    const key = `${id} ${c.name}${process.env.TEST_DATABASE_URL ? " with database" : ""}`; // without one, the database tests skip
+    if (!again && !c.after && passed[key]) {
+      lines.push(`- ${c.name}: ${passed[key]}`);
+      say(`ok  ${c.name}: ${passed[key]} (passed before on the same files, not run again)`);
+      continue;
+    }
     const started = Date.now();
     const opts = { cwd: c.cwd, env: { ...process.env, ...c.env }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 };
     const r = c.shell ? spawnSync(c.shell, { ...opts, shell: true }) : spawnSync(c.cmd, c.args, opts);
@@ -67,6 +100,11 @@ export function runChecks(f, dir, say = console.log) {
     const count = /Tests\s+(\d+ passed.*)/.exec(output)?.[1] ?? /\d+ passed.*/.exec(output)?.[0].replace(/ in [\d.]+s.*/, "") ?? (node ? `${node} passed` : "passed");
     lines.push(`- ${c.name}: ${count}`);
     say(`ok  ${c.name} (${seconds} s): ${count}`);
+    // A check that changed the files (a formatter, a snapshot) did not check what is there now.
+    if (!c.after && filesId(c.cwd) === id) {
+      passed = Object.fromEntries([...Object.entries(passed), [key, count]].slice(-200));
+      fs.writeFileSync(store, JSON.stringify(passed, null, 1));
+    }
   }
   return { ok: true, text: lines.join("\n") || "- No check applies to the changed files." };
 }
@@ -143,17 +181,18 @@ function main([command, ...rest]) {
   const f = facts();
   const root = exec("git", ["rev-parse", "--show-toplevel"]);
   if (f.onMain) throw new Error("This is main. Switch to the feature branch.");
-  if (f.uncommitted.length) throw new Error(`Not committed:\n${f.uncommitted.join("\n")}`);
+  const early = command === "checks" && rest.includes("--uncommitted");
+  if (f.uncommitted.length && !early) throw new Error(`Not committed:\n${f.uncommitted.join("\n")}`);
   const dir = evidenceDir(root, f.branch);
   const head = exec("git", ["rev-parse", "HEAD"], { cwd: root });
   const record = path.join(dir, "checks.json");
   if (command === "checks") {
-    const r = runChecks(f, dir);
-    fs.writeFileSync(record, JSON.stringify({ head, ok: r.ok, text: r.text }));
+    const r = runChecks(f, dir, console.log, { again: rest.includes("--again") });
+    if (!f.uncommitted.length) fs.writeFileSync(record, JSON.stringify({ head, ok: r.ok, text: r.text }));
     if (!r.ok) throw new Error(`${r.failed} failed:\n${r.output}`);
     return;
   }
-  if (command !== "create" || !rest[0]) throw new Error("Usage: pr.mjs checks | pr.mjs create <proposal.json> [--dry-run]");
+  if (command !== "create" || !rest[0]) throw new Error("Usage: pr.mjs checks [--uncommitted] [--again] | pr.mjs create <proposal.json> [--dry-run]");
   const dry = rest.includes("--dry-run");
   const checks = fs.existsSync(record) ? JSON.parse(fs.readFileSync(record, "utf8")) : {};
   if (!dry && !(checks.ok && checks.head === head)) throw new Error("The checks have not passed on this commit. Run: pr.mjs checks");

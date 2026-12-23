@@ -49,8 +49,10 @@ export function facts({ cwd = process.cwd(), branch: name = null, onto = "origin
   if (appFiles.some((f) => CLIMB.test(f)) || CLIMB.test(appDiff)) sports.push("sport: climbing");
   if (appFiles.some((f) => /running|pace/i.test(f)) || RUN.test(appDiff)) sports.push("sport: running");
 
-  const backend = files.some((f) => f.startsWith("backend/"));
-  const frontend = files.some((f) => f.startsWith("frontend/"));
+  // The checks count uncommitted files too ("pr.mjs checks --uncommitted").
+  const changed = [...files, ...uncommitted.map((l) => l.replace(/^\S+\s+/, "").replace(/^.* -> /, "").replaceAll('"', ""))];
+  const backend = changed.some((f) => f.startsWith("backend/"));
+  const frontend = changed.some((f) => f.startsWith("frontend/"));
   const pythonIn = (d) => path.join(d, "backend", ".venv", "Scripts", "python.exe");
   const python = [root, main].map(pythonIn).find((p) => fs.existsSync(p)) ?? null;
 
@@ -69,7 +71,7 @@ export function facts({ cwd = process.cwd(), branch: name = null, onto = "origin
       frontend: frontend
         ? { cwd: path.join(root, "frontend"), nodeModules: fs.existsSync(path.join(root, "frontend", "node_modules")), mainNodeModules: path.join(main, "frontend", "node_modules") }
         : null,
-      scripts: files.some((f) => /^(\.claude|scripts|evals\/agent-team)\//.test(f)) ? { cwd: root } : null,
+      scripts: changed.some((f) => /^(\.claude|scripts|evals\/agent-team)\//.test(f)) ? { cwd: root } : null,
     },
     migrations: files.filter((f) => f.startsWith("supabase/migrations/")),
     closes: issueRefs,
