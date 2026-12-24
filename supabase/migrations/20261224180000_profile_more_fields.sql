@@ -17,9 +17,15 @@ alter table public.training_profiles
     add column session_max_min smallint
         constraint training_profiles_session_max_min_check check (session_max_min between 10 and 600),
     add column limits_note     text
-        constraint training_profiles_limits_note_check check (char_length(limits_note) <= 300);
+        constraint training_profiles_limits_note_check check (char_length(limits_note) <= 300),
+    -- The day longest_run_km was given. The load rules count that run for 30 days, and
+    -- until now every save of any field made an old one count as new (updated_at).
+    add column longest_run_on  date;
+
+update public.training_profiles set longest_run_on = (updated_at at time zone 'utc')::date
+    where longest_run_km is not null;
 
 -- Select and delete are already granted on the whole table, and RLS covers every column.
-grant insert (years_training, equipment, session_max_min, limits_note),
-      update (years_training, equipment, session_max_min, limits_note)
+grant insert (years_training, equipment, session_max_min, limits_note, longest_run_on),
+      update (years_training, equipment, session_max_min, limits_note, longest_run_on)
     on public.training_profiles to authenticated;

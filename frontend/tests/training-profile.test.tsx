@@ -70,10 +70,15 @@ describe("the profile form", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({
       sessions_per_week: 3, preferred_days: ["tuesday", "thursday", "saturday"], longest_run_km: 8.4,
-      weekly_run_km: null, climbing_level: "projecting V5", injuries: [{ body_part: "calf", pain: 3, note: null }],
-      other_sports: null, goals_note: null, years_training: null, equipment: null, session_max_min: null,
-      limits_note: null,
+      climbing_level: "projecting V5", injuries: [{ body_part: "calf", pain: 3, note: null }],
     });
+    // Only what changed since the last save: a longest run that is sent counts as said today.
+    await user.type(screen.getByLabelText("Equipment"), "hangboard");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenLastCalledWith({ equipment: "hangboard" });
+    await user.clear(screen.getByLabelText("Equipment"));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenLastCalledWith({ equipment: null });
   });
 
   it("saves years, equipment, session time and limits, and clears them", async () => {
@@ -178,7 +183,7 @@ describe("the You tab", () => {
     expect(screen.getByText("calf")).toBeInTheDocument(); // a row; the form opens only to edit
     await user.click(screen.getByRole("button", { name: "More: Sessions a week" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(api.saveProfile).toHaveBeenCalledWith(expect.objectContaining({ sessions_per_week: 4, onboarding: "done" }));
+    expect(api.saveProfile).toHaveBeenCalledWith({ sessions_per_week: 4, onboarding: "done" });
     expect(await screen.findByRole("status")).toHaveTextContent("Saved");
   });
 });

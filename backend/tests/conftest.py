@@ -405,7 +405,8 @@ class FakeStore:
 
     def save_profile(self, changes: dict) -> dict:
         import training_profile
-        self.profile = {**training_profile.EMPTY, **(self.profile or {}), **json.loads(json.dumps(changes)),
+        given = {"longest_run_on": self.now.date().isoformat()} if changes.get("longest_run_km") else {}
+        self.profile = {**training_profile.EMPTY, **(self.profile or {}), **json.loads(json.dumps(changes)), **given,
                         "updated_at": self.now.isoformat()}
         return self.get_profile()
 

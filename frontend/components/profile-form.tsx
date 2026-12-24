@@ -38,8 +38,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** The training profile's fields (#137, restyled in fix/you-subpages-style):
  *  the first-login step and the You tab editor. Every field is optional.
- *  Values blur in discreet mode, labels stay. Saves every field at once; the
- *  caller adds `onboarding` when it needs to. */
+ *  Values blur in discreet mode, labels stay. Saves the changed fields; the caller
+ *  adds `onboarding`. */
 export function ProfileForm({
   initial,
   onSave,
@@ -80,28 +80,36 @@ export function ProfileForm({
     [longest, weekly].some((t) => t.trim() !== "" && !Number.isFinite(num(t))) ||
     injuries.some((i) => !i.body_part.trim());
 
+  const values = {
+    sessions_per_week: sessions,
+    preferred_days: WEEKDAYS.filter((d) => days.has(d)),
+    longest_run_km: num(longest),
+    weekly_run_km: num(weekly),
+    climbing_level: climbing.trim() || null,
+    injuries: injuries.map((i) => ({ ...i, body_part: i.body_part.trim(), note: i.note?.trim() || null })),
+    other_sports: other.trim() || null,
+    goals_note: goals.trim() || null,
+    years_training: YEARS_SPORTS.some((s) => num(years[s]) !== null)
+      ? Object.fromEntries(YEARS_SPORTS.filter((s) => num(years[s]) !== null).map((s) => [s, num(years[s])]))
+      : null,
+    equipment: equipment.trim() || null,
+    session_max_min: num(minutes),
+    limits_note: limits.trim() || null,
+  } satisfies ProfileChanges;
+  // Only what the user changed goes out: a longest run that is sent counts as said today.
+  const [saved, setSaved] = useState(values);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (bad) return;
     setBusy(true);
     setError(null);
     try {
-      await onSave({
-        sessions_per_week: sessions,
-        preferred_days: WEEKDAYS.filter((d) => days.has(d)),
-        longest_run_km: num(longest),
-        weekly_run_km: num(weekly),
-        climbing_level: climbing.trim() || null,
-        injuries: injuries.map((i) => ({ ...i, body_part: i.body_part.trim(), note: i.note?.trim() || null })),
-        other_sports: other.trim() || null,
-        goals_note: goals.trim() || null,
-        years_training: YEARS_SPORTS.some((s) => num(years[s]) !== null)
-          ? Object.fromEntries(YEARS_SPORTS.filter((s) => num(years[s]) !== null).map((s) => [s, num(years[s])]))
-          : null,
-        equipment: equipment.trim() || null,
-        session_max_min: num(minutes),
-        limits_note: limits.trim() || null,
-      });
+      const changed = Object.fromEntries(
+        Object.entries(values).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(saved[k as keyof typeof values])),
+      );
+      await onSave(changed);
+      setSaved(values);
       setEditing(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
@@ -159,7 +167,7 @@ export function ProfileForm({
           <input id="pf-minutes" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)}
             aria-invalid={badMinutes || undefined} aria-describedby="pf-minutes-help" className={FIELD} {...SENSITIVE} />
           <p id="pf-minutes-help" className={HELP}>
-            {badMinutes ? "Give whole minutes, from 10 to 600." : "The coach plans no longer sessions, unless you ask for one."}
+            {badMinutes ? "Give whole minutes, from 10 to 600." : "The coach keeps each session within this, unless you ask for more."}
           </p>
         </div>
         <div>
@@ -186,11 +194,11 @@ export function ProfileForm({
                 </label>
                 <input id={`pf-years-${s}`} inputMode="decimal" value={years[s]}
                   onChange={(e) => setYears((y) => ({ ...y, [s]: e.target.value }))}
-                  aria-invalid={!inRange(years[s], 0, 80) || undefined} className={FIELD} {...SENSITIVE} />
+                  aria-invalid={!inRange(years[s], 0, 80) || undefined} aria-describedby={badYears ? "pf-years-help" : undefined} className={FIELD} {...SENSITIVE} />
               </div>
             ))}
           </div>
-          {badYears && <p className={HELP}>Give a number of years, from 0 to 80.</p>}
+          {badYears && <p id="pf-years-help" className={HELP}>Give a number of years, from 0 to 80.</p>}
         </fieldset>
         <div>
           <label htmlFor="pf-climbing" className={LABEL}>
