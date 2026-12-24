@@ -321,7 +321,7 @@ def test_the_tool_runs_through_run_tool_and_the_coach_is_told_how(store):
     assert "[User accepted the plan change: ...]" in prompt
     assert "only the user's Accept saves it" in prompt and "propose_plan_change" in prompt
     description = next(t for t in tools.TOOLS if t["name"] == "propose_plan_change")["description"]
-    assert "ONLY the changes the user asked for" in description and "can't be moved" in description
+    assert "only the changes the user asked for" in description and "can't be moved" in description
     assert "Never a new plan" in description
 
 

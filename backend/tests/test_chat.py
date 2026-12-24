@@ -55,11 +55,12 @@ def test_refusal_drops_the_turn(store):
     assert [m["content"] for m in messages][-1] == [{"type": "text", "text": "ok"}]
 
 
-def test_stops_after_max_steps(store):
+def test_after_max_steps_claude_answers_without_tools(store):
     client = FakeClient(*[make_message("tool_use", [{**LOG_RUN, "id": f"toolu_{i}"}])
-                          for i in range(chat.MAX_STEPS)])
+                          for i in range(chat.MAX_STEPS)],
+                        make_message("end_turn", [{"type": "text", "text": "What I have so far."}]))
     reply = chat.run_turn(client, store, [{"role": "user", "content": "loop"}], CONVERSATION_ID)
-    assert "stopped" in reply
+    assert reply == "What I have so far."
 
 
 def thinking(text: str) -> dict:
