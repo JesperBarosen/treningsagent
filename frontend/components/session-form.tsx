@@ -110,7 +110,7 @@ const bigTile =
 const chipTile =
   "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
 /** Two equal columns that can shrink below their content's width. */
-const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3";
+const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] max-[23.375rem]:grid-cols-1 gap-3";
 
 /** The session sheet's sticky bar covers the bottom of the sheet: tell the
  *  sheet, so a control that gets focus is scrolled clear of it. Measured, since

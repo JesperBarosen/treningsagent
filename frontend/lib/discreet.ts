@@ -65,6 +65,14 @@ export function subscribeDiscreet(onChange: () => void): () => void {
   };
 }
 
+/** The element's numbers are blurred now, so a tap on it only shows them. For a
+ *  control that acts before the click does, such as a range input. */
+export function isBlurred(el: Element): boolean {
+  if (!document.documentElement.hasAttribute(ATTR)) return false;
+  const unit = el.closest("[data-reveal-unit]") ?? el.closest("[data-sensitive]");
+  return !!unit && !unit.closest("[data-revealed]");
+}
+
 /** Click handler (capture phase) for tap-to-reveal. Returns true if the click
  *  revealed something and was stopped. */
 export function revealOnTap(e: Pick<MouseEvent, "target" | "preventDefault" | "stopPropagation">): boolean {

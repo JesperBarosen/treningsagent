@@ -90,7 +90,7 @@ describe("You", () => {
   it("explains a break in plain words, with a full-width outlined button", async () => {
     render(<YouView />);
     const button = await screen.findByRole("button", { name: "Take a break" });
-    expect(button).toHaveClass("w-full", "min-h-11", "rounded-md", "border-control");
+    expect(button).toHaveClass("w-full", "min-h-12", "rounded-md", "border-control");
     const section = screen.getByRole("region", { name: "A break from training" });
     expect(section).toHaveTextContent("For injury, illness or travel.");
     expect(section.textContent).not.toMatch(/\?/);

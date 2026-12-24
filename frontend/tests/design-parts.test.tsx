@@ -12,6 +12,7 @@ import { LineSection } from "@/components/line-section";
 import { Moment } from "@/components/moment";
 import { PageHeader } from "@/components/page-header";
 import { SportMark } from "@/components/sport-mark";
+import { DISCREET_KEY } from "@/lib/discreet";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 
@@ -126,6 +127,31 @@ describe("Bars", () => {
     expect(container.querySelectorAll('[data-bar="chosen"]')).toHaveLength(1);
   });
 
+  it("in discreet mode shows its numbers on the first tap, and chooses on the next", () => {
+    localStorage.setItem(DISCREET_KEY, "on");
+    const { container } = render(
+      <>
+        <PageHeader title="Week" />
+        <Chart />
+      </>,
+    );
+    const slider = screen.getByRole("slider");
+    box(slider, 400);
+    /** What a browser sends: the range moves on the press, before the click. */
+    const tap = (value: string) => {
+      fireEvent.pointerDown(slider);
+      fireEvent.change(slider, { target: { value } });
+      fireEvent.click(slider, { clientX: 50, detail: 1 });
+    };
+    tap("0");
+    expect(container.querySelector("[data-revealed]")).toContainElement(slider);
+    expect(slider).toHaveValue("1");
+    tap("0");
+    expect(slider).toHaveValue("0");
+    localStorage.clear();
+    document.documentElement.removeAttribute("data-discreet");
+  });
+
   it("draws nothing without bars, and holds a choice that is out of range", () => {
     const { container, rerender } = render(<Bars label="Load" bars={[]} chosen={0} onChoose={() => {}} unit="" />);
     expect(container).toBeEmptyDOMElement();
@@ -152,6 +178,22 @@ describe("DotSlider", () => {
     fireEvent.click(slider, { clientX: 165, detail: 1 });
     expect(slider).toHaveValue("6");
     expect(container.querySelector("[data-knob]")).not.toBeNull();
+  });
+
+  it.each(["Home", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp", "Enter", " "])("starts at the lowest value from the keyboard (%s)", (key) => {
+    const onChange = vi.fn();
+    const { rerender } = render(<DotSlider label="Pain" value={null} onChange={onChange} min={0} />);
+    expect(fireEvent.keyDown(screen.getByRole("slider"), { key })).toBe(false); // the browser does not step as well
+    expect(onChange.mock.calls).toEqual([[0]]);
+    rerender(<DotSlider label="Pain" value={3} onChange={onChange} min={0} />);
+    expect(fireEvent.keyDown(screen.getByRole("slider"), { key })).toBe(true); // then the keys are the browser's own
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it("leaves Tab alone", () => {
+    render(<Effort />);
+    expect(fireEvent.keyDown(screen.getByRole("slider"), { key: "Tab" })).toBe(true);
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "Not set");
   });
 
   it("follows the keys and a drag through the real range input", () => {

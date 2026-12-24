@@ -98,8 +98,11 @@ async function smallTargets(page: Page): Promise<string[]> {
     for (const el of document.querySelectorAll<HTMLElement>(selector)) {
       if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[inert]") || el.matches(":disabled")) continue;
       const label = (el as HTMLInputElement).labels?.[0];
-      const r = el.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2 || el.matches(".sr-only:not(:focus)")) continue; // for screen readers only
+      const unseen = (e: Element) => e.matches(".sr-only:not(:focus)") || e.getBoundingClientRect().width < 2 || e.getBoundingClientRect().height < 2;
+      // A checkbox for screen readers only: its label is what a finger hits.
+      const target = unseen(el) && label ? label : el;
+      if (unseen(target)) continue; // for screen readers only, like the skip link
+      const r = target.getBoundingClientRect();
       // A link in running text is as tall as its line (WCAG 2.5.8, "Inline").
       if (el.tagName === "A" && getComputedStyle(el).display === "inline" && [...(el.parentElement?.childNodes ?? [])].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())) continue;
       const hits = (x: number, y: number) => {
@@ -107,8 +110,8 @@ async function smallTargets(page: Page): Promise<string[]> {
         return !!at && (el.contains(at) || !!label?.contains(at));
       };
       // Bring a control in a sideways row into view first.
-      if (r.left < 0 || r.right > window.innerWidth) el.scrollIntoView({ inline: "center", block: "nearest" });
-      const box = el.getBoundingClientRect();
+      if (r.left < 0 || r.right > window.innerWidth) target.scrollIntoView({ inline: "center", block: "nearest" });
+      const box = target.getBoundingClientRect();
       const [cx, cy] = [box.left + box.width / 2, box.top + box.height / 2];
       const reach = (dx: number, dy: number) => {
         let n = 0;
@@ -128,7 +131,9 @@ async function smallTargets(page: Page): Promise<string[]> {
 
 const HIDE_TEXT = `
   *, *::before, *::after, *::placeholder { -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; transition: none !important; }
-  svg text, svg tspan { fill: transparent !important; }`;
+  svg text, svg tspan { fill: transparent !important; }
+  /* The browser's own icon in a date field is not text. */
+  ::-webkit-calendar-picker-indicator { opacity: 0 !important; }`;
 
 async function faintText(page: Page): Promise<string[]> {
   const runs = await page.evaluate((): TextRun[] => {
@@ -143,6 +148,10 @@ async function faintText(page: Page): Promise<string[]> {
       return [r, g, b, a / 255];
     };
     const out: TextRun[] = [];
+    const paints = (e: Element) => {
+      for (let p: Element | null = e; p; p = p.parentElement) if (getComputedStyle(p).opacity === "0") return false;
+      return true;
+    };
     const add = (el: Element, text: string, rect: DOMRect, colour: string) => {
       if (rect.width < 2 || rect.height < 2) return;
       let alpha = 1;
@@ -150,7 +159,8 @@ async function faintText(page: Page): Promise<string[]> {
       const [r, g, b, a] = rgba(colour);
       if (a * alpha < 0.02) return;
       // Only text that is really on top here: not cut off by a scrolling row, not under a sheet.
-      const at = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      // What paints nothing, such as the unseen slider over the bars, hides nothing.
+      const at = document.elementsFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2).find((e) => e.contains(el) || paints(e));
       const through = getComputedStyle(el).pointerEvents === "none" || !!el.closest("svg");
       if (!through && !(at && (el.contains(at) || at.contains(el)))) return;
       out.push({ text: text.trim().slice(0, 40), rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, rgba: [r, g, b, a * alpha] });
@@ -168,7 +178,14 @@ async function faintText(page: Page): Promise<string[]> {
       const line = parseFloat(style.lineHeight);
       for (const r of range.getClientRects()) {
         const over = line ? Math.max(0, r.height - line) / 2 : 0;
-        add(el, node.textContent, new DOMRect(r.x, r.y + over, r.width, r.height - 2 * over), colour);
+        // Of a name that ends in an ellipsis, the part that shows.
+        let [left, right] = [r.left, r.right];
+        for (let p: Element | null = el; p; p = p.parentElement) {
+          if (getComputedStyle(p).overflowX === "visible") continue;
+          const clip = p.getBoundingClientRect();
+          [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
+        }
+        if (right > left) add(el, node.textContent, new DOMRect(left, r.y + over, right - left, r.height - 2 * over), colour);
       }
     }
     for (const el of document.querySelectorAll<HTMLInputElement>("input, textarea, select")) {

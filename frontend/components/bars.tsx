@@ -1,6 +1,7 @@
 "use client";
 
-import { SENSITIVE } from "@/lib/discreet";
+import { useRef } from "react";
+import { isBlurred, REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { stepAt } from "@/lib/pick";
 import { BigNumber } from "./big-number";
 
@@ -45,6 +46,8 @@ export function Bars({
   number?: "page" | "section" | null;
   height?: number;
 }) {
+  /** This press only shows blurred numbers: a range input moves before the click that shows them. */
+  const onlyShows = useRef(false);
   if (!bars.length) return null;
   const at = Math.min(Math.max(chosen, 0), bars.length - 1);
   const now = bars[at];
@@ -55,7 +58,7 @@ export function Bars({
     onlyPlanned(b) ? `${b.plan!.text} ${unit}, planned` : `${b.text} ${unit}${b.plan ? `, of ${b.plan.text} planned` : ""}`;
   const [edge, fill] = sport === "running" ? ["border-run", "bg-run"] : ["border-climb", "bg-climb"];
   return (
-    <div className="relative">
+    <div {...REVEAL_UNIT} className="relative">
       {number && <BigNumber size={number} value={onlyPlanned(now) ? now.plan!.text : now.text} unit={unit} caption={`${now.name}${onlyPlanned(now) ? ", planned" : ""}`} />}
       <div className={`relative ${number ? "mt-4" : ""} rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus`}>
         <div aria-hidden="true" className="flex gap-1">
@@ -87,7 +90,15 @@ export function Bars({
           max={bars.length - 1}
           step={1}
           value={at}
-          onChange={(e) => onChoose(Number(e.target.value))}
+          onPointerDown={(e) => {
+            onlyShows.current = isBlurred(e.currentTarget);
+          }}
+          onKeyDown={() => {
+            onlyShows.current = false;
+          }}
+          onChange={(e) => {
+            if (!onlyShows.current) onChoose(Number(e.target.value));
+          }}
           onClick={(e) => {
             const i = stepAt(e, bars.length);
             if (i !== null && i !== at) onChoose(i);

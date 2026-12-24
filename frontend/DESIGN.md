@@ -109,7 +109,8 @@ The minimums, in every theme and palette:
 | control edges, sport marks, grade rings, chart series | 3:1 |
 
 The grounds are canvas, the top of the gradient, surface, elevated and sunken.
-In a dark moment all text is ink, because the level can be behind any of it.
+In a dark moment all text is ink, an error too, because the level can be behind
+any of it.
 Bars that are not chosen are below 3:1 on purpose: the number above, the label
 and the line under the chosen bar say the same, and a planned bar has a dashed
 control edge.

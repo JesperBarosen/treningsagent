@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { PALETTE_IDS } from "@/lib/palettes";
 import { mockApi } from "../mock-api";
@@ -29,6 +30,9 @@ const LATER: Record<string, string> = {
   "/closed-beta": "feat/landing-page",
 };
 
+/** The demo shows the same screens on sample data (demo.layout.ts opens them all). */
+const DEMO = ["", "/coach", "/dashboard", "/log", "/not-here", "/plan", "/plan/proposal", "/review", "/session", "/sessions"].map((p) => `/demo${p}`);
+
 const WIDTHS = [320, 375];
 const THEMES = ["dark", "light"] as const;
 
@@ -36,6 +40,18 @@ const THEMES = ["dark", "light"] as const;
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "phone-375x667", "sets its own widths");
 });
+
+/** /log shows only its tiles until a sport is chosen: the fields, the effort slider and the button come then.
+ *  Strength opens the workout screen over the page: it joins with feat/design-session. */
+const STATES: Record<string, { name: string; reach: (page: Page) => Promise<void> }[]> = {
+  "/log": ["Run", "Climb"].map((sport) => ({
+    name: sport,
+    reach: async (page) => {
+      await page.getByRole("radio", { name: sport, exact: true }).first().click();
+      await expect(page.getByTestId("form-submit")).toBeVisible();
+    },
+  })),
+};
 
 async function open(page: Page, path: string, baseURL: string) {
   if (path !== "/sign-in") {
@@ -48,14 +64,16 @@ async function open(page: Page, path: string, baseURL: string) {
   await page.waitForLoadState("networkidle");
 }
 
-for (const path of PAGES) {
-  test(`${path}: contrast, targets, width and the menu`, async ({ page, baseURL }) => {
+for (const { path, state } of PAGES.flatMap((path) => [{ path, state: undefined }, ...(STATES[path] ?? []).map((state) => ({ path, state }))])) {
+  const name = state ? `${path}, ${state.name}` : path;
+  test(`${name}: contrast, targets, width and the menu`, async ({ page, baseURL }) => {
     await open(page, path, baseURL!);
+    await state?.reach(page);
     for (const width of WIDTHS) {
       for (const colorScheme of THEMES) {
         await page.setViewportSize({ width, height: 667 });
         await page.emulateMedia({ colorScheme });
-        expect.soft(await faults(page), `${path} at ${width} px, ${colorScheme}`).toEqual([]);
+        expect.soft(await faults(page), `${name} at ${width} px, ${colorScheme}`).toEqual([]);
       }
     }
   });
@@ -73,7 +91,12 @@ test("Today in all eight palettes, dark and light", async ({ page, baseURL }) =>
 });
 
 test("every page is in the sweep or waits for a named branch", async () => {
-  expect(Object.keys(LATER).filter((p) => PAGES.includes(p))).toEqual([]);
+  const routes = readdirSync("app", { recursive: true, encoding: "utf8" })
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => /(^|\/)page\.tsx$/.test(file))
+    .map((file) => `/${file.replace(/\/?page\.tsx$/, "")}`);
+  // Each route once, and no name of a page that is gone.
+  expect([...PAGES, ...Object.keys(LATER), ...DEMO].sort()).toEqual(routes.sort());
 });
 
 // The sweep must see each kind of fault, or a green run says nothing.
@@ -100,6 +123,11 @@ test("finds a planted fault of each kind", async ({ page, baseURL }) => {
   expect(await plant('<button style="width:44px;height:30px">Low</button>')).toMatch(/target: "Low" takes a tap on 4\dx30 px/);
   // Big enough, but half of it is covered.
   expect(await plant('<div style="position:relative;height:60px"><button style="width:120px;height:48px">Covered</button><span style="position:absolute;left:0;top:26px;width:120px;height:30px"></span></div>')).toMatch(/target: "Covered"/);
+  // The box in the label is only for screen readers: the label is what a finger hits.
+  expect(await plant('<label style="display:flex;width:200px;height:30px"><input type="checkbox" class="sr-only">Tick</label>')).toMatch(/target: "Tick" takes a tap on \d+x30 px/);
+  expect(await plant('<label style="display:flex;width:200px;height:48px"><input type="checkbox" class="sr-only">Tick</label>')).toBe("");
+  // A control that paints nothing lies over the text, as over the labels of the bars.
+  expect(await plant('<div style="position:relative;height:60px"><p style="color:#555b66">Under a slider</p><input type="range" style="position:absolute;inset:0;width:100%;height:60px;opacity:0"></div>')).toMatch(/contrast: "Under a slider"/);
   expect(await plant('<div style="width:420px;height:20px">Wide</div>')).toMatch(/sideways: .*"Wide"/);
   expect(await plant('<p style="position:relative;top:40px;margin:0">The last row</p>')).toMatch(/under the menu: "The last row"/);
 });

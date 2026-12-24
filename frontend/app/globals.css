@@ -323,6 +323,8 @@
   --on-accent: var(--canvas);
   --run: var(--ink);
   --climb: var(--ink);
+  --danger: var(--ink); /* the words say what went wrong */
+  --faint: var(--ink);
   --run-soft: color-mix(in srgb, var(--ink) 30%, transparent);
   --bar: color-mix(in srgb, var(--ink) 40%, transparent);
   --control: color-mix(in srgb, var(--ink) 75%, transparent);
@@ -579,8 +581,8 @@
   }
 }
 
-/* Two fields share a phone's width, and a date with its icon needs all of its
-   half. Outside the layers, so it wins over the field's own padding. */
+/* Two fields share a phone's width (from 374 px, components/session-form.tsx),
+   and a date with its icon needs all of its half. Outside the layers, so it wins over the field's own padding. */
 input[type="date"] {
   padding-inline: 0.75rem;
 }

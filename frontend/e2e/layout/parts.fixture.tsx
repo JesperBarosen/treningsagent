@@ -53,7 +53,10 @@ export const parts = () =>
             <p className="text-ink-muted">Rest for two minutes</p>
           </LineSection>
           <DotSlider label="Effort" value={3} onChange={none} ends={["Very easy", "Max"]} />
-          <Button>Resume</Button> <Button variant="outline">Finish</Button> <Button variant="text">Leave</Button>
+          <Button>Resume</Button> <Button variant="outline">Finish</Button> <Button variant="text">Leave</Button> <Button variant="danger">Discard</Button>
+          <p className="text-danger">The session was not saved.</p>
+          <p className="rounded-md bg-danger-soft p-3 text-danger">Try again.</p>
+          <Button disabled>Saving</Button>
         </Moment>
       ))}
     </div>,

@@ -76,7 +76,7 @@ export function Segmented<T extends string>({
             {o.mark && (
               <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-sm" style={{ backgroundColor: o.mark }} />
             )}
-            <span className="truncate">{o.label}</span>
+            <span className="min-w-0 py-1 leading-5 text-balance">{o.label}</span>
           </button>
         );
       })}

@@ -122,17 +122,29 @@ describe.each(PALETTE_IDS)("the dark moments in %s", (id) => {
   const t = tokens("dark", id);
   const grounds = ["canvas", "level", "level-deep"];
 
-  it("keep all text on ink, 4.5:1 on the ground and on the level", () => {
-    const moment = block(":root:root [data-moment]");
-    expect(moment).toContain("--ink-muted: var(--ink)");
-    expect(moment).toContain("--accent: var(--ink)");
-    expect(moment).toContain("--on-accent: var(--canvas)");
-    for (const g of grounds) expect(ratio(t.ink, t[g]), g).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(t.canvas, t.ink)).toBeGreaterThanOrEqual(4.5);
+  const moment = block(":root:root [data-moment]");
+  /** A token's colour inside a moment, over `ground`: its own value there, or the palette's. */
+  const inMoment = (name: string, ground: string): string => {
+    const own = moment.match(new RegExp(`--${name}: ([^;]+);`))?.[1];
+    if (!own) return t[name];
+    const same = own.match(/^var\(--([\w-]+)\)$/)?.[1];
+    if (same) return t[same];
+    const share = Number(own.match(/^color-mix\(in srgb, var\(--ink\) (\d+)%, transparent\)$/)?.[1]) / 100;
+    return mix(t.ink, ground, share);
+  };
+
+  it.each(["ink", "ink-muted", "accent", "run", "climb", "danger", "faint"])("keep text in --%s at 4.5:1 on the ground, on the level and on every surface", (text) => {
+    for (const g of [...grounds, "surface", "elevated", "sunken", "run-soft", "climb-soft", "danger-soft"]) {
+      const ground = g === "run-soft" ? inMoment(g, t.canvas) : t[g];
+      expect(ratio(inMoment(text, ground), ground), g).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keep the words on the main button at 4.5:1", () => {
+    expect(ratio(inMoment("on-accent", t.canvas), inMoment("accent", t.canvas))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keep control edges at 3:1", () => {
-    const share = Number(block(":root:root [data-moment]").match(/--control: color-mix\(in srgb, var\(--ink\) (\d+)%, transparent\)/)?.[1]) / 100;
-    for (const g of grounds) expect(ratio(mix(t.ink, t[g], share), t[g]), g).toBeGreaterThanOrEqual(3);
+    for (const g of grounds) expect(ratio(inMoment("control", t[g]), t[g]), g).toBeGreaterThanOrEqual(3);
   });
 });
