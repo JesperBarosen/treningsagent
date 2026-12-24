@@ -533,7 +533,7 @@ RUN_AS_PLANNED = 0.7
 RUN_BUT_ONE = 0.5  # so does a week of 3 or more runs where one is missing, with this share. App defaults, no source.
 
 
-def real_running(plan: dict, planned: list[dict], logged: list[dict], today: date) -> dict | None:
+def real_running(plan: dict, planned: list[dict], logged: list[dict], today: date, hurting: bool = False) -> dict | None:
     """What the finished weeks of a plan under way leave to build from, or None
     when they were run as planned. One missed or shorter run changes nothing.
     A week below that is "low" and counts as what was really run.
@@ -547,7 +547,11 @@ def real_running(plan: dict, planned: list[dict], logged: list[dict], today: dat
     left in it. `low`: the low weeks. `not_run`: ids of planned runs that don't
     count for the longest run: those of low weeks, and a week's when its long
     run was missed twice in a row. `logged`: sessions from at least 30 days
-    before the plan. `planned` includes the skipped ones: they weren't run either."""
+    before the plan. `planned` includes the skipped ones: they weren't run either.
+
+    `hurting` (hurts_now): with pain, an injury or illness only what was really
+    run counts, also when that is most of the week."""
+    enough = 1.0 if hurting else RUN_AS_PLANNED
     start = _date(plan["start_date"], "start_date")
     linked = {s["id"]: s for s in logged}
     real, want, count, by_week = Counter(), Counter(), Counter(), {}
@@ -579,16 +583,16 @@ def real_running(plan: dict, planned: list[dict], logged: list[dict], today: dat
     for week in range(1, finished + 1):
         meta, runs = plan["week_meta"][week - 1], by_week.get(week, [])
         lighter = meta["kind"] in ("deload", "taper")
-        full[week] = real[week] + ROUNDING_KM >= want[week] * RUN_AS_PLANNED and meta.get("note") != "break"
-        one_missing = (len(runs) >= 3 and count[week] >= len(runs) - 1 and full[week - 1]
+        full[week] = real[week] + ROUNDING_KM >= want[week] * enough and meta.get("note") != "break"
+        one_missing = (not hurting and len(runs) >= 3 and count[week] >= len(runs) - 1 and full[week - 1]
                        and real[week] + ROUNDING_KM >= want[week] * RUN_BUT_ONE)
         fine = full[week] or one_missing
         if not fine:
             low.append(week)
-        counted[week] = max(real[week], want[week]) if fine else real[week]
+        counted[week] = max(real[week], want[week]) if fine and not hurting else real[week]
         average = sum(counted.get(w, real[w]) for w in range(week - 3, week + 1)) / 4
         now = max(counted[week], average)
-        carried = lighter and (fine or week - 1 not in low)
+        carried = lighter and (fine or (week - 1 not in low and not hurting))
         if carried and base is not None:
             now = max(now, base)
         if not lighter and want[week]:
@@ -597,8 +601,8 @@ def real_running(plan: dict, planned: list[dict], logged: list[dict], today: dat
         base = now if not lighter or base is not None or not fine else None
         if low and base is not None:
             bases[week] = round(min(base, plan_base) if plan_base else base, 1)
-        long_run[week] = longest.get(week, 0.0) + ROUNDING_KM >= max(map(_km, runs), default=0.0) * RUN_AS_PLANNED
-        twice = not (long_run[week] or long_run[week - 1])
+        long_run[week] = longest.get(week, 0.0) + ROUNDING_KM >= max(map(_km, runs), default=0.0) * enough
+        twice = not (long_run[week] or (long_run[week - 1] and not hurting))
         if not fine or twice:
             missing = runs + (by_week.get(week - 1, []) if twice else [])
             not_run |= {p["id"] for p in missing if not _run_without_km(p, linked)}
@@ -617,11 +621,11 @@ def _is_open(p: dict, today: date) -> bool:
 
 
 def limits_now(plan: dict, planned: list[dict], logged: list[dict], today: date, rules: dict | None = None,
-               strict: bool = False) -> dict | None:
+               strict: bool = False, hurting: bool = False) -> dict | None:
     """What the load rules allow in the first week with runs left, from what the
     user really ran: its running km (L1b) and its longest run (L1a). A limit is
     None where the plan stands as it is; None in all when every week was run."""
-    found = real_running(plan, planned, logged, today)
+    found = real_running(plan, planned, logged, today, hurting)
     runs = [p for p in planned if p["sport"] == "running" and _km(p) and p.get("status") != "skipped"]
     ahead = [p for p in runs if _is_open(p, today)]
     if not found or not ahead:
@@ -653,13 +657,13 @@ def limits_now(plan: dict, planned: list[dict], logged: list[dict], today: date,
 
 
 def too_long_now(plan: dict, planned: list[dict], logged: list[dict], pause_rows: list[dict], today: date,
-                 rules: dict | None = None, strict: bool = False) -> dict | None:
+                 rules: dict | None = None, strict: bool = False, hurting: bool = False) -> dict | None:
     """The first week with runs left when it is longer than what the user really
     ran allows (limits_now), with a neutral line about it. None when it fits, or
     during a pause. Nothing is changed or stored: the user decides."""
     if plan["status"] != "active" or _paused(today, pause_rows):
         return None
-    now = limits_now(plan, planned, logged, today, rules, strict)
+    now = limits_now(plan, planned, logged, today, rules, strict, hurting)
     if not now:
         return None
     week, allowed, longest = now["week"], now["allowed_km"], now["allowed_run_km"]
@@ -690,8 +694,9 @@ def _load_now(store, plan: dict, planned: list[dict], today: date) -> dict | Non
     since = (_date(plan["start_date"], "start_date") - timedelta(days=45)).isoformat()
     pause_rows = store.pauses_since(plan["start_date"]) if hasattr(store, "pauses_since") else []
     rules = rules_for(store)
+    strict = strict_limit(store, False, rules, today)
     return too_long_now(plan, planned, store.sessions_since(since), pause_rows, today, rules,
-                        bool(strict_limit(store, False, rules, today)))
+                        bool(strict), hurts_now(store, strict, today))
 
 
 def current_plan(store) -> dict | None:
@@ -1419,6 +1424,16 @@ def strict_limit(store, pain: bool, rules: dict, today: date) -> dict | None:
     if not reasons:
         return None
     return {"pct": round(step * 100, 1), "reason": reasons[0][0], "text": " ".join(text for _, text in reasons)}
+
+
+def hurts_now(store, strict: dict | None, today: date) -> bool:
+    """Whether only what was really run counts (real_running): pain, an injury in
+    the profile or an injury break (`strict`, strict_limit), or an illness break
+    that is on or ended within RECENT_INJURY_DAYS (an app default, no source)."""
+    if strict or not hasattr(store, "pauses_since"):
+        return bool(strict)
+    since = today - timedelta(days=RECENT_INJURY_DAYS)
+    return any(p["reason"] == "illness" for p in store.pauses_since(since.isoformat()))
 
 
 def load_choice(steps: list[dict], choice: str, rules: dict, step: float, today: date) -> dict | None:
@@ -2438,7 +2453,7 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
     injuries = ((store.get_profile() if hasattr(store, "get_profile") else None) or {}).get("injuries") or []
     templates = store.templates() if hasattr(store, "templates") else []
     # Finished weeks keep their number and what was run in them, whatever the change does.
-    really = real_running(before_plan, all_before, history, today)
+    really = real_running(before_plan, all_before, history, today, hurts_now(store, strict, today))
     old_rows = {r["id"]: r for r in before}
 
     def new_run_problems(checks) -> list[str]:

@@ -299,3 +299,94 @@ def test_the_case_seeds_say_what_they_should(weekday):
         store = evals_run.MemoryStore()
         evals_run.seed(store, case["seed"], today)
         assert ("too long now" in plans.coach_context(store, today)) is expected, (name, today)
+
+
+def _hurt(store, how):
+    if how == "injury in the profile":
+        store.save_profile(tp.validate_changes({"injuries": [{"body_part": "calf", "pain": 2}]}))
+    else:
+        store.pauses.append({"id": 1, "start_date": "2026-11-10", "planned_end": None, "ended_on": "2026-11-15",
+                             "reason": how.split()[0], "body_part": None, "pain": None, "note": None,
+                             "resume_choice": None})
+
+
+@pytest.mark.parametrize("how", ["injury in the profile", "injury break", "illness break"])
+def test_with_an_injury_or_illness_only_what_was_run_counts(store, how):
+    """The user's decision: 50% and 70% never hold when something hurts or the user was ill."""
+    for share, only in ((0.75, None), (1, ("Easy run", "Tempo run"))):
+        store.__init__()
+        plan = build(store)
+        run_week(store, plan, 1, share)
+        run_week(store, plan, 2, share, only)
+        assert now(store, plan) is None
+        _hurt(store, how)
+        found = now(store, plan)
+        assert found["km"] == 21.3 and found["allowed_km"] < 20
+        assert found["text"] in plans.coach_context(store, WEEK3)
+
+
+def test_an_old_illness_break_and_a_travel_break_change_nothing(store):
+    plan = build(store)
+    run_week(store, plan, 1)
+    run_week(store, plan, 2, 0.75)
+    _hurt(store, "travel break")
+    assert now(store, plan) is None
+    store.pauses[0].update(reason="illness", start_date="2026-10-20", ended_on="2026-10-30")
+    assert now(store, plan) is None
+
+
+def test_weeks_that_were_run_in_full_stand_with_an_injury_too(store):
+    plan = build(store)
+    run_week(store, plan, 1)
+    run_week(store, plan, 2)
+    _hurt(store, "injury in the profile")
+    assert now(store, plan) is None
+
+
+def test_with_pain_in_the_chat_a_change_is_judged_by_what_was_run(store):
+    plan = build(store)
+    run_week(store, plan, 1, 0.75)
+    run_week(store, plan, 2, 0.75)
+    easy3 = session(plan, "Easy run", 3)
+    longer = [{"type": "edit", "planned_id": easy3["id"], "target": {**easy3["target"], "distance_km": 6.7, "duration_min": 40}}]
+    assert propose(store, longer, today=WEEK3)["change_proposal"]
+    for said in ("my calf hurts", "I have a cold"):
+        with pytest.raises(ValueError, match="L1[ab]"):
+            propose(store, longer, today=WEEK3, injury_or_pain=said, pain_level=2)
+
+
+def test_a_missed_lighter_week_is_no_free_rest_when_something_hurts(store):
+    plan = build(store)
+    meta = [{**w, "kind": "deload" if w["index"] in (2, 4) else "build"} for w in store.plan_rows[0]["week_meta"]]
+    store.plan_rows[0]["week_meta"] = meta
+    run_week(store, plan, 1)
+    assert now(store, plan)["allowed_km"] == 20.4
+    _hurt(store, "injury in the profile")
+    assert now(store, plan)["allowed_km"] < 18
+
+
+def test_something_that_hurts_never_allows_more(store):
+    """Random weeks: the limit with an injury is at most the one without, and at most 10% above
+    the biggest week that was really run."""
+    rng = random.Random(7)
+    for _ in range(300):
+        store.__init__()
+        plan = build(store)
+        for w in store.plan_rows[0]["week_meta"]:
+            w["kind"] = rng.choice(("build", "build", "deload"))
+        for week in (1, 2, 3):
+            for s in plan["sessions"]:
+                if s["week"] == week and rng.random() < 0.7:
+                    log_run(store, date.fromisoformat(s["date"]), round(s["target"]["distance_km"] * rng.uniform(0.3, 1.2), 1))
+        today = MONDAY + timedelta(days=7 * rng.choice((1, 2, 3)))
+        row, planned = store.plan_rows[0], store.planned_rows
+        logged = [r for r in store.rows if r["date"] < today.isoformat()]
+        plain = plans.limits_now(row, planned, logged, today) or {}
+        hurt = plans.limits_now(row, planned, logged, today, hurting=True) or {}
+        real = [sum(r["distance_km"] for r in logged if 0 <= (date.fromisoformat(r["date"]) - MONDAY).days // 7 - w < 1)
+                for w in range(-4, 4)]
+        for key in ("allowed_km", "allowed_run_km"):
+            if plain.get(key) is not None:
+                assert hurt.get(key) is not None and hurt[key] <= plain[key] + 0.1
+        if hurt.get("allowed_km") is not None:
+            assert hurt["allowed_km"] <= max(real) * 1.1 + 0.1
