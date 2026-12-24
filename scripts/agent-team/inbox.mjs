@@ -8,6 +8,7 @@
 //   node scripts/agent-team/inbox.mjs add --kind case --agent backend --dim correctness \
 //        --evidence "backend/plans.py:120" --text "The fault, the input that shows it, and what a good answer says."
 // --type eval-lesson is a lesson about the coach evals: the dream adds it to docs/evals/eval-guide.md.
+// --type problem reports something in the harness that stood in the way: the dream proposes a fix.
 // --type promotion is written by backend/evals/promote.py, not by hand (applied by apply-dream.mjs).
 // <topic-id> is the name of a topic file in your memory, without ".md".
 // --kind case proposes an eval case for --agent (a reviewer must-fix or a qa FAIL). The dream

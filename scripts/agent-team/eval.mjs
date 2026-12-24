@@ -83,14 +83,17 @@ export function claudeRunner({ dir, agent, prompt, maxTurns = 8, budget = 0.5 })
     const u = o.usage ?? {};
     return {
       answer: String(o.result ?? ""),
-      isError: Boolean(o.is_error),
+      isError: Boolean(o.is_error) || (o.subtype ?? "success") !== "success",
+      error: o.is_error && o.subtype === "success" ? String(o.result ?? "").slice(0, 120) : (o.subtype ?? null), // e.g. error_max_turns, or an API error
+      model: Object.entries(o.modelUsage ?? {}).sort((x, y) => (y[1].costUSD ?? 0) - (x[1].costUSD ?? 0))[0]?.[0] ?? null, // the model that did the work
       num_turns: o.num_turns ?? null,
       duration_ms: o.duration_ms ?? null,
       tokens: (u.input_tokens ?? 0) + (u.output_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
+      usage: { input: u.input_tokens ?? 0, cache_write: u.cache_creation_input_tokens ?? 0, cache_read: u.cache_read_input_tokens ?? 0, output: u.output_tokens ?? 0 },
       cost: o.total_cost_usd ?? 0,
     };
   } catch {
-    return { answer: "", isError: true, num_turns: null, duration_ms: null, tokens: 0, cost: 0 };
+    return { answer: "", isError: true, error: r.error?.message ?? "no JSON result", num_turns: null, duration_ms: null, tokens: 0, cost: 0 };
   }
 }
 
@@ -102,14 +105,14 @@ export function scoreAgent({ root, dir, agent, runner = claudeRunner, ref = "", 
   for (const c of loadCases(root, agent)) {
     if (only && !only.includes(c.id)) continue;
     const key = caseKey(c, agent, hash);
-    const cached = !fresh && history.find((h) => h.key === key);
+    const cached = !fresh && history.findLast((h) => h.key === key);
     if (cached) {
       results.push({ ...cached, cached: true });
       continue;
     }
     const run = runner({ dir, agent, prompt: c.prompt });
-    const failed = run.isError ? ["run error"] : checkAnswer(run.answer, c);
-    const rec = { ts: now().toISOString(), key, agent, case: c.id, ref, pass: failed.length === 0, failed, num_turns: run.num_turns, duration_ms: run.duration_ms, tokens: run.tokens, cost: run.cost };
+    const failed = run.isError ? ["run error", run.error ?? "unknown"] : checkAnswer(run.answer, c);
+    const rec = { ts: now().toISOString(), key, agent, case: c.id, ref, pass: failed.length === 0, failed, model: run.model ?? null, num_turns: run.num_turns, duration_ms: run.duration_ms, tokens: run.tokens, usage: run.usage ?? null, cost: run.cost };
     if (!run.isError) appendHistory(root, rec);
     results.push({ ...rec, cached: false, answer: run.answer }); // the answer is shown with --show, never stored
   }
@@ -127,14 +130,22 @@ export function perCase(oldRuns, newRuns) {
   const ids = [...new Set([...oldRuns, ...newRuns].map((r) => r.case))];
   return ids.map((id) => ({ case: id, old: oldRuns.filter((r) => r.case === id).map(runResult), new: newRuns.filter((r) => r.case === id).map(runResult) }));
 }
+const runErrors = (runs) => runs.filter((r) => r.failed.includes("run error")).map((r) => `${r.ref} ${r.case}: ${r.failed[1]}`);
 const allRunErrors = (runs) => runs.length > 0 && runs.every((r) => r.failed.includes("run error"));
 
 // Keep the change unless the new memory scores lower, twice in a row.
 export function compareAgent({ root, oldDir, newDir, agent, runner, now }) {
   const run = (dir, ref, opts = {}) => scoreAgent({ root, dir, agent, runner, ref, now, ...opts });
-  const oldFirst = run(oldDir, "old");
+  let oldFirst = run(oldDir, "old");
   const newFirst = run(newDir, "new");
-  const verdict = { agent, old: rate(oldFirst), new: rate(newFirst), cases: oldFirst.length, cost: [...oldFirst, ...newFirst].filter((r) => !r.cached).reduce((s, r) => s + r.cost, 0), retried: [], perCase: perCase(oldFirst, newFirst) };
+  // An agent file names an alias (opus, sonnet), so a cached old result can come from an earlier model
+  // than the new run. Then the score would compare two models, not two memories: run the old side again.
+  const moved = oldFirst.filter((o) => o.cached && newFirst.some((n) => n.case === o.case && !n.cached && n.model && n.model !== o.model)).map((o) => o.case);
+  if (moved.length) {
+    const again = run(oldDir, "old", { only: moved, fresh: true });
+    oldFirst = oldFirst.map((o) => again.find((r) => r.case === o.case) ?? o);
+  }
+  const verdict = { agent, old: rate(oldFirst), new: rate(newFirst), cases: oldFirst.length, cost: [...oldFirst, ...newFirst].filter((r) => !r.cached).reduce((s, r) => s + r.cost, 0), retried: [], perCase: perCase(oldFirst, newFirst), runErrors: runErrors([...oldFirst, ...newFirst]) };
   // If claude could not run, every case is a run error: that says nothing about the memory.
   // The same on the old side: an old memory that never ran would read as 0 %, keep any change
   // and "prove" every new case.
@@ -148,6 +159,7 @@ export function compareAgent({ root, oldDir, newDir, agent, runner, now }) {
   const newAgain = run(newDir, "new-retry", { only: differing, fresh: true });
   verdict.cost += [...oldAgain, ...newAgain].reduce((s, r) => s + r.cost, 0);
   verdict.perCase = perCase([...oldFirst, ...oldAgain], [...newFirst, ...newAgain]);
+  verdict.runErrors = runErrors([...oldFirst, ...newFirst, ...oldAgain, ...newAgain]);
   const oldAll = [...oldFirst.filter((r) => !differing.includes(r.case)), ...oldAgain];
   const newAll = [...newFirst.filter((r) => !differing.includes(r.case)), ...newAgain];
   verdict.old = rate(oldAll);
@@ -200,7 +212,7 @@ function main() {
     const agents = a.agents ? String(a.agents).split(",") : changedAgents(oldDir, newDir);
     const verdicts = agents.map((agent) => compareAgent({ root, oldDir, newDir, agent }));
     if (typeof a.out === "string") fs.writeFileSync(a.out, JSON.stringify(verdicts, null, 2) + "\n");
-    for (const v of verdicts) console.log(`${v.agent}: ${v.keep ? "KEEP" : "DROP"} old ${Math.round(v.old * 100)}% new ${Math.round(v.new * 100)}% (${v.cases} cases, $${v.cost.toFixed(2)}): ${v.reason}`);
+    for (const v of verdicts) console.log(`${v.agent}: ${v.keep ? "KEEP" : "DROP"} old ${Math.round(v.old * 100)}% new ${Math.round(v.new * 100)}% (${v.cases} cases, $${v.cost.toFixed(2)}): ${v.reason}${v.runErrors?.length ? `. Run errors: ${v.runErrors.join("; ")}` : ""}`);
     if (!verdicts.length) console.log("No agent memory changed: no eval needed.");
   } else {
     console.error("usage: eval.mjs compare|run|trend (see the header of this file)");

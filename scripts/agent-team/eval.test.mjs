@@ -73,6 +73,19 @@ test("better memory is kept; the old result is cached on the second run", () => 
   assert.equal(again.every((x) => x.cached), true);
 });
 
+test("a cached old result from another model runs again, so both sides use one model", () => {
+  const r = root(cases);
+  const oldDir = repo("nothing").dir;
+  const on = (model) => (opts) => ({ ...fakeRunner(opts), model });
+  scoreAgent({ root: r, dir: oldDir, agent: "reviewer", runner: on("model-a") });
+  let oldRuns = 0;
+  const runner = (opts) => ((oldRuns += opts.dir === oldDir ? 1 : 0), on("model-b")(opts));
+  compareAgent({ root: r, oldDir, newDir: repo("use the token").dir, agent: "reviewer", runner });
+  assert.equal(oldRuns, 2, "both old cases ran again");
+  compareAgent({ root: r, oldDir, newDir: repo("use the token too").dir, agent: "reviewer", runner });
+  assert.equal(oldRuns, 2, "the newest cached result is used");
+});
+
 test("T8: the verdict records each case's result on the old and the new memory", () => {
   const r = root(cases);
   const v = compareAgent({ root: r, oldDir: repo("nothing").dir, newDir: repo("use the token").dir, agent: "reviewer", runner: fakeRunner });
@@ -104,6 +117,15 @@ test("T10: compareAgent returns an error when every old run errored", () => {
   const newDir = repo("use the token").dir;
   const w = compareAgent({ root: root(cases), oldDir: repo("nothing").dir, newDir, agent: "reviewer", runner: crashRunner(newDir) });
   assert.equal(w.error, true, "and still when every new run errored");
+});
+
+test("a run error keeps its cause", () => {
+  const newDir = repo("use the token too").dir;
+  const runner = (opts) => (opts.dir === newDir && opts.prompt === "q1" ? { answer: "", isError: true, error: "error_max_turns", cost: 0 } : fakeRunner(opts));
+  const v = compareAgent({ root: root(cases), oldDir: repo("use the token").dir, newDir, agent: "reviewer", runner });
+  assert.deepEqual(v.runErrors, ["new c1: error_max_turns", "new-retry c1: error_max_turns"], "the retry too");
+  const all = compareAgent({ root: root(cases), oldDir: repo("use the token").dir, newDir, agent: "reviewer", runner: crashRunner(newDir) });
+  assert.deepEqual(all.runErrors, ["new c1: unknown", "new c2: unknown"], "also when every run failed");
 });
 
 test("worse memory is dropped only when the drop repeats", () => {

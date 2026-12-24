@@ -11,7 +11,10 @@ AI training agent for climbing and running: FastAPI + Claude tool use in `backen
 
 Five agents with their own memory, a dream on Sunday and Wednesday, and evals. Design and reasons: `docs/agent-team.md`.
 
-- **Who does what.** `planner` (Opus, read-only) plans before a choice that touches more than one part. `frontend` (Sonnet) does `frontend/`. `backend` (Sonnet) does `backend/` and migration files; pass `model: opus` when the task touches `backend/chat.py` or the plan rules. `reviewer` (Opus, read-only) reviews a diff with fresh context. `qa` (Sonnet, writes only in `.qa/`) tests the running app and named coach evals against a contract and grades each criterion PASS or FAIL. Small edits stay in the main session.
+- **When to delegate.** Do the work yourself when it takes a handful of tool calls. Use one subagent for a large task that is independent of the rest, such as a wide investigation across many files. Prefer one over several. Don't start a subagent only to double-check your own work. `/okt` is the exception: its reviewer and qa grade against the written contract.
+- **Which agent.** `planner` (Opus, read-only) compares designs across several parts. `frontend` and `backend` (Sonnet) build a large change in their part; pass `model: opus` when a backend task touches `backend/chat.py` or the plan rules. `reviewer` (Opus, read-only) reviews a diff with fresh context. `qa` (Sonnet, writes only in `.qa/`) tests the running app and named coach evals against a contract.
+- **Effort is set by the skills and agents.** `/okt` plans at high and builds at medium, `/deep` runs one turn at high, and each agent file has its own `effort`. Start `/deep` yourself, outside `/okt`, before a plan across several parts, a bug with an unknown cause, or a change to security, migrations, plan rules or prompts. Never set `CLAUDE_CODE_EFFORT_LEVEL`: it overrides all of this.
+- **The clock line** (`elapsed 42 min · week 31 %, stop at 89 %`) is information, not a reason to hurry. Stop at 89 % of the week.
 - **One agent at a time**, never in parallel (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=1` in `.claude/settings.json`). Give each a goal, the files to read and what "done" means. Read its own report, not a summary of it.
 - **Edit `CLAUDE.md`, `.claude/agents/`, hooks and `settings.json` in the main session**, not in an agent. Auto mode can block a subagent there.
 - **Agent memory** (`.claude/agent-memory/`) changes only on `dream/*` branches, through `/dream` (the guard blocks other edits). During a session an agent writes only to its inbox: `node scripts/agent-team/inbox.mjs add ...` (skill `inbox`). Never copy raw transcript text into the repo.
@@ -32,7 +35,7 @@ Five agents with their own memory, a dream on Sunday and Wednesday, and evals. D
 
 ## Commits
 - Small commits with clear messages.
-- Before each commit, run the checks:
+- Before each commit, run the checks for the parts that changed. Don't repeat a check when no file changed since it passed; `node .claude/skills/open-pr/pr.mjs checks --uncommitted` runs them all and keeps track of that.
   - Backend tests, from the `backend` folder (main folder or worktree), Git Bash:
     `SUPABASE_URL=http://localhost:54321 /c/Users/jespe/kode/treningsagent/backend/.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider`
     Windows application control blocks `uv run`, `pytest.exe` and a bare `python`. DB tests skip locally (no `TEST_DATABASE_URL`) and run in CI.
@@ -40,7 +43,7 @@ Five agents with their own memory, a dream on Sunday and Wednesday, and evals. D
 - Lock files (`backend/uv.lock`, `frontend/package-lock.json`) change only through the package manager (`uv add`, `npm install`), never by hand.
 
 ## Pull requests
-- When a part is done, push the branch and open a PR with `gh`.
+- When a part is done, say so and suggest `/open-pr` (or `/ship` after an `/okt` session). The user starts it: do not push or open a PR before that.
 - PR titles are plain English and describe the change (e.g. "Add the dashboard page"), with no prefixes or ticket codes.
 - Fill in `.github/pull_request_template.md`: What, Why, How it was tested, Screenshots (when the change shows in the app) and Follow-ups.
 - Label every PR (`gh pr create --label ...`):
@@ -86,10 +89,12 @@ Five agents with their own memory, a dream on Sunday and Wednesday, and evals. D
   - `guard.mjs` (before a tool runs) blocks editing or reading `.env` / `.env.*` (`.env.example` is fine), editing the lock files by hand, editing `.claude/agent-memory/` off a `dream/*` branch, and `git commit` / `git push` on `main` or to `main`. The message names the rule above that it enforces.
   - `check-file.mjs` (after an edit) runs ESLint on a changed `frontend/**/*.ts(x)` and `py_compile` on a changed `backend/**/*.py`, and reports errors without blocking. A worktree without `node_modules` or `.venv` uses the main folder's.
   - `playbook-reminder.mjs` (after an edit, and when a session starts) reminds Claude to log a changed skill, agent, hook or `settings.json` in `docs/claude-code-playbook.md`: once per item per session, then a summary at the next session start. It never blocks.
+  - `clock.mjs` (after a batch of tool calls, also in subagents and the dream) adds the clock line at most every 10 minutes. It reads the week from the `usage.json` that the status line writes, and it never blocks.
   - Hook scripts take a JSON file as their first argument, for testing outside Claude Code.
   - `readonly-git.mjs` (planner, reviewer and dreamer, set in their frontmatter) lets that agent's Bash run only one `git diff`, `git log`, `git show` or `inbox.mjs` call (a quoted `-G "a|b"` is one argument; from a subfolder, `../scripts/agent-team/inbox.mjs`). Every path must be inside the worktree and must not name a `.env` file; it blocks on any error (rules in `readonly-git-check.mjs`).
   - Test the hooks and the agent-team scripts with `node --test ".claude/hooks/**/*.test.mjs" "scripts/agent-team/**/*.test.mjs"` (quoted globs: a directory argument fails on Linux).
 - **`/open-pr`** (`.claude/skills/open-pr/`): only the user starts it. Runs the checks for the parts that changed, fills in the PR template, proposes labels, milestone and board fields and waits for an OK, then pushes, creates the PR and puts it (or its issue) on the board. `/open-pr dry-run` stops after the proposal. `board.mjs` holds the board's ids.
 - **`/ship`** (`.claude/skills/ship/`): only the user starts it, in the session window after `/okt`. Takes each branch of the session's merge table to `main`: merges `main` in, runs the checks, opens the PR. It stops for the user's `ok` (all PRs at once), `done` (each migration) and `merge` (each PR). `/ship <n> dry-run` shows every stop and command and changes nothing. What goes in a PR (`proposal.md`) and the commands (`pr.mjs`) are shared with `/open-pr`. `CLAUDE_CODE_DISABLE_SHIP=1` in `settings.json` turns off Claude Code's own `/ship`, which would take the name.
 - **Agents** (`.claude/agents/`): `planner`, `frontend`, `backend`, `reviewer`, `qa` and `dreamer`. The `reviewer` reviews a branch diff against `CLAUDE.md` and, for `frontend/`, against `frontend/DESIGN.md`; it reports findings by file and line, read-only. Use it only when the user asks, e.g. "run the reviewer on this branch".
-- **`/dream`** (`.claude/skills/dream/`): only the user starts it, or the weekly task (`scripts/register-dream-task.ps1`). Builds memory on a local `dream/<date>` branch. **`/scout`** saves design principles to `docs/design/inspiration.md`, about once a month.
+- **`/deep`** (`.claude/skills/deep/`): one turn at high effort that ends with a plan, or with a cause and a proposed fix, and changes no file.
+- **`/dream`** (`.claude/skills/dream/`): only the user starts it, or the scheduled task on Sunday and Wednesday (`scripts/register-dream-task.ps1`). Builds memory on a local `dream/<date>` branch. **`/scout`** saves design principles to `docs/design/inspiration.md`, about once a month.

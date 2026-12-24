@@ -9,6 +9,8 @@ Source: `docs/sessions/data/findings.jsonl` (rows with `real: true` and a `fault
 - "This PC only" is a commit that is on no pushed branch. Git can remove it in a cleanup.
 - Claude Code removes old transcripts. So the rebuilt files are saved outside the repo, in `~/.claude/agent-inbox/treningsagent/reviewer-benchmark/<id>/`.
 
+**For session 9: which effort level?** The `reviewer` runs at medium, and `/okt` raises it to high for `backend/chat.py`, the plan rules, a migration, security and `.claude/`. That rule is a guess. Run the reviewer on this list at medium and at high, and note the faults found, the false findings and the cost. Keep high only if it finds more.
+
 ## In git (29)
 
 The commit holds the faulty code.
