@@ -7,7 +7,9 @@ throwaway user (made and deleted as in evals/run.py) is the identity RLS sees,
 and Europe PMC is never searched.
 
 Stops with an error when the database library has other claim ids than
-research-library/papers: the gold labels would not mean what they say.
+research-library/papers: the gold labels would not mean what they say. With
+--drafts <batch> the papers, the questions and the changed labels of that batch
+count too (evals/drafts.py; load it first with `python -m evals.drafts load`).
 """
 
 import argparse
@@ -23,7 +25,7 @@ import research
 import research_embed
 import research_library as rl
 
-from evals import local_db
+from evals import drafts, local_db
 from evals import results as results_file
 from evals.retrieval import metrics
 
@@ -69,23 +71,33 @@ def load_queries(path: Path = QUERIES_FILE) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))["queries"]
 
 
-def papers_claim_ids() -> list[str]:
-    """Claim ids of the recommended papers in research-library/papers."""
-    papers = [rl.read_paper(p) for p in sorted(rl.PAPERS_DIR.glob("*.yaml"))]
+def with_batch(old: list[dict], batch: str) -> list[dict]:
+    """The questions with a batch in the library: the old ones, some with other
+    labels now, and the batch's own, marked `new`."""
+    new, changed = drafts.queries(batch)
+    unknown = set(changed) - {q["id"] for q in old}
+    if unknown:
+        raise SystemExit(f"error: relabel.json names unknown questions: {sorted(unknown)}")
+    return [{**q, **changed.get(q["id"], {})} for q in old] + [{**q, "new": True} for q in new]
+
+
+def papers_claim_ids(extra: list[dict] | None = None) -> list[str]:
+    """Claim ids of the recommended papers in research-library/papers, and of `extra` papers."""
+    papers = [rl.read_paper(p) for p in sorted(rl.PAPERS_DIR.glob("*.yaml"))] + (extra or [])
     return sorted(c["id"] for c in research.MemoryLibrary(papers).claims)
 
 
-def library_diff(state: dict) -> dict:
-    files, database = set(papers_claim_ids()), set(state["ids"])
+def library_diff(state: dict, extra: list[dict] | None = None) -> dict:
+    files, database = set(papers_claim_ids(extra)), set(state["ids"])
     return {"only_in_files": sorted(files - database), "only_in_database": sorted(database - files)}
 
 
-def check_library(state: dict, has_key: bool = False) -> dict:
+def check_library(state: dict, has_key: bool = False, extra: list[dict] | None = None) -> dict:
     """The difference between the database library and the papers; raises
     when there is one (the gold labels would not mean what they say), and,
     with a Voyage key, when claims lack an embedding (the run would say
     hybrid while the vector half ranks nothing)."""
-    diff = library_diff(state)
+    diff = library_diff(state, extra)
     if diff["only_in_files"] or diff["only_in_database"]:
         raise LibraryMismatch(
             f"the database library differs from research-library/papers: "
@@ -157,7 +169,7 @@ def run_query(store: RecordingStore, q: dict, retry_wait: float = RETRY_WAIT_S, 
         "query": q["query"], "sport": q["sport"], "gold": q["gold"], "bait": q.get("bait", []),
         "returned": returned, "scores": [scores[i] for i in returned],
         "good_match": [i for i in returned if research.good_match(q["query"], texts[i])],
-        "mode": result["mode"],
+        "mode": result["mode"], **({"new": True} if q.get("new") else {}),
     }
     if result["mode"] == "rerank":
         rerank_scores = reranker.calls[-1]["scores"] if reranker.calls else []
@@ -206,15 +218,19 @@ def overall_mode(rows: list[dict]) -> str:
     return modes.pop() if len(modes) == 1 else "mixed"
 
 
-def build(rows: list[dict], library: dict, today: date | None = None, partial: bool = False) -> dict:
+def build(rows: list[dict], library: dict, today: date | None = None, partial: bool = False,
+          extra: list[dict] | None = None) -> dict:
+    new = [r for r in rows if r.get("new")]
+    apart = {"old questions": metrics.summarize([r for r in rows if not r.get("new")]),
+             "new questions": metrics.summarize(new)} if new else {}
     return {
         "date": (today or date.today()).isoformat(),
         "mode": overall_mode(rows),
         "k": metrics.K,
         "library": {"claims": len(library["ids"]), "without_embedding": library["without_embedding"],
-                    "matches_papers": not partial, **library_diff(library)},
+                    "matches_papers": not partial, **library_diff(library, extra)},
         "splits": {**{s: metrics.summarize([r for r in rows if r["split"] == s]) for s in SPLITS},
-                   "all": metrics.summarize(rows)},
+                   **apart, "all": metrics.summarize(rows)},
         "queries": rows,
     }
 
@@ -265,9 +281,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--allow-partial", action="store_true",
                         help="run although the database library differs from the papers "
                              "(the file is marked matches_papers: false)")
+    parser.add_argument("--drafts", metavar="BATCH", help="a batch of backend/research_drafts/ is in the library too")
     local_db.add_flag(parser)
     args = parser.parse_args(argv)
     partial, label = args.allow_partial, args.label
+    extra = drafts.papers(args.drafts) if args.drafts else []
     env.load()
     try:
         local_db.require_local(args.allow_remote)
@@ -281,14 +299,15 @@ def main(argv: list[str]) -> int:
         store = RecordingStore(conn, user_id)
         library = store.library_state()
         try:
-            check_library(library, _has_key())
+            check_library(library, _has_key(), extra)
             partial = False
         except LibraryMismatch as e:
             print(f"{'warning' if partial else 'error'}: {e}")
             if not partial:
                 return 2
         try:
-            queries = [q for q in load_queries() if not (args.sweep and args.split) or q["split"] == args.split]
+            queries = [q for q in (with_batch(load_queries(), args.drafts) if args.drafts else load_queries())
+                       if not (args.sweep and args.split) or q["split"] == args.split]
             rows = [run_query(store, q, threshold=args.threshold, model=args.model) for q in queries]
         except VoyageFailed as e:
             print(f"error: {e}")
@@ -304,7 +323,7 @@ def main(argv: list[str]) -> int:
         print(sweep_table(rows, [float(t) for t in args.sweep.split(",")]))
         print(latency_line(rows))
         return 0
-    data = build(rows, library, partial=partial)
+    data = build(rows, library, partial=partial, extra=extra)
     data["threshold"] = args.threshold if args.threshold is not None else research.RERANK_THRESHOLD
     data["rerank_model"] = args.model or research_embed.RERANK_MODEL
     print(report(data))

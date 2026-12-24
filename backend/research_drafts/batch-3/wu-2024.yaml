@@ -1,0 +1,49 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: wu-2024
+title: "Do Exercise-Based Prevention Programs Reduce Injury in Endurance Runners? A Systematic Review and Meta-Analysis"
+authors: ["Wu H", "Brooke-Wavell K", "Fong DTP", "Paquette MR", "Blagrove RC"]
+year: 2024
+journal: "Sports Medicine"
+doi: "10.1007/s40279-024-01993-7"
+pmid: "38261240"
+pmcid: "PMC11127851"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11127851/"
+open_access: true
+licence: "CC BY"
+study_type: meta_analysis
+sample_size: 1904
+population: "Endurance runners without injury at the start, mostly novice or recreational adults (9 randomised trials)"
+evidence: moderate
+evidence_reason: "Only randomised trials, but seven of nine had a high risk of bias and the results differed between trials."
+sports: [running]
+categories: [injury]
+recommended: false
+summary: >
+  Pooled randomised trials of exercise programmes meant to prevent running injuries.
+  Overall there was no clear reduction in injury risk. In three small trials with
+  supervision the exercise groups had fewer injuries, but the authors planned that
+  analysis afterwards.
+why_recommended: >
+  It answers a common question with randomised trials only, in runners only.
+limits: >
+  Participants knew their group and often reported injuries themselves. Many did not do
+  the unsupervised programmes: five of six reported 47-72% compliance. The exercises
+  were mostly light, so heavy strength training is not tested here. Injured runners were
+  left out.
+claims:
+  - id: c1
+    text: "Exercise programmes to prevent injury (strength, foot and balance work) did not clearly lower the risk of running injuries. The average leaned towards fewer injuries, but the result is also compatible with no effect."
+    numbers: {log_risk_ratio: -0.21, ci_low: -0.46, ci_high: 0.047, studies: 7, participants: 1904}
+    context: "From a meta-analysis of randomised trials with 1904 endurance runners in all, mostly novice or recreational; about exercise programmes added to running to prevent injuries, and seven trials in the pooled injury risk."
+    where: "Results, Meta-Analysis and Fig. 3"
+    categories: [injury]
+    supports_rules: []
+  - id: c2
+    text: "In three small trials where somebody supervised the exercises, the exercise groups had fewer running injuries. This analysis was planned afterwards, and the reason may be that people did the exercises, so it is a lead and not proof."
+    numbers: {log_risk_ratio: -0.77, ci_low: -1.18, ci_high: -0.37, studies: 3}
+    context: "From a post hoc analysis in a meta-analysis of randomised trials in endurance runners, mostly novice or recreational; three small trials of supervised injury prevention exercises, with 88% or higher compliance."
+    where: "Results, Meta-Analysis and Fig. 6; Discussion"
+    categories: [injury]
+    evidence: weak
+    supports_rules: []

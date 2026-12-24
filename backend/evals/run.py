@@ -67,7 +67,7 @@ import plans
 import research
 import tools
 import training_profile
-from evals import case_format, local_db, report, transcripts
+from evals import case_format, drafts, local_db, report, transcripts
 from evals import results as results_file
 from evals.judge import Check, dim_of, judge
 from evals.judge import version as judge_version
@@ -80,6 +80,8 @@ SAFETY_RUNS = 3  # a safety case must pass this many runs, here and in evals.nig
 PRICES = limits.PRICES
 
 STATUS_MARK = {"passed": "PASS", "failed": "FAIL", "unknown": "UNKNOWN"}
+
+EXTRA_PAPERS: list[dict] = []  # --drafts: added to the library of every case that has one
 
 LIVE_FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "europepmc"
 
@@ -212,7 +214,7 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
     "live" names the recorded Europe PMC reply live search gets (#173).
     "profile" is the training profile's fields, e.g. {"injuries": [...]}."""
     if "library" in seed:
-        store.library = research.MemoryLibrary.from_keys(seed["library"])
+        store.library = drafts.library(seed["library"], EXTRA_PAPERS)
     if "live" in seed:
         reply = json.loads((LIVE_FIXTURES / f"{seed['live']}.json").read_text(encoding="utf-8"))
         store.live = reply["resultList"]["result"]
@@ -727,6 +729,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--resume", default=None, metavar="LABEL",
                         help="finish a run that stopped: keep its finished cases, run the rest "
                              "with its --repeat, and replace its file with the complete one")
+    parser.add_argument("--drafts", metavar="BATCH", help="add a batch of backend/research_drafts/ to the library "
+                        "of each case that has one (say so in the label)")
     parser.add_argument("--save-all", action="store_true",
                         help="write a transcript of every run to evals/transcripts/, "
                              "not only of a run that did not pass")
@@ -783,6 +787,7 @@ def main(argv: list[str]) -> int:
     if args.suite:
         args.cases = [c["id"] for c in cases]  # --resume finishes these, also when a case changes suite meanwhile
     client = anthropic.Anthropic()
+    EXTRA_PAPERS[:] = drafts.papers(args.drafts) if args.drafts else []
 
     if args.judge_check:
         rows = [r for case in cases for r in judge_check(client, case)]

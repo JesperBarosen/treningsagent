@@ -1,0 +1,46 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: garcia-pinillos-2017
+title: "How does high-intensity intermittent training affect recreational endurance runners? Acute and chronic adaptations: A systematic review"
+authors: ["García-Pinillos F", "Soto-Hermoso VM", "Latorre-Román PA"]
+year: 2017
+journal: "Journal of Sport and Health Science"
+doi: "10.1016/j.jshs.2016.08.010"
+pmid: "30356547"
+pmcid: "PMC6188912"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6188912/"
+open_access: true
+licence: "CC BY-NC-ND"
+study_type: systematic_review
+sample_size: 8            # training studies, not participants
+population: "Adults called recreational runners, many of them well trained; no beginners (8 training studies, 5 with men only)"
+evidence: weak
+evidence_reason: "Eight small training studies of 4-10 weeks, no pooled numbers, and no study compared how many hard sessions are best."
+sports: [running]
+categories: [intensity]
+recommended: false
+summary: >
+  A review of interval training in recreational runners. In eight short training studies
+  most used two or three interval sessions a week together with easy running, and most
+  groups got faster. No study compared different numbers of hard sessions, and none
+  measured injuries.
+why_recommended: >
+  The only review found about interval training in recreational runners alone.
+limits: >
+  Studies of 4-10 weeks, published up to 2015, mostly 17-27 runners each. Beginners were
+  left out. It describes what was tried, so it gives no best number and no safe maximum.
+  Some included studies fall under the review's own quality limit.
+claims:
+  - id: c1
+    text: "In eight short training studies, recreational runners mostly did two or three interval sessions a week, usually together with easy running, and generally got faster. No study compared different numbers of hard sessions, so this is not a proven best number or a safe maximum."
+    numbers: {sessions_low: 2, sessions_high: 3, studies: 8, weeks_low: 4, weeks_high: 10}
+    context: "From a systematic review of interval training in recreational runners (many well trained, no beginners); eight small training studies of 4 to 10 weeks, without pooled numbers; about the number of hard sessions a week."
+    where: "Section 3.2, Table 2 and Conclusion"
+    categories: [intensity]
+    supports_rules: []
+  - id: c2
+    text: "None of the training studies in a review of interval training for recreational runners measured injuries, so they cannot say whether intervals make injuries more or less likely."
+    context: "From a systematic review of eight training studies of interval training in recreational runners, 4 to 10 weeks long; about injury risk with hard sessions, which was not measured."
+    where: "Section 4.2.1"
+    categories: [intensity, injury]
+    supports_rules: []
