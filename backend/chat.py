@@ -9,6 +9,7 @@ from pathlib import Path
 
 import anthropic
 
+import card_claims
 import citations
 import clock
 import coach_notes
@@ -301,6 +302,11 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     # still refused, in case Claude copies one from the history.
     refused = set() if auto_save else {"log_session"}
     earlier = request_view(messages[:turn_start])
+    # An answer that named a card no tool made, held back with the app's note. Both stay in
+    # this turn's requests, which only grow (its thinking blocks are bound to what stands
+    # before them), and never enter the history.
+    held: list[dict] = []
+    held_at = 0  # their place in `messages`
     # Read once per turn, so every step of the turn sends the same prefix.
     request = {
         "model": MODEL,
@@ -317,10 +323,11 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         """One model call on the turn so far, and how many seconds it took."""
         start = time.perf_counter()
         response = _create(client, started + until, **request, **more,
-                           messages=[*earlier, *messages[turn_start:], *extra])
+                           messages=[*earlier, *messages[turn_start:held_at], *held,
+                                     *messages[max(turn_start, held_at):], *extra])
         return response, time.perf_counter() - start
 
-    def finish(response, seconds: float) -> Turn:
+    def finish(response, seconds: float, logged: bool = False) -> Turn:
         """The turn's answer from its last response, added to `messages`."""
         if response.stop_reason == "refusal":
             _log_model_call(store, conversation_id, response, seconds)
@@ -330,13 +337,23 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             # What a tool saved stays saved, so the turn stays too: the user sees
             # its card, and a resend gets this answer instead of a second save.
             return _stop(messages, turn_start, "(Claude declined to answer that.)")
-        messages.append({"role": "assistant", "content": _ended(response)})
+        content = _ended(response)
+        if no_card(response):
+            content = [*content, {"type": "text", "text": f"\n\n{NO_CARD_LINE}"}]
+        messages.append({"role": "assistant", "content": content})
         turn = _with_citations(store, messages, turn_start)
-        _log_model_call(store, conversation_id, response, seconds, turn.citation_errors)
+        if not logged:
+            _log_model_call(store, conversation_id, response, seconds, turn.citation_errors)
         if response.stop_reason == "max_tokens":
             turn.reply += "\n(reply cut off: hit max_tokens)"
         return turn
 
+    def no_card(response) -> bool:
+        """Whether the answer names a card that is not there (card_claims.py)."""
+        reply = "".join(b.text for b in response.content if b.type == "text")
+        return card_claims.missing(reply, messages[turn_start:], messages[:turn_start])
+
+    first = None  # the response of the held answer
     stopped = f"{MAX_STEPS} tool rounds"
     for _ in range(MAX_STEPS):
         if time.perf_counter() >= started + ROUNDS_UNTIL_S:
@@ -346,14 +363,21 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             response, seconds = ask(ROUNDS_UNTIL_S, max_tokens=MAX_TOKENS)
         except anthropic.APIError as e:
             out_of_time = time.perf_counter() >= started + ROUNDS_UNTIL_S
-            if not out_of_time and len(messages) == turn_start + 1:
+            if not out_of_time and not first and len(messages) == turn_start + 1:
                 raise
             log.warning("model call failed in a tool round: %s", type(e).__name__)
             stopped = "4 minutes" if out_of_time else "a problem with the Claude API"
             break
 
         if response.stop_reason != "tool_use":
-            if response.stop_reason == "refusal" or _has_text(response):
+            refusal = response.stop_reason == "refusal"
+            if not first and response.stop_reason == "end_turn" and no_card(response):
+                log.warning("an answer named a card that no tool made")
+                _log_model_call(store, conversation_id, response, seconds)
+                first, held_at = response, len(messages)
+                held = [{"role": "assistant", "content": _sendable(response)}, NO_CARD_NOTE]
+                continue
+            if _has_text(response) and not refusal or refusal and not (first and len(messages) == held_at):
                 return finish(response, seconds)
             # Nothing the user can read: only thinking, or a tool call cut off at max_tokens.
             _log_model_call(store, conversation_id, response, seconds)
@@ -389,6 +413,10 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
                             "content": content, "is_error": is_error})
         messages.append({"role": "user", "content": [*results, *notes]})
 
+    if first and len(messages) == held_at:
+        # Nothing came after the held answer. Its advice is worth more than an empty reply.
+        return finish(first, 0, logged=True)
+
     # The last call. The tools stay in the request: the cached prefix stays
     # valid, and so do this turn's thinking blocks, which are bound to it. The
     # note is only in the request, so the history holds what was said and done.
@@ -408,6 +436,12 @@ LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "[From the app, not the user: no more tools can run in this turn. Answer the user now from what "
     "you already have. Say plainly what you could not check or do. Call something saved only when a "
     "tool result above shows it.]")}]}
+NO_CARD_NOTE = {"role": "user", "content": [{"type": "text", "text": (
+    "[From the app, not the user: your answer names a card, but no tool made a card, so the user sees "
+    "none, and they did not get that answer. If they asked for it or need it, call the tool now. Then "
+    "write the whole answer again, with all its advice. Without a card, do not mention one, and do not "
+    "mention this message.]")}]}
+NO_CARD_LINE = "(No card was made for this, so there is nothing to tap. Ask me again if you want it.)"
 NO_TEXT = "(The coach stopped before it wrote an answer.)"
 
 
