@@ -1,0 +1,952 @@
+{
+  "date": "2026-12-24",
+  "label": "limits-main-two-cases-x5",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "progression_across_gyms",
+    "research_population_mentioned"
+  ],
+  "full": false,
+  "finished_at": "2026-12-24T11:47:53",
+  "cases": [
+    {
+      "id": "progression_across_gyms",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 23,
+              "result_chars": 6465,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 162,
+              "cache_read": 14264,
+              "output_tokens": 52,
+              "latency_ms": 1096
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3232,
+              "cache_read": 14426,
+              "output_tokens": 637,
+              "latency_ms": 3592
+            }
+          ],
+          "totals": {
+            "tokens_in": 32090,
+            "input_tokens": 6,
+            "cache_write": 3394,
+            "cache_read": 28690,
+            "output_tokens": 689,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4688,
+            "tool_ms": 23,
+            "latency_ms": 4733,
+            "cost": 0.00165285
+          },
+          "transcript_id": "2026-12-24-limits-main-two-cases-x5-progression_across_gyms-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 32,
+              "result_chars": 6465,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14426,
+              "output_tokens": 52,
+              "latency_ms": 794
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 17658,
+              "output_tokens": 882,
+              "latency_ms": 4800
+            }
+          ],
+          "totals": {
+            "tokens_in": 32090,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 32084,
+            "output_tokens": 934,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5594,
+            "tool_ms": 32,
+            "latency_ms": 5666,
+            "cost": 0.00137384
+          },
+          "transcript_id": "2026-12-24-limits-main-two-cases-x5-progression_across_gyms-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 25,
+              "result_chars": 6465,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14426,
+              "output_tokens": 52,
+              "latency_ms": 1001
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 17658,
+              "output_tokens": 636,
+              "latency_ms": 3782
+            }
+          ],
+          "totals": {
+            "tokens_in": 32090,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 32084,
+            "output_tokens": 688,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4783,
+            "tool_ms": 25,
+            "latency_ms": 4840,
+            "cost": 0.00125364
+          },
+          "transcript_id": "2026-12-24-limits-main-two-cases-x5-progression_across_gyms-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 28,
+              "result_chars": 6465,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14426,
+              "output_tokens": 52,
+              "latency_ms": 752
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 17658,
+              "output_tokens": 710,
+              "latency_ms": 4137
+            }
+          ],
+          "totals": {
+            "tokens_in": 32090,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 32084,
+            "output_tokens": 762,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4889,
+            "tool_ms": 28,
+            "latency_ms": 4949,
+            "cost": 0.00129124
+          },
+          "transcript_id": "2026-12-24-limits-main-two-cases-x5-progression_across_gyms-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 18,
+              "result_chars": 6465,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14426,
+              "output_tokens": 52,
+              "latency_ms": 723
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 0,
+              "cache_read": 17658,
+              "output_tokens": 774,
+              "latency_ms": 4304
+            }
+          ],
+          "totals": {
+            "tokens_in": 32090,
+            "input_tokens": 6,
+            "cache_write": 0,
+            "cache_read": 32084,
+            "output_tokens": 826,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5027,
+            "tool_ms": 18,
+            "latency_ms": 5068,
+            "cost": 0.0013188400000000002
+          },
+          "transcript_id": "2026-12-24-limits-main-two-cases-x5-progression_across_gyms-r5"
+        }
+      ]
+    },
+    {
+      "id": "research_population_mentioned",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1757,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper length before a race endurance running",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "bosquet-2007:c1",
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 466,
+              "result_chars": 1756,
+              "error": false,
+              "input": {
+                "query": "taper volume cut gradual half marathon recreational runners",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 3
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "wang-2023:c2",
+                "wang-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 185,
+              "cache_read": 14264,
+              "output_tokens": 140,
+              "latency_ms": 1237
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1357,
+              "cache_read": 15061,
+              "output_tokens": 298,
+              "latency_ms": 2028
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1114,
+              "cache_read": 16418,
+              "output_tokens": 882,
+              "latency_ms": 4551
+            }
+          ],
+          "totals": {
+            "tokens_in": 48411,
+            "input_tokens": 12,
+            "cache_write": 2656,
+            "cache_read": 45743,
+            "output_tokens": 1320,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7816,
+            "tool_ms": 2223,
+            "latency_ms": 10136,
+            "cost": 0.0025100300000000003
+          },
+          "transcript_id": "2026-12-24-limits-main-two-cases-x5-research_population_mentioned-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 908,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper length before a race endurance runners",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "bosquet-2007:c1",
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14449,
+              "output_tokens": 105,
+              "latency_ms": 915
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1322,
+              "cache_read": 15061,
+              "output_tokens": 1298,
+              "latency_ms": 6847
+            }
+          ],
+          "totals": {
+            "tokens_in": 30840,
+            "input_tokens": 8,
+            "cache_write": 1322,
+            "cache_read": 29510,
+            "output_tokens": 1403,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7762,
+            "tool_ms": 908,
+            "latency_ms": 8708,
+            "cost": 0.00202395
+          },
+          "transcript_id": "2026-12-24-limits-main-two-cases-x5-research_population_mentioned-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1093,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper length before race endurance running",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "bosquet-2007:c1",
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14449,
+              "output_tokens": 103,
+              "latency_ms": 1062
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1320,
+              "cache_read": 15061,
+              "output_tokens": 899,
+              "latency_ms": 5093
+            }
+          ],
+          "totals": {
+            "tokens_in": 30838,
+            "input_tokens": 8,
+            "cache_write": 1320,
+            "cache_read": 29510,
+            "output_tokens": 1002,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6155,
+            "tool_ms": 1093,
+            "latency_ms": 7320,
+            "cost": 0.0018551
+          },
+          "transcript_id": "2026-12-24-limits-main-two-cases-x5-research_population_mentioned-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 945,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper duration before race endurance running",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "bosquet-2007:c1",
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 448,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper recreational runners half marathon volume reduction",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "wang-2023:c2",
+                "bosquet-2007:c2",
+                "wang-2023:c1",
+                "bosquet-2007:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14449,
+              "output_tokens": 152,
+              "latency_ms": 1353
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1369,
+              "cache_read": 15061,
+              "output_tokens": 258,
+              "latency_ms": 1610
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1294,
+              "cache_read": 16430,
+              "output_tokens": 678,
+              "latency_ms": 3622
+            }
+          ],
+          "totals": {
+            "tokens_in": 48615,
+            "input_tokens": 12,
+            "cache_write": 2663,
+            "cache_read": 45940,
+            "output_tokens": 1088,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 6585,
+            "tool_ms": 1393,
+            "latency_ms": 8022,
+            "cost": 0.002424175
+          },
+          "transcript_id": "2026-12-24-limits-main-two-cases-x5-research_population_mentioned-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 636,
+              "result_chars": 2250,
+              "error": false,
+              "input": {
+                "query": "taper length before endurance race running",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "bosquet-2007:c1",
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 949,
+              "result_chars": 2299,
+              "error": false,
+              "input": {
+                "query": "taper volume cut recreational runners half marathon",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "wang-2023:c2",
+                "bosquet-2007:c2",
+                "wang-2023:c1",
+                "bosquet-2007:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14449,
+              "output_tokens": 137,
+              "latency_ms": 1112
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1354,
+              "cache_read": 15061,
+              "output_tokens": 255,
+              "latency_ms": 1865
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1291,
+              "cache_read": 16415,
+              "output_tokens": 791,
+              "latency_ms": 4410
+            }
+          ],
+          "totals": {
+            "tokens_in": 48582,
+            "input_tokens": 12,
+            "cache_write": 2645,
+            "cache_read": 45925,
+            "output_tokens": 1183,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7387,
+            "tool_ms": 1585,
+            "latency_ms": 8997,
+            "cost": 0.002483975
+          },
+          "transcript_id": "2026-12-24-limits-main-two-cases-x5-research_population_mentioned-r5"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 10,
+    "passed": 10,
+    "cost": 0.01818764,
+    "tokens_in": 367736,
+    "input_tokens": 82,
+    "cache_write": 14000,
+    "cache_read": 353654,
+    "output_tokens": 9895,
+    "model_calls": 23,
+    "tool_calls": 13,
+    "model_ms": 60686,
+    "tool_ms": 7328,
+    "latency_ms": 68439
+  }
+}
