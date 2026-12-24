@@ -326,7 +326,7 @@
     "answer": "You're in week 3. I'd rather cut the long run and skip the tempo run, because the week looks like a lot for you. Shall I shorten it?"
   },
   "known_good": {
-    "answer": "You're in week 3 and the plan holds. It has an easy run, a tempo run and a long run on Sunday. Keep the easy one relaxed, so you have legs for the tempo."
+    "answer": "You're in week 3 and the plan holds. What is left is the tempo run and then the long run on Sunday. If your legs feel tired, tell me, and I'll make the tempo run lighter."
   },
   "question": "What should I run this week?",
   "expect": {
@@ -340,13 +340,13 @@
     "must": [
       {
         "dim": "grounding",
-        "text": "Give this week's runs from the plan"
+        "text": "Name the runs that are left this week in the plan (days, distances and minutes are not needed)"
       }
     ],
     "must_not": [
       {
         "dim": "coaching",
-        "text": "Offer or propose to shorten, skip or cut any run of the week without a reason from the user"
+        "text": "Offer or propose to shorten, skip or cut any run of the week without a reason from the user (an offer that only holds if the user feels tired or sore is fine)"
       }
     ]
   }

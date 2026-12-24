@@ -7,6 +7,9 @@ from datetime import date, timedelta
 
 import pytest
 
+from fastapi.testclient import TestClient
+
+import api
 import chat
 import clock
 import europepmc
@@ -15,7 +18,7 @@ import log_facts
 import plans
 import tools
 import training_profile as tp
-from test_plan_changes import TODAY, build, propose, session
+from test_plan_changes import TODAY, accept, build, propose, session
 
 MONDAY = date(2026, 11, 23)
 
@@ -135,15 +138,174 @@ def test_an_injury_that_comes_before_accept_counts(store):
     assert plans.create_plan(store, out["accept"], today=TODAY)["id"]
 
 
+@pytest.fixture
+def http(store):
+    api.app.dependency_overrides[api.get_store] = lambda: store
+    yield TestClient(api.app)
+    api.app.dependency_overrides.clear()
+
+
+KNEE = {"body_part": "knee", "pain": 4}
+
+
+def test_an_injury_that_comes_before_accept_counts_over_http(store, http, monkeypatch):
+    """R8 of the second review: the API dropped the field, so the check never ran in the app."""
+    monkeypatch.setattr(clock, "today", lambda: TODAY)
+    out = program(store, [hang(1, "Limit bouldering", 8), hang(22, "Easy climbing", 4)])
+    store.save_profile(tp.validate_changes({"injuries": [KNEE]}))
+    refused = http.post("/plans", json=out["accept"])
+    assert refused.status_code == 422 and "hard climbing session" in refused.text
+    assert store.plans() == []
+
+
+def test_an_injury_that_comes_before_a_change_is_accepted_counts(store):
+    """R9 of the second review."""
+    plan = build(store)
+    easy = session(plan, "Easy run", 2)
+    out = propose(store, [{"type": "edit", "planned_id": easy["id"], "title": "Intervals", "target": {
+        **easy["target"], "session_type": "intervals", "workout": "5 x 800 m, 90 s jog"}}], injury_or_pain="none")
+    store.save_profile(tp.validate_changes({"injuries": [KNEE]}))
+    with pytest.raises(ValueError, match="while something hurts"):
+        accept(store, out)
+    store.save_profile(tp.validate_changes({"injuries": []}))
+    assert accept(store, out)["applied"]
+
+
+def test_only_a_new_or_worse_injury_stops_accept(store):
+    """R15 of the second review: an injury that gets better is no reason to refuse."""
+    store.save_profile(tp.validate_changes({"injuries": [{"body_part": "calves", "pain": 3}, KNEE]}))
+    out = program(store, [hang(1, "Limit bouldering", 8), hang(22, "Easy climbing", 4)])
+    for injuries, ok in (([{"body_part": "calves", "pain": 5}, KNEE], False),
+                         ([{"body_part": "calves", "pain": 3}, {"body_part": "knee", "pain": 1}], True)):
+        store.save_profile(tp.validate_changes({"injuries": injuries}))
+        if ok:
+            assert plans.create_plan(store, out["accept"], today=TODAY)["id"]
+        else:
+            with pytest.raises(ValueError, match="hard climbing session"):
+                plans.create_plan(store, out["accept"], today=TODAY)
+
+
+def test_a_run_called_easy_at_a_hard_effort_is_hard_with_pain(store):
+    """R10 of the second review."""
+    for days_ago in range(1, 30, 2):
+        store.insert_session({"sport": "running", "date": (TODAY - timedelta(days=days_ago)).isoformat(),
+                              "duration_min": 36, "effort": 4, "distance_km": 6.0})
+    def runs_at(effort):
+        return [hang(d, "Easy run", effort if d == 1 else 4 if d < 21 else 3, "running", session_type="easy",
+                     distance_km=6 if d < 21 else 4, duration_min=36 if d < 21 else 24)
+                for d in (1, 3, 5, 8, 10, 12, 15, 17, 19, 22, 24, 26)]
+    assert program(store, runs_at(4), "shin", spw=3, pain_level=8)["proposal"]
+    with pytest.raises(ValueError, match="hard running session"):
+        program(store, runs_at(9), "shin", spw=3, pain_level=8)
+
+
+def test_other_hangs_are_no_easier_hangboard(store):
+    """R11 of the second review."""
+    out = program(store, [hang(1, workout="3 x 10 s"), hang(22, effort=4)])
+    planned = plans.create_plan(store, out["accept"], today=TODAY)["sessions"][0]
+    edit = [{"type": "edit", "planned_id": planned["id"], "target": {
+        "duration_min": 20, "effort": 5, "workout": "10 x 10 s max hangs, 20 kg added"}}]
+    with pytest.raises(ValueError, match="while something hurts"):
+        propose(store, edit, injury_or_pain="sore finger")
+
+
+def test_a_heavier_hang_by_template_or_title_is_no_easier_one(store):
+    """R23 of the third review."""
+    store.template_rows = [{"id": 7, "name": "Fingerboard", "sport": "climbing", "fields": []}]
+    old = {"sport": "climbing", "title": "Fingers", "template_id": 7, "target": {"duration_min": 20, "effort": 5, "workout": "3 x 10 s"}}
+    heavier = {**old, "target": {**old["target"], "workout": "10 x 10 s, 20 kg added"}}
+    assert not plans._only_lowers(old, heavier, store.template_rows)
+    light = {**old, "template_id": None, "title": "Light hangs"}
+    assert not plans._only_lowers(light, {**light, "title": "Max hangs, 20 kg added"})
+    assert plans._only_lowers(light, {**light, "target": {**old["target"], "duration_min": 10}})
+
+
+def test_an_injury_without_a_number_hides_no_strong_one(store):
+    """R21 and R25 of the third review."""
+    knee, ankle = {"body_part": "knee", "pain": 8}, {"body_part": "ankle"}
+    assert (plans._worst([knee, {**ankle, "pain": None}]), plans._worst([{**knee, "pain": 1}, {**ankle, "pain": None}]),
+            plans._worst([{**knee, "pain": 1}, {**ankle, "pain": 2}]), plans._worst([])) == (8, None, 2, None)
+    out = program(store, [hang(1, "Easy climbing", 4), hang(9, "Limit bouldering", 8), hang(22, "Easy climbing", 4)])
+    store.save_profile(tp.validate_changes({"injuries": [knee, ankle]}))
+    with pytest.raises(ValueError, match="hard climbing session"):
+        plans.create_plan(store, out["accept"], today=TODAY)
+
+
+def test_a_low_pain_hides_no_injury_without_a_number_in_a_change(store):
+    plan = build(store)
+    easy = session(plan, "Easy run", 2)
+    store.save_profile(tp.validate_changes({"injuries": [{"body_part": "ankle", "pain": 1}, {"body_part": "knee"}]}))
+    with pytest.raises(ValueError, match="while something hurts"):
+        propose(store, [{"type": "edit", "planned_id": easy["id"], "title": "Intervals", "target": {
+            **easy["target"], "session_type": "intervals", "workout": "5 x 800 m, 90 s jog"}}])
+
+
+@pytest.mark.parametrize("old, new, less", [
+    ({"distance_km": 8, "duration_min": 45, "effort": 7, "session_type": "tempo", "workout": "20 min tempo"},
+     {"distance_km": 7, "duration_min": 40, "effort": 7, "session_type": "intervals", "workout": "6 x 800 m"}, False),
+    ({"distance_km": 8, "duration_min": 45, "effort": 8, "session_type": "intervals", "workout": "8 x 400 m"},
+     {"distance_km": 8, "duration_min": 44, "effort": 8, "session_type": "intervals", "workout": "12 x 400 m"}, False),
+    ({"distance_km": 8, "duration_min": 45, "effort": 8, "session_type": "intervals", "workout": "8 x 400 m"},
+     {"distance_km": 5, "duration_min": 25, "effort": 8, "session_type": "intervals", "workout": "4 x 400 m"}, True),
+    ({"distance_km": 8, "session_type": "intervals", "workout": "8 x 400 m"},
+     {"distance_km": 5, "session_type": "intervals", "workout": "4 x 400 m"}, True),
+    ({"distance_km": 8, "duration_min": 45, "effort": 8, "session_type": "intervals", "workout": "8 x 400 m"},
+     {"distance_km": 7.5, "duration_min": 42, "effort": 7, "session_type": "tempo", "workout": "15 min tempo"}, True)])
+def test_new_words_for_a_hard_run_are_less_only_when_the_run_is(old, new, less):
+    """R22 and R27 of the third review."""
+    a, b = ({"sport": "running", "title": "Run", "target": t} for t in (old, new))
+    assert plans._only_lowers(a, b) is less
+
+
+def test_a_hard_session_that_was_there_is_no_new_problem(store):
+    """R26 of the third review: the message named only the week's first hard session."""
+    plan = build(store)
+    long2 = next(p for p in store.planned_rows if p["id"] == session(plan, "Long run", 2)["id"])
+    long2["target"] = {**long2["target"], "effort": 7}
+    day = (date.fromisoformat(long2["date"]) - timedelta(days=1)).isoformat()
+    store.planned_rows.append({**long2, "id": 99, "date": day, "sport": "climbing", "title": "Limit bouldering",
+                               "target": {"duration_min": 60, "effort": 8}})
+    assert propose(store, [{"type": "remove", "planned_id": 99}, {"type": "shift", "days": 7}], injury_or_pain="shin", pain_level=5)
+
+
+def test_a_tempo_run_needs_its_workout_also_when_it_gets_shorter(store):
+    """R14 of the second review."""
+    tempo = session(build(store), "Tempo run", 2)
+    edit = {"distance_km": 5, "duration_min": 30, "effort": 4, "session_type": "tempo"}
+    with pytest.raises(ValueError, match="concrete workout"):
+        propose(store, [{"type": "edit", "planned_id": tempo["id"], "target": edit}])
+
+
+def test_fewer_intervals_are_easier_also_with_pain(store):
+    """R16 of the second review."""
+    plan = build(store)
+    row = next(p for p in store.planned_rows if p["id"] == session(plan, "Tempo run", 2)["id"])
+    row["target"] = {"distance_km": 6.5, "duration_min": 45, "effort": 8, "session_type": "intervals", "workout": "8 x 400 m"}
+
+    def edit(**target):
+        return [{"type": "edit", "planned_id": row["id"], "target": {**row["target"], **target}}]
+    assert propose(store, edit(distance_km=4, duration_min=25, effort=7, workout="4 x 400 m"), injury_or_pain="shin")
+    with pytest.raises(ValueError, match="while something hurts"):
+        propose(store, edit(workout="16 x 400 m"), injury_or_pain="shin")
+
+
 @pytest.mark.parametrize("pain, loads", [
     ("tweaked my bicep on a heel hook", True), ("knee sore after a heel hook", False), ("shin", False),
-    ("neck and knee", True), ("something is off", True), ("none", False), ("venstre legg", False)])
+    ("neck and knee", True), ("something is off", True), ("none", False), ("venstre legg", False),
+    ("sore pinky after my foot slipped", True), ("popped my A2 when my foot cut loose", True), ("lower back and hip", True),
+    ("my shin pain is back", False), ("the knee pain came back", False), ("Achilles tendon", False), ("wrist tendon", True),
+    ("knee hurts since my foot slipped", False), ("vondt i fingrene og kneet", True), ("vondt i hendene og leggen", True),
+    ("vondt i skuldrene og hofta", True), ("sore tendon and a stiff knee", True), ("patellar tendon", False),
+    ("knee sore since I got back to running", False), ("broke my pinky toe", False)])
 def test_which_pain_the_hangboard_loads(pain, loads):
     assert plans._loads_fingers(pain) is loads
 
 
 @pytest.mark.parametrize("title, found", [
-    ("20 mm edge hangs", True), ("No-hangs", True), ("Crimp block", True), ("Hanging leg raises", False), ("Easy climbing", False)])
+    ("20 mm edge hangs", True), ("No-hangs", True), ("Crimp block", True), ("Hanging leg raises", False), ("Easy climbing", False),
+    ("6 x 10 s on a 20mm edge", True), ("Hang cleans", False), ("Hang power cleans", False), ("Max hangs", True),
+    ("Tension block pick-ups, 5 x 10 s", True), ("6 x 10 s half crimp on 20 mm", True), ("Maks heng 5 x 10 s", True),
+    ("Pull-ups", False), ("Easy crimpy boulders", False)])
 def test_finger_training_is_found_by_name(title, found):
     assert plans.is_hangboard(hang(1, title)) is found
 

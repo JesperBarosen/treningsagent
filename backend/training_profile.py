@@ -200,4 +200,5 @@ def propose_update(store, **changes) -> dict:
     return {"profile_update": True, "stored": False, "changes": clean,
             "before": {k: before.get(k) for k in clean},
             "note": "Not changed yet: only the user's Save changes the profile. Say you proposed "
-                    "it and it waits for Save; never 'I removed' or 'I updated'."}
+                    "it and it waits for Save; never 'I removed' or 'I updated'. "
+                    "The user sees only the text you write now, so give your advice here, also if you wrote it before."}

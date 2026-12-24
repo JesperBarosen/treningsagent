@@ -81,12 +81,17 @@ def rubric(dim: str) -> str:
     return (RUBRICS_DIR / f"{dim}.md").read_text(encoding="utf-8").strip()
 
 
+def given_text(context: str) -> str:
+    """What the coach was told in its turn without a tool: the log's numbers, the plan, the profile."""
+    return f"<given_to_the_coach_before_the_question>\n{context.strip()}\n</given_to_the_coach_before_the_question>"
+
+
 def version() -> str:
     """Names this judge in a results file. It is a hash of the model and of all
     text the judge reads besides the case, the reply schema included (its field
     order changes verdicts), so it changes by itself: scores from
     two versions are not compared as if only the coach had changed."""
-    text = "\0".join([JUDGE_MODEL, SYSTEM, AVOIDS, prompt("q", "a", ["t"], [("id", "x")]),
+    text = "\0".join([JUDGE_MODEL, SYSTEM, AVOIDS, prompt("q", "a", [given_text("t")], [("id", "x")]),
                       json.dumps(Grade.model_json_schema()), *map(rubric, DIMS)])
     return f"per-dim-{hashlib.sha256(text.encode()).hexdigest()[:8]}"
 

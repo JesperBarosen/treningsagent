@@ -509,6 +509,24 @@ def hard_day(store, monkeypatch, changes, **kw):
     return tool_change(store, monkeypatch, changes, because="pain_or_illness", user_said=["I have a fever"], **kw)
 
 
+@pytest.mark.parametrize("old, new, harder", [
+    ({"session_type": "tempo", "workout": "20 min tempo", "duration_min": 45, "effort": 7},
+     {"session_type": "intervals", "workout": "6 x 800 m", "duration_min": 40, "effort": 7}, True),
+    ({"session_type": "intervals", "workout": "8 x 400 m", "duration_min": 45, "effort": 8},
+     {"session_type": "intervals", "workout": "12 x 400 m", "duration_min": 44, "effort": 8}, True),
+    ({"session_type": "intervals", "workout": "8 x 400 m", "duration_min": 45, "effort": 8},
+     {"session_type": "intervals", "workout": "4 x 400 m", "duration_min": 25, "effort": 8}, False)])
+def test_other_words_for_a_hard_run_are_harder_until_the_run_is_clearly_less(old, new, harder):
+    assert plans._harder_session({"sport": "running", "title": "Run", "target": old},
+                                 {"sport": "running", "title": "Run", "target": new}) is harder
+
+
+def test_another_hang_is_harder_also_by_its_title():
+    light = {"sport": "climbing", "title": "Light hangs", "target": {"duration_min": 20, "effort": 5}}
+    assert plans._harder_session(light, {**light, "title": "Max hangs, 20 kg added"})
+    assert not plans._harder_session(light, {**light, "target": {"duration_min": 10, "effort": 5}})
+
+
 def test_illness_gives_no_harder_session_in_any_form(store, monkeypatch):
     plan = build(store)
     tue, long = session(plan, "Easy run"), session(plan, "Long run")
