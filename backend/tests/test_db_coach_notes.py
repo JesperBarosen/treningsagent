@@ -99,7 +99,7 @@ def test_before_the_migration_the_app_works_and_saving_says_why(conn, caplog):  
         assert store.coach_notes() == [] and coach_notes.coach_context(store) == ""
         for save in (lambda: coach_notes.create(store, NIGHT), lambda: coach_notes.confirm(store, 1),
                      lambda: coach_notes.delete(store, 1)):
-            with pytest.raises(RuntimeError, match="migration has not run"):
+            with pytest.raises(RuntimeError, match="needs an update first"):
                 save()
         plan = store.insert_plan({**PLAN, "load_choice": CHOICE}, [{**PLANNED, "why": {"notes": [1], "claims": []}}])
         [planned] = store.planned_sessions(plan_id=plan["id"])

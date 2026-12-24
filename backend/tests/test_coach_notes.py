@@ -140,11 +140,11 @@ def test_at_most_100_notes(http, store):
 
 def test_before_the_migration_there_are_no_notes_and_saving_says_why(http, store, monkeypatch):
     def missing(*_):
-        raise RuntimeError("notes can't be saved yet: the coach notes migration has not run")
+        raise RuntimeError("Notes can't be saved yet: the app's database needs an update first")
     monkeypatch.setattr(store, "insert_note", missing, raising=False)
     assert http.get("/notes").json() == []
     r = http.post("/notes", json={"text": NIGHT, "kind": "reaction"})
-    assert r.status_code == 503 and "migration has not run" in r.json()["detail"]
+    assert r.status_code == 503 and "needs an update first" in r.json()["detail"]
 
 
 # --- N3, N7, N8: what the coach reads -----------------------------------------------------------

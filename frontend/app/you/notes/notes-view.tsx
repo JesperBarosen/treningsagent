@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { FIELD, LABEL, TEXTAREA } from "@/components/field";
+import { FormError } from "@/components/form-error";
 import { PlusIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { RowMenu } from "@/components/row-menu";
@@ -255,9 +256,7 @@ function NoteRow({
             </div>
           )}
           {mode === "view" && error && (
-            <p role="alert" className="mt-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-              {error}
-            </p>
+            <FormError className="mt-2">{error}</FormError>
           )}
           {mode === "delete" && (
             <div className="mt-3">
@@ -353,9 +352,7 @@ function NoteForm({
         </label>
       </div>
       {error && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
+        <FormError>{error}</FormError>
       )}
       <div className="flex gap-2">
         <Button variant="ghost" onClick={onCancel} disabled={busy} className="flex-1 border border-control">

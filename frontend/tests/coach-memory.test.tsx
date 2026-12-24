@@ -66,6 +66,13 @@ beforeEach(() => {
   api.createNote.mockResolvedValue({ ...NOTE, id: 31, old: false });
 });
 
+/** Fails after the button is disabled, where a browser drops its focus and jsdom does not. */
+const failsUnfocused = (error: Error) => async () => {
+  await waitFor(() => expect(document.activeElement).toBeDisabled());
+  (document.activeElement as HTMLElement).blur();
+  throw error;
+};
+
 const answer = (extra: object) => ({
   reply: "Noted. It waits for you.",
   history: [{ role: "user", content: "x" }, { role: "assistant", content: [{ type: "text", text: "…" }] }],
@@ -129,12 +136,14 @@ describe("the note card in the chat", () => {
   });
 
   it("keeps the card open with the server's message when Save fails", async () => {
-    api.createNote.mockRejectedValue(new ApiError(MIGRATION, 503));
+    api.createNote.mockImplementation(failsUnfocused(new ApiError(MIGRATION, 503)));
     const user = await chat({ note_proposals: [PROPOSAL] });
     const c = await card();
-    await user.click(within(c).getByRole("button", { name: "Save" }));
+    within(c).getByRole("button", { name: "Save" }).focus();
+    await user.keyboard("{Enter}");
     expect(await within(c).findByRole("alert")).toHaveTextContent(MIGRATION);
     expect(within(c).getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(within(c).getByRole("alert")).toHaveFocus();
   });
 
   it("keeps its state with a stored chat", () => {
@@ -205,6 +214,17 @@ describe("the page What the coach remembers", () => {
     expect(screen.queryByTestId("note-row")).not.toBeInTheDocument();
     expect(screen.getByText(/No notes yet/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add a note" })).toHaveFocus();
+  });
+
+  it("keeps the question and the focus when a delete fails", async () => {
+    api.deleteNote.mockImplementation(failsUnfocused(new ApiError("The database failed", 500)));
+    const user = userEvent.setup();
+    render(<NotesView />);
+    await menu(user, "Delete");
+    const box = screen.getByRole("alertdialog", { name: "Delete note" });
+    await user.click(within(box).getByRole("button", { name: "Delete" }));
+    expect(await within(box).findByRole("alert")).toHaveFocus();
+    expect(screen.getByTestId("note-row")).toHaveTextContent(TEXT);
   });
 
   it("edits, and sends only what changed so the note is not confirmed by accident", async () => {

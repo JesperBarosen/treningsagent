@@ -752,7 +752,7 @@ class PostgresStore:
             with self._as_user() as conn:
                 yield conn
         except psycopg.errors.UndefinedTable:
-            raise RuntimeError("notes can't be saved yet: the coach notes migration has not run") from None
+            raise RuntimeError("Notes can't be saved yet: the app's database needs an update first") from None
         except psycopg.errors.IntegrityError as e:  # a check the validation missed
             raise ValueError(e.diag.message_primary) from None
         except psycopg.Error as e:

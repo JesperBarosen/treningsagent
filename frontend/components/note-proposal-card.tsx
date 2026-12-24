@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, type NoteProposal } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
 import { fullDate } from "@/lib/format";
 import { NOTE_MAX } from "@/lib/notes";
 import Link from "./app-link";
 import { TEXTAREA } from "./field";
+import { FormError } from "./form-error";
 import { Button } from "./states";
 
 const OUTLINED =
@@ -31,6 +32,11 @@ export function NoteProposalCard({
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  // Save is gone from the card: the focus goes on to what took its place.
+  useEffect(() => {
+    if (status === "saved" && busy && document.activeElement === document.body) linkRef.current?.focus();
+  }, [status, busy]);
   if (status === "dismissed") return null;
 
   if (status === "saved") {
@@ -38,6 +44,7 @@ export function NoteProposalCard({
       <section aria-label="Suggested note" className="rounded-lg border border-line bg-surface p-3">
         <p className="text-meta font-medium text-ink-muted">Note saved</p>
         <Link
+          ref={linkRef}
           href="/you/notes"
           className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline-offset-2 hover:underline"
         >
@@ -80,9 +87,7 @@ export function NoteProposalCard({
       )}
       <p className="mt-1 text-meta text-ink-muted">Observed {fullDate(proposal.note.observed_on)}</p>
       {error && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
+        <FormError className="mt-3">{error}</FormError>
       )}
       <div className="mt-3 flex gap-2">
         {/* Keeps focus in the text box, so the keyboard does not close under the tap. */}

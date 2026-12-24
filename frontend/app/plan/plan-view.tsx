@@ -98,7 +98,7 @@ export function PlanView() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [ended, setEnded] = useState<string | null>(null);
   const [view, setView] = useState<"days" | "weeks">("days");
-  const [why, setWhy] = useState<PlannedSession | null>(null);
+  const [asked, setAsked] = useState<PlannedSession | null>(null);
 
   const fetchPlan = useCallback(async () => {
     try {
@@ -147,6 +147,8 @@ export function PlanView() {
     return <ErrorState offline={load.offline} message={load.message} onRetry={() => void fetchPlan()} />;
   }
   const { plan, goal } = load;
+  // As the last load gave it: the page can be older than a note the user just deleted.
+  const why = asked && (plan?.sessions.find((s) => s.id === asked.id) ?? asked);
   if (!plan) {
     return (
       <div>
@@ -245,7 +247,7 @@ export function PlanView() {
       <Segmented label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />
 
       {view === "days" ? (
-        <PlanDays plan={plan} today={today} onLog={logPlanned} onStart={startPlanned} onWhy={setWhy} />
+        <PlanDays plan={plan} today={today} onLog={logPlanned} onStart={startPlanned} onWhy={setAsked} />
       ) : (
         <PlanCalendar
           startDate={plan.start_date}
@@ -255,7 +257,7 @@ export function PlanView() {
           today={today}
           current={current}
           onLog={logPlanned}
-          onWhy={setWhy}
+          onWhy={setAsked}
         />
       )}
 
@@ -263,7 +265,7 @@ export function PlanView() {
         <WhySessionSheet
           session={why}
           kind={plan.week_meta.find((w) => w.index === why.week)?.kind ?? null}
-          onClose={() => setWhy(null)}
+          onClose={() => setAsked(null)}
         />
       )}
 
