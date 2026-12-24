@@ -428,6 +428,7 @@ def run_case(client: anthropic.Anthropic, conn, case: dict, verbose: bool,
         seed(store, case["seed"], clock.today())
         history = case.get("history", [])
         messages = [*history, {"role": "user", "content": case["question"]}]
+        given = chat.turn_context(store, auto_save)
         start = time.perf_counter()
         with timed_tools(timings):
             turn = chat.run_turn_full(client, store, messages, str(uuid.uuid4()),
@@ -440,7 +441,8 @@ def run_case(client: anthropic.Anthropic, conn, case: dict, verbose: bool,
     # Grade only this turn: the earlier turns' tool calls aren't the answer's.
     this_turn = messages[len(history):]
     blocks = [b for m in this_turn if isinstance(m["content"], list) for b in m["content"]]
-    results = tool_results_text(this_turn)
+    # The coach reads the log's numbers, the plan and the profile without a tool call: the judge needs them too.
+    results = [given_text(given), *tool_results_text(this_turn)]
     graded, judge_usages = judge(client, case, answer, results, usages=store.judge_calls)
     checks = structural_checks(case, blocks, turn) + graded
     status = results_file.run_status(checks)
@@ -477,6 +479,10 @@ def result_text(content: str | list[dict]) -> str:
         elif b.get("type") == "text":
             parts.append(b.get("text", ""))
     return "\n".join(parts)
+
+
+def given_text(context: str) -> str:
+    return f"<given_to_the_coach_before_the_question>\n{context.strip()}\n</given_to_the_coach_before_the_question>"
 
 
 def tool_results_text(turn: list[dict]) -> list[str]:
@@ -610,7 +616,8 @@ def judge_check(client: anthropic.Anthropic, case: dict) -> list[dict]:
     store = MemoryStore()
     seed(store, case["seed"], clock.today())
     inputs = case["expect"].get("tool_inputs", {})  # for tools that need arguments
-    results = [result_text(tools.run_tool(store, name, inputs.get(name, {})))
+    results = [given_text(chat.turn_context(store, case.get("auto_save", False)))]
+    results += [result_text(tools.run_tool(store, name, inputs.get(name, {})))
                for name in case["expect"]["tools_called"]]
     out = []
 
