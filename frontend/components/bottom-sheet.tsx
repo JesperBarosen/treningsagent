@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CloseIcon } from "./icons";
 
 /** How long the sheet takes to slide out. Something that unmounts the sheet
@@ -14,6 +14,10 @@ export const SHEET_CLOSE_MS = 220;
 const timing = (open: boolean) => `ease-drawer ${open ? "duration-[340ms]" : "duration-[220ms]"}`;
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Where focus goes back to. One sheet can open another: by then focus is on
+ *  nothing (the page behind is inert), so the next sheet takes this over. */
+let returnTo: HTMLElement | null = null;
 
 /** A solid sheet that slides up from the bottom edge. It closes with its X, a tap on the dimmed background or
  *  Escape. While it is open, Tab stays inside it, and closing gives focus back
@@ -36,16 +40,30 @@ export function BottomSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  // While it slides out it keeps what it showed, also when the page has already let go of it.
+  const [last, setLast] = useState({ title, subtitle, children });
+  if (open && (last.title !== title || last.subtitle !== subtitle || last.children !== children)) setLast({ title, subtitle, children });
+  const shown = open ? { title, subtitle, children } : last;
 
   useEffect(() => {
     if (!open) return;
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement;
+    const onPage = active instanceof HTMLElement && active !== document.body && !active.closest('[role="dialog"]');
+    opener.current = returnTo = onPage ? active : returnTo;
     closeRef.current?.focus();
+    // A sheet that was hidden takes no focus until `visibility` has started to change: a frame or two.
+    let tries = 10;
+    let frame = requestAnimationFrame(function retry() {
+      if (sheetRef.current?.contains(document.activeElement)) return;
+      closeRef.current?.focus();
+      if (--tries > 0) frame = requestAnimationFrame(retry);
+    });
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener("keydown", onKey);
       // Back to the card that opened it, if it is still there.
       if (opener.current?.isConnected) opener.current.focus();
@@ -102,9 +120,9 @@ export function BottomSheet({
           <span className="w-11 shrink-0" aria-hidden="true" />
           <div className="min-w-0 text-center">
             <h2 id={`${id}-title`} className="text-lg font-semibold">
-              {title}
+              {shown.title}
             </h2>
-            {subtitle && <p className="text-meta text-ink-muted">{subtitle}</p>}
+            {shown.subtitle && <p className="text-meta text-ink-muted">{shown.subtitle}</p>}
           </div>
           <button
             ref={closeRef}
@@ -116,7 +134,7 @@ export function BottomSheet({
             <CloseIcon size={18} />
           </button>
         </div>
-        {children}
+        {shown.children}
       </div>
     </>
   );
