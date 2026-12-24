@@ -1,0 +1,21 @@
+{
+ "queries": [
+  {
+   "id": "order-same-session-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "strength",
+   "tags": [
+    "distractor"
+   ],
+   "query": "should I lift or run first when I do both in one session",
+   "bait": [
+    "currier-2026:c1"
+   ],
+   "gold": {
+    "eddens-2018:c1": 2,
+    "schumann-2022:c2": 1
+   }
+  }
+ ]
+}

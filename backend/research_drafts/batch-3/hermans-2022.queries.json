@@ -1,0 +1,39 @@
+{
+ "queries": [
+  {
+   "id": "hangboard-twice-week-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "climbing",
+   "tags": [
+    "distractor"
+   ],
+   "query": "holder det med hangboard to ganger i uka",
+   "bait": [
+    "nuzzo-2024:c1"
+   ],
+   "gold": {
+    "hermans-2022:c1": 2,
+    "devise-2022:c1": 2,
+    "hermans-2022:c2": 1
+   }
+  },
+  {
+   "id": "hangboard-on-top-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "climbing",
+   "tags": [
+    "distractor"
+   ],
+   "query": "can I add hangboard sessions on top of my normal climbing",
+   "bait": [
+    "stien-2023:c2"
+   ],
+   "gold": {
+    "hermans-2022:c2": 2,
+    "hermans-2022:c1": 1
+   }
+  }
+ ]
+}

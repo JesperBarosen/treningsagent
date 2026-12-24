@@ -32,7 +32,7 @@ limits: >
   did not find. It did not test the time between sessions.
 claims:
   - id: c1
-    text: "With endurance training added, men gained somewhat less leg strength than with strength training alone. They still got stronger. Women showed no clear loss in leg strength, but few studies had women. An older, larger pooling of both sexes found no clear loss."
+    text: "With endurance training added, men gained somewhat less leg strength than with strength training alone. Women showed no clear loss in leg strength, but few studies had women. An older review that pooled both sexes found no clear loss."
     numbers: {men_leg_strength_effect: -0.43, men_low: -0.64, men_high: -0.22, women_leg_strength_effect: 0.08, women_low: -0.34, women_high: 0.49}
     context: "From a meta-analysis of 59 studies with 1346 healthy adults aged 18 to 50, 20 of them on leg strength; about combining strength and endurance training in men and in women. The older review is schumann-2022."
     where: "Results, Concurrent Training Effects in Males and Females; Limitations"

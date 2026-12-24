@@ -1,0 +1,21 @@
+{
+ "queries": [
+  {
+   "id": "interval-sessions-week-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "running",
+   "tags": [
+    "distractor"
+   ],
+   "query": "hvor mange intervalløkter i uka bør en mosjonist ha",
+   "bait": [
+    "currier-2026:c1"
+   ],
+   "gold": {
+    "garcia-pinillos-2017:c1": 2,
+    "garcia-pinillos-2017:c2": 1
+   }
+  }
+ ]
+}

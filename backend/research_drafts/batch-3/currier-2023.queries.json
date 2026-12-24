@@ -1,0 +1,24 @@
+{
+ "queries": [
+  {
+   "id": "heavy-or-light-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "strength",
+   "tags": [
+    "distractor"
+   ],
+   "query": "heavy weights or light weights to get stronger",
+   "bait": [
+    "devise-2022:c1"
+   ],
+   "gold": {
+    "currier-2023:c2": 2,
+    "currier-2026:c1": 2,
+    "currier-2023:c1": 1,
+    "currier-2023:c3": 1,
+    "currier-2026:c2": 1
+   }
+  }
+ ]
+}
