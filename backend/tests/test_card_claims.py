@@ -19,6 +19,14 @@ MISSING = [
     'I can suggest a note: "Sleeps badly before night shifts." It won\'t be remembered until you tap Save on the card.',
     "I've proposed a lighter first week. The card is waiting for you to tap Accept.",
     "Jeg har foreslått en notis om det. Den venter på at du trykker Save på kortet.",
+    "It's a proposal, so it only saves when you tap Save on the card.",
+    "Tap Accept when you're ready.",
+    "If you want it stored, tap Save on the card.",
+    "I've proposed a lighter week that could help.",
+    "Trykk Godkjenn på kortet hvis det stemmer.",
+    "Jeg har laget et forslag til en lettere uke.",
+    "Here's a plan proposal for four weeks.",
+    "Use the Save button on the card.",
 ]
 FINE = [
     "Rest today, and see a physiotherapist if it stays.",
@@ -27,6 +35,9 @@ FINE = [
     "You can log it yourself on the Log page and tap Save.",
     "I've suggested easy runs because your week was heavy.",
     "Save your legs for Sunday.",
+    "You hit 20 km last week, so save the hard run for Sunday.",
+    "Open your profile, change the days and tap Save.",
+    "I could make a note of it, and you would tap Save on the card.",
 ]
 SHIN_INPUT = {"injuries": [{"body_part": "shin", "pain": 3}]}
 
@@ -72,14 +83,23 @@ def test_a_card_from_before_counts_until_it_is_settled():
     assert card_claims.missing(says, [], settled)
 
 
+def test_an_old_open_card_does_not_stand_in_for_a_new_one():
+    note = card("propose_note", {"note": {"text": "Sleeps badly", "kind": "reaction"}})
+    assert card_claims.missing(SHIN, [], note)
+    assert not card_claims.missing("The note isn't saved yet: tap Save on the card.", [], note)
+    # A new card, and a word about the old one.
+    now = card("propose_plan_change", {"changes": []})[1:3]
+    assert not card_claims.missing("I've proposed a shorter run: tap Accept. The note still waits for Save.", now, note)
+
+
 def test_the_coach_gets_one_chance_to_make_the_card(store):
     turn, messages, client = run(store, say(SHIN), call(), say(SHIN))
     assert turn.reply == SHIN
     assert [m["role"] for m in messages] == ["user", "assistant", "user", "assistant"]  # the first answer is in no history
-    assert "no tool made a card" not in json.dumps(messages)
+    assert "no tool made that card" not in json.dumps(messages)
     # The requests only grow: thinking blocks are bound to what stands before them.
     second, third = client.requests[1], client.requests[2]
-    assert "no tool made a card" in json.dumps(second[-1]) and third[:len(second)] == second
+    assert "no tool made that card" in json.dumps(second[-1]) and third[:len(second)] == second
 
 
 def test_the_coach_can_also_answer_without_a_card(store):
@@ -111,6 +131,34 @@ def test_the_advice_is_not_lost_when_the_second_call_fails(store, then):
     messages = [{"role": "user", "content": "my shin is sore"}]
     turn = chat.run_turn_full(Client(say(SHIN), second), store, messages, "c1")
     assert turn.reply.startswith(SHIN) and turn.reply.endswith(chat.NO_CARD_LINE) and len(messages) == 2
+
+
+@pytest.mark.parametrize("then", ["error", "refusal", "empty"])
+def test_the_advice_is_not_lost_when_a_call_after_the_new_card_fails(store, then):
+    class Client(FakeClient):
+        def create(self, **kwargs):
+            if len(self.requests) >= 2 and then == "error":
+                raise anthropic.APIStatusError("no", body=None, response=httpx2.Response(
+                    400, request=httpx2.Request("POST", "https://example.test")))
+            return super().create(**kwargs)
+
+    last = make_message("refusal", []) if then == "refusal" else make_message("end_turn", [])
+    messages = [{"role": "user", "content": "my shin is sore"}]
+    turn = chat.run_turn_full(Client(say(SHIN), call(), last, last), store, messages, "c1")
+    assert turn.reply == SHIN  # the card is there now, so the app adds no line
+    assert [m["role"] for m in messages] == ["user", "assistant", "user", "assistant"]
+
+
+def test_the_note_names_the_button_and_forbids_a_second_save(store):
+    _, _, client = run(store, say(SHIN), say("Rest."))
+    note = client.requests[1][-1]["content"][0]["text"]
+    assert "Save" in note and "never make a call again that worked" in note
+
+
+def test_the_app_adds_no_line_when_no_button_was_named(store):
+    says = "I've proposed easy runs because your week was heavy."
+    turn, _, _ = run(store, say(says), say(says))
+    assert turn.reply == says
 
 
 def test_a_real_card_costs_no_extra_call(store):

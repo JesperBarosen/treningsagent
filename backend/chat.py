@@ -338,7 +338,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             # its card, and a resend gets this answer instead of a second save.
             return _stop(messages, turn_start, "(Claude declined to answer that.)")
         content = _ended(response)
-        if no_card(response):
+        if no_card(response) - {"any"}:  # it names a button that is not there
             content = [*content, {"type": "text", "text": f"\n\n{NO_CARD_LINE}"}]
         messages.append({"role": "assistant", "content": content})
         turn = _with_citations(store, messages, turn_start)
@@ -348,8 +348,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             turn.reply += "\n(reply cut off: hit max_tokens)"
         return turn
 
-    def no_card(response) -> bool:
-        """Whether the answer names a card that is not there (card_claims.py)."""
+    def no_card(response) -> set[str]:
+        """The buttons the answer names that are not there (card_claims.py)."""
         reply = "".join(b.text for b in response.content if b.type == "text")
         return card_claims.missing(reply, messages[turn_start:], messages[:turn_start])
 
@@ -371,13 +371,19 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
 
         if response.stop_reason != "tool_use":
             refusal = response.stop_reason == "refusal"
-            if not first and response.stop_reason == "end_turn" and no_card(response):
+            if not first and response.stop_reason == "end_turn" and (lacks := no_card(response)):
                 log.warning("an answer named a card that no tool made")
-                _log_model_call(store, conversation_id, response, seconds)
+                answer = {"role": "assistant", "content": _sendable(response)}
+                errors = _with_citations(store, [*messages, answer], turn_start).citation_errors
+                _log_model_call(store, conversation_id, response, seconds, errors)
                 first, held_at = response, len(messages)
-                held = [{"role": "assistant", "content": _sendable(response)}, NO_CARD_NOTE]
+                held = [answer, no_card_note(lacks)]
                 continue
-            if _has_text(response) and not refusal or refusal and not (first and len(messages) == held_at):
+            if first and (refusal or not _has_text(response)):
+                # The held answer's advice is worth more than an empty reply.
+                _log_model_call(store, conversation_id, response, seconds)
+                return finish(first, 0, logged=True)
+            if refusal or _has_text(response):
                 return finish(response, seconds)
             # Nothing the user can read: only thinking, or a tool call cut off at max_tokens.
             _log_model_call(store, conversation_id, response, seconds)
@@ -414,21 +420,28 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         messages.append({"role": "user", "content": [*results, *notes]})
 
     if first and len(messages) == held_at:
-        # Nothing came after the held answer. Its advice is worth more than an empty reply.
+        # Nothing came after the held answer.
         return finish(first, 0, logged=True)
 
     # The last call. The tools stay in the request: the cached prefix stays
     # valid, and so do this turn's thinking blocks, which are bound to it. The
     # note is only in the request, so the history holds what was said and done.
     try:
-        return finish(*ask(ANSWER_UNTIL_S, [LAST_CALL_NOTE], max_tokens=ANSWER_MAX_TOKENS,
-                           tool_choice={"type": "none"}))
+        response, seconds = ask(ANSWER_UNTIL_S, [LAST_CALL_NOTE], max_tokens=ANSWER_MAX_TOKENS,
+                                tool_choice={"type": "none"})
     except anthropic.APIError as e:
+        if first:
+            log.warning("the last model call failed: %s", type(e).__name__)
+            return finish(first, 0, logged=True)
         if len(messages) == turn_start + 1:
             raise  # no tool ran
         log.warning("the last model call failed: %s", type(e).__name__)
         # In the history too, so Claude knows next turn that the user got no answer.
         return _stop(messages, turn_start, f"(stopped after {stopped})")
+    if first and (response.stop_reason == "refusal" or not _has_text(response)):
+        _log_model_call(store, conversation_id, response, seconds)
+        return finish(first, 0, logged=True)
+    return finish(response, seconds)
 
 
 NOT_RUN = "Error: not run, because the time for this turn is up. This call read and saved nothing."
@@ -436,13 +449,20 @@ LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "[From the app, not the user: no more tools can run in this turn. Answer the user now from what "
     "you already have. Say plainly what you could not check or do. Call something saved only when a "
     "tool result above shows it.]")}]}
-NO_CARD_NOTE = {"role": "user", "content": [{"type": "text", "text": (
-    "[From the app, not the user: your answer names a card, but no tool made a card, so the user sees "
-    "none, and they did not get that answer. If they asked for it or need it, call the tool now. Then "
-    "write the whole answer again, with all its advice. Without a card, do not mention one, and do not "
-    "mention this message.]")}]}
 NO_CARD_LINE = "(No card was made for this, so there is nothing to tap. Ask me again if you want it.)"
 NO_TEXT = "(The coach stopped before it wrote an answer.)"
+
+
+def no_card_note(lacks: set[str]) -> dict:
+    """The app's note to Claude about an answer that names a card that is not there."""
+    card = " or ".join(sorted(b.capitalize() for b in lacks - {"any"}))
+    card = f"a card with {card}" if card else "a proposal"
+    return {"role": "user", "content": [{"type": "text", "text": (
+        f"[From the app, not the user: your answer names {card}, but no tool made that card, so the user "
+        "sees none, and they did not get that answer. If they asked for it or need it, call the tool that "
+        "makes it now. Every tool result above stands: never make a call again that worked. Then write the "
+        "whole answer again, with all its advice. Without a card, do not mention one, and do not mention "
+        "this message.]")}]}
 
 
 def _create(client: anthropic.Anthropic, until: float, **request) -> anthropic.types.beta.BetaMessage:
