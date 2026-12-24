@@ -2050,7 +2050,8 @@ def coach_context(store, today: date | None = None) -> str:
             "on the Plan page. For a new plan they do that first, and then you propose the new one."
             + (f"\nWhat they really ran makes one planned week too long now: {now['text']} When they ask about this week, "
                "a run or the plan, say so calmly, without a word about what was not done, and never tell them to run that "
-               "week as planned. Offer to shorten it with propose_plan_change; it stays as it is until they accept. "
+               "week as planned: say first that the planned week is longer than what fits now, with both km, and don't list the "
+               "planned sessions at their full length as what to run. Offer to shorten it with propose_plan_change; it stays as it is until they accept. "
                "If they ran more than the log has, ask them to log it." if now else "")
             + (f"\nOnly if something hurts or they are ill now: {if_pain['text']} Then say so, calmly, and never tell them to "
                "run that week as planned. If nothing hurts, the week stands as planned: say nothing about this line."
