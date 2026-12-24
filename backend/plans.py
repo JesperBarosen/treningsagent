@@ -611,13 +611,13 @@ def real_running(plan: dict, planned: list[dict], logged: list[dict], today: dat
         if not fine or twice:
             missing = runs + (by_week.get(week - 1, []) if twice else [])
             not_run |= {p["id"] for p in missing if not _run_without_km(p, linked)}
-    if hurting and left and plan["week_meta"][current - 1]["kind"] not in ("deload", "taper"):
+    if hurting and left:
         # The week under way holds no more than what was run and what is still open.
+        not_run |= {p["id"] for p in by_week[current] if not _is_open(p, today) and not _run_without_km(p, linked)}
         holds = real[current] + sum(_km(p) for p in by_week[current] if _is_open(p, today))
-        if holds + ROUNDING_KM < want[current]:
+        if holds + ROUNDING_KM < want[current] and plan["week_meta"][current - 1]["kind"] not in ("deload", "taper"):
             bases[current] = round(holds, 1)
-            not_run |= {p["id"] for p in by_week[current] if not _is_open(p, today) and not _run_without_km(p, linked)}
-    if not low and not not_run and not bases:
+    if not low and not not_run and not bases and not part_km:
         return None
     return {"week": finished, "km": bases.get(finished), "bases": bases, "low": low, "not_run": not_run,
             "part_km": part_km}
@@ -2043,7 +2043,9 @@ def coach_context(store, today: date | None = None) -> str:
     week = week_index(current, today)
     planned = store.planned_sessions(plan_id=current["id"])
     now = _load_now(store, current, planned, today)
-    if_pain = None if now else _load_now(store, current, planned, today, pain=True)
+    if_pain = _load_now(store, current, planned, today, pain=True)
+    if if_pain and now and if_pain["text"] == now["text"]:
+        if_pain = None
     where = (f"week {week} of {current['weeks']}" if week
              else "not started yet" if today.isoformat() < current["start_date"] else "past its last week")
     return (f"\nThe user's current plan: {current['name']!r}, {current['status']}, from {current['start_date']} to "
@@ -2051,11 +2053,11 @@ def coach_context(store, today: date | None = None) -> str:
             "on the Plan page. For a new plan they do that first, and then you propose the new one."
             + (f"\nWhat they really ran makes one planned week too long now: {now['text']} When they ask about this week, "
                "a run or the plan, say so calmly, without a word about what was not done, and never tell them to run that "
-               "week as planned: say first that the planned week is longer than what fits now, with both km, and don't list the "
+               "week as planned: say first that the planned week is longer than what fits now, with the km given here, and don't list the "
                "planned sessions at their full length as what to run. Offer to shorten it with propose_plan_change; it stays as it is until they accept. "
                "If they ran more than the log has, ask them to log it." if now else "")
             + (f"\nOnly if something hurts or they are ill now: {if_pain['text']} Then say so, calmly, and never tell them to "
-               "run that week as planned. If nothing hurts, the week stands as planned: say nothing about this line."
+               "run that week as planned. If nothing hurts, say nothing about this line."
                if if_pain else ""))
 
 
