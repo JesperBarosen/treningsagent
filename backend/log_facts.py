@@ -22,6 +22,9 @@ WEEKS = 4
 PATTERN_DAYS = 28
 PATTERN_MIN = 3
 EFFORT_GAP = 2      # effort points from the planned effort before a session counts as harder or easier
+EASIER_QUERY = "deload or a lighter week when the athlete feels fatigued"
+MORE_QUERY = "how to build up weekly training volume"
+BEFORE_A_RACE = "cutting training volume before a race"
 EFFORT_SIGNALS = ("harder_than_planned", "easier_than_planned")
 
 
@@ -158,22 +161,27 @@ def signals(store, today: date | None = None) -> list[dict]:
     for (signal, sport), sessions in sorted(found.items(), key=lambda f: (f[0][0], f[0][1] or "")):
         sports, days = {s["sport"] for s in sessions}, {_day(s) for s in sessions}
         out.append({"signal": signal, "sport": sport or (sports.pop() if len(sports) == 1 else None),
-                    "count": len(sessions), "days": len(days), "session_ids": sorted(s["id"] for s in sessions),
+                    "count": len(sessions), "days": len(days), "dates": sorted(d.isoformat() for d in days), "session_ids": sorted(s["id"] for s in sessions),
                     "repeated": min(len(sessions), len(days)) >= PATTERN_MIN})
     return out
 
 
 def patterns_context(store, today: date | None = None) -> str:
     """The signals that are a pattern now, for the system prompt, or ""."""
+    found = [s for s in signals(store, today) if s["repeated"]]
     lines = [f"{s['signal']}: {s['count']} sessions on {s['days']} days" + (f" ({s['sport']})" if s["sport"] else "")
-             for s in signals(store, today) if s["repeated"]]
+             + ": " + ", ".join(s["dates"])
+             for s in found]
     if not lines:
         return ""
+    # The words of the search come from here: the coach's own words changed each time, and often missed the claim.
+    queries = " and ".join(f"'{q}'" for q in dict.fromkeys(
+        EASIER_QUERY if s["signal"] != "easier_than_planned" else MORE_QUERY for s in found))
     return (f"\nPatterns in the log, counted by the app over the last {PATTERN_DAYS} days (use these counts, never your "
             "own; anything not here is no pattern yet):\n- " + "\n- ".join(lines)
-            + "\nWhen the user asks how training feels, or about one of these patterns, call search_research for what helps, "
-            "not for the cause: a lighter week when the athlete feels fatigued, or how to build up when training feels easy. "
-            "Mention a race or goal that they named in the search. Does a claim with moderate or strong evidence fit, and are "
-            "sessions left in the plan? Then propose a small change with propose_plan_change in the same turn (because pattern), "
-            "and cite the claim; it stays a proposal, so do not only offer it. With weak evidence or none, propose nothing: say "
-            "so, and ask one question about the pattern.")
+            + f"\nWhen the user asks how training feels, or about one of these patterns, call search_research with {queries}. "
+            f"Is a race that they named at most 3 weeks away? Then search for '{BEFORE_A_RACE}' too. Research on tapering says "
+            "nothing about a race further off, so it is no support then. Does a claim with moderate or strong evidence fit, and "
+            "are sessions left in the plan? Then propose a small change with propose_plan_change in the same turn (because "
+            "pattern), and cite the claim; it stays a proposal, so do not only offer it. With weak evidence or none, propose "
+            "nothing: say what you found and that it is weak, and ask one question about the pattern.")

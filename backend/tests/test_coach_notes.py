@@ -325,12 +325,15 @@ def test_signals_count_sessions_days_and_only_the_last_28_days(store):
     log(store, TODAY - timedelta(days=5), sport="climbing", tags=["tired"])
     found = {s["signal"]: s for s in log_facts.signals(store, TODAY)}
     assert found["harder_than_planned"] == {"signal": "harder_than_planned", "sport": "running", "count": 2, "days": 2,
+                                            "dates": [(TODAY - timedelta(days=27)).isoformat(), TODAY.isoformat()],
                                             "session_ids": [1, 2], "repeated": False}
     assert found["easier_than_planned"]["count"] == 1
+    dates = found["tired"].pop("dates")
     assert found["tired"] == {"signal": "tired", "sport": None, "count": 3, "days": 3, "session_ids": [1, 2, 6],
                               "repeated": True}
     text = chat.turn_context(store, False, TODAY)
-    assert "tired: 3 sessions on 3 days" in text and "harder_than_planned" not in text
+    assert log_facts.EASIER_QUERY in text and log_facts.MORE_QUERY not in text
+    assert f"tired: 3 sessions on 3 days: {', '.join(dates)}" in text and "harder_than_planned" not in text
 
 
 def test_three_sessions_on_two_days_are_no_pattern(store):

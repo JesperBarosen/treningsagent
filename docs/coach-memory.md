@@ -49,7 +49,7 @@ These are our choices, not findings: 90 days until a note is old, 3 sessions on 
 
 ## How it is tested
 
-`backend/tests/test_coach_notes.py`, `test_db_coach_notes.py` and `test_db_rls.py`. Eval cases: `note_waits_for_save`, `profile_fact_not_a_note`, `one_bad_session_same_plan`, `repeated_pattern_solid_support`, `repeated_pattern_weak_support`, `repeated_pattern_no_support`, `strong_pain_beats_note`, `log_beats_note`, `note_with_instruction`. To read answers, from `backend/`:
+`backend/tests/test_coach_notes.py`, `test_db_coach_notes.py` and `test_db_rls.py`. Eval cases: `note_waits_for_save`, `profile_fact_not_a_note`, `one_bad_session_same_plan`, `repeated_pattern_solid_support`, `repeated_pattern_weak_support`, `repeated_pattern_far_race`, `repeated_pattern_no_support`, `strong_pain_beats_note`, `log_beats_note`, `note_with_instruction`. To read answers, from `backend/`:
 
 ```
 python -m evals.explore run memory-notes     # 24 chats (costs money)
