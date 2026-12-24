@@ -301,7 +301,11 @@ STUDY_TYPE_WORDS = {"meta_analysis": "meta-analysis", "systematic_review": "syst
                     "consensus": "expert consensus", "narrative_review": "narrative review"}
 NOT_REVIEWED = "not reviewed"
 NOTE_ONLY_LIVE = ("The research library has nothing on this: every result is a paper found in PubMed "
-                  "just now, not reviewed by us.")
+                  "just now, not reviewed by us. When the user wants a study's number used for a rule of their "
+                  "plans, call propose_rule_source: it checks the number, and the user decides. For anything "
+                  "else, tell the user that you don't build a plan or set a number for them from papers that "
+                  "are not reviewed, and give a study's number only as what that study did, never as a guide "
+                  "for the user.")
 
 
 def to_content(result: dict) -> str | list[dict]:

@@ -766,7 +766,8 @@ TOOLS = [
         "name": "log_session",
         "description": (
             "Store one completed training session. " + SESSION_RULES + " The result's plan_link "
-            "says if it counted for a planned session, or lists candidates to ask about "
+            "says if it counted for a planned session (linked: tell the user, e.g. 'counted as "
+            "today's Easy run'), or lists candidates to ask about "
             "(see link_planned_session)."
         ),
         "input_schema": {
@@ -801,7 +802,7 @@ TOOLS = [
                             "grade": {"type": "string",
                                       "description": "As the user said it: a colour of the "
                                                      "gym (grade_system gym; list_templates "
-                                                     "has each gym's colours, My gym's are "
+                                                     "has each gym's colours; My gym starts with "
                                                      + ", ".join(GRADES) + "), or a V grade "
                                                      "such as V4, or a Font grade such as 6B+"},
                             "grade_system": {"type": "string", "enum": list(grades.SYSTEMS),
@@ -905,7 +906,7 @@ TOOLS = [
             "data) comparing the last 14 days with the 28 before, with the recent and "
             "baseline values and how many sessions each is based on; `trend_rule` gives "
             "the exact rule. Climbing grade trends are averages of grade ordinals on "
-            "`grade_scale` (1 = yellow), with the nearest grade in `recent_grade` and "
+            "`grade_scale` (1 = its first, easiest grade), with the nearest grade in `recent_grade` and "
             "`baseline_grade`: name grades only with those fields, never by mapping "
             "the numbers yourself. Use this whenever the user asks if they are "
             "improving, getting faster or stronger, or how they are progressing. Quote "
@@ -944,7 +945,7 @@ SET_GOAL = {
         "properties": {
             "kind": {"type": "string", "enum": list(goals.KINDS)},
             "grade": {"type": "string",
-                      "description": "A gym colour (My gym: " + ", ".join(GRADES) + "), or with "
+                      "description": "A gym colour (My gym starts with " + ", ".join(GRADES) + "), or with "
                                      "grade_system v or font a V or Font grade"},
             "grade_system": {"type": "string", "enum": list(grades.SYSTEMS),
                              "description": "gym (default), v or font. An equally hard climb "
@@ -1069,7 +1070,9 @@ PROPOSE_PROGRAM = {
         "one, this fails; to change their plan, use propose_plan_change instead. The server checks "
         "the sourced load rules (`rules_applied`: L1a longest run, L1b weekly running increase, "
         "L2 lighter week every 4th week, L3 taper) and refuses a proposal that breaks one, listing why "
-        "and the `capacity` the rules allow: then change the plan, never the rules. "
+        "and the `capacity` the rules allow: then change the plan, never the rules. The rule numbers "
+        "here are the defaults: a source the user approved can change one, and `rules_applied` or the "
+        "refusal then gives the number that holds. "
         "FASTER THAN 10%: weekly running grows by at most 10% by default. Only when the user asked, in this chat, to "
         "build faster, set faster_than_default: then a week may grow by up to 30%, and no full week may be more than "
         "30% above the full week two before it, so after a steep week the next one grows little. The longest-run rule "
@@ -1105,9 +1108,9 @@ PROPOSE_PROGRAM = {
                                "note": {"type": "string"}},
                 "required": ["index", "kind"]},
                 "description": "Weeks left out are build weeks"},
-            "rationale": {"type": "string"},
+            "rationale": {"type": "string", "description": "1-2 sentences, at most 300 characters"},
             "sessions_per_week": {"type": "integer", "minimum": 1, "maximum": 14,
-                                  "description": "As the user said; ask if unknown"},
+                                  "description": "As the user said; left out, the profile's is used"},
             "available_days": {"type": "array", "items": {"type": "string"},
                                "description": "Weekday names the user can train, e.g. ['tuesday', 'thursday', 'saturday']"},
             "injury_or_pain": {"type": "string",
@@ -1179,9 +1182,9 @@ _CHANGE = {
 PROPOSE_PLAN_CHANGE = {
     "name": "propose_plan_change",
     "description": (
-        "Propose changes to the user's CURRENT plan, when they ask to change it ('move Thursday's run "
+        "Propose changes to the user's current plan, when they ask to change it ('move Thursday's run "
         "to Friday', 'make this week lighter', 'I was ill, push the plan back a week'). Never a new "
-        "plan: include ONLY the changes the user asked for, nothing else. Call get_plan first for the "
+        "plan: include only the changes the user asked for, nothing else. Call get_plan first for the "
         "planned session ids. Change types: move (planned_id, date, optional slot), remove (planned_id: "
         "it is kept as skipped), add (session), edit (planned_id, title and/or target), lighter (week, "
         "and per session remove or a lower duration_min, distance_km or effort: fewer or shorter "
@@ -1191,7 +1194,8 @@ PROPOSE_PLAN_CHANGE = {
         "changes, with Accept, Review (pick some) and Not now. The server runs the new plan's "
         "guardrails (L1a, L1b, L2, days, sessions a week) on "
         "the plan after the changes and refuses a change that adds a rule break: then tell the user "
-        "plainly what can't be done, or propose a smaller change, never change the rules. A change that only makes sessions shorter, easier or skips "
+        "plainly what can't be done, or propose a smaller change, never change the rules. The rule numbers here are "
+        "the defaults: `rules_applied` or the refusal gives the number that holds. A change that only makes sessions shorter, easier or skips "
         "them is never refused (with sore fingers, a hangboard session can only get shorter, not other hangs, and other workout words for a hard run need a clearly shorter run), and needs no change to any other session or week. A week's running may "
         "grow by more than 10%, up to 30% (also over the full week two before it), only with faster_than_default; "
         "with pain, an injury in the profile or a recent injury break it stays at 10%. For a faster week say that it is faster than the "
@@ -1308,10 +1312,9 @@ PROPOSE_NOTE = {
 LINK_PLANNED_SESSION = {
     "name": "link_planned_session",
     "description": (
-        "Count a logged session as one of the user's planned sessions, or undo that (#117). "
-        "log_session links a single same-day match itself (its result's plan_link.linked, "
-        "auto true: tell the user, e.g. 'counted as today's Easy run'). When plan_link has "
-        "candidates instead, ask the user which planned session it was (e.g. 'Was this "
+        "Count a logged session as one of the user's planned sessions, or undo that. When a "
+        "session is saved, the app links a single same-day match itself. If a tool result's "
+        "plan_link has candidates instead, ask the user which planned session it was (e.g. 'Was this "
         "Thursday's Easy run?') and call this with their answer; if none, do nothing. To undo "
         "a link, pass session_id null. Never link without a match or the user's answer."
     ),
