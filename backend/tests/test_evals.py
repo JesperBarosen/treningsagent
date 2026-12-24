@@ -580,6 +580,22 @@ def test_a_case_file_kept_elsewhere_leaves_no_path_in_the_results_file(runner):
         run.main(["--resume", "t"])
 
 
+def test_a_run_shows_the_judge_the_turn_context_and_the_version_knows_it(monkeypatch):
+    seen = []
+    monkeypatch.setattr(run, "judge", lambda client, case, answer, results, usages=None: (seen.append(results), ([], []))[1])
+    monkeypatch.setattr(run.db, "ensure_auth_user", lambda conn, user_id: None)
+    monkeypatch.setattr(run, "delete_user", lambda conn, user_id: None)
+    monkeypatch.setattr(run, "seed", lambda *a: None)
+    monkeypatch.setattr(run.chat, "turn_context", lambda *a, **k: "Longest run 9 km.")
+    monkeypatch.setattr(run.chat, "run_turn_full", lambda *a, **k: types.SimpleNamespace(
+        reply="A", citations=[], citation_errors=[]))
+    run.run_case(None, FakeConn(), run.load_cases(["outdoor_v_grade"])[0], verbose=False)
+    assert "Longest run 9 km." in seen[0][0]
+    before = judge.version()
+    monkeypatch.setattr(judge, "given_text", lambda context: "other words")
+    assert judge.version() != before
+
+
 def test_the_judge_reads_what_the_coach_was_told_without_a_tool(monkeypatch):
     """A right number from the log was graded as made up, because the judge never saw the log."""
     seen = []

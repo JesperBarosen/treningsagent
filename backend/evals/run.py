@@ -70,7 +70,7 @@ import tools
 import training_profile
 from evals import case_format, local_db, report, transcripts
 from evals import results as results_file
-from evals.judge import Check, dim_of, judge
+from evals.judge import Check, dim_of, given_text, judge
 from evals.judge import version as judge_version
 from evals.results import case_failed
 
@@ -479,10 +479,6 @@ def result_text(content: str | list[dict]) -> str:
         elif b.get("type") == "text":
             parts.append(b.get("text", ""))
     return "\n".join(parts)
-
-
-def given_text(context: str) -> str:
-    return f"<given_to_the_coach_before_the_question>\n{context.strip()}\n</given_to_the_coach_before_the_question>"
 
 
 def tool_results_text(turn: list[dict]) -> list[str]:
