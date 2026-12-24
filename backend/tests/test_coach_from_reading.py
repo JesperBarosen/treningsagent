@@ -307,7 +307,8 @@ def test_which_pain_the_hangboard_loads(pain, loads):
     ("6 x 10 s on a 20mm edge", True), ("Hang cleans", False), ("Hang power cleans", False), ("Max hangs", True),
     ("Tension block pick-ups, 5 x 10 s", True), ("6 x 10 s half crimp on 20 mm", True), ("Maks heng 5 x 10 s", True),
     ("Pull-ups", False), ("Easy crimpy boulders", False),
-    ("Easy slab, no full crimp", False), ("Open crimp, 20 mm, 6 reps", True)])
+    ("Easy slab, no full crimp", False), ("Open crimp, 20 mm, 6 reps", True),
+    ("Half crimp, 5 x 10 seconds, 20 kg", True), ("5 x 10 sek, half crimp", True), ("Easy V2s, no full crimp", False)])
 def test_finger_training_is_found_by_name(title, found):
     assert plans.is_hangboard(hang(1, title)) is found
 

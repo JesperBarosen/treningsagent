@@ -1426,7 +1426,8 @@ _HANGBOARD = re.compile(r"hang[ -]?board|finger[ -]?board|finger (?:strength|tra
                         r"(?:dead|max|no)[ -]?hangs?\b|\dmm edge|\bmm edge|\bedge (?:hang|lift|pull)|crimp (?:block|lift|hang)|"
                         r"repeaters|beastmaker|fingerbrett|hengebrett|fingerstyrke|fingertrening|\bheng\b|tension block|block pick|"
                         # A grip alone is ordinary climbing; with seconds or an edge it is a hang.
-                        r"(?:half|full|open)[ -]crimp(?=.*\d ?(?:s|sec|mm)\b)|\d ?(?:s|sec|mm)\b.*(?:half|full|open)[ -]crimp", re.I)
+                        r"(?:half|full|open)[ -]crimp(?=.*(?<!v)\d ?(?:s|secs?|seconds?|sek\w*|mm)\b)|"
+                        r"(?<!v)\d ?(?:s|secs?|seconds?|sek\w*|mm)\b.*(?:half|full|open)[ -]crimp", re.I)
 _LEGS = re.compile(r"\b(?:shins?|cal(?:f|ves)|knees?|ankles?|foot|feet|toes?|heels?|hips?|hamstrings?|quads?|thighs?|"
                    r"glutes?|groins?|legs?|achilles|patellar?|peroneal|plantar|legg(?:en)?|kne(?:et)?|ankel(?:en)?|fot(?:en)?|hæl(?:en)?|hofte[nr]?|"
                    r"lår(?:et)?|lyske[n]?)\b", re.I)
