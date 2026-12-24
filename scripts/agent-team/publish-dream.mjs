@@ -40,7 +40,7 @@ export async function publishDream({ id, root, run, ask, log, digestFile, dryRun
   };
   const git = (...args) => call("git", args);
 
-  const url = tryGit(root, ["remote", "get-url", "--push", PRIVATE_REMOTE]);
+  const url = tryGit(root, ["remote", "get-url", "--push", "--all", PRIVATE_REMOTE]);
   const problem = privateRemoteProblem(url, tryGit(root, ["remote", "get-url", "--push", "origin"]));
   if (problem) stop(problem);
   let prs;
@@ -57,7 +57,7 @@ export async function publishDream({ id, root, run, ask, log, digestFile, dryRun
   const main = git("rev-parse", "refs/remotes/origin/main").trim();
   // The tree of origin/main with the dream's change in it. A conflict ends in status 1.
   const merged = run("git", ["merge-tree", "--write-tree", "--name-only", main, approved]);
-  if (merged.status !== 0) stop(`the dream and origin/main changed the same lines: ${String(merged.stdout).split("\n").slice(1, 6).filter(Boolean).join(", ") || String(merged.stderr).trim()}`);
+  if (merged.status !== 0) stop(`the dream and origin/main changed the same lines: ${String(merged.stdout).split("\n").slice(1, 6).filter(Boolean).join(", ") || String(merged.stderr).trim()}. Merge origin/main into ${baseOf(dream)}, push that branch to ${PRIVATE_REMOTE}, and run this again`);
   const tree = String(merged.stdout).trim().split("\n")[0];
   const message = `Add the ${id} dream memory\n\nMemory for the project's agents, built by the dream of ${m[1]}, reviewed in the private repo\nand checked for private text again before this commit.\n`;
   const sha = git("commit-tree", tree, "-p", main, "-m", message).trim();
@@ -68,6 +68,7 @@ export async function publishDream({ id, root, run, ask, log, digestFile, dryRun
   if (bad) stop(bad);
   if (!digestFile || !fs.existsSync(digestFile)) stop(`the transcript digest of this dream is gone (${digestFile ?? "no worktree"}), so copied sentences cannot be found. Publish from the PC that ran the dream, before its worktree is removed`);
   const source = shingles(fs.readFileSync(digestFile, "utf8"));
+  if (!source.size) stop(`the transcript digest is empty (${digestFile}), so copied sentences cannot be found`);
   const found = [...files.map((f) => [f.path, newText(f)]), ["the commit message", commitText(git, sha)]]
     .flatMap(([name, text]) => checkText(text, source).map((x) => `${name}: ${x.split(":")[0]}`));
   if (found.length) stop(`the privacy check found something. ${found.join("; ")}`);

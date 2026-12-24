@@ -2,7 +2,8 @@
 # Git's pre-push hook: a dream goes only to the private repo treningsagent-dreams.
 # Install it once per clone, for every worktree: node scripts/agent-team/publish-dream.mjs --install-hook
 # Arguments: the remote's name and address. Input: <local ref> <local sha> <remote ref> <remote sha>.
-# It refuses the name dream/*, and every other name for a commit that is only on a dream branch.
+# It refuses the name dream/*, and every other name for a commit that a dream made and that is not on origin
+# yet: its subject starts with "Dream <date>" (commitMessage in run-dream.mjs), also after a rename or a cherry-pick.
 url=${2%/}
 url=${url%.git}
 case "$url" in
@@ -13,23 +14,10 @@ stop() {
   echo "A dream reaches the public repo only through: node scripts/agent-team/publish-dream.mjs" >&2
   exit 1
 }
-refs=$(git for-each-ref --format='%(refname)' refs/heads/dream refs/remotes/dreams)
-dream=
-if [ -n "$refs" ]; then
-  # shellcheck disable=SC2086
-  dream=$(git rev-list $refs --not --remotes=origin) || { echo "pre-push: refused, git could not list the dream commits" >&2; exit 1; }
-fi
 while read -r local_ref local_sha remote_ref remote_sha; do
   case "$local_sha" in *[!0]*) ;; *) continue ;; esac # a deleted branch sends nothing
   case "$local_ref $remote_ref" in *refs/heads/dream/* | *refs/tags/dream*) stop "$remote_ref" ;; esac
-  [ -n "$dream" ] || continue
-  new=$(git rev-list "$local_sha" --not --remotes=origin) || stop "$remote_ref"
-  for c in $new; do
-    case "
-$dream
-" in *"
-$c
-"*) stop "$remote_ref" ;; esac
-  done
+  new=$(git log --format=%s "$local_sha" --not --remotes=origin) || stop "$remote_ref"
+  if printf '%s\n' "$new" | grep -Eq '^Dream [0-9]{4}-[0-9]{2}-[0-9]{2}'; then stop "$remote_ref"; fi
 done
 exit 0

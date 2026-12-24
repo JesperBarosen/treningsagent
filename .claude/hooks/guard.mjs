@@ -85,6 +85,12 @@ function checkCommand(command, startCwd) {
       if (target) cwd = path.resolve(cwd, nativePath(target.replace(/^~/, process.env.HOME ?? "~")));
       continue;
     }
+    if (publishesDream(first, words)) {
+      report(
+        `Blocked: publish-dream.mjs makes a dream public, and only the user runs it, in their own terminal. ` +
+          `docs/agent-team.md, "From private to public". You may run it with --dry-run.`,
+      );
+    }
     if (first !== "git" && first !== "git.exe") continue;
 
     // Global options before the subcommand; -C changes the folder.
@@ -117,6 +123,13 @@ function checkCommand(command, startCwd) {
   }
 }
 
+// Does this command start the publish script, also by an import in node -e? Commands that only read or name it pass.
+function publishesDream(first, words) {
+  if (/^(git|gh|cat|head|tail|less|grep|rg|sed|awk|ls|wc|diff|find|stat|echo|printf|get-content|select-string|get-childitem)(\.exe)?$/.test(first)) return false;
+  if (words.some((w) => ["--dry-run", "--install-hook", "--check"].includes(w))) return false;
+  return words.some((w) => /publish-dream(?!\.test)|publishDream/.test(w));
+}
+
 // A dream reaches the public repo only through publish-dream.mjs, which the user runs. Git's own pre-push
 // hook (scripts/agent-team/pre-push.sh) holds the same rule, so nothing may switch that hook off.
 function checkDream(dir, words, at) {
@@ -128,19 +141,21 @@ function checkDream(dir, words, at) {
   if (words[at] === "send-pack") block("git send-pack skips the pre-push check");
   if (words.includes("--no-verify") || words.some((w) => /core\.hookspath/i.test(w))) block("this push skips the pre-push check");
   const rest = words.slice(at + 1);
+  if (rest.includes("--delete") || rest.includes("-d")) return; // a deleted branch sends nothing
   const plain = rest.filter((w, i) => !w.startsWith("-") && !["-o", "--push-option", "--receive-pack", "--exec", "--repo"].includes(rest[i - 1]));
   const branch = git(dir, ["branch", "--show-current"]) || "HEAD";
   const repo = rest.find((w) => w.startsWith("--repo="))?.slice(7) ?? (rest.includes("--repo") ? rest[rest.indexOf("--repo") + 1] : null);
   const remote = plain[0] ?? repo ?? (git(dir, ["config", `branch.${branch}.pushRemote`]) || git(dir, ["config", "remote.pushDefault"]) || git(dir, ["config", `branch.${branch}.remote`]) || "origin");
-  if (isPrivateUrl(git(dir, ["remote", "get-url", "--push", remote]) || remote)) return;
+  if (isPrivateUrl(git(dir, ["remote", "get-url", "--push", "--all", remote]) || remote)) return;
   const refs = plain.slice(1);
   const every = rest.some((w) => ["--all", "--branches", "--mirror", "--tags"].includes(w)) || refs.some((r) => r.includes("*") || /^\+?:$/.test(r));
   if (every && git(dir, ["for-each-ref", "refs/heads/dream"])) block("this push takes every branch or tag, and a dream branch is here");
   for (const ref of refs.length ? refs : [branch]) {
     const [from, to = ""] = ref.replace(/^\+/, "").split(":");
+    if (!from) continue; // ":name" deletes
     const source = from === "HEAD" || from === "@" ? branch : from;
     if ([source, to].some((r) => /^(refs\/)?(heads\/)?dream\//.test(r))) block(`git push of ${ref} to ${remote}`);
-    if (from && holdsDream(dir, from)) block(`${ref} holds a commit of a dream`);
+    if (holdsDream(dir, source)) block(`${ref} holds a commit of a dream`);
   }
 }
 

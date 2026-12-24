@@ -28,7 +28,7 @@ import { checkText, shingles } from "./privacy-check.mjs";
 
 const REPORT_CHARS = 50000; // GitHub takes at most 65,536 characters in a PR body
 const ORIGIN_URL = ["remote", "get-url", "origin"];
-const DREAMS_URL = ["remote", "get-url", "--push", PRIVATE_REMOTE];
+const DREAMS_URL = ["remote", "get-url", "--push", "--all", PRIVATE_REMOTE];
 
 // The process runner for real use: an argument list, no shell, no question on the screen.
 export const realRun = (cwd) => (cmd, args) =>

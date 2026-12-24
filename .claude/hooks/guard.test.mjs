@@ -72,7 +72,7 @@ test("a dream is never pushed to a repo that is not the private one", () => {
   run("remote", "add", "origin", "https://github.com/o/treningsagent.git");
   run("remote", "add", "dreams", "https://github.com/o/treningsagent-dreams.git");
   run("update-ref", "refs/remotes/origin/main", "main");
-  run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-q", "-m", "dream");
+  run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-q", "-m", "Dream 2026-12-27: one topic");
   const sha = run("rev-parse", "HEAD");
   const no = (c) => assert.equal(exitCode(bash(c, repo)), 2, c);
   const yes = (c) => assert.equal(exitCode(bash(c, repo)), 0, c);
@@ -81,11 +81,22 @@ test("a dream is never pushed to a repo that is not the private one", () => {
   for (const c of ["git push https://github.com/o/treningsagent.git dream/2026-12-27", "git push --repo=origin", "git push -o x origin dream/2026-12-27", "git push --no-verify dreams dream/2026-12-27", "git -c core.hooksPath=/x push dreams dream/2026-12-27", "git send-pack x y"]) no(c);
   yes("git push dreams dream/2026-12-27");
   yes("git push origin main:refs/heads/other");
+  for (const c of ["git push origin --delete dream/2026-12-23", "git push origin :dream/2026-12-23"]) yes(c);
+  run("remote", "set-url", "--add", "--push", "dreams", "https://github.com/o/treningsagent-dreams.git");
+  run("remote", "set-url", "--add", "--push", "dreams", "https://github.com/o/treningsagent.git");
+  no("git push dreams dream/2026-12-27"); // it would go to both addresses
   run("checkout", "-q", "-b", "feature-y");
   no("git push -u origin feature-y"); // a branch that was made from the dream
   run("checkout", "-q", "-B", "feature-z", "main");
   yes("git push -u origin feature-z");
   no("git push --all origin");
+});
+
+test("only the user publishes a dream", () => {
+  const repo = repoOn("feature-p");
+  const script = "scripts/agent-team/publish-dream.mjs";
+  for (const c of [`node ${script} 2026-12-27`, `echo yes | node ${script} 2026-12-27`, `node -e "import('./${script}').then((m) => m.publishDream({}))"`, `cd scripts/agent-team && node publish-dream.mjs`, `winpty node ${script}`]) assert.equal(exitCode(bash(c, repo)), 2, c);
+  for (const c of [`node ${script} 2026-12-27 --dry-run`, `node ${script} --install-hook`, `cat ${script}`, `git diff -- ${script}`, `node --test scripts/agent-team/publish-dream.test.mjs`]) assert.equal(exitCode(bash(c, repo)), 0, c);
 });
 
 test("git commit and push on main are blocked, on a branch they pass", () => {

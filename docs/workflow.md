@@ -59,7 +59,12 @@ The log says "opened" with the link, or which gate stopped it. When it opened a 
 2. In the main folder, run `node scripts/agent-team/publish-dream.mjs <date>`. Read the lines that it shows, and type `yes`.
 3. Open the public PR with the command that it prints, and merge it. Then remove the dream's worktree.
 
-When a gate stopped it, the commit is only on the local branch. Fix what the log names. A dream never goes through `/open-pr`: the push checks refuse it. Off: `scripts/register-dream-task.ps1 -Off`.
+When a gate stopped it, the commit is only on the local branch `dream/<date>`, and its notes are already closed. Fix what the log names in the dream's worktree, with `git commit --amend`. Then send it to the private repo yourself, and go on from step 1:
+```powershell
+git push --atomic dreams dream/<date>~1:refs/heads/base/<date> dream/<date>
+gh pr create --repo <you>/treningsagent-dreams --base base/<date> --head dream/<date> --fill
+```
+A dream never goes through `/open-pr`: the push checks refuse it. Off: `scripts/register-dream-task.ps1 -Off`.
 
 ## Check the harness
 

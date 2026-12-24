@@ -1,5 +1,5 @@
 // Shared helpers for the agent-team scripts (inbox, digest, apply-dream, eval, run-dream).
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -71,9 +71,18 @@ export function readJson(file, fallback) {
   }
 }
 
+// Through a second file: a reader never sees half of it.
 export function writeJson(file, value) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(value, null, 2) + "\n");
+  const text = JSON.stringify(value, null, 2) + "\n";
+  const temp = `${file}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(temp, text);
+    fs.renameSync(temp, file);
+  } catch {
+    fs.rmSync(temp, { force: true }); // Windows refuses the rename while another program has the file open
+    fs.writeFileSync(file, text);
+  }
 }
 
 // A hash over every file in a folder (names and bytes). run-dream takes it of .dream/input before the
@@ -106,6 +115,9 @@ export const day = (d = new Date()) => d.toISOString().slice(0, 10);
 // result, and rate_limit_event with the week's usage (0 to 1). Returns the result (null without one) and
 // saves the usage as the status line does, so the +5 points stop and the clock see it during a dream.
 export const STREAM = ["--output-format", "stream-json", "--verbose"];
+// The stream holds the text of every file that Claude read. Node kills a child at 1 MB of output by default.
+export const STREAM_BUFFER = 512 * 1024 * 1024;
+export const headless = (args, opts = {}, cmd = "claude") => spawnSync(cmd, args, { encoding: "utf8", input: "", maxBuffer: STREAM_BUFFER, ...opts });
 export function readStream(stdout, dir = inboxDir()) {
   let result = null;
   for (const line of String(stdout ?? "").split("\n")) {
@@ -117,7 +129,8 @@ export function readStream(stdout, dir = inboxDir()) {
     }
     if (e?.type === "result") result = e;
     const used = e?.type === "rate_limit_event" ? e.rate_limit_info?.unifiedWindows?.seven_day?.utilization : null;
-    if (typeof used === "number") {
+    // A share of the week. Another unit would stop every dream, so it is left out, and the report says that the stop could not check.
+    if (typeof used === "number" && used >= 0 && used <= 2) {
       const five = e.rate_limit_info.unifiedWindows.five_hour?.utilization;
       writeJson(path.join(dir, "usage.json"), { at: new Date().toISOString(), seven_day_used_percentage: Math.round(used * 100), five_hour_used_percentage: typeof five === "number" ? Math.round(five * 100) : null });
     }

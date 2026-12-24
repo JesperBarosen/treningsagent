@@ -30,7 +30,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { AGENTS, day, git, inboxDir, inputHash, parseArgs, readJson, readStream, repoRoot, STREAM, writeJson } from "./lib.mjs";
+import { AGENTS, day, git, headless, inboxDir, inputHash, parseArgs, readJson, readStream, repoRoot, STREAM, STREAM_BUFFER, writeJson } from "./lib.mjs";
 import { reportSections, settleNewCases } from "./apply-dream.mjs";
 import { changedAgents } from "./eval.mjs";
 import { CASES_PER_DREAM, applyPlan, openCases, planLine, planNotes, writeCaseInput } from "./case-queue.mjs";
@@ -113,7 +113,7 @@ export function commitMessage(report, date) {
 export const output = (r) => (String(r.stdout ?? "").trim() || String(r.stderr ?? "").trim() || (r.error ? String(r.error.message) : ""));
 
 function run(cmd, args, opts = {}) {
-  return spawnSync(cmd, args, { encoding: "utf8", input: "", ...opts });
+  return spawnSync(cmd, args, { encoding: "utf8", input: "", maxBuffer: STREAM_BUFFER, ...opts });
 }
 
 function gitOk(dir, args) {
@@ -269,10 +269,10 @@ export function main({ argv = process.argv.slice(2), prRun = null } = {}) {
     let dreamJson = {};
     let dreamOk = false;
     if (process.env.DREAM_FAKE_DREAMER) {
-      // Tests only. A fake may print the dreamer's JSON result (e.g. with permission_denials).
+      // Tests only. A fake may print Claude's stream, or only the JSON result (e.g. with permission_denials).
       const r = run("node", [process.env.DREAM_FAKE_DREAMER, wt], { cwd: wt });
       try {
-        dreamJson = JSON.parse(String(r.stdout ?? "").trim() || "{}") ?? {};
+        dreamJson = readStream(r.stdout) ?? JSON.parse(String(r.stdout ?? "").trim() || "{}") ?? {};
       } catch {
         dreamJson = {};
       }
@@ -280,7 +280,7 @@ export function main({ argv = process.argv.slice(2), prRun = null } = {}) {
       const denied = Array.isArray(dreamJson.permission_denials) ? dreamJson.permission_denials : [];
       dreamOk = dreamClean({ error: r.error, isError: dreamJson.is_error, subtype: dreamJson.subtype, denials: denied });
     } else {
-      const r = run("claude", ["-p", "/dream", "--agent", "dreamer", "--permission-mode", "dontAsk",
+      const r = headless(["-p", "/dream", "--agent", "dreamer", "--permission-mode", "dontAsk",
         // An Edit rule covers Write too. "Write(.dream/**)" is denied in dontAsk mode (checked 15 Dec).
         "--allowedTools", "Read,Grep,Glob,Edit(.dream/**),Bash(git log:*),Bash(git show:*),Bash(git diff:*)",
         "--max-budget-usd", budget, "--max-turns", String(DREAM_TURNS), ...STREAM], { cwd: wt, timeout: DREAM_MINUTES * 60 * 1000, env: { ...process.env, CLOCK_LIMIT_MIN: String(DREAM_MINUTES) } });
