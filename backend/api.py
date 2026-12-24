@@ -811,6 +811,7 @@ class PlanContext(BaseModel):
     recent_runs: list[dict] | None = None
     faster_than_default: bool | None = None
     checked_on: str | None = None
+    injuries_seen: str | None = None
 
 
 class PlanIn(BaseModel):
