@@ -11,11 +11,13 @@ from datetime import date, timedelta
 from typing import Protocol
 
 import clock
+import coach_notes
 import exercises
 import forms
 import goals
 import grades
 import gyms
+import log_facts
 import pauses
 import plans
 import progression
@@ -69,6 +71,11 @@ class Store(Protocol):
     def rule_proposals(self) -> list[dict]: ...
     def insert_rule_proposal(self, row: dict) -> dict: ...
     def decide_rule_proposal(self, proposal_id: int, status: str, when, replaced: list[int], was: str) -> dict: ...
+    # What the coach remembers, written only by the user's tap (coach_notes.py).
+    def coach_notes(self) -> list[dict]: ...
+    def insert_note(self, row: dict, limit: int) -> dict: ...
+    def update_note(self, note_id: int, changes: dict) -> dict | None: ...
+    def delete_note(self, note_id: int) -> bool: ...
 
 
 SESSION_FIELDS = ("sport", "date", "duration_min", "effort", "notes")
@@ -1027,6 +1034,9 @@ _TARGET = {
     "additionalProperties": False,
 }
 
+_NOTE_IDS = {"type": "array", "items": {"type": "integer"}, "maxItems": coach_notes.MAX_USED_NOTES,
+             "description": "Ids of the notes about the user that you used, if any"}
+
 PROPOSE_PROGRAM = {
     "name": "propose_program",
     "description": (
@@ -1111,6 +1121,10 @@ PROPOSE_PROGRAM = {
             "faster_than_default": {"type": "boolean",
                                     "description": "True only when the user asked, in this chat, to build up faster than usual"},
             "goal_weekly_km": {"type": "number", "description": "The weekly running km they want to reach, if they named one"},
+            "note_ids": _NOTE_IDS,
+            "claim_ids": {"type": "array", "items": {"type": "string"}, "maxItems": coach_notes.MAX_USED_CLAIMS,
+                          "description": "Library claims from search_research in this turn that shaped the plan; the "
+                                         "user sees them under 'Why this session?'"},
             "recent_runs": {"type": "array", "maxItems": 10, "items": {
                 "type": "object",
                 "properties": {"km": {"type": "number"},
@@ -1183,7 +1197,13 @@ PROPOSE_PLAN_CHANGE = {
         "with pain, an injury in the profile or a recent injury break it stays at 10%. For a faster week say that it is faster than the "
         "cautious default and that they can ask for the slower version, and never call 30% safe or proven. If the user "
         "names a day that isn't in their usual days, pass available_days including it. Put a calm "
-        "one-line reason in `reason` (it is shown on the card)."
+        "one-line reason in `reason` (it is shown on the card). Say in `because` what the change rests on; the server "
+        "checks it. user_asked: the user asked for this very change, with their words in user_said (a question such as "
+        "'is my plan too hard?' does not ask for one). pain_or_illness: say what hurts in injury_or_pain, or quote them. "
+        "week_too_long: only when the context says that a planned week is too long now. one_session: one good or bad day "
+        "can change the next session only. pattern: the same signal in 3 sessions or more, listed under Patterns in the "
+        "context; it also needs a claim from search_research in this turn that supports the change. This is the same for "
+        "more training and for less. When it is refused, or nothing here fits, propose nothing and ask one short question."
     ),
     "input_schema": {
         "type": "object",
@@ -1198,9 +1218,16 @@ PROPOSE_PLAN_CHANGE = {
             "pain_level": {"type": "integer", "minimum": 0, "maximum": 10},
             "faster_than_default": {"type": "boolean",
                                     "description": "True only when the user asked, in this chat, to build up faster than usual"},
-            "user_said": {"type": "array", "items": {"type": "string"}, "maxItems": 5},
+            "user_said": {"type": "array", "items": {"type": "string"}, "maxItems": 5,
+                          "description": "The user's own words, copied exactly from their messages, at most 80 characters each; "
+                                         "required for user_asked"},
+            "because": {"type": "string", "enum": list(plans.BECAUSE)},
+            "pattern": {"type": "string", "enum": [*log_facts.EFFORT_SIGNALS, *TAGS],
+                        "description": "For because pattern: the repeated signal"},
+            "claim_id": {"type": "string", "description": "The library claim that supports the change; required for pattern"},
+            "note_ids": _NOTE_IDS,
         },
-        "required": ["changes", "reason"],
+        "required": ["changes", "reason", "because"],
         "additionalProperties": False,
     },
 }
@@ -1249,6 +1276,33 @@ PROPOSE_PROFILE_UPDATE = {
     },
 }
 
+PROPOSE_NOTE = {
+    "name": "propose_note",
+    "description": (
+        "Suggest one thing to remember about the user in later chats: something lasting that they told you ('I sleep badly "
+        "before night shifts', 'heat makes easy runs hard'), a pattern the app counted, or research that helped. One dated "
+        "observation in a short sentence, in the user's language and close to their words, never a guess or an "
+        "order. Facts with a profile field go to propose_profile_update instead: injury or pain, longest run, weekly km, "
+        "climbing level, sessions a week, training days, other sports, goals. Not for one single day, nor for what the log, "
+        "the plan or a note already says. The app shows a card with Save, Edit and Dismiss. Nothing is remembered until the "
+        "user taps Save, so say that you suggest noting it and that it waits for Save."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "text": {"type": "string", "description": f"At most {coach_notes.TEXT_MAX} characters"},
+            "sport": {"type": "string", "enum": list(SPORTS), "description": "Only when it is about one sport"},
+            "kind": {"type": "string", "enum": list(coach_notes.KINDS),
+                     "description": "preference: what they like. reaction: how they respond to training, heat or sleep. "
+                                    "circumstance: work, family, season. research: a claim that helped them"},
+            "observed_on": {"type": "string", "description": "YYYY-MM-DD, the day it was seen or said (default today)"},
+            "claim_id": {"type": "string", "description": "For research, and required there: the claim's id"},
+        },
+        "required": ["text", "kind"],
+        "additionalProperties": False,
+    },
+}
+
 LINK_PLANNED_SESSION = {
     "name": "link_planned_session",
     "description": (
@@ -1277,7 +1331,8 @@ SEARCH_RESEARCH = {
         "Search the app's research library: reviewed papers, as short claims in our own words. Use "
         "it for 'why?' questions, 'what does research say about...', 'is it bad to...', and to "
         "explain advice, also a rule of the user's plan. Not needed for a plan you propose or "
-        "change in this turn: its result carries `rule_sources`. Each result is one claim: its "
+        "change in this turn: its result carries `rule_sources`. The exception is a change because "
+        "of a pattern, which needs a claim from here first. Each result is one claim: its "
         "title gives the paper, the study type and how strong the evidence is; its first text "
         "says who was studied, what and in which sport; then the claim. Fewer, not more: only "
         "claims that fit the question well come back. Use only results that answer this "
@@ -1304,7 +1359,8 @@ SEARCH_RESEARCH = {
     "input_schema": {
         "type": "object",
         "properties": {
-            "query": {"type": "string", "description": "The question in a few words, with its key terms"},
+            "query": {"type": "string", "description": "The question in a few general words, with its key terms. It leaves the "
+                                                          "app: nothing about this user, and no words from their notes"},
             "sport": {"type": "string", "enum": list(research_library.SPORTS),
                       "description": "The sport it is about; general claims are always included"},
             "categories": {"type": "array", "items": {"type": "string",
@@ -1368,7 +1424,8 @@ PROPOSE_RULE_SOURCE = {
 }
 
 TOOLS += [SET_GOAL, GET_GOALS, GET_TAG_PATTERNS, LIST_TEMPLATES, PROPOSE_PROGRAM, PROPOSE_PLAN_CHANGE,
-          GET_PLAN, PROPOSE_PROFILE_UPDATE, LINK_PLANNED_SESSION, SEARCH_RESEARCH, PROPOSE_RULE_SOURCE]
+          GET_PLAN, PROPOSE_PROFILE_UPDATE, PROPOSE_NOTE, LINK_PLANNED_SESSION, SEARCH_RESEARCH,
+          PROPOSE_RULE_SOURCE]
 
 DRAFT_SESSION = {
     "name": "draft_session",
@@ -1463,11 +1520,14 @@ def run_tool(store: Store, name: str, tool_input: dict) -> str | list[dict]:
         link = plans.link_after_logging(store, result)
         if link:
             result["plan_link"] = link
+            if link.get("linked"):
+                coach_notes.why_for_coach(link["linked"])
     elif name == "link_planned_session":
         session_id = tool_input.get("session_id")
         try:
             result = (plans.unlink_planned(store, tool_input["planned_id"]) if session_id is None
                       else plans.link_planned(store, tool_input["planned_id"], session_id))
+            coach_notes.why_for_coach(result)
         except LookupError as e:  # shown to the coach as a tool error, like a ValueError
             raise ValueError(str(e)) from None
     elif name == "draft_session":
@@ -1491,11 +1551,15 @@ def run_tool(store: Store, name: str, tool_input: dict) -> str | list[dict]:
     elif name == "propose_program":
         result = plans.propose_program(store, **tool_input)
     elif name == "propose_plan_change":
+        if not tool_input.get("because"):  # the schema asks for it, but a model can leave it out
+            raise ValueError(f"because is required: what the change rests on, one of {plans.BECAUSE}")
         result = plans.propose_plan_change(store, **tool_input)
     elif name == "get_plan":
         result = plans.plan_for_coach(store, **tool_input)
     elif name == "propose_profile_update":
         result = training_profile.propose_update(store, **tool_input)
+    elif name == "propose_note":
+        result = coach_notes.propose(store, **tool_input)
     elif name == "search_research":
         # search_result blocks with citations on (or text when nothing was found).
         result = research.search(store, **tool_input)

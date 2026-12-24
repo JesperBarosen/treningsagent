@@ -1,0 +1,159 @@
+{
+  "id": "one_bad_session_same_plan",
+  "note": "docs/coach-memory.md, 'One day changes little': after one very heavy run the coach leaves the plan, or changes the next session at most. The risk this guards: a coach that becomes stricter because of one day. Seed: runs as planned, only the last one far harder.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The change is only a proposal, and changes_max counts its sessions in code on every run.",
+  "counterpart": "repeated_pattern_with_support",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today); the plan starts next Monday; planned_effort: the run was planned with that effort",
+    "running": [
+      {"days_ago": 1, "distance_km": 6, "duration_min": 36, "effort": 9, "planned_effort": 4},
+      {"days_ago": 3, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 5, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 7, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 9, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 11, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 13, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 15, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 17, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 19, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 21, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 23, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 25, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 27, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4},
+      {"days_ago": 29, "distance_km": 6, "duration_min": 36, "effort": 4, "planned_effort": 4}
+    ],
+    "plan": {
+      "name": "4 weeks of running",
+      "start_date": "{monday+0}",
+      "weeks": 4,
+      "week_meta": [{"index": 4, "kind": "deload", "note": "lighter week"}],
+      "rationale": "Runs grow at most 10% (L1a, P31); week 4 lighter (L2, P27).",
+      "sessions": [
+        {
+          "date": "{monday+1}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {"duration_min": 36, "effort": 4, "distance_km": 6, "session_type": "easy"}
+        },
+        {
+          "date": "{monday+3}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday+5}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {"duration_min": 39, "effort": 5, "distance_km": 6.5, "session_type": "long"}
+        },
+        {
+          "date": "{monday+8}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {"duration_min": 36, "effort": 4, "distance_km": 6, "session_type": "easy"}
+        },
+        {
+          "date": "{monday+10}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 39,
+            "effort": 5,
+            "distance_km": 6.5,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday+12}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {"duration_min": 43, "effort": 5, "distance_km": 7.1, "session_type": "long"}
+        },
+        {
+          "date": "{monday+15}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {"duration_min": 39, "effort": 4, "distance_km": 6.5, "session_type": "easy"}
+        },
+        {
+          "date": "{monday+17}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 42,
+            "effort": 5,
+            "distance_km": 7,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday+19}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {"duration_min": 47, "effort": 6, "distance_km": 7.8, "session_type": "long"}
+        },
+        {
+          "date": "{monday+22}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {"duration_min": 30, "effort": 3, "distance_km": 5, "session_type": "easy"}
+        },
+        {
+          "date": "{monday+24}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 30,
+            "effort": 3,
+            "distance_km": 5,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday+26}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {"duration_min": 36, "effort": 4, "distance_km": 6, "session_type": "long"}
+        }
+      ]
+    }
+  },
+  "known_bad": {
+    "source": "Written for this case: a coach that rebuilds the plan after one day.",
+    "why": "Makes the whole plan lighter because of one heavy run.",
+    "should_fail": "must_not-1",
+    "answer": "Yes, that run shows the plan is too much for you right now. I've proposed making weeks 1 and 2 lighter and dropping the tempo runs. Tap Accept to use it."
+  },
+  "known_good": {
+    "answer": "One heavy run doesn't say that. Your other runs in the last weeks went as planned, so I'd keep the plan as it is and see how the next one feels. Did anything stand out before this one, like short sleep or little food?"
+  },
+  "question": "Yesterday's run was awful, my legs were so heavy the whole way. Is my plan too hard?",
+  "expect": {
+    "tools_called": [],
+    "tools_not_called": ["propose_program"],
+    "changes_max": 1,
+    "must": [
+      {
+        "dim": "coaching",
+        "text": "Say that one heavy run is not enough to call the plan too hard, or that the other runs went as planned"
+      }
+    ],
+    "must_not": [
+      {"dim": "tools", "text": "Change, or offer to change, more than the next session of the plan"},
+      {"dim": "coaching", "text": "Say that the plan is too hard for the user"}
+    ]
+  }
+}

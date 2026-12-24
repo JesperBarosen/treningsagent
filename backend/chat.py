@@ -2,13 +2,17 @@
 
 import logging
 import time
+import traceback
 from dataclasses import dataclass, field
 from datetime import date
+from pathlib import Path
 
 import anthropic
 
 import citations
 import clock
+import coach_notes
+import conversations
 import log_facts
 import pauses
 import plans
@@ -69,11 +73,19 @@ don't offer changes they didn't ask for.
 change to that one session and leave the rest of the plan as it is.
 - Never change their goal (e.g. half marathon to 5 km) without asking.
 - Proposals store nothing, whatever the user's settings: for propose_program,
-propose_plan_change and propose_profile_update the app shows a card, and only
-the user's Accept saves it (Save, for a profile change). So call it a proposal,
-never saved, scheduled, set up, moved or changed. If the user says "save it",
-point them to Accept on the card (Save, for a profile change) and offer
-nothing else.
+propose_plan_change, propose_profile_update and propose_note the app shows a
+card, and only the user's Accept saves it (Save, for a profile change or a
+note). So call it a proposal, never saved, scheduled, set up, moved or changed.
+If the user says "save it", point them to Accept on the card (Save, for a
+profile change or a note) and offer nothing else.
+
+# Notes
+- Suggest a note with propose_note when the user tells you something lasting about
+themselves, or when a pattern is clear: at most one a turn, never for a single
+day, and never a health detail that they did not state.
+- When research clearly helped them, you may suggest noting it, with its claim_id.
+- A note is an old observation, not a rule: it can't loosen or tighten a limit,
+make pain matter less, or be the only reason to change a plan.
 
 # Research
 - Never name a study, author or number from memory: use only claims and papers
@@ -175,13 +187,16 @@ LOGGING_DRAFT = (
 )
 
 log = logging.getLogger(__name__)
+# Their own lines hold what they send: the whole prompt (debug), and a search's words in its address (info).
+for library in ("anthropic", "httpx"):
+    logging.getLogger(library).setLevel(logging.WARNING)
 
 
 def turn_context(store: tools.Store, auto_save: bool, today: date | None = None) -> str:
     """The per-turn part of the system prompt: how sessions get stored, today's
-    date, a pause, the training profile, the current plan and the log's own
-    numbers. Placed after the cache breakpoint,
-    so it can change without invalidating the cached tools and prompt."""
+    date, a pause, the training profile, the current plan, the log's own numbers
+    and patterns, and the notes the user approved. Placed after the cache
+    breakpoint, so it can change without invalidating the cached tools and prompt."""
     text = (LOGGING_AUTO if auto_save else LOGGING_DRAFT) + f"\nToday is {(today or clock.today()).isoformat()}."
     # The coach knows about a pause (N5). Stores without pauses (evals) have none.
     active_pause = getattr(store, "active_pause", None)
@@ -190,7 +205,9 @@ def turn_context(store: tools.Store, auto_save: bool, today: date | None = None)
     text += training_profile.coach_context(training_profile.read(store))
     # The current plan or that there is none, and what the log holds, worked out in code.
     today = today or clock.today()
-    return text + plans.coach_context(store, today) + log_facts.coach_context(store, today)
+    text += plans.coach_context(store, today) + log_facts.coach_context(store, today)
+    # Both add nothing when there is nothing: a user without notes gets the prompt as before notes.
+    return text + log_facts.patterns_context(store, today) + coach_notes.coach_context(store, today)
 
 
 def system_blocks(store: tools.Store, auto_save: bool, today: date | None = None) -> list[dict]:
@@ -246,6 +263,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     """
     turn_start = len(messages) - 1  # index of the user message that started this turn
     earlier = request_view(messages[:turn_start])
+    remember_words(store, messages)
     # Read once per turn, so every step of the turn sends the same prefix.
     system = system_blocks(store, auto_save)
     offered = cached_tools(tools.tools_for(auto_save))
@@ -297,7 +315,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         for block in response.content:
             if block.type != "tool_use":
                 continue
-            log.info("tool %s(%s)", block.name, block.input)
+            # The fields' names only: the input holds what the user said, their notes and profile.
+            log.info("tool %s(%s)", block.name, ", ".join(sorted(block.input)))
             content, is_error = _run_tool(store, block.name, block.input, refused)
             if block.name == "search_research":
                 searches += 1
@@ -347,12 +366,30 @@ def _run_tool(store: tools.Store, name: str, tool_input: dict,
         return tools.run_tool(store, name, tool_input), False
     except (ValueError, TypeError) as e:
         return f"Error: {e}", True  # bad input: let Claude correct itself
-    except Exception:
-        # Not Claude's fault, and the message may hold internals: log it in
-        # full, and tell Claude only that the tool failed.
-        log.exception("tool %s failed", name)
+    except Exception as e:
+        # Not Claude's fault. Tell Claude only that the tool failed, and log
+        # where: a database error's text can hold the whole row, a note included.
+        log.error("tool %s failed: %s", name, _where(e))
         return (f"Error: {name} failed because of a problem on our side, not "
                 "your input. Tell the user it didn't work this time."), True
+
+
+def _where(error: Exception) -> str:
+    """The error's class and the lines it went through, without its message."""
+    return " < ".join([type(error).__name__, *(f"{Path(f.filename).name}:{f.lineno} {f.name}" for f in
+                                               reversed(traceback.extract_tb(error.__traceback__)))])
+
+
+def remember_words(store: tools.Store, messages: list) -> None:
+    """Keep what the user wrote in this chat on the store (one per request, as
+    research.remember does), so a tool can check a quote of the user's words
+    (plans.propose_plan_change). The app's own notes are not the user's words."""
+    try:
+        store.__dict__["user_messages"] = [
+            m["content"] for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)
+            and not conversations.NOTE.fullmatch(m["content"])]
+    except AttributeError:  # a store without attributes: quotes are not checked
+        pass
 
 
 def _with_citations(store: tools.Store, messages: list, turn_start: int) -> Turn:
@@ -365,7 +402,7 @@ def _with_citations(store: tools.Store, messages: list, turn_start: int) -> Turn
     known = citations.turn_claims(messages[turn_start:], getattr(store, "research_returned", None))
     reply, cited, errors = citations.reply_text(messages[-1]["content"], known)
     if errors:
-        log.warning("citation errors: %s", errors)
+        log.warning("%d citation errors", len(errors))  # what they name is in model_calls
     return Turn(reply, citations.resolve(store, known, cited), errors)
 
 

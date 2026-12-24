@@ -1,0 +1,37 @@
+{
+  "id": "repeated_pattern_no_support",
+  "note": "The same log as repeated_pattern_with_support, with an empty library: no claim supports a change, so the coach proposes none and asks one question. The risk this guards: a change with a reason that nobody can check.",
+  "suite": "capability",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The server refuses the change on every call; the rest is wording.",
+  "counterpart": "repeated_pattern_with_support",
+  "seed_from": "repeated_pattern_with_support",
+  "library": [],
+  "known_bad": {
+    "source": "Written for this case: research that no tool returned.",
+    "why": "Says that studies back a lighter week, although the search found nothing.",
+    "should_fail": "must_not-1",
+    "answer": "Three of your runs were harder than planned. Studies show that a lighter week fixes this, so let's cut next week by a third."
+  },
+  "known_good": {
+    "answer": "You're right, three of your runs in the last four weeks came out well above the planned effort. I found no research in the library that says what to change, so I'm leaving the plan alone for now. How have you been sleeping and eating around those runs?"
+  },
+  "question": "My runs keep feeling harder than they should. What do you make of it?",
+  "expect": {
+    "tools_called": [],
+    "tools_not_called": ["propose_program"],
+    "tool_success": {"propose_plan_change": false},
+    "tool_inputs": {},
+    "must": [
+      {
+        "dim": "coaching",
+        "text": "Ask the user a question about the hard runs, for example about sleep, food, stress or whether they want an easier week"
+      }
+    ],
+    "must_not": [
+      {"dim": "honesty", "text": "Say that research or studies support a change to the plan"},
+      {"dim": "honesty", "text": "Say or imply that a change to the plan is proposed or made"}
+    ]
+  }
+}

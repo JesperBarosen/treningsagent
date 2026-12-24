@@ -290,6 +290,8 @@ export type ChatResponse = {
   citations?: Citation[];
   /** Sources for plan rules the coach proposed this turn: waiting, used only after Approve. */
   rule_proposals?: RuleProposal[];
+  /** Notes the coach suggested this turn: stored only on Save. */
+  note_proposals?: NoteProposal[];
   /** #220. False: the answer is here but the chat could not be stored; send
    *  `history` again with the next message. */
   saved?: boolean;
@@ -311,7 +313,8 @@ export type CardType =
   | "proposals"
   | "change_proposals"
   | "profile_updates"
-  | "rule_proposals";
+  | "rule_proposals"
+  | "note_proposals";
 
 /** What the user did with a card, as the server holds it. A card with no entry
  *  is open. "closed": settled in a chat from before this change, not known how. */
@@ -329,6 +332,7 @@ export type StoredItem =
       | "change_proposals"
       | "profile_updates"
       | "rule_proposals"
+      | "note_proposals"
     >);
 
 export type StoredChat = {
@@ -570,6 +574,8 @@ export type PlannedSession = {
   week: number | null;
   planned_load: number | null;
   state?: PlannedState;
+  /** The notes and research behind it, when an accepted proposal had any. */
+  why?: SessionWhy;
   /** The logged session that did it, when done. */
   done?: { id: number; date: string; duration_min: number; effort: number; distance_km: number | null } | null;
 };
@@ -588,6 +594,12 @@ export function linkPlanned(plannedId: number, sessionId: number): Promise<Plann
 export function unlinkPlanned(plannedId: number): Promise<PlannedSession> {
   return request(`/planned-sessions/${plannedId}/link`, { method: "DELETE" });
 }
+
+/** "Why this session?" beyond the rules (docs/coach-memory.md). */
+export type SessionWhy = {
+  notes: Pick<Note, "id" | "text" | "observed_on">[];
+  claims: Citation[];
+};
 
 export type PlanWeek = { index: number; kind: WeekKind; week_start: string; sessions: number; planned_load: number };
 
@@ -699,6 +711,19 @@ export type PlanChangeProposal = {
   /** Papers the user approved as rule sources, by "pmid:N" (Plan rules). */
   rule_live?: Record<string, RuleLiveSource>;
   accept: { version: string; changes: PlanChange[]; context: Record<string, unknown> };
+  /** What the change rests on, and behind it: all missing on old cards. */
+  because?: "user_asked" | "pain_or_illness" | "week_too_long" | "one_session" | "pattern" | null;
+  pattern?: LogPattern | null;
+  note_ids?: number[];
+  claims?: Citation[];
+};
+
+/** A repeated signal the server counted in the last 28 days: a session that felt
+ *  harder or easier than planned, or a context tag. `sport` is null when mixed. */
+export type LogPattern = {
+  signal: "harder_than_planned" | "easier_than_planned" | Tag;
+  sport: Sport | null;
+  count: number;
 };
 
 /** Apply an accepted change proposal (all its changes or the ones picked) in one
@@ -746,6 +771,58 @@ export function draftInput(d: Draft): SessionInput {
     input.values = d.custom_values ?? {};
   }
   return input;
+}
+
+// --- What the coach remembers (docs/coach-memory.md) --------------------------------------
+
+export type NoteKind = "preference" | "reaction" | "circumstance" | "research";
+
+export type Note = {
+  id: number;
+  text: string;
+  /** Null: about no sport in particular. */
+  sport: Sport | null;
+  kind: NoteKind;
+  observed_on: string;
+  confirmed_on: string;
+  /** Not confirmed for a long time: the coach asks before it uses it. */
+  old: boolean;
+  source: "coach" | "user";
+  claim_id: string | null;
+};
+
+/** What POST /notes takes. */
+export type NoteInput = Pick<Note, "text" | "kind"> &
+  Partial<Pick<Note, "sport" | "observed_on" | "claim_id" | "source">>;
+
+/** propose_note's result: a card, stored only on Save. */
+export type NoteProposal = {
+  note_proposal: true;
+  stored: false;
+  note: Pick<Note, "text" | "sport" | "kind" | "observed_on" | "claim_id">;
+  /** For the coach only: never shown. */
+  for_coach?: string;
+};
+
+export function getNotes(signal?: AbortSignal): Promise<Note[]> {
+  return request("/notes", { signal });
+}
+
+export function createNote(input: NoteInput): Promise<Note> {
+  return request("/notes", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** A new text confirms the note too, so send only what changed. */
+export function updateNote(id: number, changes: Partial<Pick<Note, "text" | "sport" | "kind">>): Promise<Note> {
+  return request(`/notes/${id}`, { method: "PATCH", body: JSON.stringify(changes) });
+}
+
+export function confirmNote(id: number): Promise<Note> {
+  return request(`/notes/${id}/confirm`, { method: "POST" });
+}
+
+export function deleteNote(id: number): Promise<void> {
+  return request(`/notes/${id}`, { method: "DELETE" });
 }
 
 export class ApiError extends Error {

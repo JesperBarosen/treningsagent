@@ -13,6 +13,7 @@ import { RowMenu } from "@/components/row-menu";
 import { Button, HIT_AREA_Y, OfflineHint, Skeleton } from "@/components/states";
 import { asSession, DraftCard } from "@/components/draft-card";
 import Link from "@/components/app-link";
+import { NoteProposalCard } from "@/components/note-proposal-card";
 import { PlanChangeCard } from "@/components/plan-change-card";
 import { PlanProposalCard } from "@/components/plan-proposal-card";
 import { CitationChip, PaperSheet } from "@/components/paper-sheet";
@@ -23,6 +24,7 @@ import { changeLines } from "@/lib/profile";
 import {
   ApiError,
   applyPlanChange,
+  createNote,
   createPlan,
   createSession,
   deleteConversation,
@@ -39,6 +41,7 @@ import {
   type Citation,
   type Draft,
   type Plan,
+  type NoteProposal,
   type PlanChangeProposal,
   type PlanLink,
   type PlanProposal,
@@ -130,6 +133,9 @@ export const ruleNote = (p: RuleProposal, decision: RuleDecision) =>
     : decision === "reject"
       ? `[User chose not to use ${p.cite} (pmid:${p.pmid}) for ${p.code}. The rule is unchanged.]`
       : `[User stopped using ${p.cite} (pmid:${p.pmid}) for ${p.code}. The rule is back to its default.]`;
+/** Without the note's words: a deleted note must not live on in the chat's history. */
+export const savedMemoryNote = (id: number) => `[User saved the note (id ${id}).]`;
+export const dismissedMemoryNote = "[User dismissed the note. Nothing was stored.]";
 export const dismissedProfileNote = (u: ProfileUpdate) =>
   `[User dismissed the profile change: ${profileChange(u)}. Nothing was stored.]`;
 /** The link between a logged session and a planned one changed on its card (#117). */
@@ -779,6 +785,26 @@ export function Chat() {
     );
   }
 
+  /** A suggested note was saved or dismissed: update its card and tell the coach. */
+  function settleNote(ref: DraftRef, savedId: number | null) {
+    const card = openCard(findAgent(convoRef.current, ref.itemId)?.notes, ref.key);
+    if (!card) return; // already settled, or a cleared chat
+    const status = savedId === null ? ("dismissed" as const) : ("saved" as const);
+    tap(
+      ref.itemId,
+      (i) => ({ ...i, notes: i.notes?.map((n) => (n.key === ref.key ? { ...n, status } : n)) }),
+      savedId === null ? dismissedMemoryNote : savedMemoryNote(savedId),
+      { type: "note_proposals", index: card.index, status },
+    );
+  }
+
+  async function saveNote(ref: DraftRef, proposal: NoteProposal, text: string) {
+    // The only way the coach's note is stored: the user's tap.
+    if (await settledAlready(ref, "note_proposals")) return;
+    const saved = await createNote({ ...proposal.note, text, source: "coach" });
+    settleNote(ref, saved.id);
+  }
+
   /** A rule source was decided on its card: keep the card's new state and tell the coach. */
   function settleRule(ref: DraftRef, updated: RuleProposal, decision: RuleDecision) {
     const rules = findAgent(convoRef.current, ref.itemId)?.ruleProposals ?? [];
@@ -896,6 +922,8 @@ export function Chat() {
     onDismissChange: (ref: DraftRef, p: PlanChangeProposal) => settleChange(ref, p, null),
     onSaveProfileUpdate: saveProfileUpdate,
     onDismissProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => settleProfileUpdate(ref, u, false),
+    onSaveNote: saveNote,
+    onDismissNote: (ref: DraftRef) => settleNote(ref, null),
     onRuleDecided: settleRule,
     onRuleNotNow: closeRule,
     onReviewDraft: handDraftToForm,
@@ -1244,6 +1272,8 @@ function Message({
   onDismissChange,
   onSaveProfileUpdate,
   onDismissProfileUpdate,
+  onSaveNote,
+  onDismissNote,
   onRuleDecided,
   onRuleNotNow,
   onReviewDraft,
@@ -1265,6 +1295,8 @@ function Message({
   onDismissChange: (ref: DraftRef, p: PlanChangeProposal) => void;
   onSaveProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => Promise<void>;
   onDismissProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => void;
+  onSaveNote: (ref: DraftRef, p: NoteProposal, text: string) => Promise<void>;
+  onDismissNote: (ref: DraftRef) => void;
   onRuleDecided: (ref: DraftRef, p: RuleProposal, decision: RuleDecision) => void;
   onRuleNotNow: (ref: DraftRef) => void;
   onReviewDraft: (ref: DraftRef, d: Draft) => void;
@@ -1356,6 +1388,19 @@ function Message({
             status={status}
             onSave={() => onSaveProfileUpdate(ref, update)}
             onDismiss={() => onDismissProfileUpdate(ref, update)}
+          />
+        );
+      })}
+      {item.notes?.map(({ key, proposal, status }) => {
+        const ref = { itemId: item.id, key };
+        if (status === "closed") return <Answered key={key} what="suggested note" label={proposal.note.text} />;
+        return (
+          <NoteProposalCard
+            key={key}
+            proposal={proposal}
+            status={status}
+            onSave={(text) => onSaveNote(ref, proposal, text)}
+            onDismiss={() => onDismissNote(ref)}
           />
         );
       })}

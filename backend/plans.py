@@ -21,9 +21,12 @@ from collections import Counter
 from datetime import date, timedelta
 from statistics import median
 
+import citations
 import clock
+import coach_notes
 import forms
 import grades
+import log_facts
 
 SPORTS = forms.SPORTS
 WEEK_KINDS = ("build", "deload", "taper", "test")
@@ -526,6 +529,12 @@ def decorate(planned: dict, plan: dict | None = None) -> dict:
             "planned_load": planned_load(planned.get("target") or {})}
 
 
+def _shown_planned(store, planned: dict, plan: dict | None = None) -> dict:
+    """One stored planned session as the API returns it: decorated, and with its
+    `why` looked up (the row has only ids)."""
+    return coach_notes.with_why(store, [decorate(planned, plan)])[0]
+
+
 # --- Operations (what the API calls) -------------------------------------------------
 
 # A week with this share of its km run counts as planned (the app's weekly floor, START_FLOOR).
@@ -709,6 +718,7 @@ def get_plan(store, plan_id: int, today: date | None = None) -> dict:
     logged = store.sessions_since(plan["start_date"]) if hasattr(store, "sessions_since") else []
     pause_rows = store.pauses_since(plan["start_date"]) if hasattr(store, "pauses_since") else []
     with_status(out["sessions"], logged, pause_rows, today)
+    coach_notes.with_why(store, out["sessions"])
     out["today"] = today.isoformat()
     out["current_week"] = week_index(plan, today)
     # After missed weeks: the week that is now longer than the user's own running allows.
@@ -728,6 +738,11 @@ def create_plan(store, body: dict, today: date | None = None) -> dict:
     taken = store.planned_sessions(since=monday(today or clock.today()).isoformat()) if body.get("sessions") else []
     row, rows = validate_plan(body, goals=store.goals(), templates=store.templates(),
                               gym_list=store.gyms(), today=today, taken=taken)
+    if row["source"] == "coach":
+        # The notes and claims behind the plan, for "Why this session?".
+        context = dict(context or {})
+        why = coach_notes.accepted_why(store, context.pop("note_ids", None), context.pop("claim_ids", None))
+        rows = [{**r, "why": why} for r in rows] if why else rows
     choice = _accepted_load(store, row, rows, context, today or clock.today())
     plan = store.insert_plan({**row, **({"load_choice": choice} if choice else {})}, rows)
     return get_plan(store, plan["id"])
@@ -858,7 +873,7 @@ def add_planned(store, body: dict) -> dict:
     row = validate_planned(body, store.templates(), store.gyms(), plan=plan)
     [row] = slots([row], _day_rows(store, row["date"]))
     stored = store.insert_planned({**row, "plan_id": plan["id"] if plan else None})
-    return decorate(stored, plan)
+    return _shown_planned(store, stored, plan)
 
 
 def edit_planned(store, planned_id: int, changes: dict) -> dict:
@@ -874,7 +889,7 @@ def edit_planned(store, planned_id: int, changes: dict) -> dict:
     row = validate_planned(merged, store.templates(), store.gyms(), plan=plan,
                            keep_template=current.get("template_id"))
     out = {k: row[k] for k in ("sport", "template_id", "title", "target")}
-    return decorate(store.update_planned(planned_id, out), plan)
+    return _shown_planned(store, store.update_planned(planned_id, out), plan)
 
 
 def move_planned(store, planned_id: int, day: str) -> dict:
@@ -885,9 +900,9 @@ def move_planned(store, planned_id: int, day: str) -> dict:
     if plan is not None and week_index(plan, new_day) is None:
         raise ValueError(f"{new_day.isoformat()} is outside the plan")
     if new_day.isoformat() == current["date"]:
-        return decorate(current, plan)
+        return _shown_planned(store, current, plan)
     [row] = slots([{"date": new_day.isoformat()}], _day_rows(store, new_day.isoformat(), but=planned_id))
-    return decorate(store.update_planned(planned_id, {"date": row["date"], "slot": row["slot"]}), plan)
+    return _shown_planned(store, store.update_planned(planned_id, {"date": row["date"], "slot": row["slot"]}), plan)
 
 
 def skip_planned(store, planned_id: int, reason: str | None = None, *, skip: bool = True) -> dict:
@@ -896,7 +911,7 @@ def skip_planned(store, planned_id: int, reason: str | None = None, *, skip: boo
     plan = _plan_of(store, current.get("plan_id"))
     changes = ({"status": "skipped", "skip_reason": _text(reason, "reason", 200, optional=True)}
                if skip else {"status": "planned", "skip_reason": None})
-    return decorate(store.update_planned(planned_id, changes), plan)
+    return _shown_planned(store, store.update_planned(planned_id, changes), plan)
 
 
 def remove_planned(store, planned_id: int) -> None:
@@ -910,8 +925,8 @@ def list_planned(store, since: str, until: str) -> list[dict]:
     if end < start or (end - start).days > 7 * MAX_WEEKS * 2:
         raise ValueError("the range must run forwards and span at most 24 weeks")
     plans = {p["id"]: p for p in store.plans()}
-    return [decorate(p, plans.get(p.get("plan_id"))) for p in
-            store.planned_sessions(since=start.isoformat(), until=end.isoformat())]
+    return coach_notes.with_why(store, [decorate(p, plans.get(p.get("plan_id"))) for p in
+                                        store.planned_sessions(since=start.isoformat(), until=end.isoformat())])
 
 
 # --- Linking logged sessions to planned ones (#117, section 6, Q6 option A) -----------
@@ -950,13 +965,13 @@ def link_planned(store, planned_id: int, session_id: int) -> dict:
     changes = {"session_id": session_id}
     if p.get("status") == "skipped":
         changes |= {"status": "planned", "skip_reason": None}
-    return decorate(store.update_planned(planned_id, changes), _plan_of(store, p.get("plan_id")))
+    return _shown_planned(store, store.update_planned(planned_id, changes), _plan_of(store, p.get("plan_id")))
 
 
 def unlink_planned(store, planned_id: int) -> dict:
     """Undo a link: the planned session is open again; the logged one stays."""
     p = _planned(store, planned_id)
-    return decorate(store.update_planned(planned_id, {"session_id": None}), _plan_of(store, p.get("plan_id")))
+    return _shown_planned(store, store.update_planned(planned_id, {"session_id": None}), _plan_of(store, p.get("plan_id")))
 
 
 def link_candidates(store, session: dict) -> list[dict]:
@@ -978,7 +993,7 @@ def link_candidates(store, session: dict) -> list[dict]:
         if (p.get("session_id") or p.get("status") == "skipped" or p["sport"] != session["sport"]
                 or (p.get("template_id") is not None and p["template_id"] != session.get("template_id"))):
             continue
-        out.append(decorate(p, plan))
+        out.append({k: v for k, v in decorate(p, plan).items() if k != "why"})  # not needed to ask which one it was
     return sorted(out, key=lambda p: (abs((_date(p["date"], "date") - day).days), p["date"], p["slot"]))
 
 
@@ -1800,7 +1815,7 @@ def _faster_hint(checks: dict, rows: list[dict], goal: dict | None, goal_weekly_
 
 def propose_program(store, today: date | None = None, *, sessions_per_week=None, available_days=None,
                     injury_or_pain=None, user_said=None, pain_level=None, recent_runs=None,
-                    faster_than_default=None, goal_weekly_km=None, **body) -> dict:
+                    faster_than_default=None, goal_weekly_km=None, note_ids=None, claim_ids=None, **body) -> dict:
     """A plan the coach proposes: validated and checked against the load rules,
     never stored. The app shows it as a card; only the user's Accept stores it
     (POST /plans), whatever the "Save without asking" setting (Q5).
@@ -1813,8 +1828,11 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     week may go above the default increase (check_rules); the result then has
     `load_advice` for the card. `goal_weekly_km`: the weekly distance the user
     wants to reach. A normal plan that ends short of it, or whose longest run
-    is short of the goal's race, has a `faster_hint`, never faster weeks."""
+    is short of the goal's race, has a `faster_hint`, never faster weeks.
+    `note_ids` and `claim_ids`: what the coach built the plan on, stored as each
+    session's `why` at Accept. They change no check."""
     today = today or clock.today()
+    used = coach_notes.used(store, note_ids, claim_ids)
     faster = _asked_faster(faster_than_default)
     if goal_weekly_km is not None and (isinstance(goal_weekly_km, bool) or not isinstance(goal_weekly_km, (int, float))
                                        or not 0 < goal_weekly_km <= 500):
@@ -1907,7 +1925,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
                           **({"faster_than_default": True} if faster else {}),
                           # So an injury that comes later is seen at Accept. A key, not the
                           # words: the coach must not tie a plan to pain that has healed.
-                          "injuries_seen": _injuries_key(prof.get("injuries") or [])},
+                          "injuries_seen": _injuries_key(prof.get("injuries") or []), **_used_ids(used)},
               "sessions": [{k: r[k] for k in ("date", "sport", "template_id", "title", "target")}
                            for r in rows]}
     mix = intensity(rows, row)
@@ -1935,7 +1953,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
         notes.append("the user mentioned injury or pain: keep the plan conservative, never diagnose, "
                      "and suggest a physiotherapist if the pain persists or gets worse")
     return {"proposal": True, "stored": False, "plan": shown, "accept": accept,
-            "goal": goal, "context": ctx, "intensity": mix["weeks"],
+            "goal": goal, "context": {**ctx, **_used_ids(used)}, "intensity": mix["weeks"],
             "short_start": checks["short_start_plain"], "load_advice": checks["load_advice"],
             "load_limit": held, "faster_hint": hint,
             **_rule_fields(rules),
@@ -1953,7 +1971,7 @@ def plan_for_coach(store, today: date | None = None) -> dict:
     week = plan["current_week"]
     if week is None and plan["today"] < plan["start_date"]:
         week = 1  # not started yet: its first two weeks, so a change can name their ids (#131)
-    near = [s for s in plan["sessions"] if week and s["week"] in (week, week + 1)]
+    near = [coach_notes.why_for_coach(s) for s in plan["sessions"] if week and s["week"] in (week, week + 1)]
     return {"plan": {k: plan[k] for k in ("id", "name", "status", "start_date", "end_date", "weeks",
                                           "week_meta", "goal_id", "current_week", "weekly")}
             # The user asked for a faster plan, or made one by hand: only then.
@@ -2595,13 +2613,94 @@ def _evaluate(store, plan: dict, changes, ctx: dict, today: date) -> dict:
     return {"draft": draft, "applied": applied, "before_plan": before_plan, "after_plan": after_plan, **found}
 
 
+def _used_ids(used: dict) -> dict:
+    """The ids behind a proposal, in the `context` that Accept sends back."""
+    return {k: v for k, v in (("note_ids", used["notes"]), ("claim_ids", used["claims"])) if v}
+
+
+# Why the coach proposes a change. The tool requires one; the server checks what each claims.
+BECAUSE = ("user_asked", "pain_or_illness", "week_too_long", "one_session", "pattern")
+ASK_INSTEAD = "Propose no change for this now: ask the user one short question instead"
+OWN_WORDS = 3  # a quote this long, or a whole message, says that the user asked
+
+
+def _own_words(store, quotes: list[str]) -> bool:
+    """Whether the user wrote these words in this chat, one of them more than a
+    word or two. The loop keeps the messages on the store (chat.remember_words);
+    a store without them can't be asked, and then the quote is trusted."""
+    said = getattr(store, "user_messages", None)
+    if said is None:
+        return bool(quotes)
+    said = [coach_notes.words(m) for m in said]
+    quotes = [coach_notes.words(q) for q in quotes]
+    return (bool(quotes) and all(q and any(coach_notes.holds(m, q) for m in said) for q in quotes)
+            and any(len(q) >= OWN_WORDS or q in said for q in quotes))
+
+
+# The user's own words about pain or illness, English and Norwegian. "Heavy legs" and
+# "tired" are neither: one such day is one_session.
+_UNWELL = re.compile(r"\b(?:pains?|painful|hurts?|hurting|ach(?:e|es|ing|y)|injur\w+|sprain\w*|swollen|sick|ill|illness|"
+                     r"unwell|flu|fever\w*|covid|cold|cough\w*|virus|vondt?|smerter?|skad\w+|syk\w*|feber\w*|forkjøl\w+|"
+                     r"influensa|hoste\w*)\b", re.I)
+
+
+def _next_open(planned: list[dict], today: date) -> dict | None:
+    return min((p for p in planned if _is_open(p, today)), key=lambda p: (p["date"], p["slot"]), default=None)
+
+
+def _check_because(store, plan: dict, changes, because, pattern, claim_id, ctx: dict, today: date) -> dict | None:
+    """Checks the coach's reason for a change against what the server knows, the
+    same way for more and for less. Returns the pattern it rests on, if any.
+    It comes on top of the guardrails and loosens none of them."""
+    if because not in BECAUSE:
+        raise ValueError(f"because must be one of {BECAUSE}")
+    if (pattern is not None) != (because == "pattern"):
+        raise ValueError("because pattern needs `pattern`, the signal; leave `pattern` out for another reason")
+    if because == "user_asked" and not _own_words(store, ctx["user_said"]):
+        raise ValueError("user_asked needs user_said: the user's own words that ask for this change, copied exactly from "
+                         f"their messages. If they did not ask for it, that is not the reason. {ASK_INSTEAD}")
+    if because == "pain_or_illness":
+        pause = store.active_pause() if hasattr(store, "active_pause") else None
+        unwell = [q for q in ctx["user_said"] if _UNWELL.search(q)]
+        if not (_has_pain(ctx) or (pause or {}).get("reason") in ("injury", "illness") or unwell and _own_words(store, unwell)):
+            raise ValueError("pain_or_illness needs injury_or_pain with what hurts, or user_said with the user's own words "
+                             f"about the pain or illness. {ASK_INSTEAD}")
+    if because == "week_too_long" and not _load_now(store, plan, store.planned_sessions(plan_id=plan["id"]), today):
+        raise ValueError(f"the app finds no week of this plan that is too long now. {ASK_INSTEAD}")
+    if because == "one_session":
+        # One day says nothing about the plan, so it can move no more than the next session.
+        first = _next_open(store.planned_sessions(plan_id=plan["id"]), today)
+        if first is None:
+            raise ValueError("no session is left in this plan to change")
+        for c in changes if isinstance(changes, list) else []:
+            if not isinstance(c, dict) or c.get("type") not in ("edit", "move", "remove") or c.get("planned_id") != first["id"]:
+                raise ValueError(f"after one session only the next one may change: {first['title']} on {first['date']} "
+                                 f"(planned_id {first['id']}), with edit, move or remove. Leave the rest of the plan as it is")
+    if because != "pattern":
+        return None
+    counted = [s for s in log_facts.signals(store, today) if s["signal"] == pattern]
+    best = max(counted, key=lambda s: (s["repeated"], s["count"]), default=None)
+    if not best or not best["repeated"]:
+        found = f"{best['count']} on {best['days']} day{'s' if best['days'] != 1 else ''}" if best else "none"
+        raise ValueError(f"{pattern!r} is no pattern: the app counts {found} in the last {log_facts.PATTERN_DAYS} days, and it "
+                         f"takes {log_facts.PATTERN_MIN} sessions on {log_facts.PATTERN_MIN} days. {ASK_INSTEAD}")
+    if not coach_notes.is_support(store, claim_id):
+        raise ValueError("a change for a pattern needs claim_id: a library claim that supports it, which search_research "
+                         f"returned in this turn (not a PubMed paper). Is there none? {ASK_INSTEAD}")
+    return best
+
+
 def propose_plan_change(store, today: date | None = None, *, changes=None, reason=None, plan_id=None,
                         available_days=None, sessions_per_week=None, injury_or_pain=None,
-                        pain_level=None, user_said=None, faster_than_default=None) -> dict:
+                        pain_level=None, user_said=None, faster_than_default=None, because=None, pattern=None,
+                        claim_id=None, note_ids=None) -> dict:
     """Changes to the current plan, as the coach proposes them: validated and
     checked against the same guardrails as a new plan, never stored. The app
     shows only the changes, each with a one-line description; Accept applies
-    all of them or the ones the user picked (apply_plan_change)."""
+    all of them or the ones the user picked (apply_plan_change).
+
+    `because` (BECAUSE) is the coach's reason, checked by _check_because. The
+    tool requires it (tools.run_tool); without it nothing more is checked here."""
     today = today or clock.today()
     current = current_plan(store) if hasattr(store, "plans") else None
     if current is None:
@@ -2612,7 +2711,12 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
     reason = _text(reason, "reason", 200)
     ctx = _change_context(store, available_days, sessions_per_week, injury_or_pain, pain_level, user_said,
                           faster_than_default)
+    counted = (_check_because(store, current, changes, because, pattern, claim_id, ctx, today)
+               if because is not None else None)
+    used = coach_notes.used(store, note_ids, [claim_id] if claim_id is not None else None)
     ev = _evaluate(store, current, changes, ctx, today)
+    if because == "week_too_long" and not ev["draft"].only_less:
+        raise ValueError("week_too_long only makes sessions shorter or easier, or skips them")
     draft, after = ev["draft"], ev["after_plan"]
     version = plan_version(current, draft.original)
     warnings = list(ev["notes"])
@@ -2626,7 +2730,7 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
     if _has_pain(ctx):
         notes.append("the user mentioned injury or pain: propose less, never more, never diagnose, and "
                      "suggest a physiotherapist or doctor if it persists or gets worse")
-    public_ctx = {k: v for k, v in ctx.items() if v not in (None, [])}
+    public_ctx = {k: v for k, v in ctx.items() if v not in (None, [])} | _used_ids(used)
     return {
         "change_proposal": True, "stored": False,
         "plan": {"id": current["id"], "name": current["name"], "start_date": current["start_date"],
@@ -2642,6 +2746,9 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
         # `changes`, or the ones the user ticked in Review.
         "accept": {"version": version, "changes": [c for c, _ in ev["applied"]], "context": public_ctx},
         "context": public_ctx,
+        # What the change rests on. Notes as ids: their text stays out of the stored chat, so a deleted one is gone.
+        "because": because, "pattern": counted, "note_ids": used["notes"],
+        "claims": [citations.citation(c) for c in coach_notes.claims(store, used["claims"])],
         **_rule_fields(ev["rules"]),
     }
 
@@ -2669,11 +2776,17 @@ def apply_plan_change(store, plan_id: int, version: str, changes, context: dict 
         raise RuntimeError("the plan has changed since this proposal; ask the coach again")
     context = context or {}
     if not isinstance(context, dict) or set(context) - {"available_days", "sessions_per_week", "injury_or_pain",
-                                                         "pain_level", "user_said", "faster_than_default"}:
+                                                         "pain_level", "user_said", "faster_than_default",
+                                                         "note_ids", "claim_ids"}:
         raise ValueError("context has unknown fields")
+    context = dict(context)
+    why = coach_notes.accepted_why(store, context.pop("note_ids", None), context.pop("claim_ids", None))
     ctx = _change_context(store, **context)
     ev = _evaluate(store, plan, changes, ctx, today)
     plan_changes, updates, inserts = ev["draft"].writes()
+    if why:  # only what this change touched; without a reason a session keeps the one it has
+        updates = [(planned_id, {**changed, "why": why}) for planned_id, changed in updates]
+        inserts = [{**row, "why": why} for row in inserts]
     old_steps, new_steps = ev["steps"]
     step = ev["rules"]["max_weekly_run_increase"]["value"]
     if ev["advice"]:

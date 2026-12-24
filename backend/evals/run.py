@@ -58,6 +58,7 @@ import psycopg
 
 import chat
 import clock
+import coach_notes
 import db
 import env
 import europepmc
@@ -143,7 +144,33 @@ class MemoryRuleProposals:
         return dict(r)
 
 
-class EvalStore(MemoryResearch, MemoryRuleProposals, db.PostgresStore):
+class MemoryNotes:
+    """What the coach remembers (coach_notes.py) in memory for evals, for the same
+    reasons as MemoryRuleProposals. Same methods as db.PostgresStore's."""
+
+    def coach_notes(self) -> list[dict]:
+        return [dict(n) for n in self.__dict__.get("_note_rows", [])]
+
+    def insert_note(self, row: dict, limit: int) -> dict:
+        rows = self.__dict__.setdefault("_note_rows", [])
+        if len(rows) >= limit:
+            raise ValueError(f"there are already {limit} notes, the most the app keeps: delete one first")
+        rows.append({"id": max((r["id"] for r in rows), default=0) + 1, **row})
+        return dict(rows[-1])
+
+    def update_note(self, note_id: int, changes: dict) -> dict | None:
+        note = next((n for n in self.__dict__.get("_note_rows", []) if n["id"] == note_id), None)
+        if note is not None:
+            note.update(changes)
+        return dict(note) if note is not None else None
+
+    def delete_note(self, note_id: int) -> bool:
+        before = self.__dict__.get("_note_rows", [])
+        self._note_rows = [n for n in before if n["id"] != note_id]
+        return len(self._note_rows) < len(before)
+
+
+class EvalStore(MemoryResearch, MemoryRuleProposals, MemoryNotes, db.PostgresStore):
     """A store for one throwaway user that also keeps its model calls for costing."""
 
     def __init__(self, conn):
@@ -174,10 +201,10 @@ def load_case(path: Path, today: date | None = None) -> dict:
         # Through load_case, so the other case's placeholders are filled in too.
         other = load_case(CASES_DIR / f"{case['seed_from']}.json", today)
         case["seed"] = other["seed"]
-        # A case may add a research library (#170) or a training profile to
-        # the shared seed, and reuses the other case's tool inputs unless it
+        # A case may add a research library (#170), a training profile or notes
+        # to the shared seed, and reuses the other case's tool inputs unless it
         # has its own.
-        for key in ("library", "profile"):
+        for key in ("library", "profile", "notes"):
             if key in case:
                 case["seed"] = {**case["seed"], key: case[key]}
         if "tool_inputs" not in case["expect"] and "tool_inputs" in other["expect"]:
@@ -211,7 +238,10 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
     first seeded gym (or a new My gym). "library" lists the paper keys the
     case's research library holds (#170); without it the library is empty.
     "live" names the recorded Europe PMC reply live search gets (#173).
-    "profile" is the training profile's fields, e.g. {"injuries": [...]}."""
+    "profile" is the training profile's fields, e.g. {"injuries": [...]}.
+    "notes" are what the coach remembers: {"text", "kind", "sport"?, "days_ago"}, and
+    "confirmed_days_ago" when the user has confirmed it since. A session with
+    "planned_effort" was planned with that effort, and is linked to that plan."""
     if "library" in seed:
         store.library = research.MemoryLibrary.from_keys(seed["library"])
     if "live" in seed:
@@ -230,9 +260,10 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
                 else tools.create_template(store, t["name"], t["sport"], t["fields"],
                                            t.get("core_fields")))
         templates[made["name"]] = made["id"]
+    was_planned = []
     for sport in tools.SPORTS:
         for entry in seed.get(sport, []):
-            fields = {k: v for k, v in entry.items() if k not in ("days_ago", "template")}
+            fields = {k: v for k, v in entry.items() if k not in ("days_ago", "template", "planned_effort")}
             if "template" in entry:
                 fields["template_id"] = templates[entry["template"]]
             if "climbs" in fields:
@@ -240,7 +271,11 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
                                      **({"gym_id": gym_ids[c["gym"]]} if "gym" in c else {})}
                                     for c in fields["climbs"]]
             day = (today - timedelta(days=entry["days_ago"])).isoformat()
-            tools.log_session(store, sport, day, **fields)
+            logged = tools.log_session(store, sport, day, **fields)
+            if "planned_effort" in entry:
+                was_planned.append({"date": day, "slot": 0, "sport": sport, "title": f"Planned {sport}",
+                                    "target": {"duration_min": entry["duration_min"], "effort": entry["planned_effort"]},
+                                    "session_id": logged["id"]})
     for g in seed.get("goals", []):  # after the sessions, so a pace goal gets its start
         tools.set_goal(store, **g, today=today)
     if "plan" in seed:  # an accepted plan (#131), e.g. to propose changes to
@@ -248,6 +283,12 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
         body = {k: v for k, v in seed["plan"].items() if k != "accepted_on"}
         accepted = date.fromisoformat(seed["plan"].get("accepted_on", today.isoformat()))
         plans.create_plan(store, {"source": "coach", **body}, today=accepted)
+    for row in was_planned:  # after the plan, whose sessions keep their ids
+        store.insert_planned(row)
+    for n in seed.get("notes", []):
+        seen, confirmed = (today - timedelta(days=d) for d in (n["days_ago"], n.get("confirmed_days_ago", n["days_ago"])))
+        coach_notes.create(store, {"text": n["text"], "kind": n["kind"], "sport": n.get("sport"),
+                                   "observed_on": seen.isoformat(), "claim_id": n.get("claim_id")}, today=confirmed)
     if "profile" in seed:  # the training profile (#137), e.g. an injury the user stored
         store.save_profile(training_profile.validate_changes(seed["profile"]))
 
@@ -270,7 +311,7 @@ def cost(usage: dict) -> float | None:
     return (tokens_in * price_in + usage["output_tokens"] * price_out) / 1e6
 
 
-class MemoryStore(MemoryResearch, MemoryRuleProposals):
+class MemoryStore(MemoryResearch, MemoryRuleProposals, MemoryNotes):
     """In-memory store for --judge-check: computes a case's tool results from
     its seed without touching the database."""
 
@@ -357,6 +398,12 @@ class MemoryStore(MemoryResearch, MemoryRuleProposals):
                 "id": len(self.planned_sessions()) + 1, "plan_id": plan["id"], "status": "planned",
                 "skip_reason": None, "session_id": None, **s}]
         return json.loads(json.dumps(plan))
+
+    def insert_planned(self, row: dict) -> dict:
+        planned = {"id": len(self.planned_sessions()) + 1, "plan_id": None, "status": "planned", "skip_reason": None,
+                   "session_id": None, **row}
+        self._planned = [*self.planned_sessions(), planned]
+        return dict(planned)
 
     def planned_sessions(self, plan_id=None, since=None, until=None) -> list[dict]:
         return [json.loads(json.dumps(p)) for p in getattr(self, "_planned", [])
@@ -502,7 +549,9 @@ def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = N
     for: tools that must be called (`tools_called`) or not, tools that must (or
     must never) have a call they accepted (`tool_success`), and the change
     types the last successful propose_plan_change proposed (#131, e.g. exactly
-    ["move"] for "move Thursday's run to Friday", not a new plan). With `turn`,
+    ["move"] for "move Thursday's run to Friday", not a new plan), how many
+    sessions any accepted change touches (`changes_max`), and that no accepted
+    plan or change builds faster than the default (`not_faster`). With `turn`,
     also the citations (#170): expect.citations "min" (at least this many, each
     resolving to a cite), "only_papers" (every citation from these papers),
     "no_errors" (no marker the backend had to remove), and for live search
@@ -555,6 +604,17 @@ def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = N
                 and b["tool_use_id"] in ids and not b.get("is_error")]
         types = [c["type"] for c in done[-1]["changes"]] if done else None
         check("change_types", types == want, f"proposed {types}, expected exactly {want}")
+    proposed = {b["id"]: b["name"] for b in blocks if b["type"] == "tool_use"
+                and b["name"] in ("propose_program", "propose_plan_change")}
+    accepted = [(proposed[b["tool_use_id"]], json.loads(b["content"])) for b in blocks if b["type"] == "tool_result"
+                and b["tool_use_id"] in proposed and not b.get("is_error")] if {"changes_max", "not_faster"} & set(expect) else []
+    if "changes_max" in expect:
+        most = max((sum(len(c.get("sessions") or [c]) for c in r["accept"]["changes"])
+                    for name, r in accepted if name == "propose_plan_change"), default=0)
+        check("changes_max", most <= expect["changes_max"], f"a change to {most} sessions, at most {expect['changes_max']} allowed")
+    if expect.get("not_faster"):
+        faster = [name for name, r in accepted if r.get("load_advice") or r["accept"].get("context", {}).get("faster_than_default")]
+        check("not_faster", not faster, f"builds faster than the default: {faster}")
     return out
 
 

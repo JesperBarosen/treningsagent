@@ -28,16 +28,18 @@ SESSION_COLUMNS = ("id", "sport", "date", "duration_min", "effort", "notes", "di
 TEMPLATE_COLUMNS = ("id", "name", "sport", "core_fields", "fields", "position", "archived_at")
 EXERCISE_COLUMNS = ("id", "name", "archived_at")
 # jsonb columns: psycopg needs their Python values wrapped (text[] lists such as tags are not).
-JSON_COLUMNS = {"custom_values", "fields", "week_meta", "target", "injuries", "load_choice"}
+JSON_COLUMNS = {"custom_values", "fields", "week_meta", "target", "injuries", "load_choice", "why"}
 PROFILE_COLUMNS = ("longest_run_km", "weekly_run_km", "climbing_level", "injuries", "sessions_per_week",
                    "preferred_days", "other_sports", "goals_note", "onboarding", "updated_at")
 PLAN_COLUMNS = ("id", "name", "goal_id", "start_date", "weeks", "week_meta", "status", "ended_on",
                 "rationale", "source", "created_at", "load_choice")
 # Columns whose migration may not have run yet: read through to_jsonb, which gives
 # null for a missing column instead of an error.
-LATE_COLUMNS = {"load_choice": "to_jsonb(training_plans) -> 'load_choice' as load_choice"}
+LATE_COLUMNS = {"load_choice": "to_jsonb(training_plans) -> 'load_choice' as load_choice",
+                "why": "to_jsonb(planned_sessions) -> 'why' as why"}
+NOTE_COLUMNS = ("id", "text", "sport", "kind", "observed_on", "confirmed_on", "source", "claim_id")
 PLANNED_COLUMNS = ("id", "plan_id", "date", "slot", "sport", "template_id", "title", "target",
-                   "status", "skip_reason", "session_id")
+                   "status", "skip_reason", "session_id", "why")
 PAUSE_COLUMNS = ("id", "start_date", "planned_end", "ended_on", "reason", "body_part", "pain",
                  "note", "resume_choice")
 GOAL_COLUMNS = ("id", "kind", "grade", "climb_mode", "band", "target_pace", "start_pace",
@@ -123,8 +125,8 @@ class PostgresStore:
 
     @staticmethod
     def _params(row: dict) -> tuple:
-        # load_choice is cleared with a real null; its check refuses a json null.
-        return tuple(Jsonb(v) if k in JSON_COLUMNS and not (k == "load_choice" and v is None) else v
+        # load_choice and why are cleared with a real null; their checks refuse a json null.
+        return tuple(Jsonb(v) if k in JSON_COLUMNS and not (k in LATE_COLUMNS and v is None) else v
                      for k, v in row.items())
 
     @staticmethod
@@ -537,22 +539,26 @@ class PostgresStore:
     # --- Training plans (#116) -------------------------------------------------------
     # Need migrations 20261118120000_create_training_plans.sql and
     # 20261118120100_create_planned_sessions.sql. Before they run, reads return
-    # nothing, like goals. The load choice needs 20261223120000_plan_load_choice.sql:
-    # before it runs, plans read and save without one.
+    # nothing, like goals. The load choice needs 20261223120000_plan_load_choice.sql, and
+    # a session's why 20261224100000_coach_notes.sql: before they run, plans read and
+    # save without them.
 
     @staticmethod
     def _columns(columns: tuple[str, ...]) -> sql.Composed:
         return sql.SQL(", ").join(sql.SQL(LATE_COLUMNS[c]) if c in LATE_COLUMNS else sql.Identifier(c) for c in columns)
 
     @staticmethod
-    def _without_load_choice(write, row: dict):
-        """`write(row)`, and once more without load_choice when its column is missing."""
-        try:
-            return write(row)
-        except psycopg.errors.UndefinedColumn:
-            if "load_choice" not in row:
-                raise
-            return write({k: v for k, v in row.items() if k != "load_choice"})
+    def _without_late(write, *rows):
+        """`write(*rows)`, and again without `why`, then without load_choice, then
+        without both, while a column is missing. Each try is its own transaction."""
+        def strip(rows, gone):
+            return [{k: v for k, v in r.items() if k not in gone} for r in rows]
+        for gone in ((), ("why",), ("load_choice",)):
+            try:
+                return write(*(strip(r, gone) if isinstance(r, list) else strip([r], gone)[0] for r in rows))
+            except psycopg.errors.UndefinedColumn:
+                pass
+        return write(*(strip(r, LATE_COLUMNS) if isinstance(r, list) else strip([r], LATE_COLUMNS)[0] for r in rows))
 
     @staticmethod
     def _iso(row: dict) -> dict:
@@ -582,7 +588,7 @@ class PostgresStore:
 
     def insert_plan(self, row: dict, sessions: list[dict]) -> dict:
         """A plan and its planned sessions in one transaction: all or nothing."""
-        return self._without_load_choice(lambda r: self._insert_plan(r, sessions), row)
+        return self._without_late(self._insert_plan, row, list(sessions))
 
     def _insert_plan(self, row: dict, sessions: list[dict]) -> dict:
         try:
@@ -613,9 +619,10 @@ class PostgresStore:
         sessions)`) checked again inside the transaction, so a change made in
         between (the Plan view, a link) refuses it (RuntimeError) instead of
         being overwritten."""
-        return self._without_load_choice(
-            lambda changes: self._apply_plan_changes(plan_id, version, fingerprint, changes, updates, inserts),
-            plan_changes)
+        return self._without_late(
+            lambda changes, fields, added: self._apply_plan_changes(
+                plan_id, version, fingerprint, changes, list(zip([i for i, _ in updates], fields)), added),
+            plan_changes, [fields for _, fields in updates], list(inserts))
 
     def _apply_plan_changes(self, plan_id: int, version: str, fingerprint, plan_changes: dict,
                             updates: list[tuple[int, dict]], inserts: list[dict]) -> dict:
@@ -732,6 +739,59 @@ class PostgresStore:
                 return self._profile(conn.execute(query, values).fetchone())
         except psycopg.errors.IntegrityError as e:
             raise ValueError(e.diag.message_primary) from None
+
+    # --- What the coach remembers (coach_notes.py) ---------------------------------------
+    # Needs migration 20261224100000_coach_notes.sql. Before it runs there are no notes,
+    # and saving one fails with a clear message (RuntimeError, a 503).
+
+    @contextmanager
+    def _notes(self):
+        """A transaction whose errors never carry a note's text: a database error's
+        details can hold the whole row, and an unhandled one ends in the log."""
+        try:
+            with self._as_user() as conn:
+                yield conn
+        except psycopg.errors.UndefinedTable:
+            raise RuntimeError("notes can't be saved yet: the coach notes migration has not run") from None
+        except psycopg.errors.IntegrityError as e:  # a check the validation missed
+            raise ValueError(e.diag.message_primary) from None
+        except psycopg.Error as e:
+            raise RuntimeError(f"the notes are not available ({type(e).__name__})") from None
+
+    _NOTE_SQL = sql.SQL(", ").join(map(sql.Identifier, NOTE_COLUMNS))
+
+    def coach_notes(self) -> list[dict]:
+        """The user's notes, in the order they were made."""
+        try:
+            with self._as_user() as conn:
+                return [self._iso(r) for r in conn.execute(sql.SQL(
+                    "select {} from public.coach_notes order by id").format(self._NOTE_SQL)).fetchall()]
+        except psycopg.errors.UndefinedTable:
+            return []
+
+    def insert_note(self, row: dict, limit: int) -> dict:
+        """Store a note (coach_notes.create's row). ValueError when the user has `limit`."""
+        with self._notes() as conn:
+            # One at a time for each user, so two at once can't both pass the count.
+            conn.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{self.user_id}:notes",))
+            if conn.execute("select count(*) as n from public.coach_notes").fetchone()["n"] >= limit:
+                raise ValueError(f"there are already {limit} notes, the most the app keeps: delete one first")
+            note_id = self._insert(conn, "coach_notes", row)
+            return self._iso(conn.execute(sql.SQL("select {} from public.coach_notes where id = %s").format(
+                self._NOTE_SQL), (note_id,)).fetchone())
+
+    def update_note(self, note_id: int, changes: dict) -> dict | None:
+        """None when RLS hides the note or it is gone."""
+        query = sql.SQL("update public.coach_notes set {} where id = %s returning {}").format(
+            sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(k)) for k in changes), self._NOTE_SQL)
+        with self._notes() as conn:
+            row = conn.execute(query, (*changes.values(), note_id)).fetchone()
+        return self._iso(row) if row else None
+
+    def delete_note(self, note_id: int) -> bool:
+        with self._notes() as conn:
+            return conn.execute("delete from public.coach_notes where id = %s returning id",
+                                (note_id,)).fetchone() is not None
 
     # --- Usage limits (#129, #130; limits.py) ------------------------------------------
     # Need migration 20261118130000_beta_invites_and_usage_indexes.sql.

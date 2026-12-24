@@ -45,7 +45,9 @@
             }
           }
         ],
-        "reason": "An easy run after a short night."
+        "reason": "An easy run after a short night.",
+        "because": "user_asked",
+        "user_said": ["Make Thursday's tempo run next week an easy one instead."]
       }
     },
     "must": [

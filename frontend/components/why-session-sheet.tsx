@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { getResearchRules, type Citation, type PlannedSession, type RuleSources, type WeekKind } from "@/lib/api";
 import { approvedChip, chipFor, onePerPaper } from "@/lib/citations";
 import { isDemo } from "@/lib/demo/mode";
+import { SENSITIVE } from "@/lib/discreet";
+import { fullDate } from "@/lib/format";
 import { ruleSentence, whySession } from "@/lib/why-session";
 import { BottomSheet } from "./bottom-sheet";
 import { InfoIcon } from "./icons";
@@ -84,6 +86,27 @@ export function WhySessionSheet({
         <div className="space-y-4 text-[0.9375rem] leading-relaxed" data-testid="why-session">
           <p>{why.purpose}</p>
           {why.week && <p>{why.week}</p>}
+          {!!session.why?.notes.length && (
+            <section className="border-t border-line pt-4" data-testid="why-notes">
+              <h3 className="label-caps">Notes behind it</h3>
+              <ul className="mt-2 space-y-3 text-sm">
+                {session.why.notes.map((note) => (
+                  <li key={note.id}>
+                    <p {...SENSITIVE} className="break-words">
+                      {note.text}
+                    </p>
+                    <p className="text-meta text-ink-muted">Observed {fullDate(note.observed_on)}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {!!session.why?.claims.length && (
+            <section className="border-t border-line pt-4" data-testid="why-claims">
+              <h3 className="label-caps">Research behind it</h3>
+              <SourceChips citations={session.why.claims} onOpen={setPaper} />
+            </section>
+          )}
           {shown.length > 0 && (
             <section className="border-t border-line pt-4">
               <h3 className="label-caps">The rules behind it</h3>

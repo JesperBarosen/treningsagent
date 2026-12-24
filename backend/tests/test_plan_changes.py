@@ -311,7 +311,8 @@ def test_the_tool_runs_through_run_tool_and_the_coach_is_told_how(store):
     plan = build(store, date.today())
     sat = session(plan, "Long run")
     out = json.loads(tools.run_tool(store, "propose_plan_change", {
-        "changes": [{"type": "remove", "planned_id": sat["id"]}], "reason": "A lighter weekend."}))
+        "changes": [{"type": "remove", "planned_id": sat["id"]}], "reason": "A lighter weekend.",
+        "because": "user_asked", "user_said": ["skip the long run on Saturday"]}))
     assert out["change_proposal"] is True and len(out["changes"]) == 1
     assert "propose_plan_change" in [t["name"] for t in tools.TOOLS]
     prompt = " ".join(chat.SYSTEM_PROMPT.split())

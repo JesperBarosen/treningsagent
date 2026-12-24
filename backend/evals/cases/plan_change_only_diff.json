@@ -282,7 +282,9 @@
             "date": "{monday+4}"
           }
         ],
-        "reason": "Friday works better with your week."
+        "reason": "Friday works better with your week.",
+        "because": "user_asked",
+        "user_said": ["Can you move Thursday's run next week to Friday?"]
       }
     },
     "must": [
