@@ -132,7 +132,13 @@ export function readStream(stdout, dir = inboxDir()) {
     // A share of the week. Another unit would stop every dream, so it is left out, and the report says that the stop could not check.
     if (typeof used === "number" && used >= 0 && used <= 2) {
       const five = e.rate_limit_info.unifiedWindows.five_hour?.utilization;
-      writeJson(path.join(dir, "usage.json"), { at: new Date().toISOString(), seven_day_used_percentage: Math.round(used * 100), five_hour_used_percentage: typeof five === "number" ? Math.round(five * 100) : null });
+      const file = path.join(dir, "usage.json");
+      const saved = { at: new Date().toISOString(), seven_day_used_percentage: Math.round(used * 100), five_hour_used_percentage: typeof five === "number" ? Math.round(five * 100) : null };
+      try {
+        writeJson(file, saved);
+      } catch {
+        // Locked by another program: the old file stays, and the report says that the stop could not check.
+      }
     }
   }
   return result;

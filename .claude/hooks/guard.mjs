@@ -85,7 +85,7 @@ function checkCommand(command, startCwd) {
       if (target) cwd = path.resolve(cwd, nativePath(target.replace(/^~/, process.env.HOME ?? "~")));
       continue;
     }
-    if (publishesDream(first, words)) {
+    if (publishesDream(words)) {
       report(
         `Blocked: publish-dream.mjs makes a dream public, and only the user runs it, in their own terminal. ` +
           `docs/agent-team.md, "From private to public". You may run it with --dry-run.`,
@@ -123,11 +123,19 @@ function checkCommand(command, startCwd) {
   }
 }
 
-// Does this command start the publish script, also by an import in node -e? Commands that only read or name it pass.
-function publishesDream(first, words) {
-  if (/^(git|gh|cat|head|tail|less|grep|rg|sed|awk|ls|wc|diff|find|stat|echo|printf|get-content|select-string|get-childitem)(\.exe)?$/.test(first)) return false;
-  if (words.some((w) => ["--dry-run", "--install-hook", "--check"].includes(w))) return false;
-  return words.some((w) => /publish-dream(?!\.test)|publishDream/.test(w));
+// Does this command start the publish script, also by an import in node -e or through another shell? A command
+// that only names the script passes, such as an inbox note about it.
+function publishesDream(words) {
+  const start = words.findIndex((w) => !/^(winpty|env|time|nohup)$/i.test(w) && !/^\w+=/.test(w));
+  const [cmd = "", ...args] = words.slice(Math.max(start, 0));
+  const name = path.posix.basename(cmd.replace(/\\/g, "/")).toLowerCase().replace(/\.exe$/, "");
+  const harmless = args.some((w) => ["--dry-run", "--install-hook", "--check"].includes(w));
+  if (["bash", "sh", "cmd", "powershell", "pwsh"].includes(name)) return args.some((w) => /\bnode\b.*publish-dream\.mjs(?!.*--(dry-run|install-hook))/.test(w));
+  if (["node", "bun", "deno"].includes(name)) {
+    if (args.some((w) => /^(-e|-p|-pe|--eval|--print)(=|$)/.test(w))) return args.some((w) => /publish-dream|publishDream/.test(w));
+    return !harmless && /(^|[\\/])publish-dream\.mjs$/.test(args.find((w) => /\.[cm]?js$/.test(w)) ?? "");
+  }
+  return false;
 }
 
 // A dream reaches the public repo only through publish-dream.mjs, which the user runs. Git's own pre-push
@@ -154,7 +162,8 @@ function checkDream(dir, words, at) {
     const [from, to = ""] = ref.replace(/^\+/, "").split(":");
     if (!from) continue; // ":name" deletes
     const source = from === "HEAD" || from === "@" ? branch : from;
-    if ([source, to].some((r) => /^(refs\/)?(heads\/)?dream\//.test(r))) block(`git push of ${ref} to ${remote}`);
+    // base/<date> holds the dream after its merge in the private repo.
+    if ([source, to].some((r) => /^(refs\/)?(heads\/)?(dream|base)\//.test(r))) block(`git push of ${ref} to ${remote}`);
     if (holdsDream(dir, source)) block(`${ref} holds a commit of a dream`);
   }
 }

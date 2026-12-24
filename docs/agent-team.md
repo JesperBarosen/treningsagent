@@ -102,7 +102,7 @@ The repo is public, and a dream is made from private transcripts. A pushed commi
 3. You run `node scripts/agent-team/publish-dream.mjs <date>` in a terminal, on the same PC and before you remove the dream's worktree (it holds the digest). The script makes one new commit on `origin/main` with the merged files. The private commits and the report do not come along. It checks the allowlist, the links and privacy again, shows every new line, and pushes `memory/<date>` only after you type `yes`. `--dry-run` stops before the question.
 4. You open and merge the public PR. Nothing here merges.
 
-Nothing else may send a dream to another repo. Two checks hold that rule. They refuse the name `dream/*`, and any commit that is not on `origin` yet and has a subject that starts with `Dream <date>`. So a renamed branch and a cherry-pick are refused too:
+Nothing else may send a dream to another repo. Two checks hold that rule. They refuse the names `dream/*` and `base/*`, and any commit that is not on `origin` yet and has a subject that starts with `Dream <date>`. So a renamed branch and a cherry-pick are refused too:
 - `pre-push.sh` is git's own check, for every shell and script. Install it once per clone: `node scripts/agent-team/publish-dream.mjs --install-hook`.
 - `guard.mjs` stops the same pushes by Claude, and a push that would switch git's check off (`--no-verify`). It also stops Claude from a run of `publish-dream.mjs` without `--dry-run`. `/open-pr` and `/ship` refuse a dream branch too.
 

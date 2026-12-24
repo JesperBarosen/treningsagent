@@ -76,7 +76,7 @@ test("a dream is never pushed to a repo that is not the private one", () => {
   const sha = run("rev-parse", "HEAD");
   const no = (c) => assert.equal(exitCode(bash(c, repo)), 2, c);
   const yes = (c) => assert.equal(exitCode(bash(c, repo)), 0, c);
-  for (const c of ["git push", "git push -u origin dream/2026-12-27", "git push origin HEAD", "git push origin @", "git push origin HEAD:memory/x", "git push origin +dream/2026-12-27:x"]) no(c);
+  for (const c of ["git push", "git push -u origin dream/2026-12-27", "git push origin HEAD", "git push origin @", "git push origin HEAD:memory/x", "git push origin +dream/2026-12-27:x", "git push origin base/2026-12-27"]) no(c);
   for (const c of [`git push origin ${sha}:refs/heads/memory/x`, "git push origin HEAD~0:refs/heads/x", "git push --all origin", "git push --mirror", "git push origin 'refs/heads/*:refs/heads/*'", "git push origin :"]) no(c);
   for (const c of ["git push https://github.com/o/treningsagent.git dream/2026-12-27", "git push --repo=origin", "git push -o x origin dream/2026-12-27", "git push --no-verify dreams dream/2026-12-27", "git -c core.hooksPath=/x push dreams dream/2026-12-27", "git send-pack x y"]) no(c);
   yes("git push dreams dream/2026-12-27");
@@ -95,8 +95,8 @@ test("a dream is never pushed to a repo that is not the private one", () => {
 test("only the user publishes a dream", () => {
   const repo = repoOn("feature-p");
   const script = "scripts/agent-team/publish-dream.mjs";
-  for (const c of [`node ${script} 2026-12-27`, `echo yes | node ${script} 2026-12-27`, `node -e "import('./${script}').then((m) => m.publishDream({}))"`, `cd scripts/agent-team && node publish-dream.mjs`, `winpty node ${script}`]) assert.equal(exitCode(bash(c, repo)), 2, c);
-  for (const c of [`node ${script} 2026-12-27 --dry-run`, `node ${script} --install-hook`, `cat ${script}`, `git diff -- ${script}`, `node --test scripts/agent-team/publish-dream.test.mjs`]) assert.equal(exitCode(bash(c, repo)), 0, c);
+  for (const c of [`node ${script} 2026-12-27`, `echo yes | node ${script} 2026-12-27`, `node -e "import('./${script}').then((m) => m.publishDream({}))"`, `cd scripts/agent-team && node publish-dream.mjs`, `winpty node ${script}`, `bash -c "node ${script} 2026-12-27"`, `node --no-warnings ./${script}`]) assert.equal(exitCode(bash(c, repo)), 2, c);
+  for (const c of [`node ${script} 2026-12-27 --dry-run`, `node ${script} --install-hook`, `cat ${script}`, `git diff -- ${script}`, `node --test scripts/agent-team/publish-dream.test.mjs`, `node scripts/agent-team/inbox.mjs add --evidence "${script}:60" --text "x"`, `npx eslint ${script}`, `git commit -F - <<EOF\nFix\n${script} asks first\nEOF`]) assert.equal(exitCode(bash(c, repo)), 0, c);
 });
 
 test("git commit and push on main are blocked, on a branch they pass", () => {

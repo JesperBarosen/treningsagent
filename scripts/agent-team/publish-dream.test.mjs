@@ -155,6 +155,8 @@ test("the pre-push hook: a dream goes to the private repo, and under no name to 
   no("origin", `${sha}:refs/heads/x`);
   no("origin", "HEAD");
   no("origin", "main:refs/heads/dream/x"); // the name alone is enough
+  t.git("branch", `base/${ID}`, "main"); // a squash merge in the private repo leaves no dream commit in it
+  no("origin", `base/${ID}`);
   no("--all", "origin");
   no("--mirror", "origin");
   no(t.origin, dream); // an address, not a remote's name
