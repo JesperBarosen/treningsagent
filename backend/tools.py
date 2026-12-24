@@ -1225,7 +1225,7 @@ PROPOSE_PROFILE_UPDATE = {
         "The app shows the change with Save and Dismiss. Include only the fields that change, "
         "with what the user said; never guess. injuries replaces the whole list, so include the "
         "ones that stay. For an injury, record the body part, pain 0-10 and their own words. "
-        "Call it once per turn. Nothing changes until the user taps Save. Afterwards say the "
+        "Call it once per turn. Only this call makes the card: never write that you proposed a change, or that one waits for Save, before you have called it in this turn. Nothing changes until the user taps Save. Afterwards say the "
         "change is proposed and waits for Save; never say you removed, added, updated or changed it."
     ),
     "input_schema": {
