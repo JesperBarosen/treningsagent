@@ -33,14 +33,14 @@ limits: >
   clinician has to say where the injury is and when running can start.
 claims:
   - id: c1
-    text: "Before the first run after a stress injury of the shin bone, walking and daily life should be free of pain. Papers ask for 2 to 28 pain-free days, so there is no agreed number, and a health professional should clear the start."
+    text: "Before the first run after a stress injury of the shin bone, walking and daily life should be free of pain. Papers ask for 2 to 28 pain-free days, so there is no agreed number, and the authors want a clinician to be part of the decision to start."
     numbers: {pain_free_days_low: 2, pain_free_days_high: 28}
     context: "From a scoping review of 50 papers on stress injury (stress reaction or stress fracture) of the shin bone in runners and other athletes, most of them expert commentaries; about when running can start again."
     where: "Results, Symptom Resolution and Table 3; Discussion"
     categories: [return_to_training, injury]
     supports_rules: []
   - id: c2
-    text: "A common start after a stress injury of the shin bone is runs of 30-60 seconds at a slow pace with about 60 seconds of walking between, every other day. Add distance before speed. This is expert opinion: no study compared it with another plan."
+    text: "A common start after a stress injury of the shin bone is runs of 30-60 seconds at a slow pace with about 60 seconds of recovery (walking) between, every other day. Add distance before speed. This is expert opinion: no study compared it with another plan."
     numbers: {run_seconds_low: 30, run_seconds_high: 60, recovery_seconds: 60}
     context: "From a scoping review of 50 papers on stress injury (stress reaction or stress fracture) of the shin bone in runners and other athletes; about the first walk-run sessions, after a health professional has cleared the start."
     where: "Discussion, Considerations 1 and 2; Table 4"
