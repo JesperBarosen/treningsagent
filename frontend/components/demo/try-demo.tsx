@@ -4,7 +4,7 @@ export function TryDemo() {
   return (
     <a
       href="/demo"
-      className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink"
+      className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink"
     >
       Try the demo
     </a>

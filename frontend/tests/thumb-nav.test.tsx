@@ -43,8 +43,8 @@ describe("the tab bar (N3)", () => {
     const tabs = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
     expect(tabs.map((t) => t.textContent)).toEqual(["Today", "Plan", "Coach", "Sessions", "You"]);
     expect(tabs.map((t) => t.getAttribute("href"))).toEqual(["/", "/plan", "/coach", "/sessions", "/you"]);
-    for (const t of tabs) expect(t).toHaveClass("h-(--tab-bar-h)"); // 3.5rem = 56 px tall, above 44 (tests/iphone-css.test.ts)
-    expect(within(tabs[2]).getByTestId("coach-orb-mark")).toBeInTheDocument();
+    for (const t of tabs) expect(t).toHaveClass("h-(--tab-bar-h)"); // 60 px tall, above 44 (tests/iphone-css.test.ts)
+    for (const t of tabs) expect(t.querySelector("svg")).toBeNull(); // words only
     expect(tabs[0]).toHaveAttribute("aria-current", "page");
   });
 
@@ -55,18 +55,21 @@ describe("the tab bar (N3)", () => {
     expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current");
   });
 
-  it("floats on glass, with no tinted capsule behind the current tab, and replays nothing on a re-tap", () => {
+  it("is solid, with a line over the current page and no tinted capsule behind it", () => {
     render(<TabBar />);
     const bar = screen.getByRole("navigation", { name: "Main" });
-    expect(bar).toHaveClass("glass");
+    expect(bar).toHaveClass("bg-canvas");
+    expect(screen.getByRole("link", { name: "Today" })).toHaveClass("aria-[current=page]:border-ink");
     expect(bar.innerHTML).not.toContain("bg-accent-soft");
     expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("onclick");
   });
 
-  it("shows at every width: there is no top bar, so it is the navigation on a desktop too", () => {
+  it("is one menu at every width: at the bottom of a phone, at the top of a wide screen beside the logo", () => {
     render(<TabBar />);
     const bar = screen.getByRole("navigation", { name: "Main" });
-    expect(bar.className).not.toMatch(/md:hidden/);
+    expect(bar.className).not.toMatch(/(^|\s)md:hidden/);
+    expect(bar).toHaveClass("fixed", "bottom-0", "md:static");
+    expect(within(bar).getByText("treningsagent")).toHaveClass("max-md:hidden");
   });
 
   it("is not shown on the sign-in page", () => {

@@ -32,6 +32,7 @@ type Preview = { light: [string, string]; dark: [string, string] };
  *  Papir is light only, so its dark half is Alpenglød's.
  *  tests/chart-prefs.test.tsx keeps all of these equal to globals.css. */
 const STANDARD_PREVIEW: Record<PaletteId, Preview> = {
+  mist: { light: ["#2d5eb4", "#15796f"], dark: ["#8bacf9", "#64d8cd"] },
   alpenglod: { light: ["#b8581c", "#00808a"], dark: ["#f08060", "#2fb3b6"] },
   fjord: { light: ["#005cec", "#98590d"], dark: ["#5b9bff", "#f2b366"] },
   gran: { light: ["#1f7748", "#72430a"], dark: ["#4fd18b", "#f0a74f"] },

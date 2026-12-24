@@ -28,7 +28,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = `pf-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
     <section aria-labelledby={id} className="space-y-4 border-t border-line pt-4">
-      <h2 id={id} className="label-caps">
+      <h2 id={id} className="section-label">
         {title}
       </h2>
       {children}
@@ -159,7 +159,7 @@ export function ProfileForm({
                     return next;
                   })
                 }
-                className="grid min-h-11 place-items-center rounded-md bg-elevated text-sm font-bold text-ink aria-pressed:bg-accent aria-pressed:text-on-accent"
+                className="grid min-h-11 place-items-center rounded-md bg-elevated text-sm font-semibold text-ink aria-pressed:bg-accent aria-pressed:text-on-accent"
               >
                 <span aria-hidden="true">{d.charAt(0).toUpperCase()}</span>
               </button>
@@ -282,11 +282,11 @@ export function ProfileForm({
                       onChange={(e) => setInjury(i, { note: e.target.value })} className={FIELD} {...SENSITIVE} />
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="ghost" className="border border-line bg-elevated" disabled={!inj.body_part.trim()}
+                    <Button variant="outline" disabled={!inj.body_part.trim()}
                       onClick={() => setEditing(null)}>
                       Done
                     </Button>
-                    <Button variant="ghost" className="text-ink-muted" onClick={() => removeInjury(i)}
+                    <Button variant="text" onClick={() => removeInjury(i)}
                       aria-label={`Remove ${inj.body_part || "injury"}`}>
                       Remove
                     </Button>
@@ -300,7 +300,7 @@ export function ProfileForm({
                       <span className="truncate font-medium">{inj.body_part}</span>
                       {inj.pain != null && (
                         <span className="shrink-0 text-sm text-ink-muted">
-                          pain <span className="font-bold text-ink tabular-nums">{inj.pain}</span>/10
+                          pain <span className="font-semibold text-ink tabular-nums">{inj.pain}</span>/10
                         </span>
                       )}
                     </span>
@@ -325,7 +325,7 @@ export function ProfileForm({
         )}
         {injuries.length < 10 && editing === null && (
           <Button
-            variant="accent"
+            variant="text"
             className="-ml-3"
             onClick={() => {
               setInjuries((list) => [...list, { body_part: "", pain: null, note: null }]);

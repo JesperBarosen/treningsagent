@@ -53,7 +53,7 @@ export function DraftCard({
         <SportBadge sport={draft.sport} size="sm" />
         <div className="min-w-0 flex-1">
           <p className="text-meta font-medium text-ink-muted">Not saved yet · {dayLabel(draft.date)}</p>
-          <p {...SENSITIVE} className="truncate text-sm font-bold tabular-nums">
+          <p {...SENSITIVE} className="truncate text-sm font-semibold tabular-nums">
             {sessionSummary(session)}
           </p>
         </div>
@@ -97,7 +97,7 @@ export function DraftCard({
           href="/log"
           onClick={onReview}
           aria-disabled={busy}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken aria-disabled:pointer-events-none aria-disabled:opacity-40"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken aria-disabled:pointer-events-none aria-disabled:opacity-40"
         >
           Review
         </Link>

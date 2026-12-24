@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type CSSPropert
 import { BottomSheet, sheetBehind } from "@/components/bottom-sheet";
 import { WhySessionSheet } from "@/components/why-session-sheet";
 import { beginLive } from "@/lib/live-session";
-import { CoachOrbMark } from "@/components/coach-orb";
+import { Logo } from "@/components/logo";
 import { coachGoal, goalWhat } from "@/components/goals-panel";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/icons";
 import { Figures } from "@/components/figures";
@@ -132,8 +132,7 @@ export function TodayView() {
       title={dayMonth(today)}
       above={
         <>
-          <p className="text-xs font-bold tracking-tight text-ink-muted">treningsagent</p>
-          <p className="mt-2 text-base font-medium text-ink-muted">{weekday(today)}</p>
+          <p className="text-meta text-ink-muted">{weekday(today)}</p>
         </>
       }
     />
@@ -235,7 +234,7 @@ export function TodayView() {
           </div>
           <Link
             href="/log"
-            className="inline-flex min-h-11 items-center gap-2 self-start rounded-md text-sm font-bold text-accent"
+            className="inline-flex min-h-11 items-center gap-2 self-start rounded-md text-sm font-semibold text-accent"
           >
             <PlusIcon size={18} /> Log a session
           </Link>
@@ -303,13 +302,13 @@ function Hero({
       <section aria-labelledby="today-title" className={shell}>
         <button type="button" onClick={onOpen} aria-haspopup="dialog" className="flex flex-col gap-4 rounded-md text-left">
           <span className="flex w-full items-center justify-between">
-            <span className="label-caps">Today · planned</span>
+            <span className="section-label">Today · planned</span>
             <span className="flex items-center gap-1 text-meta text-ink-muted">
               Details <ChevronIcon size={16} />
             </span>
           </span>
           <span>
-            <span id="today-title" className="line-clamp-2 block text-[2rem] leading-[1.1] font-extrabold tracking-tight">
+            <span id="today-title" className="line-clamp-2 block text-[2rem] leading-[1.1] font-light tracking-tight">
               {s.title}
             </span>
             {line && (
@@ -322,8 +321,8 @@ function Hero({
             <span {...SENSITIVE} className="grid w-full grid-cols-3 gap-2">
               {stats.map((st) => (
                 <span key={st.label}>
-                  <span className="block text-[1.75rem] leading-tight font-bold tabular-nums">{st.value}</span>
-                  <span className="label-caps">{st.label}</span>
+                  <span className="block text-[1.75rem] leading-tight font-light tabular-nums">{st.value}</span>
+                  <span className="section-label">{st.label}</span>
                 </span>
               ))}
             </span>
@@ -333,7 +332,7 @@ function Hero({
           <button
             type="button"
             onClick={() => onStart(s)}
-            className="inline-flex min-h-14 flex-1 items-center justify-center rounded-md bg-accent text-lg font-bold text-on-accent"
+            className="inline-flex min-h-14 flex-1 items-center justify-center rounded-md bg-accent text-lg font-semibold text-on-accent"
           >
             Start session
           </button>
@@ -359,8 +358,8 @@ function Hero({
 
   const quiet = (title: string, body: ReactNode, action?: ReactNode) => (
     <section aria-labelledby="today-title" className={shell}>
-      <p className="label-caps">Today</p>
-      <h2 id="today-title" className="text-[1.75rem] leading-tight font-extrabold tracking-tight">
+      <p className="section-label">Today</p>
+      <h2 id="today-title" className="text-[1.75rem] leading-tight font-light tracking-tight">
         {title}
       </h2>
       <div className="text-ink-muted">{body}</div>
@@ -368,7 +367,7 @@ function Hero({
     </section>
   );
   const planLink = (
-    <Link href="/plan" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-accent">
+    <Link href="/plan" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent">
       See the plan <ChevronIcon size={16} />
     </Link>
   );
@@ -407,7 +406,7 @@ function Hero({
               type="button"
               onClick={onUndo}
               disabled={busy}
-              className="inline-flex min-h-11 items-center rounded-md border border-control px-4 text-sm font-bold text-ink disabled:opacity-40"
+              className="inline-flex min-h-11 items-center rounded-md border border-control px-4 text-sm font-semibold text-ink disabled:opacity-40"
             >
               Undo
             </button>
@@ -422,9 +421,9 @@ function Hero({
         "Ask the coach for a plan, or log what you did.",
         <Link
           href="/coach"
-          className="inline-flex min-h-12 items-center gap-2 self-start rounded-md bg-accent pr-5 pl-2 text-sm font-bold text-on-accent"
+          className="inline-flex min-h-12 items-center gap-2 self-start rounded-md bg-accent pr-5 pl-2 text-sm font-semibold text-on-accent"
         >
-          <CoachOrbMark size={32} /> Open the coach
+          <Logo size={32} /> Open the coach
         </Link>,
       );
   }
@@ -440,7 +439,7 @@ const DAY_LOOK: Record<StripDay["look"], string> = {
  *  one (ink stays 4.5:1 or more on both; tests/today.test.tsx). */
 function chipStyle(d: StripDay): CSSProperties | undefined {
   if (!d.sport || d.look === "rest") return undefined;
-  const share = d.look === "done" ? 40 : 18;
+  const share = d.look === "done" ? 35 : 18;
   return { backgroundColor: `color-mix(in srgb, ${SPORT_COLOUR[d.sport]} ${share}%, var(--surface))` };
 }
 
@@ -451,16 +450,16 @@ function WeekStrip({ days, streak }: { days: StripDay[]; streak: string | null }
     <section aria-labelledby="week-title">
       <div className="mb-1 flex items-center justify-between">
         <div className="flex min-w-0 items-baseline gap-2">
-          <h2 id="week-title" className="label-caps">
+          <h2 id="week-title" className="section-label">
             This week
           </h2>
           {streak && (
-            <span data-testid="today-streak" className="truncate text-meta font-bold text-accent tabular-nums">
+            <span data-testid="today-streak" className="truncate text-meta font-semibold text-accent tabular-nums">
               {streak}
             </span>
           )}
         </div>
-        <Link href="/plan" className="-mr-2 inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-accent">
+        <Link href="/plan" className="-mr-2 inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-accent">
           Full plan
         </Link>
       </div>
@@ -473,14 +472,14 @@ function WeekStrip({ days, streak }: { days: StripDay[]; streak: string | null }
             data-look={d.look}
             className="flex flex-col items-center gap-1"
           >
-            <span aria-hidden="true" className={`text-xs ${d.today ? "font-bold text-accent" : "text-ink-muted"}`}>
+            <span aria-hidden="true" className={`text-xs ${d.today ? "font-semibold text-accent" : "text-ink-muted"}`}>
               {d.weekday}
             </span>
             <span
               aria-hidden="true"
               style={chipStyle(d)}
               className={`relative grid size-10 place-items-center rounded-md text-sm text-ink tabular-nums ${
-                d.today ? "border-2 border-accent font-bold" : d.look === "rest" ? "border border-dashed border-line" : ""
+                d.today ? "border-2 border-accent font-semibold" : d.look === "rest" ? "border border-dashed border-line" : ""
               }`}
             >
               {d.day}
@@ -519,23 +518,23 @@ function StatsLine({
     <div className="flex divide-x divide-line">
       {goal ? (
         <button type="button" onClick={onGoal} aria-haspopup="dialog" className={`${statShell} pr-4`}>
-          <span className="label-caps">Goal</span>
-          <span className="text-2xl leading-tight font-bold tabular-nums">
+          <span className="section-label">Goal</span>
+          <span className="text-2xl leading-tight font-light tabular-nums">
             {days === null ? "No date" : days < 0 ? "Date passed" : `${days} ${days === 1 ? "day" : "days"}`}
           </span>
           <span className="truncate text-meta text-ink-muted">{goalWhat(goal)}</span>
         </button>
       ) : (
         <Link href="/dashboard" className={`${statShell} pr-4`}>
-          <span className="label-caps">Goal</span>
-          <span className="text-lg font-bold">None yet</span>
+          <span className="section-label">Goal</span>
+          <span className="text-lg font-semibold">None yet</span>
           <span className="text-meta text-accent">Set one on the dashboard</span>
         </Link>
       )}
       {load ? (
         <button type="button" onClick={onLoad} aria-haspopup="dialog" className={`${statShell} pl-4`}>
-          <span className="label-caps">Week load</span>
-          <span {...SENSITIVE} className="text-2xl leading-tight font-bold tabular-nums">
+          <span className="section-label">Week load</span>
+          <span {...SENSITIVE} className="text-2xl leading-tight font-light tabular-nums">
             {nf.format(load.done)}
             {load.planned != null && <span className="text-base font-medium text-ink-muted"> / {nf.format(load.planned)}</span>}
           </span>
@@ -543,8 +542,8 @@ function StatsLine({
         </button>
       ) : (
         <div className={`${statShell} pl-4`}>
-          <span className="label-caps">Week load</span>
-          <span className="text-lg font-bold">Nothing yet</span>
+          <span className="section-label">Week load</span>
+          <span className="text-lg font-semibold">Nothing yet</span>
           <span className="text-meta text-ink-muted">It fills in as you log.</span>
         </div>
       )}
@@ -552,16 +551,16 @@ function StatsLine({
   );
 }
 
-/** The coach's suggestion when a proposal waits in the Coach chat: a row with the small orb, not a card. */
+/** The coach's suggestion when a proposal waits in the Coach chat: a row with the logo, not a card. */
 function Suggestion({ pending }: { pending: Pending }) {
   const text = pending.kind === "plan" ? `The coach proposed a plan: ${pending.text}.` : `The coach suggests: ${pending.text}.`;
   return (
     <Link href="/coach" className="flex min-h-14 items-center gap-3 py-3 text-ink">
-      <CoachOrbMark size={32} className="shrink-0" />
+      <Logo size={32} className="shrink-0" />
       <span className="min-w-0 flex-1 text-[0.9375rem] leading-snug">
         <span className="line-clamp-2">{text}</span>
       </span>
-      <span className="shrink-0 text-sm font-bold text-accent">Review</span>
+      <span className="shrink-0 text-sm font-semibold text-accent">Review</span>
     </Link>
   );
 }
@@ -601,7 +600,7 @@ function TodaySheet({
                   className={`flex flex-col-reverse text-center ${i === 0 && content.stats.length > 1 ? "border-r border-line" : ""}`}
                 >
                   <dt className="text-meta text-ink-muted">{s.label}</dt>
-                  <dd className="text-[2.375rem] leading-tight font-bold tracking-tight tabular-nums"><Figures>{s.value}</Figures></dd>
+                  <dd className="text-[2.375rem] leading-tight font-light tracking-tight tabular-nums"><Figures>{s.value}</Figures></dd>
                 </div>
               ))}
             </dl>
@@ -635,7 +634,7 @@ function TodaySheet({
   );
 
   function sheetContent() {
-    const cta = "inline-flex min-h-14 w-full items-center justify-center rounded-md bg-accent text-lg font-bold text-on-accent";
+    const cta = "inline-flex min-h-14 w-full items-center justify-center rounded-md bg-accent text-lg font-semibold text-on-accent";
     if (sheet === "session" && hero.kind === "session") {
       const s = hero.session;
       return {

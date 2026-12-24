@@ -15,8 +15,7 @@ const timing = (open: boolean) => `ease-drawer ${open ? "duration-[340ms]" : "du
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** A rounded glass sheet that slides up from the bottom (redesign 2026-11-30,
- *  Home.dc.html). It closes with its X, a tap on the dimmed background or
+/** A solid sheet that slides up from the bottom edge. It closes with its X, a tap on the dimmed background or
  *  Escape. While it is open, Tab stays inside it, and closing gives focus back
  *  to whatever opened it. The page behind dims itself (`sheetBehind`). It stays
  *  mounted so it can slide out; closed, it is inert and hidden. */
@@ -93,7 +92,7 @@ export function BottomSheet({
         // Tailwind v4's translate-y-* sets `translate`, not `transform`, so that is
         // the property to transition (`transform` here would never animate).
         // With reduced motion (`motion-fade`) it stays put and fades instead.
-        className={`motion-fade glass-sheet fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-4 overflow-y-auto rounded-lg p-4 shadow-sheet transition-[translate,visibility] ${timing(open)} ${
+        className={`motion-fade fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] max-w-content flex-col gap-4 overflow-y-auto rounded-t-bubble border-t border-line-strong bg-elevated p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-sheet transition-[translate,visibility] ${timing(open)} ${
           open
             ? "translate-y-0 starting:translate-y-[115%] motion-reduce:starting:opacity-0"
             : "pointer-events-none invisible translate-y-[115%] motion-reduce:opacity-0"
@@ -102,7 +101,7 @@ export function BottomSheet({
         <div className="flex items-center justify-between gap-2">
           <span className="w-11 shrink-0" aria-hidden="true" />
           <div className="min-w-0 text-center">
-            <h2 id={`${id}-title`} className="text-lg font-bold">
+            <h2 id={`${id}-title`} className="text-lg font-semibold">
               {title}
             </h2>
             {subtitle && <p className="text-meta text-ink-muted">{subtitle}</p>}
@@ -112,7 +111,7 @@ export function BottomSheet({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid size-11 shrink-0 place-items-center rounded-md border border-line bg-elevated text-ink"
+            className="grid size-11 shrink-0 place-items-center rounded-md text-ink"
           >
             <CloseIcon size={18} />
           </button>
@@ -124,7 +123,6 @@ export function BottomSheet({
 }
 
 /** Classes for the page behind an open sheet: it fades and shrinks a little,
- *  in step with the sheet. No blur: the sheet's own backdrop blur already
- *  softens it, and blurring the whole page every frame is costly on a phone. */
+ *  in step with the sheet. No blur: it is costly on a phone. */
 export const sheetBehind = (open: boolean) =>
   `motion-fade origin-top transition-[opacity,scale] ${timing(open)} ${open ? "scale-[0.96] opacity-40" : ""}`;

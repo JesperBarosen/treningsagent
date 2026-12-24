@@ -27,7 +27,7 @@ export function CitationChip({ citation, onOpen }: { citation: Citation; onOpen:
             : `Source: ${citation.cite}`
       }
       data-testid="citation-chip"
-      className="relative mx-1 inline-flex h-6 items-center rounded-sm bg-sunken px-2 align-[0.1em] text-xs leading-none font-bold whitespace-nowrap text-ink-muted transition before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-ink"
+      className="relative mx-1 inline-flex h-6 items-center rounded-sm bg-sunken px-2 align-[0.1em] text-xs leading-none font-semibold whitespace-nowrap text-ink-muted transition before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-ink"
     >
       {citation.cite}
       {citation.live && (
@@ -97,7 +97,7 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
         <p className="text-ink-muted">
           {load.offline ? "Can't reach the backend. Check your connection." : "This paper couldn't be loaded."}
         </p>
-        <Button variant="ghost" className="-ml-3" onClick={onRetry}>
+        <Button variant="text" className="-ml-3" onClick={onRetry}>
           Try again
         </Button>
       </div>
@@ -117,16 +117,16 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
   return (
     <div className="space-y-4 text-[0.9375rem] leading-relaxed" data-testid="paper-details">
       <section>
-        <h3 className="label-caps">What it found</h3>
+        <h3 className="section-label">What it found</h3>
         <p className="mt-2">{p.claim}</p>
       </section>
       <section className="rounded-md bg-sunken px-4 py-3">
-        <p className="font-bold">{EVIDENCE_LABEL[p.evidence]}</p>
+        <p className="font-semibold">{EVIDENCE_LABEL[p.evidence]}</p>
         <p className="mt-1 text-sm text-ink-muted">{p.evidence_reason}</p>
       </section>
       <section>
-        <h3 className="label-caps">The study</h3>
-        <p className="mt-2 font-bold">{p.title}</p>
+        <h3 className="section-label">The study</h3>
+        <p className="mt-2 font-semibold">{p.title}</p>
         <p className="text-sm text-ink-muted">
           {p.journal}, {p.year}
           {facts.length > 0 && ` · ${facts.join(" · ")}`}
@@ -134,14 +134,14 @@ function Paper({ claimId, onRetry }: { claimId: string; onRetry: () => void }) {
         <p className="mt-2">{p.summary}</p>
       </section>
       <section>
-        <h3 className="label-caps">What it can&apos;t tell you</h3>
+        <h3 className="section-label">What it can&apos;t tell you</h3>
         <p className="mt-2">{p.limits}</p>
       </section>
       <a
         href={p.link}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline-offset-2 hover:underline"
+        className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline"
       >
         Read the paper{p.link.includes("pubmed") ? " on PubMed" : ""}
       </a>
@@ -169,7 +169,7 @@ export function LivePaperDetails({ citation }: { citation: Citation }) {
   return (
     <div className="space-y-4 text-[0.9375rem] leading-relaxed" data-testid="live-paper-details">
       <section className="rounded-md bg-sunken px-4 py-3">
-        <p className="font-bold">Not reviewed yet</p>
+        <p className="font-semibold">Not reviewed yet</p>
         <p className="mt-1 text-sm text-ink-muted">
           {citation.approved
             ? "You approved it as the source for a plan rule. We haven't read it ourselves."
@@ -177,13 +177,13 @@ export function LivePaperDetails({ citation }: { citation: Citation }) {
         </p>
       </section>
       <section>
-        <h3 className="label-caps">The study</h3>
-        {citation.title && <p className="mt-2 font-bold">{citation.title}</p>}
+        <h3 className="section-label">The study</h3>
+        {citation.title && <p className="mt-2 font-semibold">{citation.title}</p>}
         {meta.length > 0 && <p className="text-sm text-ink-muted">{meta.join(" · ")}</p>}
       </section>
       {citation.grade && (
         <section>
-          <h3 className="label-caps">Automatic grade</h3>
+          <h3 className="section-label">Automatic grade</h3>
           <p className="mt-2">{LIVE_GRADE_LABEL[citation.grade]}</p>
           <p className="text-sm text-ink-muted">From the study type alone, not from reading it.</p>
         </section>
@@ -193,7 +193,7 @@ export function LivePaperDetails({ citation }: { citation: Citation }) {
           href={link}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline-offset-2 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline"
         >
           Read it on PubMed
         </a>
@@ -202,7 +202,7 @@ export function LivePaperDetails({ citation }: { citation: Citation }) {
             Suggested. We&apos;ll read it before it joins the library.
           </p>
         ) : (
-          <Button variant="ghost" className="-ml-3" onClick={send} disabled={suggest === "sending"}>
+          <Button variant="text" className="-ml-3" onClick={send} disabled={suggest === "sending"}>
             {suggest === "sending" ? "Suggesting…" : "Suggest for the library"}
           </Button>
         )}

@@ -78,7 +78,7 @@ export const BoltIcon = (p: IconProps) => (
   </Icon>
 );
 
-/** A microphone: on the coach orb, where it opens the keyboard (no voice yet). */
+/** A microphone: on Coach, where it opens the keyboard (no voice yet). */
 export const MicIcon = (p: IconProps) => (
   <Icon {...p}>
     <rect x="9" y="3" width="6" height="11" rx="3" />

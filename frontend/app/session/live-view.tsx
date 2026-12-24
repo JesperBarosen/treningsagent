@@ -135,7 +135,7 @@ export function LiveView() {
     >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="label-caps text-accent">{type ? RUN_TYPE_LABEL[type] : live.planned.title}</p>
+          <p className="section-label text-accent">{type ? RUN_TYPE_LABEL[type] : live.planned.title}</p>
           <h1 className="mt-1 line-clamp-2 text-base font-medium text-ink-muted">
             {live.planned.target?.workout || targetText(live.planned.target ?? {}) || live.planned.title}
           </h1>
@@ -143,7 +143,7 @@ export function LiveView() {
         <button
           type="button"
           onClick={() => act(end)}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-control bg-elevated px-4 text-[0.9375rem] font-bold"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-control bg-elevated px-4 text-[0.9375rem] font-semibold"
         >
           End
         </button>
@@ -169,12 +169,12 @@ export function LiveView() {
       )}
 
       <section aria-label="Now" className="flex flex-col items-center gap-2">
-        <p className={`label-caps ${isWork ? "text-accent" : "text-ink-muted"}`} data-testid="step-label">
+        <p className={`section-label ${isWork ? "text-accent" : "text-ink-muted"}`} data-testid="step-label">
           {paused ? "Paused" : step.label}
           {!paused && step.kind === "rest" && ` · ${step.detail}`}
         </p>
         <Ring progress={step.seconds === null ? null : stepProgress(live, now)} work={isWork}>
-          <span className="block text-[clamp(3.25rem,10dvh,4.5rem)] leading-none font-bold tracking-tight tabular-nums" data-testid="clock">
+          <span className="block text-[clamp(3.25rem,10dvh,4.5rem)] leading-none font-light tracking-tight tabular-nums" data-testid="clock">
             <Figures>{remaining === null ? clock(stepElapsed(live, now)) : clock(remaining, true)}</Figures>
           </span>
           <span className="mt-1 block text-[0.9375rem] text-ink-muted">
@@ -187,13 +187,13 @@ export function LiveView() {
       <dl className="grid grid-cols-2 gap-3">
         <div className="rounded-lg bg-surface px-4 py-3">
           <dt className="text-meta text-ink-muted">Total</dt>
-          <dd className="text-[1.75rem] leading-tight font-bold tabular-nums">
+          <dd className="text-[1.75rem] leading-tight font-light tabular-nums">
             <Figures>{clock(totalElapsed(live, now))}</Figures>
           </dd>
         </div>
         <div className="min-w-0 rounded-lg bg-surface px-4 py-3">
           <dt className="text-meta text-ink-muted">Next</dt>
-          <dd className="truncate text-[0.9375rem] font-bold">{following ? following.label : "The end"}</dd>
+          <dd className="truncate text-[0.9375rem] font-semibold">{following ? following.label : "The end"}</dd>
           {following && <dd className="truncate text-sm text-ink-muted">{following.detail}</dd>}
         </div>
       </dl>
@@ -206,14 +206,14 @@ export function LiveView() {
             type="button"
             onClick={() => act((l) => addTime(l))}
             disabled={step.seconds === null || paused}
-            className="inline-flex min-h-14 items-center justify-center rounded-md border border-control bg-elevated text-base font-bold disabled:opacity-40"
+            className="inline-flex min-h-14 items-center justify-center rounded-md border border-control bg-elevated text-base font-semibold disabled:opacity-40"
           >
             +30 s
           </button>
           <button
             type="button"
             onClick={() => act(paused ? resume : pause)}
-            className="inline-flex min-h-14 items-center justify-center rounded-md border border-control bg-elevated text-base font-bold"
+            className="inline-flex min-h-14 items-center justify-center rounded-md border border-control bg-elevated text-base font-semibold"
           >
             {paused ? "Resume" : "Pause"}
           </button>
@@ -221,7 +221,7 @@ export function LiveView() {
         <button
           type="button"
           onClick={() => act(next)}
-          className="inline-flex min-h-[4.5rem] items-center justify-center rounded-md bg-accent px-4 text-xl font-bold text-on-accent"
+          className="inline-flex min-h-[4.5rem] items-center justify-center rounded-md bg-accent px-4 text-xl font-semibold text-on-accent"
         >
           {main}
         </button>
@@ -268,19 +268,19 @@ function Finished({ live, onLog, onDiscard }: { live: Live; onLog: () => void; o
       data-testid="live"
       className="fixed inset-0 z-40 flex flex-col gap-4 bg-canvas px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
     >
-      <p className="label-caps text-accent">Session over</p>
-      <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight">{live.planned.title}</h1>
+      <p className="section-label text-accent">Session over</p>
+      <h1 className="text-[2rem] leading-tight font-light tracking-tight">{live.planned.title}</h1>
       <dl className="grid grid-cols-2 gap-3">
         <div className="rounded-lg bg-surface px-4 py-3">
           <dt className="text-meta text-ink-muted">Time</dt>
-          <dd className="text-[1.75rem] leading-tight font-bold tabular-nums">
+          <dd className="text-[1.75rem] leading-tight font-light tabular-nums">
             <Figures>{clock(totalElapsed(live, live.finishedAt ?? 0))}</Figures>
           </dd>
         </div>
         {reps > 0 && (
           <div className="rounded-lg bg-surface px-4 py-3">
             <dt className="text-meta text-ink-muted">Reps</dt>
-            <dd className="text-[1.75rem] leading-tight font-bold tabular-nums">
+            <dd className="text-[1.75rem] leading-tight font-light tabular-nums">
               {done} of {reps}
             </dd>
           </div>
@@ -291,7 +291,7 @@ function Finished({ live, onLog, onDiscard }: { live: Live; onLog: () => void; o
       <Button onClick={onLog} className="min-h-14 text-lg">
         Log it
       </Button>
-      <Button variant="ghost" onClick={onDiscard}>
+      <Button variant="text" onClick={onDiscard}>
         Don&apos;t log it
       </Button>
     </div>
@@ -301,9 +301,9 @@ function Finished({ live, onLog, onDiscard }: { live: Live; onLog: () => void; o
 function NothingRunning() {
   return (
     <div className="mx-auto flex max-w-content flex-col items-start gap-3 px-4 pt-[max(2rem,env(safe-area-inset-top))]">
-      <h1 className="text-2xl font-bold">No session running</h1>
+      <h1 className="text-2xl font-light">No session running</h1>
       <p className="text-ink-muted">Start one from today&apos;s plan.</p>
-      <Link href="/" className="inline-flex min-h-11 items-center text-sm font-bold text-accent">
+      <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
         Back to Today
       </Link>
     </div>

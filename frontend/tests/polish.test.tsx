@@ -41,10 +41,10 @@ beforeEach(() => {
 });
 
 describe("You", () => {
-  it("has a big title with the first name under it, and leaves the name out when unknown", async () => {
+  it("has a small title with the first name under it, and leaves the name out when unknown", async () => {
     meta.value = { full_name: "Ada Lovelace" };
     const { unmount } = render(<YouView />);
-    expect(screen.getByRole("heading", { level: 1, name: "You" })).toHaveClass("text-[2rem]", "font-extrabold");
+    expect(screen.getByRole("heading", { level: 1, name: "You" })).toHaveClass("text-[1.0625rem]", "font-medium");
     expect(await screen.findByText("Ada")).toHaveClass("text-ink-muted");
     unmount();
     meta.value = {};
@@ -87,10 +87,10 @@ describe("You", () => {
     expect(signOut.closest("ul")).toBeNull();
   });
 
-  it("explains a break in plain words, with a full-width 48 px secondary button", async () => {
+  it("explains a break in plain words, with a full-width outlined button", async () => {
     render(<YouView />);
     const button = await screen.findByRole("button", { name: "Take a break" });
-    expect(button).toHaveClass("w-full", "min-h-12", "rounded-md", "bg-elevated");
+    expect(button).toHaveClass("w-full", "min-h-11", "rounded-md", "border-control");
     const section = screen.getByRole("region", { name: "A break from training" });
     expect(section).toHaveTextContent("For injury, illness or travel.");
     expect(section.textContent).not.toMatch(/\?/);
@@ -119,18 +119,18 @@ describe("the discreet eye in each tab screen's header", () => {
 describe("the Log form", () => {
   const pick = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
 
-  it("has 48 px inputs on elevated, one small uppercase label style, and the pace big in tabular figures", () => {
+  it("has 54 px outlined inputs, one small label style, and the pace large and thin", () => {
     render(<SessionForm onSubmit={vi.fn()} stickySubmit />);
     pick("Run");
     for (const label of ["Duration (min)", "Distance (km)"]) {
-      expect(screen.getByLabelText(label)).toHaveClass("min-h-12", "rounded-md", "bg-elevated");
-      expect(screen.getByText(label)).toHaveClass("label-caps");
+      expect(screen.getByLabelText(label)).toHaveClass("min-h-13.5", "rounded-md", "border-control");
+      expect(screen.getByText(label)).toHaveClass("section-label");
     }
     fireEvent.change(screen.getByLabelText("Duration (min)"), { target: { value: "50" } });
     fireEvent.change(screen.getByLabelText("Distance (km)"), { target: { value: "10" } });
     const pace = screen.getByLabelText("Pace");
     expect(pace).toHaveTextContent("5:00 /km");
-    expect(pace).toHaveClass("text-[1.75rem]", "font-bold", "tabular-nums");
+    expect(pace).toHaveClass("text-[1.75rem]", "font-light", "tabular-nums");
     // The colon at its own width, so "5:00" never reads "5 : 00".
     expect(pace.querySelector("[data-separator]")).toHaveTextContent(":");
   });
@@ -234,7 +234,7 @@ describe("Defaults we avoid", () => {
   it("are written down in DESIGN.md", () => {
     const section = design.slice(design.indexOf("## Defaults we avoid"));
     expect(design).toContain("## Defaults we avoid");
-    for (const rule of ["Warm black, one accent", "Glass only on things that float", "Fewer cards", "rounded rectangles", "Schibsted Grotesk", "Motion only when it means something", "Edge cases"]) {
+    for (const rule of ["The number leads", "Lines, not boxes", "No glass, no glow", "Rounded rectangles", "Motion only when it means something", "Edge cases"]) {
       expect(section, rule).toContain(rule);
     }
   });

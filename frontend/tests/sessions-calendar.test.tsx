@@ -83,13 +83,13 @@ describe("the Sessions screen", () => {
     expect(today.firstElementChild).toHaveClass("bg-accent", "text-on-accent");
   });
 
-  it("fills a day with a session: a 36 px rounded square tinted with the sport, the number in its colour at 700", async () => {
+  it("fills a day with a session: a 36 px rounded square tinted with the sport, the number in its colour at 600", async () => {
     render(<SessionsView />);
     await screen.findByRole("heading", { name: "December" });
     await user().click(screen.getByRole("button", { name: /Previous month, November/ }));
     const run = screen.getByRole("button", { name: "30 November, 1 running session" });
     const shape = run.querySelector("[data-day-shape]") as HTMLElement;
-    expect(shape).toHaveClass("size-9", "rounded-sm", "font-bold");
+    expect(shape).toHaveClass("size-9", "rounded-md", "font-semibold");
     expect(shape.style.backgroundColor).toContain("var(--chart-run) 22%");
     expect(shape.style.color).toBe("var(--day-run)");
     expect(run).toHaveAttribute("data-sports", "1");
@@ -151,11 +151,11 @@ describe("the Sessions screen", () => {
     expect(screen.getByRole("button", { name: /^1 December, today/ })).toHaveAttribute("data-sports", "1");
   });
 
-  it("keeps the filter chips round (the only round controls), 40 px with a 44 px+ hit area", async () => {
+  it("keeps the filter chips outlined, the chosen one filled, 40 px with a 44 px+ hit area", async () => {
     render(<SessionsView />);
     const chips = within(await screen.findByRole("radiogroup", { name: "Show" })).getAllByRole("radio");
     expect(chips.map((c) => c.textContent)).toEqual(["All", "Running", "Climbing", "Strength", "Other"]);
-    for (const c of chips) expect(c).toHaveClass("rounded-full", "min-h-10", "before:-inset-y-1");
+    for (const c of chips) expect(c).toHaveClass("rounded-md", "border-control", "aria-checked:bg-accent", "min-h-10", "before:-inset-y-1");
   });
 
   it("moves the climb legend into a popover behind an info button", async () => {

@@ -11,7 +11,7 @@ const OFFSETS: Record<string, string[]> = {
   // A 20 px checkbox centred on the first 24 px line of its label.
   "app/account/auto-save-setting.tsx": ["mt-0.5"],
   "app/account/chart-settings.tsx": ["mt-0.5"],
-  // The same; pl-11 lines the text up under the title, past the 32 px orb and its gap.
+  // The same; pl-11 lines the text up under the title, past the 32 px logo and its gap.
   "components/plan-change-card.tsx": ["mt-0.5", "pl-11"],
   "components/plan-proposal-card.tsx": ["pl-11"],
   "components/draft-card.tsx": ["pl-11"],

@@ -6,7 +6,7 @@ import { ApiError, type Citation, type PlanChangeProposal } from "@/lib/api";
 import { chipFor, liveChips, sourcesFor } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { patternLine } from "@/lib/notes";
-import { CoachOrbMark } from "./coach-orb";
+import { Logo } from "./logo";
 import { CheckIcon } from "./icons";
 import { LoadNotes } from "./load-notes";
 import { SourceChips } from "./paper-sheet";
@@ -81,12 +81,12 @@ export function PlanChangeCard({
     >
       <div className="flex items-start gap-3">
         {/* The coach's mark: this is the coach's suggestion. */}
-        <CoachOrbMark size={32} className="shrink-0 text-ink" />
+        <Logo size={32} className="shrink-0 text-ink" />
         <div className="min-w-0 flex-1">
           <p className="text-meta font-medium text-ink-muted">
             {done ? "Plan updated" : "Proposed change · not saved yet"}
           </p>
-          <p className="font-bold text-balance">{proposal.plan.name}</p>
+          <p className="font-semibold text-balance">{proposal.plan.name}</p>
         </div>
       </div>
 
@@ -167,7 +167,7 @@ export function PlanChangeCard({
       {done ? (
         <Link
           href="/plan"
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken"
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
         >
           <CheckIcon size={16} /> Open the plan
         </Link>
@@ -202,7 +202,7 @@ export function PlanChangeCard({
 function ChangeLine({ change }: { change: PlanChangeProposal["changes"][number] }) {
   return (
     <span className="min-w-0 flex-1 text-sm">
-      <span className="mr-2 inline-flex h-5 items-center rounded-full bg-sunken px-2 align-[1px] text-meta font-bold text-ink-muted">
+      <span className="mr-2 inline-flex h-5 items-center rounded-full bg-sunken px-2 align-[1px] text-meta font-semibold text-ink-muted">
         {change.label}
       </span>
       <span {...(HAS_NUMBERS.has(change.type) ? SENSITIVE : {})}>{change.description}</span>
@@ -215,7 +215,7 @@ function SecondaryButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
     <button
       type="button"
       {...props}
-      className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-md border border-control px-3 text-sm font-bold text-ink transition hover:bg-sunken disabled:opacity-40"
+      className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-md border border-control px-3 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
     />
   );
 }

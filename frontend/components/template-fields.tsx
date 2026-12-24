@@ -14,7 +14,7 @@ import { ExercisesField } from "./workout-screen";
 export type FormValues = Record<string, TemplateValue | null>;
 
 const field = FIELD;
-const label = "label-caps mb-1 block";
+const label = "section-label mb-1 block";
 const chip =
   "inline-flex min-h-11 items-center rounded-md border border-line bg-elevated px-3 text-sm font-medium text-ink aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent";
 
@@ -174,7 +174,7 @@ function BooleanField({ f, value, onChange }: { f: TemplateField; value: Templat
             role="radio"
             aria-checked={value === b}
             onClick={() => onChange(value === b && !f.required ? null : b)}
-            className="min-h-11 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:font-bold aria-checked:text-ink"
+            className="min-h-11 rounded-sm px-4 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:font-semibold aria-checked:text-ink"
           >
             {b ? "Yes" : "No"}
           </button>
@@ -241,7 +241,7 @@ export function Stepper({
             const n = parseNumber(e.target.value.replace("+", ""));
             onChange(typeof n === "number" ? n : undefined);
           }}
-          className="w-full min-w-0 bg-transparent text-center font-bold"
+          className="w-full min-w-0 bg-transparent text-center font-semibold"
           {...SENSITIVE}
         />
         {unit && <span className="pr-1 text-xs text-ink-muted">{unit}</span>}
@@ -267,7 +267,7 @@ function SetsField({ f, value, onChange }: { f: TemplateField; value: TemplateVa
       {rows.map((r, i) => (
         <div key={i} role="group" aria-label={`${f.label}, group ${i + 1}`} className="rounded-lg border border-line bg-surface p-3">
           <div className="mb-1 flex items-center justify-between">
-            <span className="text-xs font-bold tracking-wide text-ink-muted uppercase">Group {i + 1}</span>
+            <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">Group {i + 1}</span>
             <button
               type="button"
               aria-label={`Remove group ${i + 1}`}
@@ -299,7 +299,7 @@ function SetsField({ f, value, onChange }: { f: TemplateField; value: TemplateVa
       <button
         type="button"
         onClick={() => onChange([...rows, rows.length ? { ...rows[rows.length - 1] } : blank])}
-        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-dashed border-control text-sm font-bold text-accent"
+        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-dashed border-control text-sm font-semibold text-accent"
       >
         <PlusIcon size={16} /> {rows.length ? "Add group" : `Add ${f.label.toLowerCase()}`}
       </button>

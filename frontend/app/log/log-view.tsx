@@ -86,7 +86,7 @@ export function LogView() {
       <div className="flex items-end justify-between gap-4">
         {last && (
           <Button
-            variant="ghost"
+            variant="text"
             onClick={() => {
               setLogged(null);
               restart(last);
@@ -119,7 +119,7 @@ export function LogView() {
               ? `Planned: ${plannedName(planned, today)}. Logged as another sport, it won't count for it.`
               : `Planned: ${plannedName(planned, today)}. Filled in from its target. Change anything you did differently.`}
           </p>
-          <Button variant="ghost" className="-mr-2 shrink-0" onClick={() => restart()}>
+          <Button variant="text" className="-mr-2 shrink-0" onClick={() => restart()}>
             Clear
           </Button>
         </div>

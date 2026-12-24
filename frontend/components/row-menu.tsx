@@ -7,8 +7,8 @@ export type RowMenuItem = { label: string; onSelect: () => void; disabled?: bool
 
 /** A row's "⋯" menu: the row's less frequent actions (a goal's Pause, Add a
  *  date and Remove; a template's Duplicate), so one row doesn't carry several
- *  outlined buttons. A 44 px button and a small floating menu on the sheet's nearly solid
- *  glass, so it reads over any text behind it, that
+ *  outlined buttons. A 44 px button and a small floating menu on a solid
+ *  ground, so it reads over any text behind it, that
  *  closes on a choice, Escape or a tap outside; focus goes to the first item
  *  and back to the button. */
 export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
@@ -52,7 +52,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
         <MoreIcon size={20} />
       </button>
       {open && (
-        <div id={id} role="menu" aria-label={label} className="glass-sheet absolute top-11 right-0 z-20 min-w-44 rounded-md py-1 shadow-sheet">
+        <div id={id} role="menu" aria-label={label} className="absolute top-11 right-0 z-20 min-w-44 rounded-md border border-control bg-elevated py-1 shadow-sheet">
           {items.map((item) => (
             <button
               key={item.label}

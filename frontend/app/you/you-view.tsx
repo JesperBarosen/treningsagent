@@ -34,7 +34,7 @@ function Group({ title, rows, children }: { title: string; rows: Row[]; children
   const id = `you-${title.toLowerCase()}`;
   return (
     <section aria-labelledby={id} className="mt-8">
-      <h2 id={id} className="label-caps">
+      <h2 id={id} className="section-label">
         {title}
       </h2>
       <ul className="mt-2 divide-y divide-line border-b border-line">

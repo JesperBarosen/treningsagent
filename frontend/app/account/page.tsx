@@ -18,7 +18,7 @@ export default function AccountPage() {
       <PageHeader title="Account" back="/you" />
 
       <section aria-labelledby="password-title" className="mt-8 pb-4">
-        <h2 id="password-title" className="label-caps">
+        <h2 id="password-title" className="section-label">
           Set password
         </h2>
         <p className="mt-2 mb-4 text-sm text-ink-muted">
@@ -29,7 +29,7 @@ export default function AccountPage() {
       </section>
 
       <section aria-labelledby="break-link-title" className={section}>
-        <h2 id="break-link-title" className="label-caps">
+        <h2 id="break-link-title" className="section-label">
           A break from training
         </h2>
         <Link href="/you" className="mt-2 flex min-h-14 items-center gap-4">
@@ -40,14 +40,14 @@ export default function AccountPage() {
       </section>
 
       <section aria-labelledby="chat-title" className={section}>
-        <h2 id="chat-title" className="label-caps mb-2">
+        <h2 id="chat-title" className="section-label mb-2">
           Coach
         </h2>
         <AutoSaveSetting />
       </section>
 
       <section aria-labelledby="charts-title" className={section}>
-        <h2 id="charts-title" className="label-caps mb-2">
+        <h2 id="charts-title" className="section-label mb-2">
           Charts and Dashboard
         </h2>
         <ChartSettings />

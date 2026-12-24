@@ -50,7 +50,7 @@ describe("no purple", () => {
   });
 
   it("would catch the old strength violet, checked on an in-memory copy", () => {
-    const old = css.replace("--chart-strength: #b8c3d6;", "--chart-strength: #8f86ec;");
+    const old = css.replace(/--chart-strength: light-dark\(#[0-9a-f]{6}/, "--chart-strength: light-dark(#8f86ec");
     expect((old.match(/#[0-9a-f]{6}\b/gi) ?? []).filter(isPurple)).toContain("#8f86ec");
   });
 

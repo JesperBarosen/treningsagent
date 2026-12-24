@@ -1,0 +1,114 @@
+"use client";
+
+import { SENSITIVE } from "@/lib/discreet";
+import { stepAt } from "@/lib/pick";
+import { BigNumber } from "./big-number";
+
+export type Bar = {
+  key: string;
+  /** Under the bar: "21 Dec". Empty for a bar that has no room for one. */
+  label: string;
+  /** In full, for the number's caption and a screen reader: "week of 21 December". */
+  name: string;
+  value: number;
+  /** What is done, as it is written, without its unit: "21.1". */
+  text: string;
+  /** What the plan has for it: a dashed outline up to there, around what is done.
+   *  With `value` 0 the bar is only planned. */
+  plan?: { value: number; text: string };
+};
+
+/** Bars with the chosen one's number above them. Only the chosen bar has a
+ *  colour. A tap or the arrow keys choose; under the bars lies one real range
+ *  input, so a phone's finger and a screen reader get a control they know, and
+ *  the target is the whole column, also with twelve bars. Grey bars are quiet on
+ *  purpose: the number, the label and the line under it say the same. */
+export function Bars({
+  label,
+  bars,
+  chosen,
+  onChoose,
+  unit,
+  sport = "running",
+  number = "page",
+  height = 120,
+}: {
+  /** What the bars are: "Kilometres a week". */
+  label: string;
+  bars: Bar[];
+  /** Index of the chosen bar. */
+  chosen: number;
+  onChoose: (index: number) => void;
+  unit: string;
+  sport?: "running" | "climbing";
+  /** The size of the number above; null when the page shows it itself. */
+  number?: "page" | "section" | null;
+  height?: number;
+}) {
+  if (!bars.length) return null;
+  const at = Math.min(Math.max(chosen, 0), bars.length - 1);
+  const now = bars[at];
+  const max = Math.max(...bars.flatMap((b) => [b.value, b.plan?.value ?? 0]));
+  const tall = (v: number) => `${max ? Math.max(v / max, v ? 0.03 : 0) * 100 : 0}%`;
+  const onlyPlanned = (b: Bar) => !b.value && !!b.plan;
+  const amount = (b: Bar) =>
+    onlyPlanned(b) ? `${b.plan!.text} ${unit}, planned` : `${b.text} ${unit}${b.plan ? `, of ${b.plan.text} planned` : ""}`;
+  const [edge, fill] = sport === "running" ? ["border-run", "bg-run"] : ["border-climb", "bg-climb"];
+  return (
+    <div className="relative">
+      {number && <BigNumber size={number} value={onlyPlanned(now) ? now.plan!.text : now.text} unit={unit} caption={`${now.name}${onlyPlanned(now) ? ", planned" : ""}`} />}
+      <div className={`relative ${number ? "mt-4" : ""} rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus`}>
+        <div aria-hidden="true" className="flex gap-1">
+          {bars.map((b, i) => {
+            const on = i === at;
+            return (
+              <div key={b.key} data-bar={on ? "chosen" : ""} className="min-w-0 flex-1">
+                <div {...SENSITIVE} className="relative" style={{ height }}>
+                  {b.plan && (
+                    <div
+                      className={`absolute inset-x-0 bottom-0 rounded-t-sm border-[1.5px] border-b-0 border-dashed ${on ? edge : "border-control"}`}
+                      style={{ height: tall(b.plan.value) }}
+                    />
+                  )}
+                  <div className={`absolute inset-x-0 bottom-0 ${b.plan ? "" : "rounded-t-sm"} ${on ? fill : "bg-bar"}`} style={{ height: tall(b.value) }} />
+                </div>
+                <div className={`flex min-h-7 items-center justify-center border-t-[3px] text-sm whitespace-nowrap ${on ? "border-ink font-semibold text-ink" : "border-line text-ink-muted"}`}>
+                  {b.label}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <input
+          type="range"
+          aria-label={label}
+          aria-valuetext={`${now.name}: ${amount(now)}`}
+          min={0}
+          max={bars.length - 1}
+          step={1}
+          value={at}
+          onChange={(e) => onChoose(Number(e.target.value))}
+          onClick={(e) => {
+            const i = stepAt(e, bars.length);
+            if (i !== null && i !== at) onChoose(i);
+          }}
+          className="absolute inset-0 h-full min-h-11 w-full cursor-pointer touch-pan-y opacity-0"
+        />
+      </div>
+      {/* In a box: a table itself ignores the 1 px of sr-only and makes the page longer. */}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <tbody>
+            {bars.map((b) => (
+              <tr key={b.key}>
+                <th scope="row">{b.name}</th>
+                <td>{amount(b)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

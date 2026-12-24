@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Plan, PlannedSession } from "@/lib/api";
 import { lookOf, timeline } from "@/lib/plan-days";
-import { ratio, THEMES, tokens } from "./token-utils";
+import { ratio, MODES, tokens } from "./token-utils";
 
 // The Plan view's Days mode (#184, docs/design/redesign-2026-11-30/Plan.dc.html).
 
@@ -196,8 +196,8 @@ describe("the Plan view's modes", () => {
 
 describe("the timeline's colours", () => {
   it("keep the canvas-coloured icon at 3:1 or more on every flat sport block, in every theme", () => {
-    for (const selector of Object.values(THEMES)) {
-      const t = { ...tokens(":root"), ...tokens(selector) };
+    for (const selector of MODES) {
+      const t = tokens(selector);
       for (const sport of ["chart-run", "chart-climb", "chart-strength", "chart-other"]) {
         expect(ratio(t.canvas, t[sport]), `${sport} in ${selector}`).toBeGreaterThanOrEqual(3);
       }

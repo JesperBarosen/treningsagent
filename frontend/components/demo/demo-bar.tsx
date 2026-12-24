@@ -10,12 +10,12 @@ export function DemoBar() {
   return (
     <div
       data-testid="demo-bar"
-      className="-mx-4 flex h-(--demo-bar-h) items-center justify-center gap-2 border-b border-line px-4 pt-[env(safe-area-inset-top)] sm:-mx-6 sm:px-6"
+      className="-mx-5 flex h-(--demo-bar-h) items-center justify-center gap-2 border-b border-line px-5 pt-[env(safe-area-inset-top)] sm:-mx-6 sm:px-6"
     >
-      <p className="min-w-0 text-meta text-ink-muted">
+      <p className="min-w-0 text-sm text-ink-muted">
         Sample athlete. Changes disappear when you reload.{charts && " Charts and load stay the same."}
       </p>
-      <a href="/sign-in" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-meta font-bold text-accent">
+      <a href="/sign-in" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-sm font-semibold text-accent underline underline-offset-4">
         Sign in
       </a>
     </div>

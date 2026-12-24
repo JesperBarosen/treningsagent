@@ -6,6 +6,8 @@
 // The switch in the top bar only toggles Light and Dark. Until it is first
 // tapped nothing is stored ("system"), and the OS setting decides.
 
+import { DEFAULT_PALETTE, PALETTE_TOP, paintBrowserBar } from "./palettes";
+
 export type Theme = "system" | "light" | "dark";
 export type Appearance = "light" | "dark";
 
@@ -13,8 +15,8 @@ export const THEME_KEY = "treningsagent.theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const CHANGE_EVENT = "treningsagent:theme";
 
-/** The --canvas colour of each theme, used for the browser's theme-color. */
-export const THEME_COLORS = { light: "#f6f3ef", dark: "#121010" } as const;
+/** The browser's theme-color with the default palette; lib/palettes.ts has the others. */
+export const THEME_COLORS = PALETTE_TOP[DEFAULT_PALETTE];
 
 const isExplicit = (t: unknown): t is "light" | "dark" => t === "light" || t === "dark";
 
@@ -29,17 +31,13 @@ export function readTheme(): Theme {
 }
 
 /** Sets data-theme on <html> and keeps the theme-color metas in step: an
- *  explicit theme gives every meta that theme's colour; System restores each
- *  meta to the colour for its own (prefers-color-scheme) media query. */
+ *  explicit theme gives every meta that theme's colour; System gives each meta
+ *  the colour for its own (prefers-color-scheme) media query. */
 export function applyTheme(theme: Theme, doc: Document = document): void {
   const root = doc.documentElement;
   if (isExplicit(theme)) root.setAttribute("data-theme", theme);
   else root.removeAttribute("data-theme");
-
-  doc.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
-    const forDark = (meta.getAttribute("media") ?? "").includes("dark");
-    meta.content = isExplicit(theme) ? THEME_COLORS[theme] : THEME_COLORS[forDark ? "dark" : "light"];
-  });
+  paintBrowserBar(doc);
 }
 
 /** Saves and applies a choice, and tells the switch (and other tabs) about it. */

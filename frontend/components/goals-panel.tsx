@@ -171,13 +171,12 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
   }
 
   const reached = goal.status === "achieved";
-  const quiet = "border border-line bg-elevated";
   return (
     // One row per goal (fix/you-subpages-style): the name, the progress and its
     // text; Pause, the date and Remove live in the row's ⋯ menu.
     <li id={`goal-${goal.id}`} aria-label={goalTitle(goal)} className="scroll-mt-20 py-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 pt-2.5 font-bold">
+        <p className="min-w-0 pt-2.5 font-semibold">
           {goal.kind === "climb_grade" && (
             <span className="mr-2 inline-flex align-middle">
               <GradeDot grade={goal.grade} size={12} />
@@ -214,13 +213,13 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
         <div className="mt-3 text-sm">
           <p>The date has passed. Keep the goal, move the date, or let it go.</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button variant="ghost" className={quiet} disabled={busy} onClick={() => act(() => changeGoal(goal.id, { target_date: null }))}>
+            <Button variant="outline" disabled={busy} onClick={() => act(() => changeGoal(goal.id, { target_date: null }))}>
               Keep it
             </Button>
-            <Button variant="ghost" className={quiet} disabled={busy} onClick={() => setMoving(true)}>
+            <Button variant="outline" disabled={busy} onClick={() => setMoving(true)}>
               Move the date
             </Button>
-            <Button variant="ghost" className={quiet} disabled={busy} onClick={() => act(() => changeGoal(goal.id, { status: "dropped" }))}>
+            <Button variant="outline" disabled={busy} onClick={() => act(() => changeGoal(goal.id, { status: "dropped" }))}>
               Let it go
             </Button>
           </div>
@@ -239,7 +238,7 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
           <Button disabled={busy} onClick={() => act(() => changeGoal(goal.id, { target_date: date || null }))}>
             Save date
           </Button>
-          <Button variant="ghost" onClick={() => setMoving(false)}>
+          <Button variant="text" onClick={() => setMoving(false)}>
             Cancel
           </Button>
         </div>
@@ -248,10 +247,10 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
       {confirmDelete && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <p className="w-full">Remove this goal? Its history stays in your sessions.</p>
-          <Button variant="ghost" className={quiet} disabled={busy} onClick={() => act(() => deleteGoal(goal.id))}>
+          <Button variant="outline" disabled={busy} onClick={() => act(() => deleteGoal(goal.id))}>
             Remove for good
           </Button>
-          <Button variant="ghost" disabled={busy} onClick={() => setConfirmDelete(false)}>
+          <Button variant="text" disabled={busy} onClick={() => setConfirmDelete(false)}>
             Cancel
           </Button>
         </div>
@@ -350,7 +349,7 @@ export function AddGoalForm({
       {kind === "climb_grade" ? (
         <div className="grid grid-cols-2 gap-3">
           {gymList.length > 0 && (
-            <label className="label-caps col-span-2">
+            <label className="section-label col-span-2">
               Grades from
               <select
                 value={where}
@@ -372,7 +371,7 @@ export function AddGoalForm({
               </select>
             </label>
           )}
-          <label className="label-caps">
+          <label className="section-label">
             Grade
             <select value={grade} onChange={(e) => setGrade(e.target.value)} className={`${field} capitalize`}>
               {gradeOptions.map((g) => (
@@ -382,7 +381,7 @@ export function AddGoalForm({
               ))}
             </select>
           </label>
-          <label className="label-caps">
+          <label className="section-label">
             How
             <select value={mode} onChange={(e) => setMode(e.target.value as "send" | "flash")} className={field}>
               <option value="send">Send it</option>
@@ -392,7 +391,7 @@ export function AddGoalForm({
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          <label className="label-caps">
+          <label className="section-label">
             Distance
             <select value={band} onChange={(e) => setBand(e.target.value as DistanceBand)} className={field}>
               {DISTANCE_BANDS.map((b) => (
@@ -402,7 +401,7 @@ export function AddGoalForm({
               ))}
             </select>
           </label>
-          <label className="label-caps">
+          <label className="section-label">
             Pace (min/km)
             <input value={pace} onChange={(e) => setPace(e.target.value)} inputMode="decimal" placeholder="5:00" className={field} />
           </label>
@@ -410,7 +409,7 @@ export function AddGoalForm({
       )}
 
       <div>
-        <label htmlFor={`${uid}-by`} className="label-caps">
+        <label htmlFor={`${uid}-by`} className="section-label">
           By <span className="normal-case tracking-normal">(optional)</span>
         </label>
         <DateInput id={`${uid}-by`} value={date} onChange={setDate} optional className="mt-1" />
@@ -425,7 +424,7 @@ export function AddGoalForm({
         <Button type="submit" disabled={busy || (kind === "run_pace" && target === null)} className="flex-1">
           {busy ? "Adding…" : "Add goal"}
         </Button>
-        <Button variant="ghost" onClick={onCancel} disabled={busy}>
+        <Button variant="text" onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
       </div>
@@ -499,11 +498,11 @@ export function GoalsSection({
   return (
     <section aria-labelledby="goals-title" className="mb-8">
       <div className="mb-2 flex items-center justify-between">
-        <h2 id="goals-title" className="label-caps">
+        <h2 id="goals-title" className="section-label">
           Goals
         </h2>
         {!adding && (
-          <Button variant="ghost" onClick={() => setAdding(true)} className="-mr-3">
+          <Button variant="text" onClick={() => setAdding(true)} className="-mr-3">
             <PlusIcon size={16} /> Add a goal
           </Button>
         )}

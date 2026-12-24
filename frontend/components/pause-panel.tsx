@@ -61,7 +61,7 @@ function ResumeChoice({ onDone }: { onDone: () => void }) {
         <Button onClick={() => end("continue")} disabled={busy}>
           Pick up where I left off
         </Button>
-        <Button variant="ghost" onClick={() => end("fresh")} disabled={busy} className="bg-elevated">
+        <Button variant="outline" onClick={() => end("fresh")} disabled={busy}>
           Start fresh
         </Button>
       </div>
@@ -104,7 +104,7 @@ export function PauseBanner({
   }
   return (
     <section aria-label="On a break" className="mb-8 border-l-2 border-accent pl-3">
-      <p className="font-bold">On a break</p>
+      <p className="font-semibold">On a break</p>
       <p {...SENSITIVE} className="text-sm text-ink-muted">
         {pauseSummary(pause)}
       </p>
@@ -114,10 +114,10 @@ export function PauseBanner({
         <ResumeChoice onDone={onEnded} />
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => setEditing(true)} className="-ml-1 bg-elevated">
+          <Button variant="outline" onClick={() => setEditing(true)}>
             Edit
           </Button>
-          <Button variant="ghost" onClick={() => setEnding(true)} className="bg-elevated">
+          <Button variant="outline" onClick={() => setEnding(true)}>
             End break
           </Button>
         </div>
@@ -153,7 +153,7 @@ export function PauseControl() {
   }
   if (!open) {
     return (
-      <Button variant="ghost" onClick={() => setOpen(true)} className="min-h-12 w-full border border-line bg-elevated">
+      <Button variant="outline" onClick={() => setOpen(true)} className="w-full">
         Take a break
       </Button>
     );
@@ -227,7 +227,7 @@ export function PauseForm({
               role="radio"
               aria-checked={reason === r}
               onClick={() => setReason(r)}
-              className="min-h-11 rounded-md bg-elevated px-3 font-medium aria-checked:bg-accent-soft aria-checked:font-bold"
+              className="min-h-11 rounded-md bg-elevated px-3 font-medium aria-checked:bg-accent-soft aria-checked:font-semibold"
             >
               {REASON_LABEL[r]}
             </button>
@@ -260,7 +260,7 @@ export function PauseForm({
                   aria-checked={pain === n}
                   aria-label={`Pain ${n}`}
                   onClick={() => setPain(pain === n ? null : n)}
-                  className={`min-h-9 min-w-9 rounded-sm bg-elevated text-sm tabular-nums aria-checked:bg-accent-soft aria-checked:font-bold ${HIT_AREA_Y}`}
+                  className={`min-h-9 min-w-9 rounded-sm bg-elevated text-sm tabular-nums aria-checked:bg-accent-soft aria-checked:font-semibold ${HIT_AREA_Y}`}
                 >
                   {n}
                 </button>
@@ -308,7 +308,7 @@ export function PauseForm({
         <Button type="submit" disabled={!reason || busy} className="flex-1">
           {editing ? (busy ? "Saving…" : "Save break") : busy ? "Starting…" : "Start break"}
         </Button>
-        <Button variant="ghost" onClick={onCancel} disabled={busy}>
+        <Button variant="text" onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
       </div>

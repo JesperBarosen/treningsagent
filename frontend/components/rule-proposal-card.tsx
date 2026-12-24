@@ -41,7 +41,7 @@ function MarkedQuote({ proposal }: { proposal: RuleProposal }) {
   return (
     <>
       “{quote.slice(0, match.start)}
-      <mark className="rounded-sm bg-accent-soft px-1 font-bold text-ink">{quote.slice(match.start, match.end)}</mark>
+      <mark className="rounded-sm bg-accent-soft px-1 font-semibold text-ink">{quote.slice(match.start, match.end)}</mark>
       {quote.slice(match.end)}”
     </>
   );
@@ -122,7 +122,7 @@ export function RuleProposalCard({
         {p.status === "approved" && p.in_use === false ? NOT_IN_USE : STATUS[p.status]}
       </p>
       <p className="mt-1 text-sm">
-        <span className="font-bold">{p.code} </span>
+        <span className="font-semibold">{p.code} </span>
         {ruleSentence(p.text)}
       </p>
       <p className="mt-1 text-sm text-ink-muted">
@@ -135,7 +135,7 @@ export function RuleProposalCard({
           <MarkedQuote proposal={p} />
         </blockquote>
         <figcaption className="mt-2 text-meta text-ink-muted">
-          <span className="font-bold text-ink">{p.cite}</span>
+          <span className="font-semibold text-ink">{p.cite}</span>
           {meta && ` · ${meta}`}
           <span className="line-clamp-2 block">{p.title}</span>
           <span className="block">Found in PubMed by the coach, not reviewed by us.</span>
@@ -143,7 +143,7 @@ export function RuleProposalCard({
       </figure>
 
       <p className="mt-3 text-sm" {...SENSITIVE}>
-        <span className="font-bold">Why: </span>
+        <span className="font-semibold">Why: </span>
         {p.reason}
       </p>
 
@@ -152,14 +152,14 @@ export function RuleProposalCard({
           href={p.link}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline-offset-2 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline"
         >
           Read it on PubMed
         </a>
         {inChat && (
           <Link
             href="/you/rules"
-            className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline-offset-2 hover:underline"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline"
           >
             All plan rules
           </Link>
@@ -181,14 +181,14 @@ export function RuleProposalCard({
             type="button"
             onClick={() => (inChat && onNotNow ? onNotNow() : decide("reject"))}
             disabled={!!busy}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken disabled:text-faint"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:text-faint"
           >
             {inChat && onNotNow ? "Not now" : busy === "reject" ? "Saving…" : "Don't use"}
           </button>
         </div>
       )}
       {p.status === "approved" && (
-        <Button variant="ghost" className="-ml-3" onClick={() => decide("stop")} disabled={!!busy}>
+        <Button variant="text" className="-ml-3" onClick={() => decide("stop")} disabled={!!busy}>
           {busy === "stop" ? "Stopping…" : "Stop using it"}
         </Button>
       )}

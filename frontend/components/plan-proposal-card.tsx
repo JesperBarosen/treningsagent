@@ -6,7 +6,7 @@ import { ApiError, type Citation, type PlanProposal } from "@/lib/api";
 import { chipFor, liveChips, onePerPaper, ruleCodes } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { dateRange, KIND_WORD, weekChip, weekVolume } from "@/lib/plans";
-import { CoachOrbMark } from "./coach-orb";
+import { Logo } from "./logo";
 import { CheckIcon, PlanIcon } from "./icons";
 import { LoadNotes } from "./load-notes";
 import { SourceChips } from "./paper-sheet";
@@ -77,12 +77,12 @@ export function PlanProposalCard({
     >
       <div className="flex items-start gap-3">
         {/* The coach's mark: this is the coach's suggestion. */}
-        <CoachOrbMark size={32} className="shrink-0 text-ink" />
+        <Logo size={32} className="shrink-0 text-ink" />
         <div className="min-w-0 flex-1">
           <p className="text-meta font-medium text-ink-muted">
             {status === "accepted" ? "Plan saved" : "Proposed plan · not saved yet"}
           </p>
-          <p className="font-bold text-balance">{plan.name}</p>
+          <p className="font-semibold text-balance">{plan.name}</p>
           <p className="text-meta text-ink-muted">
             {plan.weeks} weeks · {dateRange(plan.start_date, plan.end_date)}
           </p>
@@ -90,11 +90,11 @@ export function PlanProposalCard({
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2 pl-11">
-        <span className="inline-flex h-6 items-center rounded-full bg-sunken px-2 text-xs font-bold text-ink-muted">
+        <span className="inline-flex h-6 items-center rounded-full bg-sunken px-2 text-xs font-semibold text-ink-muted">
           {perWeek} sessions a week
         </span>
         {bySport && (
-          <span className="inline-flex h-6 items-center rounded-full bg-sunken px-2 text-xs font-bold text-ink-muted">
+          <span className="inline-flex h-6 items-center rounded-full bg-sunken px-2 text-xs font-semibold text-ink-muted">
             {bySport}
           </span>
         )}
@@ -166,7 +166,7 @@ export function PlanProposalCard({
       {status === "accepted" ? (
         <Link
           href="/plan"
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken"
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
         >
           <CheckIcon size={16} /> Open the plan
         </Link>
@@ -177,7 +177,7 @@ export function PlanProposalCard({
             href="/plan/proposal"
             onClick={onView}
             aria-disabled={busy}
-            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken aria-disabled:pointer-events-none aria-disabled:opacity-40"
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken aria-disabled:pointer-events-none aria-disabled:opacity-40"
           >
             <PlanIcon size={16} /> View plan
           </Link>
@@ -189,7 +189,7 @@ export function PlanProposalCard({
               type="button"
               onClick={onDismiss}
               disabled={busy}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken disabled:opacity-40"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
             >
               Dismiss
             </button>

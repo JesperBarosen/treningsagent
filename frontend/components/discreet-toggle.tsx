@@ -5,7 +5,7 @@ import { applyDiscreet, readDiscreet, revealOnTap, saveDiscreet, subscribeDiscre
 import { recordEvent } from "@/lib/events";
 import { EyeIcon, EyeOffIcon } from "./icons";
 
-/** The switch for discreet mode, in the top bar from md and in each tab screen's header (components/page-header.tsx). While on it becomes a "Discreet" button
+/** The switch for discreet mode, in every page's header (components/page-header.tsx). While on it becomes a "Discreet" button
  *  (the word shows from `sm`; at 375 px the bar has room for the icon only,
  *  shown on the accent tint). It also installs tap-to-reveal. */
 export function DiscreetToggle() {
@@ -39,7 +39,7 @@ export function DiscreetToggle() {
       }`}
     >
       {on ? <EyeOffIcon size={20} /> : <EyeIcon size={20} />}
-      {on && <span className="hidden text-sm font-bold sm:inline">Discreet</span>}
+      {on && <span className="hidden text-sm font-semibold sm:inline">Discreet</span>}
     </button>
   );
 }

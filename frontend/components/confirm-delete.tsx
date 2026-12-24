@@ -43,7 +43,7 @@ export function ConfirmDelete({
         <FormError className="mt-3">{error}</FormError>
       )}
       <div className="mt-3 flex gap-2">
-        <Button variant="ghost" onClick={onKeep} disabled={busy} className="flex-1 border border-control">
+        <Button variant="outline" onClick={onKeep} disabled={busy} className="flex-1">
           Keep
         </Button>
         <Button onClick={onDelete} disabled={busy} className="flex-1 bg-danger!">

@@ -101,7 +101,7 @@ export function LoggedSessionCard({
           <p className="flex items-center gap-1 text-meta font-medium text-accent">
             <CheckIcon size={12} /> {edited ? "Edited" : "Logged"} · {dayLabel(session.date)}
           </p>
-          <p {...SENSITIVE} className="truncate text-sm font-bold tabular-nums">
+          <p {...SENSITIVE} className="truncate text-sm font-semibold tabular-nums">
             {sessionSummary(session)}
           </p>
         </div>
@@ -133,7 +133,7 @@ export function LoggedSessionCard({
       {confirming ? (
         <div className="mt-3 flex items-center gap-2">
           <p className="flex-1 text-sm">Remove this session from your log?</p>
-          <Button variant="ghost" onClick={() => setConfirming(false)} disabled={busy}>
+          <Button variant="text" onClick={() => setConfirming(false)} disabled={busy}>
             Keep
           </Button>
           <Button onClick={undo} disabled={busy} className="bg-danger!">
@@ -142,13 +142,13 @@ export function LoggedSessionCard({
         </div>
       ) : (
         <div className="mt-3 flex gap-2">
-          <Button variant="ghost" onClick={onEdit} className="flex-1 border border-control">
+          <Button variant="outline" onClick={onEdit} className="flex-1">
             Edit
           </Button>
           <Button
-            variant="ghost"
+            variant="outline"
             onClick={() => setConfirming(true)}
-            className="flex-1 border border-control"
+            className="flex-1"
           >
             Undo
           </Button>
@@ -171,7 +171,7 @@ function stats(s: Session): string[] {
 /** A row in the sessions list (fix/redesign-polish): a 4 px bar in the sport's
  *  colour, the title (two lines at most), the day and the key numbers in
  *  tabular figures, and which climbs were sent. Today's session is filled
- *  apricot with dark text. Sessions have no time of day, so there is no time
+ *  the accent with its own text colour. Sessions have no time of day, so there is no time
  *  column and none is made up. A template's values (Hangboard 5 kg · 10 s …)
  *  stay in the details sheet, which the whole row opens, so the list stays short. */
 export function SessionRow({
@@ -203,7 +203,7 @@ export function SessionRow({
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="line-clamp-2 min-w-0 font-bold break-words">{sportName(session)}</p>
+          <p className="line-clamp-2 min-w-0 font-semibold break-words">{sportName(session)}</p>
           {showDate && <p className={`shrink-0 text-meta ${today ? "" : "text-ink-muted"}`}>{dayLabel(session.date)}</p>}
         </div>
         <p {...SENSITIVE} className={`mt-1 text-sm tabular-nums ${today ? "" : "text-ink-muted"}`}>

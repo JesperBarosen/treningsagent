@@ -173,14 +173,14 @@ export function ExercisesField({
   const paused = Boolean(workout?.pausedAt);
   return (
     <fieldset className="min-w-0">
-      <legend className="label-caps mb-1 block">
+      <legend className="section-label mb-1 block">
         {f.label} {!f.required && <span className="font-normal text-ink-muted">(optional)</span>}
       </legend>
       {inProgress ? (
         <div className="rounded-lg bg-accent-soft px-4 py-3">
           <div className="flex items-center gap-3">
             <p className="min-w-0 flex-1 text-sm">
-              <span className="font-bold">{paused ? "Workout saved." : "Workout in progress."}</span>{" "}
+              <span className="font-semibold">{paused ? "Workout saved." : "Workout in progress."}</span>{" "}
               <span className="tabular-nums">
                 {counts!.done} of {counts!.total} sets ticked
               </span>
@@ -192,7 +192,7 @@ export function ExercisesField({
           {paused && (
             <p className="mt-1 text-meta text-ink-muted">
               The clock is stopped. It stays saved on this phone for {SAVED_DAYS} days.{" "}
-              <button type="button" onClick={discard} className="font-bold text-ink-muted underline">
+              <button type="button" onClick={discard} className="font-semibold text-ink-muted underline">
                 Discard
               </button>
             </p>
@@ -211,7 +211,7 @@ export function ExercisesField({
               </li>
             ))}
           </ul>
-          <Button variant="ghost" onClick={begin} className="-ml-3 mt-1">
+          <Button variant="text" onClick={begin} className="-ml-3 mt-1">
             Edit workout
           </Button>
         </div>
@@ -462,7 +462,7 @@ export function WorkoutScreen({
   }
   const historyList = historyOf ? (history.get(historyOf) ?? []).slice(0, 6) : [];
   const cols = f.rpe ? "grid-cols-[2.5rem_minmax(0,1fr)_4.25rem_3.5rem_3.25rem_2.75rem]" : "grid-cols-[2.5rem_minmax(0,1fr)_4.75rem_4rem_2.75rem]";
-  const box = "h-11 w-full min-w-0 rounded-md bg-elevated text-center text-base font-bold text-ink tabular-nums placeholder:font-normal placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  const box = "h-11 w-full min-w-0 rounded-md bg-elevated text-center text-base font-semibold text-ink tabular-nums placeholder:font-normal placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
   return (
     <div
@@ -480,7 +480,7 @@ export function WorkoutScreen({
           <ArrowDownIcon size={22} />
         </button>
         <div className="min-w-0 flex-1 text-center">
-          <h2 id="workout-title" ref={titleRef} tabIndex={-1} className="truncate text-base font-bold focus:outline-none">
+          <h2 id="workout-title" ref={titleRef} tabIndex={-1} className="truncate text-base font-semibold focus:outline-none">
             {title}
           </h2>
           <p className="text-meta text-ink-muted tabular-nums">
@@ -488,7 +488,7 @@ export function WorkoutScreen({
           </p>
         </div>
         {onSave && (
-          <Button variant="ghost" onClick={() => onSave(w)} className="shrink-0 px-3">
+          <Button variant="text" onClick={() => onSave(w)} className="shrink-0 px-3">
             Save
           </Button>
         )}
@@ -505,7 +505,7 @@ export function WorkoutScreen({
               : `${notTicked} ${notTicked === 1 ? "set isn't" : "sets aren't"} ticked. ${notTicked === 1 ? "It" : "They"} won't be saved.`}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" onClick={() => setConfirm(false)} className="-ml-3">
+            <Button variant="text" onClick={() => setConfirm(false)} className="-ml-3">
               Keep going
             </Button>
             {counts.done > 0 ? (
@@ -535,7 +535,7 @@ export function WorkoutScreen({
           {w.exercises.map((ex) => (
             <section key={ex.id} aria-label={name(ex.exercise)}>
               <div className="mb-1 flex items-center gap-1">
-                <h3 className="min-w-0 flex-1 truncate text-base font-bold text-accent">{name(ex.exercise)}</h3>
+                <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-accent">{name(ex.exercise)}</h3>
                 <button
                   type="button"
                   aria-label={`Earlier sets of ${name(ex.exercise)}`}
@@ -554,7 +554,7 @@ export function WorkoutScreen({
                 </button>
               </div>
 
-              <div className={`grid ${cols} items-center gap-x-1 px-1 pb-1 text-xs font-bold tracking-wide text-ink-muted uppercase`} aria-hidden="true">
+              <div className={`grid ${cols} items-center gap-x-1 px-1 pb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase`} aria-hidden="true">
                 <span className="text-center">Set</span>
                 <span>Previous</span>
                 <span className="text-center">{f.load_unit ?? "Load"}</span>
@@ -579,12 +579,12 @@ export function WorkoutScreen({
                         className={`grid ${cols} items-center gap-x-1 rounded-md px-1 py-1 transition-colors ${row.done ? "bg-accent-soft" : "bg-canvas"}`}
                       >
                         {/* The set's type: a native picker, so one thumb tap opens it. */}
-                        <label className="relative grid h-11 place-items-center rounded-md bg-elevated text-sm font-bold tabular-nums">
+                        <label className="relative grid h-11 place-items-center rounded-md bg-elevated text-sm font-semibold tabular-nums">
                           <span aria-hidden="true" className={row.kind ? "text-accent" : ""}>
                             {label}
                           </span>
                           {record && (
-                            <span className="absolute -top-1.5 -right-1.5 rounded-sm bg-accent px-1 py-1 text-meta leading-none font-bold text-on-accent">
+                            <span className="absolute -top-1.5 -right-1.5 rounded-sm bg-accent px-1 py-1 text-meta leading-none font-semibold text-on-accent">
                               PR
                             </span>
                           )}
@@ -672,7 +672,7 @@ export function WorkoutScreen({
                     type="button"
                     aria-label={`Remove the last set of ${name(ex.exercise)}`}
                     onClick={() => removeSet(ex, ex.sets[ex.sets.length - 1])}
-                    className="flex min-h-11 items-center justify-center gap-1 rounded-md bg-elevated px-4 text-sm font-bold text-ink-muted"
+                    className="flex min-h-11 items-center justify-center gap-1 rounded-md bg-elevated px-4 text-sm font-semibold text-ink-muted"
                   >
                     <MinusIcon size={16} /> Set
                   </button>
@@ -681,7 +681,7 @@ export function WorkoutScreen({
                   type="button"
                   disabled={ex.sets.length >= 30}
                   onClick={() => addSet(ex)}
-                  className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md bg-elevated text-sm font-bold text-accent disabled:opacity-40"
+                  className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md bg-elevated text-sm font-semibold text-accent disabled:opacity-40"
                 >
                   <PlusIcon size={16} /> Add set
                 </button>
@@ -690,7 +690,7 @@ export function WorkoutScreen({
           ))}
         </div>
 
-        <Button variant="accent" onClick={() => setAdding(true)} className="mt-8 w-full border border-dashed border-control">
+        <Button variant="outline" onClick={() => setAdding(true)} className="mt-8 w-full border-dashed">
           <PlusIcon size={16} /> Add exercise
         </Button>
       </div>
@@ -721,7 +721,7 @@ export function WorkoutScreen({
                 setUndo(null);
                 setRest(null);
               }}
-              className="min-h-11 shrink-0 rounded-md px-3 font-bold text-accent-soft"
+              className="min-h-11 shrink-0 rounded-md px-3 font-semibold text-accent-soft"
             >
               Undo
             </button>
@@ -747,19 +747,19 @@ export function WorkoutScreen({
                 <p className="min-w-0 flex-1 pl-2 text-sm">
                   {shownLeft > 0 ? (
                     <>
-                      Rest <span className="text-lg font-bold tabular-nums">{clock(shownLeft)}</span>
+                      Rest <span className="text-lg font-semibold tabular-nums">{clock(shownLeft)}</span>
                     </>
                   ) : (
-                    <span className="font-bold text-accent">Rest is over. Next set.</span>
+                    <span className="font-semibold text-accent">Rest is over. Next set.</span>
                   )}
                 </p>
-                <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2 text-sm font-bold tabular-nums">
+                <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2 text-sm font-semibold tabular-nums">
                   −15
                 </button>
-                <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2 text-sm font-bold tabular-nums">
+                <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2 text-sm font-semibold tabular-nums">
                   +15
                 </button>
-                <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-sm font-bold text-accent">
+                <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-sm font-semibold text-accent">
                   Skip
                 </button>
               </div>
@@ -811,7 +811,7 @@ export function WorkoutScreen({
             <li className="px-2 py-3 text-sm text-ink-muted">No exercises in this log form yet. Type a name to make one.</li>
           )}
           {more.length > 0 && onCreate && (
-            <li className="px-2 pt-3 pb-1 text-meta font-bold text-ink-muted uppercase" aria-hidden="true">
+            <li className="px-2 pt-3 pb-1 text-meta font-semibold text-ink-muted uppercase" aria-hidden="true">
               More from your exercises
             </li>
           )}
@@ -832,7 +832,7 @@ export function WorkoutScreen({
             ))}
         </ul>
         {canCreate && (
-          <Button variant="accent" onClick={() => create()} disabled={creating} className="justify-start border border-dashed border-control">
+          <Button variant="outline" onClick={() => create()} disabled={creating} className="justify-start border-dashed">
             <PlusIcon size={16} /> {creating ? "Saving" : `Make “${query.trim()}”`}
           </Button>
         )}
@@ -980,7 +980,7 @@ function SwipeToRemove({ onRelease, onRemove, children }: { onRelease: () => voi
       <div className="relative min-h-0 overflow-hidden rounded-md">
         <div
           aria-hidden="true"
-          className={`absolute inset-0 flex items-center justify-end rounded-md pr-4 text-sm font-bold ${phase === "idle" ? "invisible" : "visible"} ${
+          className={`absolute inset-0 flex items-center justify-end rounded-md pr-4 text-sm font-semibold ${phase === "idle" ? "invisible" : "visible"} ${
             past || phase === "out" || phase === "collapse" ? "bg-danger text-on-accent" : "bg-danger-soft text-danger"
           }`}
         >

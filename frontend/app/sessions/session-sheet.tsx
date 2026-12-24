@@ -105,7 +105,7 @@ function SheetBody({
   }
   return (
     <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
-      <h2 id="session-title" className="mb-4 text-lg font-bold">
+      <h2 id="session-title" className="mb-4 text-lg font-semibold">
         Edit session
       </h2>
       <SessionForm
@@ -159,7 +159,7 @@ function SheetActions({
       {confirming ? (
         <div className="flex items-center gap-2">
           <p className="flex-1 text-sm">Delete this session?</p>
-          <Button variant="ghost" onClick={() => setConfirming(false)}>
+          <Button variant="text" onClick={() => setConfirming(false)}>
             Keep
           </Button>
           <Button onClick={remove} disabled={busy} className="bg-danger!">
@@ -168,7 +168,7 @@ function SheetActions({
         </div>
       ) : (
         <div className="flex gap-2">
-          <Button variant="ghost" onClick={onEdit} className="flex-1 bg-canvas">
+          <Button variant="outline" onClick={onEdit} className="flex-1">
             Edit
           </Button>
           <Button
@@ -210,7 +210,7 @@ function Details({
       <div className="flex items-start gap-3">
         <SportBadge sport={s.sport} />
         <div className="min-w-0 flex-1">
-          <h2 id="session-title" className="text-lg font-bold">
+          <h2 id="session-title" className="text-lg font-semibold">
             {sportName(s)}
           </h2>
           <p className="text-sm text-ink-muted">{fullDate(s.date)}</p>
@@ -229,8 +229,8 @@ function Details({
       <dl {...SENSITIVE} className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 min-[400px]:grid-cols-3">
         {stats.map(([label, value]) => (
           <div key={label} className="min-w-0">
-            <dt className="label-caps">{label}</dt>
-            <dd className="text-xl font-bold tabular-nums">{value}</dd>
+            <dt className="section-label">{label}</dt>
+            <dd className="text-xl font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
@@ -260,7 +260,7 @@ function Details({
       {s.climbs && s.climbs.length > 0 && (
         <section className="mt-8" aria-labelledby="climbs-title">
           <div className="mb-2 flex items-baseline justify-between">
-            <h3 id="climbs-title" className="font-bold">
+            <h3 id="climbs-title" className="font-semibold">
               Climbs
             </h3>
             <ClimbLegend />

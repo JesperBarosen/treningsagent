@@ -1,4 +1,4 @@
-// feat/palette-picker: You → Colours, a radio group of seven palettes saved per
+// feat/palette-picker: You → Colours, a radio group of eight palettes saved per
 // device in localStorage and set as data-palette on <html> before the first paint.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -29,19 +29,21 @@ beforeEach(() => {
 afterEach(() => root().removeAttribute("data-palette"));
 
 describe("palette storage", () => {
-  it("defaults to Alpenglød, with no attribute and nothing saved", () => {
-    expect(readAppPalette()).toBe("alpenglod");
+  it("defaults to Mist, with no attribute and nothing saved", () => {
+    expect(readAppPalette()).toBe("mist");
     saveAppPalette("gran");
     expect(localStorage.getItem(APP_PALETTE_KEY)).toBe("gran");
     expect(root()).toHaveAttribute("data-palette", "gran");
-    saveAppPalette("alpenglod");
+    saveAppPalette("alpenglod"); // a choice like the others now
+    expect(root()).toHaveAttribute("data-palette", "alpenglod");
+    saveAppPalette("mist");
     expect(localStorage.getItem(APP_PALETTE_KEY)).toBeNull();
     expect(root()).not.toHaveAttribute("data-palette");
   });
 
   it("ignores a saved value that is not a palette", () => {
     localStorage.setItem(APP_PALETTE_KEY, "violet");
-    expect(readAppPalette()).toBe("alpenglod");
+    expect(readAppPalette()).toBe("mist");
   });
 
   it("sets the saved palette before the first paint, and nothing for an unknown or default one", () => {
@@ -50,7 +52,7 @@ describe("palette storage", () => {
     run();
     expect(root()).toHaveAttribute("data-palette", "papir");
     root().removeAttribute("data-palette");
-    for (const v of ["violet", "alpenglod"]) {
+    for (const v of ["violet", "mist"]) {
       localStorage.setItem(APP_PALETTE_KEY, v);
       run();
       expect(root()).not.toHaveAttribute("data-palette");
@@ -59,21 +61,21 @@ describe("palette storage", () => {
 });
 
 describe("the Colours screen", () => {
-  it("is a radio group of seven 64 px rows, each with an orb, the name, three dots and a check on the chosen one", () => {
+  it("is a radio group of eight 64 px rows, each with a swatch of its ground and three colours, the name and a check on the chosen one", () => {
     render(<ColoursView />);
     expect(screen.getByRole("heading", { level: 1, name: "Colours" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/you");
     const group = screen.getByRole("radiogroup", { name: "Colour palette" });
     const radios = screen.getAllByRole("radio");
-    expect(radios).toHaveLength(7);
+    expect(radios).toHaveLength(8);
     for (const r of radios) {
       expect(group).toContainElement(r);
       expect(r.className).toContain("min-h-16");
-      expect(r.querySelectorAll("[data-swatch-orb]")).toHaveLength(1);
+      expect(r.querySelectorAll("[data-swatch-ground]")).toHaveLength(1);
       expect(r.querySelectorAll("[data-swatch-dot]")).toHaveLength(3);
       expect(r.innerHTML).not.toMatch(/#[0-9a-f]{6}/i); // tokens only
     }
-    expect(screen.getByRole("radio", { name: "Alpenglød" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Mist" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getAllByRole("radio", { checked: true })).toHaveLength(1);
     expect(screen.getByRole("radio", { name: "Papir" })).toHaveAccessibleDescription("Light only. Dark mode shows Alpenglød.");
   });
@@ -84,7 +86,7 @@ describe("the Colours screen", () => {
     expect(root()).toHaveAttribute("data-palette", "fjord");
     expect(localStorage.getItem(APP_PALETTE_KEY)).toBe("fjord");
     expect(screen.getByRole("radio", { name: "Fjord" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Alpenglød" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("radio", { name: "Mist" })).toHaveAttribute("aria-checked", "false");
   });
 
   it("moves with the arrow keys, with one tab stop", async () => {
@@ -92,12 +94,12 @@ describe("the Colours screen", () => {
     render(<ColoursView />);
     const radios = screen.getAllByRole("radio");
     expect(radios.filter((r) => r.tabIndex === 0)).toHaveLength(1);
-    radios[6].focus();
+    radios[7].focus();
     await userEvent.keyboard("{ArrowDown}");
-    expect(root()).not.toHaveAttribute("data-palette"); // wrapped to Alpenglød
+    expect(root()).not.toHaveAttribute("data-palette"); // wrapped to Mist
     expect(radios[0]).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
-    expect(root()).toHaveAttribute("data-palette", "fjord");
+    expect(root()).toHaveAttribute("data-palette", "alpenglod");
   });
 
   it("is a row on You, in the Training list", async () => {

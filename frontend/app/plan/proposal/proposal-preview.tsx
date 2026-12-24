@@ -37,7 +37,7 @@ export function ProposalPreview() {
           action={
             <Link
               href="/coach"
-              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent"
+              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
             >
               Back to the coach
             </Link>
@@ -82,7 +82,7 @@ export function ProposalPreview() {
         title={plan.name}
         back="/coach"
         above={
-          <p role="status" className="label-caps mb-1">
+          <p role="status" className="section-label mb-1">
             Proposal, not saved
           </p>
         }
@@ -131,7 +131,7 @@ export function ProposalPreview() {
       {stale ? (
         <p role="alert" className="mt-4 rounded-md bg-sunken px-4 py-3 text-sm">
           This plan was already answered on another device, so nothing was saved now.{" "}
-          <Link href="/coach" className="inline-flex min-h-11 items-center font-bold underline">
+          <Link href="/coach" className="inline-flex min-h-11 items-center font-semibold underline">
             Back to the coach
           </Link>
         </p>
@@ -145,7 +145,7 @@ export function ProposalPreview() {
           type="button"
           onClick={dismiss}
           disabled={busy}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-elevated px-5 text-sm font-bold text-ink disabled:text-faint"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-elevated px-5 text-sm font-semibold text-ink disabled:text-faint"
         >
           Dismiss
         </button>

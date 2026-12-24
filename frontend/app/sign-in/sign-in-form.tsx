@@ -4,6 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { MailIcon } from "@/components/icons";
 import { FIELD, LABEL } from "@/components/field";
+import { BigTitle } from "@/components/big-number";
+import { Wordmark } from "@/components/logo";
 import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/states";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -80,12 +82,14 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
       <div role="status">
         <Wordmark />
         <MailIcon size={28} className="mt-6 text-ink-muted" />
-        <h1 className="mt-3 text-[2rem] leading-[1.1] font-extrabold tracking-tight">Check your email</h1>
+        <div className="mt-3">
+          <BigTitle>Check your email</BigTitle>
+        </div>
         <p className="mt-2 text-ink-muted">
           If <span className="font-medium text-ink">{status.email}</span> has access, a sign-in link is on its way.
           Open it in this browser.
         </p>
-        <Button variant="ghost" className="mt-6 -ml-3" onClick={() => setStatus({ kind: "idle" })}>
+        <Button variant="text" className="mt-6 -ml-3" onClick={() => setStatus({ kind: "idle" })}>
           Use another email
         </Button>
       </div>
@@ -98,13 +102,16 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
   return (
     <div>
       <Wordmark />
-      <h1 className="mt-2 text-[2rem] leading-[1.1] font-extrabold tracking-tight">Sign in</h1>
+      <div className="mt-8">
+        <BigTitle>Sign in</BigTitle>
+      </div>
       <p className="mt-2 text-ink-muted">
         {method === "link" ? "We'll email you a link." : "Use the password you set under Account."} treningsagent
         is invite only.
       </p>
 
       <Segmented
+        look="tabs"
         label="Sign-in method"
         className="mt-8"
         options={METHODS}
@@ -152,7 +159,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
             {status.message}
           </p>
         )}
-        <Button type="submit" className="mt-4 min-h-13 w-full text-base" disabled={status.kind === "sending"}>
+        <Button type="submit" className="mt-4 w-full" disabled={status.kind === "sending"}>
           {method === "link"
             ? status.kind === "sending"
               ? "Sending"
@@ -166,7 +173,3 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
   );
 }
 
-/** The wordmark, small and muted above the title (sign in only; there is no top bar). */
-function Wordmark() {
-  return <p className="text-xs font-bold tracking-tight text-ink-muted">treningsagent</p>;
-}

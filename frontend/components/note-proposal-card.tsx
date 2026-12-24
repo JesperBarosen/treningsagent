@@ -11,7 +11,7 @@ import { FormError } from "./form-error";
 import { Button } from "./states";
 
 const OUTLINED =
-  "inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-3 text-sm font-bold text-ink transition hover:bg-sunken disabled:opacity-40";
+  "inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-3 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40";
 
 /** A note the coach suggests remembering: its words and the day it was observed,
  *  with Save, Edit and Dismiss. Nothing is stored until Save. `for_coach` is
@@ -46,7 +46,7 @@ export function NoteProposalCard({
         <Link
           ref={linkRef}
           href="/you/notes"
-          className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline-offset-2 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline"
         >
           What the coach remembers
         </Link>

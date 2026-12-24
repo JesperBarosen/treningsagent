@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { CoachOrb } from "@/components/coach-orb";
+import { Logo } from "@/components/logo";
 import { isDemo } from "@/lib/demo/mode";
 import { DemoAnswerNote, DemoSteps, useDemoReplies } from "@/components/demo/demo-chat";
 import { InfoIcon, MicIcon, PlusIcon, SendIcon } from "@/components/icons";
@@ -96,8 +96,7 @@ import { SENSITIVE } from "@/lib/discreet";
 import { currentUserId } from "@/lib/supabase/client";
 import { sessionSummary, todayIso } from "@/lib/format";
 import { hasOpenProposal, pendingIn, pendingLabel } from "@/lib/coach-pending";
-import { usePrefersReducedMotion } from "@/lib/motion";
-import { coachQuestion, orbSize, todayPlan } from "@/lib/today";
+import { coachQuestion, logoSize, todayPlan } from "@/lib/today";
 import { Markdown } from "@/lib/markdown";
 import { SessionSheet } from "./sessions/session-sheet";
 
@@ -616,7 +615,7 @@ export function Chat() {
     inputRef.current?.focus();
   }
 
-  /** The mic on the orb and the pill: there's no voice yet, so both open the
+  /** The mic on the logo and the button: there's no voice yet, so both open the
    *  keyboard (whose own dictation works) with the field focused. */
   function focusComposer() {
     inputRef.current?.focus();
@@ -940,25 +939,24 @@ export function Chat() {
     <PaperSheet citation={paper} onClose={() => setPaper(null)} />
     {/* Coach is a fixed-height column (#144): the document never scrolls; only the
         messages area does, and the composer is its last child, not position: fixed.
-        The screen's full height (there is no top bar at any width), with
-        room for the tab bar; while typing on a phone, the visible height
+        The screen's height under the menu of a wide screen, or down to the
+        menu of a phone; while typing on a phone, the visible height
         above the keyboard. */}
     <div
       data-testid="coach"
       data-demo-column={keyboard.height !== null ? "typing" : "rest"}
       style={keyboard.height !== null ? { height: `${keyboard.height}px`, paddingBottom: 0 } : undefined}
-      className="fixed inset-x-0 top-0 z-10 flex h-dvh flex-col bg-canvas pb-tab-bar"
+      className="fixed inset-x-0 max-md:page-ground top-(--top-menu-h) z-10 flex h-[calc(100dvh-var(--top-menu-h))] flex-col pb-tab-bar"
     >
       <div className="mx-auto flex min-h-0 w-full max-w-content flex-1 flex-col">
-      <div className="flex-none px-4 pb-1 sm:px-6">
+      <div className="flex-none px-5 pb-1 sm:px-6">
         <PageHeader
           title="Coach"
-          big={false}
           actions={
             convo.items.length > 0 && (
               <>
                 <div ref={newRef}>
-                  <Button variant="ghost" onClick={askNewChat} className="px-3" disabled={busy}>
+                  <Button variant="text" onClick={askNewChat} className="px-3" disabled={busy}>
                     <PlusIcon size={18} /> New chat
                   </Button>
                 </div>
@@ -975,7 +973,7 @@ export function Chat() {
       </div>
 
       {confirming === "new" && (
-        <div className="flex-none px-4 pb-2 sm:px-6">
+        <div className="flex-none px-5 pb-2 sm:px-6">
           <ConfirmDelete
             title="New chat"
             question="Start a new chat? The messages that are not saved will be lost."
@@ -988,7 +986,7 @@ export function Chat() {
       )}
 
       {confirming === "delete" && (
-        <div className="flex-none px-4 pb-2 sm:px-6">
+        <div className="flex-none px-5 pb-2 sm:px-6">
           <ConfirmDelete
             title="Delete chat"
             question="Delete this chat for good? Its messages and the proposals waiting in it are removed. Logged sessions stay, and so do saved plans."
@@ -1002,11 +1000,11 @@ export function Chat() {
 
       {/* The only scroll container on Coach; contain keeps a fling from
           scrolling the page behind it. In a new chat it is a column the
-          question, the orb and the button fill. */}
+          question, the logo and the button fill. */}
       <div
         ref={scrollRef}
         data-testid="messages"
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 sm:px-6 ${empty ? "flex flex-col" : ""}`}
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3 sm:px-6 ${empty ? "flex flex-col" : ""}`}
       >
         {convo.waiting && (
           <>
@@ -1023,7 +1021,7 @@ export function Chat() {
           </>
         )}
         {loading && <ChatLoading />}
-        {empty && <CoachHome question={question} active={draft.trim().length > 0} onTalk={focusComposer} />}
+        {empty && <CoachHome question={question} onTalk={focusComposer} />}
         <ol aria-label="Conversation" aria-live="polite" className="space-y-4">
           {convo.items.map((item) => (
             <li key={item.id}>
@@ -1069,7 +1067,7 @@ export function Chat() {
         data-testid="composer"
         onFocus={keyboard.onFocus}
         onBlur={keyboard.onBlur}
-        className={`flex-none px-4 pt-1 sm:px-6 ${
+        className={`flex-none px-5 pt-1 sm:px-6 ${
           // Focused with no on-screen keyboard (e.g. a hardware one): the tab bar
           // is hidden, so keep clear of the home indicator.
           keyboard.active && !keyboard.keyboardUp ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]" : "pb-2"
@@ -1082,7 +1080,7 @@ export function Chat() {
           className={
             empty || loading || demoReplies
               ? "mb-2 flex flex-wrap justify-center gap-2 py-1"
-              : "scrollbar-none -mx-4 mb-1 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6"
+              : "scrollbar-none -mx-5 mb-1 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6"
           }
           role="group"
           aria-label="Quick replies"
@@ -1102,10 +1100,10 @@ export function Chat() {
             </button>
           ))}
         </div>
-        {/* One glass bar, 56 px, with the send button inside it. */}
+        {/* One outlined bar, 56 px, with the send button inside it. */}
         <form
           onSubmit={onSubmit}
-          className="glass flex min-h-14 items-end gap-2 rounded-lg py-1 pr-1 pl-4 focus-within:border-accent"
+          className="flex min-h-14 items-end gap-2 rounded-md border border-control bg-canvas py-1 pr-1 pl-4 focus-within:border-accent"
         >
           <label htmlFor="message" className="sr-only">
             Message
@@ -1174,13 +1172,12 @@ function Answered({ what, label }: { what: string; label: string }) {
 }
 
 /** A new chat (redesign 2026-11-30, Coach.dc.html, polished): one specific
- *  question, the orb with its mic, and "Talk to your coach". No greeting. The
- *  orb takes the room left between the question and the button, 160–260 px,
+ *  question, the logo, still and dim, with a mic, and "Talk to your coach". No greeting. The
+ *  logo takes the room left between the question and the button, 160–260 px,
  *  so it is always whole above the composer. There is no voice yet: the mic
  *  and the button focus the message field (the keyboard's own dictation still
  *  works), and nothing pretends to listen. */
-function CoachHome({ question, active, onTalk }: { question: string; active: boolean; onTalk: () => void }) {
-  const reduced = usePrefersReducedMotion();
+function CoachHome({ question, onTalk }: { question: string; onTalk: () => void }) {
   const areaRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(220);
 
@@ -1188,7 +1185,7 @@ function CoachHome({ question, active, onTalk }: { question: string; active: boo
     const el = areaRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setSize(orbSize(entry.contentRect.height, entry.contentRect.width));
+      if (entry) setSize(logoSize(entry.contentRect.height, entry.contentRect.width));
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -1196,12 +1193,12 @@ function CoachHome({ question, active, onTalk }: { question: string; active: boo
 
   return (
     <section aria-labelledby="coach-question" className="flex min-h-0 flex-1 flex-col items-center pt-2 text-center">
-      <h2 id="coach-question" className="max-w-[18ch] text-[1.75rem] leading-[1.15] font-extrabold tracking-tight text-balance">
+      <h2 id="coach-question" className="max-w-[18ch] text-[1.75rem] leading-[1.15] font-light tracking-tight text-balance">
         {question}
       </h2>
-      <div ref={areaRef} data-testid="orb-area" className="flex min-h-40 w-full flex-1 items-center justify-center py-3">
+      <div ref={areaRef} data-testid="logo-area" className="flex min-h-40 w-full flex-1 items-center justify-center py-3">
         <div className="relative grid place-items-center" style={{ width: size, height: size }}>
-          <CoachOrb size={size} active={active} reducedMotion={reduced} />
+          <Logo size={size} className="text-line" />
           <button
             type="button"
             onClick={onTalk}
@@ -1216,7 +1213,7 @@ function CoachHome({ question, active, onTalk }: { question: string; active: boo
       <button
         type="button"
         onClick={onTalk}
-        className="mb-1 inline-flex min-h-12 items-center rounded-md bg-accent px-6 text-base font-bold text-on-accent"
+        className="mb-1 inline-flex min-h-12 items-center rounded-md bg-accent px-6 text-base font-semibold text-on-accent"
       >
         Talk to your coach
       </button>
@@ -1247,7 +1244,7 @@ function WaitingChip({
         className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-line bg-elevated py-1 pr-4 pl-2 text-meta text-ink"
       >
         {pending.length > 0 && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-xs font-bold text-on-accent">
+          <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-xs font-semibold text-on-accent">
             {pending.length}
           </span>
         )}
@@ -1319,7 +1316,7 @@ function Message({
     return (
       <div>
         <ChatNote>{item.text}</ChatNote>
-        <Button variant="ghost" className="-ml-3" onClick={() => onRetry(item.retry, item.messageId)} disabled={disabled}>
+        <Button variant="text" className="-ml-3" onClick={() => onRetry(item.retry, item.messageId)} disabled={disabled}>
           Send again
         </Button>
       </div>
@@ -1328,7 +1325,7 @@ function Message({
   if (item.role === "error") {
     return (
       <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm">
-        <p className="font-bold text-danger">
+        <p className="font-semibold text-danger">
           {item.offline ? "Can't reach the backend" : "That didn't go through"}
         </p>
         <p className="mt-1 text-ink-muted">
@@ -1410,7 +1407,7 @@ function Message({
         ) : closed ? (
           <p key={key} className="min-w-0 text-sm text-ink-muted">
             {proposal.code} source left for later.{" "}
-            <Link href="/you/rules" className="inline-flex min-h-11 items-center font-bold text-accent underline-offset-2 hover:underline">
+            <Link href="/you/rules" className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline">
               Plan rules
             </Link>
           </p>
@@ -1480,13 +1477,13 @@ function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) 
   const { title, text } = limitMessage(limit);
   return (
     <div role="status" className="rounded-lg border border-line bg-surface p-4 text-sm">
-      <p className="font-bold">{title}</p>
+      <p className="font-semibold">{title}</p>
       <p className="mt-1 text-ink-muted">{text}</p>
       <p {...SENSITIVE} className="mt-2 truncate text-ink">&ldquo;{message}&rdquo;</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Link
           href="/log"
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken"
+          className="inline-flex min-h-11 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
         >
           Log a session
         </Link>
@@ -1495,7 +1492,7 @@ function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) 
             href={limit.support_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent transition hover:opacity-90"
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent transition hover:opacity-90"
           >
             {SUPPORT_LABEL}
           </a>

@@ -58,7 +58,7 @@ const longDay = (iso: string) =>
 
 /** Sessions (fix/redesign-polish): a month calendar on top, the day below,
  *  like a calendar app. Dots under a day show its sports; today is a filled
- *  apricot circle and the selected day has a ring. The list under it shows the
+ *  accent square and the selected day has a ring. The list under it shows the
  *  selected day, or its week. It loads the year the sessions endpoint can
  *  return once (lib/calendar.ts HISTORY_DAYS) and stops at that month. */
 export function SessionsView() {
@@ -102,7 +102,7 @@ export function SessionsView() {
       actions={
         <Link
           href="/log"
-          className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-bold text-accent"
+          className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-semibold text-accent"
         >
           <PlusIcon size={18} /> Log
         </Link>
@@ -206,7 +206,7 @@ export function SessionsView() {
 
 function LogButton() {
   return (
-    <Link href="/log" className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent">
+    <Link href="/log" className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent">
       Log a session
     </Link>
   );
@@ -272,7 +272,7 @@ function MonthCalendar({
           <ChevronIcon size={16} className="rotate-180" /> {monthName(prev, true)}
         </button>
         <div className="min-w-0 text-center">
-          <h2 id="calendar-title" aria-live="polite" className="text-lg font-bold">
+          <h2 id="calendar-title" aria-live="polite" className="text-lg font-semibold">
             {title}
           </h2>
           <p {...SENSITIVE} data-testid="month-summary" className="text-meta text-ink-muted tabular-nums">
@@ -291,7 +291,7 @@ function MonthCalendar({
       </div>
       <div aria-hidden="true" className="mt-1 grid grid-cols-7 text-center">
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-          <span key={i} className="label-caps">
+          <span key={i} className="section-label">
             {d}
           </span>
         ))}
@@ -351,16 +351,16 @@ function DayButton({
   let style: CSSProperties | undefined;
   let look = "text-ink-muted";
   if (today) {
-    look = "bg-accent font-bold text-on-accent";
+    look = "bg-accent font-semibold text-on-accent";
   } else if (sports.length === 1 || sports.length > 2) {
     style = { backgroundColor: tint(sports[0]), color: SPORT_TEXT[sports[0]] };
-    look = "font-bold";
+    look = "font-semibold";
   } else if (sports.length === 2) {
     style = {
       backgroundImage: `linear-gradient(135deg, ${tint(sports[0])} 50%, ${tint(sports[1])} 50%)`,
       color: SPORT_TEXT[sports[0]],
     };
-    look = "font-bold";
+    look = "font-semibold";
   } else if (planned) {
     style = { borderColor: SPORT_COLOUR[planned] };
     look = `border-2 border-dashed ${future ? "text-faint" : "text-ink-muted"}`;
@@ -382,11 +382,11 @@ function DayButton({
         aria-hidden="true"
         data-day-shape={sessions.length || today || planned ? "" : undefined}
         style={style}
-        className={`relative grid size-9 place-items-center rounded-sm text-sm tabular-nums ${look}`}
+        className={`relative grid size-9 place-items-center rounded-md text-sm tabular-nums ${look}`}
       >
         {parseDay(iso).getDate()}
         {sports.length > 2 && !today && (
-          <span className="absolute -top-1 -right-1 text-xs leading-none font-bold text-ink">+</span>
+          <span className="absolute -top-1 -right-1 text-xs leading-none font-semibold text-ink">+</span>
         )}
       </span>
     </button>
@@ -427,7 +427,7 @@ function LegendInfo() {
         <InfoIcon size={20} />
       </button>
       {open && (
-        <div id="climb-legend" role="note" className="glass absolute top-12 right-0 z-20 w-52 rounded-md p-3 shadow-sheet">
+        <div id="climb-legend" role="note" className="absolute top-12 right-0 z-20 w-52 rounded-md border border-control bg-elevated p-3 shadow-sheet">
           <ClimbLegend />
         </div>
       )}
@@ -479,7 +479,7 @@ function DayList({
         <button
           type="button"
           onClick={onClearFilter}
-          className="inline-flex min-h-11 items-center rounded-md bg-elevated px-4 text-sm font-bold text-accent"
+          className="inline-flex min-h-11 items-center rounded-md bg-elevated px-4 text-sm font-semibold text-accent"
         >
           Clear filter
         </button>
@@ -495,7 +495,7 @@ function DayList({
   return (
     <section aria-labelledby="day-title" className="border-t border-line pt-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="day-title" className="label-caps">
+        <h2 id="day-title" className="section-label">
           {week ? `Week of ${longDay(weekStart(day))}` : longDay(day)}
         </h2>
         <div className="-mr-1 flex items-center">
@@ -506,7 +506,7 @@ function DayList({
               type="button"
               onClick={onToggleWeek}
               aria-pressed={showWeek}
-              className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-accent"
+              className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-accent"
             >
               {showWeek ? "Show day" : "Show week"}
             </button>

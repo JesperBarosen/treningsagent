@@ -3,7 +3,7 @@
 import type { KeyboardEvent } from "react";
 import { MinusIcon, PlusIcon } from "./icons";
 
-/** A number picked with − and + (44 px each) around a big tabular number,
+/** A number picked with − and + (56 px each) around a thin number,
  *  instead of a native select (Training profile: sessions a week, pain 0 to
  *  10). Below `min` it is "Not set" (null). A spin button for assistive tech:
  *  the arrow keys step it too. */
@@ -33,7 +33,7 @@ export function Stepper({
     e.preventDefault();
   }
 
-  const button = "grid size-11 shrink-0 place-items-center rounded-md bg-elevated text-ink disabled:text-faint";
+  const button = "grid size-14 shrink-0 place-items-center rounded-md border border-control text-ink disabled:border-line disabled:text-faint";
   return (
     <div className="flex items-center gap-3">
       <button type="button" onClick={down} disabled={value === null} aria-label={`Less: ${label}`} className={button}>
@@ -54,7 +54,7 @@ export function Stepper({
         {value === null ? (
           <span className="text-base text-ink-muted">Not set</span>
         ) : (
-          <span className="text-[1.75rem] leading-none font-bold tabular-nums">{value}</span>
+          <span className="text-[2.75rem] leading-none font-light tracking-[-0.04em]">{value}</span>
         )}
       </div>
       <button type="button" onClick={up} disabled={value === max} aria-label={`More: ${label}`} className={button}>

@@ -36,7 +36,7 @@ export function LoadNotes({
           type="button"
           onClick={onSlower}
           disabled={disabled}
-          className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline-offset-2 hover:underline disabled:opacity-40"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline disabled:opacity-40"
         >
           Ask for the slower version
         </button>

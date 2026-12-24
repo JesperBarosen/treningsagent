@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 
-export const API = "http://127.0.0.1:8099";
+/** Nothing listens here, unless QA_REAL_API is set. MOCK_API_PORT moves it. */
+export const API = `http://127.0.0.1:${process.env.MOCK_API_PORT ?? 8099}`;
 export const DATA = JSON.parse(readFileSync(path.join(__dirname, "fixtures", "app-data.json"), "utf8"));
 
 /** A 12-week plan with long titles and targets (#118): the most chips and text the Plan view gets. */

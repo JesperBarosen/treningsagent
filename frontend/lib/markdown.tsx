@@ -14,7 +14,7 @@ export type Cite = (claimId: string) => ReactNode;
 function inline(text: string, cite?: Cite): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
-      <strong key={i} className="font-bold">
+      <strong key={i} className="font-semibold">
         {withCitations(part.slice(2, -2), cite)}
       </strong>
     ) : (
@@ -67,7 +67,7 @@ export function Markdown({ text, cite }: { text: string; cite?: Cite }) {
       {parseBlocks(text).map((b, i) => {
         if (b.kind === "h") {
           return (
-            <p key={i} className="font-display font-bold">
+            <p key={i} className="font-display font-semibold">
               {inline(b.text.replace(/\*\*/g, ""), cite)}
             </p>
           );

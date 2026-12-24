@@ -30,8 +30,8 @@ export function EmptyState({
       <div className="mb-3 text-ink-muted">
         {icon}
       </div>
-      <h2 className="font-display text-lg font-bold">{title}</h2>
-      {children && <div className="mt-1 max-w-xs text-sm text-ink-muted">{children}</div>}
+      <h2 className="text-xl font-medium">{title}</h2>
+      {children && <div className="mt-1 max-w-xs text-meta text-ink-muted">{children}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -81,26 +81,29 @@ export function OfflineHint() {
  *  every tap target at least 44x44). Needs no `overflow-hidden` on the control. */
 export const HIT_AREA_Y = "relative before:absolute before:inset-x-0 before:-inset-y-1";
 
-const GHOST_INK = { ghost: "text-ink", accent: "text-accent", danger: "text-danger" };
+const LOOK = {
+  // Disabled: sunken with faint text, never a muddy half-transparent accent.
+  primary: "rounded-md bg-accent px-5 py-4 text-lg leading-6 font-semibold text-on-accent hover:opacity-90 disabled:bg-sunken disabled:text-faint disabled:inset-ring disabled:inset-ring-line disabled:hover:opacity-100",
+  outline: "rounded-md border border-control min-h-12 px-4 py-2 text-[1.0625rem] leading-6 font-medium text-ink hover:bg-sunken disabled:border-line disabled:text-faint",
+  text: "rounded-md px-3 text-base font-medium text-ink underline decoration-control decoration-1 underline-offset-[5px] hover:decoration-ink disabled:text-faint disabled:no-underline",
+  danger: "rounded-md px-3 text-base font-medium text-danger underline decoration-1 underline-offset-[5px] disabled:opacity-40",
+};
 
+/** Three weights (DESIGN.md, "Inputs and controls"): one main action a screen (56 px, filled),
+ *  an outlined second one (48 px), and the rest as underlined text (44 px). */
 export function Button({
   variant = "primary",
   className = "",
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** `accent` and `danger` are ghost buttons with the colour of the word. A text
-   *  colour in `className` would compete with the variant's own, and may lose. */
-  variant?: "primary" | "ghost" | "accent" | "danger";
+  /** `danger` is a text button in red. A text colour in `className` would compete
+   *  with the variant's own, and may lose. */
+  variant?: keyof typeof LOOK;
 }) {
-  const look =
-    variant === "primary"
-      ? // Disabled: elevated with faint text, never a muddy half-transparent accent.
-        "bg-accent text-on-accent hover:opacity-90 disabled:bg-elevated disabled:text-faint disabled:hover:opacity-100"
-      : `${GHOST_INK[variant]} hover:bg-sunken disabled:opacity-40`;
   return (
     <button
       type="button"
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-bold transition ${look} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 transition ${LOOK[variant]} ${className}`}
       {...props}
     />
   );

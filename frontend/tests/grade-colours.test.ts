@@ -3,7 +3,7 @@
 // vision, >= 8 under colour-vision deficiency, as in docs/design-visual.md.
 import { describe, expect, it } from "vitest";
 import { deltaE } from "./colour-check";
-import { css, ratio, THEMES, tokens } from "./token-utils";
+import { css, ratio, MODES, tokens } from "./token-utils";
 
 const grade = (name: string, source = css) =>
   source.match(new RegExp(`--color-grade-${name}:\\s*(#[0-9a-f]{6})`, "i"))?.[1].toLowerCase() ?? "";
@@ -27,8 +27,8 @@ describe("grade colours (#55)", () => {
   });
 
   it("every dot keeps a ring of at least 3:1 on the surface, light and dark", () => {
-    for (const selector of Object.values(THEMES)) {
-      const t = tokens(selector);
+    for (const mode of MODES) {
+      const t = tokens(mode);
       expect(ratio(t["grade-ring"], t.surface)).toBeGreaterThanOrEqual(3);
     }
   });
@@ -38,7 +38,7 @@ describe("grade colours (#55)", () => {
   // the edge at 3:1 (WCAG 1.4.11); lightening red to pass alone would cut the
   // green/red deutan gap from 12.3 to about 8.8.
   it("every dark-theme dot has a 3:1 edge, from its fill or its ring", () => {
-    const dark = tokens(THEMES.dark);
+    const dark = tokens("dark");
     for (const layer of ["surface", "elevated"]) {
       for (const name of ["red", "purple", "blue"]) {
         const edge = Math.max(ratio(grade(name), dark[layer]), ratio(dark["grade-ring"], dark[layer]));

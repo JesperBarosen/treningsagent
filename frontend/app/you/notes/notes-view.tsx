@@ -121,7 +121,7 @@ export function NotesView() {
                 setNotice("");
                 setAdding(true);
               }}
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent"
             >
               <PlusIcon size={18} /> Add a note
             </button>
@@ -250,7 +250,7 @@ function NoteRow({
           {note.old && (
             <div className="mt-2">
               <p className="text-sm font-medium">Old note. The coach asks if it still holds before it uses it.</p>
-              <Button variant="ghost" onClick={confirm} disabled={busy} className="mt-2 border border-control">
+              <Button variant="outline" onClick={confirm} disabled={busy} className="mt-2">
                 {busy ? "Saving…" : "Still true"}
               </Button>
             </div>
@@ -355,7 +355,7 @@ function NoteForm({
         <FormError>{error}</FormError>
       )}
       <div className="flex gap-2">
-        <Button variant="ghost" onClick={onCancel} disabled={busy} className="flex-1 border border-control">
+        <Button variant="outline" onClick={onCancel} disabled={busy} className="flex-1">
           Cancel
         </Button>
         <Button type="submit" disabled={busy} className="min-h-13 flex-1">

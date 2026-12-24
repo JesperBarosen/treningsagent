@@ -45,8 +45,8 @@ test("link preview", async ({ browser, baseURL }) => {
         "position:fixed;inset:0;z-index:9999;display:flex;gap:28px;padding-left:64px;overflow:hidden;background:var(--canvas);color:var(--ink)";
       card.innerHTML = `
         <div style="width:460px;align-self:center;margin-right:16px">
-          <p style="font-size:30px;font-weight:700;color:var(--accent)">treningsagent</p>
-          <p style="font-size:58px;line-height:1.08;font-weight:800;margin-top:20px">An AI coach for running and climbing</p>
+          <p style="font-size:30px;font-weight:600;color:var(--accent)">treningsagent</p>
+          <p style="font-size:58px;line-height:1.08;font-weight:300;margin-top:20px">An AI coach for running and climbing</p>
           <p style="font-size:30px;line-height:1.3;margin-top:28px;color:var(--ink-muted)">Try the demo. No account needed.</p>
         </div>${phone(a, 56)}${phone(b, 112)}`;
       document.body.append(card);

@@ -1,11 +1,8 @@
-// DESIGN.md, "Type": a heading is a section label (label-caps, 500), a heading
-// (700) or a page title or hero (800). Tailwind resets headings to the body's
-// 400, so each one has to name its weight.
+// DESIGN.md, "Type": a heading is thin and large (300), the small title of a page
+// or a row (500), or a small heading or section label (600). Tailwind resets
+// headings to the body's 400, so each one has to name its weight.
 import { expect, it } from "vitest";
 import { attribute, lineOf, sources, tags } from "./source-text";
-
-/** Muted on purpose: the line above the running timer, where the time is the hero. */
-const MEDIUM = ["app/session/live-view.tsx"];
 
 it("every heading names one of the three weights", () => {
   let seen = 0;
@@ -15,8 +12,7 @@ it("every heading names one of the three weights", () => {
       seen++;
       const cls = attribute(tag, "className");
       if (/\bsr-only\b/.test(cls)) continue;
-      if (MEDIUM.includes(file) && /\bfont-medium\b/.test(cls)) continue;
-      if (/\bfont-(thin|extralight|light|normal|medium|semibold|black)\b/.test(cls) || !/\b(label-caps|font-bold|font-extrabold)\b/.test(cls)) {
+      if (/\bfont-(thin|extralight|normal|bold|extrabold|black)\b/.test(cls) || !/\b(section-label|font-light|font-medium|font-semibold)\b/.test(cls)) {
         wrong.push(`${file}:${lineOf(tag)} ${cls}`);
       }
     }

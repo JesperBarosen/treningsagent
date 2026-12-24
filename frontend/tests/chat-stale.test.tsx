@@ -623,9 +623,9 @@ describe("a send that failed on a network that stalls", () => {
 });
 
 describe("the row menu over a message (D19)", () => {
-  it("has the nearly solid glass", async () => {
+  it("is solid, so the text behind it never shows through", async () => {
     render(<RowMenu label="Chat options" items={[{ label: "Delete chat", onSelect: () => {} }]} />);
     await userEvent.click(screen.getByRole("button", { name: "Chat options" }));
-    expect(screen.getByRole("menu")).toHaveClass("glass-sheet");
+    expect(screen.getByRole("menu")).toHaveClass("bg-elevated");
   });
 });

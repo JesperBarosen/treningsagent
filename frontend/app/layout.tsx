@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
+import { Figtree } from "next/font/google";
 import { TabBar } from "@/components/nav";
 import { CHART_PREFS_SCRIPT } from "@/lib/chart-prefs";
 import { PALETTE_SCRIPT } from "@/lib/palettes";
@@ -7,13 +7,13 @@ import { DISCREET_SCRIPT } from "@/lib/discreet";
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-// One family for the whole app: Schibsted Grotesk, Norwegian-made and free.
-// It has tabular figures, so big numbers need no second font. The system font
-// stands in while it loads and if it never does (--font-sans in globals.css).
-const schibsted = Schibsted_Grotesk({
-  variable: "--font-schibsted",
+// One family for the whole app: Figtree, free, thin enough at 300 for the big
+// numbers. The latin subset has æ, ø and å. The system font stands in while it
+// loads and if it never does (--font-sans in globals.css).
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
-  weight: ["400", "500", "700", "800"],
+  weight: ["300", "400", "500", "600", "700"],
   display: "swap",
   fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  // Lets the page reach the screen edges in standalone mode; the tab bar and
+  // Lets the page reach the screen edges in standalone mode; the menu and
   // sheets already pad for env(safe-area-inset-bottom).
   viewportFit: "cover",
   // Follows the OS (System). An explicit Light/Dark choice rewrites these
@@ -45,7 +45,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: THEME_SCRIPT may set data-theme before React hydrates.
-    <html lang="en" className={`${schibsted.variable} antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} antialiased`} suppressHydrationWarning>
       <head>
         {/* Applies a saved Light/Dark choice before the first paint (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
@@ -59,25 +59,27 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       {/* Below md the page is an app shell: the body is exactly the
           screen tall and never scrolls; <main> is the scroll area. A scrolling
           document on iOS (home-screen app, iOS 26+) can leave the layout
-          viewport out of step with the screen, which drags the fixed tab bar
-          up into the middle of the page and the sticky top bar off it. */}
-      <body className="min-h-dvh font-sans max-md:flex max-md:h-dvh max-md:flex-col max-md:overflow-hidden">
+          viewport out of step with the screen, which drags the fixed menu up into
+          the middle of the page. */}
+      <body className="min-h-dvh font-sans max-md:flex max-md:h-dvh max-md:flex-col max-md:overflow-hidden md:page-ground">
         <a
           href="#main"
           className="sr-only z-50 rounded-md bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
           Skip to content
         </a>
-        {/* Below md the fixed tab bar covers the bottom of the screen; pb-tab-bar
+        {/* Before <main>, so on a wide screen, where it is at the top, Tab reaches
+            it first. On a phone it is fixed at the bottom of the screen. */}
+        <TabBar />
+        {/* Below md the fixed menu covers the bottom of the screen; pb-tab-bar
             keeps every page's last row clear of it (and of the home indicator).
             There <main> is also the one scroll area (see <body>). */}
         <main
           id="main"
-          className="mx-auto w-full px-4 pb-tab-bar sm:px-6 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain"
+          className="mx-auto w-full px-5 pb-tab-bar sm:px-6 max-md:page-ground max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain"
         >
           {children}
         </main>
-        <TabBar />
       </body>
     </html>
   );

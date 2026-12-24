@@ -100,7 +100,7 @@ export function GymsView() {
             type="button"
             aria-label="Add gym"
             onClick={() => setDraft(emptyDraft())}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-bold text-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-semibold text-accent"
           >
             <PlusIcon size={18} /> Add
           </button>
@@ -212,8 +212,8 @@ function GymEditor({ draft: start, onCancel, onSaved }: { draft: Draft; onCancel
       }}
     >
       <div className="flex items-center justify-between">
-        <h1 className="text-[2rem] leading-[1.1] font-extrabold tracking-tight">{draft.id === null ? "Add gym" : "Edit gym"}</h1>
-        <Button variant="ghost" onClick={onCancel}>
+        <h1 className="text-[2rem] leading-[1.1] font-light tracking-tight">{draft.id === null ? "Add gym" : "Edit gym"}</h1>
+        <Button variant="text" onClick={onCancel}>
           Cancel
         </Button>
       </div>
@@ -224,7 +224,7 @@ function GymEditor({ draft: start, onCancel, onSaved }: { draft: Draft; onCancel
         <input id="gym-name" value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={field} />
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="label-caps" id="range-label">
+        <span className="section-label" id="range-label">
           Ranges in
         </span>
         <Segmented
@@ -307,8 +307,8 @@ function GymEditor({ draft: start, onCancel, onSaved }: { draft: Draft; onCancel
           </div>
         ))}
         <Button
-          variant="accent"
-          className="border border-dashed border-control"
+          variant="outline"
+          className="border-dashed"
           onClick={() => setColours((cs) => [...cs, { id: null, name: "", colour: PALETTE[0].hex, range: null, archived: false }])}
           disabled={active.length >= 20}
         >
@@ -346,7 +346,7 @@ function GymEditor({ draft: start, onCancel, onSaved }: { draft: Draft; onCancel
         {busy ? "Saving…" : "Save gym"}
       </Button>
       {draft.id !== null && (
-        <Button variant="ghost" onClick={() => save({ archived: !start.archived })} disabled={busy}>
+        <Button variant="text" onClick={() => save({ archived: !start.archived })} disabled={busy}>
           {start.archived ? "Restore gym" : "Archive gym"}
         </Button>
       )}

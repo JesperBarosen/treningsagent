@@ -74,7 +74,7 @@ export function RulesView() {
       {inbox && (
         <>
           <section className="mt-8" aria-labelledby="waiting">
-            <h2 id="waiting" className="label-caps">
+            <h2 id="waiting" className="section-label">
               Waiting for you{inbox.pending.length > 0 && ` (${inbox.pending.length})`}
             </h2>
             {notice && (
@@ -89,7 +89,7 @@ export function RulesView() {
                 </p>
                 <Link
                   href="/coach"
-                  className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline-offset-2 hover:underline"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline"
                 >
                   Ask the coach
                 </Link>
@@ -105,7 +105,7 @@ export function RulesView() {
 
           {inbox.approved.length > 0 && (
             <section className="mt-8" aria-labelledby="in-use">
-              <h2 id="in-use" className="label-caps">
+              <h2 id="in-use" className="section-label">
                 Sources you approved
               </h2>
               <div className="mt-2 divide-y divide-line border-y border-line">
@@ -118,13 +118,13 @@ export function RulesView() {
 
           {rules && Object.keys(rules).length > 0 && (
             <section className="mt-8" aria-labelledby="all-rules">
-              <h2 id="all-rules" className="label-caps">
+              <h2 id="all-rules" className="section-label">
                 The rules your plans follow
               </h2>
               <ul className="mt-2 divide-y divide-line border-y border-line">
                 {Object.entries(rules).map(([code, r]) => (
                   <li key={code} className="py-3 text-sm">
-                    <span className="font-bold">{code} </span>
+                    <span className="font-semibold">{code} </span>
                     {ruleSentence(r.text)}
                     <span className="mt-1 block text-meta text-ink-muted">
                       {r.live?.length
@@ -139,14 +139,14 @@ export function RulesView() {
 
           {inbox.decided.length > 0 && (
             <section className="mt-8" aria-labelledby="earlier">
-              <h2 id="earlier" className="label-caps">
+              <h2 id="earlier" className="section-label">
                 Earlier
               </h2>
               <ul className="mt-2 divide-y divide-line border-b border-line">
                 {inbox.decided.map((p) => (
                   <li key={p.id} className="flex min-h-12 items-center gap-3 text-sm">
                     <span className="line-clamp-2 min-w-0 flex-1">
-                      <span className="font-bold">{p.code}</span> {p.cite}
+                      <span className="font-semibold">{p.code}</span> {p.cite}
                     </span>
                     <span className="text-right text-ink-muted">
                       {p.status === "approved" ? NOT_IN_USE : DECIDED[p.status]}

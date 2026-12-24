@@ -46,7 +46,7 @@ function sources(dir: string): string[] {
 /** Every date input on screen has the centring classes. Returns how many there are. */
 function expectCentred() {
   const dates = [...document.querySelectorAll<HTMLInputElement>('input[type="date"]')];
-  for (const d of dates) expect(d).toHaveClass(...CENTRING, "min-h-12", "px-3");
+  for (const d of dates) expect(d).toHaveClass(...CENTRING, "min-h-13.5", "px-4");
   return dates.length;
 }
 
@@ -141,7 +141,7 @@ describe("an optional date", () => {
     expect(document.activeElement).toBe(after.parentElement);
     expect(screen.getByRole("status")).toHaveTextContent("Date cleared");
     // Still the same 44 px empty box.
-    expect(after).toHaveClass(...CENTRING, "min-h-12");
+    expect(after).toHaveClass(...CENTRING, "min-h-13.5");
     focus.mockRestore();
 
     // Picking a date again works and clears the announcement.

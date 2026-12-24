@@ -64,7 +64,7 @@ test("Coach while typing: opaque composer, no tab bar (#138)", async ({ page }) 
   await open(page, "/coach");
   const composer = page.getByTestId("composer");
   // Nothing scrolls behind the composer: the messages end where it starts
-  // (the glass bar is the column's last child, not laid over the messages).
+  // (the bar is the column's last child, not laid over the messages).
   const clear = async () => {
     const [m, c] = await Promise.all([page.getByTestId("messages").boundingBox(), composer.boundingBox()]);
     return Math.round(m!.y + m!.height) <= Math.round(c!.y) + 1;
@@ -232,26 +232,26 @@ const iso = (d: Date) =>
 /** A 60-character session name, the longest a Log form name tends to get. */
 const LONG_NAME = "Limit bouldering on the steep wall, then core and stretching";
 
-test("Coach, new chat: the orb is whole between the question and the composer, with the safe areas taken off", async ({ page }) => {
+test("Coach, new chat: the logo is whole between the question and the composer, with the safe areas taken off", async ({ page }) => {
   const size = page.viewportSize()!;
   const inset = INSETS[size.height] ?? { top: 0, bottom: 0 };
   await page.setViewportSize({ width: size.width, height: size.height - inset.top - inset.bottom });
   await open(page, "/coach");
   const question = page.locator("#coach-question");
-  const orb = page.getByTestId("coach-orb");
+  const logo = page.getByTestId("logo-area").getByTestId("logo");
   const mic = page.getByRole("button", { name: "Write or dictate to your coach" });
   const talk = page.getByRole("button", { name: "Talk to your coach" });
   const composer = page.getByTestId("composer");
-  for (const el of [question, orb, mic, talk, composer]) await expect(el).toBeVisible();
-  const [q, o, m, t, c] = await Promise.all([question, orb, mic, talk, composer].map((el) => el.boundingBox()));
-  expect(o!.height, "the orb is 160-260 px").toBeGreaterThanOrEqual(160);
+  for (const el of [question, logo, mic, talk, composer]) await expect(el).toBeVisible();
+  const [q, o, m, t, c] = await Promise.all([question, logo, mic, talk, composer].map((el) => el.boundingBox()));
+  expect(o!.height, "the logo is 160-260 px").toBeGreaterThanOrEqual(160);
   expect(o!.height).toBeLessThanOrEqual(260);
-  expect(o!.y, "the orb starts below the question").toBeGreaterThanOrEqual(q!.y + q!.height - 1);
-  expect(o!.y + o!.height, "the orb ends above the button").toBeLessThanOrEqual(t!.y + 1);
+  expect(o!.y, "the logo starts below the question").toBeGreaterThanOrEqual(q!.y + q!.height - 1);
+  expect(o!.y + o!.height, "the logo ends above the button").toBeLessThanOrEqual(t!.y + 1);
   expect(t!.y + t!.height, "the button ends above the composer").toBeLessThanOrEqual(c!.y + 1);
-  expect(m!.y, "the mic sits on the orb").toBeGreaterThan(o!.y);
+  expect(m!.y, "the mic sits on the logo").toBeGreaterThan(o!.y);
   expect(m!.y + m!.height).toBeLessThan(o!.y + o!.height);
-  // Nothing else above the orb: no week glance, no goal line, no greeting.
+  // Nothing else above the logo: no week glance, no goal line, no greeting.
   await expect(page.getByText(/This week so far|Your week|Hi there/)).toHaveCount(0);
   await expectFits(page, "Coach, new chat");
 });
@@ -411,17 +411,15 @@ test("Log forms: a long template name truncates; the editor's sticky header stay
   await expectTapTargets(page, "Template editor");
 });
 
-test("Sign in: the segmented control fills its half, no sideways scroll, 44 px controls", async ({ page, context }) => {
+test("Sign in: the two tabs share the width, no sideways scroll, 44 px controls", async ({ page, context }) => {
   await context.clearCookies(); // signed out
   await page.goto("/sign-in");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   const track = page.getByRole("radiogroup", { name: "Sign-in method" });
-  const fill = track.locator("[data-segment-fill]");
-  const [t, f] = [(await track.boundingBox())!, (await fill.boundingBox())!];
-  // 4 px of padding, half the inner width, the whole inner height.
-  expect(Math.abs(f.x - (t.x + 4))).toBeLessThanOrEqual(1);
-  expect(Math.abs(f.width - (t.width - 8) / 2)).toBeLessThanOrEqual(1);
-  expect(Math.abs(f.height - (t.height - 8))).toBeLessThanOrEqual(1);
+  const width = (await track.boundingBox())!.width;
+  for (const tab of await track.getByRole("radio").all()) {
+    expect(Math.abs((await tab.boundingBox())!.width - width / 2)).toBeLessThanOrEqual(1);
+  }
   await expectFits(page, "Sign in");
   await expectTapTargets(page, "Sign in");
   await track.getByRole("radio", { name: "Password" }).click();
@@ -430,11 +428,11 @@ test("Sign in: the segmented control fills its half, no sideways scroll, 44 px c
 
 // --- feat/palette-picker: You → Colours ---
 
-test("Colours: seven 64 px rows, no sideways scroll, and every palette applies", async ({ page }) => {
+test("Colours: eight 64 px rows, no sideways scroll, and every palette applies", async ({ page }) => {
   await open(page, "/you/colours");
   await expect(page.getByRole("heading", { level: 1, name: "Colours" })).toBeVisible();
   const radios = page.getByRole("radiogroup", { name: "Colour palette" }).getByRole("radio");
-  await expect(radios).toHaveCount(7);
+  await expect(radios).toHaveCount(8);
   for (const box of await radios.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) {
     expect(box).toBeGreaterThanOrEqual(64);
   }
@@ -570,7 +568,7 @@ test("Plan rules: a proposed source in the chat and in the inbox fits, 44 px but
   // P20: the number is marked in the quote, bold, inside the viewport; the check line sits above Approve.
   const mark = card.locator("mark");
   await expect(mark).toHaveText("5%");
-  expect(await mark.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("700");
+  expect(await mark.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("600");
   const markBox = (await mark.boundingBox())!;
   expect(markBox.x).toBeGreaterThanOrEqual(0);
   expect(markBox.x + markBox.width).toBeLessThanOrEqual(page.viewportSize()!.width);

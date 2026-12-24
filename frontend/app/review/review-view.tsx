@@ -190,7 +190,7 @@ function Review({
           {stored?.status === "done" ? "Save" : "Done"}
         </Button>
         {stored?.status !== "done" && (
-          <Button variant="ghost" onClick={() => finish("skipped")} disabled={busy} className="border border-control">
+          <Button variant="outline" onClick={() => finish("skipped")} disabled={busy}>
             Skip
           </Button>
         )}
@@ -255,9 +255,9 @@ function WeekNumbers({ review: r }: { review: WeekReviewData }) {
 function Tile({ label, value, sub, big = false }: { label: string; value: string; sub: string | null; big?: boolean }) {
   return (
     <div className={`min-w-0 ${big ? "flex-[1.4] pr-4" : "flex-1 pl-4"}`}>
-      <dt className="label-caps">{label}</dt>
+      <dt className="section-label">{label}</dt>
       <dd>
-        <span className={`block font-bold tabular-nums ${big ? "text-[2rem] leading-tight" : "text-xl leading-tight"}`}>{value}</span>
+        <span className={`block font-semibold tabular-nums ${big ? "text-[2rem] leading-tight" : "text-xl leading-tight"}`}>{value}</span>
         {sub && <span className="block text-meta text-ink-muted tabular-nums">{sub}</span>}
       </dd>
     </div>

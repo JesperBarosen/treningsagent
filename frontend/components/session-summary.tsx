@@ -71,8 +71,8 @@ export function SessionSummary({
   return (
     <section aria-labelledby="summary-title" className="mt-4 flex flex-col gap-4" data-testid="session-summary">
       <div>
-        <p className="label-caps text-accent">{dayLine(shown)}</p>
-        <h2 id="summary-title" className="mt-1 text-[2rem] leading-tight font-extrabold tracking-tight text-balance">
+        <p className="section-label text-accent">{dayLine(shown)}</p>
+        <h2 id="summary-title" className="mt-1 text-[2rem] leading-tight font-light tracking-tight text-balance">
           {title}
         </h2>
         <p role="status" className="sr-only">
@@ -83,8 +83,8 @@ export function SessionSummary({
       <dl {...SENSITIVE} className="grid grid-cols-3 gap-2">
         {summaryStats(session).map((st) => (
           <div key={st.unit} className="flex flex-col-reverse">
-            <dt className="label-caps">{st.unit}</dt>
-            <dd className="text-[2rem] leading-tight font-bold tracking-tight tabular-nums">
+            <dt className="section-label">{st.unit}</dt>
+            <dd className="text-[2rem] leading-tight font-light tracking-tight tabular-nums">
               <Figures>{st.value}</Figures>
             </dd>
           </div>
@@ -93,7 +93,7 @@ export function SessionSummary({
 
       {wins.length > 0 && (
         <section aria-labelledby="wins-title" className="my-4">
-          <h3 id="wins-title" className="label-caps">
+          <h3 id="wins-title" className="section-label">
             Wins
           </h3>
           <ul className="mt-2 divide-y divide-line border-y border-line">
@@ -114,15 +114,15 @@ export function SessionSummary({
       <div className="flex gap-2">
         <Link
           href="/"
-          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-md bg-accent px-5 text-[0.9375rem] font-bold text-on-accent"
+          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-md bg-accent px-5 text-[0.9375rem] font-semibold text-on-accent"
         >
           Done
         </Link>
-        <Button variant="ghost" onClick={onAnother} className="flex-1 border border-control">
+        <Button variant="outline" onClick={onAnother} className="flex-1">
           Log another
         </Button>
       </div>
-      <Link href="/sessions" className="-mt-2 inline-flex min-h-11 items-center self-start text-sm font-bold text-accent">
+      <Link href="/sessions" className="-mt-2 inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
         See sessions
       </Link>
     </section>

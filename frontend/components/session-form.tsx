@@ -3,6 +3,7 @@
 import Link from "@/components/app-link";
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DateInput } from "@/components/date-input";
+import { DotSlider } from "./dot-slider";
 import { climbLabel, GradeDot, triesWord } from "@/components/grade";
 import { BoltIcon, CheckIcon, ChevronIcon, CloseIcon, MinusIcon, PinIcon, PlusIcon, SportBadge } from "@/components/icons";
 import { FIELD } from "@/components/field";
@@ -91,8 +92,8 @@ export function nextOutcome(c: FormClimb): FormClimb {
 // The shared field look (components/field.ts): borderless, 48 px, on elevated.
 const field =
   FIELD;
-// One small uppercase label style, shared with Today and Plan (label-caps).
-const label = "label-caps mb-1 block";
+// One small label style, shared with Today and Plan (section-label).
+const label = "section-label mb-1 block";
 /** The log form behind the Strength tile: the first strength one with exercises. */
 function strengthFormOf(templates: Template[]): Template | null {
   return templates.find((t) => t.sport === "strength" && !t.archived && t.fields.some((f) => f.type === "exercises" && !f.archived)) ?? null;
@@ -105,9 +106,9 @@ const MAIN_SPORTS: { value: Sport; label: string }[] = [
   { value: "strength", label: "Strength" },
 ];
 const bigTile =
-  "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-md bg-elevated px-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-bold";
+  "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-md bg-elevated px-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
 const chipTile =
-  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-bold";
+  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-semibold";
 /** Two equal columns that can shrink below their content's width. */
 const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3";
 
@@ -398,7 +399,7 @@ export function SessionForm({
       {savedForms.map(({ t, done, total }) => (
         <div key={t!.id} role="status" className="flex items-center gap-3 rounded-lg bg-accent-soft px-4 py-3">
           <p className="min-w-0 flex-1 text-sm">
-            <span className="font-bold">Saved workout: {t!.name}.</span>{" "}
+            <span className="font-semibold">Saved workout: {t!.name}.</span>{" "}
             <span className="tabular-nums">
               {done} of {total} sets ticked
             </span>
@@ -533,7 +534,7 @@ export function SessionForm({
                     <output
                       aria-labelledby="pace-label"
                       aria-live="polite"
-                      className="flex min-h-12 items-center font-display text-[1.75rem] leading-none font-bold tabular-nums"
+                      className="flex min-h-12 items-center font-display text-[1.75rem] leading-none font-light tabular-nums"
                     >
                       {pace ? (
                         <>
@@ -567,24 +568,15 @@ export function SessionForm({
           )}
 
           <div>
-            <label htmlFor="effort" className={`${label} flex justify-between`}>
-              <span>Effort</span>
-              <span className="tabular-nums text-ink-muted">{effort} / 10</span>
-            </label>
-            <input
-              id="effort"
-              type="range"
-              min={1}
-              max={10}
-              step={1}
-              value={effort}
-              onChange={(e) => setEffort(Number(e.target.value))}
-              className="h-11 w-full accent-accent"
-            />
-            <div className="flex justify-between text-meta text-ink-muted" aria-hidden="true">
-              <span>Very easy</span>
-              <span>Max</span>
+            <div className="flex items-end justify-between gap-4">
+              <label htmlFor="effort" className={label}>
+                Effort
+              </label>
+              <p aria-hidden="true" className="text-meta text-ink-muted">
+                <span className="text-[2.75rem] leading-none font-light tracking-[-0.04em] text-ink">{effort}</span> of 10
+              </p>
             </div>
+            <DotSlider id="effort" value={effort} onChange={setEffort} ends={["Very easy", "Max"]} />
           </div>
 
           {template ? (
@@ -663,7 +655,7 @@ export function SessionForm({
               {busy ? "Saving" : editing ? "Save changes" : "Log session"}
             </Button>
             {onCancel && (
-              <Button variant="ghost" onClick={onCancel}>
+              <Button variant="text" onClick={onCancel}>
                 Cancel
               </Button>
             )}
@@ -769,7 +761,7 @@ function GymPicker({
         className="m-0 mt-auto max-h-[80dvh] w-full max-w-none overflow-y-auto rounded-t-lg bg-elevated px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-ink/40 sm:m-auto sm:max-w-md sm:rounded-lg"
       >
         <div className="mb-2 flex items-center justify-between">
-          <h2 id="gym-sheet-title" className="font-display text-lg font-bold">
+          <h2 id="gym-sheet-title" className="font-display text-lg font-semibold">
             Where did you climb?
           </h2>
           <button

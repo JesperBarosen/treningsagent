@@ -76,7 +76,7 @@ export function ExercisesView() {
           <button
             type="button"
             onClick={() => setEditing({ exercise: null, name: query.trim(), templateIds: [] })}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-bold text-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-semibold text-accent"
           >
             <PlusIcon size={18} /> New
           </button>
@@ -119,7 +119,7 @@ export function ExercisesView() {
                     className="flex min-h-14 w-full items-center gap-3 py-2 text-left"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-bold">{e.name}</span>
+                      <span className="block truncate font-semibold">{e.name}</span>
                       <span className="block truncate text-sm text-ink-muted">
                         {forms.length ? forms.join(" · ") : "Not in a log form yet"}
                       </span>
@@ -145,7 +145,7 @@ export function ExercisesView() {
                 type="button"
                 aria-expanded={showArchived}
                 onClick={() => setShowArchived((v) => !v)}
-                className="label-caps min-h-11"
+                className="section-label min-h-11"
               >
                 Archived ({archived.length})
               </button>
@@ -157,7 +157,7 @@ export function ExercisesView() {
                       <button
                         type="button"
                         onClick={() => updateExercise(e.id, { archived: false }).then(saved, () => {})}
-                        className="min-h-11 px-2 text-sm font-bold text-accent"
+                        className="min-h-11 px-2 text-sm font-semibold text-accent"
                       >
                         Restore
                       </button>
@@ -287,7 +287,7 @@ function ExerciseSheet({
               type="button"
               disabled={busy}
               onClick={() => save({ archived: true })}
-              className="min-h-11 text-sm font-bold text-ink-muted"
+              className="min-h-11 text-sm font-semibold text-ink-muted"
             >
               Archive exercise
             </button>

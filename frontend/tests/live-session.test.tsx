@@ -143,7 +143,7 @@ describe("the screen during a session", () => {
     live.beginLive(intervals);
     const u = user();
     render(<LiveView />);
-    expect(screen.getByText("Intervals")).toHaveClass("label-caps");
+    expect(screen.getByText("Intervals")).toHaveClass("section-label");
     expect(screen.getByTestId("step-label")).toHaveTextContent("Warm-up");
     expect(screen.getByTestId("clock")).toHaveTextContent("10:00");
     await act(async () => vi.advanceTimersByTime(61_000));

@@ -159,7 +159,7 @@ export function PlanView() {
           action={
             <Link
               href="/coach"
-              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent"
+              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
             >
               Ask the coach
             </Link>
@@ -215,14 +215,14 @@ export function PlanView() {
             // Weeks in a row with 80 % of the plan done (lib/streak.ts). Shown only once there is one.
             <span
               data-testid="plan-streak"
-              className="inline-flex h-6 items-center rounded-sm bg-elevated px-2 text-xs font-bold tabular-nums"
+              className="inline-flex h-6 items-center rounded-sm bg-elevated px-2 text-xs font-semibold tabular-nums"
             >
               {streakLine}
             </span>
           )}
           {count && count.of > 0 && (
             // Counts up only: what's done this week, never what's missing.
-            <span className="inline-flex h-6 items-center rounded-sm bg-accent-soft px-2 text-xs font-bold text-accent tabular-nums">
+            <span className="inline-flex h-6 items-center rounded-sm bg-accent-soft px-2 text-xs font-semibold text-accent tabular-nums">
               {count.done} of {count.of} this week
             </span>
           )}
@@ -237,14 +237,14 @@ export function PlanView() {
       {plan.load_now && (
         <div {...SENSITIVE} data-testid="load-now" className="mt-3 rounded-md bg-elevated px-3 pt-3 pb-1 text-sm">
           <p>{plan.load_now.text} The plan stays as it is until you change it.</p>
-          <Link href="/coach" className="inline-flex min-h-11 items-center font-bold text-accent">
+          <Link href="/coach" className="inline-flex min-h-11 items-center font-semibold text-accent">
             Ask the coach for a shorter week
           </Link>
         </div>
       )}
 
       {/* Days (#184) is a timeline from yesterday to next week; Weeks is the week-by-week view (#118). */}
-      <Segmented label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />
+      <Segmented look="tabs" label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />
 
       {view === "days" ? (
         <PlanDays plan={plan} today={today} onLog={logPlanned} onStart={startPlanned} onWhy={setAsked} />
@@ -286,7 +286,7 @@ export function PlanView() {
               type="button"
               onClick={() => setConfirming(null)}
               disabled={busy}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink hover:bg-sunken disabled:opacity-40"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink hover:bg-sunken disabled:opacity-40"
             >
               Cancel
             </button>
@@ -294,13 +294,13 @@ export function PlanView() {
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="accent" onClick={() => setConfirming(plan.status === "paused" ? "resume" : "pause")}>
+          <Button variant="text" onClick={() => setConfirming(plan.status === "paused" ? "resume" : "pause")}>
             {plan.status === "paused" ? "Resume plan" : "Pause plan"}
           </Button>
-          <Button variant="accent" onClick={() => setConfirming("finish")}>
+          <Button variant="text" onClick={() => setConfirming("finish")}>
             Finish plan
           </Button>
-          <Button variant="accent" onClick={() => setConfirming("leave")}>
+          <Button variant="text" onClick={() => setConfirming("leave")}>
             Leave plan
           </Button>
         </div>
@@ -345,7 +345,7 @@ export function PlanCalendar({
       <div
         role="radiogroup"
         aria-label="Week"
-        className="scrollbar-none -mx-4 mt-4 flex min-w-0 gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+        className="scrollbar-none -mx-5 mt-4 flex min-w-0 gap-2 overflow-x-auto px-5 sm:-mx-6 sm:px-6"
       >
         {weekMeta.map((w) => (
           <button
@@ -399,7 +399,7 @@ function DayRow({
     >
       <div className="w-10 shrink-0 pt-1 text-meta text-ink-muted">
         {date.toLocaleDateString("en-GB", DAY_FMT)}
-        <span className={`block font-display text-base font-bold ${today ? "text-accent" : "text-ink"}`}>
+        <span className={`block font-display text-base font-semibold ${today ? "text-accent" : "text-ink"}`}>
           {date.getUTCDate()}
         </span>
       </div>
@@ -438,7 +438,7 @@ function PlannedRow({
     <div className="flex min-h-11 items-center gap-2">
       <SportBadge sport={s.sport} size="sm" />
       <div className="min-w-0 flex-1">
-        <p className={`text-sm font-bold ${state === "not_done" || state === "skipped" ? "text-ink-muted" : ""}`}>
+        <p className={`text-sm font-semibold ${state === "not_done" || state === "skipped" ? "text-ink-muted" : ""}`}>
           {onWhy ? <WhyTitle s={s} onWhy={onWhy} /> : s.title}
         </p>
         {target && (
@@ -454,7 +454,7 @@ function PlannedRow({
         )}
       </div>
       {label && (
-        <span className={`inline-flex h-6 shrink-0 items-center rounded-sm px-2 text-xs font-bold whitespace-nowrap ${look}`}>
+        <span className={`inline-flex h-6 shrink-0 items-center rounded-sm px-2 text-xs font-semibold whitespace-nowrap ${look}`}>
           {label}
         </span>
       )}
@@ -463,7 +463,7 @@ function PlannedRow({
           type="button"
           onClick={() => onLog(s)}
           aria-label={`Log this: ${s.title}`}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-control px-3 text-sm font-bold whitespace-nowrap text-accent hover:bg-sunken"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-control px-3 text-sm font-semibold whitespace-nowrap text-accent hover:bg-sunken"
         >
           Log this
         </button>

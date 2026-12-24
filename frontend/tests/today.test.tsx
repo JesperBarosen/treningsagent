@@ -10,14 +10,14 @@ import {
   daysUntil,
   doneInput,
   heroStats,
-  orbSize,
+  logoSize,
   sessionPhrase,
   todayPlan,
   weekday,
   weekLoad,
   weekStrip,
 } from "@/lib/today";
-import { ratio, THEMES, tokens } from "./token-utils";
+import { ratio, MODES, tokens } from "./token-utils";
 
 // The Today screen (#183, docs/design/redesign-2026-11-30/Home.dc.html).
 
@@ -173,15 +173,15 @@ describe("Today's rules", () => {
     expect(dayMonth(TODAY)).toBe("30 November");
   });
 
-  it("words Coach's question from today's plan, and sizes the orb to 160-260 px", () => {
+  it("words Coach's question from today's plan, and sizes the logo to 160-260 px", () => {
     expect(sessionPhrase({ title: "Easy run", target: { distance_km: 8 } })).toBe("8 km easy run");
     expect(sessionPhrase({ title: "Tempo", target: { duration_min: 45 } })).toBe("45 min tempo");
     expect(coachQuestion(todayPlan(PLAN, TODAY), false)).toBe("How do you feel before the 6 km easy run?");
     expect(coachQuestion(todayPlan(PLAN, TODAY), true)).toBe("How did the 6 km easy run feel?");
     expect(coachQuestion(todayPlan(null, TODAY), false)).toBe("What should we work on today?");
-    expect(orbSize(500, 343)).toBe(260);
-    expect(orbSize(120, 343)).toBe(160);
-    expect(orbSize(200, 343)).toBe(200);
+    expect(logoSize(500, 343)).toBe(260);
+    expect(logoSize(120, 343)).toBe(160);
+    expect(logoSize(200, 343)).toBe(200);
   });
 });
 
@@ -194,10 +194,10 @@ describe("the week strip's colours", () => {
       .join("")}`;
 
   it("keep the day number (ink) at 4.5:1 or more on planned and done chips, every sport and theme", () => {
-    for (const selector of Object.values(THEMES)) {
-      const t = { ...tokens(":root"), ...tokens(selector) };
+    for (const selector of MODES) {
+      const t = tokens(selector);
       for (const sport of ["chart-run", "chart-climb", "chart-strength", "chart-other"]) {
-        for (const share of [0.18, 0.4]) {
+        for (const share of [0.18, 0.35]) {
           expect(ratio(t.ink, mix(t[sport], t.surface, share)), `${sport} ${share} in ${selector}`).toBeGreaterThanOrEqual(4.5);
         }
       }
@@ -249,7 +249,6 @@ describe("the Today screen", () => {
     render(<TodayView />);
     expect(await screen.findByRole("heading", { level: 1, name: "30 November" })).toBeInTheDocument();
     expect(screen.getByText("Monday")).toBeInTheDocument();
-    expect(screen.getByText("treningsagent")).toHaveClass("text-ink-muted"); // the small wordmark, only here
     expect(screen.queryByText(/Morning|Afternoon|Evening|Ada/)).toBeNull();
     const hero = screen.getByRole("region", { name: "Easy run" });
     // The one card: the only rounded-lg block, on elevated, flat (no glow, no border).
@@ -346,7 +345,7 @@ describe("the Today screen", () => {
     render(<TodayView />);
     const card = await screen.findByRole("link", { name: /The coach suggests: Move Thursday's Intervals to Friday/ });
     expect(card).toHaveAttribute("href", "/coach");
-    expect(within(card).getByTestId("coach-orb-mark")).toBeInTheDocument();
+    expect(within(card).getByTestId("logo")).toBeInTheDocument();
   });
 
   it("fades in once (150 ms) on first load, with no staggered pop-in and no replay", async () => {

@@ -71,11 +71,11 @@ const longDate = (iso: string) =>
 export function DemoAnswerNote({ text }: { text: string }) {
   const note = demoNotes.get(text);
   if (!note) return null;
-  if (note.kind === "demo") return <p className="text-meta font-bold text-ink-muted">Demo message, not from the coach</p>;
+  if (note.kind === "demo") return <p className="text-meta font-semibold text-ink-muted">Demo message, not from the coach</p>;
   return (
     <div className="space-y-2">
       <div>
-        <p className="text-meta font-bold text-ink-muted">Recorded answer · {longDate(note.recordedOn)}</p>
+        <p className="text-meta font-semibold text-ink-muted">Recorded answer · {longDate(note.recordedOn)}</p>
         {note.movedDates && <p className="text-meta text-ink-muted">The plan&apos;s dates are moved to today&apos;s calendar.</p>}
         {note.logUpTo && <p className="text-meta text-ink-muted">Based on the log up to {note.logUpTo}.</p>}
       </div>

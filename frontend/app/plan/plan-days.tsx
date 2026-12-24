@@ -15,7 +15,7 @@ import { SPORT_COLOUR } from "@/lib/today";
  *  rail (the sport's colour with a soft glow), and a card with the title,
  *  details and a check box. Done is grey and struck through with the box
  *  ticked; not done and skipped are grey, never red; rest days are dashed with
- *  a moon. Today's card is highlighted under a thin apricot line, with Start. */
+ *  a moon. Today's card is highlighted under a thin accent line, with Start. */
 export function PlanDays({
   plan,
   today,
@@ -115,7 +115,7 @@ function Row({
       {day.today && first && (
         <>
           <span aria-hidden="true" className="absolute top-[-9px] right-0 left-14 h-0.5 bg-accent opacity-80" />
-          <span aria-hidden="true" className="absolute -top-6 left-0 text-meta font-bold tracking-[0.08em] text-accent">
+          <span aria-hidden="true" className="absolute -top-6 left-0 text-meta font-semibold tracking-[0.08em] text-accent">
             TODAY
           </span>
         </>
@@ -124,7 +124,7 @@ function Row({
         {first && (
           <>
             <span
-              className={`text-[1.875rem] leading-none font-bold tracking-tight ${
+              className={`text-[1.875rem] leading-none font-light tracking-tight ${
                 day.today ? "text-accent" : done ? "text-ink-muted" : "text-ink"
               }`}
             >
@@ -181,7 +181,7 @@ function RestCard({ today }: { today: boolean }) {
     <div
       className={`rounded-lg px-4 py-3 ${today ? "border border-accent bg-elevated" : "border border-dashed border-line"}`}
     >
-      <p className="text-[1.0625rem] font-bold text-ink-muted">Rest</p>
+      <p className="text-[1.0625rem] font-semibold text-ink-muted">Rest</p>
       <p className="mt-1 text-sm text-ink-muted">Recovery counts</p>
     </div>
   );
@@ -216,7 +216,7 @@ function SessionCard({
     >
       <div className="min-w-0 pt-px">
         <p
-          className={`text-[1.0625rem] font-bold tracking-tight ${done ? "text-ink-muted line-through" : grey ? "text-ink-muted" : ""}`}
+          className={`text-[1.0625rem] font-semibold tracking-tight ${done ? "text-ink-muted line-through" : grey ? "text-ink-muted" : ""}`}
         >
           {onWhy ? <WhyTitle s={s} onWhy={onWhy} /> : s.title}
           {done && <span className="sr-only"> (done)</span>}
@@ -237,7 +237,7 @@ function SessionCard({
           <button
             type="button"
             onClick={() => onStart(s)}
-            className="mt-4 inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-[0.9375rem] font-bold text-on-accent"
+            className="mt-4 inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-[0.9375rem] font-semibold text-on-accent"
           >
             Start
           </button>

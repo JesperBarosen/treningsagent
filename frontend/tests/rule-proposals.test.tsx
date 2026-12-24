@@ -193,7 +193,7 @@ describe("the number in the quote (P20)", () => {
     const c = card(MARKED);
     const mark = within(c).getByText("5%");
     expect(mark.tagName).toBe("MARK");
-    expect(mark).toHaveClass("font-bold", "bg-accent-soft", "text-ink");
+    expect(mark).toHaveClass("font-semibold", "bg-accent-soft", "text-ink");
     expect(c).toHaveTextContent("“Runners who added 5% a week had fewer injuries”");
     expect(mark.className).not.toMatch(/#|\[/);
   });

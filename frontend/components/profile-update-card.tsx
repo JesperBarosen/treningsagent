@@ -54,7 +54,7 @@ export function ProfileUpdateCard({
           <ul className="mt-1 space-y-1 text-sm">
             {lines.map((l) => (
               <li key={l.label}>
-                <span className="font-bold">{l.label}: </span>
+                <span className="font-semibold">{l.label}: </span>
                 <span {...SENSITIVE} className="tabular-nums">
                   <span className="text-ink-muted">{l.from}</span> → {l.to}
                 </span>
@@ -77,7 +77,7 @@ export function ProfileUpdateCard({
             type="button"
             onClick={onDismiss}
             disabled={busy}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken disabled:opacity-40"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
           >
             Dismiss
           </button>

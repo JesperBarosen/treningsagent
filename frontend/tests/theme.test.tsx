@@ -194,10 +194,9 @@ describe("globals.css", () => {
     return body.split("\n").map((l) => l.trim()).filter(Boolean);
   };
 
-  it("has the same dark tokens for an explicit Dark choice and for a dark OS", () => {
-    const explicit = block(':root[data-theme="dark"]');
-    expect(explicit).toContain("--canvas: #121010;");
-    expect(block(':root:not([data-theme="light"])')).toEqual(explicit);
+  it("writes each colour once, for light and for dark, and lets the OS choose", () => {
+    expect(block(":root")).toContain("color-scheme: light dark;");
+    expect(css).toContain("--canvas: light-dark(#eceff4, #12161e);");
   });
 
   it("picks the toggle's icon with the same rules as the colours", () => {
@@ -206,7 +205,8 @@ describe("globals.css", () => {
     expect(block(".theme-icon-dark")).toContain("display: none;");
   });
 
-  it("only lets the OS turn things dark when Light wasn't chosen", () => {
-    expect(css).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{/);
+  it("follows an explicit Light or Dark instead of the OS", () => {
+    expect(block(':root[data-theme="light"]')).toContain("color-scheme: light;");
+    expect(css).toMatch(/:root\[data-theme="dark"\],\s*\[data-moment\] \{\s*color-scheme: dark;/);
   });
 });

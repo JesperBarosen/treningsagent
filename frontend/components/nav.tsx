@@ -7,12 +7,7 @@ import { PUBLIC_PATHS } from "@/lib/supabase/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { clearSavedChats } from "@/lib/chat-storage";
 import { isDemoPath } from "@/lib/demo/mode";
-import { CoachOrbMark } from "./coach-orb";
-import { ChartIcon, ListIcon, PlanIcon, SunIcon, UserIcon } from "./icons";
-
-/** The Coach tab's icon: the orb as a small still mark, a little larger than
- *  the line icons since it is a filled shape. Its lines follow the tab's colour. */
-const CoachTabIcon = () => <CoachOrbMark size={30} className="-my-px" />;
+import { Wordmark } from "./logo";
 
 /** A tab is current on its own page and the pages under it (/plan/proposal, /you/profile). */
 export function isCurrent(href: string, pathname: string): boolean {
@@ -39,20 +34,24 @@ export function useSignOut() {
  *  a tab of its own (this replaces Q2 in docs/training-plans.md). Log starts
  *  from Today, Sessions and the chat; the Dashboard, Account and the rest open
  *  from You. There is no top bar (fix/you-subpages-style): every page has its
- *  own header (components/page-header.tsx), and this bar is the navigation at
+ *  own header (components/page-header.tsx), and this menu is the navigation at
  *  every width. */
 export const TABS = [
-  { href: "/", label: "Today", Icon: SunIcon },
-  { href: "/plan", label: "Plan", Icon: PlanIcon },
-  { href: "/coach", label: "Coach", Icon: CoachTabIcon },
-  { href: "/sessions", label: "Sessions", Icon: ListIcon },
-  { href: "/you", label: "You", Icon: UserIcon },
+  { href: "/", label: "Today" },
+  { href: "/plan", label: "Plan" },
+  { href: "/coach", label: "Coach" },
+  { href: "/sessions", label: "Sessions" },
+  { href: "/you", label: "You" },
 ];
 
 /** The demo has no account, so no You tab; the Dashboard takes its place. */
-const DEMO_TABS = [...TABS.slice(0, 4), { href: "/dashboard", label: "Dashboard", Icon: ChartIcon }];
+const DEMO_TABS = [...TABS.slice(0, 4), { href: "/dashboard", label: "Dashboard" }];
 
-/** The tab bar, on glass: it floats over the page, on phones and desktops alike. */
+/** The menu: words, and a line over the page you are on. On a phone it is fixed at
+ *  the bottom, solid, where the thumb is. From 768 px it is the top of the page,
+ *  beside the logo. One list of links in both, so Tab and a screen reader meet it
+ *  once. The words take their size from the screen's
+ *  width before they would touch, so all five are there at 320 px and with large text. */
 export function TabBar() {
   const pathname = usePathname();
   if (isPublic(pathname)) return null;
@@ -63,24 +62,25 @@ export function TabBar() {
     <nav
       aria-label="Main"
       data-tab-bar
-      className="glass fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-canvas pb-[env(safe-area-inset-bottom)] md:static md:z-auto md:border-t-0 md:bg-transparent md:pb-0"
     >
-      <ul className="mx-auto flex max-w-md">
-        {(demo ? DEMO_TABS : TABS).map(({ href, label, Icon }) => (
-          <li key={href} className="flex-1">
-            <Link
-              href={href}
-              aria-current={isCurrent(href, path) ? "page" : undefined}
-              className="group flex h-(--tab-bar-h) flex-col items-center justify-center gap-1 text-xs font-medium text-ink-muted aria-[current=page]:text-accent"
-            >
-              <span className="grid h-7 w-12 place-items-center">
-                <Icon size={20} />
-              </span>
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="mx-auto flex w-full max-w-wide items-center md:h-(--top-menu-h) md:gap-12 md:px-6 lg:px-12">
+        {/* The logo stands with the menu on a wide screen; "Today" is the link home. */}
+        <Wordmark className="max-md:hidden" />
+        <ul className="-mt-px flex w-full md:mt-0 md:w-auto md:gap-6">
+          {(demo ? DEMO_TABS : TABS).map(({ href, label }) => (
+            <li key={href} className="min-w-0 flex-auto">
+              <Link
+                href={href}
+                aria-current={isCurrent(href, path) ? "page" : undefined}
+                className="flex h-(--tab-bar-h) min-w-[44px] items-center justify-center border-t-[3px] border-transparent text-[length:min(1rem,4.6vw)] text-ink-muted -outline-offset-3 aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink md:h-11 md:px-1 md:border-t-0 md:border-b-2 md:text-[1.0625rem] md:outline-offset-2"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }

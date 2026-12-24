@@ -8,7 +8,7 @@ import { PauseControl } from "@/components/pause-panel";
 export function BreakSection({ className = "" }: { className?: string }) {
   return (
     <section aria-labelledby="break-title" className={className}>
-      <h2 id="break-title" className="label-caps">
+      <h2 id="break-title" className="section-label">
         A break from training
       </h2>
       <p className="mt-2 mb-4 text-sm text-ink-muted">

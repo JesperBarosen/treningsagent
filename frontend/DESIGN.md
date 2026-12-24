@@ -1,12 +1,9 @@
 # treningsagent design
 
-Calm, sporty, outdoors. The palette is still "Alpenglød", the mountains at
-dusk, but warmer since the redesign polish (fix/redesign-polish): a warm
-near-black in dark mode and a warm off-white in light mode, warm ink,
-apricot/copper as the one accent (actions and running), and glacier teal for
-climbing. The gym's grades stay the loudest colours on a climbing card. There
-are no heat maps, and no gradients on data or on screens: the coach orb is the
-only object with a gradient and a glow.
+Mist: a blue-grey sky over quiet pages, and the number is the design. Each page
+opens with one large, thin number or sentence. Under it come sections divided by
+thin lines, never a stack of boxes. The colours mean something: blue is a run,
+teal is a climb, and everything else is ink on the ground.
 
 All tokens live in `app/globals.css` (`:root` variables, mapped into Tailwind
 with `@theme`). The default Tailwind palette is switched off
@@ -15,32 +12,29 @@ with `@theme`). The default Tailwind palette is switched off
 
 This file holds the rules. [`docs/design/reference.md`](../docs/design/reference.md)
 describes what exists: the components, the colours' values, how the theme is
-stored, how the orb is drawn and the workout's timings. If the two disagree,
-this file wins.
+stored and the workout's timings. If the two disagree, this file wins.
 
 ## Defaults we avoid
 
-The first redesign leaned on the defaults that make an interface look
-generated: an indigo-dark background with violet, glow and glass on
-everything, a card for every item, icons in tinted squares, pill buttons, a
-"Hi <name>" greeting above a summary card, and decorative entrance animations.
-These rules keep them out. Every screen follows them; a change that breaks one
-says why in its PR.
+The defaults that make an interface look generated: violet and glow and glass,
+a card for every item, icons in tinted squares, capsule buttons, a "Hi <name>"
+greeting above a summary card, and decorative entrance animations. Every screen
+keeps them out; a change that breaks one of these rules says why in its PR.
 
-- **Warm black, one accent.** Dark mode is a warm near-black (`#121010`),
-  light mode a warm off-white (`#F6F3EF`). Apricot/copper is the only accent.
-  No violet as decoration anywhere: `tests/no-purple.test.ts` fails on any
-  purple hue in `globals.css` (hue 240–320°) except the gym's purple grade,
-  which is a real hold colour, and on `#8F86EC` anywhere in the code.
-- **Glow in one place only:** around the orb on Coach. No radial glow behind a
-  screen (`tests/glow-glass.test.ts`).
-- **Glass only on things that float:** the tab bar, the bottom sheet, the
-  Coach composer and popovers. Cards, chips and list rows are flat and solid
-  (`surface` or `elevated`), with no blur and no glowing borders.
-- **Fewer cards.** A card is for the one thing that matters on a screen
-  (today's session on Today, the form on Log). Lists are rows separated by
-  thin `--line` dividers or by whitespace, never one card per item, and never
-  a card inside a card.
+- **The number leads.** A page has one element that is clearly the biggest: a
+  large thin number (`BigNumber`), or a sentence (`BigTitle`) when there is no
+  number to show. The page's name is small, in the header.
+- **Lines, not boxes.** Sections and list rows are divided by thin lines and
+  whitespace (`LineSection`, `DayLine`). No card per item, no card in a card, and
+  no two equal boxes side by side to fill a row. A box is for something that
+  waits for an answer, such as a proposal.
+- **No glass, no glow, no shadow for looks.** Every surface is solid, also the
+  menu and the sheet. The one gradient of a page is the light at its top
+  (`page-ground`); a dark moment has its level (`Moment`), and a two-sport day in
+  the calendar is split in two colours (`tests/no-glow.test.ts`).
+- **No violet as decoration.** `tests/no-purple.test.ts` fails on any purple hue
+  in `globals.css` (hue 240–320°) except the gym's purple grade, which is a real
+  hold colour, and on `#8F86EC` anywhere in the code.
 - **Plain icons.** Icons in lists are line icons in `--ink-muted`, with no
   tinted square or circle behind them. Every line icon is drawn 1.75px wide at
   every size (`Icon` in `components/icons.tsx`); one that looks weak gets
@@ -48,25 +42,8 @@ says why in its PR.
 - **Icons, not typed symbols.** A symbol that works as a button or marks a row
   (−, +, ✓, ×, ☰) is an icon from `icons.tsx`. Symbols in running text stay:
   "Minutes × effort", "−15" (`tests/icons.test.tsx`).
-- **Buttons are rounded rectangles, not capsules:** 12px (`rounded-md`) for
-  buttons and inputs, 14px (`rounded-lg`) for cards, the composer, sheets and the
-  one hero card. Only filter chips are fully round (Sessions' sport filter, the
-  Plan's week chips, the Dashboard's sport filter).
-- **One clear hierarchy per screen.** One element is clearly the biggest; the
-  rest are visibly smaller. No two or more equal boxes side by side just to
-  fill a row (Today's goal and load are one line of two stats with a divider).
-- **No app bar.** Every page has its own header (`PageHeader`): a back button
-  where there is a way back, a big title, and the discreet eye top right. The
-  tab bar is the navigation at every width (`tests/style-guard.test.tsx`).
-- **Borderless inputs.** Every field is a 48px fill on elevated with a 12px
-  radius and no border; focus draws a 2px accent ring (`components/field.ts`).
-  No page sets its own border colour on an input.
-- **Shared controls, not one-offs:** one segmented control, one filter chip
-  row, one stepper, one "⋯" row menu (see "Inputs and controls").
-- **Type with weight, not thinness.** Schibsted Grotesk; headlines 700/800,
-  never below 500, and every heading names its weight
-  (`tests/headings.test.ts`). Tabular figures on numbers only, never on the body, inputs
-  or running text.
+- **Rounded rectangles, not capsules:** 8px for buttons, fields, chips and
+  boxes. Only dots, knobs and a run's mark are round.
 - **Motion only when it means something.** See "Motion" for the few things that
   move.
 - **Copy says something about training.** No em dashes, no
@@ -74,49 +51,52 @@ says why in its PR.
   Concrete words from the data ("How did the 8 km easy run feel?", "3
   sessions · load 900"). No "Hi <name>" greeting on Today or Coach. No emoji
   and no exclamation marks (`tests/copy.test.ts`), which the coach's prompt
-  asks for too. What the user types is theirs.
-- **Edge cases are part of the design.** Every list handles long names (two
-  lines, then an ellipsis: `line-clamp-2`), zero items (a calm line and one
-  action), loading (skeletons in the real row shape, not spinners), an API
-  error (with a retry button), and many items on one day.
+  asks for too. What the user types is theirs. A code from the plan rules never
+  shows: say the rule in words.
+- **Edge cases are part of the design.** Every list handles long names (two or
+  three lines, then an ellipsis), zero items (a calm line and one action),
+  loading (skeletons in the real row shape, not spinners), an API error (with a
+  retry button), and many items on one day.
 
 ## Colour
 
 Light and dark follow the system setting (`prefers-color-scheme`) until the
-user picks Light or Dark on the You tab (or the theme switch in the desktop top
-bar, `components/theme-toggle.tsx`). How the choice is stored:
-[Theme](../docs/design/reference.md#theme).
-The dark tokens appear twice in `globals.css`, for `data-theme="dark"` and for
-a dark OS; a test keeps the two in step.
+user picks Light or Dark on the You tab. How the choice is stored:
+[Theme](../docs/design/reference.md#theme). Each colour is written once, as
+`light-dark(light, dark)`, and `color-scheme` picks the half. An element that
+sets its own `color-scheme` must also get the palette's tokens again, as
+`[data-moment]` does: the build turns `light-dark()` into variables that are
+worked out where the token is set.
 
 | Token | Tailwind | Use |
 | --- | --- | --- |
-| `--canvas` | `bg-canvas` | page background |
-| `--surface` | `bg-surface` | the one card on a screen, the Log form |
-| `--elevated` | `bg-elevated` | the hero card, inputs, chips, sheets: one step above the page, since dark mode cannot use shadows for depth |
-| `--sunken` | `bg-sunken` | user bubbles, skeletons, grey timeline blocks |
+| `--canvas` | `bg-canvas` | page background, the phone menu |
+| `--top` | `page-ground` | the light at the top of a page, and the browser's own bar |
+| `--surface` | `bg-surface` | the box of something that waits for an answer |
+| `--elevated` | `bg-elevated` | sheets and popovers |
+| `--sunken` | `bg-sunken` | what the user wrote, skeletons, a disabled main button |
 | `--line` | `border-line` | dividers between rows, decorative hairlines (never a control's only edge) |
-| `--control` | `border-control` | edges of text fields, segmented toggles and outlined buttons |
+| `--line-strong` | `border-line-strong` | the line that opens a section, today's row, the menu's edge |
+| `--control` | `border-control` | edges of fields, options and outlined buttons |
 | `--ink` | `text-ink` | primary text |
 | `--ink-muted` | `text-ink-muted` | secondary text and list icons |
-| `--accent` | `bg-accent`, `text-accent` | the one accent: primary actions, focus, today, running |
-| `--on-accent` | `text-on-accent` | text on accent |
-| `--accent-soft` | `bg-accent-soft` | selected chips, the discreet eye when on, the marked number in a study's quote |
-| `--climb` | `text-climb` | climbing (sport colour) |
-| `--climb-soft` | `bg-climb-soft` | climbing icon backgrounds |
-| `--danger` | `text-danger` | errors (raspberry, so they never read as the copper accent) |
-| `--danger-soft` | `bg-danger-soft` | error banners |
+| `--accent`, `--on-accent` | `bg-accent`, `text-on-accent` | the main button and a chosen option, and the text on them |
+| `--accent-soft` | `bg-accent-soft` | the discreet eye when on, the marked number in a study's quote |
+| `--run`, `--run-soft` | `bg-run`, `bg-run-soft` | running: marks, the chosen bar; the soft step is the halo round a slider's knob |
+| `--climb`, `--climb-soft` | `bg-climb`, `bg-climb-soft` | climbing |
+| `--bar` | `bg-bar` | the bars that are not chosen |
+| `--level`, `--level-deep` | `from-level`, `to-level-deep` | the level that rises in a dark moment |
+| `--danger`, `--danger-soft` | `text-danger`, `bg-danger-soft` | errors (raspberry) and their banners |
 | `--grade-ring` | `ring-grade-ring` | the ring round every grade dot |
-| `--focus` | `ring-focus` | 2px focus ring, 2px offset |
+| `--focus` | `outline-focus` | the focus ring, in the running colour |
 | `--faint` | `text-faint` | quiet numbers that carry no information on their own: future days in the calendar, a disabled button's text |
-| `--day-run` | (via `SPORT_TEXT`) | a calendar day's number on a running tint |
-| `--day-climb` | (via `SPORT_TEXT`) | the same for climbing |
+| `--day-run`, `--day-climb` | (via `SPORT_TEXT`) | a calendar day's number on a sport's tint |
 
-The Light and Dark values: [Colour tokens](../docs/design/reference.md#colour-tokens).
+The values: [Colour tokens](../docs/design/reference.md#colour-tokens).
 
-Two sport colours, copper/apricot for running and glacier teal for climbing,
-are used for icons and chart series. Neither is a gym grade colour, and the
-grade's name is always next to its dot.
+Running and climbing each have one colour. Strength and other training have
+none: their marks are `--ink-muted` and their shape tells them apart. As text, a
+sport's colour goes on canvas, surface or elevated only.
 
 ### Contrast
 
@@ -124,21 +104,28 @@ The minimums, in every theme and palette:
 
 | What | At least |
 | --- | --- |
-| ink and muted text, on canvas, surface, sunken, elevated and glass | 7:1 |
-| accent, climb and danger text; text on the accent; muted text on a soft tint; a calendar day's number on its sport tint | 4.5:1 |
-| control edges, grade rings, chart series | 3:1 |
+| ink, on every ground | 7:1 |
+| muted, accent, climb and danger text; text on the accent; a calendar day's number on its sport tint | 4.5:1 |
+| control edges, sport marks, grade rings, chart series | 3:1 |
 
-`tests/token-contrast.test.ts` and `tests/palettes.test.ts` check them. With the
-system's Increase Contrast setting (`prefers-contrast: more`), `--line` and
-`--control` get stronger and `--ink-muted` takes the ink colour
-(`tests/contrast-more.test.ts`).
+The grounds are canvas, the top of the gradient, surface, elevated and sunken.
+In a dark moment all text is ink, because the level can be behind any of it.
+Bars that are not chosen are below 3:1 on purpose: the number above, the label
+and the line under the chosen bar say the same, and a planned bar has a dashed
+control edge.
+
+`tests/token-contrast.test.ts` and `tests/palettes.test.ts` check the tokens, and
+`e2e/layout/sweep.layout.ts` measures the rendered pages. With the system's
+Increase Contrast setting (`prefers-contrast: more`), lines, control edges and
+muted text become ink (`tests/contrast-more.test.ts`).
 
 ### Palettes
 
-Seven palettes, picked on You → Colours. Alpenglød is the default; its values
-are under [Colour tokens](../docs/design/reference.md#colour-tokens). Running
-always uses the accent. The gym's grades and "other" training are the same in
-every palette. A new colour token is added to every palette (`tests/palettes.test.ts`).
+Eight palettes, picked on You → Colours. Mist is the default. In the seven older
+ones running is the accent; Mist's accent is ink-blue and its running is blue.
+The gym's grades are the same in every palette. A new colour token is added to
+every palette (`tests/palettes.test.ts`), and a token that nothing uses is
+removed (`tests/design-base.test.ts`).
 
 ### Charts
 
@@ -159,7 +146,7 @@ always next to the grade's name, so colour is never the only signal. The
 purple grade is the one purple in the app, because the holds are purple.
 
 Every dot gets a 1px `--grade-ring`, which keeps white visible on white and
-black on the warm black without changing the hold's colour.
+black on the dark ground without changing the hold's colour.
 
 Climb outcome is shown on the chip, not by colour. Chips stay small and solid. A
 climb that was tried but not sent is grey, never red. Each chip has an
@@ -169,44 +156,36 @@ The order, the values and the chips: [Grade colours](../docs/design/reference.md
 
 ## Type
 
-One family, **Schibsted Grotesk**, from Google Fonts via `next/font` (weights
-400, 500, 700 and 800), for the whole app. It is free and made in Norway, and
-it reads less generic than the grotesks every template uses. It has tabular
-figures (`tnum`), so numbers need no second font. `font-sans` and
-`font-display` both point to it. While the font loads, or if it never does,
-the system font stands in (`ui-sans-serif, system-ui, -apple-system, "Segoe
-UI", sans-serif`).
+One family, **Figtree**, from Google Fonts via `next/font` (weights 300 to 700),
+for the whole app. It is free, stays readable when it is thin and large, and has
+æ, ø and å in its latin set. While it loads, or if it never does, the system
+font stands in.
 
-Numbers that line up (stats, the calendar's days, a stepper's value) take the
-`tabular-nums` class. Nothing else does: not `<body>`, not inputs, not running
-text. Schibsted Grotesk's tabular forms widen `.`, `:` and `@` too, which read
-as "link ." and "you@example . com" in prose and "5 : 31" in a pace. A big
-time or decimal goes through `<Figures>` (`components/figures.tsx`), which keeps
-the digits tabular and sets `:` and `.` at their own width. The body sets
-`font-synthesis: none`, so a missing weight is never faked (a faked bold
-smears big titles on iOS). `tests/style-guard.test.tsx` checks all three.
+Figtree's figures are proportional, which suits one large number. Digits that
+count on screen or line up in a column (a clock, the calendar's days) take
+`tabular-nums` (`ticking` on `BigNumber`). Nothing else does: not `<body>`, not
+inputs, not running text. A big time or decimal that is tabular goes through
+`<Figures>` (`components/figures.tsx`), which keeps `:` and `.` at their own
+width. The body sets `font-synthesis: none`, so a missing weight is never faked.
+`tests/style-guard.test.tsx` checks all three.
 
-| Step | Tailwind | Size / line | Use |
+| Step | How | Size | Use |
 | --- | --- | --- | --- |
-| label | `label-caps` | 12 / 16, 500, uppercase, tracked, muted | section and stat labels on every page and inside sheets: the one small label style |
-| caption | `text-xs` | 12 / 16 | chart ticks, legends, weekday initials, grade chips and badges |
-| meta | `text-meta` | 13 / 18 | captions that carry information: dates, weekly totals, trend lines, form hints; also filter chips |
-| small | `text-sm` | 14 / 20 | secondary text, quick replies, buttons |
-| body | `text-base` | 16 / 24 | chat messages, inputs (16px stops iOS zoom) |
-| lead | `text-lg` | 18 / 26 | the calendar's month |
-| title | `text-xl` | 22 / 28 | a quiet page title (Coach, where the question is the hero) |
-| display | `text-2xl` … `text-[2rem]` | 28–32 | big stats, page titles, Today's date, the hero's session |
+| number | `BigNumber` | 176, 148, 72, 44 or 28px | the page's number, a section's number, a stat. It gets smaller only when the value would not fit |
+| title | `BigTitle`, `text-title` | 44px, less at 320px | a page's own sentence |
+| page name | `PageHeader` | 17px, 500 | the small title in the header |
+| label | `section-label` | 14px, 600, ink | section, field and stat labels |
+| lead | `text-lg` | 18px | the caption under a number, the name on a day line, the main button |
+| body | `text-base` | 16px | text, chat messages (16px or more in inputs stops iOS zoom) |
+| meta | `text-meta` | 15px | captions that carry information: dates, units, notes, form hints |
+| small | `text-sm` | 14px | bar labels, quick replies |
+| tick | `text-xs` | 12px | chart ticks, legends, weekday initials, grade chips and badges |
 
-Weights: 400 body, 500 labels and list rows, 700 headings and buttons, 800
-page titles and the hero. A heading (`h1`–`h6`) is one of three: a section label
-(`label-caps`, 500), a heading (700, `font-bold`) or a page title or hero (800,
-`font-extrabold`). The one exception is the muted 500 line above the running
-timer, where the time is the hero. The smallest sizes allowed are under "Accessibility".
-
-**Never `font-semibold`, on any text.** The font loads 400, 500, 700 and 800 only,
-so a 600 is faked or falls to 700 depending on the browser. Where something
-needs more weight than 500, use `font-bold` (700). `tests/weights.test.ts`
-fails on `font-semibold` anywhere under `app/`, `components/` or `lib/`.
+Weights: **300** for large numbers and titles, 400 for text, 500 for names and
+quiet buttons, 600 for labels, the main button and today. Nothing is heavier
+(`tests/weights.test.ts`), and 300 is for 28px and up only. A heading (`h1`–`h6`)
+names its weight: large and thin (300), a name (500) or a label (600)
+(`tests/headings.test.ts`). The smallest sizes allowed are under "Accessibility".
 
 ## Spacing
 
@@ -214,7 +193,7 @@ Tailwind's 4px scale, used in a small set: 1 (4), 2 (8), 3 (12), 4 (16),
 5 (20), 6 (24), 8 (32), 12 (48). No half steps (`gap-1.5`), no steps in
 between (`mt-7`) and no pixel values: `tests/spacing.test.ts` fails on them.
 An offset that has to match another element, such as a checkbox centred on its
-label's first line, goes on that test's list with its reason. Page gutter is 16px on mobile, 24px from
+label's first line, goes on that test's list with its reason. Page gutter is 20px on mobile, 24px from
 `sm`. Content is capped at 42rem (`max-w-content`) so chat lines stay readable
 on desktop.
 
@@ -235,37 +214,37 @@ text.
 
 ## Radius
 
-| Token | Tailwind | Value | Use |
-| --- | --- | --- | --- |
-| `--radius-sm` | `rounded-sm` | 8px | segment options inside a segmented control, the calendar's day squares, small badges |
-| `--radius-md` | `rounded-md` | 12px | buttons, inputs, chips, icon buttons |
-| `--radius-lg` | `rounded-lg` | 14px | cards and bubbles, the composer, the bottom sheet, the one hero card |
-| `--radius-full` | `rounded-full` | round | filter chips only; also dots, and today's circle in the calendar |
+8px (`rounded-md`, `rounded-lg`) for everything: buttons, fields, options, chips
+and boxes. 4px (`rounded-sm`) for the top of a bar and small badges, 16px
+(`rounded-bubble`) for a chat bubble and the top of a sheet, and round for dots.
 
 ## Elevation
 
-Flat by default; separation comes from `--line` dividers and whitespace. Dark
-mode lifts its warm greys off the near-black (canvas `#121010`) so layers read
-by lightness: canvas, then surface, then elevated (Apple's base and elevated
-backgrounds, Material 3 tonal elevation; design-visual V-M1). One shadow,
-`shadow-sheet`, for the bottom sheet and popovers.
+Flat. Separation comes from lines and whitespace, and in dark mode a sheet or a
+popover is a lighter grey than the page. One shadow, `shadow-sheet`, for the
+bottom sheet and popovers.
 
-## Glass
+## Shared parts
 
-Only for things that float over the page: the tab bar, the bottom sheet
-(`glass-sheet`), the Coach composer and popovers (Sessions' climb legend).
-`tests/glow-glass.test.ts` checks that nothing else uses it.
+One of each. Use these before making a new one; what each is for and its props
+are in the component's own comment.
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| `--glass-fill` | `rgb(255 255 255 / 0.72)` | `rgb(255 255 255 / 0.07)` | translucent fill |
-| `--glass-line` | `rgb(28 23 20 / 0.12)` | `rgb(255 255 255 / 0.16)` | thin edge |
-
-- **`glass`**: `--glass-fill`, a 1px `--glass-line` border and a 16px
-  backdrop blur. With Increase Contrast the edge becomes `--control`.
-- **`glass-sheet`**: the elevated colour at 94 %, the glass edge and a 24px
-  blur, for the bottom sheet and the row menu, whose words must read over any
-  text behind them.
+- **Page header** (`components/page-header.tsx`): back button, the page's small
+  name, the eye, and the page's own action right of the eye.
+- **Menu** (`components/nav.tsx`): five words with a line over the current one,
+  fixed at the bottom of a phone, and at the top beside the logo from 768px.
+  Pages stay one column on a wide screen.
+- **Big number and big title** (`components/big-number.tsx`), **section**
+  (`line-section.tsx`: label left of short content, above wide content) and **day
+  line** (`day-line.tsx`).
+- **Sport marks** (`sport-mark.tsx`): circle run, square climb, diamond strength,
+  small dot other. Filled is done, an outline is planned.
+- **Bars** (`bars.tsx`): only the chosen bar has a colour, with its number above.
+  A dashed outline is what the plan has.
+- **Dark moments** (`moment.tsx`): Live, Effort and Summary are dark in both
+  modes, with a level in the palette's running colour. The level only repeats
+  what a number on the page says.
+- **Logo** (`logo.tsx`): Lap, in the text colour, thicker below 48px.
 
 ## Motion
 
@@ -273,13 +252,13 @@ No staggered pop-ins, no replays on a tab re-tap, no hover growth, no
 scroll-triggered animation, no blinking dots or pulsing skeletons. Only these
 move:
 
-- the orb;
 - the bottom sheet's slide, with transform only, and its backdrop and the
   page behind it (fading to 0.4 and shrinking to 0.96, `sheetBehind`, no
   blur) in step: 340ms to open, 220ms to close, all on `ease-drawer`
   (`cubic-bezier(0.32, 0.72, 0, 1)`). A sheet that mounts already open
   slides in with `starting:` (@starting-style); one that unmounts on close
   waits `SHEET_CLOSE_MS` first (`usePresence`, `lib/presence.ts`);
+- the level of a dark moment, when what it shows changes (600ms);
 - in a workout: the Undo bar and rest timer rise and fade in and out; the rest
   timer's slot grows and closes with it; a swiped set follows the finger and
   slides out while its gap closes; the rest bar shrinks. Timings:
@@ -287,19 +266,19 @@ move:
 - `animate-check` (280ms) on the tick of a session marked done;
 - Today's 150ms fade on first load.
 
-Only transform and opacity move, except the swiped row's gap (grid rows
-1fr to 0fr). With reduced motion everything is instant and the orb is
-still, except what has `motion-fade`: the sheet, its backdrop, the page
-behind, Undo and the rest timer keep a 150ms opacity fade without moving,
-and a removed set fades where the finger left it.
+Only transform and opacity move, except the level's height and the swiped row's
+gap (grid rows 1fr to 0fr). With reduced motion nothing moves and every screen
+ends in the same state. What has `motion-fade` (the sheet, its backdrop, the page
+behind, Undo and the rest timer) keeps a 150ms opacity fade without moving, and a
+removed set fades where the finger left it.
 
 ## Accessibility
 
 - Every tap target is at least 44x44px (`min-h-11`). Chips that are 40px tall
-  (Coach's quick replies, Sessions' filter) grow their hit area to 48px with
+  (Coach's quick replies, the filter chips) grow their hit area to 48px with
   `HIT_AREA_Y` (`components/states.tsx`).
-- Focus: `focus-visible` ring, 2px `--focus` with 2px offset in the canvas
-  colour. Never remove an outline without replacing it.
+- Focus: a 3px `--focus` outline with 2px offset; a field shows a 2px accent ring.
+  Never remove an outline without replacing it.
 - Text: information is at least 13px, because small characters lose the most
   legibility, especially light on dark (Piepenbrock et al. 2013/2014). 12px is
   only for labels (names, never the numbers they name), chart ticks, legends,
@@ -308,12 +287,19 @@ and a removed set fades where the finger left it.
   bars, where twelve have to share a phone's width.
 - Sheets close with the X, a tap on the backdrop or Escape, and return focus to
   what opened them.
-- The orb is `aria-hidden`: whatever sits on it carries the meaning.
+- The logo, the sport marks and the level are `aria-hidden`: words beside them
+  carry the meaning.
+- A slider and the bars are a real range input, so the arrow keys and a screen
+  reader work, and a tap anywhere on them chooses.
+- Everything fits at 320px and with text at 200%. `e2e/layout/sweep.layout.ts`
+  opens the pages and measures contrast, hit areas, sideways scroll and what the
+  menu covers. A page a branch restyles joins its list, and its limits are never
+  lowered.
 - Icons that carry meaning have labels; decorative ones are `aria-hidden`.
 - Live regions: new chat replies are announced (`aria-live="polite"`).
 - Discreet mode (`lib/discreet.ts`): the eye is a 44px button in every page's
-  header (`components/page-header.tsx`), top right, at every width. It is the
-  same `DiscreetToggle` everywhere. Anything
+  header (`components/page-header.tsx`), left of the page's own action, at every
+  width. Anything
   that shows personal numbers or notes gets `{...SENSITIVE}`; spread
   `{...REVEAL_UNIT}` on a row or card that one tap should reveal as a whole.
   Blurred content reveals on the first tap; the next tap acts as usual. It is
@@ -321,23 +307,26 @@ and a removed set fades where the finger left it.
 
 ## Inputs and controls
 
-One of each, shared by every page. Use these before making a new one:
-
 - **Fields** (`components/field.ts`): `FIELD`, `TEXTAREA`, and `FIELD_BOX` with
-  `FIELD_BARE` for a field that holds a unit or buttons. A field is named by its
-  label (`LABEL`); help text (`HELP`) is one or two short sentences.
-- **Segmented control** (`components/segmented.tsx`): for a choice between a few
-  options. The selected segment is filled with `--accent-soft`, its text ink at
-  700; the rest are muted.
-- **Filter chips** (`components/chip-row.tsx`): the only round controls, in a row
-  that scrolls sideways.
-- **Stepper** (`components/stepper.tsx`): for a small number, instead of a native
-  select.
+  `FIELD_BARE` for a field that holds a unit or buttons. 54px tall, a 1px control
+  edge, no fill; focus draws a 2px accent ring. A field is named by its label
+  (`LABEL`); help text (`HELP`) is one or two short sentences. No page sets its
+  own border colour on an input (`tests/style-guard.test.tsx`).
+- **Buttons** (`Button` in `components/states.tsx`): one main action on a screen
+  (filled, 56px, full width in a form), an outlined second one (48px), and the
+  rest as underlined text. Deleting is a text button in red. A disabled main
+  button is sunken with `--faint` text, never a faded accent.
+- **One choice of a few** (`components/segmented.tsx`): outlined options with the
+  chosen one filled, for an answer in a form. `look="tabs"` is words with a line
+  under the chosen one, for which view of a page to show.
+- **Filter chips** (`components/chip-row.tsx`): outlined, the chosen one filled, in
+  a row that scrolls sideways.
+- **Slider** (`components/dot-slider.tsx`): 1 to 10 on ten dots, for effort.
+- **Stepper** (`components/stepper.tsx`): 56px − and + around a number, for a small
+  number, instead of a native select.
 - **Row menu** (`components/row-menu.tsx`): a row's "⋯" with its less frequent
   actions. One row never carries several outlined buttons.
-- **Buttons** (`Button` in `components/states.tsx`): a disabled primary button is
-  elevated with `--faint` text, never a faded accent. A form's main action is
-  full width and 52px or taller.
+- **Bottom sheet** (`components/bottom-sheet.tsx`): solid, from the bottom edge.
 
 ## Status and data
 
