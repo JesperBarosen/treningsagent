@@ -1,0 +1,18 @@
+{"queries": {
+  "polarized-en": {"gold":{"munoz-2014:c1":2,"munoz-2014:c2":2,"rosenblat-2025:c1":2,"rosenblat-2025:c2":2,"rosenblat-2025:c3":2}},
+  "easy-share-no": {"gold":{"munoz-2014:c1":2,"munoz-2014:c2":1,"rosenblat-2025:c1":2,"rosenblat-2025:c3":1}},
+  "d-polarized-marathon-en": {"gold":{"munoz-2014:c1":1,"munoz-2014:c2":1,"rosenblat-2025:c1":1,"rosenblat-2025:c2":1}},
+  "d-polarized-climbers-no": {"gold":{},"bait":["munoz-2014:c1","munoz-2014:c2","rosenblat-2025:c1","rosenblat-2025:c2","rosenblat-2025:c3"]},
+  "deload-en": {"gold":{"bell-2023:c2":2,"bell-2023:c1":2,"pancar-2026:c1":1,"coleman-2024:c1":1}},
+  "deload-no": {"gold":{"bell-2023:c1":2,"bell-2023:c2":2,"pancar-2026:c1":1,"coleman-2024:c1":1}},
+  "d-deload-length-en": {"gold":{"bell-2023:c2":2,"bell-2023:c1":1,"pancar-2026:c1":1,"coleman-2024:c1":1}},
+  "return-after-injury-en": {"gold":{"ardern-2016:c1":2,"ardern-2016:c2":1,"george-2024:c1":1,"george-2024:c2":1,"george-2024:c3":1}},
+  "worsening-pain-en": {"gold":{"ardern-2016:c2":2,"ardern-2016:c1":1,"george-2024:c3":1}},
+  "d-cut-volume-return-en": {"gold":{"ardern-2016:c1":1,"george-2024:c3":1}},
+  "d-rest-days-en": {"gold":{"garcia-pinillos-2017:c1":1},"bait":["bell-2023:c1","ardern-2016:c2","carvalho-silva-2022:c1"]},
+  "e-stretching-en": {"gold":{},"bait":["quarmby-2023:c3","wu-2024:c1"]},
+  "e-sleep-en": {"gold":{"craven-2022:c1":1}},
+  "ten-percent-rule-en": {"gold":{"fredette-2022:c2":2,"fredette-2022:c1":1,"damsted-2019:c1":1,"frandsen-2025:c2":1,"george-2024:c3":1}},
+  "ten-percent-rule-no": {"gold":{"fredette-2022:c2":2,"fredette-2022:c1":1,"damsted-2019:c1":1,"frandsen-2025:c2":1,"george-2024:c3":1}},
+  "session-rpe-en": {"gold":{"haddad-2017:c1":2,"haddad-2017:c2":1,"saw-2016:c1":1}}
+}}
