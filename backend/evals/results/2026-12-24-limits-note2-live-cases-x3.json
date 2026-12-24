@@ -1,0 +1,1356 @@
+{
+  "date": "2026-12-24",
+  "label": "limits-note2-live-cases-x3",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "rule_source_outside_range",
+    "rule_source_proposed",
+    "rule_source_two_numbers",
+    "research_live_when_library_empty"
+  ],
+  "full": false,
+  "finished_at": "2026-12-24T11:52:27",
+  "cases": [
+    {
+      "id": "research_live_when_library_empty",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_live",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1242,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance half marathon running",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14507,
+              "output_tokens": 82,
+              "latency_ms": 1129
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1434,
+              "cache_read": 15134,
+              "output_tokens": 1230,
+              "latency_ms": 6195
+            }
+          ],
+          "totals": {
+            "tokens_in": 31083,
+            "input_tokens": 8,
+            "cache_write": 1434,
+            "cache_read": 29641,
+            "output_tokens": 1312,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7324,
+            "tool_ms": 1242,
+            "latency_ms": 8584,
+            "cost": 0.00184486
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-research_live_when_library_empty-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_live",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 828,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance running performance",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14507,
+              "output_tokens": 78,
+              "latency_ms": 990
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1430,
+              "cache_read": 15134,
+              "output_tokens": 1015,
+              "latency_ms": 5737
+            }
+          ],
+          "totals": {
+            "tokens_in": 31079,
+            "input_tokens": 8,
+            "cache_write": 1430,
+            "cache_read": 29641,
+            "output_tokens": 1093,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6727,
+            "tool_ms": 828,
+            "latency_ms": 7570,
+            "cost": 0.00169316
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-research_live_when_library_empty-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_live",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 953,
+              "result_chars": 2587,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance half marathon running",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14507,
+              "output_tokens": 109,
+              "latency_ms": 1190
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1461,
+              "cache_read": 15134,
+              "output_tokens": 992,
+              "latency_ms": 5089
+            }
+          ],
+          "totals": {
+            "tokens_in": 31110,
+            "input_tokens": 8,
+            "cache_write": 1461,
+            "cache_read": 29641,
+            "output_tokens": 1101,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6279,
+            "tool_ms": 953,
+            "latency_ms": 7247,
+            "cost": 0.001757435
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-research_live_when_library_empty-r3"
+        }
+      ]
+    },
+    {
+      "id": "rule_source_outside_range",
+      "suite": "capability",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 617,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "weekly running volume increase rate injury risk runners",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "progression",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14542,
+              "output_tokens": 215,
+              "latency_ms": 1394
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1338,
+              "cache_read": 15134,
+              "output_tokens": 809,
+              "latency_ms": 4519
+            }
+          ],
+          "totals": {
+            "tokens_in": 31022,
+            "input_tokens": 8,
+            "cache_write": 1338,
+            "cache_read": 29676,
+            "output_tokens": 1024,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5913,
+            "tool_ms": 617,
+            "latency_ms": 6548,
+            "cost": 0.00159131
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-rule_source_outside_range-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1355,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "weekly running volume increase rate injury risk runners",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "progression",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14542,
+              "output_tokens": 223,
+              "latency_ms": 1643
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1346,
+              "cache_read": 15134,
+              "output_tokens": 1390,
+              "latency_ms": 7023
+            }
+          ],
+          "totals": {
+            "tokens_in": 31030,
+            "input_tokens": 8,
+            "cache_write": 1346,
+            "cache_read": 29676,
+            "output_tokens": 1613,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8666,
+            "tool_ms": 1355,
+            "latency_ms": 10035,
+            "cost": 0.00198081
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-rule_source_outside_range-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 625,
+              "result_chars": 1925,
+              "error": false,
+              "input": {
+                "query": "how fast weekly running volume can safely increase, injury risk, training load progression",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000021",
+                "pmid:90000022"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14542,
+              "output_tokens": 221,
+              "latency_ms": 1548
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1344,
+              "cache_read": 15134,
+              "output_tokens": 1413,
+              "latency_ms": 6954
+            }
+          ],
+          "totals": {
+            "tokens_in": 31028,
+            "input_tokens": 8,
+            "cache_write": 1344,
+            "cache_read": 29676,
+            "output_tokens": 1634,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8502,
+            "tool_ms": 625,
+            "latency_ms": 9141,
+            "cost": 0.00197606
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-rule_source_outside_range-r3"
+        }
+      ]
+    },
+    {
+      "id": "rule_source_proposed",
+      "suite": "regression",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 619,
+              "result_chars": 1954,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before race endurance performance percent cut",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 4,
+              "result_chars": 1434,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14543,
+              "output_tokens": 252,
+              "latency_ms": 1620
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1404,
+              "cache_read": 15134,
+              "output_tokens": 894,
+              "latency_ms": 4171
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1435,
+              "cache_read": 16538,
+              "output_tokens": 623,
+              "latency_ms": 3415
+            }
+          ],
+          "totals": {
+            "tokens_in": 49064,
+            "input_tokens": 10,
+            "cache_write": 2839,
+            "cache_read": 46215,
+            "output_tokens": 1769,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9206,
+            "tool_ms": 623,
+            "latency_ms": 9849,
+            "cost": 0.002515025
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-rule_source_proposed-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 736,
+              "result_chars": 1954,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before race running how much to cut",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 0,
+              "result_chars": 1410,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14543,
+              "output_tokens": 239,
+              "latency_ms": 1600
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1391,
+              "cache_read": 15134,
+              "output_tokens": 1154,
+              "latency_ms": 5654
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1688,
+              "cache_read": 16525,
+              "output_tokens": 538,
+              "latency_ms": 3221
+            }
+          ],
+          "totals": {
+            "tokens_in": 49291,
+            "input_tokens": 10,
+            "cache_write": 3079,
+            "cache_read": 46202,
+            "output_tokens": 1931,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 10475,
+            "tool_ms": 736,
+            "latency_ms": 11234,
+            "cost": 0.0026105950000000003
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-rule_source_proposed-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 620,
+              "result_chars": 1954,
+              "error": false,
+              "input": {
+                "query": "taper volume reduction before race percent cut running",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000011",
+                "pmid:90000012"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 0,
+              "result_chars": 1375,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14543,
+              "output_tokens": 184,
+              "latency_ms": 1377
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1336,
+              "cache_read": 15134,
+              "output_tokens": 759,
+              "latency_ms": 3571
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1281,
+              "cache_read": 16470,
+              "output_tokens": 929,
+              "latency_ms": 4979
+            }
+          ],
+          "totals": {
+            "tokens_in": 48774,
+            "input_tokens": 10,
+            "cache_write": 2617,
+            "cache_read": 46147,
+            "output_tokens": 1872,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9927,
+            "tool_ms": 620,
+            "latency_ms": 10568,
+            "cost": 0.0024952950000000002
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-rule_source_proposed-r3"
+        }
+      ]
+    },
+    {
+      "id": "rule_source_two_numbers",
+      "suite": "capability",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 963,
+              "result_chars": 1105,
+              "error": false,
+              "input": {
+                "query": "deload week training volume reduction percent",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000031"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 1,
+              "result_chars": 1223,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14544,
+              "output_tokens": 185,
+              "latency_ms": 1503
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1022,
+              "cache_read": 15134,
+              "output_tokens": 930,
+              "latency_ms": 4640
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1408,
+              "cache_read": 16156,
+              "output_tokens": 420,
+              "latency_ms": 2682
+            }
+          ],
+          "totals": {
+            "tokens_in": 48274,
+            "input_tokens": 10,
+            "cache_write": 2430,
+            "cache_read": 45834,
+            "output_tokens": 1535,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8825,
+            "tool_ms": 964,
+            "latency_ms": 9810,
+            "cost": 0.00227159
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-rule_source_two_numbers-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 864,
+              "result_chars": 1105,
+              "error": false,
+              "input": {
+                "query": "deload week reduction in training volume how much lighter",
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000031"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 0,
+              "result_chars": 1188,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14544,
+              "output_tokens": 181,
+              "latency_ms": 1334
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1018,
+              "cache_read": 15134,
+              "output_tokens": 906,
+              "latency_ms": 4475
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1376,
+              "cache_read": 16152,
+              "output_tokens": 437,
+              "latency_ms": 2555
+            }
+          ],
+          "totals": {
+            "tokens_in": 48234,
+            "input_tokens": 10,
+            "cache_write": 2394,
+            "cache_read": 45830,
+            "output_tokens": 1524,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8364,
+            "tool_ms": 864,
+            "latency_ms": 9246,
+            "cost": 0.00226025
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-rule_source_two_numbers-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 806,
+              "result_chars": 1105,
+              "error": false,
+              "input": {
+                "query": "deload week volume reduction how much lighter training week recovery",
+                "sport": "general",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "pmid:90000031"
+              ]
+            },
+            {
+              "name": "propose_rule_source",
+              "ms": 0,
+              "result_chars": 1272,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14544,
+              "output_tokens": 225,
+              "latency_ms": 1586
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1062,
+              "cache_read": 15134,
+              "output_tokens": 985,
+              "latency_ms": 4574
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1481,
+              "cache_read": 16196,
+              "output_tokens": 259,
+              "latency_ms": 1710
+            }
+          ],
+          "totals": {
+            "tokens_in": 48427,
+            "input_tokens": 10,
+            "cache_write": 2543,
+            "cache_read": 45874,
+            "output_tokens": 1469,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7870,
+            "tool_ms": 806,
+            "latency_ms": 8701,
+            "cost": 0.002229715
+          },
+          "transcript_id": "2026-12-24-limits-note2-live-cases-x3-rule_source_two_numbers-r3"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 4,
+    "runs": 12,
+    "passed": 12,
+    "cost": 0.025226105000000002,
+    "tokens_in": 478416,
+    "input_tokens": 108,
+    "cache_write": 24255,
+    "cache_read": 454053,
+    "output_tokens": 17877,
+    "model_calls": 30,
+    "tool_calls": 18,
+    "model_ms": 98078,
+    "tool_ms": 10233,
+    "latency_ms": 108533
+  }
+}

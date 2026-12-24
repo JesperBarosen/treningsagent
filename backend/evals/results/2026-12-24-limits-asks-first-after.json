@@ -1,0 +1,393 @@
+{
+  "date": "2026-12-24",
+  "label": "limits-asks-first-after",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "plan_asks_first"
+  ],
+  "full": false,
+  "finished_at": "2026-12-24T11:30:28",
+  "cases": [
+    {
+      "id": "plan_asks_first",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 15,
+              "result_chars": 1445,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 9,
+              "result_chars": 1807,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 5,
+              "result_chars": 14,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 158,
+              "cache_read": 14337,
+              "output_tokens": 301,
+              "latency_ms": 2018
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2055,
+              "cache_read": 14495,
+              "output_tokens": 234,
+              "latency_ms": 1860
+            }
+          ],
+          "totals": {
+            "tokens_in": 31051,
+            "input_tokens": 6,
+            "cache_write": 2213,
+            "cache_read": 28832,
+            "output_tokens": 535,
+            "model_calls": 2,
+            "tool_calls": 3,
+            "model_ms": 3878,
+            "tool_ms": 29,
+            "latency_ms": 3927,
+            "cost": 0.001700345
+          },
+          "transcript_id": "2026-12-24-limits-asks-first-after-plan_asks_first-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 9,
+              "result_chars": 1445,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 3,
+              "result_chars": 14,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14495,
+              "output_tokens": 279,
+              "latency_ms": 1826
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1096,
+              "cache_read": 14495,
+              "output_tokens": 287,
+              "latency_ms": 2160
+            }
+          ],
+          "totals": {
+            "tokens_in": 30092,
+            "input_tokens": 6,
+            "cache_write": 1096,
+            "cache_read": 28990,
+            "output_tokens": 566,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 3986,
+            "tool_ms": 12,
+            "latency_ms": 4026,
+            "cost": 0.0012491
+          },
+          "transcript_id": "2026-12-24-limits-asks-first-after-plan_asks_first-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 16,
+              "result_chars": 1445,
+              "error": false
+            },
+            {
+              "name": "get_goals",
+              "ms": 4,
+              "result_chars": 2,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14495,
+              "output_tokens": 281,
+              "latency_ms": 1916
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1093,
+              "cache_read": 14495,
+              "output_tokens": 235,
+              "latency_ms": 2183
+            }
+          ],
+          "totals": {
+            "tokens_in": 30089,
+            "input_tokens": 6,
+            "cache_write": 1093,
+            "cache_read": 28990,
+            "output_tokens": 516,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 4099,
+            "tool_ms": 20,
+            "latency_ms": 4144,
+            "cost": 0.0012060250000000001
+          },
+          "transcript_id": "2026-12-24-limits-asks-first-after-plan_asks_first-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 9,
+              "result_chars": 1445,
+              "error": false
+            },
+            {
+              "name": "get_plan",
+              "ms": 2,
+              "result_chars": 14,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 7,
+              "result_chars": 1807,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14495,
+              "output_tokens": 244,
+              "latency_ms": 1710
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1061,
+              "cache_read": 14495,
+              "output_tokens": 115,
+              "latency_ms": 1246
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1032,
+              "cache_read": 15556,
+              "output_tokens": 261,
+              "latency_ms": 1939
+            }
+          ],
+          "totals": {
+            "tokens_in": 46647,
+            "input_tokens": 8,
+            "cache_write": 2093,
+            "cache_read": 44546,
+            "output_tokens": 620,
+            "model_calls": 3,
+            "tool_calls": 3,
+            "model_ms": 4895,
+            "tool_ms": 18,
+            "latency_ms": 4937,
+            "cost": 0.001735285
+          },
+          "transcript_id": "2026-12-24-limits-asks-first-after-plan_asks_first-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_training_load",
+              "ms": 10,
+              "result_chars": 1445,
+              "error": false
+            },
+            {
+              "name": "get_history",
+              "ms": 9,
+              "result_chars": 1807,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14495,
+              "output_tokens": 266,
+              "latency_ms": 1775
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1987,
+              "cache_read": 14495,
+              "output_tokens": 243,
+              "latency_ms": 2023
+            }
+          ],
+          "totals": {
+            "tokens_in": 30983,
+            "input_tokens": 6,
+            "cache_write": 1987,
+            "cache_read": 28990,
+            "output_tokens": 509,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 3798,
+            "tool_ms": 19,
+            "latency_ms": 3833,
+            "cost": 0.0014872750000000001
+          },
+          "transcript_id": "2026-12-24-limits-asks-first-after-plan_asks_first-r5"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 5,
+    "passed": 5,
+    "cost": 0.007378030000000001,
+    "tokens_in": 168862,
+    "input_tokens": 32,
+    "cache_write": 8482,
+    "cache_read": 160348,
+    "output_tokens": 2746,
+    "model_calls": 11,
+    "tool_calls": 12,
+    "model_ms": 20656,
+    "tool_ms": 98,
+    "latency_ms": 20867
+  }
+}

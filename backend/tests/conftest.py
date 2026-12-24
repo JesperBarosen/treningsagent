@@ -1,4 +1,5 @@
 import json
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -43,6 +44,23 @@ class FakeStore:
         self.chats: dict[str, list[dict]] = {}
         self.load_error: Exception | None = None
         self.save_error: Exception | None = None
+        # chat_runs: message id -> (run id, when its claim ends).
+        self.claims: dict[str, tuple[str, float]] = {}
+        self.claim_error: Exception | None = None
+
+    def claim_message(self, message_id: str, run_id: str, seconds: float) -> bool:
+        if self.claim_error:
+            raise self.claim_error
+        now = time.perf_counter()
+        self.claims = {m: c for m, c in self.claims.items() if c[1] > now}
+        if message_id in self.claims:
+            return False
+        self.claims[message_id] = (run_id, now + seconds)
+        return True
+
+    def release_message(self, message_id: str, run_id: str) -> None:
+        if self.claims.get(message_id, (None,))[0] == run_id:
+            del self.claims[message_id]
 
     def insert_session(self, row: dict, climbs: list[dict] = ()) -> int:
         session_id = len(self.rows) + 1
@@ -498,7 +516,11 @@ class FakeClient:
         self.messages = self  # so client.messages.create(...) works
         self.beta = self  # and client.beta.messages.create(...)
 
+    def with_options(self, **_):
+        return self
+
     def create(self, **kwargs):
+        kwargs.pop("timeout", None)  # not JSON; tests/test_turn_limits.py tests it
         self.requests.append(json.loads(json.dumps(kwargs["messages"])))  # snapshot
         system = kwargs["system"]
         # The prompt as text, whether it is a string or a list of blocks.
