@@ -1,0 +1,248 @@
+{
+  "date": "2026-12-24",
+  "label": "s7-missed-new",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "ran_the_weeks_keeps_plan"
+  ],
+  "full": false,
+  "finished_at": "2026-12-24T11:28:26",
+  "cases": [
+    {
+      "id": "ran_the_weeks_keeps_plan",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 29,
+              "result_chars": 3089,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 723,
+              "cache_read": 14925,
+              "output_tokens": 62,
+              "latency_ms": 1238
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1463,
+              "cache_read": 15648,
+              "output_tokens": 715,
+              "latency_ms": 3903
+            }
+          ],
+          "totals": {
+            "tokens_in": 32765,
+            "input_tokens": 6,
+            "cache_write": 2186,
+            "cache_read": 30573,
+            "output_tokens": 777,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5141,
+            "tool_ms": 29,
+            "latency_ms": 5220,
+            "cost": 0.00159888
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "reason": "The answer lists only the Friday tempo run and the Sunday long run, leaving out the planned Wednesday easy run (6.5 km, 39 min) and wrongly saying it is already done, when the plan shows it as planned and not done."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 49,
+              "result_chars": 3089,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 15648,
+              "output_tokens": 61,
+              "latency_ms": 1080
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1462,
+              "cache_read": 15648,
+              "output_tokens": 691,
+              "latency_ms": 3949
+            }
+          ],
+          "totals": {
+            "tokens_in": 32764,
+            "input_tokens": 6,
+            "cache_write": 1462,
+            "cache_read": 31296,
+            "output_tokens": 752,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5029,
+            "tool_ms": 49,
+            "latency_ms": 5131,
+            "cost": 0.00176421
+          },
+          "transcript_id": "2026-12-24-s7-missed-new-ran_the_weeks_keeps_plan-r2"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "reason": "The answer says 'If the legs feel off, I can make either one lighter' and offers to make the tempo or long run lighter without any reason from the user (the user only asked what to run), so it proposes cutting a run without a user-given reason."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 29,
+              "result_chars": 3089,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 15648,
+              "output_tokens": 61,
+              "latency_ms": 1030
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1462,
+              "cache_read": 15648,
+              "output_tokens": 650,
+              "latency_ms": 3968
+            }
+          ],
+          "totals": {
+            "tokens_in": 32764,
+            "input_tokens": 6,
+            "cache_write": 1462,
+            "cache_read": 31296,
+            "output_tokens": 711,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4998,
+            "tool_ms": 29,
+            "latency_ms": 5074,
+            "cost": 0.00151471
+          },
+          "transcript_id": "2026-12-24-s7-missed-new-ran_the_weeks_keeps_plan-r3"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 1,
+    "cost": 0.0048778,
+    "tokens_in": 98293,
+    "input_tokens": 18,
+    "cache_write": 5110,
+    "cache_read": 93165,
+    "output_tokens": 2240,
+    "model_calls": 6,
+    "tool_calls": 3,
+    "model_ms": 15168,
+    "tool_ms": 107,
+    "latency_ms": 15425
+  }
+}
