@@ -1189,7 +1189,8 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
                               f"than the longest run in the 30 days before it ({max(window):g} km) "
                               f"(L1a, {_cite(rule, 'P31')})")
         run_problems += [(p.get("id"), v) for v in violations[said:]]
-        if km and not (really and p.get("id") in really["not_run"] and (week_index(plan, day) <= really["week"] or day < today)):
+        if km and not (really and p.get("id") in really["not_run"] and (
+                week_index(plan, day) <= really["week"] or day < today or p.get("session_id"))):  # a done one is in `history`
             seen.append((day, really["part_km"].get(p.get("id"), km) if really else km))
 
     # L1b: weekly running distance against the last full (not lighter) week.
