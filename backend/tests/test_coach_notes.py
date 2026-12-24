@@ -472,6 +472,7 @@ def test_pain_or_illness_needs_pain_or_illness(store, monkeypatch):
     ("jeg syklet til jobb i går", False), ("It was cold outside", False), ("felt strong and ran far", False),
     ("Jeg har omgangssyke", True), ("er kvalm og har kastet opp", True), ("I have a stomach bug", True), ("been throwing up", True),
     ("Jeg er syk", True), ("knee hurts, no fever", True), ("I have a cold", True), ("vondt i kneet", True),
+    ("I can't run without pain", True), ("Ikke bare vondt, men verre", True),
 ])
 def test_what_counts_as_words_about_pain_or_illness(store, monkeypatch, said, unwell):
     tue = session(build(store), "Easy run")
@@ -502,6 +503,58 @@ def test_pain_is_no_reason_for_more(store, monkeypatch):
         call(gone, easy(90))
 
 
+def hard_day(store, monkeypatch, changes, **kw):
+    """A change by an ill user: nothing about pain, so no pain rule helps."""
+    chat.remember_words(store, [{"role": "user", "content": "I have a fever"}])
+    return tool_change(store, monkeypatch, changes, because="pain_or_illness", user_said=["I have a fever"], **kw)
+
+
+def test_illness_gives_no_harder_session_in_any_form(store, monkeypatch):
+    plan = build(store)
+    tue, long = session(plan, "Easy run"), session(plan, "Long run")
+    add_ = lambda day, sport, minutes, effort: {"type": "add", "session": {  # noqa: E731
+        "date": day, "sport": sport, "title": "New", "target": {"duration_min": minutes, "effort": effort}}}
+    skip = lambda p: {"type": "remove", "planned_id": p["id"]}  # noqa: E731
+    later = session(plan, "Easy run", week=3)
+    for changes in ([skip(long), add_(long["date"], "climbing", 20, 9)],  # less load, but hard
+                    [skip(later), add_(tue["date"], "other", 30, 2)],     # less in all, more this week
+                    [edit(tue, session_type="tempo", workout="3 x 5 min hard", duration_min=36, distance_km=6, effort=4)]):
+        with pytest.raises(ValueError, match="no reason for more|more than the plan's busiest week"):
+            hard_day(store, monkeypatch, changes)
+    earlier = (date.fromisoformat(long["date"]) - timedelta(days=3)).isoformat()
+    with pytest.raises(ValueError, match="earlier day"):
+        hard_day(store, monkeypatch, [{"type": "move", "planned_id": long["id"], "date": earlier}])
+
+
+def test_an_ill_user_gets_every_kind_of_less(store, monkeypatch):
+    plan = build(store)
+    tue, tempo, long = (session(plan, t) for t in ("Easy run", "Tempo run", "Long run"))
+    next_day = (date.fromisoformat(long["date"]) + timedelta(days=1)).isoformat()
+    for changes in ([{"type": "remove", "planned_id": tue["id"]}], [{"type": "shift", "days": 7}], [{"type": "shift", "days": 2}],
+                    [{"type": "move", "planned_id": long["id"], "date": next_day}],
+                    [{"type": "lighter", "week": 1, "sessions": [{"planned_id": long["id"], "remove": True}]}],
+                    [{"type": "remove", "planned_id": tue["id"]}, {"type": "shift", "days": 7}],
+                    # The tempo run becomes a longer easy one: less load.
+                    [{"type": "edit", "planned_id": tempo["id"], "title": "Easy run", "target": {
+                        "duration_min": 40, "effort": 3, "distance_km": 6, "session_type": "easy"}}]):
+        assert hard_day(store, monkeypatch, changes), changes
+
+
+def test_sessions_without_minutes_or_effort_can_be_made_easier_and_not_longer(store, monkeypatch):
+    plan = build(store)
+    long = session(plan, "Long run")
+    row = next(p for p in store.planned_rows if p["id"] == long["id"])
+    row["target"] = {"distance_km": 6.5, "session_type": "long"}
+    less = {"distance_km": 4, "duration_min": 28, "effort": 3, "session_type": "easy"}
+    assert hard_day(store, monkeypatch, [{"type": "edit", "planned_id": long["id"], "target": less}])
+    bike = {"type": "add", "session": {"date": long["date"], "sport": "other", "title": "Easy bike",
+                                       "target": {"duration_min": 30, "effort": 2}}}
+    assert hard_day(store, monkeypatch, [{"type": "remove", "planned_id": long["id"]}, bike])
+    row.update(sport="strength", title="Strength", target={"duration_min": 30})
+    with pytest.raises(ValueError, match="no reason for more"):
+        hard_day(store, monkeypatch, [{"type": "edit", "planned_id": long["id"], "target": {"duration_min": 90}}])
+
+
 @pytest.mark.parametrize("signal", ["harder_than_planned", "tired"])
 def test_a_pattern_of_hard_training_is_no_reason_for_more(store, monkeypatch, signal):
     tue = session(build(store), "Easy run")
@@ -525,10 +578,24 @@ def test_a_pattern_in_one_sport_changes_only_that_sport(store, monkeypatch):
         tool_change(store, monkeypatch, [edit(tue)], because="pattern", pattern="harder_than_planned", claim_id=TAPER)
 
 
+def test_two_patterns_at_once_each_carry_their_own_sport(store, monkeypatch):
+    tue = session(build(store), "Easy run")
+    returned(store)
+    for ago in (2, 4, 6, 8):
+        log(store, TODAY - timedelta(days=ago), effort=8, planned_effort=5, sport="climbing")
+    for ago in (3, 5, 7):
+        log(store, TODAY - timedelta(days=ago), effort=8, planned_effort=5)
+    out = tool_change(store, monkeypatch, [edit(tue)], because="pattern", pattern="harder_than_planned", claim_id=TAPER)
+    assert (out["pattern"]["sport"], out["pattern"]["count"]) == ("running", 3)
+
+
 def test_the_same_note_twice_is_one_note(store):
     first = coach_notes.create(store, {"text": NIGHT, "kind": "reaction"}, date(2026, 11, 1))
     again = coach_notes.create(store, {"text": NIGHT.upper() + "!", "kind": "reaction", "source": "coach"}, date(2026, 11, 9))
     assert len(store.note_rows) == 1 and again["id"] == first["id"] and again["confirmed_on"] == "2026-11-09"
+    for body in ({"text": NIGHT, "kind": "circumstance"}, {"text": "🙂", "kind": "reaction"}, {"text": "👍", "kind": "reaction"}):
+        coach_notes.create(store, body)
+    assert len(store.note_rows) == 4
 
 
 def test_a_short_note_of_training_words_does_not_block_research(store):

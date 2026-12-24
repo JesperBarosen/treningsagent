@@ -2100,12 +2100,17 @@ def _only_lowers(old: dict, new: dict) -> bool:
         return False
     if any(a.get(k) is not None and b.get(k) is None for k in ("distance_km", "effort", "duration_min", "session_type")):
         return False  # a session that says less than before is not an easier one
-    keys = ("distance_km", "effort") if a.get("distance_km") and b.get("distance_km") else (
-        "distance_km", "effort", "duration_min")
-    if any(b.get(k) is not None and (a.get(k) is None or b[k] > a[k]) for k in keys):
+    # One size they both have, km or else minutes. An effort that was never planned is no
+    # reason to refuse an easy one: the new session is not hard (above).
+    size = next((k for k in ("distance_km", "duration_min") if a.get(k) and b.get(k)), None)
+    if size is None and any(b.get(k) for k in ("distance_km", "duration_min")) or b.get("distance_km") and not a.get("distance_km"):
+        return False
+    if size and b[size] > a[size] or a.get("effort") is not None and b.get("effort") is not None and b["effort"] > a["effort"]:
+        return False
+    if a.get("effort") is None and b.get("effort") is not None and size is None:
         return False
     load_a, load_b = planned_load(a), planned_load(b)
-    return load_b is None or load_a is not None and load_b <= load_a
+    return load_a is None or load_b is None or load_b <= load_a
 
 
 class _Draft:
@@ -2645,7 +2650,8 @@ _ILL = (r"(?:pains?|painful|hurts?|hurting|ach(?:e|es|ing|y)|injur\w+|sprain\w*|
         r"(?:stomach|tummy) (?:bug|flu)|vondt?|smerter?|skad\w+|(?:omgangs)?syk(?:e|t|dom\w*|meldt)?|feber\w*|forkjøl\w+|"
         r"influensa|hoste\w*|kvalm\w*|kast(?:et|er|e) opp)\b")
 _UNWELL = re.compile(r"\b" + _ILL, re.I)
-_NOT_UNWELL = re.compile(r"\b(?:no|not|without|zero|isn'?t|ingen|ikke|uten)\s+(?:\w+\s+)?" + _ILL, re.I)
+# When in doubt it counts, for the reason only gives less: "can't run without pain", "not just sore, it hurts".
+_NOT_UNWELL = re.compile(r"\b(?:no|not|zero|isn'?t|ingen|ikke)\s+(?:(?!(?:only|just|bare|kun)\b)\w+\s+)?" + _ILL, re.I)
 
 
 def _says_unwell(quote: str) -> bool:
@@ -2656,10 +2662,11 @@ def _next_open(planned: list[dict], today: date) -> dict | None:
     return min((p for p in planned if _is_open(p, today)), key=lambda p: (p["date"], p["slot"]), default=None)
 
 
-def _check_because(store, plan: dict, changes, because, pattern, claim_id, ctx: dict, today: date) -> dict | None:
-    """Checks the coach's reason for a change against what the server knows, the
-    same way for more and for less. Returns the pattern it rests on, if any.
-    It comes on top of the guardrails and loosens none of them."""
+def _check_because(store, plan: dict, changes, because, pattern, claim_id, ctx: dict, today: date) -> list[dict]:
+    """Checks the coach's reason for a change against what the server knows.
+    Returns the counted patterns it can rest on, one for each sport, the
+    clearest first. What the change itself may do for its reason is in
+    _check_fits. Both come on top of the guardrails and loosen none of them."""
     if because not in BECAUSE:
         raise ValueError(f"because must be one of {BECAUSE}")
     if (pattern is not None) != (because == "pattern"):
@@ -2685,7 +2692,7 @@ def _check_because(store, plan: dict, changes, because, pattern, claim_id, ctx: 
                 raise ValueError(f"after one session only the next one may change: {first['title']} on {first['date']} "
                                  f"(planned_id {first['id']}), with edit, move or remove. Leave the rest of the plan as it is")
     if because != "pattern":
-        return None
+        return []
     counted = [s for s in log_facts.signals(store, today) if s["signal"] == pattern]
     best = max(counted, key=lambda s: (s["repeated"], s["count"]), default=None)
     if not best or not best["repeated"]:
@@ -2695,41 +2702,90 @@ def _check_because(store, plan: dict, changes, because, pattern, claim_id, ctx: 
     if not coach_notes.is_support(store, claim_id):
         raise ValueError("a change for a pattern needs claim_id: a library claim that supports it, which search_research "
                          f"returned in this turn (not a PubMed paper). Is there none? {ASK_INSTEAD}")
-    return best
+    return sorted((s for s in counted if s["repeated"]), key=lambda s: -s["count"])
 
 
 # These say that training was hard, so they are no reason for more of it.
 _TOO_HARD = ("harder_than_planned", "slept_badly", "sore", "tired", "hot", "stressed")
 
 
-def _adds_training(before: list[dict], after: list[dict]) -> bool:
-    """Whether a session gets harder or longer, or the sessions together take
-    more load or running km. An easier session in another's place adds nothing."""
-    def size(r):
-        t = r.get("target") or {}
-        return (planned_load(t) or 0, t.get("effort") or 0, _km(r) if r["sport"] == "running" else 0)
-    before, after = ([r for r in rows if r.get("status") != "skipped"] for rows in (before, after))
-    was = {r["id"]: size(r) for r in before}
-    raised = any(new > old + 1e-6 for r in after if r.get("id") in was for new, old in zip(size(r), was[r["id"]]))
-    total = lambda rows, i: sum(size(r)[i] for r in rows)  # noqa: E731
-    return raised or any(total(after, i) > total(before, i) + 1e-6 for i in (0, 2))
+def _harder_session(old: dict, new: dict) -> bool:
+    """Whether an edit makes a session harder or longer, by the numbers that both
+    have: a session without planned minutes or effort can still be made easier. More
+    minutes are fine when the load falls (a tempo run that becomes a longer easy one)."""
+    a, b = old.get("target") or {}, new.get("target") or {}
+    if _is_hard(new) and not _is_hard(old) or is_hangboard(new) and not is_hangboard(old):
+        return True
+    more = lambda x, y: x is not None and y is not None and y > x + 1e-6  # noqa: E731
+    load_a, load_b = planned_load(a), planned_load(b)
+    known = load_a is not None and load_b is not None
+    if (more(a.get("effort"), b.get("effort")) or more(a.get("distance_km"), b.get("distance_km")) or more(load_a, load_b)
+            or not known and more(a.get("duration_min"), b.get("duration_min"))):
+        return True
+    # Other hard work, for no less load.
+    return _is_hard(new) and a.get("workout") != b.get("workout") and not (known and load_b < load_a)
 
 
-def _check_fits(because, counted: dict | None, before: list[dict], after: list[dict]) -> None:
-    """The change must be one that its reason can carry (_check_because checked the reason itself)."""
-    if because == "pain_or_illness" and _adds_training(before, after):
-        raise ValueError("pain or illness is no reason for more: only make sessions easier or shorter, skip them, or put an "
-                         "easier one in their place")
+def _adds_training(before: list[dict], after: list[dict], home: dict[int, date]) -> bool:
+    """Whether a session gets harder or longer, or a new one is more than an easier
+    one in the place of a session that goes, in the same week. `home`: the day of
+    each old session with the shifts alone."""
+    left = {r["id"]: r for r in after if r.get("id") is not None and r.get("status") != "skipped"}
+    old = [r for r in before if r.get("status") != "skipped"]
+    if any(_harder_session(r, left[r["id"]]) for r in old if r["id"] in left):
+        return True
+    gone: dict[date, list[dict]] = {}
+    added: dict[date, list[dict]] = {}
+    for r in old:
+        if r["id"] not in left:
+            gone.setdefault(monday(home[r["id"]]), []).append(r)
+    for r in after:
+        if r.get("id") is None:
+            added.setdefault(monday(_date(r["date"], "date")), []).append(r)
+    for week, new in added.items():
+        place = gone.get(week, [])
+        if len(new) > len(place) or any(_is_hard(r) or is_hangboard(r) for r in new):
+            return True
+        for value in (lambda r: planned_load(r["target"]), lambda r: _km(r) if r["sport"] == "running" else 0):
+            was = [value(r) for r in place]
+            if None not in was and sum(value(r) or 0 for r in new) > sum(was) + 1e-6:
+                return True
+        efforts = [r["target"].get("effort") for r in place]
+        if None not in efforts and max(r["target"].get("effort") or 0 for r in new) > max(efforts):
+            return True
+    return False
+
+
+def _check_fits(because, counted: list[dict], draft) -> dict | None:
+    """The change must be one that its reason can carry (_check_because checked the
+    reason itself). Returns the pattern it rests on, if any."""
+    before, after = draft.original, draft.all()
+    if because == "pain_or_illness":
+        if _adds_training(before, after, draft.home):
+            raise ValueError("pain or illness is no reason for more: only make sessions easier or shorter, skip them, or put "
+                             "an easier one in the place of a session that goes, in the same week")
+        if any(_date(r["date"], "date") < draft.home[r["id"]] for r in after
+               if r.get("id") in draft.home and r.get("status") != "skipped"):
+            raise ValueError("with pain or illness no session moves to an earlier day")
     if because != "pattern":
-        return
-    if counted["signal"] in _TOO_HARD and _adds_training(before, after):
-        raise ValueError(f"{counted['signal']} is a reason for less training, never for more")
-    if counted["signal"] in log_facts.EFFORT_SIGNALS:
-        old, new = {r["id"]: r for r in before}, {r.get("id"): r for r in after}
-        what = lambda r: (r["sport"], r.get("status"), r.get("target"))  # noqa: E731
-        touched = [r for i, r in old.items() if i not in new or what(new[i]) != what(r)] + [r for r in after if r.get("id") not in old]
-        if any(r["sport"] != counted["sport"] for r in touched):
-            raise ValueError(f"the pattern is in {counted['sport']}, so change only those sessions")
+        return None
+    signal = counted[0]["signal"]
+    if signal in _TOO_HARD and _adds_training(before, after, draft.home):
+        raise ValueError(f"{signal} is a reason for less training, never for more")
+    if signal not in log_facts.EFFORT_SIGNALS:
+        return counted[0]
+    old, new = {r["id"]: r for r in before}, {r.get("id"): r for r in after}
+    def changed(i, r):
+        n = new.get(i)
+        if n is None or (n["sport"], n.get("status"), n.get("target")) != (r["sport"], r.get("status"), r.get("target")):
+            return True
+        return r.get("status") != "skipped" and _date(n["date"], "date") != draft.home[i]
+    touched = {r["sport"] for i, r in old.items() if changed(i, r)}
+    touched |= {r["sport"] for r in after if r.get("id") not in old}
+    fits = next((s for s in counted if touched <= {s["sport"]}), None)
+    if fits is None:
+        raise ValueError(f"the pattern is in {' and '.join(s['sport'] for s in counted)}, so change only sessions of that sport")
+    return fits
 
 
 def propose_plan_change(store, today: date | None = None, *, changes=None, reason=None, plan_id=None,
@@ -2754,13 +2810,13 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
     ctx = _change_context(store, available_days, sessions_per_week, injury_or_pain, pain_level, user_said,
                           faster_than_default)
     counted = (_check_because(store, current, changes, because, pattern, claim_id, ctx, today)
-               if because is not None else None)
+               if because is not None else [])
     used = coach_notes.used(store, note_ids, [claim_id] if claim_id is not None else None)
     ev = _evaluate(store, current, changes, ctx, today)
     if because == "week_too_long" and not ev["draft"].only_less:
         raise ValueError("week_too_long only makes sessions shorter or easier, or skips them")
     draft, after = ev["draft"], ev["after_plan"]
-    _check_fits(because, counted, draft.original, draft.all())
+    counted = _check_fits(because, counted, draft)
     version = plan_version(current, draft.original)
     warnings = list(ev["notes"])
     if any(c["type"] == "lighter" for c, _ in ev["applied"]):

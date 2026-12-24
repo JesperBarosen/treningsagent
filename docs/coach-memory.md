@@ -17,7 +17,7 @@ The coach can suggest short notes about the user, such as "Sleeps badly before n
 | `because` | What the server checks |
 | --- | --- |
 | `user_asked` | `user_said` holds words that stand in the user's own messages in this chat: at least one quote of three words, or a whole message. |
-| `pain_or_illness` | Pain is stated or in the profile, an injury or illness break is on, or a quote of the user names pain or illness ("no pain today" does not). Only for less: easier, shorter, skipped, or an easier session in its place. |
+| `pain_or_illness` | Pain is stated or in the profile, an injury or illness break is on, or a quote of the user names pain or illness ("no pain today" does not). Only for less: easier, shorter, skipped, later, or an easier session in the place of one that goes, in the same week. |
 | `week_too_long` | The app itself finds a planned week that is too long now, and the change only makes sessions shorter or easier. |
 | `one_session` | Only the next open session is edited, moved or removed. |
 | `pattern` | The same signal in at least 3 sessions on 3 days in the last 28 days, and `claim_id` is a library claim that `search_research` returned in this turn. A PubMed paper that nobody has reviewed does not count. Tired, sore, bad sleep, heat, stress and `harder_than_planned` can only give less. `easier_than_planned` can also give more. An effort pattern changes only its own sport. |
@@ -30,7 +30,7 @@ What the server can't check: that the quoted words really ask for this change, t
 
 ## Why this session?
 
-`planned_sessions.why` holds `{"notes": [ids], "claims": [ids]}` for the sessions that an accepted plan or change added or changed. A later change of the session's sport or target, without a new reason, clears it. The ids are checked when the coach proposes and again at Accept, and looked up at every read. So a deleted note is gone there too.
+`planned_sessions.why` holds `{"notes": [ids], "claims": [ids]}` for the sessions that an accepted plan or change added or changed. A later change by the coach to the session's sport or target, without a new reason, clears it. The ids are checked when the coach proposes and again at Accept, and looked up at every read. So a deleted note is gone there too.
 
 ## Defaults without a source
 

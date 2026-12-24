@@ -1202,8 +1202,10 @@ PROPOSE_PLAN_CHANGE = {
         "'is my plan too hard?' does not ask for one). pain_or_illness: say what hurts in injury_or_pain, or quote them. "
         "week_too_long: only when the context says that a planned week is too long now. one_session: one good or bad day "
         "can change the next session only. pattern: the same signal in 3 sessions or more, listed under Patterns in the "
-        "context; it also needs a claim from search_research in this turn that supports the change. This is the same for "
-        "more training and for less. When it is refused, or nothing here fits, propose nothing and ask one short question."
+        "context; it also needs a claim from search_research in this turn that supports the change. Pain, illness and a pattern "
+        "of hard, tired, sore, hot, stressed or badly slept days can only give less: easier, shorter, skipped, or an easier "
+        "session in the place of one that goes. Only easier_than_planned can give more. An effort pattern changes only its "
+        "own sport. When it is refused, or nothing here fits, propose nothing and ask one short question."
     ),
     "input_schema": {
         "type": "object",

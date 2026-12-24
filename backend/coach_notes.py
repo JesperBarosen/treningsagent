@@ -240,7 +240,8 @@ def create(store, body: dict, today: date | None = None) -> dict:
     if source not in SOURCES:
         raise ValueError(f"source must be one of {SOURCES}")
     note = validate(**body, today=today)
-    same = next((n for n in rows(store) if words(n["text"]) == words(note["text"])), None)
+    key = lambda n: (words(n["text"]) or n["text"], n.get("sport"), n["kind"])  # noqa: E731
+    same = next((n for n in rows(store) if key(n) == key(note)), None)
     if same:
         return confirm(store, same["id"], today)
     return shown(store.insert_note({**note, "confirmed_on": today.isoformat(), "source": source}, MAX_NOTES), today)
