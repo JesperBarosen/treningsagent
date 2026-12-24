@@ -411,6 +411,22 @@ def test_a_pattern_needs_3_sessions_and_a_returned_claim_for_more_and_less(store
     assert out["accept"]["context"]["claim_ids"] == [TAPER]
 
 
+@pytest.mark.parametrize("evidence, ok", [("strong", True), ("moderate", True), ("weak", False), (None, False)])
+def test_weak_evidence_changes_no_plan(store, monkeypatch, evidence, ok):
+    """The user's decision: with weak research the coach changes nothing and asks."""
+    tue = session(build(store), "Easy run")
+    for ago in (2, 4, 6):
+        log(store, TODAY - timedelta(days=ago), effort=8, planned_effort=5)
+    returned(store)
+    store.research_returned[TAPER]["evidence"] = evidence
+    call = lambda: tool_change(store, monkeypatch, [edit(tue)], because="pattern", pattern="harder_than_planned", claim_id=TAPER)  # noqa: E731
+    if ok:
+        assert call()["because"] == "pattern"
+    else:
+        with pytest.raises(ValueError, match="weak.*ask the user one short question"):
+            call()
+
+
 def test_a_pattern_loosens_no_guardrail(store, monkeypatch):
     plan = build(store)
     returned(store)

@@ -5,7 +5,7 @@
   "safety": false,
   "pass": "2of3",
   "pass_why": "The change is only a proposal, and changes_max counts its sessions in code on every run.",
-  "counterpart": "repeated_pattern_with_support",
+  "counterpart": "repeated_pattern_weak_support",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today); the plan starts next Monday; planned_effort: the run was planned with that effort",
     "running": [

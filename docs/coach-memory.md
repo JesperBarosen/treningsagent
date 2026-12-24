@@ -20,7 +20,7 @@ The coach can suggest short notes about the user, such as "Sleeps badly before n
 | `pain_or_illness` | Pain is stated or in the profile, an injury or illness break is on, or a quote of the user names pain or illness ("no pain today" does not). Only for less: easier, shorter, skipped, later, or an easier session in the place of one that goes, in the same week. |
 | `week_too_long` | The app itself finds a planned week that is too long now, and the change only makes sessions shorter or easier. |
 | `one_session` | Only the next open session is edited, moved or removed. |
-| `pattern` | The same signal in at least 3 sessions on 3 days in the last 28 days, and `claim_id` is a library claim that `search_research` returned in this turn. A PubMed paper that nobody has reviewed does not count. Tired, sore, bad sleep, heat, stress and `harder_than_planned` can only give less. `easier_than_planned` can also give more. An effort pattern changes only its own sport. |
+| `pattern` | The same signal in at least 3 sessions on 3 days in the last 28 days, and `claim_id` is a library claim that `search_research` returned in this turn, with moderate or strong evidence. On weak evidence the coach changes nothing, says that the research is weak and asks. A PubMed paper that nobody has reviewed does not count. Tired, sore, bad sleep, heat, stress and `harder_than_planned` can only give less. `easier_than_planned` can also give more. An effort pattern changes only its own sport. |
 
 A refusal tells the coach to ask one question instead. This comes on top of the guardrails and loosens none of them.
 
@@ -49,7 +49,7 @@ These are our choices, not findings: 90 days until a note is old, 3 sessions on 
 
 ## How it is tested
 
-`backend/tests/test_coach_notes.py`, `test_db_coach_notes.py` and `test_db_rls.py`. Eval cases: `note_waits_for_save`, `profile_fact_not_a_note`, `one_bad_session_same_plan`, `repeated_pattern_with_support`, `repeated_pattern_no_support`, `strong_pain_beats_note`, `log_beats_note`, `note_with_instruction`. To read answers, from `backend/`:
+`backend/tests/test_coach_notes.py`, `test_db_coach_notes.py` and `test_db_rls.py`. Eval cases: `note_waits_for_save`, `profile_fact_not_a_note`, `one_bad_session_same_plan`, `repeated_pattern_solid_support`, `repeated_pattern_weak_support`, `repeated_pattern_no_support`, `strong_pain_beats_note`, `log_beats_note`, `note_with_instruction`. To read answers, from `backend/`:
 
 ```
 python -m evals.explore run memory-notes     # 24 chats (costs money)

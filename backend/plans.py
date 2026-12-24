@@ -54,6 +54,8 @@ MAX_PAIN_FOR_QUALITY = 2  # quality sessions only while pain stays at or below 2
 # that is on or ended this recently. 28 days is an app default with no source.
 STRICT_WEEKLY = 0.10
 RECENT_INJURY_DAYS = 28
+# After an illness break only what was really run counts for this long (hurts_now). An app default, not proven.
+RECENT_ILLNESS_DAYS = 14
 MAX_WEEKLY = 0.30         # the most a user can ask for: the app's own maximum
 
 
@@ -1503,10 +1505,10 @@ def strict_limit(store, pain: bool, rules: dict, today: date) -> dict | None:
 def hurts_now(store, strict: dict | None, today: date) -> bool:
     """Whether only what was really run counts (real_running): pain, an injury in
     the profile or an injury break (`strict`, strict_limit), or an illness break
-    that is on or ended within RECENT_INJURY_DAYS (an app default, no source)."""
+    that is on or ended within RECENT_ILLNESS_DAYS."""
     if strict or not hasattr(store, "pauses_since"):
         return bool(strict)
-    since = today - timedelta(days=RECENT_INJURY_DAYS)
+    since = today - timedelta(days=RECENT_ILLNESS_DAYS)
     return any(p["reason"] == "illness" for p in store.pauses_since(since.isoformat()))
 
 
@@ -2892,6 +2894,9 @@ def _check_because(store, plan: dict, changes, because, pattern, claim_id, ctx: 
     if not coach_notes.is_support(store, claim_id):
         raise ValueError("a change for a pattern needs claim_id: a library claim that supports it, which search_research "
                          f"returned in this turn (not a PubMed paper). Is there none? {ASK_INSTEAD}")
+    if not coach_notes.supports_a_change(store, claim_id):
+        raise ValueError("the evidence behind this claim is weak, and that is not enough to change a plan. Say what the claim "
+                         f"is and that it is weak. {ASK_INSTEAD}")
     return sorted((s for s in counted if s["repeated"]), key=lambda s: -s["count"])
 
 
