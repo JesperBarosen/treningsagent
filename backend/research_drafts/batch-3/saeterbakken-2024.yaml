@@ -1,0 +1,39 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: saeterbakken-2024
+title: "Five weeks of dynamic finger flexor strength training on bouldering performance and climbing-specific strength tests. A randomized controlled trial"
+authors: ["Saeterbakken AH", "Bratland E", "Andersen V", "Stien N"]
+year: 2024
+journal: "Frontiers in Physiology"
+doi: "10.3389/fphys.2024.1461820"
+pmid: "39450143"
+pmcid: "PMC11499159"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11499159/"
+open_access: true
+licence: "CC BY"
+study_type: rct
+sample_size: 31
+population: "Advanced to elite boulderers, mean age about 27 (3 women)"
+evidence: weak
+evidence_reason: "Randomised with a bouldering test, but 31 people, five weeks and low statistical power."
+sports: [climbing, strength]
+categories: [load]
+recommended: false
+summary: >
+  Boulderers did heavy finger curls three times a week for five weeks, or only
+  bouldered. Finger curl strength rose more in the training group. Bouldering did not
+  clearly improve more, and nor did static finger strength.
+why_recommended: >
+  One of few trials that also tested real bouldering.
+limits: >
+  Five weeks, 14-17 people per group, only three women. The training was finger curls
+  with a weight, not hangs. The bouldering test was five problems on a board. A modest
+  benefit can be missed in a study of this size.
+claims:
+  - id: c1
+    text: "Five weeks of extra finger strength training made advanced boulderers stronger in the exercise they trained, but their bouldering did not clearly improve more than with bouldering alone. The study was small and short, so a modest benefit is still possible."
+    numbers: {boulder_change_pct: 3.8, control_boulder_change_pct: -2.5, p: 0.39, weeks: 5}
+    context: "From one randomised trial of 31 advanced to elite boulderers (3 women), with heavy finger curls three times a week; about whether stronger fingers lead to better bouldering. It did not test hangboard training."
+    where: "Results, Bouldering performance and Table 4; Conclusion"
+    categories: [load]
+    supports_rules: []
