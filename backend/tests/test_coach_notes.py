@@ -537,6 +537,7 @@ def test_a_part_of_a_change_must_be_less_training_too(store, monkeypatch):
     """R40: the easier session alone, without the one it replaces, is extra training."""
     plan = build(store)
     thu = session(plan, "Tempo run")
+    next(p for p in store.planned_rows if p["id"] == session(plan, "Long run")["id"])["status"] = "skipped"  # room for one more
     out = hard_day(store, monkeypatch, [{"type": "remove", "planned_id": thu["id"]}, {"type": "add", "session": {
         "date": thu["date"], "sport": "climbing", "title": "Easy climbing", "target": {"duration_min": 30, "effort": 3}}}])
     accept = out["accept"]

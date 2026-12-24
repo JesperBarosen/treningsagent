@@ -1573,9 +1573,7 @@ def _context(sessions_per_week, available_days, injury_or_pain, user_said) -> di
     said = user_said or []
     if not isinstance(said, list) or len(said) > 5:
         raise ValueError("user_said must be a list of at most 5 short quotes")
-    if any(isinstance(s, str) and len(s.strip()) > 80 for s in said):
-        raise ValueError("a user_said quote can be at most 80 characters: copy only the part of the message that asks for it")
-    said = [_text(s, "a user_said quote", 80) for s in said]
+    said = _quotes(said)
     return {"sessions_per_week": spw, "available_days": days,
             "injury_or_pain": pain, "user_said": said}
 
@@ -2154,7 +2152,7 @@ def _change_context(store, available_days=None, sessions_per_week=None, injury_o
         raise ValueError("user_said must be a list of at most 5 short quotes")
     return {"available_days": days, "sessions_per_week": spw, "injury_or_pain": pain_text,
             "pain_level": _int(pain_level, "pain_level", 0, 10) if pain_level is not None else None,
-            "user_said": [_text(s, "a user_said quote", 80) for s in said],
+            "user_said": _quotes(said),
             "faster_than_default": _asked_faster(faster_than_default) or None}
 
 
@@ -2724,6 +2722,12 @@ def _used_ids(used: dict) -> dict:
 BECAUSE = ("user_asked", "pain_or_illness", "week_too_long", "one_session", "pattern")
 ASK_INSTEAD = "Propose no change for this now: ask the user one short question instead"
 OWN_WORDS = 3  # a quote this long, or a whole message, says that the user asked
+
+
+def _quotes(said: list) -> list[str]:
+    if any(isinstance(s, str) and len(s.strip()) > 80 for s in said):
+        raise ValueError("a user_said quote can be at most 80 characters: copy only the part of the message that asks for it")
+    return [_text(s, "a user_said quote", 80) for s in said]
 
 
 def _own_words(store, quotes: list[str]) -> bool:
