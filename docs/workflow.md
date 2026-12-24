@@ -54,7 +54,12 @@ Runs on your PC in its own worktree, about 10 minutes and up to $2 for the dream
 Get-Content $env:USERPROFILE\.claude\agent-inbox\treningsagent\dream.log -Tail 15
 cd <worktrees>\dream\<date>; git show --stat HEAD; Get-Content .dream\report.md
 ```
-Read the report for anything private (the repo is public), then `/open-pr` and merge. Planned for session 7, not built yet: the dream opens its PR in a private repo, and a script moves it to the public one. Off: `scripts/register-dream-task.ps1 -Off`.
+The log says "opened" with the link, or which gate stopped it. When it opened a PR in the private repo:
+1. Read the report and the diff for anything private, and merge the PR there.
+2. In the main folder, run `node scripts/agent-team/publish-dream.mjs <date>`. Read the lines that it shows, and type `yes`.
+3. Open the public PR with the command that it prints, and merge it. Then remove the dream's worktree.
+
+When a gate stopped it, the commit is only on the local branch. Fix what the log names. A dream never goes through `/open-pr`: the push checks refuse it. Off: `scripts/register-dream-task.ps1 -Off`.
 
 ## Check the harness
 

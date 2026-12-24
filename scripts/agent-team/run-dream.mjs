@@ -2,7 +2,7 @@
 // hand through /dream.
 //
 //   node scripts/agent-team/run-dream.mjs [--backfill] [--since YYYY-MM-DD] [--base <ref>]
-//        [--budget <usd>] [--digest-chars <n>] [--no-eval]
+//        [--budget <usd>] [--digest-chars <n>] [--no-eval] [--no-pr] [--dry-run-pr]
 //
 // 1. Stop if the off switch is set or the usage gate says the week is nearly used. Skip when
 //    nothing is new since the last dream (every inbox file empty, no new session in the digest).
@@ -19,7 +19,10 @@
 //    one agent at a time; a change whose agent scores worse (twice) is reverted.
 // 7. One commit. Processed inbox notes and transcripts are marked done. A case note that the dreamer
 //    did not handle goes back to the inbox (case-queue.mjs).
-// Nothing is pushed. The user reviews the branch and runs /open-pr.
+// 8. Push the branch to the PRIVATE repo and open a PR there, when the run was clean and every gate
+//    passed (open-dream-pr.mjs). Otherwise the commit stays local and the log names the gate.
+//    --no-pr skips this step, --dry-run-pr only prints the commands. Nothing here pushes to the
+//    public repo or merges: the user reads the private PR, merges it there, and runs publish-dream.mjs.
 //
 // A step that crashes, times out or leaves no result stops the run: nothing is committed,
 // the inbox goes back, and the worktree stays for the user to look at. A crash is never
@@ -27,10 +30,11 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { AGENTS, day, git, inboxDir, parseArgs, readJson, repoRoot, writeJson } from "./lib.mjs";
+import { AGENTS, day, git, inboxDir, inputHash, parseArgs, readJson, readStream, repoRoot, STREAM, writeJson } from "./lib.mjs";
 import { reportSections, settleNewCases } from "./apply-dream.mjs";
 import { changedAgents } from "./eval.mjs";
 import { CASES_PER_DREAM, applyPlan, openCases, planLine, planNotes, writeCaseInput } from "./case-queue.mjs";
+import { openDreamPr, quietRefs, realRun } from "./open-dream-pr.mjs";
 
 const LOG = () => path.join(inboxDir(), "dream.log");
 const log = (msg) => {
@@ -50,8 +54,8 @@ export function usageNow(dir = inboxDir()) {
   return u && typeof u.seven_day_used_percentage === "number" ? u.seven_day_used_percentage : null;
 }
 
-// The headless dreamer and eval.mjs do not run the statusline, so usage.json may not change during
-// a scheduled run. Then the +5 stop compares a number with itself: say so, never stay silent.
+// The dreamer and eval.mjs save the usage that headless Claude Code reports (readStream in lib.mjs). When
+// it reported none, the +5 stop compares a number with itself: say so, never stay silent.
 export function usageUnchecked(start, runStartMs, dir = inboxDir()) {
   if (start === null) return null;
   const at = Date.parse(readJson(path.join(dir, "usage.json"), {})?.at ?? "");
@@ -101,8 +105,8 @@ export function commitMessage(report, date) {
   const para = lines.slice(1).find((l) => l.trim() && !l.startsWith("#")) ?? "";
   let first = para.replace(/\s+/g, " ").split(/(?<=\.)\s/)[0].replace(/\.$/, "");
   if (first.length > 60) first = first.slice(0, 60).replace(/\s+\S*$/, "");
-  const subject = `Dream ${date}: ${first || "update agent memory"}`;
-  return `${subject}\n\n${report.trim()}\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n`;
+  const subject = `Dream ${date}: ${quietRefs(first) || "update agent memory"}`; // after the cut: it adds a character
+  return `${subject}\n\n${quietRefs(report.trim())}\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n`;
 }
 
 // stdout, or stderr when stdout is empty. Never null: a process that could not start has neither.
@@ -147,8 +151,20 @@ export function restoreInbox(processingDir, dir = inboxDir()) {
 
 class StopRun extends Error {}
 
-function main() {
-  const a = parseArgs(process.argv.slice(2));
+// Unknown flags stop the run: without --no-pr a dream can push, so "--dry-run" must not run for real.
+const FLAGS = ["backfill", "no-eval", "no-pr", "dry-run-pr"];
+const VALUES = ["since", "base", "budget", "digest-chars"];
+function checkFlags({ _, ...flags }) {
+  const bad = [..._, ...Object.keys(flags).filter((k) => ![...FLAGS, ...VALUES].includes(k)).map((k) => `--${k}`)];
+  if (bad.length) throw new Error(`unknown argument: ${bad.join(", ")} (see the header of run-dream.mjs)`);
+  for (const k of FLAGS) if (k in flags && flags[k] !== true) throw new Error(`--${k} takes no value`);
+  for (const k of VALUES) if (flags[k] === true) throw new Error(`--${k} needs a value`);
+}
+
+// `prRun` is for the tests: (worktree) => (cmd, args) => result, for the git and gh calls of the PR step.
+export function main({ argv = process.argv.slice(2), prRun = null } = {}) {
+  const a = parseArgs(argv);
+  checkFlags(a);
   const root = repoRoot();
   const common = git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
   const mainFolder = common ? path.dirname(common) : root;
@@ -246,6 +262,9 @@ function main() {
     const budget = String(a.budget ?? (a.backfill ? 4 : 2));
     writeJson(path.join(wt, ".dream", "context.json"), { date: today, mode: a.backfill ? "backfill" : "scheduled", since, base, sessions: stats.included.length, inboxNotes: inboxFiles.length, digestLeftOver: stats.left, casesOpen: cases.open.length, casesPerDream: CASES_PER_DREAM, maxTurns: DREAM_TURNS, budgetUsd: Number(budget), maxMinutes: DREAM_MINUTES });
 
+    // The dreamer can write in .dream/, and the gates read there: this hash shows if the input changed.
+    const digestHash = inputHash(input);
+
     // Dreamer.
     let dreamJson = {};
     let dreamOk = false;
@@ -264,13 +283,10 @@ function main() {
       const r = run("claude", ["-p", "/dream", "--agent", "dreamer", "--permission-mode", "dontAsk",
         // An Edit rule covers Write too. "Write(.dream/**)" is denied in dontAsk mode (checked 15 Dec).
         "--allowedTools", "Read,Grep,Glob,Edit(.dream/**),Bash(git log:*),Bash(git show:*),Bash(git diff:*)",
-        "--max-budget-usd", budget, "--max-turns", String(DREAM_TURNS), "--output-format", "json"], { cwd: wt, timeout: DREAM_MINUTES * 60 * 1000, env: { ...process.env, CLOCK_LIMIT_MIN: String(DREAM_MINUTES) } });
+        "--max-budget-usd", budget, "--max-turns", String(DREAM_TURNS), ...STREAM], { cwd: wt, timeout: DREAM_MINUTES * 60 * 1000, env: { ...process.env, CLOCK_LIMIT_MIN: String(DREAM_MINUTES) } });
       if (r.error) log(`dream: the dreamer did not run: ${r.error.message}`);
-      try {
-        dreamJson = JSON.parse(String(r.stdout ?? "")) ?? {};
-      } catch {
-        log(`dream: dreamer output was not JSON: ${output(r).slice(0, 300)}`);
-      }
+      dreamJson = readStream(r.stdout) ?? {};
+      if (!dreamJson.type) log(`dream: the dreamer gave no result: ${output(r).slice(0, 300)}`);
       // Any denied call means some work was lost or not checked: the run is not clean, whatever the subtype says.
       const denied = Array.isArray(dreamJson.permission_denials) ? dreamJson.permission_denials : [];
       dreamOk = dreamClean({ error: r.error, isError: dreamJson.is_error, subtype: dreamJson.subtype, denials: denied });
@@ -284,16 +300,26 @@ function main() {
       throw new StopRun("the dreamer wrote no report and staged nothing (see .dream/dream-run.json)");
     }
 
+    // It writes only in .dream/. A change anywhere else (a check script, the cache of eval results)
+    // can bend a gate, so it stops the PR. The result files of later steps cannot come from it.
+    const outside = gitOk(wt, ["status", "--porcelain", "-uall"]).split("\n").map((l) => l.trim().replace(/^\S+\s+/, "")).filter((p) => p && !p.startsWith(".dream/"));
+    for (const f of fs.readdirSync(path.join(wt, ".dream"))) {
+      if (f === "apply-report.json" || f.startsWith("verdict")) fs.rmSync(path.join(wt, ".dream", f), { recursive: true, force: true });
+    }
+
     // Apply. A crash here must not look like "no change".
-    const ap = run("node", [path.join(wt, "scripts", "agent-team", "apply-dream.mjs")], { cwd: wt });
+    const ap = run("node", [path.join(wt, "scripts", "agent-team", "apply-dream.mjs"), "--input-hash", digestHash], { cwd: wt });
     log(output(ap));
     const applied = readJson(path.join(wt, ".dream", "apply-report.json"), null);
     if (ap.status !== 0 || !applied) throw new StopRun("apply-dream failed or left no report");
+    if (outside.length) applied.gates = { ...applied.gates, allowlist: { result: "failed", detail: `the dreamer wrote outside .dream/: ${outside.join(", ")}` } };
 
     // Eval.
     let verdicts = [];
     let usageStop = null;
     let settled = null;
+    // Did the eval really run? An empty list of verdicts does not say it.
+    let evalState = { ran: false, reason: a["no-eval"] ? "--no-eval" : "no staged file or case was accepted" };
     if (!a["no-eval"] && (applied.accepted.length || applied.cases?.added?.length)) {
       const old = path.join(path.dirname(wt), `eval-old-${path.basename(wt)}`);
       gitOk(root, ["worktree", "add", "--detach", old, baseSha]);
@@ -318,6 +344,7 @@ function main() {
         // A check that could not run says nothing about the memory: stop, never turn it into a decision.
         const broken = verdicts.filter((x) => x.error);
         if (broken.length) throw new StopRun(`the eval could not run for ${broken.map((x) => x.agent).join(", ")}`);
+        evalState = usageStop ? { ran: false, reason: usageStop } : { ran: true };
         if (usageStop) log(`dream: stopped the eval at a clean point: ${usageStop}`);
         // Keep only new cases that fail on the old memory and pass on the new one.
         settled = settleNewCases({ root: wt, added: applied.cases?.added ?? [], verdicts, removed: applied.cases?.removed ?? [], oldRoot: old });
@@ -377,12 +404,14 @@ function main() {
     fs.mkdirSync(path.dirname(exclude), { recursive: true });
     if (!fs.existsSync(exclude) || !/^\.dream\/$/m.test(fs.readFileSync(exclude, "utf8"))) fs.appendFileSync(exclude, "\n.dream/\n");
     gitOk(wt, ["add", "-A"]);
+    let commit = null;
     if (!gitOk(wt, ["diff", "--cached", "--name-only"])) {
       log("dream: no change to commit");
     } else {
       const msgFile = path.join(wt, ".dream", "commit-message.txt");
       fs.writeFileSync(msgFile, commitMessage(report, today));
       gitOk(wt, ["commit", "-q", "-F", msgFile]);
+      commit = gitOk(wt, ["rev-parse", "HEAD"]);
       log(`dream: committed on ${branch} (${gitOk(wt, ["rev-parse", "--short", "HEAD"])})`);
     }
 
@@ -400,6 +429,16 @@ function main() {
     } else {
       restoreInbox(processing);
       log(`dream: ${usageStop ? "stopped for usage" : "the dreamer did not finish cleanly"}: inbox restored, sessions stay open`);
+    }
+    // Last, when the commit and the inbox are settled: a problem with GitHub cannot undo them.
+    if (a["no-pr"]) log("dream PR: not opened (--no-pr)");
+    else {
+      const dryRun = Boolean(a["dry-run-pr"]);
+      openDreamPr({
+        wt, branch, date: today, sha: commit, clean, gates: applied.gates, evalState, verdicts, promoted: applied.promotions?.promoted ?? [], report, digestHash, log, dryRun,
+        run: (prRun ?? realRun)(wt),
+        refuse: process.env.DREAM_FAKE_DREAMER && !prRun && !dryRun ? "a fake dreamer (a test) never opens a real PR" : null,
+      });
     }
     log(`dream: done. Review with: git -C "${wt}" show --stat HEAD. Report: ${path.join(wt, ".dream", "report.md")}`);
   } catch (e) {

@@ -66,6 +66,28 @@ test("a shell command that writes to agent memory is blocked off dream/*", () =>
   }
 });
 
+test("a dream is never pushed to a repo that is not the private one", () => {
+  const repo = repoOn("dream/2026-12-27");
+  const run = (...a) => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  run("remote", "add", "origin", "https://github.com/o/treningsagent.git");
+  run("remote", "add", "dreams", "https://github.com/o/treningsagent-dreams.git");
+  run("update-ref", "refs/remotes/origin/main", "main");
+  run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-q", "-m", "dream");
+  const sha = run("rev-parse", "HEAD");
+  const no = (c) => assert.equal(exitCode(bash(c, repo)), 2, c);
+  const yes = (c) => assert.equal(exitCode(bash(c, repo)), 0, c);
+  for (const c of ["git push", "git push -u origin dream/2026-12-27", "git push origin HEAD", "git push origin @", "git push origin HEAD:memory/x", "git push origin +dream/2026-12-27:x"]) no(c);
+  for (const c of [`git push origin ${sha}:refs/heads/memory/x`, "git push origin HEAD~0:refs/heads/x", "git push --all origin", "git push --mirror", "git push origin 'refs/heads/*:refs/heads/*'", "git push origin :"]) no(c);
+  for (const c of ["git push https://github.com/o/treningsagent.git dream/2026-12-27", "git push --repo=origin", "git push -o x origin dream/2026-12-27", "git push --no-verify dreams dream/2026-12-27", "git -c core.hooksPath=/x push dreams dream/2026-12-27", "git send-pack x y"]) no(c);
+  yes("git push dreams dream/2026-12-27");
+  yes("git push origin main:refs/heads/other");
+  run("checkout", "-q", "-b", "feature-y");
+  no("git push -u origin feature-y"); // a branch that was made from the dream
+  run("checkout", "-q", "-B", "feature-z", "main");
+  yes("git push -u origin feature-z");
+  no("git push --all origin");
+});
+
 test("git commit and push on main are blocked, on a branch they pass", () => {
   const main = repoOn("main");
   const feature = repoOn("feature-x");

@@ -18,7 +18,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { AGENTS, parseArgs, repoRoot, sha } from "./lib.mjs";
+import { AGENTS, parseArgs, readStream, repoRoot, sha, STREAM } from "./lib.mjs";
 
 const CASES_DIR = "evals/agent-team/cases";
 const HISTORY = "evals/agent-team/history.jsonl";
@@ -75,11 +75,11 @@ export function claudeRunner({ dir, agent, prompt, maxTurns = 8, budget = 0.5 })
   const r = spawnSync(
     "claude",
     ["-p", `[agent-eval] ${prompt}`, "--agent", agent, "--permission-mode", "dontAsk", "--allowedTools", "Read,Grep,Glob",
-      "--max-turns", String(maxTurns), "--max-budget-usd", String(budget), "--output-format", "json"],
+      "--max-turns", String(maxTurns), "--max-budget-usd", String(budget), ...STREAM],
     { cwd: dir, encoding: "utf8", input: "", timeout: 600000 },
   );
   try {
-    const o = JSON.parse(r.stdout);
+    const o = readStream(r.stdout);
     const u = o.usage ?? {};
     return {
       answer: String(o.result ?? ""),

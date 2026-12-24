@@ -76,8 +76,51 @@ export function writeJson(file, value) {
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + "\n");
 }
 
+// A hash over every file in a folder (names and bytes). run-dream takes it of .dream/input before the
+// dreamer runs: the dreamer can write in .dream/, and the privacy check compares with the digest there.
+export function inputHash(dir) {
+  const h = crypto.createHash("sha256");
+  const names = fs.readdirSync(dir, { recursive: true }).map((n) => String(n).replace(/\\/g, "/")).sort();
+  for (const n of names) {
+    const file = path.join(dir, n);
+    h.update(JSON.stringify(n));
+    if (fs.statSync(file).isFile()) h.update(crypto.createHash("sha256").update(fs.readFileSync(file)).digest());
+  }
+  return h.digest("hex");
+}
+
+// Why the dream's input cannot be trusted for the copy check, or null. For both places that read it.
+export function inputProblem(dir, hash) {
+  if (!fs.existsSync(path.join(dir, "digest.md"))) return { result: "skipped", detail: "there is no digest to compare with" };
+  if (!hash) return { result: "skipped", detail: "no hash of the digest from before the dreamer" };
+  return inputHash(dir) === hash ? null : { result: "failed", detail: "the input of the dream changed after the digest step" };
+}
+
 export function sha(text) {
   return crypto.createHash("sha256").update(text).digest("hex").slice(0, 12);
 }
 
 export const day = (d = new Date()) => d.toISOString().slice(0, 10);
+
+// Headless Claude Code with "--output-format stream-json --verbose" prints one JSON event a line: the
+// result, and rate_limit_event with the week's usage (0 to 1). Returns the result (null without one) and
+// saves the usage as the status line does, so the +5 points stop and the clock see it during a dream.
+export const STREAM = ["--output-format", "stream-json", "--verbose"];
+export function readStream(stdout, dir = inboxDir()) {
+  let result = null;
+  for (const line of String(stdout ?? "").split("\n")) {
+    let e;
+    try {
+      e = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (e?.type === "result") result = e;
+    const used = e?.type === "rate_limit_event" ? e.rate_limit_info?.unifiedWindows?.seven_day?.utilization : null;
+    if (typeof used === "number") {
+      const five = e.rate_limit_info.unifiedWindows.five_hour?.utilization;
+      writeJson(path.join(dir, "usage.json"), { at: new Date().toISOString(), seven_day_used_percentage: Math.round(used * 100), five_hour_used_percentage: typeof five === "number" ? Math.round(five * 100) : null });
+    }
+  }
+  return result;
+}
