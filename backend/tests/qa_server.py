@@ -71,6 +71,9 @@ class ScriptedCoach:
         self.beta = self
         self.messages = self
 
+    def with_options(self, **_):
+        return self
+
     def create(self, *, messages: list[dict], system=(), **_) -> BetaMessage:
         said = [m["content"] for m in messages if m["role"] == "user" and isinstance(m["content"], str)]
         words = set(re.findall(r"[a-z]+", said[-1].lower()))

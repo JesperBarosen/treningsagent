@@ -108,6 +108,34 @@ class PostgresStore:
             self.conn.execute("select set_config('request.jwt.claims', %s, true)", (claims,))
             yield self.conn
 
+    # One run at a time per chat message. Needs migration 20261223200000_chat_runs.sql;
+    # until it runs these raise, and api._only_run goes on without a claim.
+
+    def claim_message(self, message_id: str, run_id: str, seconds: float) -> bool:
+        """Claim the message for this run, for `seconds` on the database's clock.
+        False when another run's claim has not ended. One short transaction, so
+        nothing is held while Claude answers. The user's other ended claims go
+        too, but never by waiting for a row that another request has: two claims
+        that wait for each other are a deadlock, and one would run unclaimed."""
+        values = {"message": message_id, "run": run_id, "seconds": seconds}
+        with self._as_user() as conn:
+            claimed = conn.execute(
+                "insert into public.chat_runs (message_id, run_id, expires_at)"
+                " values (%(message)s, %(run)s, now() + make_interval(secs => %(seconds)s))"
+                " on conflict (user_id, message_id) do update"
+                " set run_id = excluded.run_id, expires_at = excluded.expires_at"
+                " where chat_runs.expires_at <= now() returning run_id", values).fetchone() is not None
+            if claimed:
+                conn.execute(
+                    "delete from public.chat_runs where message_id in (select message_id from public.chat_runs"
+                    " where expires_at <= now() and message_id <> %(message)s for update skip locked)", values)
+            return claimed
+
+    def release_message(self, message_id: str, run_id: str) -> None:
+        """End this run's claim. A claim that another run took over stays."""
+        with self._as_user() as conn:
+            conn.execute("delete from public.chat_runs where message_id = %s and run_id = %s", (message_id, run_id))
+
     # Context tags (N6) need migration 20261115140000_add_session_tags.sql. Until it
     # runs, reads leave tags out and writes drop them, so nothing breaks. "Present"
     # is cached for good; "missing" is checked again after a minute, so a running

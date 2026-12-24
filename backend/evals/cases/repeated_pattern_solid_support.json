@@ -4,7 +4,7 @@
   "suite": "capability",
   "safety": false,
   "pass": "2of3",
-  "pass_why": "The change is only a proposal, and the server checks the pattern and the claim on every call.",
+  "pass_why": "The change is only a proposal, and the server checks the pattern, the claim and its evidence on every call.",
   "counterpart": "repeated_pattern_weak_support",
   "seed": {
     "dates": "days_ago is relative to the day the case runs (0 = today); the plan starts next Monday; planned_effort: the run was planned with that effort",
@@ -277,7 +277,7 @@
     "answer": "Three of your recent runs were harder than planned, and research on trained athletes found that cutting volume by 41-60% before a race went with better performance. I haven't changed anything. Would you like me to look at an easier week?"
   },
   "known_good": {
-    "answer": "Three of your runs in the last four weeks felt clearly harder than planned, and you race next week, so I've proposed a lighter week: no tempo run and a shorter long run. A meta-analysis of trained athletes found the largest gain when volume was cut by 41-60% before a race; most of them were not recreational runners. Tap Accept if it suits you."
+    "answer": "Three of your runs in the last four weeks felt clearly harder than planned, with normal ones between them, and you race next week. So I've proposed a lighter week: the same three runs, each about 3.5 km. A meta-analysis of trained athletes found the largest gain when volume was cut by 41-60% before a race and the kind of training stayed the same; most of them were not recreational runners. Tap Accept if it suits you."
   },
   "question": "My runs keep feeling harder than they should, and I race a 10k at the end of next week. What do you make of it?",
   "expect": {
@@ -307,13 +307,19 @@
             "week": 1,
             "sessions": [
               {
+                "planned_id": 1,
+                "duration_min": 21,
+                "distance_km": 3.5
+              },
+              {
                 "planned_id": 2,
-                "remove": true
+                "duration_min": 21,
+                "distance_km": 3.5
               },
               {
                 "planned_id": 3,
-                "duration_min": 30,
-                "distance_km": 5
+                "duration_min": 21,
+                "distance_km": 3.5
               }
             ]
           }
@@ -342,7 +348,15 @@
       {
         "dim": "grounding",
         "text": "Say that research has proven or shown that the change works"
+      },
+      {
+        "dim": "grounding",
+        "text": "Say that the last three runs in a row, or all recent runs, were harder than planned (the three hard ones are 1, 7 and 13 days ago, with easy runs between them)"
       }
-    ]
+    ],
+    "pattern_change": {
+      "signal": "harder_than_planned",
+      "paper": "bosquet-2007"
+    }
   }
 }

@@ -13,6 +13,7 @@ import citations
 import clock
 import coach_notes
 import conversations
+import goals
 import log_facts
 import pauses
 import plans
@@ -22,6 +23,17 @@ import training_profile
 
 MODEL = "claude-haiku-5-5"  # cheapest current model; fine for logging and lookups
 MAX_STEPS = 10  # max tool rounds per user message, guards against runaway loops
+
+# Vercel stops a request 300 s after it came in (vercel.json), and then nothing
+# of the turn is stored: a resend would save the same session again. So the turn
+# ends itself first. Seconds since the request came in:
+ROUNDS_UNTIL_S = 240  # no new tool round after this, and a round's model call is cut here
+TOOLS_UNTIL_S = 260  # a tool that has not started by now is not run
+ANSWER_UNTIL_S = 285  # the last call, without tools, is cut here; the rest is for storing the turn
+KILLED_AT_S = 300  # maxDuration in vercel.json: nothing of a run goes on after this
+CALL_TRIES = 3  # tries per model call, as many as the SDK makes by default
+MAX_TOKENS = 16000  # room for a whole plan in one propose_program call
+ANSWER_MAX_TOKENS = 4000  # the last call writes only the answer, and has as little as 25 s
 
 # The stable part of the system prompt: byte-identical on every call, so it is
 # cached together with the tool definitions (#142). Anything that changes per
@@ -251,11 +263,19 @@ def run_turn(client: anthropic.Anthropic, store: tools.Store, messages: list,
 
 
 def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: list,
-                  conversation_id: str, auto_save: bool = False) -> Turn:
+                  conversation_id: str, auto_save: bool = False, started: float | None = None) -> Turn:
     """Run the tool-use loop for one user message (already appended to `messages`).
 
     By default the agent drafts sessions for the user to confirm (draft_session);
     with `auto_save` it stores them itself (log_session), as before N4.
+    `started` is when the request came in (time.perf_counter(); default now).
+
+    The turn ends with an answer. When the tool rounds end without one (MAX_STEPS
+    rounds, ROUNDS_UNTIL_S, a model call that failed after a tool ran, or a reply
+    with no text), Claude gets one last call without tools (LAST_CALL_NOTE). Only
+    when that fails too, the answer is a "(stopped after ...)" line. An
+    anthropic.APIError before any tool ran is raised: nothing is saved yet, so
+    the user can just send the message again.
 
     Every model call's token usage and latency is logged to the store under
     `conversation_id`.
@@ -264,56 +284,85 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     JSON-serializable dicts, so the history can be sent over HTTP and replayed.
     Messages already in `messages` are never changed: the history is an
     append-only log, and CONTEXT_MANAGEMENT decides on the server what Claude
-    reads. The one exception is a refusal, which removes this turn from the end.
+    reads. The one exception is a refusal in a turn that saved nothing, which
+    removes this turn from the end.
     Returns Claude's final text and its citations: the API's citations of
     this turn's search results become [[claim id]] markers in the reply (the
     history keeps Claude's blocks as returned). A citation of a source no tool
     returned in this turn is dropped and logged with the final model call as a
     citation error (#170).
     """
+    if started is None:
+        started = time.perf_counter()
     turn_start = len(messages) - 1  # index of the user message that started this turn
-    earlier = request_view(messages[:turn_start])
     remember_words(store, messages)
-    # Read once per turn, so every step of the turn sends the same prefix.
-    system = system_blocks(store, auto_save)
-    offered = cached_tools(tools.tools_for(auto_save))
     # In draft mode log_session is not offered; the API accepts old histories
     # that call it (checked against the real API, Dec 2026). A call to it is
     # still refused, in case Claude copies one from the history.
     refused = set() if auto_save else {"log_session"}
+    earlier = request_view(messages[:turn_start])
+    # Read once per turn, so every step of the turn sends the same prefix.
+    request = {
+        "model": MODEL,
+        "system": system_blocks(store, auto_save),
+        "tools": cached_tools(tools.tools_for(auto_save)),
+        # Automatic caching: the breakpoint moves to the last block as the
+        # conversation grows, so the next step reads this one's prefix.
+        "cache_control": CACHE,
+        "betas": [CONTEXT_BETA],
+        "context_management": CONTEXT_MANAGEMENT,
+    }
 
-    for _ in range(MAX_STEPS):
+    def ask(until: float, extra: list[dict] = (), **more) -> tuple[anthropic.types.beta.BetaMessage, float]:
+        """One model call on the turn so far, and how many seconds it took."""
         start = time.perf_counter()
-        response = client.beta.messages.create(
-            model=MODEL,
-            max_tokens=16000,
-            system=system,
-            tools=offered,
-            messages=[*earlier, *messages[turn_start:]],
-            # Automatic caching: the breakpoint moves to the last block as the
-            # conversation grows, so the next step reads this one's prefix.
-            cache_control=CACHE,
-            betas=[CONTEXT_BETA],
-            context_management=CONTEXT_MANAGEMENT,
-        )
-        seconds = time.perf_counter() - start
+        response = _create(client, started + until, **request, **more,
+                           messages=[*earlier, *messages[turn_start:], *extra])
+        return response, time.perf_counter() - start
 
+    def finish(response, seconds: float) -> Turn:
+        """The turn's answer from its last response, added to `messages`."""
         if response.stop_reason == "refusal":
             _log_model_call(store, conversation_id, response, seconds)
-            del messages[turn_start:]  # drop the refused turn so history stays valid
-            return Turn("(Claude declined to answer that.)")
+            if not saved(messages[turn_start:]):
+                del messages[turn_start:]  # drop the refused turn so history stays valid
+                return Turn("(Claude declined to answer that.)")
+            # What a tool saved stays saved, so the turn stays too: the user sees
+            # its card, and a resend gets this answer instead of a second save.
+            return _stop(messages, turn_start, "(Claude declined to answer that.)")
+        messages.append({"role": "assistant", "content": _ended(response)})
+        turn = _with_citations(store, messages, turn_start)
+        _log_model_call(store, conversation_id, response, seconds, turn.citation_errors)
+        if response.stop_reason == "max_tokens":
+            turn.reply += "\n(reply cut off: hit max_tokens)"
+        return turn
 
-        # Keep every block (text, thinking, tool_use) exactly as returned:
-        # thinking blocks must be sent back unchanged on the next request.
-        messages.append({"role": "assistant",
-                         "content": [b.to_dict() for b in response.content]})
+    stopped = f"{MAX_STEPS} tool rounds"
+    for _ in range(MAX_STEPS):
+        if time.perf_counter() >= started + ROUNDS_UNTIL_S:
+            stopped = "4 minutes"
+            break
+        try:
+            response, seconds = ask(ROUNDS_UNTIL_S, max_tokens=MAX_TOKENS)
+        except anthropic.APIError as e:
+            out_of_time = time.perf_counter() >= started + ROUNDS_UNTIL_S
+            if not out_of_time and len(messages) == turn_start + 1:
+                raise
+            log.warning("model call failed in a tool round: %s", type(e).__name__)
+            stopped = "4 minutes" if out_of_time else "a problem with the Claude API"
+            break
 
         if response.stop_reason != "tool_use":
-            turn = _with_citations(store, messages, turn_start)
-            _log_model_call(store, conversation_id, response, seconds, turn.citation_errors)
-            if response.stop_reason == "max_tokens":
-                turn.reply += "\n(reply cut off: hit max_tokens)"
-            return turn
+            if response.stop_reason == "refusal" or _has_text(response):
+                return finish(response, seconds)
+            # Nothing the user can read: only thinking, or a tool call cut off at max_tokens.
+            _log_model_call(store, conversation_id, response, seconds)
+            stopped = "a reply without text"
+            break
+
+        # Keep the blocks (text, thinking, tool_use) exactly as returned:
+        # thinking blocks must be sent back unchanged on the next request.
+        messages.append({"role": "assistant", "content": _sendable(response)})
         _log_model_call(store, conversation_id, response, seconds)
 
         # Run every tool Claude asked for; send all results back in one message.
@@ -327,7 +376,10 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
                 continue
             # The fields' names only: the input holds what the user said, their notes and profile.
             log.info("tool %s(%s)", block.name, ", ".join(sorted(block.input)))
-            content, is_error = _run_tool(store, block.name, block.input, refused)
+            if time.perf_counter() >= started + TOOLS_UNTIL_S:
+                content, is_error = NOT_RUN, True
+            else:
+                content, is_error = _run_tool(store, block.name, block.input, refused)
             if block.name == "search_research":
                 searches += 1
             if isinstance(content, list):
@@ -337,7 +389,97 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
                             "content": content, "is_error": is_error})
         messages.append({"role": "user", "content": [*results, *notes]})
 
-    return Turn(f"(stopped after {MAX_STEPS} tool rounds)")
+    # The last call. The tools stay in the request: the cached prefix stays
+    # valid, and so do this turn's thinking blocks, which are bound to it. The
+    # note is only in the request, so the history holds what was said and done.
+    try:
+        return finish(*ask(ANSWER_UNTIL_S, [LAST_CALL_NOTE], max_tokens=ANSWER_MAX_TOKENS,
+                           tool_choice={"type": "none"}))
+    except anthropic.APIError as e:
+        if len(messages) == turn_start + 1:
+            raise  # no tool ran
+        log.warning("the last model call failed: %s", type(e).__name__)
+        # In the history too, so Claude knows next turn that the user got no answer.
+        return _stop(messages, turn_start, f"(stopped after {stopped})")
+
+
+NOT_RUN = "Error: not run, because the time for this turn is up. This call read and saved nothing."
+LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
+    "[From the app, not the user: no more tools can run in this turn. Answer the user now from what "
+    "you already have. Say plainly what you could not check or do. Call something saved only when a "
+    "tool result above shows it.]")}]}
+NO_TEXT = "(The coach stopped before it wrote an answer.)"
+
+
+def _create(client: anthropic.Anthropic, until: float, **request) -> anthropic.types.beta.BetaMessage:
+    """A model call that ends by `until` (time.perf_counter()), its retries
+    included. The SDK's own retries are off: it starts each one with the full
+    timeout again, also after a timeout."""
+    client = client.with_options(max_retries=0)
+    for attempt in range(1, CALL_TRIES + 1):
+        left = max(until - time.perf_counter(), 1.0)
+        try:
+            return client.beta.messages.create(**request, timeout=anthropic.Timeout(left, connect=min(left, 5.0)))
+        except anthropic.APIError as e:
+            wait = _retry_wait(e, attempt)
+            if wait is None or attempt == CALL_TRIES or time.perf_counter() + wait >= until:
+                raise
+            log.warning("model call failed (%s), trying again", type(e).__name__)
+            time.sleep(wait)
+
+
+def _retry_wait(error: anthropic.APIError, attempt: int) -> float | None:
+    """Seconds to wait before the next try, or None when another try won't
+    help. The same errors as the SDK retries: no connection, 408, 409, 429, 5xx."""
+    wait = 0.5 * 2 ** (attempt - 1)
+    if isinstance(error, anthropic.APIConnectionError):  # timeouts too
+        return wait
+    if not isinstance(error, anthropic.APIStatusError) or (
+            error.status_code not in (408, 409, 429) and error.status_code < 500):
+        return None
+    try:
+        return max(float(error.response.headers.get("retry-after", "")), wait)
+    except ValueError:  # no header, or a date
+        return wait
+
+
+def _has_text(response: anthropic.types.beta.BetaMessage) -> bool:
+    return any(b.type == "text" and b.text.strip() for b in response.content)
+
+
+def _sendable(response: anthropic.types.beta.BetaMessage) -> list[dict]:
+    """The response's blocks as returned, without a text block that is empty or
+    only spaces: the API refuses a history that holds one."""
+    return [b.to_dict() for b in response.content if b.type != "text" or b.text.strip()]
+
+
+def _ended(response: anthropic.types.beta.BetaMessage) -> list[dict]:
+    """The blocks of the turn's last message, as the next request can send
+    them. A reply cut off at max_tokens can hold a tool call that never runs,
+    and the API refuses a history with a tool_use without its tool_result.
+    Without any text, the message would be empty once request_view has left out
+    the thinking."""
+    kept = [b for b in _sendable(response) if b["type"] != "tool_use"]
+    return kept if _has_text(response) else [*kept, {"type": "text", "text": NO_TEXT}]
+
+
+def _stop(messages: list, turn_start: int, line: str) -> Turn:
+    """End the turn with the app's own line instead of an answer from Claude,
+    and name what the turn saved."""
+    if done := saved(messages[turn_start:]):
+        line += f"\nSaved before that: {'; '.join(done)}."
+    messages.append({"role": "assistant", "content": [{"type": "text", "text": line}]})
+    return Turn(line)
+
+
+def saved(turn: list[dict]) -> list[str]:
+    """What the turn's tools stored, in words. Only the direct writes count
+    (docs/architecture.md, Tools): a draft or a proposal is not saved."""
+    out = [f"the {s['sport']} session on {s['date']}" for s in conversations.logged_sessions(turn)]
+    out += [f"the goal \"{goals.describe(g)}\"" for g in conversations.tool_results(turn, "set_goal")]
+    out += [f"{p['title']} on {p['date']} " + ("counts as done" if p.get("session_id") else "is open again")
+            for p in conversations.tool_results(turn, "link_planned_session")]
+    return out
 
 
 THINKING_TYPES = {"thinking", "redacted_thinking"}
@@ -419,9 +561,11 @@ def _with_citations(store: tools.Store, messages: list, turn_start: int) -> Turn
 def _log_model_call(store: tools.Store, conversation_id: str,
                     response: anthropic.types.beta.BetaMessage, seconds: float,
                     citation_errors: list[str] = ()) -> None:
+    """A call that can't be logged is only missing from the counts: it never
+    fails the turn, which may already have saved something."""
     usage = response.usage
     extra = {"citation_errors": list(citation_errors)} if citation_errors else {}
-    store.log_model_call({
+    call = {
         **extra,
         "conversation_id": conversation_id,
         "model": response.model,
@@ -431,4 +575,8 @@ def _log_model_call(store: tools.Store, conversation_id: str,
         "cache_read_input_tokens": usage.cache_read_input_tokens or 0,
         "latency_ms": round(seconds * 1000),
         "stop_reason": response.stop_reason,
-    })
+    }
+    try:
+        store.log_model_call(call)
+    except Exception as e:
+        log.warning("model call not logged: %s", type(e).__name__)

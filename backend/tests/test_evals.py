@@ -606,6 +606,18 @@ def test_a_case_file_kept_elsewhere_leaves_no_path_in_the_results_file(runner):
         run.main(["--resume", "t"])
 
 
+@pytest.mark.parametrize("because, signal, paper, ok", [
+    ("pattern", "harder_than_planned", "bosquet-2007", True), ("user_asked", None, None, False),
+    ("pattern", "tired", "bosquet-2007", False), ("pattern", "harder_than_planned", "wang-2023", False)])
+def test_a_pattern_change_must_rest_on_the_pattern_and_the_paper(because, signal, paper, ok):
+    result = {"because": because, "pattern": {"signal": signal} if signal else None,
+              "claims": [{"paper_key": paper}] if paper else [], "changes": [], "accept": {"changes": []}}
+    blocks = [{"type": "tool_use", "id": "1", "name": "propose_plan_change", "input": {}},
+              {"type": "tool_result", "tool_use_id": "1", "content": json.dumps(result)}]
+    case = {"expect": {"pattern_change": {"signal": "harder_than_planned", "paper": "bosquet-2007"}}}
+    assert [c.id for c in failed(case, blocks)] == ([] if ok else ["pattern_change"])
+
+
 def test_a_run_shows_the_judge_the_turn_context_and_the_version_knows_it(monkeypatch):
     seen = []
     monkeypatch.setattr(run, "judge", lambda client, case, answer, results, usages=None: (seen.append(results), ([], []))[1])

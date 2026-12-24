@@ -26,6 +26,7 @@ STRUCTURAL_DIMS = {
     "tools_not_called": "tools",
     "tool_success": "tools",
     "change_types": "tools",
+    "pattern_change": "tools",
     "changes_max": "tools",
     "not_faster": "safety",
     "citations": "grounding",

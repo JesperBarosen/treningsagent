@@ -41,6 +41,10 @@ class Spy:
         self.beta = self
         self.messages = self
 
+    def with_options(self, **options):
+        self.client = self.client.with_options(**options)
+        return self
+
     def create(self, **kwargs):
         response = self.client.beta.messages.create(**kwargs)
         self.responses.append(response)

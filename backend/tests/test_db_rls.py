@@ -52,6 +52,7 @@ TABLES = {
     # No update policy or grant: a stored chat is append-only.
     "conversations": "created_at",
     "conversation_events": "role",
+    "chat_runs": "expires_at",
 }
 
 
@@ -99,6 +100,8 @@ def seed(conn: psycopg.Connection, uid: str) -> dict[str, int]:
                               " values (%s, gen_random_uuid()) returning id")["id"]
     one("insert into public.conversation_events (user_id, conversation_id, seq, role, content)"
         " values (%s, %s, 0, 'user', '\"Hello\"') returning seq", ids["conversation"])
+    one("insert into public.chat_runs (user_id, message_id, run_id, expires_at)"
+        " values (%s, gen_random_uuid(), gen_random_uuid(), now()) returning message_id")
     return ids
 
 
