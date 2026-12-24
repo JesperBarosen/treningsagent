@@ -133,6 +133,9 @@ def test_an_empty_library_searches_live_and_says_only_live_papers_may_be_cited()
     assert [p["source"] for p in papers] == ["pmid:90000004"]
     assert papers[0]["title"].endswith("· not reviewed")
     assert research.NOTE_ONLY_LIVE in notes["text"] and "live_note" not in result
+    # The rule-source route comes first: named last, and only as an exception, the coach stopped using it.
+    route, rule = notes["text"].index("call propose_rule_source"), notes["text"].index("don't build a plan or set a number")
+    assert route < rule
     assert store.claimed == 1
 
 

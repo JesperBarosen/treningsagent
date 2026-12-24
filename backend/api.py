@@ -6,6 +6,7 @@ pyproject.toml, limits in vercel.json); see docs/deploy.md.
 
 import json
 import logging
+import time
 import uuid
 from datetime import date, timedelta
 from typing import Literal
@@ -151,43 +152,117 @@ def get_store(user: dict = Depends(auth.get_user)) -> Iterator[db.PostgresStore]
         conn.close()
 
 
+async def came_in() -> float:
+    """When the request came in, for the turn's time limit (chat.ROUNDS_UNTIL_S)."""
+    return time.perf_counter()
+
+
 @app.post("/chat")
 def post_chat(
     req: ChatRequest,
+    # First: FastAPI fills these in order, and signing in and opening the
+    # database take time that Vercel's limit counts too.
+    started: float = Depends(came_in),
     client: anthropic.Anthropic = Depends(get_client),
     store: db.PostgresStore = Depends(get_store),
 ) -> ChatResponse:
     """One message. The server's log is what Claude reads and what the turn is
     added to; when that fails the chat goes on with the client's history
     (conversations.py)."""
+    with _only_run(store, req.message_id, started):
+        return _answer(req, started, client, store)
+
+
+ANSWER_POLL_S = 2  # how often a second run of a message looks if the first is done
+RUN_FROM_S = 120  # a run that would start later than this has too little time left for its tools
+
+
+@contextmanager
+def _only_run(store, message_id: uuid.UUID | None, started: float) -> Iterator[None]:
+    """One run at a time for a message. The app offers "Send again" 60 s after a
+    reload, when the first run may still be going: both would save the session.
+    So the second one waits, and then finds the first one's answer in the log.
+    When its own time is up first, there is no answer yet (_no_answer_yet).
+
+    The first run claims the message with a row that ends when Vercel would have
+    killed that run (store.claim_message), so a crash never blocks it for longer,
+    and nothing holds a database connection while Claude answers. When the
+    database gives no claim, the chat goes on without: then two runs can both
+    save, and the user sees both sessions and can remove one."""
+    if message_id is None:  # an app from before the id
+        yield
+        return
+    message, run = str(message_id), str(uuid.uuid4())
+    claimed = waiting = warned = False
+    while not claimed:
+        try:
+            claimed = store.claim_message(message, run, started + chat.KILLED_AT_S - time.perf_counter())
+            waiting = waiting or not claimed
+        except psycopg.Error as e:  # the class only: the message can hold a host or an id
+            if not warned:
+                log.warning("no claim on a chat message: %s", type(e).__name__)
+                warned = True
+            if not waiting:
+                break  # otherwise the other run was still going: ask again
+        if not claimed:
+            if time.perf_counter() + ANSWER_POLL_S >= started + chat.ANSWER_UNTIL_S:
+                raise _no_answer_yet()
+            time.sleep(ANSWER_POLL_S)
+    try:
+        yield
+    finally:
+        if claimed:
+            try:
+                store.release_message(message, run)
+            except psycopg.Error as e:  # it ends by itself
+                log.warning("a claim was not released: %s", type(e).__name__)
+
+
+def _no_answer_yet() -> HTTPException:
+    """The app looks for a stored answer after a status from 500, and offers to
+    send the message again with the same id."""
+    return HTTPException(503, "The coach has no answer to this message yet. Send it again.")
+
+
+def _answer(req: ChatRequest, started: float, client: anthropic.Anthropic, store) -> ChatResponse:
     turn_of_chat = _open_chat(store, req)
     if (known := conversations.answered(turn_of_chat, req.message_id)) is not None:
         return _stored_answer(store, turn_of_chat, known)
+    if time.perf_counter() - started > RUN_FROM_S:  # it waited for a run that died
+        raise _no_answer_yet()
     # Global budget, then the user's own limits, before Claude is called (limits.py).
     limits.check_chat(store)
     messages = [*turn_of_chat.messages, {"role": "user", "content": req.message}]
     turn_start = len(messages) - 1
     try:
-        turn = chat.run_turn_full(client, store, messages, turn_of_chat.id, auto_save=req.auto_save)
+        turn = chat.run_turn_full(client, store, messages, turn_of_chat.id, auto_save=req.auto_save,
+                                  started=started)
     except anthropic.APIError as e:
         raise HTTPException(502, f"Claude API error: {e.message}") from e
     new = messages[turn_start:]
     shown = {"reply": turn.reply, "citations": turn.citations, **conversations.cards(new)}
-    if not new:  # refused: the turn is not part of the chat
+    if not new:  # refused, and nothing was saved: the turn is not part of the chat
         saved = conversations.Saved(turn_of_chat.readable and not turn_of_chat.pending,
                                     updated_at=conversations.updated_at(turn_of_chat.events))
         return _chat_response(turn_of_chat, saved, messages, shown)
-    try:
-        saved = conversations.save_turn(store, turn_of_chat,
-                                        conversations.turn_events(new, shown, req.message_id))
-    except conversations.Conflict:
-        # The same message sent twice, and the other one was first: its answer counts.
-        again = _open_chat(store, req)
-        if (known := conversations.answered(again, req.message_id)) is not None:
-            return _stored_answer(store, again, known)
-        raise HTTPException(409, "This chat changed on another device while the coach answered. "
-                                 "Load it again and resend your message.") from None
-    return _chat_response(turn_of_chat, saved, messages, shown)
+    events = conversations.turn_events(new, shown, req.message_id)
+    for _ in range(conversations.APPEND_TRIES):
+        try:
+            saved = conversations.save_turn(store, turn_of_chat, events)
+            return _chat_response(turn_of_chat, saved, messages, shown)
+        except conversations.Conflict:
+            turn_of_chat = _open_chat(store, req)
+            # The same message ran twice after all (_only_run had no claim), and the
+            # other answer was first: it counts. What this run saved stays: the user
+            # can remove a session that is there twice, but not get back a lost one.
+            if (known := conversations.answered(turn_of_chat, req.message_id)) is not None:
+                return _stored_answer(store, turn_of_chat, known)
+            # Another device wrote in the chat. A turn that saved something goes
+            # after that: a resend would save it twice.
+            if not chat.saved(new):
+                break
+    raise HTTPException(409, "This chat changed on another device while the coach answered. "
+                             "Load it again and resend your message.")
 
 
 def _open_chat(store, req: ChatRequest) -> conversations.Chat:

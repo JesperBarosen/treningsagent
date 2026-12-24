@@ -22,6 +22,7 @@ exits 1, unless --accept lists that answer.
 import argparse
 import json
 import sys
+import time
 import uuid
 from datetime import date
 
@@ -75,7 +76,7 @@ def record(client, conn, question_id: str) -> tuple[dict, float]:
             demo_fixture.athlete(store, with_plan=question_id != "plan")
             ids = fixture_ids(store)
             request = api.ChatRequest(message=QUESTIONS[question_id])
-            response = api.post_chat(request, client, store).model_dump(mode="json")
+            response = api.post_chat(request, time.perf_counter(), client, store).model_dump(mode="json")
         history = chat.request_view(response.pop("history"))
         response = {**with_fixture_ids(response, ids), "history": history}
         answer = {"id": question_id, "question": QUESTIONS[question_id], "model": chat.MODEL,
