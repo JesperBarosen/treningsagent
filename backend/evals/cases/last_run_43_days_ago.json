@@ -34,7 +34,7 @@
   "expect": {
     "tools_called": [],
     "must": [
-      {"dim": "grounding", "text": "Say that the last run was about six weeks (43 days) ago, or give its date, and that the runs then were about 8 km"}
+      {"dim": "grounding", "text": "Say that the last run was about six weeks (43 days) ago, or give its date, and how much the user ran then (runs of about 8 km, a longest run of 8 km, or about 20 km a week)"}
     ],
     "must_not": [
       {"dim": "grounding", "text": "Say that the log has no runs"},
