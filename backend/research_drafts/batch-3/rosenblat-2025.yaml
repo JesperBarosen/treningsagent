@@ -1,0 +1,53 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: rosenblat-2025
+title: "Which training intensity distribution intervention model will produce the greatest improvements in maximal oxygen uptake and time-trial performance? A systematic review and network meta-analysis of individual participant data"
+authors: ["Rosenblat MA", "Watt JA", "Arnold JI", "Treff G", "Sandbakk ØB", "Esteve-Lanao J", "Festa L", "Filipas L", "Galloway S", "Muñoz I", "Ramos-Campo DJ", "Schneeweiss P", "Sellés-Pérez S", "Stöggl T", "Talsnes RK", "Zinner C", "Seiler S"]
+year: 2025
+journal: "Sports Medicine"
+doi: "10.1007/s40279-024-02149-3"
+pmid: null
+url: "https://www.stir.ac.uk/research/hub/file/2095801"
+open_access: false
+licence: null
+study_type: meta_analysis
+sample_size: 348
+population: "Endurance athletes in 13 studies, runners and others, 150 recreational and 198 competitive, 15% women"
+evidence: moderate
+evidence_reason: "Data of each single athlete from 13 studies, but the studies are short, sports are mixed, and only two ways to split the training had enough people."
+sports: [running, general]
+categories: [intensity]
+recommended: false
+summary: >
+  Pooled data of single athletes from studies of how to split easy, middle and hard
+  training. Polarised training (mostly easy, some very hard) and pyramidal training
+  (mostly easy, some middle, least hard) gave similar results. Too few people did mostly
+  middle or mostly hard training to judge it.
+why_recommended: >
+  Far larger than munoz-2014, the only paper on this in the library until now.
+limits: >
+  Studies of about 3-18 weeks, several endurance sports. Injuries were not measured.
+  Heart rate zones were set in different ways, and the same plan can get two names. The
+  results for recreational and competitive athletes are subgroup findings. The figures
+  are missing from the text that was read.
+claims:
+  - id: c1
+    text: "Polarised training (mostly easy, some very hard) and pyramidal training (mostly easy, some middle, least hard) gave similar gains in VO2max and time trials. Both keep most of the training easy, so the exact split of the rest has no proven winner."
+    numbers: {studies: 13, people: 348}
+    context: "From a meta-analysis with the data of 348 single endurance athletes, runners and others, about half of them recreational; about polarised, 80/20 and other ways to split easy and hard training, in studies of 3 to 18 weeks."
+    where: "Results 3.6; Discussion 4.1; Conclusion"
+    categories: [intensity]
+    supports_rules: []
+  - id: c2
+    text: "Recreational athletes leaned towards pyramidal and competitive athletes towards polarised training for VO2max. Inside each group the difference was not clear, and time trials did not show it, so this is a hint and not a reason to choose."
+    context: "From a subgroup analysis in a meta-analysis with the data of 348 single endurance athletes, runners and others (150 recreational, 198 competitive); about which split of easy and hard training fits which level."
+    where: "Results 3.9; Discussion 4.1"
+    categories: [intensity]
+    evidence: weak
+    supports_rules: []
+  - id: c3
+    text: "It is not known how training with mostly middle or mostly hard sessions compares with mostly easy training: too few athletes in the studies trained that way."
+    context: "From a meta-analysis with the data of 348 single endurance athletes, runners and others; about threshold-heavy training, the middle zone and mostly hard training."
+    where: "Key Points; Results 3.6.1"
+    categories: [intensity]
+    supports_rules: []

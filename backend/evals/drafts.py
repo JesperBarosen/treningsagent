@@ -2,6 +2,7 @@
 
     cd backend && python -m evals.drafts load batch-3      # the library and the drafts, into the local database
     cd backend && python -m evals.drafts unload            # the reviewed library only, again
+    cd backend && python -m evals.drafts check batch-3 --papers <folder>   # find each number in the paper's own text
 
 A batch is a folder in backend/research_drafts/ with one YAML file per paper
 (<key>.yaml), the retrieval questions that go with it (<key>.queries.json), and
@@ -83,13 +84,61 @@ def library(keys: list[str], extra: list[dict] | None = None) -> research.Memory
     return research.MemoryLibrary(found + [p for p in extra or [] if p["key"] not in keys])
 
 
+WORDS = {w: n for n, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
+NUMBER = re.compile(r"\d+(?:[.,·]\d+)?")
+
+
+def numbers_in(text: str) -> set[float]:
+    """Every number in a text, also "1,904" and "seven". No signs: a paper may
+    write a gain as a negative effect size, which a script can't judge."""
+    found = {float(re.sub("[,·]", ".", m)) for m in NUMBER.findall(text)}
+    found |= {float(m.replace(",", "")) for m in re.findall(r"\d{1,3}(?:,\d{3})+", text)}
+    return found | {float(WORDS[w]) for w in re.findall(r"[a-z]+", text.lower()) if w in WORDS}
+
+
+def missing_numbers(claim: dict, paper_text: str) -> list[str]:
+    """The numbers of a claim (text, context, numbers) that the paper does not
+    have, also not when one of its numbers is rounded. A person looks at each:
+    a sum or a conversion is fine when the review table says so."""
+    there = numbers_in(paper_text)
+    own = NUMBER.findall(f"{claim['text']} {claim['context']}") + [str(abs(v)) for v in (claim.get("numbers") or {}).values()]
+
+    def known(n: str) -> bool:
+        n = n.replace(",", ".")
+        digits = len(n.partition(".")[2])
+        return any(round(p, digits) == float(n) for p in there)
+    return sorted({n for n in own if not known(n)}, key=float)
+
+
+def check(batch: str, folder_of_texts: Path) -> int:
+    count = 0
+    for paper in papers(batch):
+        path = folder_of_texts / f"{paper['key']}.txt"
+        if not path.exists():
+            print(f"{paper['key']}: no {path.name}")
+            count += 1
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for claim in paper["claims"]:
+            if missing := missing_numbers(claim, text):
+                print(f"{paper['key']}:{claim['id']}: not in the paper: {', '.join(missing)}")
+                count += 1
+    print(f"{count} to look at")
+    return 1 if count else 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.drafts", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("load", help="load the library and one batch into the local database").add_argument("batch")
     sub.add_parser("unload", help="make the local database match research-library/papers again")
+    c = sub.add_parser("check", help="list the numbers in the claims that the paper's text does not have")
+    c.add_argument("batch")
+    c.add_argument("--papers", type=Path, required=True, help="a folder with <key>.txt for each paper (never in the repo)")
     args = parser.parse_args(argv)
+    if args.command == "check":
+        return check(args.batch, args.papers)
     env.load()
     try:
         local_db.require_local()

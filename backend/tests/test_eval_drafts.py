@@ -85,6 +85,14 @@ def test_a_library_holds_the_named_papers_and_the_extra_ones(batch):
         drafts.library(["nobody-1900"])
 
 
+def test_a_number_that_the_paper_does_not_have_is_found():
+    text = "In 1,904 runners (seven trials) strength rose by 12.4 ± 8.4% (ES = −0.469)."
+    good = {"text": "Strength rose by about 12% in 7 trials.", "context": "1904 runners.", "numbers": {"effect": 0.47, "es": -0.469}}
+    assert drafts.missing_numbers(good, text) == []
+    assert drafts.missing_numbers({**good, "text": "Strength rose by 21% in 7 trials."}, text) == ["21"]
+    assert drafts.missing_numbers({**good, "numbers": {"effect": 0.496}}, text) == ["0.496"]
+
+
 def test_a_batch_brings_questions_and_new_labels(batch):
     q = {"id": "new", "lang": "en", "split": "check", "sport": None, "tags": [], "query": "x", "gold": {"draft-2026:c1": 2}}
     (batch / "draft-2026.queries.json").write_text(json.dumps({"queries": [q]}), encoding="utf-8")

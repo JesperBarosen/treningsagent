@@ -1,0 +1,61 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: george-2024
+title: "Criteria and Guidelines for Returning to Running Following a Tibial Bone Stress Injury: A Scoping Review"
+authors: ["George ERM", "Sheerin KR", "Reid D"]
+year: 2024
+journal: "Sports Medicine"
+doi: "10.1007/s40279-024-02051-y"
+pmid: "39141251"
+pmcid: "PMC11393297"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11393297/"
+open_access: true
+licence: "CC BY"
+study_type: narrative_review
+sample_size: 50            # papers, not participants; a scoping review has no own study type
+population: "50 papers on stress injury of the shin bone in runners, other athletes and soldiers; 39 are reviews or commentaries"
+evidence: weak
+evidence_reason: "It collects advice that is almost all expert opinion. No study in it compared two plans for the return."
+sports: [running]
+categories: [return_to_training, injury]
+recommended: false
+summary: >
+  A review of what papers recommend for the return to running after a stress injury of
+  the shin bone. Walking and daily life must be pain-free first. Then a common start is
+  short runs with walking between, every other day. Pain guides each step, and some
+  sites need a scan first.
+why_recommended: >
+  It collects 50 papers on one common and serious running injury, and it says plainly
+  how thin the evidence is.
+limits: >
+  One injury only: stress injury of the tibia, not shin splints and not other bones.
+  Nearly all steps are opinion. It gives no number of weeks before the first run. A
+  clinician has to say where the injury is and when running can start.
+claims:
+  - id: c1
+    text: "Before the first run after a stress injury of the shin bone, walking and daily life should be free of pain. Papers ask for 2 to 28 pain-free days, so there is no agreed number, and a health professional should clear the start."
+    numbers: {pain_free_days_low: 2, pain_free_days_high: 28}
+    context: "From a scoping review of 50 papers on stress injury (stress reaction or stress fracture) of the shin bone in runners and other athletes, most of them expert commentaries; about when running can start again."
+    where: "Results, Symptom Resolution and Table 3; Discussion"
+    categories: [return_to_training, injury]
+    supports_rules: []
+  - id: c2
+    text: "A common start after a stress injury of the shin bone is runs of 30-60 seconds at a slow pace with about 60 seconds of walking between, every other day. Add distance before speed. This is expert opinion: no study compared it with another plan."
+    numbers: {run_seconds_low: 30, run_seconds_high: 60, recovery_seconds: 60}
+    context: "From a scoping review of 50 papers on stress injury (stress reaction or stress fracture) of the shin bone in runners and other athletes; about the first walk-run sessions, after a health professional has cleared the start."
+    where: "Discussion, Considerations 1 and 2; Table 4"
+    categories: [return_to_training, injury]
+    supports_rules: []
+  - id: c3
+    text: "If the injured spot on the shin bone hurts during or after a run, rest until the pain is gone and start again at a lower level. The rule of adding 10% a week has no research that validates it here, so the pace has to be individual."
+    numbers: {rule_pct: 10}
+    context: "From a scoping review of 50 papers on stress injury of the shin bone in runners and other athletes, most of them expert commentaries; about how fast to build up running again, and about the 10% rule."
+    where: "Discussion, Consideration 2; Key Points"
+    categories: [return_to_training, injury, progression]
+    supports_rules: []
+  - id: c4
+    text: "The place of a stress injury in the shin bone matters. At the front of the bone the risk is high, and a scan should show healing before running starts. Only a health professional can say which place it is."
+    context: "From a scoping review of 50 papers on stress injury (stress reaction or stress fracture) of the shin bone in runners and other athletes; about high-risk and low-risk sites. Expert agreement, not tested in trials."
+    where: "Discussion, Evidence of Radiological Healing; Table 3"
+    categories: [return_to_training, injury]
+    supports_rules: []
