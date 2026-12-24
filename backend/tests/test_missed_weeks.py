@@ -355,6 +355,79 @@ def test_with_pain_in_the_chat_a_change_is_judged_by_what_was_run(store):
             propose(store, longer, today=WEEK3, injury_or_pain=said, pain_level=2)
 
 
+def _run_without_distance(store, plan, weeks, minutes):
+    for s in plan["sessions"]:
+        if s["week"] in weeks:
+            logged = log_run(store, date.fromisoformat(s["date"]), None, duration_min=minutes)
+            next(p for p in store.planned_rows if p["id"] == s["id"])["session_id"] = logged
+
+
+def test_a_run_that_stopped_early_counts_by_its_minutes_when_something_hurts(store):
+    """R33: without a distance it counted as the whole planned run."""
+    plan = build(store)
+    _run_without_distance(store, plan, (1, 2), 10)
+    assert now(store, plan) is None
+    _hurt(store, "injury in the profile")
+    found = now(store, plan)
+    assert found["allowed_km"] < 14 and found["allowed_run_km"] <= 6.6
+    store.__init__()
+    plan = build(store)
+    _run_without_distance(store, plan, (1, 2), 90)  # longer than planned is no more km than planned
+    _hurt(store, "injury in the profile")
+    assert now(store, plan) is None
+
+
+def test_the_coach_knows_what_fits_if_something_hurts(store):
+    """R36: pain said only in the chat."""
+    plan = build(store)
+    run_week(store, plan, 1, 0.75)
+    run_week(store, plan, 2, 0.75)
+    told = plans.coach_context(store, WEEK3)
+    assert "too long now" not in told and "Only if something hurts or they are ill now: Week 3 has 21.3 km" in told
+    _hurt(store, "injury in the profile")
+    told = plans.coach_context(store, WEEK3)
+    assert "too long now" in told and "Only if something hurts" not in told
+
+
+def test_runs_already_missed_this_week_are_nothing_to_build_from_when_something_hurts(store):
+    """R37: the current week counted as planned until its last run was done."""
+    plan = build(store)
+    run_week(store, plan, 1)
+    friday = MONDAY + timedelta(days=11)
+    easy3 = session(plan, "Easy run", 3)
+    longer = [{"type": "edit", "planned_id": easy3["id"], "target": {**easy3["target"], "distance_km": 6.7, "duration_min": 40}}]
+    assert propose(store, longer, today=friday)["change_proposal"]
+    _hurt(store, "injury in the profile")
+    with pytest.raises(ValueError, match="L1b"):
+        propose(store, longer, today=friday)
+
+
+def test_the_coach_gets_the_lower_limit_too_when_the_week_is_already_too_long(store):
+    """R44: week 1 was run and the lighter week 2 was not."""
+    plan = build(store)
+    store.plan_rows[0]["week_meta"] = [{**w, "kind": "deload" if w["index"] in (2, 4) else "build"}
+                                       for w in store.plan_rows[0]["week_meta"]]
+    run_week(store, plan, 1)
+    told = plans.coach_context(store, WEEK3)
+    assert "up to 20.4 km" in told and "Only if something hurts or they are ill now: Week 3" in told
+    _hurt(store, "injury in the profile")
+    assert "Only if something hurts" not in plans.coach_context(store, WEEK3)
+
+
+def test_a_missed_long_run_this_week_never_counts_when_something_hurts(store):
+    """R48 and R49: enough other km in the week hid it."""
+    plan = build(store)
+    friday = MONDAY + timedelta(days=11)
+    run_week(store, plan, 1)
+    for day in (7, 8, 9, 10):
+        log_run(store, MONDAY + timedelta(days=day), 5)
+    row, planned = store.plan_rows[0], store.planned_rows
+    tempo = session(plan, "Tempo run", 2)
+    found = plans.real_running(row, planned, store.rows, friday, hurting=True)
+    assert tempo["id"] in found["not_run"] and 2 not in found["bases"]
+    assert plans.real_running(row, planned, store.rows, friday) is None
+
+
 def test_a_missed_lighter_week_is_no_free_rest_when_something_hurts(store):
     plan = build(store)
     meta = [{**w, "kind": "deload" if w["index"] in (2, 4) else "build"} for w in store.plan_rows[0]["week_meta"]]

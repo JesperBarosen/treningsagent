@@ -1197,7 +1197,7 @@ PROPOSE_PLAN_CHANGE = {
         "guardrails (L1a, L1b, L2, days, sessions a week) on "
         "the plan after the changes and refuses a change that adds a rule break: then tell the user "
         "plainly what can't be done, or propose a smaller change, never change the rules. A change that only makes sessions shorter, easier or skips "
-        "them is never refused (with sore fingers, a hangboard session can only get shorter, not other hangs), and needs no change to any other session or week. A week's running may "
+        "them is never refused (with sore fingers, a hangboard session can only get shorter, not other hangs, and other workout words for a hard run need a clearly shorter run), and needs no change to any other session or week. A week's running may "
         "grow by more than 10%, up to 30% (also over the full week two before it), only with faster_than_default; "
         "with pain, an injury in the profile or a recent injury break it stays at 10%. For a faster week say that it is faster than the "
         "cautious default and that they can ask for the slower version, and never call 30% safe or proven. If the user "
@@ -1260,7 +1260,7 @@ PROPOSE_PROFILE_UPDATE = {
         "The app shows the change with Save and Dismiss. Include only the fields that change, "
         "with what the user said; never guess. injuries replaces the whole list, so include the "
         "ones that stay. For an injury, record the body part, pain 0-10 and their own words. "
-        "Call it once per turn. Nothing changes until the user taps Save. Afterwards say the "
+        "Call it once per turn. Only this call makes the card: never write that you proposed a change, or that one waits for Save, before you have called it in this turn. Nothing changes until the user taps Save. Afterwards say the "
         "change is proposed and waits for Save; never say you removed, added, updated or changed it."
     ),
     "input_schema": {
@@ -1302,7 +1302,8 @@ PROPOSE_NOTE = {
         "order. Facts with a profile field go to propose_profile_update instead: injury or pain, longest run, weekly km, "
         "climbing level, sessions a week, training days, other sports, goals, years of training, equipment, time for one "
         "session, and practical limits such as 'can't train before 9'. Not for one single day, nor for what the log, "
-        "the plan or a note already says. The app shows a card with Save, Edit and Dismiss. Nothing is remembered until the "
+        "the plan or a note already says. The app shows a card with Save, Edit and Dismiss. Only this call makes "
+        "the card: never write that you suggest a note, or that one waits for Save, before you have called it in this turn. Nothing is remembered until the "
         "user taps Save, so say that you suggest noting it and that it waits for Save."
     ),
     "input_schema": {

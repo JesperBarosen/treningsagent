@@ -170,4 +170,8 @@ def patterns_context(store, today: date | None = None) -> str:
     if not lines:
         return ""
     return (f"\nPatterns in the log, counted by the app over the last {PATTERN_DAYS} days (use these counts, never your "
-            "own; anything not here is no pattern yet):\n- " + "\n- ".join(lines))
+            "own; anything not here is no pattern yet):\n- " + "\n- ".join(lines)
+            + "\nWhen the user asks how training feels, or about one of these patterns, call search_research for what helps, "
+            "not for the cause: a lighter week when the athlete feels fatigued, or how to build up when training feels easy. "
+            "Does a claim fit, and are sessions left in the plan? Then propose a small change with propose_plan_change (because "
+            "pattern), and cite the claim. Otherwise propose nothing, and ask one question about the pattern.")

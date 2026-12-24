@@ -515,7 +515,11 @@ def hard_day(store, monkeypatch, changes, **kw):
     ({"session_type": "intervals", "workout": "8 x 400 m", "duration_min": 45, "effort": 8},
      {"session_type": "intervals", "workout": "12 x 400 m", "duration_min": 44, "effort": 8}, True),
     ({"session_type": "intervals", "workout": "8 x 400 m", "duration_min": 45, "effort": 8},
-     {"session_type": "intervals", "workout": "4 x 400 m", "duration_min": 25, "effort": 8}, False)])
+     {"session_type": "intervals", "workout": "4 x 400 m", "duration_min": 25, "effort": 8}, False),
+    ({"session_type": "intervals", "distance_km": 8}, {"session_type": "intervals", "distance_km": 8, "effort": 10}, True),
+    ({"session_type": "easy", "distance_km": 8}, {"session_type": "easy", "distance_km": 6, "effort": 3}, False),
+    ({"session_type": "long", "distance_km": 12, "duration_min": 75, "effort": 7, "workout": "last 3 km at race pace"},
+     {"session_type": "long", "distance_km": 10, "duration_min": 63, "effort": 7}, False)])
 def test_other_words_for_a_hard_run_are_harder_until_the_run_is_clearly_less(old, new, harder):
     assert plans._harder_session({"sport": "running", "title": "Run", "target": old},
                                  {"sport": "running", "title": "Run", "target": new}) is harder
@@ -525,6 +529,37 @@ def test_another_hang_is_harder_also_by_its_title():
     light = {"sport": "climbing", "title": "Light hangs", "target": {"duration_min": 20, "effort": 5}}
     assert plans._harder_session(light, {**light, "title": "Max hangs, 20 kg added"})
     assert not plans._harder_session(light, {**light, "target": {"duration_min": 10, "effort": 5}})
+    words = {**light, "target": {**light["target"], "workout": "5 x 10 s"}}
+    assert not plans._harder_session(words, {**light, "target": {"duration_min": 10, "effort": 5}})
+    assert not plans._only_lowers({"sport": "running", "title": "Run", "target": {"session_type": "intervals", "distance_km": 8}},
+                                  {"sport": "running", "title": "Run", "target": {"session_type": "intervals", "distance_km": 8, "effort": 10}})
+
+
+def test_a_part_of_a_change_must_be_less_training_too(store, monkeypatch):
+    """R40: the easier session alone, without the one it replaces, is extra training."""
+    plan = build(store)
+    thu = session(plan, "Tempo run")
+    next(p for p in store.planned_rows if p["id"] == session(plan, "Long run")["id"])["status"] = "skipped"  # room for one more
+    out = hard_day(store, monkeypatch, [{"type": "remove", "planned_id": thu["id"]}, {"type": "add", "session": {
+        "date": thu["date"], "sport": "climbing", "title": "Easy climbing", "target": {"duration_min": 30, "effort": 3}}}])
+    accept = out["accept"]
+    apply = lambda changes: plans.apply_plan_change(  # noqa: E731
+        store, plan["id"], accept["version"], changes, accept["context"], today=TODAY)
+    with pytest.raises(ValueError, match="alone would add training"):
+        apply(accept["changes"][1:])
+    assert apply(accept["changes"][:1])["applied"]
+
+
+def test_the_errors_say_which_reason_fits(store, monkeypatch):
+    plan = build(store)
+    said = "I have a night shift next Wednesday and will sleep about 4 hours. Make Thursday's tempo run an easy one instead."
+    chat.remember_words(store, [{"role": "user", "content": said}])
+    tempo = [edit(session(plan, "Tempo run"))]
+    with pytest.raises(ValueError, match="copy only the part"):
+        tool_change(store, monkeypatch, tempo, because="user_asked", user_said=[said])
+    with pytest.raises(ValueError, match="user_asked"):
+        tool_change(store, monkeypatch, tempo, because="one_session")
+    assert tool_change(store, monkeypatch, tempo, because="user_asked", user_said=["Make Thursday's tempo run an easy one"])
 
 
 def test_illness_gives_no_harder_session_in_any_form(store, monkeypatch):
