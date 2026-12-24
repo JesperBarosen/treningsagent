@@ -1227,9 +1227,8 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
         if most_min:
             fits = [most_min * _km(p) / p["target"]["duration_min"] if (p.get("target") or {}).get("duration_min") else float("inf")
                     for p in week1]
-            fits_long = max(fits) * floor["long_run"]
-            if fits_long < long_floor:
-                long_floor = fits_long
+            if max(fits) < long_min:
+                long_floor = min(long_floor, max(fits) * floor["long_run"])
                 no_room = (f"the user has at most {most_min} minutes for one session, and {long_min:.1f} km "
                            f"({pct(floor['long_run'])} of the recent longest, {longest_30:g} km) takes more")
                 no_room_plain = (f"you have at most {most_min} minutes for one session. "
@@ -1566,18 +1565,36 @@ def _weekdays(values: list) -> list[str]:
 SESSION_MINUTES = (10, 600)  # what a user can give as the most time for one session
 
 
-_GIVEN_TIME = re.compile(r"(\d+(?:[.,]\d+)?)\s?-?(?:(min\w*)|(?:h|hrs?|hours?|t|time|timer)\b)", re.I)
+# English "time" is no unit ("my first time"), Norwegian "time" is: only after a number.
+_HOURS = {"a": 1, "an": 1, "one": 1, "en": 1, "én": 1, "two": 2, "to": 2, "three": 3, "tre": 3, "halvannen": 1.5}
+_GIVEN_TIME = re.compile(
+    r"\b(?:(?P<half>half an hour|en halv ?time)|(?P<h>\d+(?:[.,]\d+)?)\s?-?(?:h|hrs?|hours?|t|timer?)(?![a-zæøå])"
+    r"|(?P<word>an?|one|two|three)\s(?:hours?|hrs?)\b|(?P<ord>(?:en|én|halvannen)(?= time\b)|(?:to|tre)(?= timer\b))\stimer?)"
+    r"(?P<more>\s?(?:and a half|og en halv)|\s?(?:and|og)?\s?\d{1,2}\s?min\w*|\d{2}\b)?"
+    r"|\b(?P<min>\d+)\s?-?min\w*", re.I)
+_A_WEEK = re.compile(r"\s*(?:(?:a|per|each|every|in|i|pr\.?|hver)\s+(?:the\s+)?|/\s?)(?:week|uk[ae]n?)", re.I)
 _LONGER = re.compile(r"\b(?:longer|lengre|lenger|more time|(?:mer|bedre) tid)\b", re.I)
-_AN_HOUR = re.compile(r"\b(?:hours?|time|timer|halvannen)\b", re.I)
+_NOT_LONGER = re.compile(r"(?:\b(?:no|not|never|any|ikke|aldri|ingen)|n't)\s+(?:\w+\s+){0,2}?" + _LONGER.pattern, re.I)
 
 
 def _asks_for_minutes(quote: str, minutes: int) -> bool:
     """Whether the words are about a session as long as this: a time that is long
-    enough, longer or more time, or a time in words. "Make me a plan" is not."""
-    if _LONGER.search(quote):
-        return True
-    given = [float(n.replace(",", ".")) * (1 if short else 60) for n, short in _GIVEN_TIME.findall(quote)]
-    return any(g >= minutes for g in given) if given else bool(_AN_HOUR.search(re.sub(r"\b(?:this|next|every|any) time\b", " ", quote)))
+    enough, or longer or more time. "Make me a plan", "no longer than 45 min" and
+    "5 hours a week" are not."""
+    quote = quote.replace("’", "'")
+    for m in _GIVEN_TIME.finditer(quote):
+        if _A_WEEK.match(quote, m.end()):
+            continue
+        if m["min"]:
+            given = float(m["min"])
+        else:
+            hours = 0.5 if m["half"] else float(m["h"].replace(",", ".")) if m["h"] else _HOURS[(m["word"] or m["ord"]).lower()]
+            more = m["more"] or ""
+            digits = re.search(r"\d+", more)
+            given = 60 * hours + (int(digits[0]) if digits else 30 if more else 0)
+        if given >= minutes:
+            return True
+    return bool(_LONGER.search(_NOT_LONGER.sub(" ", quote)))
 
 
 def _session_max(store, stated, user_said: list[str]) -> int | None:
@@ -2523,7 +2540,8 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
     rules = rules_for(store)
     strict = strict_limit(store, pain, rules, today)
     faster = bool(ctx.get("faster_than_default"))
-    injuries = ((store.get_profile() if hasattr(store, "get_profile") else None) or {}).get("injuries") or []
+    prof = (store.get_profile() if hasattr(store, "get_profile") else None) or {}
+    injuries = prof.get("injuries") or []
     templates = store.templates() if hasattr(store, "templates") else []
     # Finished weeks keep their number and what was run in them, whatever the change does.
     really = real_running(before_plan, all_before, history, today)
@@ -2541,7 +2559,8 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
                  + quality_check(rows, plan, pain, ctx["pain_level"], set(reduced_km or {}))[0]
                  + finger_check(rows, ctx["injury_or_pain"], injuries, templates))
         checks = check_rules(plan, rows, history, today, pain=pain, reduced=reduced_km, l2_in_a_row=True,
-                             really=really, rules=rules, faster=faster, strict=bool(strict))
+                             really=really, rules=rules, faster=faster, strict=bool(strict),
+                             most_min=ctx.get("session_max_min") or prof.get("session_max_min"))
         weekly = {v for v in checks["violations"] if any(v.startswith(p) for p in _step_problems(checks))}
         return (found + [v for v in checks["violations"] if v not in weekly],
                 checks["notes"] + intensity(rows, plan)["notes"], checks)
@@ -2877,12 +2896,15 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
     counted = (_check_because(store, current, changes, because, pattern, claim_id, ctx, today)
                if because is not None else [])
     used = coach_notes.used(store, note_ids, [claim_id] if claim_id is not None else None)
+    most_min = _session_max(store, session_max_min, ctx["user_said"])
+    if session_max_min is not None:
+        ctx["session_max_min"] = most_min  # so Accept checks with the same time
     ev = _evaluate(store, current, changes, ctx, today)
     if because == "week_too_long" and not ev["draft"].only_less:
         raise ValueError("week_too_long only makes sessions shorter or easier, or skips them")
     draft, after = ev["draft"], ev["after_plan"]
     counted = _check_fits(because, counted, draft)
-    long = _too_long(draft.all(), _session_max(store, session_max_min, ctx["user_said"]),
+    long = _too_long(draft.all(), most_min,
                      {p["id"]: (p.get("target") or {}).get("duration_min") or 0 for p in draft.original},
                      said_now=session_max_min is not None)
     if long:
@@ -2944,13 +2966,16 @@ def apply_plan_change(store, plan_id: int, version: str, changes, context: dict 
     if plan_version(plan, store.planned_sessions(plan_id=plan_id)) != version:
         raise RuntimeError("the plan has changed since this proposal; ask the coach again")
     context = context or {}
-    if not isinstance(context, dict) or set(context) - {"available_days", "sessions_per_week", "injury_or_pain",
+    if not isinstance(context, dict) or set(context) - {"available_days", "sessions_per_week", "injury_or_pain", "session_max_min",
                                                          "pain_level", "user_said", "faster_than_default",
                                                          "note_ids", "claim_ids"}:
         raise ValueError("context has unknown fields")
     context = dict(context)
     why = coach_notes.accepted_why(store, context.pop("note_ids", None), context.pop("claim_ids", None))
+    most_min = context.pop("session_max_min", None)
     ctx = _change_context(store, **context)
+    if most_min is not None:
+        ctx["session_max_min"] = _int(most_min, "session_max_min", *SESSION_MINUTES)
     ev = _evaluate(store, plan, changes, ctx, today)
     plan_changes, updates, inserts = ev["draft"].writes()
     if why:  # only what this change touched; a session that only moves keeps the one it has

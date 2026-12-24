@@ -98,20 +98,27 @@ export function ProfileForm({
   } satisfies ProfileChanges;
   // Only what the user changed goes out: a longest run that is sent counts as said today.
   const [saved, setSaved] = useState(values);
+  // Fields that go out even when they look the same: the user said it again, or a save
+  // failed and may have been stored all the same.
+  const [again, setAgain] = useState<string[]>([]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (bad) return;
     setBusy(true);
     setError(null);
+    const changed = Object.fromEntries(
+      Object.entries(values).filter(
+        ([k, v]) => again.includes(k) || JSON.stringify(v) !== JSON.stringify(saved[k as keyof typeof values]),
+      ),
+    );
     try {
-      const changed = Object.fromEntries(
-        Object.entries(values).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(saved[k as keyof typeof values])),
-      );
       await onSave(changed);
       setSaved(values);
+      setAgain([]);
       setEditing(null);
     } catch (err) {
+      setAgain(Object.keys(changed));
       setError(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
     } finally {
       setBusy(false);
@@ -229,7 +236,11 @@ export function ProfileForm({
             <label htmlFor="pf-longest" className={LABEL}>
               Longest recent run (km)
             </label>
-            <input id="pf-longest" inputMode="decimal" value={longest} onChange={(e) => setLongest(e.target.value)}
+            <input id="pf-longest" inputMode="decimal" value={longest}
+              onChange={(e) => {
+                setLongest(e.target.value);
+                setAgain((a) => [...a, "longest_run_km"]);
+              }}
               className={FIELD} {...SENSITIVE} />
           </div>
           <div>

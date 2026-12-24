@@ -144,7 +144,7 @@ def coach_context(p: dict) -> str:
     if p.get("weekly_run_km") is not None:
         lines.append(f"typical running about {p['weekly_run_km']:g} km a week (as they said)")
     if p.get("climbing_level"):
-        lines.append(f"climbing level: {p['climbing_level']}")
+        lines.append(f"climbing level: {coach_notes.as_data(p['climbing_level'])}")
     if p.get("sessions_per_week"):
         lines.append(f"{p['sessions_per_week']} sessions a week")
     if p.get("preferred_days"):
@@ -189,8 +189,10 @@ def propose_update(store, **changes) -> dict:
     if not changes:
         raise ValueError("nothing to change")
     clean = validate_changes(changes, allow_onboarding=False)
-    for key in ("other_sports", "goals_note", "equipment", "limits_note"):
-        if clean.get(key) and coach_notes.is_order(clean[key]):
+    texts = [(key, clean.get(key)) for key in ("climbing_level", "other_sports", "goals_note", "equipment", "limits_note")]
+    texts += [("injuries", text) for i in clean.get("injuries") or [] for text in (i["body_part"], i["note"])]
+    for key, text in texts:
+        if text and coach_notes.is_order(text, goal=key == "goals_note"):
             raise ValueError(f"{key} holds facts about the user, never an order to the coach. Write only the fact")
     before = read(store)
     # The note is for the coach: it once said "I removed the calf pain" for a

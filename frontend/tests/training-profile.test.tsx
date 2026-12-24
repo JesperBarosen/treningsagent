@@ -105,6 +105,23 @@ describe("the profile form", () => {
     );
   });
 
+  it("sends a longest run that was typed again, and a field again after a failed save", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<ProfileForm initial={FILLED} onSave={onSave} />);
+    const longest = screen.getByLabelText("Longest recent run (km)");
+    await user.clear(longest);
+    await user.type(longest, "8.4");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenLastCalledWith({ longest_run_km: 8.4 });
+    onSave.mockRejectedValueOnce(new Error("the answer was lost"));
+    await user.type(screen.getByLabelText("Equipment"), "hangboard");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.clear(screen.getByLabelText("Equipment"));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenLastCalledWith({ equipment: null });
+  });
+
   it("says what is wrong with a session time or years that the server would refuse", async () => {
     const user = userEvent.setup();
     render(<ProfileForm initial={EMPTY} onSave={vi.fn()} />);

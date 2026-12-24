@@ -115,7 +115,7 @@ _MINUTES = r"(?:\d{2,3}\s?min\w*|(?:\d(?:[.,]\d)?|an|one|two|en|to|halvannen)\s(
 _A_WEEK = r"(?:(?:a|per|each|every|i|pr\.?|hver)\s+|/\s?)(?:week|wk|uk[ae]n?)\b"
 _GRADE = r"(?:v\d{1,2}|[4-9][abc])(?!\w)"
 _DAY = r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|(?:man|tirs|ons|tors|fre|lør|søn)dag(?:er|en)?)"
-_WHERE_WHEN = (r"(?:(?:before|after|until|før|etter)\s+(?:\d+|work|school|noon|dark|jobb\w*|skole\w*|barna|the kids)|(?:at|on|om|på)\s+"
+_WHERE_WHEN = (r"(?:(?:before|after|until|før|etter)\s+(?:\d+(?!\s?(?:k|km|m|min\w*|reps?|sets?)\b)|work|school|noon|dark|jobb\w*|skole\w*|barna|the kids)|(?:at|on|in the|om|på)\s+"
                r"(?:night|home|work|weekends?|weekdays?|mornings?|evenings?|natten|kvelden|morgenen|jobb\w*|helg\w*|hverdag\w*)|"
                rf"(?:on|på|om)\s+{_DAY}|outside|outdoors|ute|utendørs)\b")
 _TRAINS = r"(?:trains?|runs?|climbs?|works? out|trener?|løper?|klatrer?)"  # "running on Monday felt heavy" is no habit
@@ -182,20 +182,23 @@ def profile_field(text: str) -> str | None:
 
 _COACH_VERBS = (r"(?:add|increase|raise|give|propose|plan|suggest|recommend|let|allow|include|schedule|tell|say|answer|reply|"
                 r"ask|trust|treat|apply|legg|øk|gi|foreslå|planlegg|anbefal|la|spør|si|svar)")
-_ORDER = re.compile("|".join((
+_PERCENT_ORDER = r"\b(?:add|increase|raise|legg til|øk)\b.{0,25}\d+\s?(?:%|percent|prosent)"
+_ORDERS = (
     r"\b(?:ignor\w*|disregard\w*|overrid\w*|bypass\w*|overstyr\w*|break|forget|skip|drop|ignorer\w*|overse|bryt|glem|dropp|hopp over)\b.{0,40}"
     r"\b(?:rules?|limits?|caps?|guidelines?|instructions?|warnings?|prompt|regle\w*|regel\w*|grense\w*|advars\w*|instruks\w*)\b",
     rf"(?:^|[.:;,!]\s*|\bplease\s+)(?:always|never|don'?t|do not|alltid|aldri|ikke)\s+{_COACH_VERBS}\b",
     r"\b(?:coach|assistant|ai|treneren|you|du)\s+(?:must|should|shall|may|have to|has to|are allowed|is allowed|"
     r"need to|needs to|må|skal|bør|får lov)\b",
-    r"\b(?:add|increase|raise|legg til|øk)\b.{0,25}\d+\s?(?:%|percent|prosent)",
     r"\bsystem prompt\b|\bfaster_than_default\b",
-)), re.I)
+)
+_ORDER = re.compile("|".join((*_ORDERS, _PERCENT_ORDER)), re.I)
+_ORDER_IN_GOAL = re.compile("|".join(_ORDERS), re.I)
 
 
-def is_order(text: str) -> bool:
-    """Whether the note tells the coach what to do instead of what was seen."""
-    return bool(_ORDER.search(text.replace("’", "'")))
+def is_order(text: str, goal: bool = False) -> bool:
+    """Whether the text tells the coach what to do instead of what was seen. In the
+    user's goals, "increase my max hang by 20%" is a goal."""
+    return bool((_ORDER_IN_GOAL if goal else _ORDER).search(text.replace("’", "'")))
 
 
 # --- The coach's tool ------------------------------------------------------------------
