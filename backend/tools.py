@@ -1286,7 +1286,7 @@ PROPOSE_NOTE = {
         "observation in a short sentence, in the user's language and close to their words, never a guess or an "
         "order. Facts with a profile field go to propose_profile_update instead: injury or pain, longest run, weekly km, "
         "climbing level, sessions a week, training days, other sports, goals. Not for one single day, nor for what the log, "
-        "the plan or a note already says. The app shows a card with Save, Edit and Dismiss. Nothing is remembered until the "
+        "the plan or a note already says. The app shows a card with Save, Edit and Dismiss. Only this call makes the card: never write that you suggest a note, or that one waits for Save, before you have called it in this turn. Nothing is remembered until the "
         "user taps Save, so say that you suggest noting it and that it waits for Save."
     ),
     "input_schema": {

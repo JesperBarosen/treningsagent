@@ -517,7 +517,9 @@ def hard_day(store, monkeypatch, changes, **kw):
     ({"session_type": "intervals", "workout": "8 x 400 m", "duration_min": 45, "effort": 8},
      {"session_type": "intervals", "workout": "4 x 400 m", "duration_min": 25, "effort": 8}, False),
     ({"session_type": "intervals", "distance_km": 8}, {"session_type": "intervals", "distance_km": 8, "effort": 10}, True),
-    ({"session_type": "easy", "distance_km": 8}, {"session_type": "easy", "distance_km": 6, "effort": 3}, False)])
+    ({"session_type": "easy", "distance_km": 8}, {"session_type": "easy", "distance_km": 6, "effort": 3}, False),
+    ({"session_type": "long", "distance_km": 12, "duration_min": 75, "effort": 7, "workout": "last 3 km at race pace"},
+     {"session_type": "long", "distance_km": 10, "duration_min": 63, "effort": 7}, False)])
 def test_other_words_for_a_hard_run_are_harder_until_the_run_is_clearly_less(old, new, harder):
     assert plans._harder_session({"sport": "running", "title": "Run", "target": old},
                                  {"sport": "running", "title": "Run", "target": new}) is harder

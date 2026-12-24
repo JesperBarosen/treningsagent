@@ -2833,7 +2833,7 @@ def _harder_session(old: dict, new: dict, templates: list[dict] = ()) -> bool:
     if (more(a.get("effort"), b.get("effort")) or more(a.get("distance_km"), b.get("distance_km")) or more(load_a, load_b)
             or not known and more(a.get("duration_min"), b.get("duration_min"))):
         return True
-    return _is_hard(new) and words and not _less_work(a, b)
+    return _is_hard(new) and bool(words and b.get("workout")) and not _less_work(a, b)
 
 
 def _adds_training(before: list[dict], after: list[dict], home: dict[int, date], templates: list[dict] = ()) -> bool:
