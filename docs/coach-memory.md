@@ -1,6 +1,6 @@
 # What the coach remembers
 
-The coach can suggest short notes about the user, such as "Sleeps badly before night shifts". A note is a dated observation, not a rule and not an instruction. With no notes, the coach works exactly as before. Code: `backend/coach_notes.py`, table `coach_notes`.
+The coach can suggest short notes about the user, such as "Sleeps badly before night shifts". A note is a dated observation, not a rule and not an instruction. With no notes and no pattern in the log, the coach gets the same context as before. Code: `backend/coach_notes.py`, table `coach_notes`.
 
 ## The rules
 
@@ -12,15 +12,15 @@ The coach can suggest short notes about the user, such as "Sleeps badly before n
 
 ## What may change a plan
 
-`propose_plan_change` needs `because`, and the server checks it, the same way for more training and for less:
+`propose_plan_change` needs `because`, and the server checks it:
 
 | `because` | What the server checks |
 | --- | --- |
 | `user_asked` | `user_said` holds words that stand in the user's own messages in this chat: at least one quote of three words, or a whole message. |
-| `pain_or_illness` | Pain is stated or in the profile, an injury or illness break is on, or a quote of the user names pain or illness. |
+| `pain_or_illness` | Pain is stated or in the profile, an injury or illness break is on, or a quote of the user names pain or illness ("no pain today" does not). Only for less: easier, shorter, skipped, or an easier session in its place. |
 | `week_too_long` | The app itself finds a planned week that is too long now, and the change only makes sessions shorter or easier. |
 | `one_session` | Only the next open session is edited, moved or removed. |
-| `pattern` | The same signal in at least 3 sessions on 3 days in the last 28 days, and `claim_id` is a library claim that `search_research` returned in this turn. A PubMed paper that nobody has reviewed does not count. |
+| `pattern` | The same signal in at least 3 sessions on 3 days in the last 28 days, and `claim_id` is a library claim that `search_research` returned in this turn. A PubMed paper that nobody has reviewed does not count. Tired, sore, bad sleep, heat, stress and `harder_than_planned` can only give less. `easier_than_planned` can also give more. An effort pattern changes only its own sport. |
 
 A refusal tells the coach to ask one question instead. This comes on top of the guardrails and loosens none of them.
 
@@ -30,7 +30,7 @@ What the server can't check: that the quoted words really ask for this change, t
 
 ## Why this session?
 
-`planned_sessions.why` holds `{"notes": [ids], "claims": [ids]}` for the sessions that an accepted plan or change added or changed. The ids are checked when the coach proposes and again at Accept, and looked up at every read. So a deleted note is gone there too.
+`planned_sessions.why` holds `{"notes": [ids], "claims": [ids]}` for the sessions that an accepted plan or change added or changed. A later change of the session's sport or target, without a new reason, clears it. The ids are checked when the coach proposes and again at Accept, and looked up at every read. So a deleted note is gone there too.
 
 ## Defaults without a source
 
@@ -39,7 +39,7 @@ These are our choices, not findings: 90 days until a note is old, 3 sessions on 
 ## Privacy
 
 - RLS lets a user reach only their own notes. The app's role can write only the columns it needs, and the notes go when the user is deleted.
-- Notes go to Claude in the context, like the profile. They go to no other service: `search_research` refuses a query that shares 4 or more words in a row with any note (all the words of a shorter note), before Voyage or Europe PMC is asked. A note told in other words is not caught. The tool's description asks for general words.
+- Notes go to Claude in the context, like the profile. They go to no other service: `search_research` refuses a query that shares 4 or more words in a row with any note (all the words of a shorter note, unless it has only general training words such as "Long runs"), before Voyage or Europe PMC is asked. A note told in other words is not caught. The tool's description asks for general words.
 - No log line holds a note or the profile. The loop logs the name of a tool and of its fields, and for a tool that broke the error's class and place, without its message. The note queries drop a database error's details, which can hold the row. `httpx` and `anthropic` log only warnings.
 - A stored chat keeps what the user and the coach wrote, also the card with a suggested note. Deleting a note does not change old chats. Deleting the chat does.
 

@@ -106,7 +106,8 @@ export function NotesView() {
               onCancel={closeForm}
               onSave={async (values) => {
                 const note = await createNote(values);
-                setNotes((all) => [note, ...(all ?? [])]);
+                // The same words again give the note that is there already.
+                setNotes((all) => [note, ...(all ?? []).filter((n) => n.id !== note.id)]);
                 setNotice("Note saved.");
                 closeForm();
               }}

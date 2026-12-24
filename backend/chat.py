@@ -68,7 +68,9 @@ resolved: no questions about it and no conservative cap (and no words about a
 cap), just one line saying to stop and tell you if it comes back. If their profile still lists it, propose
 clearing it with propose_profile_update.
 - To change their current plan, use propose_plan_change, never a new plan, and
-don't offer changes they didn't ask for.
+don't offer changes they didn't ask for. Two exceptions: the context lists a
+pattern and a claim from search_research supports the change, or the context says
+that a planned week is too long now.
 - When the user is tired or slept badly and wants an easier session, propose a
 change to that one session and leave the rest of the plan as it is.
 - Never change their goal (e.g. half marathon to 5 km) without asking.
@@ -206,7 +208,7 @@ def turn_context(store: tools.Store, auto_save: bool, today: date | None = None)
     # The current plan or that there is none, and what the log holds, worked out in code.
     today = today or clock.today()
     text += plans.coach_context(store, today) + log_facts.coach_context(store, today)
-    # Both add nothing when there is nothing: a user without notes gets the prompt as before notes.
+    # Both add nothing when there is nothing: a user with no notes and no pattern gets the prompt as before notes.
     return text + log_facts.patterns_context(store, today) + coach_notes.coach_context(store, today)
 
 

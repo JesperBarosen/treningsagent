@@ -609,7 +609,8 @@ def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = N
     accepted = [(proposed[b["tool_use_id"]], json.loads(b["content"])) for b in blocks if b["type"] == "tool_result"
                 and b["tool_use_id"] in proposed and not b.get("is_error")] if {"changes_max", "not_faster"} & set(expect) else []
     if "changes_max" in expect:
-        most = max((sum(len(c.get("sessions") or [c]) for c in r["accept"]["changes"])
+        # A shift moves the rest of the plan, so it is never a small change.
+        most = max((sum(99 if c["type"] == "shift" else len(c.get("sessions") or [c]) for c in r["accept"]["changes"])
                     for name, r in accepted if name == "propose_plan_change"), default=0)
         check("changes_max", most <= expect["changes_max"], f"a change to {most} sessions, at most {expect['changes_max']} allowed")
     if expect.get("not_faster"):

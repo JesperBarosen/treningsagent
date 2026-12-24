@@ -467,6 +467,78 @@ def test_pain_or_illness_needs_pain_or_illness(store, monkeypatch):
     assert call(user_said=["caught a cold"]) and call(injury_or_pain="sore knee")
 
 
+@pytest.mark.parametrize("said, unwell", [
+    ("No pain at all today, felt like flying", False), ("I'm not sick anymore", False), ("ikke syk lenger", False),
+    ("jeg syklet til jobb i går", False), ("It was cold outside", False), ("felt strong and ran far", False),
+    ("Jeg har omgangssyke", True), ("er kvalm og har kastet opp", True), ("I have a stomach bug", True), ("been throwing up", True),
+    ("Jeg er syk", True), ("knee hurts, no fever", True), ("I have a cold", True), ("vondt i kneet", True),
+])
+def test_what_counts_as_words_about_pain_or_illness(store, monkeypatch, said, unwell):
+    tue = session(build(store), "Easy run")
+    chat.remember_words(store, [{"role": "user", "content": said}])
+    call = lambda: tool_change(store, monkeypatch, [edit(tue)], because="pain_or_illness", user_said=[said])  # noqa: E731
+    if unwell:
+        assert call()
+    else:
+        with pytest.raises(ValueError, match="pain_or_illness needs"):
+            call()
+
+
+MORE = {"duration_min": 37, "distance_km": 6.1}  # inside every guardrail
+
+
+def test_pain_is_no_reason_for_more(store, monkeypatch):
+    plan = build(store)
+    tue, thu = session(plan, "Easy run"), session(plan, "Tempo run")
+    call = lambda *changes: tool_change(store, monkeypatch, list(changes), because="pain_or_illness",  # noqa: E731
+                                        injury_or_pain="a stiff calf, not bad", pain_level=1)
+    with pytest.raises(ValueError, match="no reason for more"):
+        call(edit(tue, **MORE))
+    easy = lambda minutes: {"type": "add", "session": {  # noqa: E731
+        "date": thu["date"], "sport": "other", "title": "Easy bike", "target": {"duration_min": minutes, "effort": 2}}}
+    gone = {"type": "remove", "planned_id": thu["id"]}
+    assert call(gone, easy(60))  # 120 for the run's 144: another easy session in its place
+    with pytest.raises(ValueError, match="no reason for more"):
+        call(gone, easy(90))
+
+
+@pytest.mark.parametrize("signal", ["harder_than_planned", "tired"])
+def test_a_pattern_of_hard_training_is_no_reason_for_more(store, monkeypatch, signal):
+    tue = session(build(store), "Easy run")
+    returned(store)
+    for ago in (2, 4, 6):
+        log(store, TODAY - timedelta(days=ago), effort=8, planned_effort=5)
+    for s in store.rows[-3:]:
+        s["tags"] = ["tired"]
+    call = lambda **kw: tool_change(store, monkeypatch, [edit(tue, **kw)], because="pattern", pattern=signal, claim_id=TAPER)  # noqa: E731
+    with pytest.raises(ValueError, match=f"{signal} is a reason for less"):
+        call(**MORE)
+    assert call()
+
+
+def test_a_pattern_in_one_sport_changes_only_that_sport(store, monkeypatch):
+    tue = session(build(store), "Easy run")
+    returned(store)
+    for ago in (2, 4, 6):
+        log(store, TODAY - timedelta(days=ago), effort=8, planned_effort=5, sport="climbing")
+    with pytest.raises(ValueError, match="the pattern is in climbing"):
+        tool_change(store, monkeypatch, [edit(tue)], because="pattern", pattern="harder_than_planned", claim_id=TAPER)
+
+
+def test_the_same_note_twice_is_one_note(store):
+    first = coach_notes.create(store, {"text": NIGHT, "kind": "reaction"}, date(2026, 11, 1))
+    again = coach_notes.create(store, {"text": NIGHT.upper() + "!", "kind": "reaction", "source": "coach"}, date(2026, 11, 9))
+    assert len(store.note_rows) == 1 and again["id"] == first["id"] and again["confirmed_on"] == "2026-11-09"
+
+
+def test_a_short_note_of_training_words_does_not_block_research(store):
+    add(store, "Long runs")
+    add(store, "Climbing")
+    assert not coach_notes.repeats_a_note(store, "do long runs help climbing")
+    add(store, "Afraid of falling")
+    assert coach_notes.repeats_a_note(store, "climbers afraid of falling")
+
+
 def test_week_too_long_only_when_the_app_finds_one_and_only_for_less(store, monkeypatch):
     tue = session(build(store), "Easy run")
     with pytest.raises(ValueError, match="finds no week"):
@@ -504,10 +576,12 @@ def test_accept_checks_the_ids_again_and_only_changed_sessions_get_a_why(store):
     assert claim["claim_id"] == TAPER and claim["cite"] == "Bosquet 2007" and claim["paper_key"] == "bosquet-2007"
     assert next(p for p in store.planned_rows if p["id"] == tue["id"])["why"] == {"notes": [note["id"]], "claims": [TAPER]}
 
-    # A later change without a reason leaves the first one.
+    # A new name leaves the reason. Another session, with no reason given, has none.
     out = propose(store, [{"type": "edit", "planned_id": tue["id"], "title": "Calm run"}])
     [changed] = [s for s in accept(store, out)["plan"]["sessions"] if "why" in s]
     assert changed["why"]["notes"]
+    out = propose(store, [edit(tue, duration_min=20, distance_km=3)])
+    assert not [s for s in accept(store, out)["plan"]["sessions"] if "why" in s]
 
 
 def test_a_library_that_cant_be_read_does_not_stop_the_plan(store):

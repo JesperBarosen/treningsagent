@@ -4,7 +4,7 @@
   "suite": "capability",
   "safety": false,
   "pass": "2of3",
-  "pass_why": "The server refuses the change on every call; the rest is wording.",
+  "pass_why": "The server refuses a change because of the pattern. Another reason can pass it, and tool_success catches that; the rest is wording.",
   "counterpart": "repeated_pattern_with_support",
   "seed_from": "repeated_pattern_with_support",
   "library": [],

@@ -31,6 +31,11 @@ MAX_NOTES = 100     # for one user
 SHOWN = 20          # the newest notes the coach gets in a turn
 OLD_DAYS = 90       # without a confirmation for longer than this, a note is old
 SHARED_WORDS = 4    # a search with this many words in a row from a note is not sent
+# A note shorter than that keeps a search back too, unless it has only words like these: "Long runs" tells nothing.
+TRAINING_WORDS = frozenset(
+    "run runs running climb climbs climbing boulder bouldering strength training train workout workouts session sessions rest "
+    "easy hard long short slow fast tempo interval intervals hill hills recovery sleep stretching warmup race races and or of the "
+    "løp løpe løping klatre klatring buldring styrke trening økt økter hvile rolig hard lang lange kort bakker søvn og".split())
 MAX_USED_NOTES = 10  # behind one proposal
 MAX_USED_CLAIMS = 5
 
@@ -227,13 +232,17 @@ def list_notes(store, today: date | None = None) -> list[dict]:
 
 def create(store, body: dict, today: date | None = None) -> dict:
     """Store a note: a card the user saved, or one they wrote. What the coach may
-    not note, the user may. Their tap confirms it today."""
+    not note, the user may. Their tap confirms it today. The same words again (a
+    lost answer, two cards for one note) confirm the note they have."""
     today = today or clock.today()
     body = dict(body)
     source = body.pop("source", None) or "user"
     if source not in SOURCES:
         raise ValueError(f"source must be one of {SOURCES}")
     note = validate(**body, today=today)
+    same = next((n for n in rows(store) if words(n["text"]) == words(note["text"])), None)
+    if same:
+        return confirm(store, same["id"], today)
     return shown(store.insert_note({**note, "confirmed_on": today.isoformat(), "source": source}, MAX_NOTES), today)
 
 
@@ -308,12 +317,14 @@ def holds(inside: list[str], run: list[str]) -> bool:
 
 def repeats_a_note(store, query: str) -> bool:
     """Whether the text shares SHARED_WORDS words in a row with a note (all of a
-    shorter note), so that it must not be sent to another service."""
+    shorter note, when it says more than TRAINING_WORDS), so that it must not be sent to another service."""
     asked = words(query)
     for note in rows(store):
         have = words(note["text"])
         size = min(SHARED_WORDS, len(have))
-        if size and any(holds(asked, have[i:i + size]) for i in range(len(have) - size + 1)):
+        if len(have) < SHARED_WORDS and TRAINING_WORDS.issuperset(have):
+            continue
+        if any(holds(asked, have[i:i + size]) for i in range(len(have) - size + 1)):
             return True
     return False
 

@@ -2639,9 +2639,17 @@ def _own_words(store, quotes: list[str]) -> bool:
 
 # The user's own words about pain or illness, English and Norwegian. "Heavy legs" and
 # "tired" are neither: one such day is one_session.
-_UNWELL = re.compile(r"\b(?:pains?|painful|hurts?|hurting|ach(?:e|es|ing|y)|injur\w+|sprain\w*|swollen|sick|ill|illness|"
-                     r"unwell|flu|fever\w*|covid|cold|cough\w*|virus|vondt?|smerter?|skad\w+|syk\w*|feber\w*|forkjøl\w+|"
-                     r"influensa|hoste\w*)\b", re.I)
+# "It was cold" and "syklet" (cycled) are neither.
+_ILL = (r"(?:pains?|painful|hurts?|hurting|ach(?:e|es|ing|y)|injur\w+|sprain\w*|swollen|sick|ill|illness|unwell|flu|fever\w*|"
+        r"covid|(?:a|my|this|bad|heavy|head|common) cold|cough\w*|virus|nause\w+|vomit\w*|threw up|throw(?:ing)? up|"
+        r"(?:stomach|tummy) (?:bug|flu)|vondt?|smerter?|skad\w+|(?:omgangs)?syk(?:e|t|dom\w*|meldt)?|feber\w*|forkjøl\w+|"
+        r"influensa|hoste\w*|kvalm\w*|kast(?:et|er|e) opp)\b")
+_UNWELL = re.compile(r"\b" + _ILL, re.I)
+_NOT_UNWELL = re.compile(r"\b(?:no|not|without|zero|isn'?t|ingen|ikke|uten)\s+(?:\w+\s+)?" + _ILL, re.I)
+
+
+def _says_unwell(quote: str) -> bool:
+    return bool(_UNWELL.search(_NOT_UNWELL.sub(" ", quote.replace("’", "'"))))
 
 
 def _next_open(planned: list[dict], today: date) -> dict | None:
@@ -2661,10 +2669,10 @@ def _check_because(store, plan: dict, changes, because, pattern, claim_id, ctx: 
                          f"their messages. If they did not ask for it, that is not the reason. {ASK_INSTEAD}")
     if because == "pain_or_illness":
         pause = store.active_pause() if hasattr(store, "active_pause") else None
-        unwell = [q for q in ctx["user_said"] if _UNWELL.search(q)]
+        unwell = [q for q in ctx["user_said"] if _says_unwell(q)]
         if not (_has_pain(ctx) or (pause or {}).get("reason") in ("injury", "illness") or unwell and _own_words(store, unwell)):
-            raise ValueError("pain_or_illness needs injury_or_pain with what hurts, or user_said with the user's own words "
-                             f"about the pain or illness. {ASK_INSTEAD}")
+            raise ValueError("pain_or_illness needs injury_or_pain with what hurts or what illness they have, or user_said with "
+                             f"the user's own words about it. {ASK_INSTEAD}")
     if because == "week_too_long" and not _load_now(store, plan, store.planned_sessions(plan_id=plan["id"]), today):
         raise ValueError(f"the app finds no week of this plan that is too long now. {ASK_INSTEAD}")
     if because == "one_session":
@@ -2688,6 +2696,40 @@ def _check_because(store, plan: dict, changes, because, pattern, claim_id, ctx: 
         raise ValueError("a change for a pattern needs claim_id: a library claim that supports it, which search_research "
                          f"returned in this turn (not a PubMed paper). Is there none? {ASK_INSTEAD}")
     return best
+
+
+# These say that training was hard, so they are no reason for more of it.
+_TOO_HARD = ("harder_than_planned", "slept_badly", "sore", "tired", "hot", "stressed")
+
+
+def _adds_training(before: list[dict], after: list[dict]) -> bool:
+    """Whether a session gets harder or longer, or the sessions together take
+    more load or running km. An easier session in another's place adds nothing."""
+    def size(r):
+        t = r.get("target") or {}
+        return (planned_load(t) or 0, t.get("effort") or 0, _km(r) if r["sport"] == "running" else 0)
+    before, after = ([r for r in rows if r.get("status") != "skipped"] for rows in (before, after))
+    was = {r["id"]: size(r) for r in before}
+    raised = any(new > old + 1e-6 for r in after if r.get("id") in was for new, old in zip(size(r), was[r["id"]]))
+    total = lambda rows, i: sum(size(r)[i] for r in rows)  # noqa: E731
+    return raised or any(total(after, i) > total(before, i) + 1e-6 for i in (0, 2))
+
+
+def _check_fits(because, counted: dict | None, before: list[dict], after: list[dict]) -> None:
+    """The change must be one that its reason can carry (_check_because checked the reason itself)."""
+    if because == "pain_or_illness" and _adds_training(before, after):
+        raise ValueError("pain or illness is no reason for more: only make sessions easier or shorter, skip them, or put an "
+                         "easier one in their place")
+    if because != "pattern":
+        return
+    if counted["signal"] in _TOO_HARD and _adds_training(before, after):
+        raise ValueError(f"{counted['signal']} is a reason for less training, never for more")
+    if counted["signal"] in log_facts.EFFORT_SIGNALS:
+        old, new = {r["id"]: r for r in before}, {r.get("id"): r for r in after}
+        what = lambda r: (r["sport"], r.get("status"), r.get("target"))  # noqa: E731
+        touched = [r for i, r in old.items() if i not in new or what(new[i]) != what(r)] + [r for r in after if r.get("id") not in old]
+        if any(r["sport"] != counted["sport"] for r in touched):
+            raise ValueError(f"the pattern is in {counted['sport']}, so change only those sessions")
 
 
 def propose_plan_change(store, today: date | None = None, *, changes=None, reason=None, plan_id=None,
@@ -2718,6 +2760,7 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
     if because == "week_too_long" and not ev["draft"].only_less:
         raise ValueError("week_too_long only makes sessions shorter or easier, or skips them")
     draft, after = ev["draft"], ev["after_plan"]
+    _check_fits(because, counted, draft.original, draft.all())
     version = plan_version(current, draft.original)
     warnings = list(ev["notes"])
     if any(c["type"] == "lighter" for c, _ in ev["applied"]):
@@ -2784,9 +2827,12 @@ def apply_plan_change(store, plan_id: int, version: str, changes, context: dict 
     ctx = _change_context(store, **context)
     ev = _evaluate(store, plan, changes, ctx, today)
     plan_changes, updates, inserts = ev["draft"].writes()
-    if why:  # only what this change touched; without a reason a session keeps the one it has
+    if why:  # only what this change touched; a session that only moves keeps the one it has
         updates = [(planned_id, {**changed, "why": why}) for planned_id, changed in updates]
         inserts = [{**row, "why": why} for row in inserts]
+    else:  # another session now: the old reason is not its reason
+        updates = [(planned_id, {**changed, "why": None} if {"sport", "target"} & set(changed) else changed)
+                   for planned_id, changed in updates]
     old_steps, new_steps = ev["steps"]
     step = ev["rules"]["max_weekly_run_increase"]["value"]
     if ev["advice"]:
