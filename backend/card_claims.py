@@ -14,31 +14,33 @@ import conversations
 # The button of each card, by list in conversations.cards. A logged session has none that saves.
 BUTTONS = {"drafts": "save", "profile_updates": "save", "note_proposals": "save",
            "proposals": "accept", "change_proposals": "accept", "rule_proposals": "approve"}
-_BUTTON = r"(?P<button>save|accept|approve|lagre|godta)\b"
-_TAP = re.compile(r"\b(?:tap|press|click|hit|trykk\w*|klikk\w*)\b[^\n]{0,25}?\b" + _BUTTON, re.I)
-_WAITS = re.compile(r"\b(?:wait\w*|venter)\b[^\n]{0,40}?\b(?P<button>Save|Accept|Approve|Lagre|Godta)\b")
+_BUTTON = r"\b(?P<button>Save|Accept|Approve|Lagre|Godta|Godkjenn)\b"  # with a capital: "save your legs" is no button
+_TAP = re.compile(r"\b(?i:tap|press|click|hit|use|trykk\w*|klikk\w*|bruk)\b[^\n]{0,25}?" + _BUTTON)
+_WAITS = re.compile(r"\b(?i:wait\w*|venter)\b[^\n]{0,40}?" + _BUTTON)
 _MADE = re.compile(r"\bI(?:'ve| have)(?: also| now)? (?:proposed|drafted|(?:suggested|put)(?= (?:a|the|this) (?:note|card)))\b|"
-                   r"\bjeg har (?:også |nå )?foreslått\b", re.I)
-# What could be, or a button on a page: no card is named.
-_NOT_A_CARD = re.compile(r"^\W*(?:if you|hvis du)\b|\b(?:would|could|once i|when (?:i|a|the|you)|page|form|ville|kunne|siden|skjema\w*)\b", re.I)
-_SAME = {"lagre": "save", "godta": "accept"}
+                   r"\bhere(?:'s| is) (?:a|the|your) (?:\w+ ){0,3}(?:proposal|draft)\b|"
+                   r"\bjeg har (?:også |nå )?(?:foreslått|laget (?:et|en) (?:forslag|utkast))\b", re.I)
+_CARD = re.compile(r"\b(?:card|kort(?:et)?)\b", re.I)
+_MAYBE = re.compile(r"\b(?:would|could|once i|when i|ville|kunne)\b", re.I)  # what could be
+_ELSEWHERE = re.compile(r"^\W*(?:if you|hvis du)\b|\b(?:page|form|siden|skjema\w*)\b|"
+                        r"\b(?:open|go to|edit|åpne|gå til)\b.*\bprofil", re.I)  # an offer, or a button on a page
+_SAME = {"lagre": "save", "godta": "accept", "godkjenn": "approve"}
 _SETTLED = re.compile(r"\[User (?:(saved|dismissed) the (?:draft|profile change|note)|(accepted|dismissed) the plan|"
                       r"(approved|chose not))")
 
 
-def _named(reply: str) -> set[str]:
-    """The buttons the answer points to, and "any" for a card with no button named."""
-    out = set()
+def _named(reply: str) -> tuple[set[str], bool]:
+    """The buttons the answer points to, and whether it says that it proposed something now."""
+    buttons, made = set(), False
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", reply.replace("’", "'").replace("*", "")):
-        if _NOT_A_CARD.search(sentence):
+        made = made or bool(_MADE.search(sentence))
+        if _MAYBE.search(sentence) or (_ELSEWHERE.search(sentence) and not _CARD.search(sentence)):
             continue
         for found in (_TAP.search(sentence), _WAITS.search(sentence)):
             if found:
                 button = found["button"].lower()
-                out.add(_SAME.get(button, button))
-        if _MADE.search(sentence):
-            out.add("any")
-    return out
+                buttons.add(_SAME.get(button, button))
+    return buttons, made
 
 
 def _open_before(earlier: list[dict]) -> set[str]:
@@ -63,12 +65,16 @@ def _open_before(earlier: list[dict]) -> set[str]:
     return {button for button, n in left.items() if n}
 
 
-def missing(reply: str, turn: list[dict], earlier: list[dict]) -> bool:
-    """Whether `reply` names a card that neither this turn's tools made nor an
-    earlier turn left open."""
-    named = _named(reply)
-    if not named:
-        return False
-    there = {BUTTONS[kind] for kind, found in conversations.cards(turn).items() if found and kind in BUTTONS}
-    there |= _open_before(earlier)
-    return not there if named == {"any"} else bool(named - {"any"} - there)
+def missing(reply: str, turn: list[dict], earlier: list[dict]) -> set[str]:
+    """The buttons `reply` names with no card for them, or {"any"} when it only says
+    that it proposed something and this turn's tools made no card. A card that an
+    earlier turn left open counts, but not for something proposed now."""
+    buttons, made = _named(reply)
+    if not buttons and not made:
+        return set()
+    here = {BUTTONS[kind] for kind, found in conversations.cards(turn).items() if found and kind in BUTTONS}
+    if not buttons:
+        return set() if here else {"any"}
+    if made and not buttons & here:
+        return buttons
+    return buttons - here - _open_before(earlier)
