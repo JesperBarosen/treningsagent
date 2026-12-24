@@ -64,4 +64,4 @@ Notes:
 - `feat/search-result-citations`: the labels are from the triage of its full run (35/39) in `okt-3.md`.
 - `feat/rule-proposals`: the third round is the extra one that the user allowed. PR #240 labels one later fail as "grader", but not every fail of the branch has a label.
 - `fix/coach-honesty`: one existing case was corrected and measured before the code (1/3). It is not a new case, so it does not count.
-- Session 7: the API account was closed, so no case could fail before the code. The branches wrote 7, 2 and 8 new coach cases, and none has run. The times are the active minutes from `data/branches.jsonl`.
+- Session 7: the API account was closed, so no case could fail before the code. The branches wrote 7, 2 and 8 new coach cases, and they ran the day after. On 24 December the pattern case became two cases, and two more were added (a race far off, and a card that must exist). The times are the active minutes from `data/branches.jsonl`.
