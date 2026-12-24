@@ -1178,7 +1178,7 @@ PROPOSE_PLAN_CHANGE = {
         "guardrails (L1a, L1b, L2, days, sessions a week) on "
         "the plan after the changes and refuses a change that adds a rule break: then tell the user "
         "plainly what can't be done, or propose a smaller change, never change the rules. A change that only makes sessions shorter, easier or skips "
-        "them is never refused (with sore fingers, a hangboard session can only get shorter, not other hangs), and needs no change to any other session or week. A week's running may "
+        "them is never refused (with sore fingers, a hangboard session can only get shorter, not other hangs, and other workout words for a hard run need a clearly shorter run), and needs no change to any other session or week. A week's running may "
         "grow by more than 10%, up to 30% (also over the full week two before it), only with faster_than_default; "
         "with pain, an injury in the profile or a recent injury break it stays at 10%. For a faster week say that it is faster than the "
         "cautious default and that they can ask for the slower version, and never call 30% safe or proven. If the user "

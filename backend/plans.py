@@ -1622,7 +1622,8 @@ def intensity(rows: list[dict], plan: dict) -> dict:
 _HANGBOARD = re.compile(r"hang[ -]?board|finger[ -]?board|finger (?:strength|training|hang)|campus|\bhangs?\b(?! (?:power |squat )?(?:clean|snatch))|"
                         r"(?:dead|max|no)[ -]?hangs?\b|\dmm edge|\bmm edge|\bedge (?:hang|lift|pull)|crimp (?:block|lift|hang)|"
                         r"repeaters|beastmaker|fingerbrett|hengebrett|fingerstyrke|fingertrening|\bheng\b|tension block|block pick|"
-                        r"(?:half|full|open)[ -]crimp", re.I)
+                        # A grip alone is ordinary climbing; with seconds or an edge it is a hang.
+                        r"(?:half|full|open)[ -]crimp(?=.*\d ?(?:s|sec|mm)\b)|\d ?(?:s|sec|mm)\b.*(?:half|full|open)[ -]crimp", re.I)
 _LEGS = re.compile(r"\b(?:shins?|cal(?:f|ves)|knees?|ankles?|foot|feet|toes?|heels?|hips?|hamstrings?|quads?|thighs?|"
                    r"glutes?|groins?|legs?|achilles|patellar?|peroneal|plantar|legg(?:en)?|kne(?:et)?|ankel(?:en)?|fot(?:en)?|hæl(?:en)?|hofte[nr]?|"
                    r"lår(?:et)?|lyske[n]?)\b", re.I)
@@ -1631,7 +1632,7 @@ _ARMS = re.compile(r"finger|fingre|pink(?:y|ie)(?! toe)|\ba[1-5]\b|\bhands?\b|pa
                    r"(?<!got )(?<!get )(?<!getting )\bback\b|"
                    r"(?<!achilles )(?<!patellar )(?<!patella )(?<!hamstring )(?<!quad )(?<!knee )(?<!ankle )(?<!foot )"
                    r"(?<!hip )(?<!calf )(?<!peroneal )\btendons?\b|"
-                   r"hånd|\bhende(?:r|ne)?\b|knoke|tommel|albue|skuld(?:er|re)|underarm|nakke|rygg|bryst|\barm(?:en)?\b", re.I)
+                   r"hånd|\bhende(?:r|ne)?\b|knoke|tommel|albue|skuld(?:er|r)|underarm|nakke|rygg|bryst|\barm(?:en|er|ene)?\b", re.I)
 # Climbing moves and slips, not the part that hurts.
 _LEG_HOLDS = re.compile(r"\b(?:heel|toe|knee)[ -]?(?:hook|bar|drop)\w*|"
                         r"\b(?:foot|feet|heel|toe)s? (?:slip|slid|cut|pop|came off|come off)\w*|\bfoten (?:glapp|skled)", re.I)
