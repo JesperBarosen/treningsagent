@@ -38,15 +38,27 @@ Vercel's fair-use guidelines limit Hobby to personal, non-commercial projects.
 tool loop in `backend/chat.py` before it answers. That is up to `MAX_STEPS = 10`
 calls to Claude (`claude-haiku-5-5`, `max_tokens` 16,000), plus the tool calls to
 Postgres in between. A normal turn ("Ran 10 km in 50 min") is 1-3 calls and a
-few seconds, far inside the limit. Only a worst case could pass 300 s: ten
-rounds, each with a very long reply. Vercel then returns a 504
-(`FUNCTION_INVOCATION_TIMEOUT`) and the chat shows an error. The user's
-message gets no reply, but any session already logged in that turn is saved.
-If that ever happens in practice, see [Fallback: Render](#fallback-render-free-tier).
+few seconds, far inside the limit. A slow turn ends itself: no new tool round
+starts after 240 s, then one last call without tools writes the answer by 285 s,
+and the turn is stored (`docs/architecture.md`, The agent loop). The seconds
+count from when the request came in, sign-in included. If you change
+`maxDuration`, change `KILLED_AT_S` in `backend/chat.py` to the same number, and
+`ROUNDS_UNTIL_S`, `TOOLS_UNTIL_S` and `ANSWER_UNTIL_S` there, and `RUN_FROM_S` in
+`backend/api.py`, with it.
+
+A 504 (`FUNCTION_INVOCATION_TIMEOUT`) is still possible when something else
+hangs, such as the database. The user's message then gets no reply, but a session
+already logged in that turn is saved. If that happens in practice, see
+[Fallback: Render](#fallback-render-free-tier).
 
 **Database connections.** Each request opens its own Postgres connection, and
 serverless instances come and go. Use Supabase's **transaction pooler** (port
-6543) for `DATABASE_URL` in production. The code already turns off prepared
+6543) for `DATABASE_URL` in production. There a request uses one of the pool's few
+connections only during a statement, so never keep a transaction open while Claude
+answers. That is why a `/chat` message is claimed with a row (`chat_runs`) and not
+with a lock. Run migration `20261223200000_chat_runs.sql` in the Supabase SQL
+Editor. Before that the chat works, but a message sent again while its first run
+is still going can save the same session twice. The code already turns off prepared
 statements for it (`backend/db.py`). The session pooler (port 5432) also works,
 but it caps how many connections can be open at once.
 
