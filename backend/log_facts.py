@@ -173,5 +173,7 @@ def patterns_context(store, today: date | None = None) -> str:
             "own; anything not here is no pattern yet):\n- " + "\n- ".join(lines)
             + "\nWhen the user asks how training feels, or about one of these patterns, call search_research for what helps, "
             "not for the cause: a lighter week when the athlete feels fatigued, or how to build up when training feels easy. "
-            "Does a claim fit, and are sessions left in the plan? Then propose a small change with propose_plan_change (because "
-            "pattern), and cite the claim. Otherwise propose nothing, and ask one question about the pattern.")
+            "Mention a race or goal that they named in the search. Does a claim with moderate or strong evidence fit, and are "
+            "sessions left in the plan? Then propose a small change with propose_plan_change in the same turn (because pattern), "
+            "and cite the claim; it stays a proposal, so do not only offer it. With weak evidence or none, propose nothing: say "
+            "so, and ask one question about the pattern.")

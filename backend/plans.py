@@ -2810,6 +2810,9 @@ def _check_because(store, plan: dict, changes, because, pattern, claim_id, ctx: 
     if not coach_notes.is_support(store, claim_id):
         raise ValueError("a change for a pattern needs claim_id: a library claim that supports it, which search_research "
                          f"returned in this turn (not a PubMed paper). Is there none? {ASK_INSTEAD}")
+    if not coach_notes.supports_a_change(store, claim_id):
+        raise ValueError("the evidence behind this claim is weak, and that is not enough to change a plan. Say what the claim "
+                         f"is and that it is weak. {ASK_INSTEAD}")
     return sorted((s for s in counted if s["repeated"]), key=lambda s: -s["count"])
 
 

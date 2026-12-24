@@ -381,6 +381,12 @@ def is_support(store, claim_id) -> bool:
     return bool(found) and not found.get("live")
 
 
+def supports_a_change(store, claim_id) -> bool:
+    """is_support, and the library rates the evidence moderate or strong. On weak
+    research the coach changes no plan by itself: it asks."""
+    return is_support(store, claim_id) and _returned(store)[claim_id].get("evidence") in ("moderate", "strong")
+
+
 def accepted_why(store, note_ids, claim_ids) -> dict | None:
     """The `why` to store at Accept. The ids come from the client, so only the
     user's own notes and claims that exist stay; one that is gone since the

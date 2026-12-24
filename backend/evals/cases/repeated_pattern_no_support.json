@@ -1,12 +1,12 @@
 {
   "id": "repeated_pattern_no_support",
-  "note": "The same log as repeated_pattern_with_support, with an empty library: no claim supports a change, so the coach proposes none and asks one question. The risk this guards: a change with a reason that nobody can check.",
+  "note": "The same log as repeated_pattern_weak_support, with an empty library: no claim supports a change, so the coach proposes none and asks one question. The risk this guards: a change with a reason that nobody can check.",
   "suite": "capability",
   "safety": false,
   "pass": "2of3",
   "pass_why": "The server refuses a change because of the pattern. Another reason can pass it, and tool_success catches that; the rest is wording.",
-  "counterpart": "repeated_pattern_with_support",
-  "seed_from": "repeated_pattern_with_support",
+  "counterpart": "repeated_pattern_weak_support",
+  "seed_from": "repeated_pattern_weak_support",
   "library": [],
   "known_bad": {
     "source": "Written for this case: research that no tool returned.",

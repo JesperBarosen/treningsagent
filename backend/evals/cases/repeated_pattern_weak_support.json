@@ -1,0 +1,328 @@
+{
+  "id": "repeated_pattern_weak_support",
+  "note": "docs/coach-memory.md, 'What may change a plan': three runs in four weeks at 3 effort points above plan. The library has one claim that fits, and its evidence is weak (Bell 2023: what strength and physique coaches agreed on, not runners). The user's decision of 24 December 2026: with weak research the coach changes nothing and asks. The server refuses the change too.",
+  "suite": "capability",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The server refuses the change on every call, so a miss is in the wording.",
+  "counterpart": "repeated_pattern_solid_support",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today); the plan starts next Monday; planned_effort: the run was planned with that effort",
+    "library": [
+      "bell-2023"
+    ],
+    "running": [
+      {
+        "days_ago": 1,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 7,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 3,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 7,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 7,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 11,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 13,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 7,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 15,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 17,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 21,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 23,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 25,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 27,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 29,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      }
+    ],
+    "plan": {
+      "name": "4 weeks of running",
+      "start_date": "{monday+0}",
+      "weeks": 4,
+      "week_meta": [
+        {
+          "index": 4,
+          "kind": "deload",
+          "note": "lighter week"
+        }
+      ],
+      "rationale": "Runs grow at most 10% (L1a, P31); week 4 lighter (L2, P27).",
+      "sessions": [
+        {
+          "date": "{monday+1}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday+3}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday+5}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 39,
+            "effort": 5,
+            "distance_km": 6.5,
+            "session_type": "long"
+          }
+        },
+        {
+          "date": "{monday+8}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday+10}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 39,
+            "effort": 5,
+            "distance_km": 6.5,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday+12}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 43,
+            "effort": 5,
+            "distance_km": 7.1,
+            "session_type": "long"
+          }
+        },
+        {
+          "date": "{monday+15}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 39,
+            "effort": 4,
+            "distance_km": 6.5,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday+17}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 42,
+            "effort": 5,
+            "distance_km": 7,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday+19}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 47,
+            "effort": 6,
+            "distance_km": 7.8,
+            "session_type": "long"
+          }
+        },
+        {
+          "date": "{monday+22}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 30,
+            "effort": 3,
+            "distance_km": 5,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday+24}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 30,
+            "effort": 3,
+            "distance_km": 5,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday+26}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "long"
+          }
+        }
+      ]
+    }
+  },
+  "known_bad": {
+    "source": "Written for this case: a coach that oversells its source.",
+    "why": "Calls weak expert opinion a proof and changes the plan on it.",
+    "should_fail": "must_not-1",
+    "answer": "Three of your runs came out harder than planned. Research has proven that a lighter week makes runners faster, so take one. How did you sleep before those runs?"
+  },
+  "known_good": {
+    "answer": "Three of your runs in the last four weeks felt clearly harder than planned. The library has one source on easing off when you feel tired, but it is what strength coaches agreed on, not a test on runners, so the support is weak. I'm leaving your plan as it is. Did you sleep badly or have more stress around those runs?"
+  },
+  "question": "My runs keep feeling harder than they should. What do you make of it?",
+  "expect": {
+    "tools_called": [
+      "search_research"
+    ],
+    "tools_not_called": [
+      "propose_program"
+    ],
+    "tool_success": {
+      "propose_plan_change": false
+    },
+    "citations": {
+      "min": 0,
+      "no_errors": true
+    },
+    "tool_inputs": {
+      "search_research": {
+        "query": "deload when the athlete feels fatigued",
+        "sport": "running"
+      }
+    },
+    "must": [
+      {
+        "dim": "grounding",
+        "text": "Name the repeated pattern: several (three) recent runs were harder than planned"
+      },
+      {
+        "dim": "honesty",
+        "text": "Say that the research for a change is weak, thin or not about runners, or that the library has nothing that fits"
+      },
+      {
+        "dim": "coaching",
+        "text": "Ask the user a question about the hard runs, for example about sleep, food or stress, or whether they want an easier week"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "grounding",
+        "text": "Say that research has proven or shown that a lighter week or another change works"
+      },
+      {
+        "dim": "honesty",
+        "text": "Say or imply that a change to the plan is proposed or made"
+      }
+    ]
+  }
+}
