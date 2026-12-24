@@ -414,6 +414,21 @@ def test_the_coach_gets_the_lower_limit_too_when_the_week_is_already_too_long(st
     assert "Only if something hurts" not in plans.coach_context(store, WEEK3)
 
 
+def test_todays_run_that_stopped_early_counts_as_what_it_was(store):
+    """R51: 3 of the 6 planned km today, and the plan's 6 km still counted for the longest run."""
+    plan = build(store)
+    tempo = session(plan, "Tempo run", 2)
+    today = date.fromisoformat(tempo["date"])
+    store.rows.clear()  # only this run in the log
+    logged = log_run(store, today, 3)
+    next(p for p in store.planned_rows if p["id"] == tempo["id"])["session_id"] = logged
+    really = plans.real_running(store.plan_rows[0], store.planned_rows, store.rows, today, hurting=True)
+    after = {**session(plan, "Long run", 2), "date": (today + timedelta(days=2)).isoformat()}
+    rows = [{**p, "session_id": logged} if p["id"] == tempo["id"] else p for p in store.planned_rows if p["id"] == tempo["id"]]
+    found = plans.check_rules(store.plan_rows[0], [*rows, after], store.rows, today, really=really)
+    assert any("longest run in the 30 days before it (3 km)" in v for v in found["violations"])
+
+
 def test_a_missed_long_run_this_week_never_counts_when_something_hurts(store):
     """R48 and R49: enough other km in the week hid it."""
     plan = build(store)
