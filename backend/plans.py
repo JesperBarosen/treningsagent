@@ -555,7 +555,8 @@ def real_running(plan: dict, planned: list[dict], logged: list[dict], today: dat
     `week`: the last finished week; the current one is finished once no run is
     left in it. `low`: the low weeks. `not_run`: ids of planned runs that don't
     count for the longest run: those of low weeks, and a week's when its long
-    run was missed twice in a row. `logged`: sessions from at least 30 days
+    run was missed twice in a row. `part_km`: the km of planned runs that
+    were run only in part. `logged`: sessions from at least 30 days
     before the plan. `planned` includes the skipped ones: they weren't run either.
 
     `hurting` (hurts_now): with pain, an injury or illness only what was really
@@ -565,6 +566,7 @@ def real_running(plan: dict, planned: list[dict], logged: list[dict], today: dat
     linked = {s["id"]: s for s in logged}
     real, want, count, by_week = Counter(), Counter(), Counter(), {}
     longest: dict[int, float] = {}
+    part_km: dict[int, float] = {}
 
     def ran(week: int, km: float) -> None:
         real[week] += km
@@ -583,7 +585,10 @@ def real_running(plan: dict, planned: list[dict], logged: list[dict], today: dat
         by_week.setdefault(week, []).append(p)
         want[week] += _km(p)
         if _run_without_km(p, linked):
-            ran(week, _km(p))  # logged without a distance: as far as planned
+            km = _km_without(p, linked, hurting)
+            ran(week, km)
+            if km < _km(p):
+                part_km[p["id"]] = km
         left = left or (week == current and _is_open(p, today))
     finished = int(plan["weeks"]) if today > plan_end(plan) else (current or 0) - (1 if left else 0)
     counted, full, low, long_run = {}, {0: True}, [], {0: True}
@@ -615,14 +620,31 @@ def real_running(plan: dict, planned: list[dict], logged: list[dict], today: dat
         if not fine or twice:
             missing = runs + (by_week.get(week - 1, []) if twice else [])
             not_run |= {p["id"] for p in missing if not _run_without_km(p, linked)}
-    if not low and not not_run:
+    if hurting and left and plan["week_meta"][current - 1]["kind"] not in ("deload", "taper"):
+        # The week under way holds no more than what was run and what is still open.
+        holds = real[current] + sum(_km(p) for p in by_week[current] if _is_open(p, today))
+        if holds + ROUNDING_KM < want[current]:
+            bases[current] = round(holds, 1)
+            not_run |= {p["id"] for p in by_week[current] if not _is_open(p, today) and not _run_without_km(p, linked)}
+    if not low and not not_run and not bases:
         return None
-    return {"week": finished, "km": bases.get(finished), "bases": bases, "low": low, "not_run": not_run}
+    return {"week": finished, "km": bases.get(finished), "bases": bases, "low": low, "not_run": not_run,
+            "part_km": part_km}
 
 
 def _run_without_km(p: dict, linked: dict[int, dict]) -> bool:
     done = linked.get(p.get("session_id"))
     return bool(done) and not done.get("distance_km")
+
+
+def _km_without(p: dict, linked: dict[int, dict], hurting: bool) -> float:
+    """The km of a planned run that was logged without a distance: as far as planned.
+    When something hurts, only the share of the planned minutes that was run."""
+    if not hurting:
+        return _km(p)
+    planned = (p.get("target") or {}).get("duration_min")
+    done = linked[p["session_id"]].get("duration_min") or 0
+    return _km(p) * min(1.0, done / planned) if planned else 0.0
 
 
 def _is_open(p: dict, today: date) -> bool:
@@ -655,8 +677,9 @@ def limits_now(plan: dict, planned: list[dict], logged: list[dict], today: date,
     window = first - timedelta(days=30)
     known = [km for when, km in ran if when >= window]
     in_window = [p for p in runs if window <= _date(p["date"], "date") < first]
-    known += [_km(p) for p in in_window if p["id"] not in found["not_run"] or _run_without_km(p, linked)]
-    checked = any(p["id"] in found["not_run"] and window <= _date(p["date"], "date") < first for p in planned)
+    known += [found["part_km"].get(p["id"], _km(p)) for p in in_window
+              if p["id"] not in found["not_run"] or _run_without_km(p, linked)]
+    checked = any((p["id"] in found["not_run"] or p["id"] in found["part_km"]) and window <= _date(p["date"], "date") < first for p in planned)
     return {"week": week, "first": first, "low": low, "known": bool(known),
             "km": round(sum(km for when, km in ran if when >= first) + sum(map(_km, ahead)), 1),
             "longest_run_km": max(map(_km, ahead)),
@@ -697,13 +720,14 @@ def too_long_now(plan: dict, planned: list[dict], logged: list[dict], pause_rows
             "after_pause": after_pause, "text": f"{has}. {since}, {fits}."}
 
 
-def _load_now(store, plan: dict, planned: list[dict], today: date) -> dict | None:
+def _load_now(store, plan: dict, planned: list[dict], today: date, pain: bool = False) -> dict | None:
+    """too_long_now for this user. `pain`: as it would be if something hurts."""
     if not hasattr(store, "sessions_since"):
         return None
     since = (_date(plan["start_date"], "start_date") - timedelta(days=45)).isoformat()
     pause_rows = store.pauses_since(plan["start_date"]) if hasattr(store, "pauses_since") else []
     rules = rules_for(store)
-    strict = strict_limit(store, False, rules, today)
+    strict = strict_limit(store, pain, rules, today)
     return too_long_now(plan, planned, store.sessions_since(since), pause_rows, today, rules,
                         bool(strict), hurts_now(store, strict, today))
 
@@ -1162,8 +1186,8 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
                               f"than the longest run in the 30 days before it ({max(window):g} km) "
                               f"(L1a, {_cite(rule, 'P31')})")
         run_problems += [(p.get("id"), v) for v in violations[said:]]
-        if km and not (really and p.get("id") in really["not_run"] and week_index(plan, day) <= really["week"]):
-            seen.append((day, km))
+        if km and not (really and p.get("id") in really["not_run"] and (week_index(plan, day) <= really["week"] or day < today)):
+            seen.append((day, really["part_km"].get(p.get("id"), km) if really else km))
 
     # L1b: weekly running distance against the last full (not lighter) week.
     # Week 1 compares with the higher of the last 7 days and the 4-week average,
@@ -1549,6 +1573,8 @@ def _context(sessions_per_week, available_days, injury_or_pain, user_said) -> di
     said = user_said or []
     if not isinstance(said, list) or len(said) > 5:
         raise ValueError("user_said must be a list of at most 5 short quotes")
+    if any(isinstance(s, str) and len(s.strip()) > 80 for s in said):
+        raise ValueError("a user_said quote can be at most 80 characters: copy only the part of the message that asks for it")
     said = [_text(s, "a user_said quote", 80) for s in said]
     return {"sessions_per_week": spw, "available_days": days,
             "injury_or_pain": pain, "user_said": said}
@@ -1637,7 +1663,8 @@ def intensity(rows: list[dict], plan: dict) -> dict:
 _HANGBOARD = re.compile(r"hang[ -]?board|finger[ -]?board|finger (?:strength|training|hang)|campus|\bhangs?\b(?! (?:power |squat )?(?:clean|snatch))|"
                         r"(?:dead|max|no)[ -]?hangs?\b|\dmm edge|\bmm edge|\bedge (?:hang|lift|pull)|crimp (?:block|lift|hang)|"
                         r"repeaters|beastmaker|fingerbrett|hengebrett|fingerstyrke|fingertrening|\bheng\b|tension block|block pick|"
-                        r"(?:half|full|open)[ -]crimp", re.I)
+                        # A grip alone is ordinary climbing; with seconds or an edge it is a hang.
+                        r"(?:half|full|open)[ -]crimp(?=.*\d ?(?:s|sec|mm)\b)|\d ?(?:s|sec|mm)\b.*(?:half|full|open)[ -]crimp", re.I)
 _LEGS = re.compile(r"\b(?:shins?|cal(?:f|ves)|knees?|ankles?|foot|feet|toes?|heels?|hips?|hamstrings?|quads?|thighs?|"
                    r"glutes?|groins?|legs?|achilles|patellar?|peroneal|plantar|legg(?:en)?|kne(?:et)?|ankel(?:en)?|fot(?:en)?|hæl(?:en)?|hofte[nr]?|"
                    r"lår(?:et)?|lyske[n]?)\b", re.I)
@@ -1646,7 +1673,7 @@ _ARMS = re.compile(r"finger|fingre|pink(?:y|ie)(?! toe)|\ba[1-5]\b|\bhands?\b|pa
                    r"(?<!got )(?<!get )(?<!getting )\bback\b|"
                    r"(?<!achilles )(?<!patellar )(?<!patella )(?<!hamstring )(?<!quad )(?<!knee )(?<!ankle )(?<!foot )"
                    r"(?<!hip )(?<!calf )(?<!peroneal )\btendons?\b|"
-                   r"hånd|\bhende(?:r|ne)?\b|knoke|tommel|albue|skuld(?:er|re)|underarm|nakke|rygg|bryst|\barm(?:en)?\b", re.I)
+                   r"hånd|\bhende(?:r|ne)?\b|knoke|tommel|albue|skuld(?:er|r)|underarm|nakke|rygg|bryst|\barm(?:en|er|ene)?\b", re.I)
 # Climbing moves and slips, not the part that hurts.
 _LEG_HOLDS = re.compile(r"\b(?:heel|toe|knee)[ -]?(?:hook|bar|drop)\w*|"
                         r"\b(?:foot|feet|heel|toe)s? (?:slip|slid|cut|pop|came off|come off)\w*|\bfoten (?:glapp|skled)", re.I)
@@ -2033,6 +2060,9 @@ def coach_context(store, today: date | None = None) -> str:
         return "\nThe user has no training plan now, so there is nothing in a plan to change, move or make lighter."
     today = today or clock.today()
     week = week_index(current, today)
+    planned = store.planned_sessions(plan_id=current["id"])
+    now = _load_now(store, current, planned, today)
+    if_pain = None if now else _load_now(store, current, planned, today, pain=True)
     where = (f"week {week} of {current['weeks']}" if week
              else "not started yet" if today.isoformat() < current["start_date"] else "past its last week")
     return (f"\nThe user's current plan: {current['name']!r}, {current['status']}, from {current['start_date']} to "
@@ -2040,9 +2070,12 @@ def coach_context(store, today: date | None = None) -> str:
             "on the Plan page. For a new plan they do that first, and then you propose the new one."
             + (f"\nWhat they really ran makes one planned week too long now: {now['text']} When they ask about this week, "
                "a run or the plan, say so calmly, without a word about what was not done, and never tell them to run that "
-               "week as planned. Offer to shorten it with propose_plan_change; it stays as it is until they accept. "
-               "If they ran more than the log has, ask them to log it."
-               if (now := _load_now(store, current, store.planned_sessions(plan_id=current["id"]), today)) else ""))
+               "week as planned: say first that the planned week is longer than what fits now, with both km, and don't list the "
+               "planned sessions at their full length as what to run. Offer to shorten it with propose_plan_change; it stays as it is until they accept. "
+               "If they ran more than the log has, ask them to log it." if now else "")
+            + (f"\nOnly if something hurts or they are ill now: {if_pain['text']} Then say so, calmly, and never tell them to "
+               "run that week as planned. If nothing hurts, the week stands as planned: say nothing about this line."
+               if if_pain else ""))
 
 
 # --- Change proposals (#131, sections 4 and 6, mockup 4) ----------------------------------
@@ -2171,7 +2204,7 @@ def _only_lowers(old: dict, new: dict, templates: list[dict] = ()) -> bool:
         return False
     if size and b[size] > a[size] or a.get("effort") is not None and b.get("effort") is not None and b["effort"] > a["effort"]:
         return False
-    if a.get("effort") is None and b.get("effort") is not None and size is None:
+    if a.get("effort") is None and b.get("effort") is not None and (size is None or b["effort"] >= HARD_EFFORT):
         return False
     load_a, load_b = planned_load(a), planned_load(b)
     return load_a is None or load_b is None or load_b <= load_a
@@ -2753,7 +2786,8 @@ def _check_because(store, plan: dict, changes, because, pattern, claim_id, ctx: 
             raise ValueError("no session is left in this plan to change")
         for c in changes if isinstance(changes, list) else []:
             if not isinstance(c, dict) or c.get("type") not in ("edit", "move", "remove") or c.get("planned_id") != first["id"]:
-                raise ValueError(f"after one session only the next one may change: {first['title']} on {first['date']} "
+                raise ValueError("did the user ask for this change in their own words? Then it is user_asked, with user_said. "
+                                 f"Otherwise, after one session only the next one may change: {first['title']} on {first['date']} "
                                  f"(planned_id {first['id']}), with edit, move or remove. Leave the rest of the plan as it is")
     if because != "pattern":
         return []
@@ -2782,8 +2816,10 @@ def _harder_session(old: dict, new: dict, templates: list[dict] = ()) -> bool:
     if _is_hard(new) and not _is_hard(old) or hangs and not is_hangboard(old, templates):
         return True
     words = a.get("workout") != b.get("workout")
-    if hangs and (words or any(new.get(k) != old.get(k) for k in ("title", "template_id"))):
+    if hangs and (words and b.get("workout") or any(new.get(k) != old.get(k) for k in ("title", "template_id"))):
         return True  # hangs can get heavier in few words
+    if a.get("effort") is None and (b.get("effort") or 0) >= HARD_EFFORT:
+        return True
     more = lambda x, y: x is not None and y is not None and y > x + 1e-6  # noqa: E731
     load_a, load_b = planned_load(a), planned_load(b)
     known = load_a is not None and load_b is not None
@@ -2911,7 +2947,9 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
         # What the app sends to POST /plans/{id}/changes on Accept: all of
         # `changes`, or the ones the user ticked in Review.
         "accept": {"version": version, "changes": [c for c, _ in ev["applied"]], "context": {
-            **public_ctx, "injuries_seen": _injuries_key(_profile_injuries(store))}},
+            **public_ctx, "injuries_seen": _injuries_key(_profile_injuries(store)),
+            # Accept can take a part of the changes, and the reason must carry that part too.
+            **({"because": because} if because in ("pain_or_illness", "week_too_long") or pattern in _TOO_HARD else {})}},
         "context": public_ctx,
         # What the change rests on. Notes as ids: their text stays out of the stored chat, so a deleted one is gone.
         "because": because, "pattern": counted, "note_ids": used["notes"],
@@ -2944,10 +2982,11 @@ def apply_plan_change(store, plan_id: int, version: str, changes, context: dict 
     context = context or {}
     if not isinstance(context, dict) or set(context) - {"available_days", "sessions_per_week", "injury_or_pain",
                                                          "pain_level", "user_said", "faster_than_default", "injuries_seen",
-                                                         "note_ids", "claim_ids"}:
+                                                         "note_ids", "claim_ids", "because"}:
         raise ValueError("context has unknown fields")
     context = dict(context)
     why = coach_notes.accepted_why(store, context.pop("note_ids", None), context.pop("claim_ids", None))
+    because = context.pop("because", None)
     ctx = _change_context(store, **{k: v for k, v in context.items() if k != "injuries_seen"})
     if "injuries_seen" in context:  # one that is new or worse since the proposal counts as pain
         worse = _worse_injuries(_profile_injuries(store), context["injuries_seen"])
@@ -2959,6 +2998,10 @@ def apply_plan_change(store, plan_id: int, version: str, changes, context: dict 
                 level = _worst([{"pain": level}, {"pain": ctx["pain_level"]}])
             ctx.update(injury_or_pain=parts, pain_level=level)
     ev = _evaluate(store, plan, changes, ctx, today)
+    if because == "week_too_long" and not ev["draft"].only_less or because is not None and _adds_training(
+            ev["draft"].original, ev["draft"].all(), ev["draft"].home, ev["draft"].templates):
+        raise ValueError("this part of the change alone would add training, and its reason was to do less: accept all of it, "
+                         "or ask the coach again")
     plan_changes, updates, inserts = ev["draft"].writes()
     if why:  # only what this change touched; a session that only moves keeps the one it has
         updates = [(planned_id, {**changed, "why": why}) for planned_id, changed in updates]

@@ -296,7 +296,8 @@ def test_fewer_intervals_are_easier_also_with_pain(store):
     ("my shin pain is back", False), ("the knee pain came back", False), ("Achilles tendon", False), ("wrist tendon", True),
     ("knee hurts since my foot slipped", False), ("vondt i fingrene og kneet", True), ("vondt i hendene og leggen", True),
     ("vondt i skuldrene og hofta", True), ("sore tendon and a stiff knee", True), ("patellar tendon", False),
-    ("knee sore since I got back to running", False), ("broke my pinky toe", False)])
+    ("knee sore since I got back to running", False),
+    ("vondt i skuldra og kneet", True), ("vondt i armene og kneet", True), ("broke my pinky toe", False)])
 def test_which_pain_the_hangboard_loads(pain, loads):
     assert plans._loads_fingers(pain) is loads
 
@@ -305,7 +306,8 @@ def test_which_pain_the_hangboard_loads(pain, loads):
     ("20 mm edge hangs", True), ("No-hangs", True), ("Crimp block", True), ("Hanging leg raises", False), ("Easy climbing", False),
     ("6 x 10 s on a 20mm edge", True), ("Hang cleans", False), ("Hang power cleans", False), ("Max hangs", True),
     ("Tension block pick-ups, 5 x 10 s", True), ("6 x 10 s half crimp on 20 mm", True), ("Maks heng 5 x 10 s", True),
-    ("Pull-ups", False), ("Easy crimpy boulders", False)])
+    ("Pull-ups", False), ("Easy crimpy boulders", False),
+    ("Easy slab, no full crimp", False), ("Open crimp, 20 mm, 6 reps", True)])
 def test_finger_training_is_found_by_name(title, found):
     assert plans.is_hangboard(hang(1, title)) is found
 
