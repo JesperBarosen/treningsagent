@@ -1,6 +1,6 @@
 # Commands and Claude Code setup in treningsagent
 
-Two purposes: a cheat sheet for daily use, and a log of which skills, hooks and rules I used, what I dropped, and what I learned for the next project. Last updated 15 December 2026. The section "For the toolkit repo" sorts everything into a general part and specific parts. Related notes: [workflow](workflow.md), [toolkit plan](toolkit-plan.md), [agent team](agent-team.md).
+Two purposes: a cheat sheet for daily use, and a log of which skills, hooks and rules I used, what I dropped, and what I learned for the next project. Last updated 23 December 2026. The section "For the toolkit repo" sorts everything into a general part and specific parts. Related notes: [workflow](workflow.md), [toolkit plan](toolkit-plan.md), [agent team](agent-team.md).
 
 Quick tip: type `/` in Claude Code to see every command you have. Plugin commands may carry the plugin name first, for example `/emil:review-animations`.
 
@@ -13,7 +13,7 @@ Click a section to jump to it.
 - [Hooks that run by themselves](#hooks-that-run-by-themselves): guard, check-file, readonly-git and how hooks work on Windows
 - [Long tasks: compact and notes](#long-tasks-compact-and-notes): `/compact` with a focus, and a progress file that survives compaction and new sessions
 - [Memory and dreaming](#memory-and-dreaming): what memory is for, a search tool, and a regular review that fixes old notes
-- [Agent team (part 5, built)](#agent-team-part-5-built): agents with their own memory, an inbox for notes, a weekly dreamer and evals that decide which memory changes stay
+- [Agent team (part 5, built)](#agent-team-part-5-built): agents with their own memory, an inbox for notes, a dreamer twice a week and evals that decide which memory changes stay
 - [Models: Opus and Sonnet](#models-opus-and-sonnet): opusplan, and which model each agent uses
 - [Plugins](#plugins): what is installed and when to use it
 - [MCP servers](#mcp-servers): commands, and which servers are worth it
@@ -54,6 +54,7 @@ Click a section to jump to it.
 | `/security-review` | Security review of the changes on the branch |
 | `/simplify` | Cleans up changed code (reuse, needless layers). Candidate for a fixed step before `/open-pr` |
 | `/doctor` | Checks that the Claude Code install is healthy |
+| `/doctor prompt-audit`, `/claude-api prompt-audit <prompt files>`, `/claude-api harness-audit <loop files>` | Look for text and code written for older models: in the Claude Code setup, in a prompt and its tools, and in an agent loop. They only report. Run them at every model change and before a toolkit release, then run the evals before and after each change. Why: on 23 December 2026 they gave 23 findings, and one of them was a real loss of data (case notes that a dream never read). General |
 
 ## My own (from chore/claude-setup)
 
@@ -62,7 +63,9 @@ Click a section to jump to it.
 | `/open-pr` | Runs the checks, fills in the PR template and proposes labels, milestone and board fields. **Waits for OK**, then pushes and creates the PR. Its parts are shared with `/ship`: `proposal.md` (what goes in a PR) and `pr.mjs` (the commands). Only the user starts it |
 | `/open-pr dry-run` | Shows what it would do, without creating anything |
 | `/ship <n>` | Takes the branches of an `/okt` session to `main` in the order of its merge table: merges main in, runs the checks, opens the PR, waits for GitHub. Stops for `ok` (all PRs at once), `done` (a migration is on the clipboard) and `merge`. `/ship <n> dry-run` changes nothing. Only I start it, in the session window. Why: the merge of session 5 took 4 hours and 45 messages. Reusable: the names of the CI jobs and of the nightly workflow are per project (`.claude/skills/ship/`) |
-| `/okt <session prompt>` | One session from a plan with checkable contracts to committed branches: it writes `docs/sessions/okt-<n>.md`, waits for my go, then runs a fresh builder per branch, and `reviewer` and `qa` grade each criterion. Only I start it. Why: one long session fills its context and nobody tests the running app. General, but the `qa` part is for web apps (`.claude/skills/okt/`) |
+| `/okt <session prompt>` | One session from a plan with checkable contracts to committed branches: it writes `docs/sessions/okt-<n>.md`, waits for my go, then builds each branch (a small one itself, a large one with a fresh builder), and `reviewer` and `qa` grade each criterion. Only I start it. Why: one long session fills its context and nobody tests the running app. General, but the `qa` part is for web apps (`.claude/skills/okt/`) |
+| `/deep [task]` | One turn at high effort that ends with a plan, or with a cause and a proposed fix. Changes no file. Claude also starts it itself for a hard task outside `/okt`: 3 of 3 hard test prompts, 0 of 3 small ones. Why: I never want to type `/effort`. General, apart from the examples in its description (`.claude/skills/deep/`) |
+| `pr.mjs checks [--uncommitted]` | Runs the checks that the changed parts need. A check that passed on exactly these files is not run again, whoever asks: a builder, the main session, the merged branch or `/ship`. Why: the same checks could run four times before CI. The idea is general; the list of checks is per project (`.claude/skills/open-pr/`) |
 | `qa` agent | Skeptical tester of behaviour: builds the app, runs the contract's flows in dark mode at 375 and 1280 px, saves screenshots, grades PASS or FAIL. Sonnet, never edits code. Run: ask for it, or `/okt` does. Why: a diff review cannot see a button below the fold. The bar is general; the Playwright setup is per project (`.claude/agents/qa.md`) |
 | `evidence-guard.mjs` hook | Lets `reviewer` and `qa` write only inside `.qa/`, and never edit. Runs by itself from their frontmatter. Why: an evaluator that can fix the code grades its own work. General |
 | `statusline.mjs` | Status line with the model and usage; saves the weekly usage to `~/.claude/agent-inbox/treningsagent/usage.json` for `/okt` and the dream. Why: Claude cannot run `/usage`. General, apart from the inbox path |
@@ -82,7 +85,7 @@ The files live in `.claude/`:
 | `.claude/skills/open-pr/SKILL.md` | `/open-pr`. `disable-model-invocation: true`, so only the user can start it |
 | `.claude/skills/open-pr/board.mjs` | Board ids and commands for the GitHub Project (no tokens). Has `--dry-run` |
 | `.claude/skills/open-pr/pr-facts.mjs` | Works out labels, checks and migrations from the changed files, the same way every time |
-| `.claude/skills/inbox`, `dream`, `scout` | Agent notes, the weekly memory review and the monthly design inspiration (see "Agent team") |
+| `.claude/skills/inbox`, `dream`, `scout`, `deep` | Agent notes, the memory review twice a week and the monthly design inspiration (see "Agent team") |
 | `.claude/agents/planner.md`, `frontend.md`, `backend.md`, `reviewer.md`, `dreamer.md` | The agent team. The model is set with `model:` in each frontmatter |
 
 Planned:
@@ -98,13 +101,13 @@ Design and reasons: [agent-team.md](agent-team.md). "Reusable" means it can move
 
 | Tool | What it does | How to run it | Why | Reusable |
 |---|---|---|---|---|
-| `planner` agent | Plans before a choice that touches more than one part. Read-only plus web | `@agent-planner <task>` | A wrong plan costs the most, so Opus with no write tools | Yes: change the doc paths |
-| `frontend` agent | Builds UI to `DESIGN.md`. A new screen gets a safe and a bold mockup first | `@agent-frontend <task>` | Written rules let Sonnet do it. The pick is saved as a taste signal | Pattern yes, rules no |
-| `backend` agent | Builds routes, tools, tests, migration files. Never applies a migration | `@agent-backend <task>`; ask for Opus on `chat.py` | Sonnet for clear work, Opus where mistakes are costly | Pattern yes |
+| `planner` agent | Compares designs across several parts. High effort. Read-only plus web | `@agent-planner <task>` | A wrong plan costs the most, so Opus with no write tools | Yes: change the doc paths |
+| `frontend` agent | For a large change. Builds UI to `DESIGN.md`. A new screen gets a safe and a bold mockup first | `@agent-frontend <task>` | Written rules let Sonnet do it. The pick is saved as a taste signal | Pattern yes, rules no |
+| `backend` agent | For a large change. Builds routes, tools, tests, migration files. Never applies a migration | `@agent-backend <task>`; ask for Opus on `chat.py` | Sonnet for clear work, Opus where mistakes are costly | Pattern yes |
 | `reviewer` agent | Fresh-context review of a diff: bugs, `CLAUDE.md`, `DESIGN.md` | `@agent-reviewer <branch>` | Replaces `design-reviewer`. A strong model that has not seen the author's reasoning | Yes |
 | `dreamer` agent | Builds memory from the inbox and a digest. Stages files in `.dream/` | Only inside `/dream` | Memory is read by every later session, so Opus | Yes |
 | `inbox` skill | The format and command for an agent's lesson, and for a proposed eval case (`--kind case`) | Preloaded into the five agents | One format with required evidence keeps notes checkable | Yes |
-| `/dream` | Starts the dream, or consolidates inside a prepared run | `/dream`, `/dream --backfill --since YYYY-MM-DD` | One entry for the weekly task and for by hand | Yes |
+| `/dream` | Starts the dream, or consolidates inside a prepared run | `/dream`, `/dream --backfill --since YYYY-MM-DD` | One entry for the scheduled task and for by hand | Yes |
 | `/scout` | Saves design principles, never layouts, to `docs/design/inspiration.md` | `/scout [focus]`, about monthly | Gives `frontend` a source of ideas beyond the rules | Yes |
 | `scripts/agent-team/inbox.mjs` | Writes a validated note outside the repo. `used` records helped or wrong | `node scripts/agent-team/inbox.mjs add --agent ... --evidence ...` | A script, not free text, so a note without evidence is refused | Yes |
 | `scripts/agent-team/digest.mjs` | Shrinks transcripts to prompts, conclusions, errors and agent calls | Run by `run-dream.mjs` | 47 MB of transcript became under 100 KB, so the dream stays cheap | Yes, if the transcript format is unchanged |
@@ -112,6 +115,7 @@ Design and reasons: [agent-team.md](agent-team.md). "Reusable" means it can move
 | `scripts/agent-team/privacy-check.mjs` | Rejects personal paths, emails, secrets, transcript names and copied text | `node scripts/agent-team/privacy-check.mjs [--source digest.md] <files>` | The repo is public | Yes |
 | `scripts/agent-team/eval.mjs` | Compares old and new memory per agent, caches results, keeps turns, time and tokens. `trend` shows them | `node scripts/agent-team/eval.mjs compare\|run\|trend` | A memory change stays only if its agent does not get worse | Yes: change the cases |
 | `scripts/agent-team/run-dream.mjs` | The whole dream: worktree, digest, dreamer, apply, eval, one local commit | `node scripts/agent-team/run-dream.mjs [--backfill --since DATE] [--no-eval]` | One script owns the budget, the branch and the off switch | Yes |
+| `scripts/agent-team/case-queue.mjs` | The queue of proposed eval cases: the most serious first, at most 6 per dream, unread ones stay open, duplicates and old ones go to an archive with the reason | Run by `run-dream.mjs` | On 23 December a clean dream closed about 48 case notes that nobody had read | Yes |
 | `scripts/register-dream-task.ps1` | Registers the Sunday and Wednesday 20:00 task. `-Off`, `-On`, `-Unregister`, `-WhatIf` | `powershell -File scripts/register-dream-task.ps1 -WhatIf` | The transcripts live on this PC, so a local task | Windows only |
 | guard: memory rule | Blocks edits under `.claude/agent-memory/` off `dream/*` | Automatic | Memory changes only through the dream, behind evals | Yes |
 | `settings.json`: `env` and `permissions` | Serial agents (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=1`); the inbox command needs no prompt | Automatic | Parallel agents are the default and would double the cost | Yes |
@@ -126,6 +130,7 @@ The hooks take a JSON file as their first argument, so they can be tested outsid
 | Hook | When | What it does |
 |---|---|---|
 | guard | Before Edit, Write, Read and Bash/PowerShell | Blocks editing and reading `.env*` (not `.env.example`) and editing `uv.lock`/`package-lock.json`. Blocks commit and push on main. Also blocks edits under `.claude/agent-memory/` unless the branch is `dream/*` |
+| clock | After a batch of tool calls; also at your prompt and at the end of a turn, to keep the start time | Adds `elapsed 42 min · week 31 %, stop at 89 %` for Claude, at most every 10 minutes. Also in subagents and in the dream (there: `elapsed 12 min of 45`). A missing or old usage file gives a shorter line, never a block. About 0.65 s per batch on this PC, because Node must start. Why: Claude worked under limits that it could not see. General: the usage file and the stop number are arguments in `settings.json` |
 | check-file | After every edit | ESLint `--quiet` on `.ts`/`.tsx` and `py_compile` on `.py`. Errors go back to Claude (exit 2) without blocking. Uses the main folder's `node_modules`/`.venv` when the worktree has none. About 1.2 s per .tsx, 0.16 s per .py |
 | playbook-reminder | After edits, and at session start | Reminds the user to log a changed skill, agent, hook or settings.json here. Once per file per session; at session start a summary of what changed. Never blocks. Chosen so the log stays complete without anyone remembering it |
 | readonly-git | Before Bash, only in the agents that set it in their frontmatter | Allows only one `git diff`, `git log` or `git show`, split as bash splits it (a quoted `-G "a\|b"` is one argument). The planner, reviewer and dreamer may also run one `node scripts/agent-team/inbox.mjs add\|used` call (their inbox note), also from a subfolder. Every path must be inside the worktree and must not name a `.env` file; it blocks on any error |
@@ -193,7 +198,7 @@ From Anthropic's article on agent memory and "dreaming" (read 13 Dec 2026).
 - CLAUDE.md = rules (always loaded, keep it short). Notes and lessons go in small files under `docs/` that CLAUDE.md points to.
 - `/memory` opens the memory files. Agents get their own memory with `memory: project` in the frontmatter: `.claude/agent-memory/<name>/MEMORY.md`, first 200 lines (or 25 KB) loaded at start. Needs auto memory on, and gives the agent Read, Write and Edit.
 - **Notes during a session go to an inbox, not to the memory itself.** Each agent appends through `scripts/agent-team/inbox.mjs` (the `inbox` skill): what it judged worth keeping, with evidence (file:line, commit, PR or session), a type (pitfall, pattern, preference, decision) and how sure it is. It also writes one line when a memory note helped or was wrong. The inbox is outside the repo, so notes never get lost with an unmerged branch or cause merge conflicts.
-- **Weekly dream (automatic, local):** the `dreamer` agent runs weekly through Windows Task Scheduler (`scripts/register-dream-task.ps1`), on the user's PC. It must run there, because the transcripts only live there (`~/.claude/projects/`); a scheduled task on the web can't see them. `scripts/agent-team/run-dream.mjs` runs it in its own worktree: the dreamer stages files in `.dream/`, and `apply-dream.mjs` copies them. It makes one local commit on `dream/<date>`; the user reviews it and opens the PR with `/open-pr`, and merging is the approval. Nothing is pushed by the run. `run-dream.mjs` has a usage gate that skips the run when the week is nearly used.
+- **Scheduled dream (automatic, local):** the `dreamer` agent runs on Sunday and Wednesday through Windows Task Scheduler (`scripts/register-dream-task.ps1`), on the user's PC. It must run there, because the transcripts only live there (`~/.claude/projects/`); a scheduled task on the web can't see them. `scripts/agent-team/run-dream.mjs` runs it in its own worktree: the dreamer stages files in `.dream/`, and `apply-dream.mjs` copies them. It makes one local commit on `dream/<date>`; the user reviews it and opens the PR with `/open-pr`, and merging is the approval. Nothing is pushed by the run. `run-dream.mjs` has a usage gate that skips the run when the week is nearly used.
 - **What the dream does:** checks every inbox note against the code, then builds memory in three layers: events (inbox and transcripts, deleted once read), knowledge (small topic files with claim, evidence and date last checked, linked, and `MEMORY.md` as an index of pointers), and procedures (a lesson that repeats or is costly to forget becomes a proposed rule in the agent file, a skill, a CLAUDE.md line or a hook). Newest evidence wins a conflict, with the reason written down. Notes not used or confirmed in 8 weeks move to an archive. Transcripts catch what the agents forgot to note, especially the user's corrections.
 - **Evals decide:** a memory change goes into the PR only if that agent's eval cases don't get worse (see "Agent team").
 - **Manual:** `/dream` in a session whenever wanted, e.g. after a big task.
@@ -382,7 +387,7 @@ The goal is one repo (a plugin marketplace) with a general part to install in ev
 | screenshots and a real run in the PR | Skill step | ○ | |
 | reviewer (replaces code-reviewer and design-reviewer) | Agent | ✓ | Fresh context, report only, DESIGN rules for frontend diffs |
 | planner | Agent | ✓ | Opus, read-only, web search |
-| dreamer + `/dream` + agent inbox + memory guard | Agent, skill, hook | ✓ | Local weekly run, one PR, evals decide (built; see [agent team](agent-team.md)) |
+| dreamer + `/dream` + agent inbox + memory guard | Agent, skill, hook | ✓ | Local run twice a week, one PR, evals decide (built; see [agent team](agent-team.md)) |
 | `/scout` | Skill | ✓ | Web/UI part: design principles, never a copied look |
 | STE output style | Setting | ✓ | `~/.claude/output-styles/ste.md`, user scope |
 | Prompt template (Goal, Why, Starting point, Done when, Budget, Hard limits) | Doc | ✓ | `docs/prompt-template.md` |

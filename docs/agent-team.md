@@ -19,19 +19,21 @@ Related: [claude-code-playbook.md](claude-code-playbook.md) (every tool, one lin
 
 | Agent | Model | Tools | Job | Why this model and these tools |
 | --- | --- | --- | --- | --- |
-| `planner` | Opus | Read, Grep, Glob, read-only Bash, WebSearch, WebFetch | Plans before a choice that touches more than one part. Keeps good sources. | A wrong plan costs the most, so it gets the strongest model. It cannot write, so it cannot start the work by accident. Web tools are only here. |
-| `frontend` | Sonnet | Read, Edit, Write, Grep, Glob, Bash | Builds screens to `frontend/DESIGN.md`. For a new screen it first returns a safe and a bold mockup. | The rules are written down, so a cheaper model follows them. The pick between the two mockups is saved as a taste signal. |
-| `backend` | Sonnet (Opus for `backend/chat.py` and the plan rules) | Read, Edit, Write, Grep, Glob, Bash | Builds routes, tools, tests and migration files. Never applies a migration. | Most backend work is clear. The agent loop and the plan rules are where a mistake is costly, so the main session passes `model: opus` there. |
+| `planner` | Opus | Read, Grep, Glob, read-only Bash, WebSearch, WebFetch | Compares designs when a choice touches several parts and the reading is large. Keeps good sources. | A wrong plan costs the most, so it gets the strongest model. It cannot write, so it cannot start the work by accident. Web tools are only here. |
+| `frontend` | Sonnet | Read, Edit, Write, Grep, Glob, Bash | Builds a large change to the screens, to `frontend/DESIGN.md`. For a new screen it first returns a safe and a bold mockup. | The rules are written down, so a cheaper model follows them. The pick between the two mockups is saved as a taste signal. |
+| `backend` | Sonnet (Opus for `backend/chat.py` and the plan rules) | Read, Edit, Write, Grep, Glob, Bash | Builds a large change to routes, tools, tests and migration files. Never applies a migration. | Most backend work is clear. The agent loop and the plan rules are where a mistake is costly, so the main session passes `model: opus` there. |
 | `reviewer` | Opus | Read, Write (only in `.qa/`), Grep, Glob, read-only Bash | Reviews a diff with a fresh context: bugs, `CLAUDE.md` rules, and `DESIGN.md` for frontend changes. Replaces `design-reviewer`. | A second opinion is worth most when it is strong and has not seen the author's reasoning. It cannot edit, so it only reports. |
 | `qa` | Sonnet | Read, Write (only in `.qa/`), Grep, Glob, Bash | Tests the running app and named coach evals against a contract, and grades each criterion PASS or FAIL with evidence. | A cheap model is enough when the bar is strict and written down. It cannot edit, so it cannot make its own test pass. |
 | `dreamer` | Opus | Read, Write (only in `.dream/`), Grep, Glob, read-only Bash | Turns inbox notes and a transcript digest into memory. Runs only inside the dream. | Memory is read by every later session, so quality matters more than cost here. |
+
+**Effort.** Each agent file has its own `effort`: `planner` high, all others medium. Without it, an agent takes the level of the turn that starts it, so a builder in a high plan turn would also run at high. `/okt` passes `effort: high` for one builder and reviewer run when the branch touches `backend/chat.py`, the plan rules, a migration, security or `.claude/`. `/okt` itself plans at high and builds at medium, and `/deep` is one turn at high that Claude also starts itself. Never set `CLAUDE_CODE_EFFORT_LEVEL`: it overrides all of this. Checked on 23 December 2026 with the hook input: every level was as written here.
 
 Every agent except the dreamer has `memory: project`: its memory is `.claude/agent-memory/<agent>/MEMORY.md` plus topic files. Claude Code loads the first 200 lines of `MEMORY.md` into the agent's context. The agents have no `Agent` tool, so they cannot start other agents.
 
 ## The work split
 
-- **The main session plans and decides.** It keeps small edits for itself. For a choice that touches more than one part, it calls `planner` first.
-- **It delegates a clear task** to `frontend` or `backend`, with a goal, the files to read and a definition of done. Then it reads the agent's own report, not a summary of it.
+- **The main session does the work itself** when it takes a handful of tool calls. A subagent starts with an empty context and reads everything again, so it pays only for a large task that is independent of the rest. In Anthropic's test of agent harnesses (December 2026), required delegation cost 55 % more without better results.
+- **It delegates a large, clear task** to `frontend` or `backend`, with a goal, the files to read and a definition of done. Then it reads the agent's own report, not a summary of it.
 - **`reviewer` runs before `/open-pr`**, on the whole branch diff. The user starts it.
 - **Agents never run in parallel.** `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=1` in `.claude/settings.json` enforces this. Two agents on one branch would edit the same files, and each would pay for its own context.
 - **Agents work in the session's worktree.** They do not use `isolation: worktree`: that option branches from `main`, so the agent would not see the feature branch.
@@ -42,10 +44,10 @@ Every agent except the dreamer has `memory: project`: its memory is `.claude/age
 `/okt <session prompt>` splits a session into three roles that hand over through files. One worktree holds the session (started with `Start-Okt`, which copies the env files), and the feature branches are stacked in it with `git switch -c`. A worktree per branch would have no env files, so no eval and no real run would work there.
 
 1. **Plan.** The main session writes `docs/sessions/okt-<n>.md` (untracked until the end, then committed on `okt/<n>`): the branches and a contract for each, with criteria tagged `check`, `qa` or `eval`, and the decisions that will probably come up. The user answers those and says go.
-2. **Build.** For each branch a fresh builder gets only the contract and the files to read.
-3. **Evaluate.** `reviewer` grades the code and `qa` grades the running app, both with a fresh context. A FAIL starts a new builder round, at most two. A PASS is committed and reported in the okt file.
+2. **Build.** The main session builds a small branch itself. A branch that needs a lot of context gets a fresh builder with only the contract and the files to read.
+3. **Evaluate.** `reviewer` grades the code and `qa` grades the running app, both with a fresh context. A FAIL starts a fix round, at most two. A PASS is committed and reported in the okt file.
 
-The main session keeps only the plan and the short reports, so a compaction loses nothing. The criteria exist before the build, so the evaluators cannot bend them to the result. Evidence (reports and screenshots) is in `frontend/.qa/<branch>/`, outside git. The harness does not push. `/ship` does: it takes the branches to `main` in the order of the merge table, with the user's word at each step that cannot be undone, and puts the screenshots on the `pr-screenshots` branch.
+The state is in the files, so a compaction loses nothing. `pr.mjs checks` does not run a check again on files that already passed it, whoever asks. The criteria exist before the build, so the evaluators cannot bend them to the result. Evidence (reports and screenshots) is in `frontend/.qa/<branch>/`, outside git. The harness does not push. `/ship` does: it takes the branches to `main` in the order of the merge table, with the user's word at each step that cannot be undone, and puts the screenshots on the `pr-screenshots` branch.
 
 ## Memory and dreaming
 
@@ -79,11 +81,12 @@ flowchart TD
 
 1. Stop if the off switch is set or the usage gate says the week is nearly used. Skip, before any worktree, when nothing is new since the last dream (no inbox note, no new session).
 2. Make a worktree on `dream/<date>` from `origin/main`.
-3. Copy the inbox in and build the digest. The digest keeps prompts, conclusions, tool errors, hook blocks, corrections and agent calls, newest first, up to a character budget. It skips sessions of the dreamer and of the evals.
+3. Copy the inbox in and build the digest. The open case notes go in one list, the most serious first (`case-queue.mjs`): security and faults that can hurt the user or lose data, then wrong results, then the rest. The digest keeps prompts, conclusions, tool errors, hook blocks, corrections and agent calls, newest first, up to a character budget. It skips sessions of the dreamer and of the evals.
 4. Start the dreamer headless (`claude -p "/dream" --agent dreamer`) with a dollar cap. The dreamer writes only inside `.dream/`: `.claude/` is a protected path, and a model should not write there unchecked.
 5. `apply-dream.mjs` copies the staged files into the repo. It rejects any path outside an allowlist, any change to an agent file outside its `learned` block, a new topic or learned rule without `scope` (or `general` with a repo file in it), any personal path, email, secret or 12 words copied from the digest, and any broken link. For an agent file the privacy check reads the learned block: the rest must be unchanged, so it is not the dream's text. It merges the dreamer's proposed cases (`.dream/cases/<agent>.json`) into `evals/agent-team/cases/`, after the same privacy check.
 6. `eval.mjs` compares old and new memory for each agent whose memory or cases changed, one agent at a time. A change whose agent scores worse is reverted. When `usage.json` shows that the week rose 5 points since the run began, the run stops at a clean point (before the dreamer, or between two agents): memory that was not evaluated is reverted and the inbox stays open. This works only when the status line updates `usage.json` during the run; when it was not updated, the report says the stop could not check. A new eval case is kept only when it failed on the old memory and passed on the new one in every run; any other new case is dropped and named in the report with its old and new result. A run error (a crash or timeout) is never a fail: a case with one is dropped as "not evaluated", and an agent whose old-memory runs all errored stops the eval. A new case's `added` date is always the dream's date. Any denied tool call (a Bash lookup too) keeps the run unclean, so the inbox stays open for the next dream.
-7. One commit. The report is the commit message. It has a section "Proposed changes to /dream", so the dream instructions improve over time. Nothing is pushed.
+7. Close the notes. A case note closes only when the dreamer names it in `.dream/cases-done.txt`, at most 6 per dream; every other one goes back to the inbox with its own date. A duplicate, and a case note older than 28 days, goes to `archive/cases.md` in the inbox folder with the reason. Nothing is deleted, and the report has the counts.
+8. One commit. The report is the commit message. It has a section "Proposed changes to /dream", so the dream instructions improve over time. Nothing is pushed.
 
 **Eval lessons.** A lesson about writing or grading the coach evals is a note with `--type eval-lesson`. The dreamer checks it and adds one line to [the eval guide](evals/eval-guide.md), which goes through the same privacy, size (200 lines) and link checks as the rest. `python -m evals.trend` shows the size of the guide next to the share of case and grader faults per session.
 
@@ -99,7 +102,7 @@ More use means more notes, and the dream turns checked notes into topics and rul
 
 To see that it works, run `node scripts/agent-team/eval.mjs trend`. It prints, per day, agent and memory version: the pass rate of that agent's cases, the average turns, seconds and tokens, and the cost. A rising or steady pass rate with falling turns and tokens means the memory helps. Every dream commit adds its eval lines to `evals/agent-team/history.jsonl`, so the trend is part of the history of the repo.
 
-The evals are a few cases for each agent (six, and four for `qa`) in `evals/agent-team/cases/`, built from repo rules and merged PRs (`suite: core`, the default). Real mistakes add more: a reviewer **must fix** or a qa **FAIL** becomes a proposed case in the inbox (`inbox.mjs add --kind case`, written by the reviewer, qa and `/okt` step 7). The dream checks the fault against the code and writes the case with `suite: learned`, a `dim` (`correctness`, `repo-rules`, `design`, `security`, `tests`, `evidence`, `scope`) and a `known_good` answer that must pass its own case, the same fields the coach evals get. `apply-dream.mjs` drops duplicates (same id or same prompt) and keeps at most 12 cases per agent; the oldest learned case goes first. A new case runs on the old and the new memory, so the eval shows whether the lesson made the difference. A check is code: every `must` regex matches the answer and no `must_not` regex does. A memory change is kept only if its agent does not score worse with the new memory than with the old one. A one-off drop is rerun for both variants, and the change is reverted only if the drop repeats. Results are cached by case, agent file and memory, so the old variant is usually free.
+The evals are a few cases for each agent (six, and four for `qa`) in `evals/agent-team/cases/`, built from repo rules and merged PRs (`suite: core`, the default). Real mistakes add more: a reviewer **must fix** or a qa **FAIL** becomes a proposed case in the inbox (`inbox.mjs add --kind case`, written by the reviewer, qa and `/okt` step 7). The dream checks the fault against the code and writes the case with `suite: learned`, a `dim` (`correctness`, `repo-rules`, `design`, `security`, `tests`, `evidence`, `scope`) and a `known_good` answer that must pass its own case, the same fields the coach evals get. `apply-dream.mjs` drops duplicates (same id or same prompt) and keeps at most 12 cases per agent; the oldest learned case goes first. A new case runs on the old and the new memory, so the eval shows whether the lesson made the difference. A check is code: every `must` regex matches the answer and no `must_not` regex does. A memory change is kept only if its agent does not score worse with the new memory than with the old one. A one-off drop is rerun for both variants, and the change is reverted only if the drop repeats. Results are cached by case, agent file and memory, so the old variant is usually free. When the model behind the agent changed since then, the old side runs again, so the comparison is always on one model.
 
 ## What costs quota, and the caps
 
@@ -107,7 +110,7 @@ The evals are a few cases for each agent (six, and four for `qa`) in `evals/agen
 | --- | --- | --- |
 | Agents in normal work | When called | Sonnet for building. Opus only for planning and review. No parallel agents. |
 | Digest | Each dream | Plain code. No model. Capped at 250,000 characters. |
-| Dreamer | Each dream | `--max-budget-usd`: 2 for a weekly run, 4 for a backfill. A budget stop still leaves the staged files, newest first. |
+| Dreamer | Each dream | `--max-budget-usd`: 2 for a scheduled run, 4 for a backfill, 80 turns and 45 minutes. The dreamer reads these limits in `context.json` and sees the elapsed time. A budget stop still leaves the staged files, newest first. |
 | Evals | Only for agents whose memory changed | Cache, regex checks (no judge model), a turn cap, and a per-case budget. |
 | `/scout` | By hand | At most six pages. |
 
@@ -125,11 +128,12 @@ Claude Code gives no way to read the weekly usage from a script. So `run-dream.m
 
 | Part | How |
 | --- | --- |
-| The weekly dream, for now | `powershell -File scripts/register-dream-task.ps1 -Off` (creates the OFF file). `-On` removes it. |
-| The weekly dream, for good | `powershell -File scripts/register-dream-task.ps1 -Unregister` |
+| The scheduled dream, for now | `powershell -File scripts/register-dream-task.ps1 -Off` (creates the OFF file). `-On` removes it. |
+| The scheduled dream, for good | `powershell -File scripts/register-dream-task.ps1 -Unregister` |
 | One dream's evals | `node scripts/agent-team/run-dream.mjs --no-eval` |
 | An agent's memory | Delete the agent's `memory:` line in `.claude/agents/<agent>.md`. |
 | An agent's notes | Remove `inbox` from its `skills:` list. |
+| The clock line | Remove the three `clock.mjs` entries in `.claude/settings.json`. |
 | Serial agents | Remove the `env` entry in `.claude/settings.json`. |
 | The guard rule | Remove `checkMemory` in `.claude/hooks/guard.mjs`. |
 | The CI check | Remove the `agent-team` job in `.github/workflows/checks.yml`. |

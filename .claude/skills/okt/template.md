@@ -22,8 +22,14 @@ New questions (at most 3):
 ## Goal
 <What is true when the session is done, and why.>
 
+## Go deeper first
+1. What a top professional would do here that the prompt does not ask for: <answer>
+2. The rawest material they would start from: <answer>
+3. The methods and tools they would use: <answer>
+4. What, other than the user or Claude, shows that the result is right: <answer>
+
 ## Branches, in order
-Stacked in this session's one worktree. The base is `origin/main` or an earlier branch of the session. As many branches as fit: the most useful first, because the session stops at 89 % of the week.
+Stacked in this session's one worktree. The base is `origin/main` or an earlier branch of the session. As many branches as fit: the most useful first, because the session stops when the budget is used, and always at 89 % of the week.
 
 | Branch | Base | Builder | Optional improvement | Status |
 | --- | --- | --- | --- | --- |
@@ -59,8 +65,13 @@ Only you can check: <or "nothing">
 
 ## Risks
 
-## Usage split
-<Share of the week for each branch, in the order to build. The session stops at 89 % of the week.>
+## Budget
+| Branch | Time | Share of the week | API credit | Based on |
+| --- | --- | --- | --- | --- |
+
+<In the order to build. "Based on" names a measured number from an earlier session, or says that it is a guess.>
+A smaller budget cuts: <what>. A larger one buys: <what>.
+The session stops when the budget is used, and always at 89 % of the week.
 
 ## Progress
 ```

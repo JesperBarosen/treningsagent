@@ -141,7 +141,10 @@ const normPrompt = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " 
 // prompt), then keep at most `max`: the oldest learned cases go first, core cases stay.
 export function mergeCases(existing, proposed, { today = new Date().toISOString().slice(0, 10), max = MAX_CASES, source = null } = {}) {
   const out = { cases: [...existing], added: [], rejected: [], duplicates: [], removed: [] };
-  for (const c of proposed) {
+  // The checks are JavaScript and always ignore case. A leading (?i) is valid in Python only: drop it.
+  const plain = (list) => (Array.isArray(list) ? list.map((re) => (typeof re === "string" ? re.replace(/^\(\?i\)/, "") : re)) : list);
+  for (const raw of proposed) {
+    const c = raw && typeof raw === "object" ? { ...raw, must: plain(raw.must), must_not: plain(raw.must_not) } : raw;
     const problems = caseProblems(c);
     const findings = problems.length ? [] : checkText([c.prompt, c.known_good, c.source, c.from ?? "", c.added ?? "", ...(c.must ?? []), ...(c.must_not ?? [])].join("\n"), source);
     if (problems.length || findings.length) {

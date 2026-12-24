@@ -13,11 +13,12 @@ Which skills the project has, which agent gets which one, and the rules for addi
 
 | Skill | Who starts it | What it does | Where |
 | --- | --- | --- | --- |
-| `inbox` | Preloaded into all four agents | The format and the one command for saving a lesson, and for noting that a memory note helped or was wrong | `.claude/skills/inbox/` |
+| `inbox` | Preloaded into every agent | The format and the one command for saving a lesson, and for noting that a memory note helped or was wrong | `.claude/skills/inbox/` |
 | `open-pr` | Only the user (`disable-model-invocation: true`) | Runs the checks, pushes, fills in the PR template, proposes labels, milestone and board fields, then opens the PR | `.claude/skills/open-pr/` |
 | `okt` | Only the user | Plans a session and builds its branches to commits, with a merge table at the end | `.claude/skills/okt/` |
+| `deep` | Claude or the user, outside `/okt` | One turn at high effort: a plan, or a cause and a proposed fix. Changes no file | `.claude/skills/deep/` |
 | `ship` | Only the user, after `/okt` | Takes the session's branches to `main` in order, and stops for `ok`, `done` and `merge` | `.claude/skills/ship/` |
-| `dream` | Only the user, or the weekly task | Builds agent memory from the inbox and the transcripts on a `dream/<date>` branch | `.claude/skills/dream/` |
+| `dream` | Only the user, or the scheduled task | Builds agent memory from the inbox and the transcripts on a `dream/<date>` branch | `.claude/skills/dream/` |
 | `scout` | Only the user, about once a month | Reads a few design sites and saves principles (never layouts) for the `frontend` agent | `.claude/skills/scout/` |
 
 Skills from plugins (for example `grilling`, `tdd`, `code-review`, `claude-api`) are not part of this repo. A plugin skill costs context in every session that lists it, so keep only the ones in use enabled.

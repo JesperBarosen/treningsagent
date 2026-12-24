@@ -248,6 +248,7 @@ test("usage rise, nothing new, denial lines and lost work", () => {
   assert.equal(dreamClean({ subtype: "success", denials: [bash] }), false, "a denied Bash lookup keeps the run unclean");
   assert.equal(dreamClean({ subtype: "success", denials: [{ tool_name: "Write", tool_input: {} }] }), false);
   assert.equal(dreamClean({ subtype: "error_max_turns", denials: [] }), false);
+  assert.equal(dreamClean({ subtype: "success", isError: true, denials: [] }), false, "an API error can come with subtype success");
 });
 
 test("T7: a denied Bash call keeps the run unclean and the inbox open; the command is logged", () => {
@@ -272,6 +273,39 @@ console.log(JSON.stringify({ subtype: "success", num_turns: 3, total_cost_usd: 0
   assert.equal(fs.existsSync(path.join(t.inbox, "done")), false);
   const branch = t.git("branch", "--list", "dream/*", "--format=%(refname:short)").stdout.trim();
   assert.match(t.git("show", "-s", "--format=%B", branch).stdout, /Denied tool calls: `Bash: git log -G "a\|b" -- frontend`/);
+});
+
+test("a clean run closes the lesson, and the case note the dreamer did not name goes back to the inbox", () => {
+  const t = throwaway("rundream-queue-");
+  const at = new Date();
+  const c = (id) => formatNote({ kind: "case", dim: "tests", evidence: "a/b.ts:3", text: `The fault of ${id}, in one line.` }, id, at);
+  fs.writeFileSync(path.join(t.inbox, "backend.md"), c("bac-1") + c("bac-2") + formatNote({ type: "mistake", evidence: "a/b.ts:3", text: "A lesson that is long enough." }, "bac-3", at));
+  const fake = path.join(t.tmp, "fake.mjs");
+  fs.writeFileSync(fake, `
+import fs from "node:fs"; import path from "node:path";
+const d = path.join(process.argv[2], ".dream");
+if (!fs.readFileSync(path.join(d, "input", "cases.md"), "utf8").includes("bac-2")) throw new Error("no cases.md");
+fs.writeFileSync(path.join(d, "cases-done.txt"), "bac-1 checked\\n");
+fs.writeFileSync(path.join(d, "report.md"), "# Dream\\n\\nOne case checked.\\n");
+`);
+  const r = t.run(["--no-eval"], { DREAM_FAKE_DREAMER: fake });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Case notes: 1 checked, 0 duplicates and 0 older than 28 days archived, 1 stay open/);
+  const left = fs.readFileSync(path.join(t.inbox, "backend.md"), "utf8");
+  assert.deepEqual([...left.matchAll(/^## (\S+)/gm)].map((m) => m[1]), ["bac-2"]);
+});
+
+test("when the open notes cannot go back, no note is lost", () => {
+  const t = throwaway("rundream-stuck-");
+  const c = formatNote({ kind: "case", dim: "tests", evidence: "a/b.ts:3", text: "A fault that nobody has checked." }, "bac-1", new Date("2020-01-01T00:00:00Z")) + formatNote({ kind: "case", dim: "tests", evidence: "a/b.ts:3", text: "Another fault that is open." }, "bac-2", new Date());
+  fs.writeFileSync(path.join(t.inbox, "backend.md"), c);
+  fs.writeFileSync(path.join(t.inbox, "archive"), "a file where the folder must go");
+  const fake = path.join(t.tmp, "fake.mjs");
+  fs.writeFileSync(fake, `import fs from "node:fs"; fs.writeFileSync(process.argv[2] + "/.dream/report.md", "# Dream\\n\\nNothing checked.\\n");`);
+  const r = t.run(["--no-eval"], { DREAM_FAKE_DREAMER: fake });
+  assert.notEqual(r.status, 0);
+  const left = fs.readFileSync(path.join(t.inbox, "backend.md"), "utf8");
+  assert.ok(left.includes("bac-1") && left.includes("bac-2"), left);
 });
 
 test("T8: with no eval, a staged case is not proven, so it is dropped and named in the report", () => {

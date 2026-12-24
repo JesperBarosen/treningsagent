@@ -17,7 +17,8 @@
 //    notes in the inbox copy and moves proven coach cases to the regression suite.
 // 6. eval.mjs compares the old and the new memory for each agent whose memory or cases changed,
 //    one agent at a time; a change whose agent scores worse (twice) is reverted.
-// 7. One commit. Processed inbox notes and transcripts are marked done.
+// 7. One commit. Processed inbox notes and transcripts are marked done. A case note that the dreamer
+//    did not handle goes back to the inbox (case-queue.mjs).
 // Nothing is pushed. The user reviews the branch and runs /open-pr.
 //
 // A step that crashes, times out or leaves no result stops the run: nothing is committed,
@@ -29,6 +30,7 @@ import path from "node:path";
 import { AGENTS, day, git, inboxDir, parseArgs, readJson, repoRoot, writeJson } from "./lib.mjs";
 import { reportSections, settleNewCases } from "./apply-dream.mjs";
 import { changedAgents } from "./eval.mjs";
+import { CASES_PER_DREAM, applyPlan, openCases, planLine, planNotes, writeCaseInput } from "./case-queue.mjs";
 
 const LOG = () => path.join(inboxDir(), "dream.log");
 const log = (msg) => {
@@ -56,6 +58,8 @@ export function usageUnchecked(start, runStartMs, dir = inboxDir()) {
   return Number.isNaN(at) || at < runStartMs ? "usage.json was not updated during the run, so the +5 points stop could not check the week's usage" : null;
 }
 
+const DREAM_TURNS = 80;
+const DREAM_MINUTES = 45;
 export const USAGE_RISE_STOP = 5;
 // A reason to stop at the next clean point, or null: the week's usage rose 5 points since the run began.
 export function usageRiseStop(start, current) {
@@ -76,7 +80,7 @@ export const denialLine = (d) => `${d?.tool_name ?? "?"}: ${String(d?.tool_input
 // A clean dreamer run: it ran, said "success", and no tool call was denied. Any denial counts,
 // a Bash lookup too: the claim it could not check goes to "Not confirmed" and is not written,
 // so its inbox note must stay open for the next dream (moving it to done/ would lose it).
-export const dreamClean = ({ error = null, subtype = null, denials = [] }) => !error && subtype === "success" && !denials.length;
+export const dreamClean = ({ error = null, isError = false, subtype = null, denials = [] }) => !error && !isError && subtype === "success" && !denials.length;
 
 // Off switch: a file or an env var. Usage gate: usage.json is optional input from a statusline script.
 export function shouldSkip(dir = inboxDir(), env = process.env, now = Date.now()) {
@@ -98,7 +102,7 @@ export function commitMessage(report, date) {
   let first = para.replace(/\s+/g, " ").split(/(?<=\.)\s/)[0].replace(/\.$/, "");
   if (first.length > 60) first = first.slice(0, 60).replace(/\s+\S*$/, "");
   const subject = `Dream ${date}: ${first || "update agent memory"}`;
-  return `${subject}\n\n${report.trim()}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n`;
+  return `${subject}\n\n${report.trim()}\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n`;
 }
 
 // stdout, or stderr when stdout is empty. Never null: a process that could not start has neither.
@@ -201,9 +205,12 @@ function main() {
   const processing = path.join(processingRoot, branch.replace("/", "-"));
   const inboxFiles = AGENTS.map((ag) => path.join(inboxDir(), `${ag}.md`)).filter((f) => fs.existsSync(f));
   fs.mkdirSync(processing, { recursive: true });
+  let cases;
   try {
     for (const f of inboxFiles) fs.renameSync(f, path.join(processing, path.basename(f)));
     for (const f of fs.readdirSync(processing)) fs.copyFileSync(path.join(processing, f), path.join(input, "inbox", f));
+    cases = openCases(processing);
+    writeCaseInput(input, cases.open);
   } catch (e) {
     restoreInbox(processing);
     throw e;
@@ -236,10 +243,10 @@ function main() {
       gitOk(root, ["branch", "-D", branch]);
       return;
     }
-    writeJson(path.join(wt, ".dream", "context.json"), { date: today, mode: a.backfill ? "backfill" : "weekly", since, base, sessions: stats.included.length, inboxNotes: inboxFiles.length, digestLeftOver: stats.left });
+    const budget = String(a.budget ?? (a.backfill ? 4 : 2));
+    writeJson(path.join(wt, ".dream", "context.json"), { date: today, mode: a.backfill ? "backfill" : "scheduled", since, base, sessions: stats.included.length, inboxNotes: inboxFiles.length, digestLeftOver: stats.left, casesOpen: cases.open.length, casesPerDream: CASES_PER_DREAM, maxTurns: DREAM_TURNS, budgetUsd: Number(budget), maxMinutes: DREAM_MINUTES });
 
     // Dreamer.
-    const budget = String(a.budget ?? (a.backfill ? 4 : 2));
     let dreamJson = {};
     let dreamOk = false;
     if (process.env.DREAM_FAKE_DREAMER) {
@@ -252,12 +259,12 @@ function main() {
       }
       dreamJson.subtype ??= "success";
       const denied = Array.isArray(dreamJson.permission_denials) ? dreamJson.permission_denials : [];
-      dreamOk = dreamClean({ error: r.error, subtype: dreamJson.subtype, denials: denied });
+      dreamOk = dreamClean({ error: r.error, isError: dreamJson.is_error, subtype: dreamJson.subtype, denials: denied });
     } else {
       const r = run("claude", ["-p", "/dream", "--agent", "dreamer", "--permission-mode", "dontAsk",
         // An Edit rule covers Write too. "Write(.dream/**)" is denied in dontAsk mode (checked 15 Dec).
         "--allowedTools", "Read,Grep,Glob,Edit(.dream/**),Bash(git log:*),Bash(git show:*),Bash(git diff:*)",
-        "--max-budget-usd", budget, "--max-turns", "80", "--output-format", "json"], { cwd: wt, timeout: 45 * 60 * 1000 });
+        "--max-budget-usd", budget, "--max-turns", String(DREAM_TURNS), "--output-format", "json"], { cwd: wt, timeout: DREAM_MINUTES * 60 * 1000, env: { ...process.env, CLOCK_LIMIT_MIN: String(DREAM_MINUTES) } });
       if (r.error) log(`dream: the dreamer did not run: ${r.error.message}`);
       try {
         dreamJson = JSON.parse(String(r.stdout ?? "")) ?? {};
@@ -266,7 +273,7 @@ function main() {
       }
       // Any denied call means some work was lost or not checked: the run is not clean, whatever the subtype says.
       const denied = Array.isArray(dreamJson.permission_denials) ? dreamJson.permission_denials : [];
-      dreamOk = dreamClean({ error: r.error, subtype: dreamJson.subtype, denials: denied });
+      dreamOk = dreamClean({ error: r.error, isError: dreamJson.is_error, subtype: dreamJson.subtype, denials: denied });
       log(`dream: dreamer ${dreamJson.subtype ?? "failed"}, ${dreamJson.num_turns ?? "?"} turns, $${(dreamJson.total_cost_usd ?? 0).toFixed(2)} of $${budget}`);
     }
     const denials = Array.isArray(dreamJson.permission_denials) ? dreamJson.permission_denials : [];
@@ -354,6 +361,11 @@ function main() {
       log(`dream: ${unchecked}`);
     }
     const clean = dreamOk && !usageStop;
+    const plan = clean ? planNotes(processing, path.join(wt, ".dream"), cases.expired) : null;
+    if (plan) {
+      report += `- ${planLine(plan)}.\n`;
+      log(`dream: ${planLine(plan)}`);
+    }
     if (!clean) report += `- The dreamer did not finish cleanly, so the inbox and the sessions stay open for the next dream. That dream must check for topics that already exist here, so it does not write them twice.\n`;
     report += `\n## Apply\n\n- Accepted ${applied.accepted.length} files. Rejected ${applied.rejected.length}${applied.rejected.map((r) => `\n  - ${r.path}: ${r.reason}`).join("")}\n- Archived: ${(applied.archived ?? []).join(", ") || "none"}. Orphans: ${(applied.orphans ?? []).join(", ") || "none"}.\n`;
     if ((applied.warnings ?? []).length) report += `- Warnings:${applied.warnings.map((w) => `\n  - ${w}`).join("")}\n`;
@@ -376,6 +388,8 @@ function main() {
 
     // Mark inputs done, only after a clean dreamer run that was not stopped for usage.
     if (clean) {
+      // The open notes go back first: when this fails, processing/ still holds every note for the catch.
+      applyPlan(plan, inboxDir(), today);
       const done = path.join(inboxDir(), "done", branch.replace("/", "-"));
       fs.mkdirSync(done, { recursive: true });
       for (const f of fs.readdirSync(processing)) fs.renameSync(path.join(processing, f), path.join(done, f));

@@ -48,6 +48,12 @@ test("system reminders are removed from prompts", () => {
   assert.doesNotMatch(renderSession(s), /internal/);
 });
 
+test("a long wrapper with tags inside it is removed as a whole", () => {
+  const s = digestSession([user(`<task-notification>\n<task-id>t1</task-id>\n<result>${"long result ".repeat(60)}</result>\n<status>completed</status>\n</task-notification>Please fix it`), assistant([{ type: "text", text: "ok" }])]);
+  assert.match(renderSession(s), /USER: Please fix it/);
+  assert.doesNotMatch(renderSession(s), /t1|completed/);
+});
+
 test("dreamer and eval sessions are skipped", () => {
   assert.equal(digestSession([user("[agent-eval] what is the radius?"), assistant([{ type: "text", text: "x" }])]), null);
   assert.equal(digestSession([user("/dream"), assistant([{ type: "text", text: "x" }])]), null);

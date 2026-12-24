@@ -117,6 +117,13 @@ test("privacy: personal path, email, secret and copied transcript text are rejec
   assert.equal(r.rejected.length, 4);
 });
 
+test("a leading (?i) in a proposed case is dropped, not rejected", () => {
+  const base = learnedCase();
+  const m = mergeCases([], [{ ...base, must: base.must.map((re) => `(?i)${re}`) }], { today: "2026-12-23" });
+  assert.deepEqual(m.rejected, []);
+  assert.deepEqual(m.cases[0].must, base.must);
+});
+
 test("a topic needs frontmatter and a matching id; MEMORY.md is capped", () => {
   const s = setup();
   s.put(s.staging, ".claude/agent-memory/reviewer/topics/a.md", "# no frontmatter\n");
