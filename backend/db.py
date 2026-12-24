@@ -28,15 +28,21 @@ SESSION_COLUMNS = ("id", "sport", "date", "duration_min", "effort", "notes", "di
 TEMPLATE_COLUMNS = ("id", "name", "sport", "core_fields", "fields", "position", "archived_at")
 EXERCISE_COLUMNS = ("id", "name", "archived_at")
 # jsonb columns: psycopg needs their Python values wrapped (text[] lists such as tags are not).
-JSON_COLUMNS = {"custom_values", "fields", "week_meta", "target", "injuries", "load_choice", "why"}
+JSON_COLUMNS = {"custom_values", "fields", "week_meta", "target", "injuries", "load_choice", "why", "years_training"}
 PROFILE_COLUMNS = ("longest_run_km", "weekly_run_km", "climbing_level", "injuries", "sessions_per_week",
-                   "preferred_days", "other_sports", "goals_note", "onboarding", "updated_at")
+                   "preferred_days", "other_sports", "goals_note", "years_training", "equipment", "session_max_min",
+                   "limits_note", "onboarding", "updated_at")
+LATE_PROFILE = ("years_training", "equipment", "session_max_min", "limits_note")
 PLAN_COLUMNS = ("id", "name", "goal_id", "start_date", "weeks", "week_meta", "status", "ended_on",
                 "rationale", "source", "created_at", "load_choice")
 # Columns whose migration may not have run yet: read through to_jsonb, which gives
 # null for a missing column instead of an error.
 LATE_COLUMNS = {"load_choice": "to_jsonb(training_plans) -> 'load_choice' as load_choice",
-                "why": "to_jsonb(planned_sessions) -> 'why' as why"}
+                "why": "to_jsonb(planned_sessions) -> 'why' as why",
+                "years_training": "to_jsonb(training_profiles) -> 'years_training' as years_training",
+                "equipment": "to_jsonb(training_profiles) -> 'equipment' as equipment",
+                "session_max_min": "to_jsonb(training_profiles) -> 'session_max_min' as session_max_min",
+                "limits_note": "to_jsonb(training_profiles) -> 'limits_note' as limits_note"}
 NOTE_COLUMNS = ("id", "text", "sport", "kind", "observed_on", "confirmed_on", "source", "claim_id")
 PLANNED_COLUMNS = ("id", "plan_id", "date", "slot", "sport", "template_id", "title", "target",
                    "status", "skip_reason", "session_id", "why")
@@ -716,14 +722,24 @@ class PostgresStore:
         try:
             with self._as_user() as conn:
                 row = conn.execute(sql.SQL("select {} from public.training_profiles").format(
-                    sql.SQL(", ").join(map(sql.Identifier, PROFILE_COLUMNS)))).fetchone()
+                    self._columns(PROFILE_COLUMNS))).fetchone()
         except psycopg.errors.UndefinedTable:  # migration not applied yet: no profile
             return None
         return self._profile(row) if row else None
 
     def save_profile(self, changes: dict) -> dict:
         """Insert or update the user's profile with `changes` (validated by
-        training_profile.validate_changes); returns the whole row."""
+        training_profile.validate_changes); returns the whole row. RuntimeError
+        when it holds a field whose migration has not run (20261224180000)."""
+        try:
+            return self._write_profile(changes)
+        except psycopg.errors.UndefinedColumn:
+            if any(changes.get(k) is not None for k in LATE_PROFILE):
+                raise RuntimeError("Years of training, equipment, session length and limits can't be saved yet: the "
+                                   "database has to be updated first. Leave them empty to save the rest.") from None
+            return self._write_profile({k: v for k, v in changes.items() if k not in LATE_PROFILE})
+
+    def _write_profile(self, changes: dict) -> dict:
         cols = list(changes)
         values = self._params(changes)
         updates = [sql.SQL("{} = excluded.{}").format(sql.Identifier(c), sql.Identifier(c)) for c in cols]
@@ -733,7 +749,7 @@ class PostgresStore:
             sql.SQL(", ").join(map(sql.Identifier, cols)) if cols else sql.SQL("onboarding"),
             sql.SQL(", ").join(sql.Placeholder() * len(cols)) if cols else sql.SQL("null"),
             sql.SQL(", ").join(updates),
-            sql.SQL(", ").join(map(sql.Identifier, PROFILE_COLUMNS)))
+            self._columns(PROFILE_COLUMNS))
         try:
             with self._as_user() as conn:
                 return self._profile(conn.execute(query, values).fetchone())

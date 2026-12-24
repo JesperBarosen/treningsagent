@@ -140,6 +140,20 @@ _PROFILE = [(field, re.compile("|".join(patterns), re.I)) for field, patterns in
     ("preferred_days", (rf"\b(?:can|kan)\s+(?:(?:only|bare|kun)\s+)?{_TRAINS}\b.{{0,15}}\b{_DAY}",
                         rf"\b{_TRAINS}\s+(?:\w+\s+){{0,2}}{_DAY}(?:\s*,\s*|\s+(?:and|og|&)\s+){_DAY}",
                         rf"\b(?:training days?|treningsdager?)\b.{{0,15}}\b{_DAY}")),
+    ("session_max_min", (r"\b(?:has|have|got|can train|har|kan trene)\s+(?:only |just |about |at most |max |bare |kun |maks )*\d{2,3}\s?"
+                         r"(?:min\w*)\s+(?:for|per|a|to|til|i|hver)\b.{0,15}\b(?:session|workout|train\w*|økt\w*|tren\w*|dag\w*|day)",
+                         r"\b(?:sessions?|workouts?|økte[nr]?e?)\b.{0,25}\b(?:at most|no longer than|max|maks|høyst)\b.{0,8}\d{2,3}\s?min")),
+    ("years_training", (rf"\b(?:has|have|been|har)\s+(?:been\s+)?(?:run|running|climb\w*|train\w*|lift\w*|løpt|klatret|trent)\s+"
+                        rf"(?:\w+\s+)?(?:for|in|i)\s+(?:about |over |around |ca\.? |rundt )?{_NUMBER}\s+(?:years?|år)\b",
+                        r"\b(?:started|began|begynte å|startet å)\s+(?:to\s+)?(?:run\w*|climb\w*|train\w*|løpe|klatre|trene)\b.{0,20}"
+                        r"\b(?:years? ago|år siden|(?:19|20)\d\d)")),
+    ("equipment", (r"\b(?:has|have|owns?|bought|got|har|eier|kjøpte|fikk)\s+(?:(?:a|an|the|some|two|her|his|their|my|new|own|en|et|noen|to|nytt?)\s+)*"
+                   r"(?:hang[- ]?board|finger[- ]?board|treadmill|dumbbells?|barbell|kettlebells?|squat rack|home (?:gym|wall)|"
+                   r"pull[- ]?up bar|bands|resistance bands|exercise bike|rowing machine|tredemølle|manualer|hantler|fingerbrett|"
+                   r"hengebrett|vektstang|strikker?|hjemmegym|ergometersykkel)\b",)),
+    ("limits_note", (rf"\b(?:can'?t|cannot|can not|never able to|not able to|kan ikke|får ikke)\s+(?:train|run|climb|trent?|løpe?t?|klatret?|trene)\s+"
+                     r"(?:in|on|at|before|after|outside|outdoors|during|om|på|i|før|etter|ute|utendørs)\b",
+                     r"\b(?:has|have|with|har|uten|without)\s+(?:no\s+|ikke\s+)?(?:access|tilgang)\s+(?:to|til)\b")),
     ("other_sports", (rf"\b(?:plays?|also (?:does|do|goes)|other sports?|spiller|driver (?:også )?med|andre idretter)\W+(?:\w+\W+){{0,2}}?{_OTHER_SPORT}\b",
                       r"\balso (?:cycles|swims|rows|skis|dances)\b", r"\b(?:sykler|svømmer|danser) også\b")),
     ("goals_note", (r"\b(?:goal|ambition|mål(?:et)?|ambisjon\w*)\s*(?:is|are|er|:)",

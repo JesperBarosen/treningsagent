@@ -1548,6 +1548,36 @@ def _weekdays(values: list) -> list[str]:
     return sorted(set(days), key=WEEKDAYS.index)
 
 
+SESSION_MINUTES = (10, 600)  # what a user can give as the most time for one session
+
+
+def _session_max(store, stated, user_said: list[str]) -> int | None:
+    """The most minutes one session may take: the profile's, or what the user
+    said in this chat (`stated`). More than the profile's needs the user's own words."""
+    prof = (store.get_profile() if hasattr(store, "get_profile") else None) or {}
+    known = prof.get("session_max_min")
+    if stated is None:
+        return known
+    stated = _int(stated, "session_max_min", *SESSION_MINUTES)
+    if known and stated > known and not _own_words(store, user_said):
+        raise ValueError(f"the profile says at most {known} minutes for one session. For longer ones, user_said must hold "
+                         "the user's own words that ask for it, copied exactly from their messages")
+    return stated
+
+
+def _too_long(rows: list[dict], most: int | None, before: dict | None = None) -> list[str]:
+    """Sessions over `most` minutes. `before` (minutes by planned id): one that
+    was as long already is not this change's fault."""
+    out = []
+    for r in rows if most else []:
+        minutes = (r.get("target") or {}).get("duration_min") or 0
+        if minutes > most and minutes > (before or {}).get(r.get("id"), 0):
+            out.append(f"{r['date']} {r['title']} takes {minutes:g} minutes; the user has at most {most} for one session. "
+                       "Shorten it, or split the week's training over more sessions; only when they asked for longer in "
+                       "this chat, pass session_max_min with their words in user_said")
+    return out
+
+
 def _check_proposal(rows: list[dict], ctx: dict, plan: dict) -> list[str]:
     """Stricter than a plan the user edits (#135): every session has duration
     and effort, so planned load can be shown; every run has a type; a quality
@@ -1815,7 +1845,8 @@ def _faster_hint(checks: dict, rows: list[dict], goal: dict | None, goal_weekly_
 
 def propose_program(store, today: date | None = None, *, sessions_per_week=None, available_days=None,
                     injury_or_pain=None, user_said=None, pain_level=None, recent_runs=None,
-                    faster_than_default=None, goal_weekly_km=None, note_ids=None, claim_ids=None, **body) -> dict:
+                    faster_than_default=None, goal_weekly_km=None, note_ids=None, claim_ids=None,
+                    session_max_min=None, **body) -> dict:
     """A plan the coach proposes: validated and checked against the load rules,
     never stored. The app shows it as a card; only the user's Accept stores it
     (POST /plans), whatever the "Save without asking" setting (Q5).
@@ -1887,7 +1918,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if pain_level is not None:
         pain_level = _int(pain_level, "pain_level", 0, 10)
         ctx["pain_level"] = pain_level
-    problems = _check_proposal(rows, ctx, row)
+    problems = _check_proposal(rows, ctx, row) + _too_long(rows, _session_max(store, session_max_min, ctx["user_said"]))
     quality_problems, quality_notes = quality_check(rows, row, pain, pain_level)
     problems += quality_problems + finger_check(rows, ctx["injury_or_pain"], prof.get("injuries") or [],
                                                 store.templates() if hasattr(store, "templates") else [])
@@ -2791,7 +2822,7 @@ def _check_fits(because, counted: list[dict], draft) -> dict | None:
 def propose_plan_change(store, today: date | None = None, *, changes=None, reason=None, plan_id=None,
                         available_days=None, sessions_per_week=None, injury_or_pain=None,
                         pain_level=None, user_said=None, faster_than_default=None, because=None, pattern=None,
-                        claim_id=None, note_ids=None) -> dict:
+                        claim_id=None, note_ids=None, session_max_min=None) -> dict:
     """Changes to the current plan, as the coach proposes them: validated and
     checked against the same guardrails as a new plan, never stored. The app
     shows only the changes, each with a one-line description; Accept applies
@@ -2817,6 +2848,10 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
         raise ValueError("week_too_long only makes sessions shorter or easier, or skips them")
     draft, after = ev["draft"], ev["after_plan"]
     counted = _check_fits(because, counted, draft)
+    long = _too_long(draft.all(), _session_max(store, session_max_min, ctx["user_said"]),
+                     {p["id"]: (p.get("target") or {}).get("duration_min") or 0 for p in draft.original})
+    if long:
+        raise ValueError("; ".join(long))
     version = plan_version(current, draft.original)
     warnings = list(ev["notes"])
     if any(c["type"] == "lighter" for c, _ in ev["applied"]):

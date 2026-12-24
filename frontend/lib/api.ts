@@ -513,7 +513,15 @@ export type TrainingProfile = {
   sessions_per_week: number | null;
   preferred_days: Weekday[];
   other_sports: string | null;
+  /** Ambition and goals. */
   goals_note: string | null;
+  /** Years of regular training, for each sport that has a number. */
+  years_training: Partial<Record<Sport, number>> | null;
+  equipment: string | null;
+  /** The most minutes for one session: the coach's plans stay within it. */
+  session_max_min: number | null;
+  /** Practical limits: times, places, work. Not injuries. */
+  limits_note: string | null;
   /** The first-login step: null until shown, then done or skipped. */
   onboarding: "done" | "skipped" | null;
 };

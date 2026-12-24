@@ -23,6 +23,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   getPause: async () => ({ active: null, recent: null }),
 }));
 
+const { changeLines } = await import("@/lib/profile");
 const { ProfileForm } = await import("@/components/profile-form");
 const { ProfileStep } = await import("@/components/profile-step");
 const { ProfileView } = await import("@/app/you/profile/profile-view");
@@ -31,7 +32,8 @@ const { Chat } = await import("@/app/chat");
 
 const EMPTY: TrainingProfile = {
   longest_run_km: null, weekly_run_km: null, climbing_level: null, injuries: [], sessions_per_week: null,
-  preferred_days: [], other_sports: null, goals_note: null, onboarding: null,
+  preferred_days: [], other_sports: null, goals_note: null, years_training: null, equipment: null,
+  session_max_min: null, limits_note: null, onboarding: null,
 };
 const FILLED: TrainingProfile = {
   ...EMPTY, sessions_per_week: 3, preferred_days: ["tuesday", "thursday", "saturday"], longest_run_km: 8.4,
@@ -69,8 +71,50 @@ describe("the profile form", () => {
     expect(onSave).toHaveBeenCalledWith({
       sessions_per_week: 3, preferred_days: ["tuesday", "thursday", "saturday"], longest_run_km: 8.4,
       weekly_run_km: null, climbing_level: "projecting V5", injuries: [{ body_part: "calf", pain: 3, note: null }],
-      other_sports: null, goals_note: null,
+      other_sports: null, goals_note: null, years_training: null, equipment: null, session_max_min: null,
+      limits_note: null,
     });
+  });
+
+  it("saves years, equipment, session time and limits, and clears them", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { unmount } = render(<ProfileForm initial={EMPTY} onSave={onSave} />);
+    await user.type(screen.getByLabelText("Running (years)"), "4");
+    await user.type(screen.getByLabelText("Climbing (years)"), "1,5");
+    await user.type(screen.getByLabelText("Equipment"), " hangboard ");
+    await user.type(screen.getByLabelText("Practical limits"), "not before 9");
+    await user.type(screen.getByLabelText("Most time for one session (min)"), "45");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const filled = {
+      years_training: { running: 4, climbing: 1.5 }, equipment: "hangboard", session_max_min: 45, limits_note: "not before 9",
+    };
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining(filled));
+    unmount();
+    render(<ProfileForm initial={{ ...EMPTY, ...filled }} onSave={onSave} />);
+    for (const label of ["Running (years)", "Climbing (years)", "Equipment", "Practical limits", "Most time for one session (min)"])
+      await user.clear(screen.getByLabelText(label));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ years_training: null, equipment: null, session_max_min: null, limits_note: null }),
+    );
+  });
+
+  it("says what is wrong with a session time or years that the server would refuse", async () => {
+    const user = userEvent.setup();
+    render(<ProfileForm initial={EMPTY} onSave={vi.fn()} />);
+    const minutes = screen.getByLabelText("Most time for one session (min)");
+    for (const value of ["5", "45,5", "an hour"]) {
+      await user.clear(minutes);
+      await user.type(minutes, value);
+      expect(minutes).toBeInvalid();
+      expect(screen.getByText("Give whole minutes, from 10 to 600.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    }
+    await user.clear(minutes);
+    await user.type(screen.getByLabelText("Strength (years)"), "81");
+    expect(screen.getByText("Give a number of years, from 0 to 80.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("won't save a bad number or an injury without a body part, and blurs values in discreet mode", async () => {
@@ -172,6 +216,15 @@ describe("a profile change the coach proposes", () => {
     expect(JSON.stringify(api.sendChat.mock.calls.at(-1)![1])).toContain(
       "[User saved the profile change: Sessions a week: 2; Injuries or pain: knee, pain 4/10.]",
     );
+  });
+
+  it("puts the newer fields in words", () => {
+    const changes = { years_training: { climbing: 2, running: 4.5 }, session_max_min: 45, equipment: null };
+    expect(changeLines(changes, { session_max_min: 60 })).toEqual([
+      { label: "Years of training", from: "Not set", to: "running 4.5, climbing 2" },
+      { label: "Most time for one session", from: "60 min", to: "45 min" },
+      { label: "Equipment", from: "Not set", to: "Not set" },
+    ]);
   });
 
   it("dismisses without storing anything", async () => {

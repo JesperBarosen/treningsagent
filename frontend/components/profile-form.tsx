@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ApiError, WEEKDAYS, type Injury, type ProfileChanges, type TrainingProfile, type Weekday } from "@/lib/api";
+import { ApiError, WEEKDAYS, type Injury, type ProfileChanges, type Sport, type TrainingProfile, type Weekday } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
+import { YEARS_SPORTS } from "@/lib/profile";
 import { FIELD, HELP, LABEL, TEXTAREA } from "./field";
 import { CloseIcon, PlusIcon } from "./icons";
 import { Button } from "./states";
@@ -12,6 +13,12 @@ const num = (text: string): number | null => {
   const t = text.trim().replace(",", ".");
   return t === "" ? null : Number(t);
 };
+
+const inRange = (text: string, low: number, high: number, whole = false): boolean => {
+  const n = num(text);
+  return n === null || (n >= low && n <= high && (!whole || Number.isInteger(n)));
+};
+const text = (n: number | null | undefined) => (n != null ? String(n) : "");
 
 /** "Monday", for screen readers; the button shows "M". */
 const dayName = (d: Weekday) => d.charAt(0).toUpperCase() + d.slice(1);
@@ -55,10 +62,21 @@ export function ProfileForm({
   const [editing, setEditing] = useState<number | null>(null);
   const [other, setOther] = useState(initial.other_sports ?? "");
   const [goals, setGoals] = useState(initial.goals_note ?? "");
+  const [years, setYears] = useState<Record<Sport, string>>(() => {
+    const y = initial.years_training ?? {};
+    return { running: text(y.running), climbing: text(y.climbing), strength: text(y.strength), other: text(y.other) };
+  });
+  const [minutes, setMinutes] = useState(text(initial.session_max_min));
+  const [equipment, setEquipment] = useState(initial.equipment ?? "");
+  const [limits, setLimits] = useState(initial.limits_note ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const badMinutes = !inRange(minutes, 10, 600, true);
+  const badYears = YEARS_SPORTS.some((s) => !inRange(years[s], 0, 80));
   const bad =
+    badMinutes ||
+    badYears ||
     [longest, weekly].some((t) => t.trim() !== "" && !Number.isFinite(num(t))) ||
     injuries.some((i) => !i.body_part.trim());
 
@@ -77,6 +95,12 @@ export function ProfileForm({
         injuries: injuries.map((i) => ({ ...i, body_part: i.body_part.trim(), note: i.note?.trim() || null })),
         other_sports: other.trim() || null,
         goals_note: goals.trim() || null,
+        years_training: YEARS_SPORTS.some((s) => num(years[s]) !== null)
+          ? Object.fromEntries(YEARS_SPORTS.filter((s) => num(years[s]) !== null).map((s) => [s, num(years[s])]))
+          : null,
+        equipment: equipment.trim() || null,
+        session_max_min: num(minutes),
+        limits_note: limits.trim() || null,
       });
       setEditing(null);
     } catch (err) {
@@ -129,6 +153,46 @@ export function ProfileForm({
         </fieldset>
 
         <div>
+          <label htmlFor="pf-minutes" className={LABEL}>
+            Most time for one session (min)
+          </label>
+          <input id="pf-minutes" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)}
+            aria-invalid={badMinutes || undefined} aria-describedby="pf-minutes-help" className={FIELD} {...SENSITIVE} />
+          <p id="pf-minutes-help" className={HELP}>
+            {badMinutes ? "Give whole minutes, from 10 to 600." : "The coach plans no longer sessions, unless you ask for one."}
+          </p>
+        </div>
+        <div>
+          <label htmlFor="pf-limits" className={LABEL}>
+            Practical limits
+          </label>
+          <input id="pf-limits" value={limits} onChange={(e) => setLimits(e.target.value)} maxLength={300}
+            placeholder="For example not before 9, no track nearby" className={FIELD} {...SENSITIVE} />
+        </div>
+        <div>
+          <label htmlFor="pf-equipment" className={LABEL}>
+            Equipment
+          </label>
+          <input id="pf-equipment" value={equipment} onChange={(e) => setEquipment(e.target.value)} maxLength={300}
+            placeholder="For example hangboard, dumbbells" className={FIELD} {...SENSITIVE} />
+        </div>
+        <fieldset className="min-w-0">
+          <legend className={LABEL}>Years of training</legend>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {YEARS_SPORTS.map((s) => (
+              <div key={s} className="min-w-0">
+                <label htmlFor={`pf-years-${s}`} className={HELP}>
+                  {s.charAt(0).toUpperCase() + s.slice(1)} (years)
+                </label>
+                <input id={`pf-years-${s}`} inputMode="decimal" value={years[s]}
+                  onChange={(e) => setYears((y) => ({ ...y, [s]: e.target.value }))}
+                  aria-invalid={!inRange(years[s], 0, 80) || undefined} className={FIELD} {...SENSITIVE} />
+              </div>
+            ))}
+          </div>
+          {badYears && <p className={HELP}>Give a number of years, from 0 to 80.</p>}
+        </fieldset>
+        <div>
           <label htmlFor="pf-climbing" className={LABEL}>
             Climbing level
           </label>
@@ -144,7 +208,7 @@ export function ProfileForm({
         </div>
         <div>
           <label htmlFor="pf-goals" className={LABEL}>
-            Goals, in your words
+            Ambition and goals, in your words
           </label>
           <textarea id="pf-goals" value={goals} onChange={(e) => setGoals(e.target.value)} maxLength={500} rows={2}
             placeholder="For example a half marathon in spring, send a red" className={TEXTAREA} {...SENSITIVE} />

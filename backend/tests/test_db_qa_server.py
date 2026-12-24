@@ -109,6 +109,15 @@ def test_db_a_saved_note_reaches_a_new_chat_and_a_deleted_one_does_not(server):
 
 
 @pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
+def test_db_a_saved_profile_reaches_a_new_chat(server):
+    call("POST", "/qa/reset")
+    ask = lambda: call("POST", "/chat", {"message": "profile"}, user="f5")[1]["reply"]  # noqa: E731
+    assert ask() == "No profile."
+    assert call("PATCH", "/profile", {"session_max_min": 45, "equipment": "hangboard"}, user="f5")[0] == 200
+    assert "at most 45 minutes for one session" in ask() and "hangboard" in ask()
+
+
+@pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
 def test_db_the_switch_breaks_and_repairs_saving(server):
     call("POST", "/qa/reset")
     call("POST", "/qa/storage", {"broken": "all"})

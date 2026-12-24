@@ -96,6 +96,8 @@ The coach never saves a plan. It **proposes**, the app shows the proposal as a c
 - **Guardrails** (section 5): a proposal that breaks a sourced load rule (L1a, L1b, L2, L3) is refused, with the reason and what the rules allow. Between 10% and 30% more running a week it is advice on the card, and only for a user who asked to build faster. It also refuses proposals that start during an active pause, unless they're a return-to-training plan the user asked for (#34).
 - The result carries the computed load per week, so the card can draw it without another request.
 
+**The time for one session.** When the profile has it (`session_max_min`), no session in a proposal may be longer. A shorter time that the user gives in the chat wins. A longer one needs the user's own words, which the server finds in their messages (`plans._session_max`). In a change, a session that was too long already may stay or get shorter. Accept does not check it again: it is the user's time, not a load rule.
+
 **The card** (mockup 1): name, length, sessions a week, a small planned-load bar per week with deload weeks marked, the coach's one-line rationale, and **Accept**, **Review** and **Not now**.
 
 - **Accept** stores the plan (`POST /plans` with the proposal). The server checks the load rules again first (section 5, "Saving checks again"). History gets "[User accepted the plan: ...]".

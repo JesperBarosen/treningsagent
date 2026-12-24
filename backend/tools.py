@@ -1037,6 +1037,10 @@ _TARGET = {
 _NOTE_IDS = {"type": "array", "items": {"type": "integer"}, "maxItems": coach_notes.MAX_USED_NOTES,
              "description": "Ids of the notes about the user that you used, if any"}
 
+_SESSION_MAX = {"type": "integer", "minimum": plans.SESSION_MINUTES[0], "maximum": plans.SESSION_MINUTES[1],
+                "description": "The most minutes for one session, only when the user gave another time than their profile "
+                               "in this chat. For longer sessions, put their words in user_said"}
+
 PROPOSE_PROGRAM = {
     "name": "propose_program",
     "description": (
@@ -1121,6 +1125,7 @@ PROPOSE_PROGRAM = {
             "faster_than_default": {"type": "boolean",
                                     "description": "True only when the user asked, in this chat, to build up faster than usual"},
             "goal_weekly_km": {"type": "number", "description": "The weekly running km they want to reach, if they named one"},
+            "session_max_min": _SESSION_MAX,
             "note_ids": _NOTE_IDS,
             "claim_ids": {"type": "array", "items": {"type": "string"}, "maxItems": coach_notes.MAX_USED_CLAIMS,
                           "description": "Library claims from search_research in this turn that shaped the plan; the "
@@ -1227,6 +1232,7 @@ PROPOSE_PLAN_CHANGE = {
             "pattern": {"type": "string", "enum": [*log_facts.EFFORT_SIGNALS, *TAGS],
                         "description": "For because pattern: the repeated signal"},
             "claim_id": {"type": "string", "description": "The library claim that supports the change; required for pattern"},
+            "session_max_min": _SESSION_MAX,
             "note_ids": _NOTE_IDS,
         },
         "required": ["changes", "reason", "because"],
@@ -1272,7 +1278,16 @@ PROPOSE_PROFILE_UPDATE = {
                                "note": {"type": "string"}},
                 "required": ["body_part"]}},
             "other_sports": {"type": "string"},
-            "goals_note": {"type": "string"},
+            "goals_note": {"type": "string", "description": "What they want to reach, in their words"},
+            "years_training": {"type": "object", "additionalProperties": False,
+                               "description": "Years of regular training for each sport; it replaces the old value, so "
+                                              "include the sports that stay",
+                               "properties": {sport: {"type": "number", "minimum": 0, "maximum": 80} for sport in SPORTS}},
+            "equipment": {"type": "string", "description": "What they have to train with, e.g. 'hangboard, treadmill at work'"},
+            "session_max_min": {"type": "integer", "minimum": plans.SESSION_MINUTES[0], "maximum": plans.SESSION_MINUTES[1],
+                                "description": "The most minutes they have for one session"},
+            "limits_note": {"type": "string", "description": "Practical limits that stay: times, places, work, family. "
+                                                             "Never injuries, which have their own field"},
         },
         "additionalProperties": False,
     },
@@ -1285,7 +1300,8 @@ PROPOSE_NOTE = {
         "before night shifts', 'heat makes easy runs hard'), a pattern the app counted, or research that helped. One dated "
         "observation in a short sentence, in the user's language and close to their words, never a guess or an "
         "order. Facts with a profile field go to propose_profile_update instead: injury or pain, longest run, weekly km, "
-        "climbing level, sessions a week, training days, other sports, goals. Not for one single day, nor for what the log, "
+        "climbing level, sessions a week, training days, other sports, goals, years of training, equipment, time for one "
+        "session, and practical limits such as 'can't train before 9'. Not for one single day, nor for what the log, "
         "the plan or a note already says. The app shows a card with Save, Edit and Dismiss. Nothing is remembered until the "
         "user taps Save, so say that you suggest noting it and that it waits for Save."
     ),
