@@ -305,7 +305,7 @@ def _hurt(store, how):
     if how == "injury in the profile":
         store.save_profile(tp.validate_changes({"injuries": [{"body_part": "calf", "pain": 2}]}))
     else:
-        store.pauses.append({"id": 1, "start_date": "2026-11-10", "planned_end": None, "ended_on": "2026-11-15",
+        store.pauses.append({"id": 1, "start_date": "2026-11-10", "planned_end": None, "ended_on": "2026-11-24",
                              "reason": how.split()[0], "body_part": None, "pain": None, "note": None,
                              "resume_choice": None})
 
@@ -323,6 +323,19 @@ def test_with_an_injury_or_illness_only_what_was_run_counts(store, how):
         found = now(store, plan)
         assert found["km"] == 21.3 and found["allowed_km"] < 20
         assert found["text"] in plans.coach_context(store, WEEK3)
+
+
+@pytest.mark.parametrize("ago, counts", [(14, True), (15, False)])
+def test_an_illness_counts_for_14_days_and_an_injury_for_28(store, ago, counts):
+    """The user's decision: a cold does not hold a healthy user back for four weeks."""
+    plan = build(store)
+    run_week(store, plan, 1)
+    run_week(store, plan, 2, 0.75)
+    _hurt(store, "illness break")
+    store.pauses[0]["ended_on"] = (WEEK3 - timedelta(days=ago)).isoformat()
+    assert bool(now(store, plan)) is counts
+    store.pauses[0]["reason"] = "injury"
+    assert now(store, plan)
 
 
 def test_an_old_illness_break_and_a_travel_break_change_nothing(store):
