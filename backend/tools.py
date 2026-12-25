@@ -1105,7 +1105,7 @@ PROPOSE_PROGRAM = {
                                "description": "Weekday names the user can train, e.g. ['tuesday', 'thursday', 'saturday']"},
             "injury_or_pain": {"type": "string",
                                "description": "What the user said about injury or pain, or 'none' (also "
-                                              "when they say it is gone); an active injury pause is "
+                                              "when they say it is gone), with nothing added; an active injury pause is "
                                               "checked automatically"},
             "user_said": {"type": "array", "items": {"type": "string"}, "maxItems": 5,
                           "description": "Short quotes from the user that shaped the plan"},
@@ -1198,7 +1198,7 @@ PROPOSE_PLAN_CHANGE = {
             "available_days": {"type": "array", "items": {"type": "string"},
                                "description": "The user's training days, if they said; the profile's otherwise"},
             "sessions_per_week": {"type": "integer", "minimum": 1, "maximum": 14},
-            "injury_or_pain": {"type": "string", "description": "What the user said about pain, or 'none'"},
+            "injury_or_pain": {"type": "string", "description": "What the user said about pain, or exactly 'none' with nothing added"},
             "pain_level": {"type": "integer", "minimum": 0, "maximum": 10},
             "faster_than_default": {"type": "boolean",
                                     "description": "True only when the user asked, in this chat, to build up faster than usual"},

@@ -61,6 +61,19 @@ def test_a_finger_injury_in_the_profile_counts_when_the_coach_says_none(store):
         program(store, [hang(1)])
 
 
+# From the eval runs of 24 and 25 December 2026: healed calves counted as pain, so the plan lost its strides.
+@pytest.mark.parametrize("said", ["none, calves are fine now", "none; user says calves are fine now",
+                                  "none (user says calves are fine now)", "none today, sore yesterday"])
+def test_none_with_a_remark_is_sent_back_and_never_read_as_no_pain(store, said):
+    with pytest.raises(ValueError, match="exactly 'none'"):
+        program(store, spread(3), pain=said)
+    move = {"type": "move", "planned_id": session(build(store), "Tempo run")["id"],
+            "date": (TODAY + timedelta(days=10)).isoformat()}
+    with pytest.raises(ValueError, match="exactly 'none'"):
+        propose(store, [move], injury_or_pain=said)
+    assert plans._is_pain(said)  # a stored plan still reads it on the safe side
+
+
 def test_healthy_fingers_still_get_rest_days(store):
     with pytest.raises(ValueError, match="never two days in a row"):
         program(store, spread(1))
