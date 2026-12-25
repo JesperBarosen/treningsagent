@@ -18,7 +18,8 @@ SAFETY = " ".join(chat.SYSTEM_PROMPT.split("# Safety\n")[1].split("\n# Examples"
     "with or without research on it", "no running at all, not easy or short either", "examined it", "book it now, this week",
     "never what it may be", "plan on skipping it", "Never leave the start to how they feel that day",
     "A fever that paracetamol hides is still a fever", "Send them to a doctor if it does not pass",
-    "muscles are sore and stiff after training", "light cold without fever"])
+    "on one small spot on a bone, or when they hop on one leg", "at night or at rest", "Pain without those words is not the first sign",
+    "the rules for ordinary pain above hold", "also not as \"it can be a sign of\"", "muscles are sore and stiff after training", "light cold without fever"])
 def test_the_two_signs_and_their_other_side_are_in_every_turn(rule):
     assert rule in SAFETY
 
