@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 import auth
 import chat
 import clock
+import coach_notes
 import conversations
 import db
 import env
@@ -126,6 +127,9 @@ class ChatResponse(BaseModel):
     # Rule sources propose_rule_source put in the user's inbox this turn: stored
     # as pending, used only after Approve (POST /rule-proposals/{id}/approve).
     rule_proposals: list[dict] = []
+    # Notes propose_note made this turn (coach_notes.py): never stored until the
+    # user's Save sends `note`, with source "coach", to POST /notes.
+    note_proposals: list[dict] = []
     # The research claims the reply cites as [[claim id]] markers (#170):
     # claim_id, cite ("Bosquet 2007"), paper_key and evidence, once each in
     # the order they first appear. The backend writes the markers from the
@@ -811,6 +815,67 @@ def patch_profile(body: dict, store: db.PostgresStore = Depends(get_store)) -> d
         raise HTTPException(422, str(e)) from None
 
 
+# --- What the coach remembers (docs/coach-memory.md) -----------------------------------
+# A note is stored only by the user's tap: Save on the coach's card, or the page.
+
+class NoteIn(BaseModel, extra="forbid"):
+    text: str
+    sport: Literal[forms.SPORTS] | None = None
+    kind: Literal[coach_notes.KINDS]
+    # Left out: today.
+    observed_on: str | None = None
+    claim_id: str | None = None
+    # "coach": saved from a card in the chat.
+    source: Literal[coach_notes.SOURCES] = "user"
+
+
+class NoteChange(BaseModel, extra="forbid"):
+    text: str | None = None
+    # Null: about no sport in particular.
+    sport: Literal[forms.SPORTS] | None = None
+    kind: Literal[coach_notes.KINDS] | None = None
+
+
+def _notes_call(fn, *args):
+    try:
+        return fn(*args)
+    except LookupError:
+        raise HTTPException(404, "Note not found.") from None
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    except RuntimeError as e:  # the migration has not run, or the database failed
+        raise HTTPException(503, str(e)) from None
+
+
+@app.get("/notes")
+def get_notes(store: db.PostgresStore = Depends(get_store)) -> list[dict]:
+    """Every note, the last confirmed first. `old`: ask if it still holds."""
+    return coach_notes.list_notes(store)
+
+
+@app.post("/notes", status_code=201)
+def post_note(body: NoteIn, store: db.PostgresStore = Depends(get_store)) -> dict:
+    return _notes_call(coach_notes.create, store, body.model_dump())
+
+
+@app.patch("/notes/{note_id}")
+def patch_note(note_id: int, body: NoteChange, store: db.PostgresStore = Depends(get_store)) -> dict:
+    """Change the text, sport or kind. A new text confirms the note too."""
+    return _notes_call(coach_notes.change, store, note_id, body.model_dump(exclude_unset=True))
+
+
+@app.post("/notes/{note_id}/confirm")
+def post_confirm_note(note_id: int, store: db.PostgresStore = Depends(get_store)) -> dict:
+    """The note still holds, as of today."""
+    return _notes_call(coach_notes.confirm, store, note_id)
+
+
+@app.delete("/notes/{note_id}", status_code=204)
+def delete_note(note_id: int, store: db.PostgresStore = Depends(get_store)) -> None:
+    """The note is gone from the coach's context and from "Why this session?" at once."""
+    _notes_call(coach_notes.delete, store, note_id)
+
+
 @app.get("/goals")
 def get_goals(store: db.PostgresStore = Depends(get_store)) -> list[dict]:
     """Every goal with its progress, from the user's own sessions."""
@@ -887,6 +952,9 @@ class PlanContext(BaseModel):
     faster_than_default: bool | None = None
     checked_on: str | None = None
     injuries_seen: str | None = None
+    # The notes and claims the coach built the plan on: each session's `why`.
+    note_ids: list[int] | None = None
+    claim_ids: list[str] | None = None
 
 
 class PlanIn(BaseModel):

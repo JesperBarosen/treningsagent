@@ -18,6 +18,7 @@ The coach's tools, and how load and progress are calculated. The code is in `bac
 | `draft_session` | A filled-in card for a session. The user taps Save. |
 | `propose_program`, `propose_plan_change` | A new plan, or a change to one, checked by the load rules in code. More than 10% extra running a week, up to 30%, only when the user asks to build faster, and never with pain or a recent injury. The user taps Accept. |
 | `propose_profile_update` | A change to the training profile. The user taps Save. |
+| `propose_note` | Something to remember about the user (`docs/coach-memory.md`). The user taps Save. |
 | `propose_rule_source` | A paper as the source for a rule's number. It waits until the user approves it. |
 
 **Climbs.** Each climb has a colour grade on the gym's scale, from easiest to

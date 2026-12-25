@@ -97,7 +97,7 @@ export function TodayView() {
   const [pending, setPending] = useState<Pending[]>([]);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   // "Why this session?" (#171), opened from the session sheet.
-  const [why, setWhy] = useState<PlannedSession | null>(null);
+  const [asked, setAsked] = useState<PlannedSession | null>(null);
   // "Log it as done" from the hero: what it saved, for Undo, and how it went.
   const [justLogged, setJustLogged] = useState<{ sessionId: number; plannedId: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -162,6 +162,8 @@ export function TodayView() {
   }
 
   const { plan, goal, sessions } = load.data;
+  // As the last load gave it: the page can be older than a note the user just deleted.
+  const why = asked && (plan?.sessions.find((s) => s.id === asked.id) ?? asked);
   const hero = todayPlan(plan, today);
   const wl = weekLoad(load.data.load, plan, today);
 
@@ -259,14 +261,14 @@ export function TodayView() {
         onStart={start}
         onWhy={(s) => {
           setSheet(null);
-          setWhy(s);
+          setAsked(s);
         }}
       />
       {why && (
         <WhySessionSheet
           session={why}
           kind={plan?.week_meta.find((w) => w.index === why.week)?.kind ?? null}
-          onClose={() => setWhy(null)}
+          onClose={() => setAsked(null)}
         />
       )}
     </div>

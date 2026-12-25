@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import { ChartIcon, ChevronIcon, KeyIcon, ListIcon, PaletteIcon, PinIcon, PlanIcon, StrengthIcon, UserIcon } from "@/components/icons";
+import { ChartIcon, ChevronIcon, HistoryIcon, KeyIcon, ListIcon, PaletteIcon, PinIcon, PlanIcon, StrengthIcon, UserIcon } from "@/components/icons";
 import { useSignOut } from "@/components/nav";
 import { BreakSection } from "@/components/break-section";
 import { ConfirmDelete } from "@/components/confirm-delete";
@@ -21,6 +21,7 @@ const TRAINING: Row[] = [
   { href: "/exercises", label: "Exercises", Icon: StrengthIcon },
   { href: "/gyms", label: "Gyms", Icon: PinIcon },
   { href: "/you/rules", label: "Plan rules", Icon: PlanIcon },
+  { href: "/you/notes", label: "What the coach remembers", Icon: HistoryIcon },
   { href: "/you/colours", label: "Colours", Icon: PaletteIcon },
 ];
 

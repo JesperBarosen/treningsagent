@@ -1,5 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal, Plan, PlannedSession } from "@/lib/api";
 
@@ -77,6 +78,22 @@ describe("the Plan view", () => {
     expect(within(sheet).getByText("A run in this week's plan.")).toBeInTheDocument();
     await user.click(within(sheet).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("an open sheet drops a note that was deleted since the page was drawn", async () => {
+    const why = { notes: [{ id: 9, text: "Sleeps badly before night shifts", observed_on: "2026-11-20" }], claims: [] };
+    const page = (mode: "visible" | "hidden") => <Activity mode={mode}><PlanView /></Activity>;
+    api.getPlans.mockResolvedValueOnce({ current: { ...PLAN, sessions: PLAN.sessions.map((s) => ({ ...s, why })) }, plans: [] });
+    const { rerender } = render(page("visible"));
+    await showWeeks();
+    rerender(page("hidden")); // away, where the user deletes the note
+    let answer: (plans: unknown) => void = () => {};
+    api.getPlans.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    rerender(page("visible")); // back, on the old page until the answer comes
+    await userEvent.click(screen.getByRole("button", { name: "Why this session? Easy run" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Sleeps badly");
+    await act(async () => answer({ current: PLAN, plans: [] }));
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Sleeps badly");
   });
 
   it("shows the plan, its goal and this week, with today highlighted", async () => {

@@ -51,6 +51,7 @@ CARD_STATUSES = {
     "change_proposals": {"accepted", "dismissed"},
     "profile_updates": {"saved", "dismissed"},
     "rule_proposals": {"approve", "reject", "stop"},
+    "note_proposals": {"saved", "dismissed"},
 }
 CARD_TYPES = tuple(CARD_STATUSES)
 
@@ -62,7 +63,18 @@ def cards(turn: list[dict]) -> dict[str, list[dict]]:
             "proposals": tool_results(turn, "propose_program"),
             "change_proposals": tool_results(turn, "propose_plan_change"),
             "profile_updates": profile_updates(turn),
-            "rule_proposals": tool_results(turn, "propose_rule_source")}
+            "rule_proposals": tool_results(turn, "propose_rule_source"),
+            "note_proposals": note_proposals(turn)}
+
+
+def note_proposals(turn: list[dict]) -> list[dict]:
+    """The notes propose_note proposed in these messages. The same note proposed
+    twice is one card: saving both would store it twice."""
+    unique: list[dict] = []
+    for proposal in tool_results(turn, "propose_note"):
+        if all(proposal["note"]["text"] != seen["note"]["text"] for seen in unique):
+            unique.append(proposal)
+    return unique
 
 
 def profile_updates(turn: list[dict]) -> list[dict]:
@@ -374,7 +386,8 @@ _SETTLES = [("saved the draft", "drafts"), ("dismissed the draft", "drafts"),
             ("accepted the plan:", "proposals"), ("dismissed the plan proposal", "proposals"),
             ("saved the profile change", "profile_updates"), ("dismissed the profile change", "profile_updates"),
             ("approved ", "rule_proposals"), ("chose not to use ", "rule_proposals"),
-            ("stopped using ", "rule_proposals")]
+            ("stopped using ", "rule_proposals"),
+            ("saved the note", "note_proposals"), ("dismissed the note", "note_proposals")]
 _CHANGES_SESSION = re.compile(r"\[User (?:removed the session|edited the session to): .*\(id (\d+)\)", re.DOTALL)
 
 
