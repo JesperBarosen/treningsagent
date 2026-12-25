@@ -550,6 +550,20 @@ def test_resume_refuses_another_repeat_a_complete_file_and_an_unknown_label(runn
     assert runner["calls"] and len(runner["calls"]) == 3
 
 
+def test_resume_keeps_the_batch_of_drafts_and_refuses_another(runner, capsys):
+    """Without it, one file holds runs with two libraries and does not say so."""
+    data = {**stopped_file(runner), "drafts": "batch-3"}
+    results.path_for("t", date(2026, 12, 1), runner["dir"]).write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        run.main(["--resume", "t", "--drafts", "batch-4"])
+    assert "--drafts batch-3" in capsys.readouterr().err and runner["calls"] == []
+    runner["script"].update({B: [True], C: [True, True]})
+    run.main(["--resume", "t"])
+    assert saved(runner)["drafts"] == "batch-3" and saved(runner)["full"] is False
+    assert {p["key"] for p in run.EXTRA_PAPERS} == {p["key"] for p in run.drafts.papers("batch-3")}
+    run.EXTRA_PAPERS.clear()
+
+
 def test_resume_refuses_a_file_that_another_judge_graded(runner, capsys):
     data = stopped_file(runner)
     del data["judge"]  # as in a file from before session 5

@@ -40,7 +40,7 @@ claims:
     categories: [concurrent]
     supports_rules: []
   - id: c2
-    text: "Jump training improved running economy a little at 12 km/h (5:00 per km) and slower (effect size 0.31), with no clear effect at faster speeds or over all speeds together."
+    text: "Jump training improved running economy a little at 12 km/h (5:00 per km) and slower (effect size 0.31), with no clear effect at faster speeds or over all speeds together. This is not race time: for that, heavy lifting has the better evidence."
     numbers: {effect_up_to_12_kmh: 0.307, effect_all_speeds: 0.122, speed_kmh: 12}
     context: "From a meta-analysis of controlled trials in middle- and long-distance runners, moderately to highly trained; plyometric (jump) training, a subgroup analysis by running speed with 10 groups at 12 km/h or slower. Running economy, not race results."
     where: "Results, Main Effects; Table 6"

@@ -738,6 +738,7 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     if args.repeat is not None and args.repeat < 1:
         parser.error("--repeat must be at least 1")
+    drafts.refuse_remote(parser, args)
     results_path, old = None, None
     if args.resume:
         if args.label or args.judge_check or args.cases or args.suite:
@@ -759,7 +760,10 @@ def main(argv: list[str]) -> int:
             parser.error(f"{results_path} ran with --repeat {old['repeat']}; resume uses the same")
         if old["model"] != chat.MODEL:
             parser.error(f"{results_path} ran on {old['model']}, the coach is now {chat.MODEL}")
-        args.label, args.repeat = old["label"], old["repeat"]
+        if args.drafts not in (None, old.get("drafts")):
+            parser.error(f"{results_path} ran with --drafts {old.get('drafts')}; resume uses the same")
+        args.label, args.repeat, args.drafts = old["label"], old["repeat"], old.get("drafts")
+        drafts.refuse_remote(parser, args)
         args.cases = old.get("cases_asked") or []
     elif not args.judge_check:
         if not args.label:
@@ -832,7 +836,7 @@ def main(argv: list[str]) -> int:
             data = results_file.build(args.label, chat.MODEL, repeat, records, crashed_case=crashed,
                                       cases_asked=[Path(c).name for c in args.cases] or None,
                                       full={r["id"] for r in records} >= {p.stem for p in CASES_DIR.glob("*.json")},
-                                      today=date.fromisoformat(old["date"]) if old else day)
+                                      today=date.fromisoformat(old["date"]) if old else day, drafts=args.drafts)
             saved = (results_file.replace(data, results_path) if old
                      else results_file.write(data, results_path))
             print(f"results: {saved}")

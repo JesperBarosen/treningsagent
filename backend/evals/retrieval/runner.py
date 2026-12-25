@@ -228,7 +228,7 @@ def build(rows: list[dict], library: dict, today: date | None = None, partial: b
         "mode": overall_mode(rows),
         "k": metrics.K,
         "library": {"claims": len(library["ids"]), "without_embedding": library["without_embedding"],
-                    "matches_papers": not partial, **library_diff(library, extra)},
+                    "matches_papers": not partial and not extra, **library_diff(library, extra)},
         "splits": {**{s: metrics.summarize([r for r in rows if r["split"] == s]) for s in SPLITS},
                    **apart, "all": metrics.summarize(rows)},
         "queries": rows,
@@ -284,6 +284,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--drafts", metavar="BATCH", help="a batch of backend/research_drafts/ is in the library too")
     local_db.add_flag(parser)
     args = parser.parse_args(argv)
+    drafts.refuse_remote(parser, args)
     partial, label = args.allow_partial, args.label
     extra = drafts.papers(args.drafts) if args.drafts else []
     env.load()
@@ -324,6 +325,7 @@ def main(argv: list[str]) -> int:
         print(latency_line(rows))
         return 0
     data = build(rows, library, partial=partial, extra=extra)
+    data["drafts"] = args.drafts
     data["threshold"] = args.threshold if args.threshold is not None else research.RERANK_THRESHOLD
     data["rerank_model"] = args.model or research_embed.RERANK_MODEL
     print(report(data))

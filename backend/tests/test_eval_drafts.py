@@ -6,7 +6,7 @@ import pytest
 
 import research_library as rl
 import research_load
-from evals import drafts
+from evals import drafts, run
 from evals.retrieval import runner
 
 REAL = "damsted-2019"
@@ -75,6 +75,15 @@ def test_load_refuses_a_database_elsewhere_and_has_no_way_around(monkeypatch, ba
             drafts.main(["load", "a-batch", flag])
 
 
+@pytest.mark.parametrize("main, argv", [(run.main, ["--label", "t"]), (runner.main, ["t"])])
+def test_drafts_never_go_with_a_remote_database(main, argv, monkeypatch, batch, capsys):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@db.example.com/postgres")
+    monkeypatch.setattr(drafts.db, "connect", lambda *a: pytest.fail("connected"))
+    with pytest.raises(SystemExit):
+        main([*argv, "--drafts", "a-batch", "--allow-remote"])
+    assert "--drafts runs only against a database on this machine" in capsys.readouterr().err
+
+
 def test_a_library_holds_the_named_papers_and_the_extra_ones(batch):
     assert {c["paper_key"] for c in drafts.library([REAL]).claims} == {REAL}
     assert {c["paper_key"] for c in drafts.library(["draft-2026"]).claims} == {"draft-2026"}
@@ -91,6 +100,7 @@ def test_a_number_that_the_paper_does_not_have_is_found():
     assert drafts.missing_numbers(good, text) == []
     assert drafts.missing_numbers({**good, "text": "Strength rose by 21% in 7 trials."}, text) == ["21"]
     assert drafts.missing_numbers({**good, "numbers": {"effect": 0.496}}, text) == ["0.496"]
+    assert drafts.missing_numbers({**good, "text": "Strength rose in three of seven trials."}, text) == ["3"]
 
 
 def test_a_batch_brings_questions_and_new_labels(batch):

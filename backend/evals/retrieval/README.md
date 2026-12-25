@@ -107,8 +107,8 @@ threshold 0.5:
 |---|---|---|---|---|---|---|
 | 13 papers | old (37) | 0.77 | 0.79 | 0.85 | 0.88 | 0.44 |
 | 13 + 26 | old (37) | 0.76 | 0.79 | 0.83 | 0.67 | 0.50 |
-| 13 + 26 | new (33) | 0.57 | 0.82 | 0.88 | 0.00 (one question) | 0.27 |
-| 13 + 26 | all (70) | 0.66 | 0.81 | 0.86 | 0.57 | 0.33 |
+| 13 + 26 | new (33) | 0.57 | 0.83 | 0.89 | 0.00 (one question) | 0.27 |
+| 13 + 26 | all (70) | 0.67 | 0.81 | 0.86 | 0.57 | 0.33 |
 
 Precision on the new questions is lower because many papers now cover one
 subject (four on hangboards, five on strength with running), and the labels count

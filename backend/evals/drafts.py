@@ -38,6 +38,12 @@ def folder(batch: str) -> Path:
     return path
 
 
+def refuse_remote(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """--drafts never goes with --allow-remote: drafts stay on this machine."""
+    if args.drafts and args.allow_remote:
+        parser.error("--drafts runs only against a database on this machine, so leave out --allow-remote")
+
+
 def problems(batch: str) -> list[str]:
     """What is wrong with the batch: an invalid file, or a paper that claims a review."""
     out = []
@@ -99,9 +105,11 @@ def numbers_in(text: str) -> set[float]:
 def missing_numbers(claim: dict, paper_text: str) -> list[str]:
     """The numbers of a claim (text, context, numbers) that the paper does not
     have, also not when one of its numbers is rounded. A person looks at each:
-    a sum or a conversion is fine when the review table says so."""
+    a sum or a conversion is fine when the review table says so. Number words
+    count too, except "one", which is mostly not a count."""
     there = numbers_in(paper_text)
-    own = NUMBER.findall(f"{claim['text']} {claim['context']}") + [str(abs(v)) for v in (claim.get("numbers") or {}).values()]
+    said = f"{claim['text']} {claim['context']}"
+    own = NUMBER.findall(said) + [str(WORDS[w]) for w in re.findall(r"[a-z]+", said.lower()) if WORDS.get(w, 1) != 1] + [str(abs(v)) for v in (claim.get("numbers") or {}).values()]
 
     def known(n: str) -> bool:
         n = n.replace(",", ".")

@@ -46,8 +46,8 @@ claims:
     evidence: weak
     supports_rules: []
   - id: c3
-    text: "It is not known how training with mostly middle or mostly hard sessions compares with mostly easy training: too few athletes in the studies trained that way."
-    context: "From a meta-analysis with the data of 348 single endurance athletes, runners and others; about threshold-heavy training, the middle zone and mostly hard training."
+    text: "It is not known how training with mostly middle or mostly hard sessions compares with mostly easy training: too few athletes in the studies trained that way. One small trial of recreational runners leaned towards mostly easy training, but the difference in the whole group was not clear."
+    context: "From a meta-analysis with the data of 348 single endurance athletes, runners and others; about threshold-heavy training, the middle zone and mostly hard training. The small trial is munoz-2014."
     where: "Key Points; Results 3.6.1"
     categories: [intensity]
     supports_rules: []

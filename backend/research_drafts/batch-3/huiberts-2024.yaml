@@ -22,7 +22,8 @@ recommended: false
 summary: >
   Pooled studies of strength training alone against strength with endurance training,
   split by sex and training level. Men gained somewhat less leg strength. Women did not
-  clearly do so. Power gains were smaller in both. Upper-body strength was not clearly
+  clearly do so. Power gains were a little smaller over both
+  sexes together: clear in women, just short of clear in men. Upper-body strength was not clearly
   affected.
 why_recommended: >
   Newer than schumann-2022 and the only one that splits by sex.
@@ -39,8 +40,8 @@ claims:
     categories: [concurrent]
     supports_rules: []
   - id: c2
-    text: "Gains in power (fast strength) were a little smaller when endurance training was added, in women as well as in men. Upper-body strength was not clearly affected."
-    numbers: {women_power_effect: -0.52, men_power_effect: -0.27, men_high: 0.01}
+    text: "Gains in power (fast strength) were a little smaller when endurance training was added. In women the loss was clear, in men it was just short of clear, and the sexes did not clearly differ. Upper-body strength was not clearly affected."
+    numbers: {women_power_effect: -0.52, men_power_effect: -0.27, men_low: -0.55, men_high: 0.01}
     context: "From a meta-analysis of 59 studies with 1346 healthy adults aged 18 to 50; about combining strength and endurance training, for power and for the upper body. It did not study climbers."
     where: "Abstract; Results, Concurrent Training Effects in Males and Females"
     categories: [concurrent]
