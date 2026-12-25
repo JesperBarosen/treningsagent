@@ -883,8 +883,8 @@ function RateBar({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="w-24 shrink-0 text-meta text-ink-muted">{label}</span>
-      <div className="h-2 flex-1 rounded-full bg-sunken">
+      <span className="w-24 min-w-0 text-meta text-ink-muted">{label}</span>
+      <div className="h-2 min-w-12 flex-1 rounded-full bg-sunken">
         {rate !== null && rate > 0 && (
           <div
             className="h-2 rounded-full ring-1 ring-grade-ring"

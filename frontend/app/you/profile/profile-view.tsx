@@ -17,6 +17,9 @@ function failed(e: unknown): Load {
   return { kind: "error", message: err.message, offline: err.status === null };
 }
 
+/** The line is new at the end of the page: clear of the menu, also on a low phone. */
+const intoView = (line: HTMLElement | null) => line?.scrollIntoView?.({ block: "nearest" });
+
 /** Edit the training profile (#137). Saving here also counts as the
  *  first-login step done, so it isn't shown again on Today. */
 export function ProfileView() {
@@ -64,7 +67,7 @@ export function ProfileView() {
             }}
           />
           {saved && (
-            <p role="status" className="mt-3 text-ink">
+            <p ref={intoView} role="status" className="mt-3 text-ink">
               Saved. The coach uses it from your next message.
             </p>
           )}

@@ -16,9 +16,12 @@ export const cut = (page: Page) =>
       const range = document.createRange();
       range.selectNodeContents(el);
       const r = range.getBoundingClientRect();
-      if (r.width < 2) continue;
       const name = el.textContent!.trim().slice(0, 30);
-      const row = el.closest('[role="radiogroup"]'); // the chips scroll in their own row
+      // A long name may end in "…" after its two lines. A short one may not.
+      const clamp = getComputedStyle(el).webkitLineClamp !== "none" && (el.clientWidth < 16 || (el.scrollHeight > el.clientHeight + 2 && el.textContent!.trim().length <= 24));
+      if (clamp) out.push(`"${name}" is cut in ${el.clientWidth} px`);
+      if (r.width < 2) continue;
+      const row = el.closest('[role="radiogroup"], .overflow-x-auto > table'); // the chips, and a table of numbers, scroll in their own box
       if (!row && (r.left < -0.5 || r.right > innerWidth + 0.5)) out.push(`"${name}" runs out of the screen: ${Math.round(r.left)} to ${Math.round(r.right)}`);
       const day = el.closest("[data-day]")?.getBoundingClientRect();
       if (day && (r.left < day.left - 1 || r.right > day.right + 1)) out.push(`"${name}" is wider than its day`);

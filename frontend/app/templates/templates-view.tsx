@@ -215,15 +215,16 @@ export function TemplatesView() {
 const ROW = "flex min-h-22 items-center gap-2";
 const SPORT_INK: Record<Sport, string> = { running: "text-run", climbing: "text-climb", strength: "text-ink-muted", other: "text-ink-muted" };
 
-/** A form in a list: its sport's icon, its name and what it asks for. */
+/** A form in a list: its sport's icon, its name and what it asks for. With large text
+ *  the icon goes above the name, so the name has the row. */
 function FormName({ sport, name, tag, about }: { sport: Sport; name: string; tag?: string; about: string }) {
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-4 py-3">
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 py-3">
       <span className={`shrink-0 ${SPORT_INK[sport]}`}>
         <SportGlyph sport={sport} size={28} />
       </span>
-      <span className="min-w-0 [overflow-wrap:anywhere]">
-        <span className="line-clamp-3 text-xl">
+      <span className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
+        <span className="line-clamp-4 text-xl">
           {name}
           {tag && (
             <>
@@ -232,7 +233,7 @@ function FormName({ sport, name, tag, about }: { sport: Sport; name: string; tag
             </>
           )}
         </span>{" "}
-        <span className="line-clamp-2 text-meta text-ink-muted">{about}</span>
+        <span className="line-clamp-4 text-meta text-ink-muted">{about}</span>
       </span>
     </span>
   );
@@ -588,15 +589,17 @@ function FieldCard({
   const name = f.label || info.name;
   return (
     <li>
-      <div className="flex items-center gap-1">
-        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-16 min-w-0 flex-1 flex-col justify-center py-2 text-left">
+      {/* Large text: the arrows go under the name, so the name has the row. */}
+      <div className="flex flex-wrap items-center gap-x-1">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-16 min-w-0 flex-1 basis-36 flex-col justify-center py-2 text-left">
           <span className="line-clamp-2 text-lg [overflow-wrap:anywhere]">{name}</span>
-          <span className="line-clamp-2 text-meta text-ink-muted">
+          <span className="line-clamp-3 text-meta text-ink-muted">
             {info.name}
             {f.unit ? ` · ${f.unit}` : ""}
             {f.required ? " · required" : ""}
           </span>
         </button>
+        <span className="ml-auto flex gap-1">
         {first ? (
           <span aria-hidden="true" className="size-11 shrink-0" />
         ) : (
@@ -611,6 +614,7 @@ function FieldCard({
             <ArrowDownIcon size={18} />
           </button>
         )}
+        </span>
       </div>
       {open && (
         <div className="flex flex-col gap-4 pb-4">

@@ -458,7 +458,7 @@ function DayButton({
           aria-hidden="true"
           data-day-shape=""
           style={style}
-          className={`grid min-h-6 w-full place-items-center rounded-sm text-center text-[min(0.8125rem,48cqi)] leading-4 font-semibold ${
+          className={`grid min-h-6 w-full place-items-center rounded-sm text-center text-[min(0.8125rem,40cqi)] leading-4 font-semibold ${
             sports.length ? "" : "border border-dashed"
           }`}
         >

@@ -292,11 +292,11 @@ export function ProfileForm({
                   </div>
                 </li>
               ) : (
-                <li key={i} className="flex min-h-14 items-center gap-2 py-2">
-                  <button type="button" onClick={() => setEditing(i)} className="min-w-0 flex-1 text-left"
+                <li key={i} className="flex min-h-14 flex-wrap items-center justify-end gap-x-2 py-2">
+                  <button type="button" onClick={() => setEditing(i)} className="min-w-0 flex-1 basis-40 text-left"
                     aria-label={`Edit ${inj.body_part || "injury"}`}>
-                    <span {...SENSITIVE} className="flex items-baseline justify-between gap-3">
-                      <span className="line-clamp-2 min-w-0 text-lg [overflow-wrap:anywhere]">{inj.body_part}</span>
+                    <span {...SENSITIVE} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="line-clamp-2 max-w-full min-w-0 text-lg [overflow-wrap:anywhere]">{inj.body_part}</span>
                       {inj.pain != null && (
                         <span className="shrink-0 text-meta text-ink-muted">
                           pain <span className="font-semibold text-ink tabular-nums">{inj.pain}</span>/10

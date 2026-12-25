@@ -12,7 +12,7 @@ export function Skeleton({
   radius?: keyof typeof SKELETON_RADIUS;
   className?: string;
 }) {
-  return <div aria-hidden="true" className={`${SKELETON_RADIUS[radius]} bg-sunken ${className}`} />;
+  return <div aria-hidden="true" className={`max-w-full ${SKELETON_RADIUS[radius]} bg-sunken ${className}`} />;
 }
 
 export function EmptyState({

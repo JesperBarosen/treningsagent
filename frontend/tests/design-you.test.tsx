@@ -333,6 +333,14 @@ describe("Log forms and Exercises", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Old pull was not restored. Try again.");
   });
 
+  it("goes on from the archived ones when a row is archived", async () => {
+    api.updateExercise.mockResolvedValue({ ...EXERCISE, archived: true });
+    render(<ExercisesView />);
+    await click(await screen.findByRole("button", { name: new RegExp(`^${LONG}`) }));
+    await click(screen.getByRole("button", { name: "Archive exercise" }));
+    expect(await screen.findByRole("button", { name: "Archived (1)" })).toHaveFocus();
+  });
+
   it("shows no weight when one form counts in kg and another in lb", async () => {
     const form = (id: number, load_unit: "kg" | "lb") => ({ ...TEMPLATE, id, sport: "strength", fields: [{ key: "sets", label: "Exercises", type: "exercises", load_unit, options: [{ value: "ex_7", label: LONG }] }] }) as unknown as Template;
     const session = { id: 1, date: "2026-12-18", sport: "strength", duration_min: 40, effort: 6, fields: [{ key: "sets", type: "exercises", value: [{ exercise: "ex_7", sets: [{ reps: 5, load: 70 }] }] }] } as unknown as Session;

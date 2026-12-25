@@ -19,7 +19,9 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
 
   useEffect(() => {
     if (!open) return;
-    boxRef.current?.querySelector<HTMLButtonElement>("[role=menuitem]:not([disabled])")?.focus();
+    boxRef.current?.querySelector<HTMLButtonElement>("[role=menuitem]:not([disabled])")?.focus({ preventScroll: true });
+    // The whole menu, clear of the bar at the bottom of a phone (scroll padding of the page).
+    boxRef.current?.querySelector("[role=menu]")?.scrollIntoView?.({ block: "nearest" });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);

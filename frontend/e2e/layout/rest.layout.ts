@@ -63,27 +63,25 @@ test("the charts are never drawn at width 0", async ({ page }) => {
 });
 
 test("text at 200 %, and 320 px: nothing is cut, and nothing scrolls sideways", async ({ page }) => {
-  test.slow();
-  const views: [string, string, ((p: Page) => Promise<unknown>)?][] = [
-    ["/sessions", "Calendar"],
-    ["/sessions", "List", (p) => p.getByRole("radio", { name: "List" }).click()],
-    ["/sessions", "a session", REST_STATES["/sessions"].find((s) => s.name === "a climb, open")!.reach],
-    ["/dashboard", "Dashboard"],
-    ["/dashboard", "Running", (p) => p.getByRole("radio", { name: "Running" }).click()],
-    ["/review", "Your week"],
-  ];
-  for (const [path, name, then] of views) {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await go(page, path);
-    await then?.(page);
-    for (const [width, text] of [[320, "100%"], [375, "200%"], [320, "200%"]] as const) {
-      await page.setViewportSize({ width, height: 667 });
-      await page.evaluate((t) => { document.documentElement.style.fontSize = t; }, text);
-      await page.waitForTimeout(150);
-      expect.soft(await cut(page), `${name}, ${width} px, ${text}`).toEqual([]);
-      expect.soft(await wide(page), `${name}, ${width} px, ${text}`).toEqual([]);
+  test.setTimeout(400_000);
+  for (const [path, states] of Object.entries(REST_STATES)) {
+    for (const s of [...states, ...(path === "/dashboard" ? [{ name: "running", before: restData, reach: (p: Page) => p.getByRole("radio", { name: "Running" }).click() }] : [])]) {
+      if (s.name === "an error") continue;
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      await mockApi(page);
+      await page.setViewportSize({ width: 375, height: 667 });
+      await s.before?.(page);
+      await page.evaluate(() => localStorage.clear()).catch(() => {}); // the chosen filter is kept
+      await go(page, path);
+      await s.reach(page);
+      for (const [width, text] of [[320, "100%"], [375, "200%"], [320, "200%"]] as const) {
+        await page.setViewportSize({ width, height: 667 });
+        await page.evaluate((t) => { document.documentElement.style.fontSize = t; }, text);
+        await page.waitForTimeout(150);
+        expect.soft(await cut(page), `${path}, ${s.name}, ${width} px, ${text}`).toEqual([]);
+        expect.soft(await wide(page), `${path}, ${s.name}, ${width} px, ${text}`).toEqual([]);
+      }
     }
-    await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
   }
 });
 

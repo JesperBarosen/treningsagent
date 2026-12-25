@@ -5,7 +5,7 @@ import { answer } from "./every-day-states";
 import { sessionCookie } from "./mock-auth";
 import { restData } from "./rest-states";
 import { faults } from "./sweep";
-import { firstVisit, intro, YOU_STATES, youData } from "./you-states";
+import { firstVisit, intro, NOTES, YOU_STATES, youData } from "./you-states";
 
 // You and its pages, and the intro (docs/sessions/okt-8.md, R1, R6 and R7):
 // real keys, real storage, real widths and text at 200 %.
@@ -86,6 +86,41 @@ test("the intro never shows with sessions, with an error, in the demo or without
   expect(await introSeen(page), "no storage").toBe(false);
   await expect(page.locator("main")).not.toBeEmpty();
   expect(errors).toEqual([]);
+});
+
+test("on a low phone the intro's words are in view in each step", async ({ page }) => {
+  await firstVisit(page);
+  for (const [width, height] of [[375, 667], [390, 664], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(intro(page)).toBeVisible();
+    for (let step = 1; step <= 3; step++) {
+      const room = await intro(page).evaluate((d) => {
+        const words = d.querySelector("h2")!.parentElement!.getBoundingClientRect();
+        return { top: words.top, under: d.querySelector(".sticky")!.getBoundingClientRect().top - words.bottom };
+      });
+      expect.soft(room.top, `step ${step} at ${width}x${height}`).toBeGreaterThanOrEqual(0);
+      expect.soft(room.under, `step ${step} at ${width}x${height}`).toBeGreaterThanOrEqual(0);
+      if (step < 3) await intro(page).getByRole("button", { name: "Continue" }).click();
+    }
+  }
+});
+
+test("a note's menu and the line after a save are clear of the phone's menu", async ({ page }) => {
+  await youData(page, { "/notes": NOTES.slice(0, 2) });
+  const clear = (selector: string) =>
+    page.evaluate((s) => document.querySelector("[data-tab-bar]")!.getBoundingClientRect().top - document.querySelector(s)!.getBoundingClientRect().bottom, selector);
+  await go(page, "/you/notes");
+  for (const note of await page.getByRole("button", { name: /^Actions for the note/ }).all()) {
+    await note.click();
+    expect.soft(await clear("[role=menu]")).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press("Escape");
+  }
+  await go(page, "/you/profile");
+  await page.getByLabel("Climbing level").fill("V4");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/^Saved. The coach/)).toBeVisible();
+  expect(await clear("main [role=status]")).toBeGreaterThanOrEqual(0);
 });
 
 test("the intro's cards come in one after the other, and stand still with reduced motion", async ({ page }) => {
@@ -213,7 +248,7 @@ test("no sticky bar covers what has the focus, in the form editor and the intro"
 test("text at 200 %, 320 px and 1280 px: nothing is cut, and nothing scrolls sideways", async ({ page }) => {
   test.setTimeout(400_000);
   for (const [path, states] of Object.entries(YOU_STATES)) {
-    for (const s of states.filter((x) => !/^(loading|an error)$/.test(x.name))) {
+    for (const s of states.filter((x) => x.name !== "an error")) {
       await page.unrouteAll({ behavior: "ignoreErrors" });
       await mockApi(page);
       await page.setViewportSize({ width: 375, height: 667 });

@@ -414,7 +414,7 @@ export function AddGoalForm({
       </div>
 
       {error && <FormError>{error}</FormError>}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy || (kind === "run_pace" && target === null)} className="flex-1">
           {busy ? "Adding…" : "Add goal"}
         </Button>

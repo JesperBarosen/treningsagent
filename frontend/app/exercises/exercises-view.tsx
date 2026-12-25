@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BottomSheet, sheetBehind } from "@/components/bottom-sheet";
 import { FIELD, FIELD_LEAD, HELP, LABEL } from "@/components/field";
 import { FormError } from "@/components/form-error";
@@ -55,6 +55,10 @@ export function ExercisesView() {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Editing | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  /** An exercise changed list, and the row or the button that had the focus went with it. */
+  const moved = useRef(false);
+  const archivedRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   const load = useCallback((signal?: AbortSignal) => {
     Promise.all([getExercises(signal), getTemplates(signal)])
@@ -77,6 +81,14 @@ export function ExercisesView() {
     return () => ctrl.abort();
   }, [load]);
 
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    const at = document.activeElement; // in the sheet that just closed, when there was no row to go back to
+    if (at && at !== document.body && !at.closest('[role="dialog"]')) return;
+    (archivedRef.current ?? listRef.current)?.focus();
+  }, [exercises, editing]);
+
   const close = useCallback(() => setEditing(null), []);
   const add = () => setEditing({ exercise: null, name: query.trim(), templateIds: [] });
   async function restore(e: Exercise) {
@@ -94,6 +106,7 @@ export function ExercisesView() {
   const archived = (exercises ?? []).filter((e) => e.archived);
 
   function saved(e: Exercise) {
+    moved.current = true;
     setExercises((all) => {
       const rest = (all ?? []).filter((x) => x.id !== e.id);
       return [...rest, e].sort((a, b) => a.name.localeCompare(b.name));
@@ -134,7 +147,7 @@ export function ExercisesView() {
               </p>
             )}
             {live.length > 0 && (
-              <ul className="-mt-6 divide-y divide-line border-b border-line">
+              <ul ref={listRef} tabIndex={-1} aria-label="Exercises" className="-mt-6 divide-y divide-line border-b border-line outline-none">
                 {live.map((e) => (
                   <Row key={e.id} exercise={e} forms={e.template_ids.map(formName).filter(Boolean).join(" · ")} last={lastTime(e, history, templates)} onOpen={() => setEditing({ exercise: e, name: e.name, templateIds: e.template_ids })} />
                 ))}
@@ -147,7 +160,7 @@ export function ExercisesView() {
             )}
             {archived.length > 0 && (
               <section className="border-t border-line-strong pt-1">
-                <button type="button" aria-expanded={showArchived} onClick={() => setShowArchived((v) => !v)} className="min-h-11 text-ink-muted">
+                <button ref={archivedRef} type="button" aria-expanded={showArchived} onClick={() => setShowArchived((v) => !v)} className="min-h-11 text-ink-muted">
                   Archived ({archived.length})
                 </button>
                 {stuck && <FormError className="mb-2">{stuck} was not restored. Try again.</FormError>}

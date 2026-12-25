@@ -144,7 +144,8 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
           <div aria-hidden="true" className="flex flex-1 flex-col justify-center gap-5">
             {picture}
           </div>
-          <div>
+          {/* A low phone: the words first, so they are in view, and the picture scrolls. */}
+          <div className="[@media(max-height:780px)]:order-first">
             <h2 ref={heading} tabIndex={-1} className="text-title font-light tracking-[-0.03em] text-balance outline-none">
               {title}
             </h2>
