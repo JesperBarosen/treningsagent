@@ -187,6 +187,62 @@ describe("R1: a changed answer after a lost one", () => {
   });
 });
 
+describe("R4: a run that was changed in Sessions after a lost answer", () => {
+  const lostThenEdited = async (edited: Partial<Session>) => {
+    await finished(41);
+    answers = ["lost"];
+    tap("Save");
+    await screen.findByRole("alert");
+    stored = [{ ...stored[0], ...edited }];
+  };
+
+  it.each([{ effort: 6 }, { distance_km: 9 }])("is taken as it is, and stored once (%o)", async (edited) => {
+    await lostThenEdited(edited);
+    tap("Try again");
+    await summary();
+    expect(stored).toEqual([expect.objectContaining({ effort: 4, distance_km: 8, ...edited })]);
+    expect(live.loadLive()).toBeNull();
+  });
+
+  it("N6: gets only what changed on the phone, so a note that was added stays", async () => {
+    await lostThenEdited({ notes: "Calves a bit stiff", distance_km: 9 });
+    effort(6);
+    tap("Try again");
+    await summary();
+    expect(stored).toEqual([expect.objectContaining({ effort: 6, distance_km: 9, notes: "Calves a bit stiff" })]);
+  });
+
+  it("N6: keeps the note, the tags and the elevation when the distance goes", async () => {
+    await lostThenEdited({ notes: "Calves a bit stiff", tags: ["hot"] as unknown as Session["tags"], elevation_m: 120, effort: 6 });
+    distance("");
+    tap("Try again");
+    await summary();
+    expect(stored).toEqual([expect.objectContaining({ effort: 6, notes: "Calves a bit stiff", tags: ["hot"], elevation_m: 120 })]);
+    expect(stored[0].distance_km ?? null).toBeNull();
+    expect(linked).toBe(stored[0].id);
+  });
+});
+
+describe("a double tap", () => {
+  it("N9: on Rep done does not end the session, a later tap does, and a key always counts", async () => {
+    vi.useRealTimers();
+    live.beginLive(planned({ distance_km: 1, effort: 7, workout: "2 x 400 m at 5 km pace, 60 s jog rest" }));
+    render(<LiveView />);
+    await act(async () => {});
+    const at = () => live.loadLive()!.index;
+    const main = () => [...screen.getByTestId("live").querySelectorAll("button")].at(-1)!;
+    const start = at();
+    fireEvent.click(main(), { detail: 1 });
+    fireEvent.click(main(), { detail: 2 });
+    expect(at()).toBe(start + 1);
+    fireEvent.click(main(), { detail: 0 });
+    expect(at()).toBe(start + 2);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 550))));
+    fireEvent.click(main(), { detail: 1 });
+    expect(live.loadLive()!.finishedAt !== null || at() === start + 3).toBe(true);
+  });
+});
+
 describe("R2: Don't log it", () => {
   it("asks first; Keep keeps the run and gives the focus back", async () => {
     await finished(41);
@@ -319,6 +375,15 @@ describe("the smaller ones", () => {
     expect(target).toMatchObject({ duration_min: 5, effort: 4 });
     expect(target?.distance_km).toBeUndefined();
     expect(target?.workout).toBeUndefined();
+  });
+
+  it("N7: with every step done, the plan's distance and workout are true without a planned time", () => {
+    const T0 = Date.now();
+    let l = live.startLive(planned({ distance_km: 6, effort: 7, workout: "3 x 400 m at 5 km pace, 60 s jog rest" }), T0);
+    expect(l.steps.length).toBeGreaterThan(3);
+    for (let i = 1; l.finishedAt === null && i < 30; i++) l = live.next(l, T0 + i * 1_200_000);
+    expect(live.isWhole(l)).toBe(true);
+    expect(live.isWhole({ ...l, endedEarly: true })).toBe(false);
   });
 
   it("N5: Less never raises a number, and More never lowers it", () => {

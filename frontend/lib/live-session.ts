@@ -67,9 +67,10 @@ export function share(l: Live, now: number): number | null {
 /** It stopped before the plan was done, so its planned distance was not run. */
 export const isEarly = (l: Live) => Boolean(l.endedEarly || l.cutShort);
 
-/** It took the planned time, so the plan's distance and workout are true for it.
- *  With no planned time nothing here can tell. */
-export const isWhole = (l: Live) => !isEarly(l) && plannedMs(l) !== null;
+/** It was done as planned, so the plan's distance and workout are true for it: it
+ *  took the planned time, or every step was done. One steady run with no planned
+ *  time could have stopped anywhere. */
+export const isWhole = (l: Live) => !isEarly(l) && (!isSingle(l) || plannedMs(l) !== null);
 
 export function startLive(planned: PlannedSession, now: number): Live {
   return {

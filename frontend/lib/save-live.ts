@@ -62,8 +62,8 @@ export function forLogForm(l: Live): PlannedSession {
 const near = (a?: number | null, b?: number | null) => Math.abs((a ?? 0) - (b ?? 0)) < 0.005;
 type Stored = Pick<Session, "id" | "date" | "duration_min" | "effort" | "distance_km">;
 
-const same = (a: Sent, b: Omit<Stored, "id">) =>
-  a.date === b.date && a.duration_min === b.duration_min && (a.effort === undefined || (a.effort === b.effort && near(a.distance_km, b.distance_km)));
+const sameRun = (a: Sent, b: Omit<Stored, "id">) => a.date === b.date && a.duration_min === b.duration_min;
+const same = (a: Sent, b: Omit<Stored, "id">) => sameRun(a, b) && a.effort === b.effort && near(a.distance_km, b.distance_km);
 
 /** What was sent before. A run from before that was kept only says that it was
  *  sent: its day and its minutes can't have changed since. */
@@ -83,7 +83,8 @@ async function alreadyThere(input: SessionInput, sent: Sent[]): Promise<{ sessio
       const { current } = await getPlans();
       const p = current?.sessions.find((s) => s.id === input.planned_id);
       const done = p?.done;
-      if (p?.session_id && done && sent.some((s) => same(s, done))) return { session: { ...done, id: p.session_id }, planned: p };
+      // By its day and minutes: the rest may have been changed in Sessions since.
+      if (p?.session_id && done && sent.some((s) => sameRun(s, done))) return { session: { ...done, id: p.session_id }, planned: p };
       taken = Boolean(p?.session_id);
     } catch {
       // The save itself says what is wrong, and the server refuses a second one for the same plan.
@@ -111,19 +112,40 @@ async function send(input: SessionInput, sent: Sent[], remember: (s: SessionInpu
   if (!there) return create(input);
   if (there === "taken") return create(loose);
 
+  // It is there, and may have been changed in Sessions since. Only what the user
+  // changed here after it was sent is new; the rest stays as the server has it.
   const { session, planned } = there;
+  const link = planned ? { planned_id: input.planned_id } : {};
+  const latest = [...sent].reverse();
+  const was = latest.find((s) => same(s, session)) ?? latest.find((s) => sameRun(s, session));
+  const before = was?.effort === undefined ? session : was;
+  const effort = input.effort === before.effort ? session.effort : input.effort;
+  const newKm = !near(input.distance_km, before.distance_km) && !near(input.distance_km, session.distance_km);
+  const change: Partial<SessionInput> = {
+    ...(effort !== session.effort ? { effort } : {}),
+    ...(newKm && input.distance_km !== undefined ? { distance_km: input.distance_km } : {}),
+  };
+
   let saved: Session;
-  if (same(input, session)) {
-    const log = await getSessions(56).catch(() => []);
-    saved = log.find((s) => s.id === session.id) ?? { id: session.id, ...loose };
-  } else if (session.distance_km && input.distance_km === undefined) {
-    // A change can't take a distance away (backend/api.py, _fields). The phone
-    // has the run until the new one is stored.
+  if (newKm && input.distance_km === undefined) {
+    // A change can't take a distance away (backend/api.py, _fields), so it is made
+    // again with all that was added to it. The phone has the run until it is stored.
+    const full = (await getSessions(56)).find((s) => s.id === session.id);
     await deleteSession(session.id);
-    return create(planned ? input : loose);
+    return create({
+      ...loose,
+      ...link,
+      effort,
+      ...(full ? { notes: full.notes ?? null } : {}),
+      ...(full?.tags?.length ? { tags: full.tags } : {}),
+      ...(full?.elevation_m != null ? { elevation_m: full.elevation_m } : {}),
+    });
+  } else if (Object.keys(change).length) {
+    remember({ ...loose, ...link });
+    saved = await updateSession(session.id, change);
   } else {
-    remember(planned ? input : loose);
-    saved = await updateSession(session.id, loose);
+    const log = await getSessions(56).catch(() => []);
+    saved = log.find((s) => s.id === session.id) ?? { ...loose, ...session };
   }
   return planned ? { ...saved, plan_link: { linked: planned, auto: false } } : saved;
 }

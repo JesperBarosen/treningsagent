@@ -60,7 +60,27 @@ export function Moment({
 }
 
 /** A double tap takes less than this. */
-const SETTLE_MS = 500;
+export const SETTLE_MS = 500;
+
+/** What takes the place of a button that was just tapped, such as a question
+ *  with Delete: for half a second it takes no finger and no mouse. */
+export function Settling({ children }: { children: ReactNode }) {
+  const settling = useSettling(true);
+  return (
+    <div data-settling={settling ? "" : undefined} className="data-settling:pointer-events-none">
+      {children}
+    </div>
+  );
+}
+
+function useSettling(from: boolean): boolean {
+  const [settling, setSettling] = useState(from);
+  useEffect(() => {
+    const id = setTimeout(() => setSettling(false), SETTLE_MS);
+    return () => clearTimeout(id);
+  }, []);
+  return settling;
+}
 
 /** One of the screens that follow each other on a full moment. It rises into
  *  place; the one before it fades away (`fadeAway` in lib/grow.ts). The page's
@@ -71,11 +91,7 @@ const SETTLE_MS = 500;
 export function Scene({ title, aside, replaces = true, testId, children }: { title: string; aside?: ReactNode; /** False for the first one on the page. */ replaces?: boolean; testId?: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const takesFocus = useRef(replaces);
-  const [settling, setSettling] = useState(replaces);
-  useEffect(() => {
-    const id = setTimeout(() => setSettling(false), SETTLE_MS);
-    return () => clearTimeout(id);
-  }, []);
+  const settling = useSettling(replaces);
   useEffect(() => {
     if (!takesFocus.current) return;
     // The one before it may have been scrolled.

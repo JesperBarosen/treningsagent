@@ -111,6 +111,22 @@ for (const [name, seed] of [
   });
 }
 
+test("a double tap on the button for the next step takes one step", async ({ page }) => {
+  await seedLive(page, { target: INTERVALS, min: 5, live: { index: 0, stepStartedAt: NOW - 30_000 } });
+  await open(page, "/session");
+  const step = page.getByTestId("step-label");
+  await expect(step).toHaveText("Warm-up");
+  const b = (await button(page, /^Start rep 1/).boundingBox())!;
+  const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+  await page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);
+  await expect(step).toHaveText(/^Rep 1/);
+  await page.waitForTimeout(600);
+  await expect(step).toHaveText(/^Rep 1/);
+  await page.touchscreen.tap(x, y);
+  await expect(step).not.toHaveText(/^Rep 1/);
+});
+
 test("two touches on Save send one session", async ({ page }) => {
   await seedLive(page, { min: 41, live: over() });
   let answerNow = () => {};

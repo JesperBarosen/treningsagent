@@ -266,8 +266,10 @@ are in the component's own comment.
   what a number on the page says, so with nothing planned there is no level. The
   three are scenes of one page: the page stays, the content changes, and the
   focus goes to the new heading. A new scene takes no finger or mouse for its
-  first 500ms, so a double tap never answers the next screen. They cover the menu, and text on the level
-  passes 4.5:1 at every height (`e2e/layout/session.layout.ts`).
+  first 500ms, so a double tap never answers the next screen. The same holds
+  for a question that takes the place of its button, and for the main button
+  after a step of a workout. They cover the menu, and text on the level passes
+  4.5:1 at every height (`e2e/layout/session.layout.ts`).
 - **A number to type** (`number-field.tsx`): Log's largest number and the one
   under it, each typed or changed with + and −. Not for a number the user only
   reads: that is a big number.

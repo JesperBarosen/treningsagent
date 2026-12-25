@@ -160,6 +160,8 @@ describe("the screen during a session", () => {
     expect(screen.getByText("until rep 2")).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "+30 s" }));
     expect(screen.getByTestId("clock")).toHaveTextContent("1:30");
+    // Not at once after Rep done: that is a double tap (DESIGN.md).
+    await act(async () => vi.advanceTimersByTime(1_000));
     await u.click(screen.getByRole("button", { name: "Start rep 2 now" }));
     expect(screen.getByTestId("step-label")).toHaveTextContent("Rep 2 of 3");
   });

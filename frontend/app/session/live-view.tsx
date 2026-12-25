@@ -7,7 +7,7 @@ import { BigNumber, BigTitle } from "@/components/big-number";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { DotSlider } from "@/components/dot-slider";
 import { FIELD, LABEL } from "@/components/field";
-import { Moment, MomentFacts, Scene } from "@/components/moment";
+import { Moment, MomentFacts, Scene, SETTLE_MS, Settling } from "@/components/moment";
 import { SummaryScene } from "@/components/session-summary";
 import { Button, ButtonLink } from "@/components/states";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
@@ -183,6 +183,7 @@ function Running({ live, now, act }: { live: Live; now: number; act: (f: (l: Liv
   const t = live.planned.target ?? {};
   const single = isSingle(live);
   const paused = live.pausedAt !== null;
+  const stepped = useRef(-SETTLE_MS);
   const step = live.steps[live.index];
   const following = live.steps[live.index + 1] ?? null;
   const elapsed = totalElapsed(live, now);
@@ -206,7 +207,16 @@ function Running({ live, now, act }: { live: Live; now: number; act: (f: (l: Liv
     </button>
   );
   const mainButton = (
-    <Button onClick={() => act(next)} className="w-full">
+    <Button
+      onClick={(e) => {
+        // The next step has its button in the same place: the second tap of a
+        // double tap is not for it. A key has no `detail`, and always counts.
+        if (e.detail > 0 && e.timeStamp - stepped.current < SETTLE_MS) return;
+        stepped.current = e.timeStamp;
+        act(next);
+      }}
+      className="w-full"
+    >
       {main}
     </Button>
   );
@@ -438,13 +448,15 @@ function HowHard({
           </Button>
         )}
         {asking ? (
-          <ConfirmDelete
-            title="Don't log it"
-            question={`Delete this ${isRun ? "run" : "session"} without logging it? This cannot be undone.`}
-            busy={false}
-            onDelete={onDiscard}
-            onKeep={keep}
-          />
+          <Settling>
+            <ConfirmDelete
+              title="Don't log it"
+              question={`Delete this ${isRun ? "run" : "session"} without logging it? This cannot be undone.`}
+              busy={false}
+              onDelete={onDiscard}
+              onKeep={keep}
+            />
+          </Settling>
         ) : (
           <div ref={actions} className="-mx-3 -my-2 flex flex-wrap justify-between">
             {!ownForm && (

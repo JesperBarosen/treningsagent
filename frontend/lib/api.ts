@@ -960,7 +960,7 @@ export function createSession(input: SessionInput): Promise<Session> {
 }
 
 /** PATCH /sessions/{id}: `climbs`, when sent, replaces all the session's climbs. */
-export function updateSession(id: number, input: SessionInput): Promise<Session> {
+export function updateSession(id: number, input: Partial<SessionInput>): Promise<Session> {
   return request(`/sessions/${id}`, { method: "PATCH", body: JSON.stringify(input) });
 }
 
