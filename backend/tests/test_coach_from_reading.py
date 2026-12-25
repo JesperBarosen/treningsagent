@@ -63,7 +63,8 @@ def test_a_finger_injury_in_the_profile_counts_when_the_coach_says_none(store):
 
 # From the eval runs of 24 and 25 December 2026: healed calves counted as pain, so the plan lost its strides.
 @pytest.mark.parametrize("said", ["none, calves are fine now", "none; user says calves are fine now",
-                                  "none (user says calves are fine now)", "none today, sore yesterday"])
+                                  "none (user says calves are fine now)", "none today, sore yesterday",
+                                  "no pain, calves are fine now", "no, but my knee is sore", "no pain at rest"])
 def test_none_with_a_remark_is_sent_back_and_never_read_as_no_pain(store, said):
     with pytest.raises(ValueError, match="exactly 'none'"):
         program(store, spread(3), pain=said)
@@ -72,6 +73,16 @@ def test_none_with_a_remark_is_sent_back_and_never_read_as_no_pain(store, said):
     with pytest.raises(ValueError, match="exactly 'none'"):
         propose(store, [move], injury_or_pain=said)
     assert plans._is_pain(said)  # a stored plan still reads it on the safe side
+
+
+def test_accept_takes_a_card_from_before_and_a_profile_text_as_they_are(store):
+    easy = session(build(store), "Easy run", week=2)
+    move = {"type": "move", "planned_id": easy["id"], "date": (date.fromisoformat(easy["date"]) + timedelta(days=1)).isoformat()}
+    card = propose(store, [move], injury_or_pain="calves")
+    card["accept"]["context"]["injury_or_pain"] = "none, calves are fine now"
+    assert accept(store, card)
+    store.save_profile(tp.validate_changes({"injuries": [{"body_part": "none right now", "pain": 1}]}))
+    assert plans._change_context(store)["injury_or_pain"] == "none right now"
 
 
 def test_healthy_fingers_still_get_rest_days(store):
