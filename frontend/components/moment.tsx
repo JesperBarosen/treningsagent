@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HIDE_IN_DISCREET, REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { BigNumber } from "./big-number";
 import { DiscreetToggle } from "./discreet-toggle";
@@ -43,7 +43,13 @@ export function Moment({
       )}
       {full ? (
         // Room for a button that stays at the bottom, so it never covers what has the focus.
-        <div data-moment-scroll="" className="size-full overflow-y-auto overscroll-contain" style={{ scrollPaddingBottom: "8rem" }}>
+        <div
+          data-moment-scroll=""
+          className="size-full overflow-y-auto overscroll-contain"
+          style={{ scrollPaddingBottom: "8rem" }}
+          // A tap that a new scene lets through must not take the focus from its heading.
+          onMouseDown={(e) => e.currentTarget.querySelector("[data-settling]") && e.preventDefault()}
+        >
           {children}
         </div>
       ) : (
@@ -53,13 +59,23 @@ export function Moment({
   );
 }
 
+/** A double tap takes less than this. */
+const SETTLE_MS = 500;
+
 /** One of the screens that follow each other on a full moment. It rises into
  *  place; the one before it fades away (`fadeAway` in lib/grow.ts). The page's
  *  heading takes the focus when it replaces another, so it is read out and the
- *  next Tab starts there. */
+ *  next Tab starts there. For half a second it takes no finger and no mouse: the
+ *  second tap of a double tap was meant for the screen before. Nothing looks
+ *  switched off, and the keyboard works from the start. */
 export function Scene({ title, aside, replaces = true, testId, children }: { title: string; aside?: ReactNode; /** False for the first one on the page. */ replaces?: boolean; testId?: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const takesFocus = useRef(replaces);
+  const [settling, setSettling] = useState(replaces);
+  useEffect(() => {
+    const id = setTimeout(() => setSettling(false), SETTLE_MS);
+    return () => clearTimeout(id);
+  }, []);
   useEffect(() => {
     if (!takesFocus.current) return;
     // The one before it may have been scrolled.
@@ -71,7 +87,8 @@ export function Scene({ title, aside, replaces = true, testId, children }: { tit
     <div
       data-testid={testId}
       data-scene=""
-      className="mx-auto flex min-h-full w-full max-w-content flex-col gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] transition-[opacity,translate] duration-600 ease-out-strong motion-safe:starting:translate-y-6 motion-safe:starting:opacity-0"
+      data-settling={settling ? "" : undefined}
+      className="data-settling:pointer-events-none mx-auto flex min-h-full w-full max-w-content flex-col gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] transition-[opacity,translate] duration-600 ease-out-strong motion-safe:starting:translate-y-6 motion-safe:starting:opacity-0"
     >
       <header className="flex min-h-11 flex-wrap items-center gap-x-3">
         <h1 ref={heading} tabIndex={-1} className="line-clamp-3 min-w-24 flex-1 basis-0 py-1 text-[1.0625rem] leading-6 font-medium text-balance outline-none [overflow-wrap:anywhere]">

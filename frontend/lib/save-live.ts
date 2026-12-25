@@ -3,15 +3,16 @@
 // the save that is on its way. What the user said stays on the device until the
 // server has the session.
 
-import { ApiError, createSession, getPlans, getSessions, type PlannedSession, type Session, type SessionInput } from "./api";
+import { ApiError, createSession, deleteSession, getPlans, getSessions, updateSession, type PlannedSession, type Session, type SessionInput } from "./api";
 import { todayIso } from "./format";
-import { isEarly, loadLive, loggedMinutes, saveLive, type Live } from "./live-session";
+import { isWhole, liveOwner, loggedMinutes, saveLive, type After, type Live, type Sent } from "./live-session";
 import { plannedAsSession } from "./plans";
 
-/** The distance field: what is typed, or the planned one after a whole run. */
+/** The distance field: what is typed, or the planned one after a whole run. With
+ *  no planned time nobody knows if it was whole, so the user says it. */
 export function kmText(l: Live): string {
   if (l.after?.km !== undefined) return l.after.km;
-  const km = isEarly(l) ? null : l.planned.target?.distance_km;
+  const km = isWhole(l) ? l.planned.target?.distance_km : null;
   return km ? String(km) : "";
 }
 
@@ -37,7 +38,7 @@ export function sessionInput(l: Live, today = todayIso()): SessionInput | null {
     duration_min: loggedMinutes(l, l.finishedAt),
     effort,
     // The note says what the workout was, so it is only true after a whole one.
-    notes: isEarly(l) ? null : (s.notes ?? null),
+    notes: isWhole(l) ? (s.notes ?? null) : null,
     ...(s.sport === "running" && km !== null ? { distance_km: km } : {}),
     ...(l.planned.id != null ? { planned_id: l.planned.id } : {}),
   };
@@ -53,34 +54,78 @@ export function forLogForm(l: Live): PlannedSession {
       duration_min: loggedMinutes(l, l.finishedAt ?? 0),
       effort: chosenEffort(l) ?? undefined,
       distance_km: km ?? undefined,
+      workout: isWhole(l) ? l.planned.target?.workout : undefined,
     },
   };
 }
 
-/** After a failure nobody knows if the server has it: its answer may be what was
- *  lost. The planned session says so. "taken": another session counts for it. */
-async function alreadyThere(input: SessionInput): Promise<Session | "taken" | null> {
-  if (input.planned_id == null) return null;
-  try {
-    const { current } = await getPlans();
-    const p = current?.sessions.find((s) => s.id === input.planned_id);
-    if (!p?.session_id) return null;
-    const ours = p.done?.date === input.date && p.done.duration_min === input.duration_min && p.done.effort === input.effort;
-    if (!ours) return "taken";
-    const saved = (await getSessions(56)).find((s) => s.id === p.session_id);
-    return saved ?? { id: p.session_id, ...input, notes: input.notes ?? null, climbs: undefined };
-  } catch {
-    return null; // the save itself says what is wrong
-  }
+const near = (a?: number | null, b?: number | null) => Math.abs((a ?? 0) - (b ?? 0)) < 0.005;
+type Stored = Pick<Session, "id" | "date" | "duration_min" | "effort" | "distance_km">;
+
+const same = (a: Sent, b: Omit<Stored, "id">) =>
+  a.date === b.date && a.duration_min === b.duration_min && (a.effort === undefined || (a.effort === b.effort && near(a.distance_km, b.distance_km)));
+
+/** What was sent before. A run from before that was kept only says that it was
+ *  sent: its day and its minutes can't have changed since. */
+function sentBefore(l: Live, input: SessionInput): Sent[] {
+  const sent = l.after?.sent;
+  if (Array.isArray(sent)) return sent;
+  return sent ? [{ date: input.date, duration_min: input.duration_min }] : [];
 }
 
-async function send(l: Live, input: SessionInput): Promise<Session> {
-  if (l.after?.sent) {
-    const there = await alreadyThere(input);
-    if (there === "taken") return createSession({ ...input, planned_id: undefined });
-    if (there) return there;
+/** After a failure nobody knows if the server has it: its answer may be what was
+ *  lost. So look for what was sent, not for what the user says now. "taken":
+ *  another session counts for the planned one. */
+async function alreadyThere(input: SessionInput, sent: Sent[]): Promise<{ session: Stored; planned?: PlannedSession } | "taken" | null> {
+  let taken = false;
+  if (input.planned_id != null) {
+    try {
+      const { current } = await getPlans();
+      const p = current?.sessions.find((s) => s.id === input.planned_id);
+      const done = p?.done;
+      if (p?.session_id && done && sent.some((s) => same(s, done))) return { session: { ...done, id: p.session_id }, planned: p };
+      taken = Boolean(p?.session_id);
+    } catch {
+      // The save itself says what is wrong, and the server refuses a second one for the same plan.
+    }
   }
-  return createSession(input);
+  // Sent without the plan's link: only the log can say. No answer, no new try.
+  const loose = sent.filter((s) => s.effort !== undefined && s.planned_id == null);
+  if (loose.length) {
+    const session = (await getSessions(56)).find((s) => s.sport === input.sport && loose.some((x) => same(x, s)));
+    if (session) return { session };
+  }
+  return taken ? "taken" : null;
+}
+
+/** One session on the server, with what the user says now. `remember` keeps what
+ *  is about to be sent, before it is. */
+async function send(input: SessionInput, sent: Sent[], remember: (s: SessionInput) => void): Promise<Session> {
+  const create = (s: SessionInput) => {
+    remember(s);
+    return createSession(s);
+  };
+  const loose = { ...input };
+  delete loose.planned_id;
+  const there = sent.length ? await alreadyThere(input, sent) : null;
+  if (!there) return create(input);
+  if (there === "taken") return create(loose);
+
+  const { session, planned } = there;
+  let saved: Session;
+  if (same(input, session)) {
+    const log = await getSessions(56).catch(() => []);
+    saved = log.find((s) => s.id === session.id) ?? { id: session.id, ...loose };
+  } else if (session.distance_km && input.distance_km === undefined) {
+    // A change can't take a distance away (backend/api.py, _fields). The phone
+    // has the run until the new one is stored.
+    await deleteSession(session.id);
+    return create(planned ? input : loose);
+  } else {
+    remember(planned ? input : loose);
+    saved = await updateSession(session.id, loose);
+  }
+  return planned ? { ...saved, plan_link: { linked: planned, auto: false } } : saved;
 }
 
 export type SaveState = { saving: boolean; saved: Session | null };
@@ -106,17 +151,27 @@ export async function saveFinished(l: Live, onSaved?: () => void): Promise<void>
   const input = sessionInput(l);
   if (!input || state.saving) return;
   set({ saving: true, saved: null });
-  saveLive({ ...l, after: { ...l.after, sent: true, error: undefined } });
+  // Whoever is signed in when the answer comes, the run stays with its owner.
+  const owner = liveOwner();
+  let sent = sentBefore(l, input);
+  let kept: Live = { ...l, after: { ...l.after, sent, error: undefined } };
+  const keep = (after: After) => {
+    kept = { ...kept, after: { ...kept.after, ...after } };
+    saveLive(kept, owner);
+  };
+  keep({});
   try {
-    const saved = await send(l, input);
+    const saved = await send(input, sent, (s) => {
+      if (!sent.some((x) => JSON.stringify(x) === JSON.stringify(s))) sent = [...sent, s];
+      keep({ sent });
+    });
     onSaved?.();
     // With no screen there to show it, the summary would come up on a later visit.
     set({ saving: false, saved: listeners.size ? saved : null });
-    saveLive(null);
+    saveLive(null, owner);
   } catch (e) {
     const why = e instanceof ApiError && e.status !== null ? e.message : "Check your connection.";
-    const now = loadLive() ?? l;
-    saveLive({ ...now, after: { ...now.after, error: `Couldn't save it. ${why} Everything is kept on this phone.` } });
+    keep({ error: `Couldn't save it. ${why} Everything is kept on this phone.` });
     set({ saving: false, saved: null });
   }
 }

@@ -2,7 +2,9 @@
 
 import { useAppRouter } from "@/components/app-link";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { BigNumber, BigTitle } from "@/components/big-number";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { DotSlider } from "@/components/dot-slider";
 import { FIELD, LABEL } from "@/components/field";
 import { Moment, MomentFacts, Scene } from "@/components/moment";
@@ -15,6 +17,7 @@ import { fadeAway, uncover } from "@/lib/grow";
 import { handPlannedToForm } from "@/lib/log-planned";
 import {
   addTime,
+  askLiveOwner,
   end,
   isSingle,
   loggedMinutes,
@@ -95,7 +98,7 @@ const scene = () => document.querySelector<HTMLElement>("[data-scene]");
 
 export function LiveView() {
   const router = useAppRouter();
-  // Undefined on the server, which knows of no session: nothing is said before the phone is asked.
+  // Undefined on the server, and until it is known whose run to look for: nothing is said before that.
   const raw = useSyncExternalStore<string | null | undefined>(subscribeLive, peekLive, () => undefined);
   const kept = useMemo(() => parseLive(raw ?? null), [raw]);
   const { saving, saved } = useSyncExternalStore(subscribeSave, saveState, () => NOT_SAVING);
@@ -115,6 +118,7 @@ export function LiveView() {
 
   useEffect(() => {
     uncover();
+    void askLiveOwner();
     return forgetSaved;
   }, []);
 
@@ -156,7 +160,8 @@ export function LiveView() {
           live={live!}
           saving={saving}
           replaces={first !== "effort"}
-          onChange={(after) => saveLive({ ...live!, after: { ...live!.after, ...after } })}
+          // While a save is on its way it is what was sent that counts.
+          onChange={(after) => !saveState().saving && saveLive({ ...live!, after: { ...live!.after, ...after } })}
           onSave={() => void saveFinished(live!, () => fadeAway(scene()))}
           onDetails={() => {
             handPlannedToForm(forLogForm(live!));
@@ -346,6 +351,7 @@ function HowHard({
   const ownForm = live.planned.template_id !== null;
   // What went wrong pushes the button down: bring both into view.
   const actions = useRef<HTMLDivElement>(null);
+  const [asking, setAsking] = useState(false);
   const error = wrong && km === undefined ? "Type the distance as a number, like 8.4." : live.after?.error;
 
   useEffect(() => {
@@ -354,7 +360,14 @@ function HowHard({
 
   function save() {
     if (km === undefined) return setWrong(true);
-    if (!saving) onSave();
+    if (saving) return;
+    setAsking(false);
+    onSave();
+  }
+
+  function keep() {
+    flushSync(() => setAsking(false));
+    actions.current?.querySelector<HTMLElement>("button:last-of-type")?.focus();
   }
 
   return (
@@ -385,7 +398,7 @@ function HowHard({
               </span>
             </p>
             {isRun && !typing && (
-              <Button variant="text" className="-mr-3" aria-label={km ? "Change the distance" : undefined} onClick={() => setTyping(true)}>
+              <Button variant="text" className="-mr-3" aria-label={km ? "Change the distance" : undefined} onClick={() => !saving && setTyping(true)}>
                 {km ? "Change" : "Add distance"}
               </Button>
             )}
@@ -424,16 +437,26 @@ function HowHard({
             {saving ? "Saving" : live.after?.error ? "Try again" : "Save"}
           </Button>
         )}
-        <div ref={actions} className="-mx-3 -my-2 flex flex-wrap justify-between">
-          {!ownForm && (
-            <Button variant="text" onClick={() => !saving && onDetails()}>
-              Add details
+        {asking ? (
+          <ConfirmDelete
+            title="Don't log it"
+            question={`Delete this ${isRun ? "run" : "session"} without logging it? This cannot be undone.`}
+            busy={false}
+            onDelete={onDiscard}
+            onKeep={keep}
+          />
+        ) : (
+          <div ref={actions} className="-mx-3 -my-2 flex flex-wrap justify-between">
+            {!ownForm && (
+              <Button variant="text" onClick={() => !saving && onDetails()}>
+                Add details
+              </Button>
+            )}
+            <Button variant="text" onClick={() => !saving && setAsking(true)}>
+              Don&apos;t log it
             </Button>
-          )}
-          <Button variant="text" onClick={() => !saving && onDiscard()}>
-            Don&apos;t log it
-          </Button>
-        </div>
+          </div>
+        )}
       </div>
     </Scene>
   );

@@ -15,7 +15,7 @@ import { isDemo } from "@/lib/demo/mode";
 import { SENSITIVE } from "@/lib/discreet";
 import { todayIso } from "@/lib/format";
 import { growFrom } from "@/lib/grow";
-import { beginLive } from "@/lib/live-session";
+import { askLiveOwner, beginLive } from "@/lib/live-session";
 import { handPlannedToForm } from "@/lib/log-planned";
 import { planWeeks } from "@/lib/plan-numbers";
 import { dateRange, goalLine, weekCount, weeksLeft } from "@/lib/plans";
@@ -93,6 +93,7 @@ export function PlanView() {
 
   useEffect(() => {
     const ctrl = new AbortController();
+    void askLiveOwner(); // before a tap on Start
     loadPlan(ctrl.signal)
       .then(setLoad)
       .catch((e) => {

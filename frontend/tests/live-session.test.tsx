@@ -133,9 +133,9 @@ describe("the screen during a session", () => {
 
   const user = () => userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
 
-  it("says nothing is running when nothing is", () => {
+  it("says nothing is running when nothing is", async () => {
     render(<LiveView />);
-    expect(screen.getByRole("heading", { name: "No session running" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No session running" })).toBeInTheDocument();
   });
 
   it("counts down a rest, shows the reps, and starts the next rep with one tap", async () => {
@@ -199,6 +199,7 @@ describe("the screen during a session", () => {
     render(<LiveView />);
     await u.click(screen.getByRole("button", { name: "Finish" }));
     await u.click(screen.getByRole("button", { name: "Don't log it" }));
+    await u.click(screen.getByRole("button", { name: "Delete" }));
     expect(live.loadLive()).toBeNull();
     expect(router.push).toHaveBeenCalledWith("/");
   });

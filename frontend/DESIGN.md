@@ -265,11 +265,15 @@ are in the component's own comment.
   modes, with a level in the palette's running colour. The level only repeats
   what a number on the page says, so with nothing planned there is no level. The
   three are scenes of one page: the page stays, the content changes, and the
-  focus goes to the new heading. They cover the menu, and text on the level
+  focus goes to the new heading. A new scene takes no finger or mouse for its
+  first 500ms, so a double tap never answers the next screen. They cover the menu, and text on the level
   passes 4.5:1 at every height (`e2e/layout/session.layout.ts`).
 - **A number to type** (`number-field.tsx`): Log's largest number and the one
   under it, each typed or changed with + and −. Not for a number the user only
   reads: that is a big number.
+- **Labels of the Log form:** "Time (min)", "How hard was it?", "Anything to
+  remember?", and a button that says what it saves: "Save the run", "Save the
+  climb", "Save the workout" or "Save the session".
 - **A card in the chat** (`chat-card.tsx`): a dashed box while it waits for an
   answer, a section with a line once it is answered or logged. A plan and a plan
   change have their answer in a bar that sticks to the end of the messages.

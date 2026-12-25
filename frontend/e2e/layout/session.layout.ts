@@ -23,7 +23,7 @@ const open = async (page: Page, path: string) => {
 
 /** One real touch in the middle, where nothing waits for the element to be ready. */
 async function touch(page: Page, el: Locator) {
-  await expect(page.locator("[data-leaving]")).toHaveCount(0);
+  await expect(page.locator("[data-leaving], [data-settling]")).toHaveCount(0);
   await el.scrollIntoViewIfNeeded();
   const b = (await el.boundingBox())!;
   await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
@@ -61,6 +61,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(page.getByRole("heading", { name: "How hard was it?" })).toBeFocused();
     await expect.poll(() => level(page)).toBe(40);
     // The seventh dot, by finger.
+    await expect(page.locator("[data-settling]")).toHaveCount(0);
     const slider = page.getByRole("slider", { name: "How hard was it?" });
     const b = (await slider.boundingBox())!;
     await page.touchscreen.tap(b.x + (b.width * 6.5) / 10, b.y + b.height / 2);
@@ -78,6 +79,35 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await touch(page, page.getByRole("link", { name: "Done" }));
     await expect(button(page, "Start session")).toBeVisible();
     await expect(page.locator("[data-tab-bar]")).toBeVisible();
+  });
+}
+
+for (const [name, seed] of [
+  ["Finish", { min: 41 }],
+  ["End", { target: INTERVALS, min: 20, live: { index: 4, stepStartedAt: NOW - 30_000 } }],
+] as const) {
+  test(`a double tap on ${name} answers nothing on the next screen, and takes no focus`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" }); // the next screen stands still at once: the worst case
+    await seedLive(page, seed);
+    const sent = await takeSaves(page);
+    await open(page, "/session");
+    const b = (await button(page, name).boundingBox())!;
+    const [x, y] = [b.x + b.width / 2, b.y + b.height * 0.8]; // where the thumb has a button of both screens under it
+    await page.touchscreen.tap(x, y);
+    await expect(page.getByRole("heading", { name: "How hard was it?" })).toBeVisible({ timeout: 400 });
+    // The second tap would land on a button: the test is worth nothing without that.
+    const under = await page.evaluate(([x, y]) => [...document.querySelectorAll("[data-scene] button")].filter((el) => { const r = el.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; }).map((el) => el.textContent), [x, y]);
+    expect(under).toEqual([name === "Finish" ? "Don't log it" : "Save"]);
+    await page.touchscreen.tap(x, y);
+    await expect(page.getByRole("heading", { name: "How hard was it?" })).toBeFocused();
+    await page.waitForTimeout(700);
+    expect(sent).toHaveLength(0);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "How hard was it?" })).toBeFocused();
+    // After that moment they work, with one touch.
+    await touch(page, button(page, "Save"));
+    await expect(page.getByRole("link", { name: "Done" })).toBeVisible();
+    expect(sent).toHaveLength(1);
   });
 }
 

@@ -5,7 +5,8 @@
 // localStorage, so a reload or a closed tab picks the session up again.
 
 import { localStore } from "./demo/storage";
-import type { PlannedSession } from "./api";
+import type { PlannedSession, SessionInput } from "./api";
+import { currentUserId } from "./supabase/client";
 import { stepsFor, type Step } from "./workout";
 
 export type Live = {
@@ -32,12 +33,16 @@ export type Live = {
   after?: After;
 };
 
+/** A session as it was sent. One from an older version knows only its day and minutes. */
+export type Sent = Partial<SessionInput> & Pick<SessionInput, "date" | "duration_min">;
+
 export type After = {
   effort?: number;
   /** The distance as it was typed; unset while the user has not touched it. */
   km?: string;
-  /** It was sent once, so the server may have it although no answer came. */
-  sent?: boolean;
+  /** Everything that was sent, so the server may have one of them although no
+   *  answer came. `true` in a run that was kept by an older version. */
+  sent?: Sent[] | true;
   /** Why the last save failed. */
   error?: string;
 };
@@ -61,6 +66,10 @@ export function share(l: Live, now: number): number | null {
 
 /** It stopped before the plan was done, so its planned distance was not run. */
 export const isEarly = (l: Live) => Boolean(l.endedEarly || l.cutShort);
+
+/** It took the planned time, so the plan's distance and workout are true for it.
+ *  With no planned time nothing here can tell. */
+export const isWhole = (l: Live) => !isEarly(l) && plannedMs(l) !== null;
 
 export function startLive(planned: PlannedSession, now: number): Live {
   return {
@@ -134,7 +143,9 @@ export function next(l: Live, now: number): Live {
     const planned = plannedMs(l);
     return planned && loggedMinutes(resumed, now) * 60_000 < planned ? end(resumed, now) : advance(resumed, now);
   }
-  const short = l.steps[l.index].kind !== "rest" && (stepRemaining(resumed, now) ?? 0) > CUT_SHORT_MS;
+  // Of the step's own time: what +30 s added was never planned.
+  const left = (stepRemaining(resumed, now) ?? 0) - l.addedMs;
+  const short = l.steps[l.index].kind !== "rest" && left > CUT_SHORT_MS;
   return advance(short ? { ...resumed, cutShort: true } : resumed, now);
 }
 
@@ -166,25 +177,79 @@ export function loggedMinutes(l: Live, now: number): number {
 }
 
 // --- Kept on the device --------------------------------------------------------------
+// Per user, like the chat (lib/chat-storage.ts), but a sign-out does not clear
+// it: a run that is not saved waits for the one who ran it. Asking who is
+// signed in takes a moment, and can fail with no network, so the last answer is
+// kept too, until a sign-out or the sign-in page.
 
 const KEY = "treningsagent.live";
+const OWNER_KEY = "treningsagent.liveOwner";
 const CHANGE_EVENT = "treningsagent:live";
+/** Somebody was asked who is signed in, on this page. */
+let asked = false;
 
-export function saveLive(l: Live | null): void {
+const read = (key: string): string | null => {
   try {
-    if (l) localStore().setItem(KEY, JSON.stringify(l));
-    else localStore().removeItem(KEY);
-  } catch {}
-  window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
-/** For useSyncExternalStore: the raw saved state, a stable string. */
-export function peekLive(): string | null {
-  try {
-    return localStore().getItem(KEY);
+    return localStore().getItem(key);
   } catch {
     return null;
   }
+};
+function write(key: string, value: string | null): void {
+  try {
+    if (value === null) localStore().removeItem(key);
+    else localStore().setItem(key, value);
+  } catch {}
+}
+const changed = () => window.dispatchEvent(new Event(CHANGE_EVENT));
+
+/** Whose runs these are; null while nobody knows. */
+export const liveOwner = () => read(OWNER_KEY);
+/** Without an owner: a run from before they had one, or one started before the answer came. */
+const keyOf = (owner: string | null) => (owner ? `${KEY}.${owner}` : KEY);
+
+/** This user is signed in. A run that has no owner becomes theirs. */
+export function ownLive(userId: string): void {
+  write(OWNER_KEY, userId);
+  const loose = read(KEY);
+  if (loose !== null) {
+    const mine = parseLive(read(keyOf(userId)));
+    // Not over one that waits to be saved, as in `beginLive`.
+    if (!mine || mine.finishedAt === null) write(keyOf(userId), loose);
+    write(KEY, null);
+  }
+  changed();
+}
+
+/** Asks who is signed in. With no answer the last one stands. */
+export async function askLiveOwner(): Promise<void> {
+  let id: string | null = null;
+  try {
+    id = await currentUserId();
+  } catch {}
+  asked = true;
+  if (id) ownLive(id);
+  else changed();
+}
+
+/** Signed out, or about to sign in: the next one may be somebody else. */
+export function forgetLiveOwner(): void {
+  asked = false;
+  write(OWNER_KEY, null);
+  changed();
+}
+
+export function saveLive(l: Live | null, owner = liveOwner()): void {
+  // A save that began before anyone knew the owner ends with the one it got since.
+  write(keyOf(owner ?? liveOwner()), l && JSON.stringify(l));
+  changed();
+}
+
+/** For useSyncExternalStore: the raw saved state, a stable string. Undefined
+ *  while there is none and nobody knows whose to look for. */
+export function peekLive(): string | null | undefined {
+  const owner = liveOwner();
+  return read(keyOf(owner)) ?? (owner || asked ? null : undefined);
 }
 
 export function subscribeLive(onChange: () => void): () => void {
@@ -196,7 +261,7 @@ export function subscribeLive(onChange: () => void): () => void {
   };
 }
 
-export function parseLive(raw: string | null): Live | null {
+export function parseLive(raw: string | null | undefined): Live | null {
   if (!raw) return null;
   try {
     const l = JSON.parse(raw) as Live;

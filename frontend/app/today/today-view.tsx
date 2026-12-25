@@ -38,7 +38,7 @@ import { isDemo } from "@/lib/demo/mode";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { formatPace, nf, todayIso, weekStart } from "@/lib/format";
 import { growFrom } from "@/lib/grow";
-import { beginLive } from "@/lib/live-session";
+import { beginLive, ownLive } from "@/lib/live-session";
 import { handPlannedToForm } from "@/lib/log-planned";
 import {
   longDay,
@@ -154,7 +154,10 @@ export function TodayView() {
       });
     // Proposals waiting in the saved Coach chat (lib/coach-pending.ts).
     currentUserId()
-      .then((id) => setPending(id ? pendingFromChat(loadChat(id)) : []))
+      .then((id) => {
+        if (id) ownLive(id); // before a tap on Start
+        setPending(id ? pendingFromChat(loadChat(id)) : []);
+      })
       .catch(() => {});
     return () => controller.abort();
   }, []);

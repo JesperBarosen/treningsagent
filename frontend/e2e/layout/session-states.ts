@@ -64,6 +64,7 @@ export const SESSION_STATES: PageState[] = [
   { name: "how hard was it", before: (p) => seedLive(p, { min: 41, live: over() }), reach: go("Add details") },
   { name: "how hard was it, long names, ended early", before: (p) => seedLive(p, { ...ofLongName, min: 20, live: over({ endedEarly: true }) }), reach: (p) => p.getByRole("button", { name: "Add distance" }).click() },
   { name: "how hard was it, with nothing planned", before: (p) => seedLive(p, { target: {}, live: over() }), reach: go(/Choose from 1/) },
+  { name: "asked before a run is deleted", before: (p) => seedLive(p, { min: 41, live: over() }), reach: async (p) => { await p.getByRole("button", { name: "Don't log it" }).click(); await expect(p.getByRole("alertdialog")).toBeVisible(); } },
   {
     name: "a save that failed",
     before: async (p) => { await seedLive(p, { min: 41, live: over() }); await takeSaves(p, { fails: 9 }); },

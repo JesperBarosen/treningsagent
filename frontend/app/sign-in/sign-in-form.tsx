@@ -1,13 +1,14 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { MailIcon } from "@/components/icons";
 import { FIELD, LABEL } from "@/components/field";
 import { BigTitle } from "@/components/big-number";
 import { Wordmark } from "@/components/logo";
 import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/states";
+import { forgetLiveOwner } from "@/lib/live-session";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 type Method = "link" | "password";
@@ -31,6 +32,9 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
       ? { kind: "error", message: "That sign-in link didn't work. It may have expired or been used, or been opened in another browser. Request a new one here, or sign in with your password." }
       : { kind: "idle" },
   );
+
+  // Also after a session that ended by itself: the next one may be somebody else.
+  useEffect(forgetLiveOwner, []);
 
   async function sendLink(address: string) {
     const { error } = await supabaseBrowser().auth.signInWithOtp({

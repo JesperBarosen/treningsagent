@@ -7,6 +7,7 @@ import { PUBLIC_PATHS } from "@/lib/supabase/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { clearSavedChats } from "@/lib/chat-storage";
 import { isDemoPath } from "@/lib/demo/mode";
+import { forgetLiveOwner } from "@/lib/live-session";
 import { Avatar } from "./avatar";
 import { Wordmark } from "./logo";
 
@@ -24,6 +25,7 @@ export function useSignOut() {
   async function signOut() {
     setBusy(true);
     clearSavedChats(); // the next person on this browser must not see this chat
+    forgetLiveOwner(); // a run that is not saved stays, for its owner only
     await supabaseBrowser().auth.signOut();
     router.replace("/sign-in");
     router.refresh();

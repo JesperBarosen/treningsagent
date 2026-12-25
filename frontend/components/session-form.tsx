@@ -560,7 +560,7 @@ export function SessionForm({
             }
           />
 
-          <div className={`${SECTION} ${pair}`}>
+          <div className={`${SECTION} ${pair} items-end`}>
             <div>
               <label htmlFor="date" className={label}>
                 Date

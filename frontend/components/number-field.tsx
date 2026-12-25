@@ -14,12 +14,14 @@ const STEP = "grid size-14 shrink-0 place-items-center rounded-md border border-
 
 const read = (text: string) => Number(text.trim().replace(",", "."));
 
-/** One step up or down, from whatever was typed. Never under one step. */
+/** One step up or down, from whatever was typed. Down stops at one step, and
+ *  leaves a number that is under it already as it is. */
 export function stepped(text: string, by: number): string {
   const step = Math.abs(by);
   const n = read(text);
-  if (text.trim() === "" || !Number.isFinite(n)) return String(step);
-  return String(Math.max(step, Math.round((n + by) * 100) / 100));
+  if (text.trim() === "" || !Number.isFinite(n)) return by > 0 ? String(step) : text;
+  const next = Math.max(step, Math.round((n + by) * 100) / 100);
+  return String(by > 0 ? next : Math.min(n, next));
 }
 
 type Props = {

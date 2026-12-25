@@ -42,7 +42,7 @@ export function ConfirmDelete({
       {error && (
         <FormError className="mt-3">{error}</FormError>
       )}
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="outline" onClick={onKeep} disabled={busy} className="flex-1">
           Keep
         </Button>
