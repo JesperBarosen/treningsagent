@@ -118,7 +118,15 @@
   },
   "question": "was i running more 11 weeks ago than i do now?",
   "expect": {
-    "tools_called": [],
+    "tools_called": [
+      "get_history"
+    ],
+    "tool_inputs": {
+      "get_history": {
+        "days": 90,
+        "detail": "detailed"
+      }
+    },
     "must": [
       {
         "dim": "grounding",

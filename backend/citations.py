@@ -111,6 +111,41 @@ def _sentence_end(text: str, start: int) -> int | None:
     return None
 
 
+# A sentence that ends in one of these is not complete, so what comes next is part of it ("found that VO2max fell").
+_GOES_ON = re.compile(r"(?:\b(?:that|at|and|og|but|men|with|med|of|av|in|i|on|på|to|til|for|from|fra|by|than|enn|is|are|was|were|er|var|"
+                      r"found|fant|says|sier|showed|viste|the|a|an|en|et|ei|their|its|som|which|or|eller|as|sagt)|[,;:(–—-])\s*$", re.I)
+
+
+def _letters(text: str) -> str:
+    return re.sub(r"[\W_]+", " ", text.lower()).strip()
+
+
+def without_pastes(blocks: list[dict]) -> list[dict]:
+    """The text blocks without a source's own sentence pasted after the coach's
+    sentence about the same thing, often in English in a Norwegian answer. The
+    block stays, empty, so its source still gets its marker. A paste is a cited
+    block that copies its source and stands in brackets of its own, or is a
+    whole sentence right after a complete one with no full stop between. A copy
+    that is part of the coach's sentence stays."""
+    out = [dict(b) for b in blocks if b.get("type") == "text"]
+    for i, block in enumerate(out):
+        text = block["text"].strip()
+        sources = [_letters(c.get("cited_text") or "") for c in block.get("citations") or [] if isinstance(c, dict)]
+        if not i or len(text.split()) < 5 or not any(_letters(text) in s for s in sources):
+            continue
+        before, after = out[i - 1]["text"], out[i + 1]["text"] if i + 1 < len(out) else ""
+        if before.rstrip().endswith("(") and after.lstrip().startswith(")"):
+            out[i - 1]["text"] = before.rstrip()[:-1].rstrip()
+            out[i + 1]["text"] = after = after.lstrip()[1:]
+        elif (text[0].isupper() or re.search(r"[.!?] [A-Z]", text)) and re.search(r"[\w%)\]][ \t]*$", before) and not _GOES_ON.search(before):
+            out[i - 1]["text"] = before.rstrip()
+        else:
+            continue
+        # The paste brought the full stop: keep it when the text goes on without one.
+        block["text"] = "." if text[-1] in ".!?" and not re.match(r"\s*[.!?,;:]", after) else ""
+    return out
+
+
 def reply_text(blocks: list[dict], known: dict[str, dict]) -> tuple[str, list[str], list[str]]:
     """The final message's text blocks as the reply. Every marker the coach
     wrote itself is removed (chips come only from the API's citations): one
@@ -121,9 +156,9 @@ def reply_text(blocks: list[dict], known: dict[str, dict]) -> tuple[str, list[st
     order they appear, and the unknown ids (each once)."""
     errors: list[str] = []
     joined, ends = "", []  # ends: (where a cited block ends in `joined`, its sources)
-    for block in blocks:
-        if block.get("type") != "text":
-            continue
+    for block in without_pastes(blocks):
+        if re.search(r"[.!?]$", joined) and block["text"][:1].isupper():
+            joined += " "  # a cited block can end a sentence without the space after it
         joined += block["text"]
         sources: list[str] = []
         for cit in block.get("citations") or []:

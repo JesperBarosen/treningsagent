@@ -165,20 +165,23 @@ def search(store, query: str, sport: str | None = None, categories: list[str] | 
 
 def select(rows: list[dict], scores: list[float], threshold: float, cap: int = MAX_CLAIMS,
            per_paper: int = PER_PAPER) -> tuple[list[dict], dict]:
-    """Claims scoring at least `threshold`, best first, at most `cap` and
-    `per_paper` from one paper, and how many were left out: `below_threshold`
-    and `over_cap` (good enough, but past a cap)."""
-    kept, below, over, count = [], 0, 0, {}
+    """Claims scoring at least `threshold`, best first, at most `cap`, and
+    `per_paper` from one paper while another paper has a claim for the place;
+    and how many were left out: `below_threshold` and `over_cap` (good enough, but past a cap)."""
+    kept, below, more, count = [], 0, [], {}
     for i in sorted(range(len(rows)), key=lambda i: -scores[i]):
         paper = rows[i].get("paper_key") or rows[i]["id"].split(":")[0]
         if scores[i] < threshold:
             below += 1
         elif len(kept) >= cap or count.get(paper, 0) >= per_paper:
-            over += 1
+            more.append(i)
         else:
-            kept.append(rows[i])
+            kept.append(i)
             count[paper] = count.get(paper, 0) + 1
-    return kept, {"below_threshold": below, "over_cap": over}
+    # Places that no other paper needs go to the rest of the same papers: with two of a paper's three
+    # claims, the coach has advised against the third.
+    fill = more[:cap - len(kept)]
+    return [rows[i] for i in kept + fill], {"below_threshold": below, "over_cap": len(more) - len(fill)}
 
 
 def claim_document(row: dict) -> str:

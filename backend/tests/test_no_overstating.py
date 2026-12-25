@@ -97,8 +97,8 @@ def searched(store, score, live=None):
 def test_a_claim_comes_with_what_its_study_leaves_open_and_two_from_one_study_say_so(store):
     blocks = [b for b in research.to_content(searched(store, 0.9)) if b["type"] == "search_result"]
     bosquet = [b for b in blocks if b["source"].startswith("bosquet-2007:")]
-    assert len(bosquet) == 2
-    first, second = (b["content"][-1]["text"] for b in bosquet)
+    first, second, third = (b["content"][-1]["text"] for b in bosquet)  # all three: no other paper needs the places
+    assert third == second
     assert first.startswith("What this study leaves open: Trained athletes in several sports")
     assert second == f"The same study as {bosquet[0]['source']}, not a second one."
 
@@ -160,6 +160,12 @@ def test_research_from_memory_is_looked_at_too(store, looking):
     assert out.reply == "I have no study on it." and len(client.requests) == 2
 
 
+@pytest.mark.parametrize("text", ["After so little sleep the risk of injury goes up.", "Etter lite søvn øker risikoen for skade."])
+def test_a_fact_about_the_body_without_a_search_is_looked_at(store, looking, text):
+    client, _, out = turn(store, say(text), say("Take it easy today."), text="4 hours of sleep")
+    assert out.reply == "Take it easy today." and len(client.requests) == 2
+
+
 @pytest.mark.parametrize("second", [make_message("refusal", []), make_message("end_turn", [{"type": "thinking", "thinking": "x", "signature": "s"}])])
 def test_the_first_answer_stands_when_nothing_better_comes(store, looking, second):
     _, _, out = turn(store, say("Research on this is thin. Rest a day."), second)
@@ -175,6 +181,14 @@ def test_no_second_look_after_a_long_wait(store, looking, monkeypatch):
 def test_a_missing_card_and_a_source_are_asked_about_in_one_message(store, looking):
     client, _, _ = turn(store, say("Research backs it. I've proposed a lighter week: tap Accept on the card."), say("Rest a day."))
     assert len(client.requests) == 2 and len(client.requests[1][-1]["content"]) == 2
+
+
+def test_a_pubmed_paper_stays_named_as_unchecked():
+    def found(source):
+        return [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t", "content": [
+            {"type": "search_result", "source": source, "title": "x", "content": [{"type": "text", "text": "y"}]}]}]}]
+    assert answer_check.UNCHECKED in answer_check.note("It helps.", found("pmid:1"), [], "")
+    assert answer_check.UNCHECKED not in answer_check.note("It helps.", found("bosquet-2007:c1"), [], "")
 
 
 def test_numbers_that_no_source_has():

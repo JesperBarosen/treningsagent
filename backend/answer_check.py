@@ -14,6 +14,8 @@ is for the coach. A false alarm costs one more model call.
 import json
 import re
 
+# A fact about the body that needs a source: with no search in the turn, such a sentence came from memory.
+_FACT = re.compile(r"\b(?:risk\w*|risiko\w*|skaderisiko\w*|recover(?:y|s)|restitusjon\w*|heal(?:s|ing)?|load on the|usual way)\b", re.I)
 # Words that tell the user "this is from research", in English and Norwegian.
 _RESEARCH = re.compile(
     r"\b(?:research|stud(?:y|ies)|trials?|meta-?analys[ei]s|systematic review|evidence|proven|scien(?:ce|tific)\w*|"
@@ -22,20 +24,28 @@ _NUMBER = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)?(?![\w])")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 
 NOTE = (
-    "[From the app, not the user: they have not got that answer yet. Check each sentence of it against the results and "
-    "the log above, and then write the whole answer again.\n"
-    "- A finding: only what its result says, once and in your own words. Take out a cause, a size, a time, a comparison or a "
-    "'so' that the result does not state, and say who was studied just as the result does. Results from the same study are "
-    "one study.\n"
-    "- The user against the study: when they fall outside what was tested (level, pace, sport, how often, healthy or hurt), say "
-    "it beside the finding, or leave the finding out. When results point different ways, name both.\n"
-    "- All the rest is your own advice. Call it that once, and give it plainly. Take out each general fact about the body, "
-    "fitness, injuries or studies that no result states, also a likely one.\n"
-    "- The log: only what stands above or what a tool returned. If the advice needs more of it, look it up now.\n"
-    "- Offer only what a tool here can do.\n"
-    "They still need a clear answer to their question: keep every useful step, day and amount, keep what you said about pain "
-    "or illness, and do not make it vaguer or longer. Never make a call again that worked. Do not mention this message or that "
-    "you changed something.{numbers}]")
+    "[From the app, not the user: they have not got that answer yet. Check it against the results and the log above, and "
+    "then send the whole answer again. Leave each sentence that holds as it is. Each finding needs its citation again, also a "
+    "finding that you put in other words: without one, the user gets no link to the source. Change or take out only this:\n"
+    "- A finding that says more than its result: a cause, a size, a time or a comparison that the result does not state, people "
+    "it did not study, or two results of one study told as two studies. When the user is not like the people studied, one short "
+    "remark is enough.\n"
+    "- One side only, when the results point different ways: name both.\n"
+    "- 'The study does not say': you see a short text, not the paper. Say that you don't have it.\n"
+    "- A general fact about the body, fitness, injuries or studies that no result states. Take it out, or turn it into plain "
+    "advice of your own.\n"
+    "- Advice that differs from a finding you cite, or that leaves out the part they need to follow it: say in a few words that it "
+    "differs, or change the advice.\n"
+    "- Something about their log, such as a week's km, which days or how hard, that does not fit what you know about them. Check it "
+    "day by day, look it up now, or take it out.\n"
+    "- An offer of something that no tool here can do.\n"
+    "- A result's own sentence beside your sentence about the same thing. Keep yours, in the user's language.\n"
+    "- A finding they already got in this chat, when it does not answer this question.\n"
+    "Their question gets a clear answer first. Keep every useful step, day and amount, what you said about pain or illness, and "
+    "the friendly tone. The answer gets shorter, not longer. Never make a call again that worked. Do not mention this message, "
+    "searches, results or a library, or that you changed something.{numbers}]")
+UNCHECKED = (" A PubMed paper stays named as what it is, in words and not only with the link: found just now, and not reviewed by us "
+             "yet.")
 NUMBERS = (" These numbers stand beside research, and are in no result, log or message: {}. Take each one out, or say that it is "
            "your own.")
 
@@ -50,9 +60,14 @@ def _searched(messages: list[dict]) -> bool:
                for m in messages if isinstance(m["content"], list) for b in m["content"])
 
 
+def _has_live_paper(turn: list[dict]) -> bool:
+    return any(isinstance(b.get("content"), list) and any(str(r.get("source", "")).startswith("pmid:") for r in b["content"])
+               for m in turn if isinstance(m["content"], list) for b in m["content"] if isinstance(b, dict))
+
+
 def is_about_research(reply: str, turn: list[dict]) -> bool:
-    """This turn found research, or the answer speaks of it (then it must have come from somewhere)."""
-    return _searched(turn) or bool(_RESEARCH.search(reply))
+    """This turn found research, or the answer speaks of it or of what the body does (then it must have come from somewhere)."""
+    return _searched(turn) or bool(_RESEARCH.search(reply) or _FACT.search(reply))
 
 
 def loose_numbers(reply: str, known: str) -> list[str]:
@@ -76,4 +91,5 @@ def note(reply: str, turn: list[dict], everything: list[dict], system: str) -> s
     if not reply.strip() or not is_about_research(reply, turn):
         return None
     loose = loose_numbers(reply, system + json.dumps(everything, ensure_ascii=False, default=str))
-    return NOTE.format(numbers=NUMBERS.format(", ".join(loose[:8])) if loose else "")
+    return NOTE.format(numbers=(UNCHECKED if _has_live_paper(turn) else "")
+                       + (NUMBERS.format(", ".join(loose[:8])) if loose else ""))

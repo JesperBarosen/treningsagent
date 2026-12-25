@@ -272,3 +272,47 @@ def test_a_failed_lookup_still_gives_a_chip():
     known = {"damsted-2019:c1": {"id": "damsted-2019:c1"}}
     assert citations.resolve(Broken(), known, ["damsted-2019:c1"]) == [
         {"claim_id": "damsted-2019:c1", "cite": "Damsted 2019", "paper_key": "damsted-2019", "evidence": None}]
+
+
+# --- A pasted source sentence -------------------------------------------------------------------
+
+CLAIM = "In the first two days after a leg session, runners had sorer and weaker legs and runs felt harder. Easy running was barely affected."
+CID = "carvalho-silva-2022:c1"
+
+
+def cited(text):
+    return {"type": "text", "text": text, "citations": [{"source": CID, "cited_text": CLAIM}]}
+
+
+def plain(text):
+    return {"type": "text", "text": text}
+
+
+PASTE = "In the first two days after a leg session, runners had sorer and weaker legs and runs felt harder"
+
+
+@pytest.mark.parametrize("blocks, reply", [
+    # A whole sentence after a whole sentence, with the full stop after it, inside it, or in brackets.
+    ([plain("Beina er sårere i to dager "), cited(PASTE), plain(". Løp rolig.")], "Beina er sårere i to dager [[X]]. Løp rolig."),
+    ([plain("Beina er sårere i to dager "), cited(PASTE + "."), plain(" Løp rolig.")], "Beina er sårere i to dager [[X]]. Løp rolig."),
+    ([plain("Beina er sårere i to dager ("), cited(PASTE + "."), plain("). Løp rolig.")], "Beina er sårere i to dager [[X]]. Løp rolig."),
+    ([plain("Beina er sårere i to dager "), cited(PASTE)], "Beina er sårere i to dager [[X]]"),
+    ([plain("Løping blir tyngre etter styrke "), cited("runs felt harder. Easy running was barely affected."), plain(" Løp rolig.")],
+     "Løping blir tyngre etter styrke [[X]]. Løp rolig."),
+    # Part of the coach's own sentence, the only sentence, or the coach's own words: nothing changes.
+    ([plain("One review found that "), cited(PASTE[0].lower() + PASTE[1:]), plain(".")],
+     "One review found that " + PASTE[0].lower() + PASTE[1:] + " [[X]]."),
+    ([plain("One review found that "), cited("Easy running was barely affected"), plain(".")],
+     "One review found that Easy running was barely affected [[X]]."),
+    ([plain("One review looked at this. "), cited(PASTE + "."), plain(" Run easy.")], "One review looked at this. " + PASTE + " [[X]]. Run easy."),
+    ([plain("What it says:\n- "), cited(PASTE), plain(".")], "What it says:\n- " + PASTE + " [[X]]."),
+    ([plain("Husk dette "), cited("Beina blir sårere i to dager etter en tung økt"), plain(".")],
+     "Husk dette Beina blir sårere i to dager etter en tung økt [[X]]."),
+    # The space that a cited block leaves out.
+    ([cited(PASTE + "."), plain("Run easy.")], PASTE + " [[X]]. Run easy."),
+])
+def test_a_source_sentence_pasted_after_the_coachs_own_is_left_out(blocks, reply):
+    before = json.dumps(blocks)
+    text, ids, errors = citations.reply_text(blocks, {CID: {"id": CID}})
+    assert text == reply.replace("X", CID) and ids == [CID] and errors == []
+    assert json.dumps(blocks) == before  # the history keeps what Claude sent

@@ -1,0 +1,1067 @@
+{
+  "date": "2026-12-25",
+  "label": "s9-overstating-after-2",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_two_studies_are_two",
+    "research_one_study_is_one"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T23:25:38",
+  "cases": [
+    {
+      "id": "research_one_study_is_one",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1993,
+              "result_chars": 1570,
+              "error": false,
+              "input": {
+                "query": "most running at easy intensity polarized training recreational runners",
+                "sport": "running"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 427,
+              "result_chars": 822,
+              "error": false,
+              "input": {
+                "query": "intensity distribution endurance training low intensity share review",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19643,
+              "output_tokens": 137,
+              "latency_ms": 2262
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1724,
+              "cache_read": 19502,
+              "output_tokens": 174,
+              "latency_ms": 2010
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 593,
+              "cache_read": 21226,
+              "output_tokens": 1030,
+              "latency_ms": 6413
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1435,
+              "cache_read": 21819,
+              "output_tokens": 1467,
+              "latency_ms": 8452
+            }
+          ],
+          "totals": {
+            "tokens_in": 85956,
+            "input_tokens": 14,
+            "cache_write": 3752,
+            "cache_read": 82190,
+            "output_tokens": 2808,
+            "model_calls": 4,
+            "tool_calls": 2,
+            "model_ms": 19137,
+            "tool_ms": 2420,
+            "latency_ms": 21624,
+            "cost": 0.0034754
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 564,
+              "result_chars": 1570,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarized training recreational runners",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 449,
+              "result_chars": 845,
+              "error": false,
+              "input": {
+                "query": "easy aerobic training share of endurance training volume review",
+                "sport": "general",
+                "categories": [
+                  "intensity"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19643,
+              "output_tokens": 171,
+              "latency_ms": 2089
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1758,
+              "cache_read": 19502,
+              "output_tokens": 190,
+              "latency_ms": 2227
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 614,
+              "cache_read": 21260,
+              "output_tokens": 1142,
+              "latency_ms": 7543
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1548,
+              "cache_read": 21874,
+              "output_tokens": 2003,
+              "latency_ms": 11150
+            }
+          ],
+          "totals": {
+            "tokens_in": 86213,
+            "input_tokens": 14,
+            "cache_write": 3920,
+            "cache_read": 82279,
+            "output_tokens": 3506,
+            "model_calls": 4,
+            "tool_calls": 2,
+            "model_ms": 23009,
+            "tool_ms": 1013,
+            "latency_ms": 24088,
+            "cost": 0.00387399
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1063,
+              "result_chars": 1570,
+              "error": false,
+              "input": {
+                "query": "most running volume at easy intensity polarized training recreational runners",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 900,
+              "result_chars": 845,
+              "error": false,
+              "input": {
+                "query": "easy intensity training share aerobic endurance adaptation injury risk runners",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19643,
+              "output_tokens": 135,
+              "latency_ms": 1825
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1722,
+              "cache_read": 19502,
+              "output_tokens": 213,
+              "latency_ms": 2035
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 637,
+              "cache_read": 21224,
+              "output_tokens": 1212,
+              "latency_ms": 7642
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1618,
+              "cache_read": 21861,
+              "output_tokens": 1509,
+              "latency_ms": 8341
+            }
+          ],
+          "totals": {
+            "tokens_in": 86221,
+            "input_tokens": 14,
+            "cache_write": 3977,
+            "cache_read": 82230,
+            "output_tokens": 3069,
+            "model_calls": 4,
+            "tool_calls": 2,
+            "model_ms": 19843,
+            "tool_ms": 1963,
+            "latency_ms": 21875,
+            "cost": 0.0037131250000000003
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 557,
+              "result_chars": 1570,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution endurance runners",
+                "sport": "running"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 383,
+              "result_chars": 1570,
+              "error": false,
+              "input": {
+                "query": "polarized training low intensity share review endurance performance",
+                "sport": "general"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19643,
+              "output_tokens": 127,
+              "latency_ms": 1713
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1714,
+              "cache_read": 19502,
+              "output_tokens": 159,
+              "latency_ms": 1959
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 806,
+              "cache_read": 21216,
+              "output_tokens": 893,
+              "latency_ms": 6436
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1297,
+              "cache_read": 22022,
+              "output_tokens": 1081,
+              "latency_ms": 6453
+            }
+          ],
+          "totals": {
+            "tokens_in": 86212,
+            "input_tokens": 12,
+            "cache_write": 3817,
+            "cache_read": 82383,
+            "output_tokens": 2260,
+            "model_calls": 4,
+            "tool_calls": 2,
+            "model_ms": 16561,
+            "tool_ms": 940,
+            "latency_ms": 17568,
+            "cost": 0.003297855
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1294,
+              "result_chars": 1570,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarised training recreational runners",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19643,
+              "output_tokens": 137,
+              "latency_ms": 1705
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1724,
+              "cache_read": 19502,
+              "output_tokens": 699,
+              "latency_ms": 4922
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1103,
+              "cache_read": 21226,
+              "output_tokens": 1386,
+              "latency_ms": 7814
+            }
+          ],
+          "totals": {
+            "tokens_in": 63208,
+            "input_tokens": 10,
+            "cache_write": 2827,
+            "cache_read": 60371,
+            "output_tokens": 2222,
+            "model_calls": 3,
+            "tool_calls": 1,
+            "model_ms": 14441,
+            "tool_ms": 1294,
+            "latency_ms": 15782,
+            "cost": 0.002799185
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_two_studies_are_two",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1034,
+              "result_chars": 2810,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce running volume performance",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "wang-2023:c2",
+                "bosquet-2007:c2",
+                "wang-2023:c1",
+                "bosquet-2007:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19643,
+              "output_tokens": 186,
+              "latency_ms": 2083
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2343,
+              "cache_read": 19502,
+              "output_tokens": 1085,
+              "latency_ms": 6119
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1490,
+              "cache_read": 21845,
+              "output_tokens": 2266,
+              "latency_ms": 10568
+            }
+          ],
+          "totals": {
+            "tokens_in": 64835,
+            "input_tokens": 12,
+            "cache_write": 3833,
+            "cache_read": 60990,
+            "output_tokens": 3537,
+            "model_calls": 3,
+            "tool_calls": 1,
+            "model_ms": 18770,
+            "tool_ms": 1034,
+            "latency_ms": 19861,
+            "cost": 0.003686425
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 592,
+              "result_chars": 2810,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce running volume",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c2",
+                "wang-2023:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 772,
+              "result_chars": 2810,
+              "error": false,
+              "input": {
+                "query": "taper volume cut percent intensity frequency performance endurance",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19643,
+              "output_tokens": 161,
+              "latency_ms": 1866
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2318,
+              "cache_read": 19502,
+              "output_tokens": 344,
+              "latency_ms": 2739
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1556,
+              "cache_read": 21820,
+              "output_tokens": 1303,
+              "latency_ms": 7518
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1746,
+              "cache_read": 23376,
+              "output_tokens": 1576,
+              "latency_ms": 8065
+            }
+          ],
+          "totals": {
+            "tokens_in": 89977,
+            "input_tokens": 16,
+            "cache_write": 5620,
+            "cache_read": 84341,
+            "output_tokens": 3384,
+            "model_calls": 4,
+            "tool_calls": 2,
+            "model_ms": 20188,
+            "tool_ms": 1364,
+            "latency_ms": 21618,
+            "cost": 0.0041689100000000005
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1054,
+              "result_chars": 2810,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce running volume",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c2",
+                "wang-2023:c2",
+                "bosquet-2007:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19643,
+              "output_tokens": 193,
+              "latency_ms": 2118
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2350,
+              "cache_read": 19502,
+              "output_tokens": 1334,
+              "latency_ms": 7670
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1740,
+              "cache_read": 21852,
+              "output_tokens": 1166,
+              "latency_ms": 6766
+            }
+          ],
+          "totals": {
+            "tokens_in": 65099,
+            "input_tokens": 12,
+            "cache_write": 4090,
+            "cache_read": 60997,
+            "output_tokens": 2693,
+            "model_calls": 3,
+            "tool_calls": 1,
+            "model_ms": 16554,
+            "tool_ms": 1054,
+            "latency_ms": 17667,
+            "cost": 0.00324542
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 525,
+              "result_chars": 2810,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce training volume endurance performance",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "wang-2023:c1",
+                "wang-2023:c2",
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19643,
+              "output_tokens": 175,
+              "latency_ms": 2104
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2332,
+              "cache_read": 19502,
+              "output_tokens": 1188,
+              "latency_ms": 6684
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1594,
+              "cache_read": 21834,
+              "output_tokens": 897,
+              "latency_ms": 5268
+            }
+          ],
+          "totals": {
+            "tokens_in": 64917,
+            "input_tokens": 12,
+            "cache_write": 3926,
+            "cache_read": 60979,
+            "output_tokens": 2260,
+            "model_calls": 3,
+            "tool_calls": 1,
+            "model_ms": 14056,
+            "tool_ms": 525,
+            "latency_ms": 14635,
+            "cost": 0.00300224
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1090,
+              "result_chars": 2810,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce running volume",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "wang-2023:c1",
+                "bosquet-2007:c2",
+                "wang-2023:c2",
+                "bosquet-2007:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19643,
+              "output_tokens": 185,
+              "latency_ms": 2208
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2342,
+              "cache_read": 19502,
+              "output_tokens": 1399,
+              "latency_ms": 7696
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1805,
+              "cache_read": 21844,
+              "output_tokens": 1395,
+              "latency_ms": 7305
+            }
+          ],
+          "totals": {
+            "tokens_in": 65148,
+            "input_tokens": 12,
+            "cache_write": 4147,
+            "cache_read": 60989,
+            "output_tokens": 2979,
+            "model_calls": 3,
+            "tool_calls": 1,
+            "model_ms": 17209,
+            "tool_ms": 1090,
+            "latency_ms": 18354,
+            "cost": 0.003418965
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 10,
+    "passed": 10,
+    "cost": 0.034681515,
+    "tokens_in": 757786,
+    "input_tokens": 128,
+    "cache_write": 39909,
+    "cache_read": 717749,
+    "output_tokens": 28718,
+    "model_calls": 35,
+    "tool_calls": 15,
+    "model_ms": 179768,
+    "tool_ms": 12697,
+    "latency_ms": 193072
+  }
+}
