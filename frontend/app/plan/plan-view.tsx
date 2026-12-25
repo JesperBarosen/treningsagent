@@ -205,11 +205,11 @@ export function PlanView() {
         {plan.status === "paused" && " · paused"}
       </p>
       <p className="mt-2 [overflow-wrap:anywhere]">
-        {goal ? <>Goal: {goalLine(goal)} · </> : null}
+        {goal ? <span {...SENSITIVE}>Goal: {goalLine(goal)} · </span> : null}
         <span className="text-ink-muted">{left === 1 ? "1 week left" : `${left} weeks left`}</span>
       </p>
       {(streakLine || (count && count.of > 0)) && (
-        <p className="mt-2 tabular-nums">
+        <p {...SENSITIVE} className="mt-2 tabular-nums">
           {/* Counts up only: what's done this week, never what's missing. */}
           {count && count.of > 0 && (
             <span>
@@ -221,7 +221,7 @@ export function PlanView() {
           {streakLine && <span data-testid="plan-streak">{streakLine}</span>}
         </p>
       )}
-      {hint && <p className="mt-2 text-ink-muted">{hint}. A week counts when 80 % of it is done, rest days included.</p>}
+      {hint && <p {...SENSITIVE} className="mt-2 text-ink-muted">{hint}. A week counts when 80 % of it is done, rest days included.</p>}
       {plan.load_choice && (
         <p {...SENSITIVE} data-testid="load-choice" className="mt-2 text-ink-muted">
           {loadChoiceLine(plan.load_choice)}

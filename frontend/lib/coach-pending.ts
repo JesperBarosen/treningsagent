@@ -5,6 +5,7 @@
 // can say one is waiting. Nothing here calls the backend: only Accept stores.
 
 import type { PlanChangeProposal, PlanProposal } from "./api";
+import { plainRules } from "./rule-words";
 
 export type Pending = { kind: "change" | "plan"; text: string };
 
@@ -18,7 +19,7 @@ type AgentLike = {
 /** "Move intervals to Friday", or "Move intervals to Friday (+2 more)". */
 function changeText(p: PlanChangeProposal): string {
   const [first, ...rest] = p.changes ?? [];
-  const text = first?.description ?? p.reason;
+  const text = plainRules(first?.description ?? p.reason);
   return rest.length ? `${text} (+${rest.length} more)` : text;
 }
 

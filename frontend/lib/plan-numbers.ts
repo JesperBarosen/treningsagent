@@ -169,9 +169,10 @@ export function recentWeeks(plan: Plan | null, sessions: Session[], today: strin
   const aim = goal?.[unit === "km" ? "km" : "minutes"] || null;
   if (!aim && weeks.every((w) => !w.value)) return null;
 
-  // Today counts in both weeks only once something is logged today: a run still ahead is not behind.
+  // Today counts in both weeks only once it is trained: a run still ahead is not behind, whatever else is logged.
+  const trained = mine.some((s) => s.date === today && (unit !== "km" || s.sport === "running"));
   const last = days.at(-2)!;
-  const until = plus(today, mine.some((s) => s.date === today) ? -7 : -8);
+  const until = plus(today, trained ? -7 : -8);
   const whole = until < last.from;
   return { unit, weeks, planned: aim, before: { value: amount(last.from, whole ? last.to : until), whole } };
 }

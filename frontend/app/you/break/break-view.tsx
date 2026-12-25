@@ -5,7 +5,7 @@ import { BigTitle } from "@/components/big-number";
 import { PageHeader } from "@/components/page-header";
 import { PauseBanner, PauseForm } from "@/components/pause-panel";
 import { ButtonLink, ErrorState, Skeleton } from "@/components/states";
-import { ApiError, getPause, type Pause } from "@/lib/api";
+import { ApiError, getPause, getPlans, type Pause } from "@/lib/api";
 
 type State =
   | { kind: "loading" }
@@ -19,6 +19,8 @@ type State =
  *  Account, Today and Plan. */
 export function BreakView() {
   const [state, setState] = useState<State>({ kind: "loading" });
+  // Only a running plan waits for a break. Without one, or when it can't be read, no word about it.
+  const [planWaits, setPlanWaits] = useState(false);
 
   const load = useCallback((signal?: AbortSignal) => {
     getPause(signal)
@@ -35,6 +37,9 @@ export function BreakView() {
   useEffect(() => {
     const ctrl = new AbortController();
     load(ctrl.signal);
+    getPlans(ctrl.signal)
+      .then((p) => setPlanWaits(p.current?.status === "active"))
+      .catch(() => {});
     return () => ctrl.abort();
   }, [load]);
 
@@ -62,21 +67,21 @@ export function BreakView() {
             <>
               <BigTitle as="h2">The break is over</BigTitle>
               <p role="status" className="text-lg text-ink-muted">
-                Your plan goes on from today.
+                {planWaits ? "Your plan goes on from today." : "Your training counts in the trends again."}
               </p>
-              <ButtonLink href="/plan">See the plan</ButtonLink>
+              {planWaits ? <ButtonLink href="/plan">See the plan</ButtonLink> : <ButtonLink href="/">Go to Today</ButtonLink>}
             </>
           ) : (
             <>
               <BigTitle as="h2">Rest without losing your place</BigTitle>
-              <PauseForm onStarted={(pause) => go({ kind: "on", pause, started: true })} />
+              <PauseForm planWaits={planWaits} onStarted={(pause) => go({ kind: "on", pause, started: true })} />
             </>
           ))}
         {state.kind === "on" && (
           <>
             {state.started && (
               <p role="status" className="text-xl leading-snug font-light">
-                The break has started. Your plan waits.
+                The break has started.{planWaits && " Your plan waits."}
               </p>
             )}
             <PauseBanner
@@ -84,9 +89,11 @@ export function BreakView() {
               onEnded={() => go({ kind: "none", over: true })}
               onEdited={(pause) => setState({ kind: "on", pause, started: false })}
             />
-            <ButtonLink variant="outline" href="/plan">
-              See the plan
-            </ButtonLink>
+            {planWaits && (
+              <ButtonLink variant="outline" href="/plan">
+                See the plan
+              </ButtonLink>
+            )}
           </>
         )}
       </div>

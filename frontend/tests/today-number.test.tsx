@@ -167,6 +167,51 @@ describe("Coming up and the week", () => {
   });
 });
 
+describe("what the page may say when something is missing", () => {
+  const run = (id: number, date: string, distance_km: number, sport = "running") => ({ id, sport, date, duration_min: 50, effort: 4, distance_km });
+
+  it.each([["with a plan", makePlan([planned({ target: { distance_km: 10 } })])], ["without a plan", null]])(
+    "a failed log is not an empty one, %s: it says so, and tries again",
+    async (_, plan) => {
+      api.getSessions.mockRejectedValueOnce(new Error("offline"));
+      await show(plan);
+      const section = screen.getByRole("region", { name: "Training this week" });
+      expect(section).toHaveTextContent("Couldn't load your sessions.");
+      expect(document.body).not.toHaveTextContent(/Nothing is logged yet|\b0 km|\b0 of/);
+      api.getSessions.mockResolvedValue([run(1, "2026-12-22", 9)]);
+      await userEvent.click(within(section).getByRole("button", { name: "Try again" }));
+      expect(await screen.findByRole("region", { name: "Running this week" })).toHaveTextContent("9");
+    },
+  );
+
+  it("a failed goal or load is not a missing one", async () => {
+    api.getGoals.mockRejectedValue(new Error("offline"));
+    await show(makePlan([planned({ target: { distance_km: 10 } })]));
+    expect(screen.getByRole("region", { name: "Goal" })).toHaveTextContent("Couldn't load your goal.");
+    expect(screen.getByRole("region", { name: "Week load" })).toHaveTextContent("Couldn't load your week load.");
+    expect(document.body).not.toHaveTextContent(/None yet|Nothing yet/);
+  });
+
+  it("a climb logged today does not move last week's running a day on", async () => {
+    api.getSessions.mockResolvedValue([run(1, "2026-12-24", 0, "climbing"), run(2, "2026-12-17", 10), run(3, "2026-12-15", 8)]);
+    await show(makePlan([planned({ target: { distance_km: 10 } })]));
+    expect(screen.getByRole("region", { name: "Running this week" })).toHaveTextContent(/(^|\D)8 km by now last week/); // not 18
+  });
+
+  it("a session shows everything its target has: the run type, the log form's values, a distance that is no run", async () => {
+    const { unmount } = await show(makePlan([planned({ title: "Track", target: { session_type: "intervals", workout: "6 x 800 m", distance_km: 9, duration_min: 50 } })]));
+    expect(screen.getByRole("region", { name: "Today" })).toHaveTextContent("Intervals · 6 x 800 m");
+    expect(screen.getByRole("region", { name: "Today" })).not.toHaveTextContent("9 km"); // the big number already
+    unmount();
+    const second = await show(makePlan([planned({ sport: "other", title: "Hangboard", target: { duration_min: 30, effort: 7, values: { hangboard: { kg: 5, s: 10, sets: 6 } } } })]));
+    const detail = within(screen.getByRole("region", { name: "Today" })).getByText("5 kg · 10 s · 6 sets");
+    expect(detail).toHaveAttribute("data-sensitive");
+    second.unmount();
+    await show(makePlan([planned({ sport: "other", title: "Bike", target: { duration_min: 60, distance_km: 25 } })]));
+    expect(screen.getByRole("region", { name: "Today" })).toHaveTextContent("25 km");
+  });
+});
+
 describe("the avatar", () => {
   it("has the first letter of the name, or a person without one, and links to You", async () => {
     name.value = { first_name: "ada" };

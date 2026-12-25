@@ -175,3 +175,16 @@ test("E7: the eye hides the big number and the bars' values, and one tap shows t
     await page.evaluate(() => localStorage.clear());
   }
 });
+
+test("the pain number stands right under its question, and the slider stays put when it is answered", async ({ page }, info) => {
+  only375(info);
+  await page.goto("/you/break");
+  await page.getByRole("radio", { name: "Injury" }).click();
+  const slider = page.getByRole("slider");
+  const before = (await slider.boundingBox())!.y;
+  await slider.fill("3");
+  expect(Math.abs((await slider.boundingBox())!.y - before)).toBeLessThanOrEqual(2);
+  const label = (await page.getByRole("heading", { name: "How much does it hurt right now?" }).boundingBox())!;
+  const number = (await page.locator('[data-big-number="page"]').boundingBox())!;
+  expect(number.y - (label.y + label.height)).toBeLessThanOrEqual(24);
+});

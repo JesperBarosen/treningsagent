@@ -1,10 +1,11 @@
 "use client";
 
+import { useRef } from "react";
 import { Bars } from "@/components/bars";
 import { BigNumber } from "@/components/big-number";
 import { DayLine } from "@/components/day-line";
 import type { PlannedSession } from "@/lib/api";
-import { REVEAL_UNIT } from "@/lib/discreet";
+import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { longDay, longRange, oneDecimal, planUnit, sessionAmount, sessionNote, shortUnit, weekAmount, weekChange, type WeekNumbers } from "@/lib/plan-numbers";
 import { KIND_WORD, weekDays } from "@/lib/plans";
 import { shortDay } from "@/lib/today";
@@ -26,18 +27,18 @@ export function WeekLead({
   current: number | null;
   onShow: (index: number) => void;
 }) {
+  const bars = useRef<HTMLDivElement>(null);
   const week = weeks[shown - 1];
   const unit = planUnit(weeks);
   const amount = weekAmount(week);
   const kind = week.kind === "build" ? null : KIND_LINE[week.kind];
   const change = weekChange(weeks, shown, current);
-  const line = [kind, change].filter(Boolean).join(". ");
   return (
     <>
       <div {...REVEAL_UNIT} className="-mt-1 -ml-1">
         <BigNumber value={amount.value} caption={<span className="pl-1">{`${amount.unit}, ${longRange(week.from, week.to)}`}</span>} />
       </div>
-      <div>
+      <div ref={bars}>
         <Bars
           label={unit === "km" ? "Kilometres a week" : "Minutes a week"}
           bars={weeks.map((w) => ({
@@ -53,13 +54,21 @@ export function WeekLead({
           number={null}
           height={84}
         />
-        {(line || (current !== null && shown !== current)) && (
+        {(kind || change || (current !== null && shown !== current)) && (
           <div className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3">
-            <p className="text-ink-muted">{line}</p>
+            <p className="text-ink-muted">
+              {kind}
+              {kind && change && ". "}
+              {change && <span {...SENSITIVE}>{change}</span>}
+            </p>
             {current !== null && shown !== current && (
               <button
                 type="button"
-                onClick={() => onShow(current)}
+                onClick={() => {
+                  onShow(current);
+                  // The button goes away: the keyboard stays with the bars it belongs to.
+                  bars.current?.querySelector("input")?.focus();
+                }}
                 className="inline-flex min-h-11 items-center font-medium underline decoration-control underline-offset-[5px]"
               >
                 Show this week

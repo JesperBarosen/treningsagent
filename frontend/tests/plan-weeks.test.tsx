@@ -81,6 +81,16 @@ describe("the Plan's weeks", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Week 2 of 3" })).toBeInTheDocument();
   });
 
+  it("Show this week keeps the keyboard's place, on the bars", async () => {
+    render(<PlanView />);
+    await screen.findByRole("heading", { level: 1 });
+    choose(3);
+    screen.getByRole("button", { name: "Show this week" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.queryByRole("button", { name: "Show this week" })).toBeNull();
+    expect(screen.getByRole("slider")).toHaveFocus();
+  });
+
   it("counts minutes in a plan without running", async () => {
     api.getPlans.mockResolvedValue({ current: { ...PLAN, sessions: [SESSIONS[3]] }, plans: [] });
     render(<PlanView />);

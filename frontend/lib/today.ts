@@ -5,6 +5,7 @@
 
 import type { Plan, PlannedSession, Session, SessionInput, Sport, TrainingLoad } from "./api";
 import { parseDay, toIso, weekStart } from "./format";
+import { RUN_TYPE_LABEL, targetText } from "./plans";
 
 const DAY = 86_400_000;
 
@@ -95,10 +96,14 @@ export function comingUp(plan: Plan | null, today: string, now: TodayPlan, count
     .slice(0, count);
 }
 
-/** What the session is made of: its workout, and the climbs the plan asks for. */
+/** The rest of the target, under Today's numbers: its workout, climbs, the log
+ *  form's values and a distance that is no run. Minutes, effort and a run's
+ *  kilometres are the numbers above it. "Easy" says nothing new about an easy run. */
 export function sessionDetail(s: PlannedSession): string | null {
-  const grades = (s.target?.grades ?? []).map((g) => `${g.count} × ${g.grade}`).join(", ");
-  return [s.target?.workout?.trim(), grades].filter(Boolean).join(". ") || null;
+  const t = s.target ?? {};
+  const type = t.session_type ? RUN_TYPE_LABEL[t.session_type] : "";
+  const named = s.title.toLowerCase().includes(type.toLowerCase());
+  return targetText(t, ["minutes", "effort", ...(named ? (["type"] as const) : []), ...(s.sport === "running" ? (["distance"] as const) : [])]) || null;
 }
 
 /** "8 km easy run", "45 min tempo", "bouldering": a planned session in words,

@@ -67,12 +67,14 @@ import {
   type TodayPlan,
 } from "@/lib/today";
 
-type Data = { plan: Plan | null; goal: Goal | null; load: TrainingLoad | null; sessions: Session[] };
+/** An extra that didn't load, which is not the same as one that is empty. */
+type Extra = "goal" | "load" | "sessions";
+type Data = { plan: Plan | null; goal: Goal | null; load: TrainingLoad | null; sessions: Session[]; missing: Extra[] };
 type Load = { kind: "loading" } | { kind: "error"; message: string; offline: boolean } | { kind: "ready"; data: Data };
 type Sheet = "goal" | "load";
 
 /** The plan is what Today is about, so it must load. The goal, the load and the
- *  last weeks' sessions are extras: if one fails, its part shows its empty state. */
+ *  last weeks' sessions are extras: if one fails, its part says so (`missing`). */
 async function loadToday(signal?: AbortSignal): Promise<Data> {
   const [plans, goals, load, sessions] = await Promise.allSettled([
     getPlans(signal),
@@ -86,6 +88,7 @@ async function loadToday(signal?: AbortSignal): Promise<Data> {
     goal: goals.status === "fulfilled" ? coachGoal(goals.value) : null,
     load: load.status === "fulfilled" ? load.value : null,
     sessions: sessions.status === "fulfilled" ? sessions.value : [],
+    missing: [goals.status === "rejected" && "goal", load.status === "rejected" && "load", sessions.status === "rejected" && "sessions"].filter((e): e is Extra => e !== false),
   };
 }
 
@@ -171,7 +174,8 @@ export function TodayView() {
   }
   if (load.kind === "loading" || !today) return <Loading />;
 
-  const { plan, goal, sessions } = load.data;
+  const { plan, goal, sessions, missing } = load.data;
+  const retry = () => void refetch();
   // As the last load gave it: the page can be older than a note the user just deleted.
   const fresh = (s: PlannedSession | null) => s && (plan?.sessions.find((p) => p.id === s.id) ?? s);
   const why = fresh(asked);
@@ -277,7 +281,7 @@ export function TodayView() {
   );
 
   // A rest day has time for the goal and the whole plan, so they come first there.
-  const goalLine = <GoalLine goal={goal} days={goalDays} leads={goalLeads} onOpen={() => setSheet("goal")} />;
+  const goalLine = missing.includes("goal") ? <NotLoaded label="Goal" what="goal" onRetry={retry} /> : <GoalLine goal={goal} days={goalDays} leads={goalLeads} onOpen={() => setSheet("goal")} />;
 
   const main = (
     <>
@@ -299,14 +303,19 @@ export function TodayView() {
         <WeeklyReviewRow load={load.data.load} />
       </div>
       <WeekStrip days={weekStrip(plan, sessions, today)} streak={plan?.status === "active" ? streakText(planStreak(plan, today)) : null} />
-      {hero.kind !== "rest" && <ThisWeeksTraining recent={recent} />}
+      {hero.kind !== "rest" &&
+        (missing.includes("sessions") ? (
+          <NotLoaded label="Training this week" what="sessions" onRetry={retry} />
+        ) : (
+          <ThisWeeksTraining recent={recent} />
+        ))}
     </>
   );
 
   const rest = (
     <>
       {hero.kind !== "rest" && goalLine}
-      <LoadLine load={wl} onOpen={() => setSheet("load")} />
+      {missing.includes("load") ? <NotLoaded label="Week load" what="week load" onRetry={retry} /> : <LoadLine load={wl} onOpen={() => setSheet("load")} />}
       <div className="-mx-3 flex flex-wrap">
         <ButtonLink variant="text" href="/log">
           {hero.kind === "rest" ? "Log something anyway" : "Log a session"}
@@ -340,6 +349,18 @@ export function TodayView() {
         <WhySessionSheet session={why} kind={plan?.week_meta.find((w) => w.index === why.week)?.kind ?? null} onClose={() => setAsked(null)} />
       )}
     </div>
+  );
+}
+
+/** A part that didn't load: never its empty state, which would say something false. */
+function NotLoaded({ label, what, onRetry }: { label: string; what: string; onRetry: () => void }) {
+  return (
+    <LineSection label={label} side={label !== "Training this week"}>
+      <p className="text-ink-muted">Couldn&apos;t load your {what}.</p>
+      <Button variant="text" className="-ml-3" onClick={onRetry}>
+        Try again
+      </Button>
+    </LineSection>
   );
 }
 
@@ -388,7 +409,7 @@ function Lead({ hero, today, goalDays, next }: { hero: TodayPlan; today: string;
               </div>
             )}
             {detail && (
-              <p {...SENSITIVE} className="mt-2 line-clamp-3 text-ink-muted">
+              <p {...SENSITIVE} className="mt-2 [overflow-wrap:anywhere] text-ink-muted first:mt-0">
                 {detail}
               </p>
             )}
@@ -544,7 +565,7 @@ function WeekStrip({ days, streak }: { days: StripDay[]; streak: string | null }
       label="This week"
       aside={
         streak && (
-          <span data-testid="today-streak" className="tabular-nums">
+          <span {...SENSITIVE} data-testid="today-streak" className="tabular-nums">
             {streak}
           </span>
         )
@@ -671,9 +692,9 @@ function GoalLine({ goal, days, leads, onOpen }: { goal: Goal | null; days: numb
   return (
     <LineSection label="Goal" side>
       {goal ? (
-        <button type="button" onClick={onOpen} aria-haspopup="dialog" className={lineButton}>
+        <button type="button" onClick={onOpen} aria-haspopup="dialog" {...REVEAL_UNIT} className={lineButton}>
           <span className="min-w-0 flex-1">
-            <span className="block text-xl leading-snug font-light [overflow-wrap:anywhere]">{goalWhat(goal)}</span>{" "}
+            <span {...SENSITIVE} className="block text-xl leading-snug font-light [overflow-wrap:anywhere]">{goalWhat(goal)}</span>{" "}
             <span className="block text-ink-muted">
               {days === null
                 ? "No date"
@@ -728,7 +749,9 @@ function Suggestion({ pending }: { pending: Pending }) {
   return (
     <Link href="/coach" className="flex min-h-14 items-center gap-3 text-ink">
       <Logo size={32} className="shrink-0" />
-      <span className="line-clamp-3 min-w-0 flex-1 [overflow-wrap:anywhere]">{text}</span>
+      <span {...SENSITIVE} className="line-clamp-3 min-w-0 flex-1 [overflow-wrap:anywhere]">
+        {text}
+      </span>
       <span className="shrink-0 font-medium underline decoration-control underline-offset-[5px]">Review</span>
     </Link>
   );
@@ -754,7 +777,7 @@ function NumbersSheet({
 }) {
   const content = sheet === "goal" && goal ? goalContent(goal) : sheet === "load" && wl ? loadContent(wl) : null;
   return (
-    <BottomSheet open={content !== null} onClose={onClose} title={content?.title ?? ""} subtitle={content?.subtitle}>
+    <BottomSheet open={content !== null} onClose={onClose} title={content?.title ?? ""} sensitiveTitle={content?.personal} subtitle={content?.subtitle}>
       {content && (
         <>
           {content.stats.length > 0 && (
@@ -798,6 +821,7 @@ function NumbersSheet({
     }
     return {
       title: goalWhat(g),
+      personal: true,
       subtitle: g.target_date ? `${shortDay(g.target_date)} · goal` : "Goal",
       stats,
       more: "Goals and progress",
@@ -814,6 +838,7 @@ function NumbersSheet({
     else if (lastWeek) stats.push({ value: nf.format(lastWeek.load), label: "Last week" });
     return {
       title: "Week load",
+      personal: false,
       subtitle: "Minutes × effort, this week",
       stats,
       more: "Load over the last weeks",

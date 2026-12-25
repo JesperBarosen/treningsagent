@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { BigNumber } from "@/components/big-number";
 import { DateInput } from "@/components/date-input";
 import {
@@ -179,12 +179,15 @@ export function PauseForm({
   pause,
   onStarted,
   onCancel,
+  planWaits = false,
 }: {
   pause?: Pause;
   /** With the started or edited break. */
   onStarted: (p: Pause) => void;
   /** Without it there is no Cancel: a page has its own way back. */
   onCancel?: () => void;
+  /** A plan is running, so the break stops it too. Unknown counts as no. */
+  planWaits?: boolean;
 }) {
   const editing = pause !== undefined;
   const [reason, setReason] = useState<PauseReason | null>(pause?.reason ?? null);
@@ -193,8 +196,15 @@ export function PauseForm({
   const [note, setNote] = useState(pause?.note ?? "");
   const [until, setUntil] = useState(pause?.planned_end ?? "");
   const uid = useId();
+  const slider = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function clearPain() {
+    setPain(null);
+    // The button goes away: the keyboard stays with the answer it cleared.
+    slider.current?.querySelector("input")?.focus();
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -228,7 +238,7 @@ export function PauseForm({
         <>
           <LineSection label="How much does it hurt right now?">
             {/* As tall with an answer as without, so the slider stays under the finger. */}
-            <div className="flex min-h-44 items-end gap-3">
+            <div className="flex min-h-34 items-end gap-3">
               <div className="min-w-0 flex-1">
                 {pain === null ? (
                   <p className="pb-1 text-xl leading-snug font-light">Slide to answer, or leave it.</p>
@@ -237,12 +247,12 @@ export function PauseForm({
                 )}
               </div>
               {pain !== null && (
-                <Button variant="text" className="-mr-3" aria-label="Clear the pain value" onClick={() => setPain(null)}>
+                <Button variant="text" className="-mr-3" aria-label="Clear the pain value" onClick={clearPain}>
                   Clear
                 </Button>
               )}
             </div>
-            <div className="mt-2">
+            <div ref={slider} className="mt-2">
               <DotSlider
                 label="Pain from 0 to 10"
                 min={0}
@@ -292,7 +302,8 @@ export function PauseForm({
           </div>
           <LineSection label="What happens" side>
             <p>
-              Your plan waits{until ? "" : " until you end the break"}. Trends and the load ratio leave these days out instead of reading them as a drop.
+              {planWaits && `Your plan waits${until ? "" : " until you end the break"}. `}
+              Trends and the load ratio leave these days out instead of reading them as a drop.
             </p>
             {reason === "injury" && <p className="mt-2">{PHYSIO_HINT}</p>}
           </LineSection>

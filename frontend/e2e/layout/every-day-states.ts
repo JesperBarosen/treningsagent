@@ -66,6 +66,7 @@ export const EVERY_DAY_STATES: Record<string, PageState[]> = {
       before: async (p) => { await onPlanDay(p); await answer(p, "/plans*", ON_BREAK); },
       reach: (p) => expect(p.getByText("You are on a break")).toBeVisible(),
     },
+    { name: "a log that did not load", before: async (p) => { await onPlanDay(p); await answer(p, "/sessions*", { detail: "Down" }, 500); }, reach: (p) => expect(p.getByText("Couldn't load your sessions.")).toBeVisible() },
     { name: "no plan", before: (p) => answer(p, "/plans*", { current: null, plans: [] }), reach: (p) => expect(p.getByText("No plan for today").first()).toBeVisible() },
     failing("/plans*"),
   ],

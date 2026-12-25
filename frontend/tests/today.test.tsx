@@ -300,7 +300,7 @@ describe("the Today screen", () => {
     expect(await screen.findByRole("heading", { name: "No plan for today" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the coach" })).toHaveAttribute("href", "/coach");
     expect(screen.getByRole("link", { name: /None yet/ })).toHaveAttribute("href", "/dashboard");
-    expect(screen.getByText("Nothing yet")).toBeInTheDocument(); // the load stat, calmly
+    expect(screen.getByText("Couldn't load your week load.")).toBeInTheDocument(); // it failed: not "Nothing yet"
   });
 
   it("shows the coach's suggestion when a change waits in the Coach chat", async () => {

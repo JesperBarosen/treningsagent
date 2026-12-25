@@ -48,17 +48,21 @@ export function goalLine(g: Goal): string {
   return `${BAND_LABELS[g.band]} at ${formatPace(g.target_pace)} /km`;
 }
 
+type TargetPart = "type" | "workout" | "minutes" | "effort" | "distance" | "grades" | "values";
+
 /** "Tempo · 20 min at tempo effort · 50 min · effort 6 · 8 km · 3 × red", from
- *  whichever parts the target has: the run's type and workout first (#135). */
-export function targetText(t: PlanTarget): string {
+ *  whichever parts the target has: the run's type and workout first (#135).
+ *  `without`: what the page already shows in another way. */
+export function targetText(t: PlanTarget, without: TargetPart[] = []): string {
   const parts: string[] = [];
-  if (t.session_type) parts.push(RUN_TYPE_LABEL[t.session_type]);
-  if (t.workout) parts.push(t.workout);
-  if (t.duration_min) parts.push(`${t.duration_min} min`);
-  if (t.effort) parts.push(`effort ${t.effort}`);
-  if (t.distance_km) parts.push(`${t.distance_km} km`);
-  for (const g of t.grades ?? []) parts.push(`${g.count} × ${g.grade}`);
-  for (const [key, value] of Object.entries(t.values ?? {})) {
+  const has = (part: TargetPart) => !without.includes(part);
+  if (t.session_type && has("type")) parts.push(RUN_TYPE_LABEL[t.session_type]);
+  if (t.workout?.trim() && has("workout")) parts.push(t.workout.trim());
+  if (t.duration_min && has("minutes")) parts.push(`${t.duration_min} min`);
+  if (t.effort && has("effort")) parts.push(`effort ${t.effort}`);
+  if (t.distance_km && has("distance")) parts.push(`${t.distance_km} km`);
+  for (const g of has("grades") ? (t.grades ?? []) : []) parts.push(`${g.count} × ${g.grade}`);
+  for (const [key, value] of has("values") ? Object.entries(t.values ?? {}) : []) {
     if (value && typeof value === "object" && !Array.isArray(value)) {
       parts.push(Object.entries(value).map(([k, v]) => `${v} ${k}`).join(" · "));
     } else if (typeof value === "number" || typeof value === "string") {

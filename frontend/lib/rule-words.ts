@@ -26,42 +26,112 @@ export function ruleName(code: string): string {
   return NAME[code]?.replace(/^The (.)/, (_, c: string) => c.toUpperCase()) ?? "Plan rule";
 }
 
-/** "the rule for weekly running": the rule inside a sentence. */
-function inWords(code: string): string {
-  const name = NAME[code];
-  return name ? `the rule for ${name.charAt(0).toLowerCase()}${name.slice(1)}` : "a plan rule";
-}
+/** "weekly running", "the taper": what the rule is about, inside a sentence. */
+const topic = (code: string) => NAME[code] && NAME[code].charAt(0).toLowerCase() + NAME[code].slice(1);
+/** "the rule for weekly running". */
+const inWords = (code: string) => (topic(code) ? `the rule for ${topic(code)}` : "a plan rule");
 
 const NO_SOURCE = "no study gives the number yet";
 
-/** Codes in running text, with "rule" or "rules" in front of them taken along. */
+// --- What is a code ------------------------------------------------------------
+// "L1a" can only be a rule. "L2" can also be a vertebra and "P30" a pitch, so
+// those count as codes only in the forms that the backend and the coach's prompt
+// write: first in a bracket ("(L2, P27)", "[P31 (Frandsen 2025)]"), after "rule",
+// or in a sentence that speaks of rules or lighter weeks.
+
+const LETTERED = /\bL\d[a-c]\b/;
+const RULE_BEFORE = /\b(?:rules?(?:\(s\))?|principles?|defaults?)\W{1,3}(?:(?:L\d[a-c]?|P\d{2})\W+(?:(?:and|or)\s+)?)*$/i;
+const RULE_TALK = /\b(?:rules?|principles?|defaults?|limits?|taper|deload|lighter)\b/i;
+/** The words that make it a vertebra, right before it or right after. */
+const BODY = "(?:pain|ache|aching|sore|stiff|hurts?|back|spine|spinal|lumbar|vertebrae?|vertebral|dis[ck]s?|nerve|root)";
+const BODY_BEFORE = new RegExp(`\\b${BODY}(?:[ (]+\\w+)?[ (]+(?:L\\d,? )?$`, "i");
+const BODY_AFTER = new RegExp(`^\\)? (?:\\w+ )?${BODY}\\b`, "i");
+/** L4/L5, L5-S1: two vertebrae and what is between them. */
+const SPINE_BEFORE = /\b[LS]\d\s?[/–-]\s?$/;
+const SPINE_AFTER = /^\s?[/–-]\s?[LS]\d\b(?![a-c])/;
+const PITCH = /\b(?:pitch(?:es)?|crux|belays?|topo)\b/i;
+
+/** The sentence, or the line, around a place in the text. */
+function sentence(text: string, at: number): string {
+  const from = Math.max(...[...text.slice(0, at).matchAll(/[.!?]\s|\n/g)].map((m) => m.index + 1), 0);
+  const to = text.slice(at).search(/[.!?](?:\s|$)|\n/);
+  return text.slice(from, to < 0 ? undefined : at + to);
+}
+
+/** Whether the code at this place is first in its bracket, or alone between two commas in it. */
+function inCitation(before: string, after: string): boolean {
+  const open = Math.max(before.lastIndexOf("("), before.lastIndexOf("["));
+  if (open < 0 || /[)\]]/.test(before.slice(open).replace(/\([^()]*\)/g, ""))) return false;
+  const inner = before.slice(open + 1);
+  return /^(?:see |rules? )?(?:(?:L\d[a-c]?|P\d{2})(?: \([^()]*\))?\W+(?:and )?)*$/i.test(inner) || (/,\s*$/.test(inner) && /^\s*[,)\]]/.test(after));
+}
+
+function isCode(text: string, at: number, code: string): boolean {
+  if (LETTERED.test(code)) return true;
+  const before = text.slice(0, at);
+  const after = text.slice(at + code.length);
+  if (RULE_BEFORE.test(before)) return true;
+  if (code[0] === "P") {
+    // The app's principles are P17 to P37 (docs/training-plans.md); a paper follows some of them.
+    if (Number(code.slice(1)) < 17 || Number(code.slice(1)) > 39) return false;
+    if (/^ \([A-Z][^()]*\d{4}\)/.test(after)) return true;
+    const line = sentence(text, at);
+    return !PITCH.test(line) && (inCitation(before, after) || LETTERED.test(line) || RULE_TALK.test(line));
+  }
+  if (SPINE_BEFORE.test(before) || SPINE_AFTER.test(after)) return false;
+  // "with pain (L6, P28)": a principle beside it settles that it is a rule.
+  if (/^\s*[,/]\s*P\d{2}\b/.test(after)) return true;
+  if (BODY_BEFORE.test(before) || BODY_AFTER.test(after)) return false;
+  if (/[0678]/.test(code[1])) return true; // the lower back has L1 to L5
+  if (inCitation(before, after)) return true;
+  const line = sentence(text, at);
+  return LETTERED.test(line) || RULE_TALK.test(line);
+}
+
+// --- The words -----------------------------------------------------------------
+// Each code found is first marked, so what follows can't touch anything else.
+
+const [A, Z] = ["\uE000", "\uE001"];
+const L = `${A}L\\d[a-z]?${Z}`;
+const P = `${A}P\\d+${Z}`;
+const re = (source: string, flags = "g") => new RegExp(source, flags);
+const LIST = `${L}(?:(?:\\s*[,/&]\\s*|\\s+(?:and|or)\\s+)+${L})*`;
+const mark = (text: string) => text.replace(/\b(?:L\d[a-c]?|P\d{2})\b/g, (code, at: number) => (isCode(text, at, code) ? A + code + Z : code));
+const codesIn = (list: string) => [...list.matchAll(re(L))].map((m) => m[0].slice(1, -1));
+
 const swap = (text: string) =>
   text
-    .replace(/\b(L\d[a-z]?)\/(?=L\d)/g, "$1 and ")
-    .replace(/\b(?:the\s+)?(?:(?:plan|load)\s+)?rules?\s+(?=L\d)/gi, "")
-    .replace(/\bL\d[a-z]?\b/g, inWords)
-    .replace(/\bP\d{2}\s*\(([^()]*)\)/g, "$1")
-    .replace(/(?:\/|,\s*|\b(?:principle|principles)\s+)?\bP\d{2}\b(?:\/P\d{2}\b)*/g, "");
+    .replace(re(`${P}\\s*\\(([^()]*)\\)`), "$1")
+    // "the L1b limit", "L1a's limit", "the L1a and L1b limits", also in bold.
+    .replace(re(`(\\b(?:the|your|our|its|this|that|an?)\\s+)?([*_]*)(${LIST})(?:'s)?([*_]*)\\s+(rule|limit|cap|default|ceiling)(s?)\\b`, "gi"), (_, det, open, list, close, noun, s) => {
+      const about = codesIn(list).map((c) => topic(c) ?? "training plans");
+      return `${det ?? "the "}${open}${noun}${s} for ${about.join(" and ")}${close}`;
+    })
+    .replace(re(`(${L})/(?=${L})`), "$1 and ")
+    .replace(re(`\\b(?:the\\s+)?(?:(?:plan|load)\\s+)?rules?(?:\\(s\\))?\\s+(?=[*_]*${L})`, "gi"), "")
+    .replace(re(`\\bthe\\s+(?=[*_]*${L})`, "gi"), "")
+    .replace(re(L), (code) => inWords(code.slice(1, -1)))
+    .replace(re(`(?:\\s*[,/]\\s*|\\s+and\\s+)${P}`), "")
+    .replace(re(`(?:\\b(?:the\\s+)?principles?\\s+)?${P}`, "gi"), "a training principle");
 
 /** A bracket with codes in it, "(L1a, P31 (Frandsen 2025))": the rule in words,
  *  the paper's name, and nothing when only a principle's number was there. */
 function bracket(inner: string): string {
   const parts = inner
     .split(/,\s*(?![^()]*\))/)
-    .map((p) => swap(p.trim().replace(/^needs source$/i, NO_SOURCE)).trim())
-    .filter(Boolean);
+    .flatMap((p) => p.trim().replace(re(`^${P}(?:/${P})*(?::\\s*|$)`), ""))
+    .filter(Boolean)
+    .map((p) => swap(p.replace(/^needs source$/i, NO_SOURCE).replace(/ needs source\b/i, " has no study behind it yet")).trim());
   return parts.length ? ` (${parts.join(", ")})` : "";
 }
 
 /** The text without any rule code: "…above last week (L1b, P29/P30)" becomes
- *  "…above last week (the rule for weekly running)". Other text is left alone. */
+ *  "…above last week (the rule for weekly running)". Other text is left alone,
+ *  also when it has an L5 or a P10 of its own. */
 export function plainRules(text: string): string {
-  if (!/\bL\d[a-z]?\b|\bP\d{2}\b/.test(text)) return text;
-  const out = swap(
-    text.replace(/\s*\(((?:[^()]|\([^()]*\))*)\)/g, (all, inner: string) =>
-      /\bL\d[a-z]?\b|\bP\d{2}\b/.test(inner) ? bracket(inner) : all,
-    ),
-  );
-  // A sentence that began with a code begins with a capital.
-  return out.replace(/(^|[.!?]\s+)(the rule for|a plan rule)/g, (_, before: string, words: string) => before + words.charAt(0).toUpperCase() + words.slice(1));
+  const marked = mark(text);
+  if (!marked.includes(A)) return text;
+  const out = swap(marked.replace(/\s*\(((?:[^()]|\([^()]*\))*)\)/g, (all, inner: string) => (inner.includes(A) ? bracket(inner) : all)));
+  // A sentence or a line that began with a code begins with a capital.
+  return out.replace(/(^|[.!?]\s+|\n)((?:[-*] )?[*_]*)(the rule for|a plan rule)/g, (_, before: string, open: string, words: string) => before + open + words.charAt(0).toUpperCase() + words.slice(1));
 }

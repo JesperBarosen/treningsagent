@@ -116,15 +116,15 @@ export function ProposalPreview() {
       {(plan.rationale || proposal.goal || said.length > 0 || proposal.short_start || proposal.load_advice || proposal.load_limit) && (
         <LineSection label="Why" side>
           <div className="space-y-2">
-            {plan.rationale && <p>{plainRules(plan.rationale)}</p>}
-            {proposal.goal && <p className="text-ink-muted">Goal: {goalLine(proposal.goal)}</p>}
+            {plan.rationale && <p {...SENSITIVE}>{plainRules(plan.rationale)}</p>}
+            {proposal.goal && <p {...SENSITIVE} className="text-ink-muted">Goal: {goalLine(proposal.goal)}</p>}
             {proposal.short_start && (
               <p {...SENSITIVE} className="text-ink-muted">
                 {plainRules(proposal.short_start)}
               </p>
             )}
             <LoadNotes advice={proposal.load_advice} limit={proposal.load_limit} />
-            {said.length > 0 && <p className="text-ink-muted">Based on what you said: {said.map((s) => `“${s}”`).join(", ")}</p>}
+            {said.length > 0 && <p {...SENSITIVE} className="text-ink-muted">Based on what you said: {said.map((s) => `“${s}”`).join(", ")}</p>}
           </div>
         </LineSection>
       )}
@@ -145,7 +145,7 @@ export function ProposalPreview() {
         >
           {error && (
             <p role="alert" className="mb-3 max-h-30 overflow-y-auto rounded-md bg-danger-soft px-3 py-2 text-danger">
-              {error}
+              <span {...SENSITIVE}>{error}</span>
             </p>
           )}
           {stale ? (

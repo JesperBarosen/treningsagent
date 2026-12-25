@@ -64,6 +64,12 @@ describe("coach helpers", () => {
     expect(pendingFromChat(null)).toEqual([]);
   });
 
+  it("name a waiting change without a rule code", () => {
+    const coded = { ...CHANGE, changes: [{ index: 0, type: "lighter", label: "Lighter", description: "Make week 3 lighter (L2, P27)" }] };
+    const [waiting] = pendingFromChat({ waiting: [{ id: "b", role: "agent", changes: [{ status: "open", proposal: coded }] }] });
+    expect(pendingLabel(waiting)).toBe("Change waiting: make week 3 lighter (the rule for lighter weeks)");
+  });
+
   it("carry only open proposals into a new chat", () => {
     const waiting = carryOver({
       history: [],

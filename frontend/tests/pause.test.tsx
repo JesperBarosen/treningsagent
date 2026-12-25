@@ -3,13 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Pause, Progression, TrainingLoad, Trend } from "@/lib/api";
 
-const api = vi.hoisted(() => ({ getPause: vi.fn(), startPause: vi.fn(), endPause: vi.fn(), editPause: vi.fn() }));
+const api = vi.hoisted(() => ({ getPause: vi.fn(), startPause: vi.fn(), endPause: vi.fn(), editPause: vi.fn(), getPlans: vi.fn() }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   getPause: api.getPause,
   startPause: api.startPause,
   endPause: api.endPause,
   editPause: api.editPause,
+  getPlans: api.getPlans,
 }));
 
 const { PauseControl, PauseBanner, PHYSIO_HINT } = await import("@/components/pause-panel");
@@ -33,6 +34,7 @@ beforeAll(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   api.getPause.mockResolvedValue({ active: null, recent: null });
+  api.getPlans.mockResolvedValue({ current: { id: 9, status: "active" }, plans: [] });
   api.startPause.mockImplementation(async (input) => ({ ...INJURY, ...input, id: 2 }));
   api.endPause.mockResolvedValue({ ...INJURY, ended_on: "2026-11-15", resume_choice: "fresh" });
   api.editPause.mockImplementation(async (input) => ({ ...INJURY, ...input }));
@@ -100,6 +102,33 @@ describe("taking a break (N5)", () => {
     expect(api.endPause).toHaveBeenCalledWith("continue");
     expect(await screen.findByRole("heading", { name: "The break is over" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See the plan" })).toHaveAttribute("href", "/plan");
+  });
+
+  it.each([["no plan", null], ["a paused plan", { id: 9, status: "paused" }]])("says nothing about a plan to someone with %s", async (_, current) => {
+    api.getPlans.mockResolvedValue({ current, plans: [] });
+    const user = userEvent.setup();
+    render(<BreakView />);
+    await user.click(await screen.findByRole("radio", { name: "Travel" }));
+    expect(screen.getByRole("region", { name: "What happens" })).toHaveTextContent("Trends and the load ratio leave these days out");
+    expect(document.body).not.toHaveTextContent(/\bplan\b/i);
+    await user.click(screen.getByRole("button", { name: "Start the break" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("The break has started.");
+    expect(document.body).not.toHaveTextContent(/\bplan\b/i);
+    await user.click(screen.getByRole("button", { name: "End break" }));
+    await user.click(screen.getByRole("button", { name: "Pick up where I left off" }));
+    expect(await screen.findByRole("heading", { name: "The break is over" })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/\bplan\b/i);
+  });
+
+  it("Clear keeps the keyboard's place, on the slider", async () => {
+    const user = userEvent.setup();
+    render(<BreakView />);
+    await user.click(await screen.findByRole("radio", { name: "Injury" }));
+    pain(5);
+    screen.getByRole("button", { name: "Clear the pain value" }).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("button", { name: "Clear the pain value" })).toBeNull();
+    expect(screen.getByRole("slider")).toHaveFocus();
   });
 
   it("says so when the break can't be loaded, and tries again", async () => {

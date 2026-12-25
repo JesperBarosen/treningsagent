@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { SENSITIVE } from "@/lib/discreet";
 import { CloseIcon } from "./icons";
 
 /** How long the sheet takes to slide out. Something that unmounts the sheet
@@ -27,12 +28,15 @@ export function BottomSheet({
   open,
   onClose,
   title,
+  sensitiveTitle = false,
   subtitle,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** The title holds a personal number: the eye hides it. */
+  sensitiveTitle?: boolean;
   subtitle?: string;
   children: ReactNode;
 }) {
@@ -41,9 +45,9 @@ export function BottomSheet({
   const closeRef = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   // While it slides out it keeps what it showed, also when the page has already let go of it.
-  const [last, setLast] = useState({ title, subtitle, children });
-  if (open && (last.title !== title || last.subtitle !== subtitle || last.children !== children)) setLast({ title, subtitle, children });
-  const shown = open ? { title, subtitle, children } : last;
+  const [last, setLast] = useState({ title, sensitiveTitle, subtitle, children });
+  if (open && (last.title !== title || last.subtitle !== subtitle || last.children !== children)) setLast({ title, sensitiveTitle, subtitle, children });
+  const shown = open ? { title, sensitiveTitle, subtitle, children } : last;
 
   useEffect(() => {
     if (!open) return;
@@ -119,7 +123,7 @@ export function BottomSheet({
         <div className="flex items-center justify-between gap-2">
           <span className="w-11 shrink-0" aria-hidden="true" />
           <div className="min-w-0 text-center">
-            <h2 id={`${id}-title`} className="text-lg font-semibold">
+            <h2 id={`${id}-title`} {...(shown.sensitiveTitle ? SENSITIVE : {})} className="text-lg font-semibold">
               {shown.title}
             </h2>
             {shown.subtitle && <p className="text-meta text-ink-muted">{shown.subtitle}</p>}
