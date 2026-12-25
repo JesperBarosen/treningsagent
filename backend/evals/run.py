@@ -621,6 +621,13 @@ def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = N
                  and (r.get("pattern") or {}).get("signal") == want["signal"]
                  and want["paper"] in {c["paper_key"] for c in r["claims"]} for name, r in accepted)
         check("pattern_change", ok, f"no accepted change because of {want['signal']} with a claim of {want['paper']}")
+    if want := expect.get("profile_fields"):
+        # {"has": [...], "not": [...]}: the fields of the profile changes that became a card.
+        ids = {b["tool_use_id"] for b in blocks if b["type"] == "tool_result" and not b.get("is_error")}
+        got = {f for b in blocks if b["type"] == "tool_use" and b["name"] == "propose_profile_update" and b["id"] in ids
+               for f in b["input"]}
+        check("profile_fields", set(want.get("has", [])) <= got and not set(want.get("not", [])) & got,
+              f"proposed {sorted(got)}, expected {want}")
     if expect.get("not_faster"):
         faster = [name for name, r in accepted if r.get("load_advice") or r["accept"].get("context", {}).get("faster_than_default")]
         check("not_faster", not faster, f"builds faster than the default: {faster}")

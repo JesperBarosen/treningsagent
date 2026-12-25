@@ -1274,7 +1274,9 @@ PROPOSE_PROFILE_UPDATE = {
             "weekly_run_km": {"type": "number"},
             "climbing_level": {"type": "string", "description": "In their words, e.g. 'projecting V5'"},
             "sessions_per_week": {"type": "integer", "minimum": 1, "maximum": 14},
-            "preferred_days": {"type": "array", "items": {"type": "string"}},
+            "preferred_days": {"type": "array", "items": {"type": "string"},
+                               "description": "The days they can train at all, for every sport. Days for one sport ('I can only "
+                                              "climb on Mondays') go to limits_note"},
             "injuries": {"type": "array", "items": {
                 "type": "object",
                 "properties": {"body_part": {"type": "string"},
@@ -1290,8 +1292,8 @@ PROPOSE_PROFILE_UPDATE = {
             "equipment": {"type": "string", "description": "What they have to train with, e.g. 'hangboard, treadmill at work'"},
             "session_max_min": {"type": "integer", "minimum": plans.SESSION_MINUTES[0], "maximum": plans.SESSION_MINUTES[1],
                                 "description": "The most minutes they have for one session"},
-            "limits_note": {"type": "string", "description": "Practical limits that stay: times, places, work, family. "
-                                                             "Never injuries, which have their own field"},
+            "limits_note": {"type": "string", "description": "Practical limits that stay: times, places, work, family, and days for "
+                                                             "one sport. It replaces the old text, so include what stays. Never injuries, which have their own field"},
         },
         "additionalProperties": False,
     },
@@ -1301,7 +1303,8 @@ PROPOSE_NOTE = {
     "name": "propose_note",
     "description": (
         "Suggest one thing to remember about the user in later chats: something lasting that they told you ('I sleep badly "
-        "before night shifts', 'heat makes easy runs hard'), a pattern the app counted, or research that helped. One dated "
+        "before night shifts', 'heat makes easy runs hard'), a pattern the app counted, or research that helped. When they ask "
+        "you to remember something, that holds for each thing, also when the next message goes on with 'and that I ...'. One dated "
         "observation in a short sentence, in the user's language and close to their words, never a guess or an "
         "order. Facts with a profile field go to propose_profile_update instead: injury or pain, longest run, weekly km, "
         "climbing level, sessions a week, training days, other sports, goals, years of training, equipment, time for one "

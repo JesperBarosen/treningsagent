@@ -618,6 +618,16 @@ def test_a_pattern_change_must_rest_on_the_pattern_and_the_paper(because, signal
     assert [c.id for c in failed(case, blocks)] == ([] if ok else ["pattern_change"])
 
 
+@pytest.mark.parametrize("fields, refused, ok", [
+    ({"limits_note": "x"}, False, True), ({"preferred_days": ["monday"]}, False, False),
+    ({"limits_note": "x", "preferred_days": ["monday"]}, False, False), ({"limits_note": "x"}, True, False)])
+def test_the_fields_of_a_profile_card_are_checked(fields, refused, ok):
+    blocks = [{"type": "tool_use", "id": "1", "name": "propose_profile_update", "input": fields},
+              {"type": "tool_result", "tool_use_id": "1", "content": "{}", **({"is_error": True} if refused else {})}]
+    case = {"expect": {"profile_fields": {"has": ["limits_note"], "not": ["preferred_days"]}}}
+    assert [c.id for c in failed(case, blocks)] == ([] if ok else ["profile_fields"])
+
+
 def test_a_run_shows_the_judge_the_turn_context_and_the_version_knows_it(monkeypatch):
     seen = []
     monkeypatch.setattr(run, "judge", lambda client, case, answer, results, usages=None: (seen.append(results), ([], []))[1])
