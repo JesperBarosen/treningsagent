@@ -65,7 +65,11 @@ flowchart TD
     eval -->|"worse, twice"| drop["Reverted"]
     keep --> commit["One local commit on dream/date"]
     drop --> commit
-    commit -->|"user reviews, /open-pr"| main["main: agents read the new memory"]
+    commit --> gates{"open-dream-pr.mjs<br/>clean run, every gate passed?"}
+    gates -->|"yes"| pr["Private repo: dream/date and its PR"]
+    gates -->|"no: the log names the gate"| local["Stays local<br/>the log has the commands"]
+    pr -->|"user merges, then runs publish-dream.mjs<br/>privacy check again, typed yes"| pub["Public repo: memory/date"]
+    pub -->|"user merges"| main["main: agents read the new memory"]
     main --> task
 ```
 
@@ -84,9 +88,25 @@ flowchart TD
 3. Copy the inbox in and build the digest. The open case notes go in one list, the most serious first (`case-queue.mjs`): security and faults that can hurt the user or lose data, then wrong results, then the rest. The digest keeps prompts, conclusions, tool errors, hook blocks, corrections and agent calls, newest first, up to a character budget. It skips sessions of the dreamer and of the evals.
 4. Start the dreamer headless (`claude -p "/dream" --agent dreamer`) with a dollar cap. The dreamer writes only inside `.dream/`: `.claude/` is a protected path, and a model should not write there unchecked.
 5. `apply-dream.mjs` copies the staged files into the repo. It rejects any path outside an allowlist, any change to an agent file outside its `learned` block, a new topic or learned rule without `scope` (or `general` with a repo file in it), any personal path, email, secret or 12 words copied from the digest, and any broken link. For an agent file the privacy check reads the learned block: the rest must be unchanged, so it is not the dream's text. It merges the dreamer's proposed cases (`.dream/cases/<agent>.json`) into `evals/agent-team/cases/`, after the same privacy check.
-6. `eval.mjs` compares old and new memory for each agent whose memory or cases changed, one agent at a time. A change whose agent scores worse is reverted. When `usage.json` shows that the week rose 5 points since the run began, the run stops at a clean point (before the dreamer, or between two agents): memory that was not evaluated is reverted and the inbox stays open. This works only when the status line updates `usage.json` during the run; when it was not updated, the report says the stop could not check. A new eval case is kept only when it failed on the old memory and passed on the new one in every run; any other new case is dropped and named in the report with its old and new result. A run error (a crash or timeout) is never a fail: a case with one is dropped as "not evaluated", and an agent whose old-memory runs all errored stops the eval. A new case's `added` date is always the dream's date. Any denied tool call (a Bash lookup too) keeps the run unclean, so the inbox stays open for the next dream.
+6. `eval.mjs` compares old and new memory for each agent whose memory or cases changed, one agent at a time. A change whose agent scores worse is reverted. When `usage.json` shows that the week rose 5 points since the run began, the run stops at a clean point (before the dreamer, or between two agents): memory that was not evaluated is reverted and the inbox stays open. The dreamer and each eval call save the week's usage that headless Claude Code reports, so the file is fresh during the run. When none was reported, the report says that the stop could not check. A new eval case is kept only when it failed on the old memory and passed on the new one in every run; any other new case is dropped and named in the report with its old and new result. A run error (a crash or timeout) is never a fail: a case with one is dropped as "not evaluated", and an agent whose old-memory runs all errored stops the eval. A new case's `added` date is always the dream's date. Any denied tool call (a Bash lookup too) keeps the run unclean, so the inbox stays open for the next dream.
 7. Close the notes. A case note closes only when the dreamer names it in `.dream/cases-done.txt`, at most 6 per dream; every other one goes back to the inbox with its own date. A duplicate, and a case note older than 28 days, goes to `archive/cases.md` in the inbox folder with the reason. Nothing is deleted, and the report has the counts.
-8. One commit. The report is the commit message. It has a section "Proposed changes to /dream", so the dream instructions improve over time. Nothing is pushed.
+8. One commit. The report is the commit message. It has a section "Proposed changes to /dream", so the dream instructions improve over time.
+9. Open a PR in the **private** repo (`open-dream-pr.mjs`), only when the run was clean and the allowlist, privacy, link and eval gates all ran and passed. A skipped or crashed gate counts as failed. Then the commit stays local and one log line names the gate. When only the push or `gh` failed, the log also has the exact commands to run by hand.
+
+### From private to public
+
+The repo is public, and a dream is made from private transcripts. A pushed commit cannot be taken back, so a person reads it first.
+
+1. The dream pushes `dream/<date>` and `base/<date>` (the public commit that it started from) to the remote `dreams`, the private repo `treningsagent-dreams`. The PR goes from the one to the other, so it shows the dream only. The script stops when `dreams` does not point to that repo, or when GitHub does not say that it is private.
+2. You read the PR and merge it there. You can change it first.
+3. You run `node scripts/agent-team/publish-dream.mjs <date>` in a terminal, on the same PC and before you remove the dream's worktree (it holds the digest). The script makes one new commit on `origin/main` with the merged files. The private commits and the report do not come along. It checks the allowlist, the links and privacy again, shows every new line, and pushes `memory/<date>` only after you type `yes`. `--dry-run` stops before the question.
+4. You open and merge the public PR. Nothing here merges.
+
+Nothing else may send a dream to another repo. Two checks hold that rule. They refuse the names `dream/*` and `base/*`, and any commit that is not on `origin` yet and has a subject that starts with `Dream <date>`. So a renamed branch and a cherry-pick are refused too:
+- `pre-push.sh` is git's own check, for every shell and script. Install it once per clone: `node scripts/agent-team/publish-dream.mjs --install-hook`.
+- `guard.mjs` stops the same pushes by Claude, and a push that would switch git's check off (`--no-verify`). It also stops Claude from a run of `publish-dream.mjs` without `--dry-run`. `/open-pr` and `/ship` refuse a dream branch too.
+
+What the checks cannot see: a name or a private fact in new words, and a dream's text in a commit with a new subject. That is why you read the lines.
 
 **Eval lessons.** A lesson about writing or grading the coach evals is a note with `--type eval-lesson`. The dreamer checks it and adds one line to [the eval guide](evals/eval-guide.md), which goes through the same privacy, size (200 lines) and link checks as the rest. `python -m evals.trend` shows the size of the guide next to the share of case and grader faults per session.
 
@@ -114,13 +134,13 @@ The evals are a few cases for each agent (six, and four for `qa`) in `evals/agen
 | Evals | Only for agents whose memory changed | Cache, regex checks (no judge model), a turn cap, and a per-case budget. |
 | `/scout` | By hand | At most six pages. |
 
-Claude Code gives no way to read the weekly usage from a script. So `run-dream.mjs` reads an optional `usage.json` in the inbox folder (written by a statusline script, if the user adds one) and skips the run when 90% or more of the week is used, and stops it at a clean point when the week rose 5 points during the run. The hard caps are the dollar budgets.
+`run-dream.mjs` reads `usage.json` in the inbox folder. The status line writes it in normal sessions, and `readStream` in `lib.mjs` writes it from the `rate_limit_event` of each headless call. It skips the run when 90% or more of the week is used, and stops at a clean point when the week rose 5 points during the run. The hard caps are the dollar budgets.
 
 ## Safety rules
 
 - **Agent memory changes only on `dream/*` branches.** The guard hook blocks other edits.
 - **No raw transcript text in the repo.** The digest stays outside the repo, and the privacy check rejects copied text.
-- **Nothing is pushed or merged by the dream.** The user reviews the commit and runs `/open-pr`.
+- **The dream pushes only to the private repo, and only when every gate passed.** Only the user makes it public, with `publish-dream.mjs`. Nothing merges by itself.
 - **Read-only agents** have `Write` and `Edit` removed, and their Bash runs through `readonly-git.mjs`.
 - **No migration is applied** by any agent.
 
@@ -130,12 +150,14 @@ Claude Code gives no way to read the weekly usage from a script. So `run-dream.m
 | --- | --- |
 | The scheduled dream, for now | `powershell -File scripts/register-dream-task.ps1 -Off` (creates the OFF file). `-On` removes it. |
 | The scheduled dream, for good | `powershell -File scripts/register-dream-task.ps1 -Unregister` |
-| One dream's evals | `node scripts/agent-team/run-dream.mjs --no-eval` |
+| One dream's evals | `node scripts/agent-team/run-dream.mjs --no-eval` (the commit then stays local) |
+| One dream's push and PR | `node scripts/agent-team/run-dream.mjs --no-pr`. `--dry-run-pr` runs the dream and only prints the push and the PR. |
 | An agent's memory | Delete the agent's `memory:` line in `.claude/agents/<agent>.md`. |
 | An agent's notes | Remove `inbox` from its `skills:` list. |
 | The clock line | Remove the three `clock.mjs` entries in `.claude/settings.json`. |
 | Serial agents | Remove the `env` entry in `.claude/settings.json`. |
-| The guard rule | Remove `checkMemory` in `.claude/hooks/guard.mjs`. |
+| The guard rules | Remove `checkMemory` or `checkDream` in `.claude/hooks/guard.mjs`. |
+| Git's pre-push check | Delete `pre-push` in the `hooks` folder of the clone's `.git`. |
 | The CI check | Remove the `agent-team` job in `.github/workflows/checks.yml`. |
 
 ## Proof that the loop runs (15 December 2026)
