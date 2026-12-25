@@ -11,7 +11,7 @@ To continue, in Git Bash, from the worktree `okt-7` (one command after the other
 git checkout fix/bone-pain-and-fever
 supabase db start --workdir "$HOME/AppData/Local/Temp/claude/s/851936720232/scratchpad/okt7db"
 cd backend
-export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:57422/postgres
+export DATABASE_URL=postgresql://postgres:postgres@localhost:57422/postgres
 PY=/c/Users/$USERNAME/kode/treningsagent/backend/.venv/Scripts/python.exe
 CASES=$(ls evals/cases/*.json | xargs -n1 basename -s .json)
 $PY -m evals.run $(echo "$CASES" | sed -n 65,80p) --repeat 3 --save-all --label s7-final-e
