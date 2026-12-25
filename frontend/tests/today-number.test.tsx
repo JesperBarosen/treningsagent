@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal, Plan, PlannedSession } from "@/lib/api";
 import { sessionDetail } from "@/lib/today";
+import { sessionNote } from "@/lib/plan-numbers";
 
 vi.mock("@/lib/supabase/client", () => ({
   supabaseBrowser: () => ({ auth: { getSession: async () => ({ data: { session: { user: { user_metadata: name.value } } } }) } }),
@@ -230,5 +231,15 @@ describe("the avatar", () => {
     name.value = {};
     await show(makePlan([]));
     expect(screen.getByRole("link", { name: "You" }).querySelector("svg")).not.toBeNull();
+  });
+});
+
+describe("the short line under a session", () => {
+  const long = (min: number) => sessionNote({ sport: "running", target: { distance_km: 19, duration_min: min, effort: 6 } } as PlannedSession);
+  it("says a long time in hours", () => {
+    expect(long(57)).toBe("57 min, effort 6");
+    expect(long(111)).toBe("1 h 51, effort 6");
+    expect(long(65)).toBe("1 h 05, effort 6");
+    expect(long(120)).toBe("2 h, effort 6");
   });
 });

@@ -58,6 +58,10 @@ export function pauseSummary(p: Pause): string {
 
 /** The two ways back, asked when a break ends. */
 function ResumeChoice({ onDone }: { onDone: () => void }) {
+  const title = useId();
+  const group = useRef<HTMLDivElement>(null);
+  // The button that opened it is gone: the keyboard goes on from the question.
+  useEffect(() => group.current?.focus(), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,8 +78,10 @@ function ResumeChoice({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="mt-3">
-      <p className="text-sm font-medium">When the break ends</p>
+    <div ref={group} role="group" aria-labelledby={title} tabIndex={-1} className="mt-3 outline-none">
+      <p id={title} className="text-sm font-medium">
+        When the break ends
+      </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button onClick={() => end("continue")} disabled={busy}>
           Pick up where I left off
@@ -107,9 +113,16 @@ export function PauseBanner({
 }) {
   const [ending, setEnding] = useState(false);
   const [editing, setEditing] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  const was = useRef(false);
+  // Edit, Save and Cancel all take their own button away, so the focus goes to what came instead.
+  useEffect(() => {
+    if (was.current !== editing) section.current?.focus();
+    was.current = editing;
+  }, [editing]);
   if (editing) {
     return (
-      <section aria-label="Edit break" className="mb-8">
+      <section ref={section} tabIndex={-1} aria-label="Edit break" className="mb-8 outline-none">
         <PauseForm
           pause={pause}
           onCancel={() => setEditing(false)}
@@ -122,7 +135,7 @@ export function PauseBanner({
     );
   }
   return (
-    <section aria-label="On a break" className="mb-8 border-l-2 border-accent pl-3">
+    <section ref={section} tabIndex={-1} aria-label="On a break" className="mb-8 border-l-2 border-accent pl-3 outline-none">
       <p className="font-semibold">On a break</p>
       <p {...SENSITIVE} className="text-sm text-ink-muted">
         {pauseSummary(pause)}
@@ -149,27 +162,40 @@ export function PauseBanner({
 export function PauseControl() {
   const [state, setState] = useState<{ loaded: boolean; active: Pause | null }>({ loaded: false, active: null });
 
+  const link = useRef<HTMLDivElement>(null);
+  const ended = useRef(false);
+
   function load() {
     getPause()
       .then((p) => setState({ loaded: true, active: p.active }))
       .catch(() => setState({ loaded: true, active: null }));
   }
   useEffect(load, []);
+  // The banner with its buttons is gone after the last answer.
+  useEffect(() => {
+    if (ended.current && !state.active) link.current?.querySelector("a")?.focus();
+    ended.current = false;
+  }, [state]);
 
   if (!state.loaded) return null;
   if (state.active) {
     return (
       <PauseBanner
         pause={state.active}
-        onEnded={load}
+        onEnded={() => {
+          ended.current = true;
+          load();
+        }}
         onEdited={(p) => setState({ loaded: true, active: p })}
       />
     );
   }
   return (
-    <ButtonLink variant="outline" href="/you/break" className="w-full">
-      Take a break
-    </ButtonLink>
+    <div ref={link}>
+      <ButtonLink variant="outline" href="/you/break" className="w-full">
+        Take a break
+      </ButtonLink>
+    </div>
   );
 }
 
@@ -260,6 +286,7 @@ export function PauseForm({
                 onChange={setPain}
                 valueText={pain === null ? undefined : `${pain} of 10, ${PAIN_WORDS[pain]}`}
                 ends={["None", "Some", "Worst"]}
+                personal
               />
             </div>
           </LineSection>

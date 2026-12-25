@@ -540,16 +540,26 @@
 }
 
 /* Discreet mode (lib/discreet.ts): data-discreet on <html> blurs everything
-   marked data-sensitive until it, or the reveal unit around it, is tapped.
+   marked data-sensitive until it, or the reveal unit around it, is tapped. The
+   blur follows the text's size, or a large number would still be read; a number
+   that is larger than the marked element around it says so itself (data-large).
    Charts keep their shape but lose their value labels and tooltips, which
    app/dashboard/charts.tsx marks data-discreet-hide (not Recharts' classes).
    tests/discreet-css.test.ts compiles this file and checks the blur survives. */
 @layer base {
   :root[data-discreet] [data-sensitive] {
-    filter: blur(6px);
+    filter: blur(max(6px, 0.4em));
     user-select: none;
     cursor: pointer;
     transition: filter 150ms ease-out;
+  }
+  :root[data-discreet] [data-sensitive] [data-large] {
+    filter: blur(max(6px, 0.4em));
+    transition: filter 150ms ease-out;
+  }
+  :root[data-discreet] [data-sensitive][data-revealed] [data-large],
+  :root[data-discreet] [data-revealed] [data-sensitive] [data-large] {
+    filter: none;
   }
   :root[data-discreet] [data-sensitive][data-revealed],
   :root[data-discreet] [data-revealed] [data-sensitive] {
@@ -601,6 +611,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    at the top and --tab-bar-h is 0. */
 @utility pb-tab-bar {
   padding-bottom: calc(var(--tab-bar-h) + env(safe-area-inset-bottom));
+  /* Tab scrolls a field to here, not to the edge that the menu covers. */
+  scroll-padding-bottom: calc(var(--tab-bar-h) + env(safe-area-inset-bottom) + 0.75rem);
 }
 @utility bottom-tab-bar {
   bottom: calc(var(--tab-bar-h) + env(safe-area-inset-bottom));

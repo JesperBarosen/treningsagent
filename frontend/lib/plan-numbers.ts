@@ -39,6 +39,13 @@ export function sessionFacts(s: Counted): { value: string; label: string }[] {
   return facts;
 }
 
+/** "57 min", "1 h 51": a time in a short line. */
+function shortTime(min: number): string {
+  if (min < 60) return `${min} min`;
+  const m = min % 60;
+  return `${Math.floor(min / 60)} h${m ? ` ${String(m).padStart(2, "0")}` : ""}`;
+}
+
 /** The short line under a session's name: "57 min, effort 4" for a run, what it
  *  is about for the rest. */
 export function sessionNote(s: PlannedSession): string | undefined {
@@ -47,7 +54,7 @@ export function sessionNote(s: PlannedSession): string | undefined {
   const effort = facts.find((f) => f.label === "effort");
   const work = s.target?.workout?.trim() || (typeof s.target?.values?.routine === "string" ? s.target.values.routine : "");
   if (!minutes && work && !s.done) return work;
-  const parts = [minutes && `${minutes.value} min`, effort && `effort ${effort.value}`].filter(Boolean).join(", ");
+  const parts = [minutes && shortTime(Number(minutes.value)), effort && `effort ${effort.value}`].filter(Boolean).join(", ");
   return parts ? parts.charAt(0).toUpperCase() + parts.slice(1) : work || undefined;
 }
 

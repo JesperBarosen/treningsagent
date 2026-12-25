@@ -179,7 +179,7 @@ export function TodayView() {
   // As the last load gave it: the page can be older than a note the user just deleted.
   const fresh = (s: PlannedSession | null) => s && (plan?.sessions.find((p) => p.id === s.id) ?? s);
   const why = fresh(asked);
-  const hero = todayPlan(plan, today);
+  const hero = todayPlan(plan, today, !!load.data.load?.pause);
   const next = comingUp(plan, today, hero);
   const wl = weekLoad(load.data.load, plan, today);
   const recent = recentWeeks(plan, sessions, today);
@@ -302,7 +302,7 @@ export function TodayView() {
       <div className="border-t border-line-strong empty:hidden">
         <WeeklyReviewRow load={load.data.load} />
       </div>
-      <WeekStrip days={weekStrip(plan, sessions, today)} streak={plan?.status === "active" ? streakText(planStreak(plan, today)) : null} />
+      <WeekStrip days={weekStrip(plan, sessions, today)} known={plan !== null || !missing.includes("sessions")} streak={plan?.status === "active" ? streakText(planStreak(plan, today)) : null} />
       {hero.kind !== "rest" &&
         (missing.includes("sessions") ? (
           <NotLoaded label="Training this week" what="sessions" onRetry={retry} />
@@ -339,7 +339,7 @@ export function TodayView() {
       <NumbersSheet
         sheet={sheet}
         onClose={closeSheet}
-        hasPlan={hero.kind !== "no-plan"}
+        hasPlan={hero.kind !== "no-plan" && !(hero.kind === "break" && !hero.plan)}
         goal={goal}
         load={load.data.load}
         weekLoad={wl}
@@ -454,7 +454,7 @@ function Lead({ hero, today, goalDays, next }: { hero: TodayPlan; today: string;
     case "break":
       return (
         <Words title="You are on a break" action={<ButtonLink href="/you/break" variant="outline">See or end the break</ButtonLink>}>
-          Your plan waits, and these days are not counted as not done.
+          {hero.plan ? "Your plan waits, and these days are not counted as not done." : "Trends and the load ratio leave these days out."}
         </Words>
       );
     case "paused":
@@ -559,7 +559,7 @@ const DAY_LOOK: Record<StripDay["look"], string> = {
 };
 
 /** "This week": seven days with a mark per session, filled once it is done. */
-function WeekStrip({ days, streak }: { days: StripDay[]; streak: string | null }) {
+function WeekStrip({ days, known, streak }: { days: StripDay[]; /** False: neither a plan nor the log says what an empty day was. */ known: boolean; streak: string | null }) {
   return (
     <LineSection
       label="This week"
@@ -571,19 +571,20 @@ function WeekStrip({ days, streak }: { days: StripDay[]; streak: string | null }
         )
       }
     >
-      <ol className="grid grid-cols-7 text-center">
+      <ol className="@container grid grid-cols-7 text-center">
         {days.map((d) => (
           <li
             key={d.date}
             aria-current={d.today ? "date" : undefined}
-            aria-label={`${d.weekday} ${d.day}${d.today ? ", today" : ""}: ${d.sport && d.look !== "rest" ? `${d.sport}, ` : ""}${DAY_LOOK[d.look]}`}
+            aria-label={`${d.weekday} ${d.day}${d.today ? ", today" : ""}: ${d.sport && d.look !== "rest" ? `${d.sport}, ` : ""}${known || d.look !== "rest" ? DAY_LOOK[d.look] : "not loaded"}`}
             data-look={d.look}
             className={`flex min-w-0 flex-col items-center gap-1 rounded-md py-2 ${d.today ? "bg-elevated" : ""}`}
           >
             <span aria-hidden="true" className="text-sm text-ink-muted">
               {d.weekday[0]}
             </span>
-            <span aria-hidden="true" className={`text-lg leading-6 ${d.today ? "font-semibold" : ""}`}>
+            {/* Large text stops where seven dates would touch. */}
+            <span aria-hidden="true" className={`text-[min(1.125rem,7.5cqi)] leading-6 ${d.today ? "font-semibold" : ""}`}>
               {d.day}
             </span>
             <span className="flex h-3 items-center gap-1">
@@ -623,7 +624,7 @@ function ThisWeeksTraining({ recent }: { recent: ReturnType<typeof recentWeeks> 
           </div>
           <p className="ml-auto pb-1 text-right text-ink-muted">
             <span {...SENSITIVE} className="block text-ink">
-              <span className="text-[2rem] leading-none font-light tracking-[-0.04em]">{oneDecimal(before.value)}</span>{" "}
+              <span data-large="" className="text-[2rem] leading-none font-light tracking-[-0.04em]">{oneDecimal(before.value)}</span>{" "}
               <span className="text-meta text-ink-muted">{shortUnit(unit)}</span>
             </span>{" "}
             <span className="text-meta">{before.whole ? "in all last week" : "by now last week"}</span>
@@ -666,7 +667,7 @@ function WholePlan({ plan }: { plan: Plan }) {
           </div>
           <p className="ml-auto pb-1 text-right text-ink-muted">
             <span {...SENSITIVE} className="block text-ink">
-              <span className="text-[2rem] leading-none font-light tracking-[-0.04em]">{oneDecimal(values[longest])}</span>{" "}
+              <span data-large="" className="text-[2rem] leading-none font-light tracking-[-0.04em]">{oneDecimal(values[longest])}</span>{" "}
               <span className="text-meta text-ink-muted">{shortUnit(unit)}</span>
             </span>{" "}
             <span className="text-meta">the longest week</span>

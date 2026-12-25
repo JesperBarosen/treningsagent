@@ -120,6 +120,38 @@ describe("taking a break (N5)", () => {
     expect(document.body).not.toHaveTextContent(/\bplan\b/i);
   });
 
+  it("keeps the focus with what happened, through Start, Edit, End and the last answer", async () => {
+    const user = userEvent.setup();
+    render(<BreakView />);
+    await user.click(await screen.findByRole("radio", { name: "Travel" }));
+    await user.click(screen.getByRole("button", { name: "Start the break" }));
+    expect(await screen.findByRole("status")).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("region", { name: "Edit break" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("region", { name: "On a break" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "End break" }));
+    expect(screen.getByRole("group", { name: "When the break ends" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Start fresh" }));
+    expect((await screen.findByRole("heading", { name: "The break is over" })).parentElement).toHaveFocus();
+  });
+
+  it("goes to Take a break on You when the break there has ended", async () => {
+    api.getPause.mockResolvedValueOnce({ active: INJURY, recent: null });
+    const user = userEvent.setup();
+    render(<PauseControl />);
+    await user.click(await screen.findByRole("button", { name: "End break" }));
+    await user.click(screen.getByRole("button", { name: "Start fresh" }));
+    expect(await screen.findByRole("link", { name: "Take a break" })).toHaveFocus();
+  });
+
+  it("leaves the focus alone when the page opens", async () => {
+    api.getPause.mockResolvedValue({ active: INJURY, recent: null });
+    render(<><BreakView /><PauseControl /></>);
+    await screen.findAllByRole("button", { name: "End break" });
+    expect(document.body).toHaveFocus();
+  });
+
   it("Clear keeps the keyboard's place, on the slider", async () => {
     const user = userEvent.setup();
     render(<BreakView />);

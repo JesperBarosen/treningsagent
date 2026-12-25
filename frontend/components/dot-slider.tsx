@@ -1,5 +1,7 @@
 "use client";
 
+import type { MouseEvent } from "react";
+import { HIDE_IN_DISCREET } from "@/lib/discreet";
 import { stepAt } from "@/lib/pick";
 
 const FIRST_KEYS = ["Home", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp", "Enter", " "];
@@ -16,6 +18,7 @@ export function DotSlider({
   max = 10,
   valueText,
   ends,
+  personal = false,
 }: {
   /** For a <label htmlFor>; or give the name as `label`. */
   id?: string;
@@ -28,11 +31,17 @@ export function DotSlider({
   valueText?: string;
   /** The words under the two ends, or the ends and the middle: ["Very easy", "Max"]. */
   ends?: [string, string] | [string, string, string];
+  /** The number beside it is blurred in discreet mode, so the knob, which gives it away, is hidden. */
+  personal?: boolean;
 }) {
   const count = max - min + 1;
   const dots = Array.from({ length: count }, (_, i) => min + i);
   /** The middle of a dot's column, so a tap and the knob agree. */
   const x = (n: number) => `${((n - min + 0.5) / count) * 100}%`;
+  function choose(e: MouseEvent) {
+    const i = stepAt(e, count);
+    if (i !== null && min + i !== value) onChange(min + i);
+  }
   return (
     <div>
       <div className="relative h-12 rounded-md has-focus-visible:outline-3 has-focus-visible:outline-focus">
@@ -50,6 +59,7 @@ export function DotSlider({
           <span
             aria-hidden="true"
             data-knob=""
+            {...(personal ? HIDE_IN_DISCREET : {})}
             className="absolute top-1/2 size-[30px] -translate-1/2 rounded-full bg-accent ring-5 ring-run-soft"
             style={{ left: x(value) }}
           />
@@ -70,10 +80,10 @@ export function DotSlider({
             onChange(min);
           }}
           onChange={(e) => onChange(Number(e.target.value))}
-          onClick={(e) => {
-            const i = stepAt(e, count);
-            if (i !== null && min + i !== value) onChange(min + i);
+          onPointerUp={(e) => {
+            if (e.pointerType !== "mouse") choose(e); // a mouse sends its click next
           }}
+          onClick={choose}
           className="absolute inset-0 h-full w-full cursor-pointer touch-pan-y opacity-0"
         />
       </div>

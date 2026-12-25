@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef } from "react";
-import { isBlurred, REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
+import { useRef, type CSSProperties, type MouseEvent } from "react";
+import { isBlurred, reveal, REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { stepAt } from "@/lib/pick";
-import { BigNumber } from "./big-number";
+import { BigNumber, widthInEm } from "./big-number";
 
 export type Bar = {
   key: string;
@@ -59,13 +59,25 @@ export function Bars({
   const onlyPlanned = (b: Bar) => !b.value && !!b.plan;
   const amount = (b: Bar) =>
     onlyPlanned(b) ? `${b.plan!.text} ${unit}, planned` : `${b.text} ${unit}${b.plan ? `, of ${b.plan.text} planned` : ""}`;
+  function choose(e: MouseEvent) {
+    const i = stepAt(e, bars.length);
+    if (i !== null && i !== at) onChoose?.(i);
+  }
+  /** As large as text-sm until the longest label would touch the next one. */
+  const column = `(100cqi - ${bars.length - 1} * var(--spacing)) / ${(bars.length * (Math.max(...bars.map((b) => widthInEm(b.label))) + 0.15)).toFixed(2)}`;
+  const labelSizes = {
+    "--label": `min(0.875rem, calc(${column}))`,
+    // Very large text on a narrow phone: every other label goes, and the rest get its room.
+    "--label-half": `min(0.875rem, calc(2 * ${column}))`,
+  } as CSSProperties;
+  const half = bars.length > 6;
   const labels = Boolean(onChoose) || bars.some((b) => b.label);
   const [edge, fill] = sport === "running" ? ["border-run", "bg-run"] : ["border-climb", "bg-climb"];
   return (
     <div {...REVEAL_UNIT} className="relative">
       {number && <BigNumber size={number} value={onlyPlanned(now) ? now.plan!.text : now.text} unit={unit} caption={`${now.name}${onlyPlanned(now) ? ", planned" : ""}`} />}
       <div className={`relative ${number ? "mt-4" : ""} rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus`}>
-        <div aria-hidden="true" className="flex gap-1">
+        <div aria-hidden="true" className="@container flex gap-1">
           {bars.map((b, i) => {
             const on = i === at;
             return (
@@ -80,8 +92,13 @@ export function Bars({
                   <div className={`absolute inset-x-0 bottom-0 ${b.plan ? "" : "rounded-t-sm"} ${on ? fill : "bg-bar"}`} style={{ height: tall(b.value) }} />
                 </div>
                 {labels && (
-                  <div className={`flex min-h-7 items-center justify-center border-t-[3px] text-sm whitespace-nowrap ${on ? "border-ink font-semibold text-ink" : "border-line text-ink-muted"}`}>
-                    {b.label}
+                  <div
+                    data-bar-label=""
+                    className={`flex min-h-7 flex-col items-center justify-end gap-px pt-1 leading-5 whitespace-nowrap text-(length:--label) ${half ? `@max-[10rem]:text-(length:--label-half) ${(i - at) % 2 ? "@max-[10rem]:invisible" : ""}` : ""} ${on ? "font-semibold text-ink" : "text-ink-muted"}`}
+                    style={labelSizes}
+                  >
+                    <span>{b.label}</span>
+                    <span data-bar-line={on ? "on" : ""} className={`h-[3px] w-5 max-w-full ${on ? "bg-ink" : ""}`} />
                   </div>
                 )}
               </div>
@@ -105,9 +122,14 @@ export function Bars({
           onChange={(e) => {
             if (!onlyShows.current) onChoose(Number(e.target.value));
           }}
+          onPointerUp={(e) => {
+            if (e.pointerType === "mouse") return; // its click comes next
+            if (onlyShows.current) reveal(e.currentTarget);
+            else choose(e);
+          }}
           onClick={(e) => {
-            const i = stepAt(e, bars.length);
-            if (i !== null && i !== at) onChoose(i);
+            // An iPhone sends a click after the finger that only showed the numbers.
+            if (!onlyShows.current) choose(e);
           }}
           className="absolute inset-0 h-full min-h-11 w-full cursor-pointer touch-pan-y opacity-0"
         />}

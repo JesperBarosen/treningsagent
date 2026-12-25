@@ -77,7 +77,7 @@ export function DayLine({
           {...SENSITIVE}
           className={`whitespace-nowrap @max-[15rem]:col-span-2 @max-[15rem]:justify-self-end ${quiet ? "text-ink-muted" : "text-ink"}`}
         >
-          <span className={`leading-none font-light tracking-[-0.04em] ${today ? "text-[min(3.75rem,18cqi)]" : "text-[min(2.125rem,14cqi)]"}`}>{value}</span>
+          <span data-large="" className={`leading-none font-light tracking-[-0.04em] ${today ? "text-[min(3.75rem,18cqi)]" : "text-[min(2.125rem,14cqi)]"}`}>{value}</span>
           {unit && " "}
           {unit && <span className="text-meta text-ink-muted">{unit}</span>}
         </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BigTitle } from "@/components/big-number";
 import { PageHeader } from "@/components/page-header";
 import { PauseBanner, PauseForm } from "@/components/pause-panel";
@@ -43,8 +43,17 @@ export function BreakView() {
     return () => ctrl.abort();
   }, [load]);
 
-  /** After Start or End the page is a new one: begin at its top. */
+  /** What a new state says first. */
+  const news = useRef<HTMLDivElement & HTMLParagraphElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (moved.current) news.current?.focus({ preventScroll: true });
+    moved.current = false;
+  }, [state]);
+
+  /** After Start or End the page is a new one: begin at its top, with the focus too. */
   function go(next: State) {
+    moved.current = true;
     setState(next);
     document.getElementById("main")?.scrollTo?.({ top: 0 });
     window.scrollTo?.({ top: 0 });
@@ -64,13 +73,13 @@ export function BreakView() {
         {state.kind === "error" && <ErrorState offline={state.offline} message={state.message} onRetry={() => load()} />}
         {state.kind === "none" &&
           (state.over ? (
-            <>
+            <div ref={news} tabIndex={-1} className="flex flex-col gap-6 outline-none">
               <BigTitle as="h2">The break is over</BigTitle>
               <p role="status" className="text-lg text-ink-muted">
                 {planWaits ? "Your plan goes on from today." : "Your training counts in the trends again."}
               </p>
               {planWaits ? <ButtonLink href="/plan">See the plan</ButtonLink> : <ButtonLink href="/">Go to Today</ButtonLink>}
-            </>
+            </div>
           ) : (
             <>
               <BigTitle as="h2">Rest without losing your place</BigTitle>
@@ -80,7 +89,7 @@ export function BreakView() {
         {state.kind === "on" && (
           <>
             {state.started && (
-              <p role="status" className="text-xl leading-snug font-light">
+              <p ref={news} role="status" tabIndex={-1} className="text-xl leading-snug font-light outline-none">
                 The break has started.{planWaits && " Your plan waits."}
               </p>
             )}

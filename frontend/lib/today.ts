@@ -69,11 +69,21 @@ export type TodayPlan =
   | { kind: "paused"; plan: Plan }
   | { kind: "not-started"; plan: Plan }
   | { kind: "rest"; plan: Plan }
-  | { kind: "break"; plan: Plan }
+  /** Without a plan a break still leaves the days out of the trends. */
+  | { kind: "break"; plan: Plan | null }
   | { kind: "session"; plan: Plan; session: PlannedSession; more: number }
   | { kind: "done"; plan: Plan; sessions: PlannedSession[] };
 
-export function todayPlan(plan: Plan | null, today: string): TodayPlan {
+/** `onBreak`: the server says that a break is on. The plan's own paused days say
+ *  it too, but only where something was planned. */
+export function todayPlan(plan: Plan | null, today: string, onBreak = false): TodayPlan {
+  const now = planOn(plan, today);
+  const waits = now.kind === "rest" && now.plan.sessions.some((s) => s.date > today && s.state === "paused");
+  if (now.kind === "session" || now.kind === "done" || !(onBreak || waits)) return now;
+  return { kind: "break", plan: now.kind === "no-plan" ? null : now.plan };
+}
+
+function planOn(plan: Plan | null, today: string): TodayPlan {
   if (!plan || plan.status === "finished" || plan.status === "left") return { kind: "no-plan" };
   if (plan.status === "paused") return { kind: "paused", plan };
   if (today < plan.start_date) return { kind: "not-started", plan };
@@ -88,7 +98,7 @@ export function todayPlan(plan: Plan | null, today: string): TodayPlan {
 
 /** The next sessions of the plan, today's others first, without the one Today leads with. */
 export function comingUp(plan: Plan | null, today: string, now: TodayPlan, count = 4): PlannedSession[] {
-  if (!plan || now.kind === "no-plan" || now.kind === "paused") return [];
+  if (!plan || now.kind === "no-plan" || plan.status !== "active") return [];
   const lead = now.kind === "session" ? now.session : null;
   return plan.sessions
     .filter((s) => s.date >= today && s !== lead && counts(s) && s.state !== "done" && s.state !== "paused")

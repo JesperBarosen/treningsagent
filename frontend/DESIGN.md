@@ -303,7 +303,12 @@ removed set fades where the finger left it.
 - The logo, the sport marks and the level are `aria-hidden`: words beside them
   carry the meaning.
 - A slider and the bars are a real range input, so the arrow keys and a screen
-  reader work, and a tap anywhere on them chooses.
+  reader work, and a tap anywhere on them chooses. A finger on a range input
+  sends no click, so they also listen for the finger itself.
+- When a button goes away with what it did, the focus goes to what came instead
+  (a heading, a status or the group), never to the page's body.
+- The page scrolls a focused field clear of the phone menu (`pb-tab-bar` holds
+  the scroll padding, in one place).
 - Everything fits at 320px and with text at 200%. `e2e/layout/sweep.layout.ts`
   opens the pages and measures contrast, hit areas, sideways scroll and what the
   menu covers. A page a branch restyles joins its list, and its limits are never
@@ -315,8 +320,11 @@ removed set fades where the finger left it.
   width. Anything
   that shows personal numbers or notes gets `{...SENSITIVE}`; spread
   `{...REVEAL_UNIT}` on a row or card that one tap should reveal as a whole.
-  Blurred content reveals on the first tap; the next tap acts as usual. It is
-  visual only, so screen readers still read everything.
+  Blurred content reveals on the first tap; the next tap acts as usual. The blur
+  is 0.4 of the text's size and at least 6px. A number that is larger than the
+  `SENSITIVE` element around it gets `data-large`, or it can still be read. A
+  slider with a blurred number hides its knob (`personal`). It is visual only,
+  so screen readers still read everything.
 
 ## Inputs and controls
 
@@ -331,7 +339,8 @@ removed set fades where the finger left it.
   button is sunken with `--faint` text, never a faded accent.
 - **One choice of a few** (`components/segmented.tsx`): outlined options with the
   chosen one filled, for an answer in a form. `look="tabs"` is words with a line
-  under the chosen one, for which view of a page to show.
+  under the chosen one, for which view of a page to show. The outlined options
+  wrap when large text leaves a word too little room.
 - **Filter chips** (`components/chip-row.tsx`): outlined, the chosen one filled, in
   a row that scrolls sideways.
 - **Slider** (`components/dot-slider.tsx`): 1 to 10 on ten dots for effort, 0 to 10

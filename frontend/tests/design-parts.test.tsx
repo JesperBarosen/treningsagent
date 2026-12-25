@@ -152,6 +152,26 @@ describe("Bars", () => {
     document.documentElement.removeAttribute("data-discreet");
   });
 
+  it("in discreet mode takes a finger too, which sends no click", () => {
+    localStorage.setItem(DISCREET_KEY, "on");
+    const { container } = render(<><PageHeader title="Week" /><Chart /></>);
+    const slider = screen.getByRole("slider");
+    box(slider, 400);
+    const tap = (value: string, click = false) => {
+      fireEvent.pointerDown(slider, { pointerType: "touch" });
+      fireEvent.change(slider, { target: { value } });
+      fireEvent.pointerUp(slider, { pointerType: "touch", clientX: 50 });
+      if (click) fireEvent.click(slider, { clientX: 50, detail: 1 }); // the iPhone sends one as well
+    };
+    tap("0", true);
+    expect(container.querySelector("[data-revealed]")).toContainElement(slider);
+    expect(slider).toHaveValue("1");
+    tap("0");
+    expect(slider).toHaveValue("0");
+    localStorage.clear();
+    document.documentElement.removeAttribute("data-discreet");
+  });
+
   it("draws nothing without bars, and holds a choice that is out of range", () => {
     const { container, rerender } = render(<Bars label="Load" bars={[]} chosen={0} onChoose={() => {}} unit="" />);
     expect(container).toBeEmptyDOMElement();

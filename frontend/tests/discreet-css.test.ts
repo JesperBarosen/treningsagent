@@ -60,14 +60,21 @@ describe("discreet mode in the compiled CSS", () => {
     const [hit, ...more] = rulesFor(":root[data-discreet] [data-sensitive]");
     expect(hit, "the blur rule is missing from the compiled CSS").toBeDefined();
     expect(more).toHaveLength(0);
-    expect(decl(hit.rule, "filter")).toBe("blur(6px)");
+    expect(decl(hit.rule, "filter")).toBe("blur(max(6px, 0.4em))");
     expect(hit.layer).toBe("base");
     // The served rule must contain the blur itself, not only the selector.
     expect(blurRuleText(compiled)).toContain("blur(");
   });
 
+  it("blurs a number that is larger than the marked element around it by its own size", () => {
+    const [hit] = rulesFor(":root[data-discreet] [data-sensitive] [data-large]");
+    expect(decl(hit.rule, "filter")).toBe("blur(max(6px, 0.4em))");
+    const [shown] = rulesFor(":root[data-discreet] [data-revealed] [data-sensitive] [data-large]");
+    expect(decl(shown.rule, "filter")).toBe("none");
+  });
+
   it("would catch a blur dropped from the rule (checked in memory)", async () => {
-    const withoutBlur = source.replace(/^\s*filter: blur\(6px\);\s*$/m, "");
+    const withoutBlur = source.replace(/^\s*filter: blur\(max\(6px, 0\.4em\)\);\s*$/m, "");
     expect(withoutBlur).not.toBe(source); // the line exists to be removed
     const text = blurRuleText(await compile(withoutBlur));
     expect(text).not.toBeNull(); // the selector alone survives...
@@ -104,6 +111,9 @@ describe("discreet mode in the compiled CSS", () => {
       ":root[data-discreet] [data-sensitive]",
       ":root[data-discreet] [data-sensitive][data-revealed]",
       ":root[data-discreet] [data-revealed] [data-sensitive]",
+      ":root[data-discreet] [data-sensitive] [data-large]",
+      ":root[data-discreet] [data-sensitive][data-revealed] [data-large]",
+      ":root[data-discreet] [data-revealed] [data-sensitive] [data-large]",
     ]);
     compiled.walkDecls("filter", (d) => {
       const rule = d.parent as Rule;

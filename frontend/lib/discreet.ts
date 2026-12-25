@@ -73,6 +73,12 @@ export function isBlurred(el: Element): boolean {
   return !!unit && !unit.closest("[data-revealed]");
 }
 
+/** Shows what `el` hides, for a control that a finger uses: a touch on a range
+ *  input sends no click, so tap-to-reveal below never hears of it. */
+export function reveal(el: Element): void {
+  (el.closest("[data-reveal-unit]") ?? el.closest("[data-sensitive]"))?.setAttribute("data-revealed", "");
+}
+
 /** Click handler (capture phase) for tap-to-reveal. Returns true if the click
  *  revealed something and was stopped. */
 export function revealOnTap(e: Pick<MouseEvent, "target" | "preventDefault" | "stopPropagation">): boolean {

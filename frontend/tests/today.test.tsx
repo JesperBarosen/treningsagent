@@ -286,6 +286,47 @@ describe("the Today screen", () => {
     expect(await screen.findByRole("button", { name: "Start session" })).toBeInTheDocument();
   });
 
+  it("says that the user is on a break, also on a day with nothing planned or without a plan", async () => {
+    const pause = { id: 1, start_date: "2026-11-28", planned_end: null, ended_on: null, reason: "travel", body_part: null, pain: null, note: null, resume_choice: null };
+    api.getTrainingLoad.mockResolvedValue({ ...LOAD, pause });
+    api.getPlans.mockResolvedValue({ current: makePlan([]), plans: [] });
+    const { unmount } = render(<TodayView />);
+    expect(await screen.findByRole("heading", { name: "You are on a break" })).toBeInTheDocument();
+    expect(screen.getByText(/Your plan waits/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See or end the break" })).toHaveAttribute("href", "/you/break");
+    expect(screen.queryByText(/Nothing is planned today|, rest/)).toBeNull();
+    unmount();
+
+    api.getPlans.mockResolvedValue({ current: null, plans: [] });
+    render(<TodayView />);
+    expect(await screen.findByRole("heading", { name: "You are on a break" })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/Your plan waits/);
+  });
+
+  it("knows the break from the plan when the week's load did not load", async () => {
+    api.getTrainingLoad.mockRejectedValue(new Error("offline"));
+    api.getPlans.mockResolvedValue({ current: makePlan([planned({ id: 12, date: "2026-12-01", title: "Tempo", state: "paused" })]), plans: [] });
+    render(<TodayView />);
+    expect(await screen.findByRole("heading", { name: "You are on a break" })).toBeInTheDocument();
+  });
+
+  it("never says that nothing was planned when neither a plan nor the log is known", async () => {
+    api.getPlans.mockResolvedValue({ current: null, plans: [] });
+    api.getSessions.mockRejectedValue(new Error("offline"));
+    const { unmount } = render(<TodayView />);
+    expect(await screen.findByText("Couldn't load your sessions.")).toBeInTheDocument();
+    const week = () => within(screen.getByRole("region", { name: "This week" })).getAllByRole("listitem").map((d) => d.getAttribute("aria-label"));
+    expect(week()).toHaveLength(7);
+    for (const day of week()) expect(day).toMatch(/: not loaded$/);
+    unmount();
+
+    // With a plan the empty days are known.
+    api.getPlans.mockResolvedValue({ current: PLAN, plans: [] });
+    render(<TodayView />);
+    await screen.findByRole("button", { name: "Start session" });
+    expect(week()[2]).toBe("Wed 2: nothing planned");
+  });
+
   it("says a rest day kindly, and offers the coach when there is no plan", async () => {
     api.getPlans.mockResolvedValue({ current: makePlan([]), plans: [] });
     const { unmount } = render(<TodayView />);

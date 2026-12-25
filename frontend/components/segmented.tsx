@@ -54,7 +54,8 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       className={`grid ${look === "tabs" ? "border-b border-line" : "gap-2"} ${className}`}
-      style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
+      // One row, until large text leaves a word less room than it needs: then the answers wrap.
+      style={{ gridTemplateColumns: look === "tabs" ? `repeat(${n}, minmax(0, 1fr))` : `repeat(auto-fit, minmax(max(calc((100% - ${n - 1} * 0.5rem) / ${n} - 1px), min(100%, 3.5rem)), 1fr))` }}
     >
       {options.map((o, i) => {
         const on = i === index;

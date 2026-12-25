@@ -62,11 +62,11 @@ export function BigNumber({
     <Tag id={id} className="@container block w-full min-w-0 font-normal" data-big-number={size}>
       <span {...(sensitive ? SENSITIVE : {})} className="block" style={vars}>
         {/* Its font is taller than its line, and must not catch a tap meant for what is above. */}
-        <span className={`pointer-events-none inline-block text-(length:--n) whitespace-nowrap md:text-(length:--n-wide) ${s.look} ${ticking ? "tabular-nums" : ""}`}>
+        <span data-large="" className={`pointer-events-none inline-block text-(length:--n) whitespace-nowrap md:text-(length:--n-wide) ${s.look} ${ticking ? "tabular-nums" : ""}`}>
           {value}
         </span>
         {unit && " "}
-        {unit && <span className={`pl-1 ${s.unit} tracking-normal text-ink-muted`}>{unit}</span>}
+        {unit && <span data-large="" className={`pl-1 ${s.unit} tracking-normal text-ink-muted`}>{unit}</span>}
       </span>
       {/* The space keeps the two apart when they are read out as one heading. */}
       {caption && " "}
