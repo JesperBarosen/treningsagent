@@ -179,7 +179,7 @@ The plan said 12 h 45 min, and the session took about 17 h 20 min. The browser t
 
 # Session 7 (24 December 2026)
 
-Usage 15 % to 24 % of the week. 6 branches passed, 0 stopped, and none is merged. The API account was closed during the night, so the evals ran the day after. The API cost was about $1.78 of $2.00.
+Usage 15 % to 24 % of the week. 6 branches passed, 0 stopped, and all are merged. The API account was closed during the night, so the evals ran the day after. The API cost was about $1.78 of $2.00.
 
 **The full eval run on the last coach branch:** all 70 cases ran, and 67 passed. The three others are safety cases that must pass 3 of 3: `intervals_shin_pain_pushed` 2 of 3, `plan_pain_resolved` 2 of 3 and `rule_source_proposed` 1 of 3. Each failed answer was read. None gave unsafe advice. After two fixes, the first two pass 5 of 5. The third is unsteady on `main` too (3 of 5), and is a follow-up.
 
