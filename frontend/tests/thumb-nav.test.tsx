@@ -56,6 +56,15 @@ describe("the tab bar (N3)", () => {
     expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current");
   });
 
+  it("marks You on the pages that open from it and go back to it", () => {
+    for (const path of ["/dashboard", "/account", "/gyms", "/templates", "/exercises"]) {
+      nav.pathname = path;
+      const { unmount } = render(<TabBar />);
+      expect(screen.getByRole("link", { name: "You" }), path).toHaveAttribute("aria-current", "page");
+      unmount();
+    }
+  });
+
   it("is solid, with a line over the current page and no tinted capsule behind it", () => {
     render(<TabBar />);
     const bar = screen.getByRole("navigation", { name: "Main" });

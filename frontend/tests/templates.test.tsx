@@ -160,7 +160,7 @@ describe("Log forms page", () => {
     expect(screen.getByRole("button", { name: /^Climbs/ })).toBeDisabled();
     click("button", /^Number/);
     fireEvent.change(screen.getByLabelText("Label"), { target: { value: "Poses" } });
-    click("button", "Save template");
+    click("button", "Save form");
     await waitFor(() =>
       expect(api.createTemplate).toHaveBeenCalledWith({
         name: "Yoga",

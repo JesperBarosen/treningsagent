@@ -22,6 +22,7 @@ export async function restData(page: Page, over: Partial<Record<"sessions" | "pl
 
 type Row = Record<string, unknown> & { id: number; date: string; sport: string; climbs?: Record<string, unknown>[] };
 const sessions: Row[] = DAY3.sessions;
+export const DAY_SESSIONS = sessions;
 /** 23 December with a run after the climb, each with a name that is wider than its column. */
 const twoLong = [
   ...sessions.map((s) => (s.date === "2026-12-23" ? { ...s, template: LONG_NAME, notes: LONG_NAME, tags: ["tired", "sore"], climbs: s.climbs?.map((c, i) => (i % 3 ? c : { ...c, gym: LONG_NAME, notes: "Left foot first, then the high hold" })) } : s)),

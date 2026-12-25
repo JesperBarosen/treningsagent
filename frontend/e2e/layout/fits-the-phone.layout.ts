@@ -398,12 +398,12 @@ test("Log forms: a long template name truncates; the editor's sticky header stay
 
   await page.getByRole("button", { name: new RegExp(`^${LONG_TEMPLATE}`) }).click();
   const header = page.getByTestId("editor-header");
-  await expect(header.getByRole("heading", { name: "Edit template" })).toBeVisible();
+  await expect(header.getByRole("heading", { name: "Edit log form" })).toBeVisible();
   await page.locator("main#main").evaluate((el) => el.scrollTo(0, el.scrollHeight));
   const h = (await header.boundingBox())!;
   expect(h.y, "the editor header sticks to the top").toBeGreaterThanOrEqual(-1);
   await expect(header.getByRole("button", { name: "Cancel" })).toBeInViewport();
-  await expect(header.getByRole("button", { name: "Save template" })).toBeInViewport();
+  await expect(header.getByRole("button", { name: "Save form" })).toBeInViewport();
   await expectFits(page, "Template editor");
   await expectTapTargets(page, "Template editor");
 });

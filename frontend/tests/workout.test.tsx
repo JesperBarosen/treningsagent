@@ -348,7 +348,7 @@ describe("exercises in the log form editor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add exercise" }));
     fireEvent.change(screen.getByLabelText("Exercise 2"), { target: { value: "Lat pulldown" } });
     fireEvent.click(screen.getByLabelText("Log RPE for each set"));
-    fireEvent.click(screen.getByRole("button", { name: "Save template" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save form" }));
     await waitFor(() => expect(api.updateTemplate).toHaveBeenCalled());
     expect(api.updateTemplate.mock.calls[0][1].fields[0]).toMatchObject({
       type: "exercises",

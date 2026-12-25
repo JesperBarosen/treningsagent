@@ -276,6 +276,14 @@ describe("Plan rules", () => {
     expect(taper.querySelector("[data-big-number]")).toHaveTextContent("1 week");
     expect(screen.getByRole("heading", { level: 3, name: "Longest run" }).closest("li")!.querySelector("[data-big-number]")).toBeNull();
   });
+
+  it("shows an approved half per cent, never another number of the same sentence", async () => {
+    // The text of backend/plans.py when the user approved 12.5 %.
+    const text = "weekly running distance at most 12.5% above the last full (not lighter) week. Up to 30%, over one week or over two, only if you ask to build faster, and never with pain or a recent injury (at most 10% with pain or a recent injury).";
+    api.getResearchRules.mockResolvedValue({ rules: { L1b: { ...RULES.L1a, text } } });
+    render(<RulesView />);
+    expect((await screen.findByRole("heading", { level: 3, name: "Weekly running" })).closest("li")!.querySelector("[data-big-number]")).toHaveTextContent("12.5%");
+  });
 });
 
 describe("Gyms", () => {
@@ -323,5 +331,19 @@ describe("Log forms and Exercises", () => {
     await click(screen.getByText("Archived (1)"));
     await click(screen.getByRole("button", { name: /Restore/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Old pull was not restored. Try again.");
+  });
+
+  it("shows no weight when one form counts in kg and another in lb", async () => {
+    const form = (id: number, load_unit: "kg" | "lb") => ({ ...TEMPLATE, id, sport: "strength", fields: [{ key: "sets", label: "Exercises", type: "exercises", load_unit, options: [{ value: "ex_7", label: LONG }] }] }) as unknown as Template;
+    const session = { id: 1, date: "2026-12-18", sport: "strength", duration_min: 40, effort: 6, fields: [{ key: "sets", type: "exercises", value: [{ exercise: "ex_7", sets: [{ reps: 5, load: 70 }] }] }] } as unknown as Session;
+    api.getSessions.mockResolvedValue([session]);
+    api.getTemplates.mockResolvedValue({ templates: [form(5, "kg")] });
+    const { unmount } = render(<ExercisesView />);
+    expect(await screen.findByText("70")).toBeInTheDocument();
+    unmount();
+    api.getTemplates.mockResolvedValue({ templates: [form(5, "kg"), form(6, "lb")] });
+    render(<ExercisesView />);
+    await screen.findByRole("button", { name: new RegExp(`^${LONG}`) });
+    expect(screen.queryByText("70")).toBeNull();
   });
 });

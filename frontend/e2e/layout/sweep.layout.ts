@@ -173,6 +173,15 @@ test("finds a planted fault of each kind", async ({ page, baseURL }) => {
   // Its page is behind it, a chart's text too. In the dialog that text counts.
   const chart = '<svg width="80" height="30"><text y="20" fill="#555b66">870</text></svg>';
   expect(await dialog(chart)).toMatch(/contrast: "870"/);
+  // A question over a run: the question is on top, also what is below its first screen.
+  await page.evaluate(() => {
+    const run = document.createElement("div");
+    run.id = "planted-run";
+    run.setAttribute("data-moment-scroll", "");
+    document.body.append(run);
+  });
+  expect(await dialog('<div style="height:900px"></div><p style="color:#555b66">Far down</p>')).toMatch(/contrast: "Far down"/);
+  await page.evaluate(() => document.querySelector("#planted-run")!.remove());
   await page.evaluate((h) => { const b = document.createElement("div"); b.id = "behind"; b.style.cssText = "position:fixed;top:0;left:0"; b.innerHTML = h; document.querySelector("main")!.prepend(b); }, chart);
   expect(await dialog('<button style="width:88px;height:48px">Fine</button>')).toBe("");
   await page.evaluate(() => document.querySelector("#behind")!.remove());

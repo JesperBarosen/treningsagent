@@ -36,9 +36,10 @@ function lastTime(e: Exercise, history: History, templates: Template[]): { value
   if (!last || !sets.length) return null;
   const load = Math.max(...sets.map((s) => s.load ?? 0));
   if (load <= 0) return { value: String(Math.max(...sets.map((s) => s.reps))), unit: "reps", date: last.date };
-  // The unit is the log form's. Without the form there is no telling kg from lb.
-  const field = templates.flatMap((t) => t.fields).find((f) => f.type === "exercises" && f.options?.some((o) => o.value === e.value));
-  return field?.load_unit ? { value: String(load), unit: field.load_unit, date: last.date } : null;
+  // The unit is the log form's. Without a form, or with one in kg and one in lb, there is no telling.
+  const fields = templates.flatMap((t) => t.fields).filter((f) => f.type === "exercises" && f.options?.some((o) => o.value === e.value));
+  const units = [...new Set(fields.map((f) => f.load_unit))];
+  return units.length === 1 && units[0] ? { value: String(load), unit: units[0], date: last.date } : null;
 }
 
 type Editing = { exercise: Exercise | null; name: string; templateIds: number[] };

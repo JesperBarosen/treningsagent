@@ -3,7 +3,7 @@ import { mockApi } from "../mock-api";
 import { answer, BREAK } from "./every-day-states";
 import { cut, wide } from "./cut";
 import { sessionCookie } from "./mock-auth";
-import { DAY, REST_STATES, restData } from "./rest-states";
+import { DAY, DAY_SESSIONS, REST_STATES, restData } from "./rest-states";
 
 // Sessions, the Dashboard and Your week (docs/sessions/okt-8.md, R2, R5 and R6):
 // real keys, real widths and text at 200 %.
@@ -92,7 +92,13 @@ test("open a climb, edit it, keep it, delete it, at 375 and 1280 px", async ({ p
     await page.setViewportSize({ width, height: 800 });
     const calls: string[] = [];
     await answer(page, "/sessions/*", {});
-    page.on("request", (r) => { if (/\/sessions\/\d+$/.test(r.url()) && r.method() !== "OPTIONS") calls.push(r.method()); });
+    // As the server: a deleted session is gone from the next list.
+    let gone: number | null = null;
+    await page.route(/\/sessions(\?|$)/, async (route) => {
+      if (route.request().method() !== "GET" || route.request().resourceType() === "document") return route.fallback();
+      await route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: DAY_SESSIONS.filter((s) => s.id !== gone) });
+    });
+    page.on("request", (r) => { if (/\/sessions\/\d+$/.test(r.url()) && r.method() !== "OPTIONS") { calls.push(r.method()); gone = Number(r.url().split("/").at(-1)); } });
     await go(page, "/sessions");
     const row = page.getByRole("button", { name: /^Climbing on/ }).first();
     await row.click();
@@ -112,9 +118,31 @@ test("open a climb, edit it, keep it, delete it, at 375 and 1280 px", async ({ p
     await sheet.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(calls).toEqual(["DELETE"]);
-    // Not to the page's body: the row that was deleted is the one that had it.
-    expect(await page.evaluate(() => document.activeElement?.tagName), `${width} px`).not.toBe("BODY");
+    // The row that had the focus is gone: go on from the list's title, not from the page's body.
+    await expect(page.locator("[data-list-title]"), `${width} px`).toBeFocused();
     page.removeAllListeners("request");
+  }
+});
+
+test("after the last session is deleted, or when the reload fails, the keyboard stays on the page", async ({ page }) => {
+  for (const fails of [false, true]) {
+    let deleted = false;
+    await answer(page, "/sessions/*", {});
+    await page.route(/\/sessions(\?|$)/, async (route) => {
+      if (route.request().method() !== "GET" || route.request().resourceType() === "document") return route.fallback();
+      const headers = { "access-control-allow-origin": "*" };
+      if (deleted && fails) return route.fulfill({ status: 500, headers, json: { detail: "down" } });
+      await route.fulfill({ headers, json: deleted ? [] : DAY_SESSIONS.filter((s) => s.sport === "climbing").slice(-1) });
+    });
+    await go(page, "/sessions");
+    await page.getByRole("radio", { name: "List" }).click();
+    await page.getByRole("button", { name: /^Climbing on/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Climbing" });
+    await sheet.getByRole("button", { name: "Delete session" }).click();
+    deleted = true;
+    await sheet.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(fails ? page.getByRole("button", { name: "Try again" }) : page.getByText("sessions so far")).toBeVisible();
+    expect(await page.evaluate(() => { const el = document.activeElement; return !!el?.closest("main") && el.tagName !== "MAIN"; }), fails ? "the reload fails" : "the last one").toBe(true);
   }
 });
 

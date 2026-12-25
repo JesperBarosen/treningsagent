@@ -123,7 +123,7 @@ export const YOU_STATES: Record<string, PageState[]> = {
     { name: "own forms, and two picked", before: youData, reach: async (p) => { await button(p, "Fingerboard"); await button(p, "Intervals"); await expect(p.getByRole("button", { name: "Add 2" })).toBeVisible(); } },
     { name: "a form that was not added", before: noSave("/templates/*"), reach: async (p) => { await button(p, "Fingerboard"); await button(p, "Add 1"); await alert(p); } },
     { name: "long names, and an old one", before: (p) => youData(p, { "/templates": longForms }), reach: (p) => p.getByText("Archived (1)").click() },
-    { name: "the editor with every field open once", before: noSave("/templates/*", { "/templates": longForms }), reach: async (p) => { await button(p, /^Donau/); await button(p, /^Exercises/); await button(p, "Save template"); await alert(p); } },
+    { name: "the editor with every field open once", before: noSave("/templates/*", { "/templates": longForms }), reach: async (p) => { await button(p, /^Donau/); await button(p, /^Exercises/); await button(p, "Save form"); await alert(p); } },
     { name: "the editor, a running form with a new sets field", before: youData, reach: async (p) => { await button(p, "Make your own form"); await p.getByRole("radio", { name: "Run" }).click(); await button(p, "Add field"); await button(p, /^Sets/); await button(p, "Add column"); } },
     { name: "the editor, a new number field", before: youData, reach: async (p) => { await button(p, "Make your own form"); await button(p, "Add field"); await button(p, /^Number/); await button(p, "Reps"); } },
     { name: "the kinds of field", before: youData, reach: async (p) => { await button(p, "Make your own form"); await button(p, "Add field"); } },

@@ -28,12 +28,12 @@ export function ruleName(code: string): string {
 
 /** Where each rule's own number stands in the server's text. */
 const NUMBER: Record<string, RegExp> = {
-  L1a: /\bmore than (\d+)(%)/,
-  L1b: /\bat most (\d+)(%)/,
+  L1a: /\bmore than (\d+(?:\.\d+)?)(%)/,
+  L1b: /\bat most (\d+(?:\.\d+)?)(%)/,
   L2: /\bevery (\d+)(st|nd|rd|th) week/,
-  L2b: /\bat most (\d+)(%)/,
+  L2b: /\bat most (\d+(?:\.\d+)?)(%)/,
   L3: /\bat most (\d+) (weeks?)\b/,
-  L8: /\babout (\d+)(%)/,
+  L8: /\babout (\d+(?:\.\d+)?)(%)/,
 };
 
 /** The number that leads a rule ("10%", "4th", "2 weeks"), read from the server's

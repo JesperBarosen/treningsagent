@@ -10,6 +10,7 @@ import type { Page } from "@playwright/test";
 import sharp from "sharp";
 
 /** What scrolls inside a screen that covers the page: a dark moment, the workout, a dialog.
+ *  The last one is on top: a question over a run comes after the run.
  *  Behind a modal dialog the browser makes the page inert, so there only the dialog is measured. */
 const COVERS = "[data-moment-scroll], [data-workout-scroll], dialog:modal";
 
@@ -26,7 +27,7 @@ export async function faults(page: Page): Promise<string[]> {
   // The rest is measured with the whole page in view, so one picture holds all of it.
   const phone = page.viewportSize()!;
   const height = await page.evaluate((covers) => {
-    const cover = document.querySelector(covers);
+    const cover = [...document.querySelectorAll(covers)].at(-1);
     cover?.scrollTo(0, 0);
     if (cover) return window.innerHeight + cover.scrollHeight - cover.clientHeight;
     const main = document.querySelector("main");
@@ -41,7 +42,7 @@ export async function faults(page: Page): Promise<string[]> {
     if (height > phone.height) await page.setViewportSize({ width: phone.width, height });
     await settle(page);
     // A number that follows the screen's height grew with it.
-    const more = await page.evaluate((covers) => { const el = document.querySelector(covers); return el ? el.scrollHeight - el.clientHeight : 0; }, COVERS);
+    const more = await page.evaluate((covers) => { const el = [...document.querySelectorAll(covers)].at(-1); return el ? el.scrollHeight - el.clientHeight : 0; }, COVERS);
     if (more > 0) await page.setViewportSize({ width: phone.width, height: Math.max(height, phone.height) + more });
     await settle(page);
     found.push(...(await smallTargets(page)), ...(await faintText(page)));
@@ -65,7 +66,7 @@ async function settle(page: Page) {
 async function sideways(page: Page): Promise<string[]> {
   return page.evaluate((covers) => {
     const out: string[] = [];
-    for (const el of [document.documentElement, document.querySelector("main"), document.querySelector(covers)]) {
+    for (const el of [document.documentElement, document.querySelector("main"), [...document.querySelectorAll(covers)].at(-1)]) {
       if (!el || el.scrollWidth <= el.clientWidth) continue;
       const edge = el.getBoundingClientRect().left + el.clientWidth + 0.5;
       const widest = [...el.querySelectorAll("*")].find((c) => {

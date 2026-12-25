@@ -196,7 +196,7 @@ describe("measures in the template editor", () => {
     fireEvent.click(picks.getByRole("button", { name: /Custom/ }));
     fireEvent.change(screen.getByLabelText("Measure 3 name or unit"), { target: { value: "rounds" } });
     fireEvent.click(screen.getByRole("button", { name: "Move rounds up" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save template" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save form" }));
     await waitFor(() => expect(api.updateTemplate).toHaveBeenCalled());
     const rest = api.updateTemplate.mock.calls[0][1].fields.find((f: { key?: string }) => f.key === "rest");
     expect(rest.measures).toEqual([

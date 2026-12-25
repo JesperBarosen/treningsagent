@@ -53,7 +53,7 @@ const TYPE_INFO: Record<FieldType, { name: string; about: string }> = {
   boolean: { name: "Yes or no", about: "A switch, e.g. “Any finger pain?”" },
   text: { name: "Text", about: "A short note in its own field" },
   sets: { name: "Sets × reps × load", about: "Rows of sets, reps or seconds, load and up to 2 extra columns" },
-  climbs: { name: "Climbs", about: "Grade chips with your gyms. Climb templates only" },
+  climbs: { name: "Climbs", about: "Grade chips with your gyms. Climb forms only" },
   exercises: { name: "Exercises", about: "Your exercise list. Logging opens a workout screen with a row per set" },
 };
 
@@ -382,7 +382,7 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
   }, []);
 
   const left = TEMPLATE_NAME_MAX - draft.name.length;
-  const title = draft.id === null ? "New template" : "Edit template";
+  const title = draft.id === null ? "New log form" : "Edit log form";
   return (
     <form
       id="template-form"
@@ -410,7 +410,7 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
           Cancel
         </Button>
         <h1 className="min-w-min flex-1 text-center text-lg leading-6 font-semibold">{title}</h1>
-        <Button type="submit" aria-label="Save template" disabled={!valid || busy} className="-mr-1 ml-auto px-4 py-3">
+        <Button type="submit" aria-label="Save form" disabled={!valid || busy} className="-mr-1 ml-auto px-4 py-3">
           {busy ? "Saving" : "Save"}
         </Button>
       </header>
@@ -556,7 +556,7 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
       )}
       {draft.id !== null && (
         <Button variant="text" disabled={busy} onClick={() => save({ archived: !start.archived })} className="self-start -ml-3">
-          {start.archived ? "Restore template" : "Archive template"}
+          {start.archived ? "Restore form" : "Archive form"}
         </Button>
       )}
     </form>

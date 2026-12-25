@@ -11,8 +11,12 @@ import { forgetLiveOwner } from "@/lib/live-session";
 import { Avatar } from "./avatar";
 import { Wordmark } from "./logo";
 
-/** A tab is current on its own page and the pages under it (/plan/proposal, /you/profile). */
+/** The pages that open from You and go back to it, with an address of their own. */
+const FROM_YOU = ["/dashboard", "/account", "/gyms", "/templates", "/exercises"];
+
+/** A tab is current on its own page and the pages under it (/plan/proposal, /you/profile, /gyms). */
 export function isCurrent(href: string, pathname: string): boolean {
+  if (href === "/you" && FROM_YOU.includes(pathname)) return true;
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 

@@ -95,12 +95,13 @@ export function SessionsView() {
     return () => controller.abort();
   }, [load]);
 
-  // A deleted session took its row, and the focus with it: go on from the list's title.
+  // A deleted session took its row, and the focus with it: go on from the list's
+  // title, or from the page when there is no list left.
   useEffect(() => {
     if (!changed.current) return;
     changed.current = false;
     if (document.activeElement && document.activeElement !== document.body) return;
-    page.current?.querySelector<HTMLElement>("[data-list-title], h1")?.focus();
+    (page.current?.querySelector<HTMLElement>("[data-list-title]") ?? page.current)?.focus();
   }, [state]);
 
   function retry() {
@@ -122,7 +123,7 @@ export function SessionsView() {
 
   if (state.status === "error") {
     return (
-      <div className="pb-12">
+      <div ref={page} tabIndex={-1} className="pb-12 outline-none">
         {header(false)}
         <ErrorState offline={state.error.status === null} message={state.error.message} onRetry={retry} />
       </div>
@@ -163,7 +164,7 @@ export function SessionsView() {
   const chips = <ChipRow label="Show" testId="sport-filter" options={FILTERS} value={filter} onChange={setFilter} />;
 
   return (
-    <div ref={page} className="pb-12">
+    <div ref={page} tabIndex={-1} className="pb-12 outline-none">
       {header(true)}
 
       {view === "calendar" ? (
@@ -260,7 +261,7 @@ const EXAMPLES: [Sport, string][] = [
 /** Nothing logged yet: the number is 0, and what to do about it. */
 function NoSessions({ pageRef }: { pageRef: React.RefObject<HTMLDivElement | null> }) {
   return (
-    <div ref={pageRef} className="flex flex-col gap-4 pb-12">
+    <div ref={pageRef} tabIndex={-1} className="flex flex-col gap-4 pb-12 outline-none">
       <PageHeader title="Sessions" />
       <div className="-mt-1 -ml-1 md:-ml-2">
         <BigNumber size="hero" value="0" caption={<span className="pl-1 md:pl-2">sessions so far</span>} />
