@@ -25,3 +25,4 @@ One line per `/ship` run, written on its last branch, so the minutes run to the 
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-23 | 6 | 8 | 10 | 54 | 18 | none |
 | 2026-12-25 | 7 | 9 | 12 | 89 | 48 | Low memory on the PC stopped one step in the checks of PR 2; next continued it. After PR 1 the user asked to merge each green PR without a word per PR; done stayed. |
+| 2026-12-25 | 8 | 3 | 4 | 19 | 3 | okt/8: merge conflict |
