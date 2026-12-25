@@ -632,7 +632,7 @@ function FieldCard({
               <input type="checkbox" checked={Boolean(f.required)} onChange={(e) => onChange({ required: e.target.checked })} className="size-5 accent-accent" />
             </label>
           )}
-          <Button variant="ghost" onClick={onRemove} className="-ml-3 self-start text-danger">
+          <Button variant="danger" onClick={onRemove} className="-ml-3 self-start">
             {f.saved ? "Archive field" : "Remove field"}
           </Button>
         </div>

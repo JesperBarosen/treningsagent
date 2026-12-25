@@ -5,7 +5,7 @@
 //   node .claude/statusline.mjs [input.json]   (a file argument is for tests)
 import fs from "node:fs";
 import path from "node:path";
-import { inboxDir } from "../scripts/agent-team/lib.mjs";
+import { inboxDir, writeJson } from "../scripts/agent-team/lib.mjs";
 
 async function read() {
   if (process.argv[2]) return fs.readFileSync(process.argv[2], "utf8");
@@ -28,11 +28,7 @@ const fiveHour = input.rate_limits?.five_hour?.used_percentage;
 // Without a number, the old file stays: its "at" shows how old it is.
 if (Number.isFinite(week)) {
   try {
-    fs.mkdirSync(inboxDir(), { recursive: true });
-    fs.writeFileSync(
-      path.join(inboxDir(), "usage.json"),
-      JSON.stringify({ at: new Date().toISOString(), seven_day_used_percentage: week, five_hour_used_percentage: fiveHour ?? null }) + "\n",
-    );
+    writeJson(path.join(inboxDir(), "usage.json"), { at: new Date().toISOString(), seven_day_used_percentage: week, five_hour_used_percentage: fiveHour ?? null });
   } catch {
     // A status line must never fail on a full disk or a locked file.
   }

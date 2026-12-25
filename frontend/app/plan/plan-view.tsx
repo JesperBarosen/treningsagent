@@ -98,7 +98,7 @@ export function PlanView() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [ended, setEnded] = useState<string | null>(null);
   const [view, setView] = useState<"days" | "weeks">("days");
-  const [why, setWhy] = useState<PlannedSession | null>(null);
+  const [asked, setAsked] = useState<PlannedSession | null>(null);
 
   const fetchPlan = useCallback(async () => {
     try {
@@ -147,6 +147,8 @@ export function PlanView() {
     return <ErrorState offline={load.offline} message={load.message} onRetry={() => void fetchPlan()} />;
   }
   const { plan, goal } = load;
+  // As the last load gave it: the page can be older than a note the user just deleted.
+  const why = asked && (plan?.sessions.find((s) => s.id === asked.id) ?? asked);
   if (!plan) {
     return (
       <div>
@@ -232,12 +234,20 @@ export function PlanView() {
           {loadChoiceLine(plan.load_choice)}
         </p>
       )}
+      {plan.load_now && (
+        <div {...SENSITIVE} data-testid="load-now" className="mt-3 rounded-md bg-elevated px-3 pt-3 pb-1 text-sm">
+          <p>{plan.load_now.text} The plan stays as it is until you change it.</p>
+          <Link href="/coach" className="inline-flex min-h-11 items-center font-bold text-accent">
+            Ask the coach for a shorter week
+          </Link>
+        </div>
+      )}
 
       {/* Days (#184) is a timeline from yesterday to next week; Weeks is the week-by-week view (#118). */}
       <Segmented label="View" className="mt-4 w-48" options={[...VIEWS]} value={view} onChange={setView} />
 
       {view === "days" ? (
-        <PlanDays plan={plan} today={today} onLog={logPlanned} onStart={startPlanned} onWhy={setWhy} />
+        <PlanDays plan={plan} today={today} onLog={logPlanned} onStart={startPlanned} onWhy={setAsked} />
       ) : (
         <PlanCalendar
           startDate={plan.start_date}
@@ -247,7 +257,7 @@ export function PlanView() {
           today={today}
           current={current}
           onLog={logPlanned}
-          onWhy={setWhy}
+          onWhy={setAsked}
         />
       )}
 
@@ -255,7 +265,7 @@ export function PlanView() {
         <WhySessionSheet
           session={why}
           kind={plan.week_meta.find((w) => w.index === why.week)?.kind ?? null}
-          onClose={() => setWhy(null)}
+          onClose={() => setAsked(null)}
         />
       )}
 
@@ -284,13 +294,13 @@ export function PlanView() {
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="ghost" className="text-accent" onClick={() => setConfirming(plan.status === "paused" ? "resume" : "pause")}>
+          <Button variant="accent" onClick={() => setConfirming(plan.status === "paused" ? "resume" : "pause")}>
             {plan.status === "paused" ? "Resume plan" : "Pause plan"}
           </Button>
-          <Button variant="ghost" className="text-accent" onClick={() => setConfirming("finish")}>
+          <Button variant="accent" onClick={() => setConfirming("finish")}>
             Finish plan
           </Button>
-          <Button variant="ghost" className="text-accent" onClick={() => setConfirming("leave")}>
+          <Button variant="accent" onClick={() => setConfirming("leave")}>
             Leave plan
           </Button>
         </div>

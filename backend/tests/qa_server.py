@@ -18,11 +18,17 @@ The coach picks its script from a word in the message:
     draft     a draft card (draft_session), 10 km today
     log       logs a session with log_session; needs auto_save
     research  a reply with a citation chip, from the real library search
+    remember  a note card (propose_note): "Sleeps badly before night shifts"
+    recall    the notes the coach was given in this turn, or "No notes."
+    profile   the training profile the coach was given, or "No profile."
     slow      waits 8 seconds, then a plain reply
     refuse    Claude declines: the turn is not stored
     error     the Claude API fails: 502
     anything else: "Reply N: <message>", where N counts the user's messages and
     card notes the coach was sent, so a lost history shows as a lower N.
+
+For "Why this session?": POST /plans with source "coach" and, in `context`,
+{"note_ids": [id], "claim_ids": ["bosquet-2007:c1"]} gives every session a why.
 
 Break the storage: POST /qa/storage {"broken": "save"} makes storing fail,
 "all" makes loading fail too (as before the migration has run), null repairs it.
@@ -68,7 +74,7 @@ class ScriptedCoach:
     def with_options(self, **_):
         return self
 
-    def create(self, *, messages: list[dict], **_) -> BetaMessage:
+    def create(self, *, messages: list[dict], system=(), **_) -> BetaMessage:
         said = [m["content"] for m in messages if m["role"] == "user" and isinstance(m["content"], str)]
         words = set(re.findall(r"[a-z]+", said[-1].lower()))
         last = messages[-1]["content"]
@@ -86,6 +92,15 @@ class ScriptedCoach:
                 self._call("draft_session", run)
         if "log" in words:
             return self._message("end_turn", say("Your run is logged.")) if results else self._call("log_session", run)
+        if "remember" in words:
+            return self._message("end_turn", say("I suggest noting that. Tap Save if you want it.")) if results else \
+                self._call("propose_note", {"text": "Sleeps badly before night shifts", "kind": "reaction"})
+        if "recall" in words:
+            block = re.search(r"<coach_notes>\n(.*)\n</coach_notes>", "".join(b["text"] for b in system), re.S)
+            return self._message("end_turn", say(block[1] if block else "No notes."))
+        if "profile" in words:
+            block = re.search(r"The user's training profile[^\n]*\n(.*?)\nUse it instead", "".join(b["text"] for b in system), re.S)
+            return self._message("end_turn", say(block[1] if block else "No profile."))
         if "research" in words:
             if not results:
                 return self._call("search_research", {"query": "taper volume before a race", "sport": "running"})

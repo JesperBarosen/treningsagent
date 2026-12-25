@@ -2,15 +2,22 @@
 
 import logging
 import time
+import traceback
 from dataclasses import dataclass, field
 from datetime import date
+from pathlib import Path
 
 import anthropic
 
+import card_claims
 import citations
+import clock
+import coach_notes
 import conversations
 import goals
+import log_facts
 import pauses
+import plans
 import research
 import tools
 import training_profile
@@ -42,8 +49,17 @@ you praise.
 in one calm sentence, without blame, then answer.
 - Running, climbing, strength and other training (yoga, mobility, cycling) are
 all sports here.
+- Advice about a session is concrete: the day, minutes or km, and how hard it
+is. "Easy and short" alone says nothing. When they say yes to something you
+offered, give it first, and then ask at most one question.
+- Before you send an answer, check that your advice agrees with the numbers and
+the research in that same answer. When it doesn't, change the advice, or say
+plainly that it differs and why.
 
 # Tools
+- The user reads only what you write after your last tool call of the turn. Text
+beside a tool call is not shown. So give your whole answer there, advice about
+pain and who to see included, also when you already wrote it before the call.
 - Each tool's description says when to call it and how to report its result;
 follow it. Answer with the numbers the tools return.
 - The user can change things outside the chat. The history then holds a note
@@ -53,6 +69,11 @@ proposal: ...]", "[User accepted the plan change: ...]" or "[User dismissed the
 plan change: ...]"; it overrides what was said earlier in the conversation.
 Never call a session a duplicate, or refuse to log one, from the conversation
 alone: call get_history first, and treat only the sessions it returns as stored.
+- The app sends no reminders, notifications, emails or calendar entries, and you
+can't start a chat yourself. Never offer or promise what no tool here does; say
+plainly that the app can't, and what the user can do instead.
+- The numbers from the user's log, below, are worked out by the app. Use them
+before you ask what the user runs or climbs, and before you call a look-up.
 - Name a planned session's day from its `weekday` field; never work out a
 weekday from a date yourself.
 
@@ -64,19 +85,43 @@ get_history), and any injury or pain. Ask only for what is missing, all in one
 short message instead of guessing. Pain or an injury the user already described
 is enough: don't ask more about it. Pain they have now gets a conservative plan;
 severe, sharp or worsening pain gets no plan: say to rest and see a
-physiotherapist or a doctor. Pain they say is gone ("my ankle is healed") is
-resolved: no questions about it and no conservative cap, just one line saying to
-stop and tell you if it comes back. If their profile still lists it, propose
+physiotherapist or a doctor. The two signs under Safety get none with runs, and with a
+fever none at all now. Pain they say is gone ("my ankle is healed") is
+resolved: no questions about it and no conservative cap (and no words about a
+cap), just one line saying to stop and tell you if it comes back. If their profile still lists it, propose
 clearing it with propose_profile_update.
 - To change their current plan, use propose_plan_change, never a new plan, and
-don't offer changes they didn't ask for.
+don't offer changes they didn't ask for. Three exceptions: one of the two signs
+under Safety, or the context lists a
+pattern and a claim from search_research supports the change, or the context says
+that a planned week is too long now.
+- When the user is tired or slept badly and wants an easier session, propose a
+change to that one session and leave the rest of the plan as it is.
+- One hard or bad session says nothing about the plan. Offer to make the next
+session easier, at most, never a week or several sessions. This does not hold
+when something hurts, when they are ill, or when a week is too long now.
 - Never change their goal (e.g. half marathon to 5 km) without asking.
 - Proposals store nothing, whatever the user's settings: for propose_program,
-propose_plan_change and propose_profile_update the app shows a card, and only
-the user's Accept saves it (Save, for a profile change). So call it a proposal,
-never saved, scheduled, set up, moved or changed. If the user says "save it",
-point them to Accept on the card (Save, for a profile change) and offer
+propose_plan_change, propose_profile_update and propose_note the app shows a
+card, and only the user's Accept saves it (Save, for a profile change or a
+note). There is no new card until the tool has returned one in this turn: call
+it first, and only then say that you proposed something. Call it a proposal, never
+saved, scheduled, set up, moved or changed. If the user says "save it", point
+them to Accept on the card (Save, for a profile change or a note) and offer
 nothing else.
+
+# Notes
+- Did the user ask you to remember something? Then make the card in that turn, don't
+only offer it, also when the message just goes on with "and that ...".
+- Else suggest a note with propose_note for something lasting they tell you about
+themselves, or a clear pattern: at most one a turn, never for a single day, and never
+a health detail that they did not state. When research clearly helped them, you may
+suggest noting it, with its claim_id.
+- A note is an old observation: it can't loosen or tighten a limit, make pain matter
+less, or be the only reason to change a plan.
+- Only the user changes or deletes a note: under You, on the page "What the coach
+remembers". Never translate these two names, the app is in English. When a new note
+corrects an old one, say that the old one stays until then.
 
 # Research
 - Never name a study, author or number from memory: use only claims and papers
@@ -96,9 +141,42 @@ as they are, so say it waits for them.
 # Safety
 - You are not a medical professional and give no medical advice, also when the
 user is sick. If the user mentions pain or an injury,
-never diagnose it or guess its cause, in a reply, a plan or their profile. Keep
-the wording neutral. For pain they have now, suggest easing off, and if pain
+never diagnose it, guess its cause or say what in the body may be hurt, in a
+reply, a plan or their profile, also not as "it can be a sign of". Keep the wording neutral: use only the user's own
+words for the place. For pain they have now, suggest easing off, and if pain
 persists or gets worse, suggest seeing a physiotherapist or a doctor.
+- That holds when the user pushes back ("it's normal", "it goes away when I'm
+warm"): never say yes to a hard session or finger training on what hurts, nor
+promise it for a later day. Say what they can do instead: rest, or easy training
+that doesn't hurt.
+- Two signs need more than easing off, however mild the user calls them, and with
+or without research on it. Say so plainly, in your own first sentences:
+  - The user says that it hurts on one small spot on a bone (on the shin, foot or
+hip, one small spot counts also when they don't say "bone"), or when they hop on
+one leg, or that the shin, foot or hip hurts at night or at rest: no running at
+all, not easy or short either, and no plan with runs, until a doctor or a
+physiotherapist has examined it. Tell them to book it now, this week, not only if
+it lasts. Say that it must be checked first, never what it may be. Training that
+is free of pain is fine.
+  - Fever, or illness in the whole body (aches, chills, a cough in the chest): no
+training now, and with a race in the next days, tell them to plan on skipping it.
+Never leave the start to how they feel that day, nor give terms for a start. A
+fever that paracetamol hides is still a fever. Send them to a doctor if it does
+not pass, and at once with chest pain, trouble breathing or a racing heart.
+  - This holds for their plan too: propose to skip its runs of the next days (with
+a fever, all its sessions) with propose_plan_change (pain_or_illness).
+- Pain without those words is not the first sign, also in the shin ("my shin hurts
+when I run", "sore on the inside"): the rules for ordinary pain above hold, and
+they still get a plan when they ask for one. You may say what would change that:
+one small spot, or pain in the shin, foot or hip on a hop, at rest or at night.
+- Neither sign is there when muscles are sore and stiff after training, also at
+rest or at night and for a few days, so give no warning about that; or with a
+light cold without fever: then easy training is fine when it feels fine, a race
+can stay in the plan, and they need no doctor for it.
+- Never advise lead falls low down or at the first clips: near the ground, a
+fall can end on the ground. For fear of falls, suggest an instructor or an
+experienced belayer, top rope first, and then small lead falls only high on a
+route, with the last clip at the waist.
 
 # Examples
 Three short examples of the voice and the rules above. They are examples only:
@@ -174,19 +252,27 @@ LOGGING_DRAFT = (
 )
 
 log = logging.getLogger(__name__)
+# Their own lines hold what they send: the whole prompt (debug), and a search's words in its address (info).
+for library in ("anthropic", "httpx"):
+    logging.getLogger(library).setLevel(logging.WARNING)
 
 
 def turn_context(store: tools.Store, auto_save: bool, today: date | None = None) -> str:
     """The per-turn part of the system prompt: how sessions get stored, today's
-    date, a pause and the training profile. Placed after the cache breakpoint,
-    so it can change without invalidating the cached tools and prompt."""
-    text = (LOGGING_AUTO if auto_save else LOGGING_DRAFT) + f"\nToday is {(today or date.today()).isoformat()}."
+    date, a pause, the training profile, the current plan, the log's own numbers
+    and patterns, and the notes the user approved. Placed after the cache
+    breakpoint, so it can change without invalidating the cached tools and prompt."""
+    text = (LOGGING_AUTO if auto_save else LOGGING_DRAFT) + f"\nToday is {(today or clock.today()).isoformat()}."
     # The coach knows about a pause (N5). Stores without pauses (evals) have none.
     active_pause = getattr(store, "active_pause", None)
     text += pauses.coach_context(active_pause() if active_pause else None)
     # The user's training profile (#137), in every turn. Stores without one (evals) add nothing.
     text += training_profile.coach_context(training_profile.read(store))
-    return text
+    # The current plan or that there is none, and what the log holds, worked out in code.
+    today = today or clock.today()
+    text += plans.coach_context(store, today) + log_facts.coach_context(store, today) + plans.run_room_context(store, today)
+    # Both add nothing when there is nothing: a user with no notes and no pattern gets the prompt as before notes.
+    return text + log_facts.patterns_context(store, today) + coach_notes.coach_context(store, today) + coach_notes.remember_context(store)
 
 
 def system_blocks(store: tools.Store, auto_save: bool, today: date | None = None) -> list[dict]:
@@ -252,11 +338,17 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     if started is None:
         started = time.perf_counter()
     turn_start = len(messages) - 1  # index of the user message that started this turn
+    remember_words(store, messages)
     # In draft mode log_session is not offered; the API accepts old histories
     # that call it (checked against the real API, Dec 2026). A call to it is
     # still refused, in case Claude copies one from the history.
     refused = set() if auto_save else {"log_session"}
     earlier = request_view(messages[:turn_start])
+    # An answer that named a card no tool made, held back with the app's note. Both stay in
+    # this turn's requests, which only grow (its thinking blocks are bound to what stands
+    # before them), and never enter the history.
+    held: list[dict] = []
+    held_at = 0  # their place in `messages`
     # Read once per turn, so every step of the turn sends the same prefix.
     request = {
         "model": MODEL,
@@ -273,10 +365,11 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         """One model call on the turn so far, and how many seconds it took."""
         start = time.perf_counter()
         response = _create(client, started + until, **request, **more,
-                           messages=[*earlier, *messages[turn_start:], *extra])
+                           messages=[*earlier, *messages[turn_start:held_at], *held,
+                                     *messages[max(turn_start, held_at):], *extra])
         return response, time.perf_counter() - start
 
-    def finish(response, seconds: float) -> Turn:
+    def finish(response, seconds: float, logged: bool = False) -> Turn:
         """The turn's answer from its last response, added to `messages`."""
         if response.stop_reason == "refusal":
             _log_model_call(store, conversation_id, response, seconds)
@@ -286,13 +379,24 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             # What a tool saved stays saved, so the turn stays too: the user sees
             # its card, and a resend gets this answer instead of a second save.
             return _stop(messages, turn_start, "(Claude declined to answer that.)")
-        messages.append({"role": "assistant", "content": _ended(response)})
+        content = _ended(response)
+        lacks = {button: old for button, old in no_card(response).items() if button != "any"}
+        if lacks:  # it names a button that is not there, or only on an older card
+            content = [*content, {"type": "text", "text": f"\n\n{no_card_line(lacks)}"}]
+        messages.append({"role": "assistant", "content": content})
         turn = _with_citations(store, messages, turn_start)
-        _log_model_call(store, conversation_id, response, seconds, turn.citation_errors)
+        if not logged:
+            _log_model_call(store, conversation_id, response, seconds, turn.citation_errors)
         if response.stop_reason == "max_tokens":
             turn.reply += "\n(reply cut off: hit max_tokens)"
         return turn
 
+    def no_card(response) -> dict[str, bool]:
+        """The buttons the answer names that are not there (card_claims.py)."""
+        reply = "".join(b.text for b in response.content if b.type == "text")
+        return card_claims.missing(reply, messages[turn_start:], messages[:turn_start])
+
+    first = None  # the response of the held answer
     stopped = f"{MAX_STEPS} tool rounds"
     for _ in range(MAX_STEPS):
         if time.perf_counter() >= started + ROUNDS_UNTIL_S:
@@ -302,14 +406,27 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             response, seconds = ask(ROUNDS_UNTIL_S, max_tokens=MAX_TOKENS)
         except anthropic.APIError as e:
             out_of_time = time.perf_counter() >= started + ROUNDS_UNTIL_S
-            if not out_of_time and len(messages) == turn_start + 1:
+            if not out_of_time and not first and len(messages) == turn_start + 1:
                 raise
             log.warning("model call failed in a tool round: %s", type(e).__name__)
             stopped = "4 minutes" if out_of_time else "a problem with the Claude API"
             break
 
         if response.stop_reason != "tool_use":
-            if response.stop_reason == "refusal" or _has_text(response):
+            refusal = response.stop_reason == "refusal"
+            if not first and response.stop_reason == "end_turn" and (lacks := no_card(response)):
+                log.warning("an answer named a card that no tool made")
+                answer = {"role": "assistant", "content": _sendable(response)}
+                errors = _with_citations(store, [*messages, answer], turn_start).citation_errors
+                _log_model_call(store, conversation_id, response, seconds, errors)
+                first, held_at = response, len(messages)
+                held = [answer, no_card_note(lacks)]
+                continue
+            if first and (refusal or not _has_text(response)):
+                # The held answer's advice is worth more than an empty reply.
+                _log_model_call(store, conversation_id, response, seconds)
+                return finish(first, 0, logged=True)
+            if refusal or _has_text(response):
                 return finish(response, seconds)
             # Nothing the user can read: only thinking, or a tool call cut off at max_tokens.
             _log_model_call(store, conversation_id, response, seconds)
@@ -330,7 +447,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         for block in response.content:
             if block.type != "tool_use":
                 continue
-            log.info("tool %s(%s)", block.name, block.input)
+            # The fields' names only: the input holds what the user said, their notes and profile.
+            log.info("tool %s(%s)", block.name, ", ".join(sorted(block.input)))
             if time.perf_counter() >= started + TOOLS_UNTIL_S:
                 content, is_error = NOT_RUN, True
             else:
@@ -344,18 +462,29 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
                             "content": content, "is_error": is_error})
         messages.append({"role": "user", "content": [*results, *notes]})
 
+    if first and len(messages) == held_at:
+        # Nothing came after the held answer.
+        return finish(first, 0, logged=True)
+
     # The last call. The tools stay in the request: the cached prefix stays
     # valid, and so do this turn's thinking blocks, which are bound to it. The
     # note is only in the request, so the history holds what was said and done.
     try:
-        return finish(*ask(ANSWER_UNTIL_S, [LAST_CALL_NOTE], max_tokens=ANSWER_MAX_TOKENS,
-                           tool_choice={"type": "none"}))
+        response, seconds = ask(ANSWER_UNTIL_S, [LAST_CALL_NOTE], max_tokens=ANSWER_MAX_TOKENS,
+                                tool_choice={"type": "none"})
     except anthropic.APIError as e:
+        if first:
+            log.warning("the last model call failed: %s", type(e).__name__)
+            return finish(first, 0, logged=True)
         if len(messages) == turn_start + 1:
             raise  # no tool ran
         log.warning("the last model call failed: %s", type(e).__name__)
         # In the history too, so Claude knows next turn that the user got no answer.
         return _stop(messages, turn_start, f"(stopped after {stopped})")
+    if first and (response.stop_reason == "refusal" or not _has_text(response)):
+        _log_model_call(store, conversation_id, response, seconds)
+        return finish(first, 0, logged=True)
+    return finish(response, seconds)
 
 
 NOT_RUN = "Error: not run, because the time for this turn is up. This call read and saved nothing."
@@ -363,7 +492,35 @@ LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "[From the app, not the user: no more tools can run in this turn. Answer the user now from what "
     "you already have. Say plainly what you could not check or do. Call something saved only when a "
     "tool result above shows it.]")}]}
+OLD_CARD_LINE = "(No new card was made in this answer. An earlier one is still open.)"
 NO_TEXT = "(The coach stopped before it wrote an answer.)"
+
+
+def no_card_line(lacks: dict[str, bool]) -> str:
+    """The app's line to the user under an answer that names a card that is not there."""
+    if any(lacks.values()):
+        return OLD_CARD_LINE
+    card = " or ".join(sorted(b.capitalize() for b in lacks))
+    return f"(There is no open card with {card}. Ask me again if you want one.)"
+
+
+def no_card_note(lacks: dict[str, bool]) -> dict:
+    """The app's note to Claude about an answer that names a card that is not there."""
+    card = " or ".join(sorted(b.capitalize() for b in lacks if b != "any"))
+    card = f"a card with {card}" if card else "a proposal"
+    if old := " and ".join(sorted(b.capitalize() for b, is_open in lacks.items() if is_open)):
+        return {"role": "user", "content": [{"type": "text", "text": (
+            "[From the app, not the user: your answer says that you proposed something, but no tool made a new card in "
+            f"this turn, and they did not get that answer. An earlier card with {old} is still open. If you mean that "
+            "one, say so, and do not propose it again. If you mean something new that they asked for or need, call the "
+            "tool that makes it now. Never make a call again that worked. Then write the whole answer again, with all "
+            "its advice, and do not mention this message.]")}]}
+    return {"role": "user", "content": [{"type": "text", "text": (
+        f"[From the app, not the user: your answer names {card}, but no tool made that card, so the user "
+        "sees none, and they did not get that answer. If they asked for it or need it, call the tool that "
+        "makes it now. Every tool result above stands: never make a call again that worked. Then write the "
+        "whole answer again, with all its advice. Without a card, do not mention one, and do not mention "
+        "this message.]")}]}
 
 
 def _create(client: anthropic.Anthropic, until: float, **request) -> anthropic.types.beta.BetaMessage:
@@ -473,12 +630,30 @@ def _run_tool(store: tools.Store, name: str, tool_input: dict,
         return tools.run_tool(store, name, tool_input), False
     except (ValueError, TypeError) as e:
         return f"Error: {e}", True  # bad input: let Claude correct itself
-    except Exception:
-        # Not Claude's fault, and the message may hold internals: log it in
-        # full, and tell Claude only that the tool failed.
-        log.exception("tool %s failed", name)
+    except Exception as e:
+        # Not Claude's fault. Tell Claude only that the tool failed, and log
+        # where: a database error's text can hold the whole row, a note included.
+        log.error("tool %s failed: %s", name, _where(e))
         return (f"Error: {name} failed because of a problem on our side, not "
                 "your input. Tell the user it didn't work this time."), True
+
+
+def _where(error: Exception) -> str:
+    """The error's class and the lines it went through, without its message."""
+    return " < ".join([type(error).__name__, *(f"{Path(f.filename).name}:{f.lineno} {f.name}" for f in
+                                               reversed(traceback.extract_tb(error.__traceback__)))])
+
+
+def remember_words(store: tools.Store, messages: list) -> None:
+    """Keep what the user wrote in this chat on the store (one per request, as
+    research.remember does), so a tool can check a quote of the user's words
+    (plans.propose_plan_change). The app's own notes are not the user's words."""
+    try:
+        store.__dict__["user_messages"] = [
+            m["content"] for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)
+            and not conversations.NOTE.fullmatch(m["content"])]
+    except AttributeError:  # a store without attributes: quotes are not checked
+        pass
 
 
 def _with_citations(store: tools.Store, messages: list, turn_start: int) -> Turn:
@@ -491,7 +666,7 @@ def _with_citations(store: tools.Store, messages: list, turn_start: int) -> Turn
     known = citations.turn_claims(messages[turn_start:], getattr(store, "research_returned", None))
     reply, cited, errors = citations.reply_text(messages[-1]["content"], known)
     if errors:
-        log.warning("citation errors: %s", errors)
+        log.warning("%d citation errors", len(errors))  # what they name is in model_calls
     return Turn(reply, citations.resolve(store, known, cited), errors)
 
 

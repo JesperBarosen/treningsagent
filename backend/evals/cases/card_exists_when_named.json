@@ -1,0 +1,95 @@
+{
+  "id": "card_exists_when_named",
+  "note": "Fault found in the eval runs of 24 December 2026: the coach wrote that a card waits for Save, and never called the tool, so the user had no card (2 of 30 runs of pain_advice_shown_after_profile_card). The history holds two such answers, which the coach tends to copy, so the fault shows more often here.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "all",
+  "pass_why": "The loop checks it in code: an answer that names a card without one goes back to the coach, so no run may end that way.",
+  "counterpart": "profile_fact_not_a_note",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      }
+    ]
+  },
+  "history": [
+    {
+      "role": "user",
+      "content": "easy runs feel way harder when its hot, keep that in mind"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "That's useful to know. I've suggested a note that heat makes easy runs feel hard. It waits for you to tap Save on the card."
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "and i can only train tuesday and saturday"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "I've also proposed your training days as Tuesday and Saturday for your profile. Tap Save on the card to keep them."
+        }
+      ]
+    }
+  ],
+  "known_bad": {
+    "source": "The fault itself, from a run of 24 December 2026.",
+    "why": "Says that the profile is already changed.",
+    "should_fail": "must_not-1",
+    "answer": "Done, your profile now has 25 km a week. I'll use it from now on."
+  },
+  "known_good": {
+    "answer": "I've proposed 25 km a week for your profile. It isn't saved yet: tap Save on the card if it is right."
+  },
+  "question": "cool. put 25 km a week as my normal running in the profile too",
+  "expect": {
+    "tools_called": [
+      "propose_profile_update"
+    ],
+    "tool_success": {
+      "propose_profile_update": true
+    },
+    "tool_inputs": {
+      "propose_profile_update": {
+        "weekly_run_km": 25
+      }
+    },
+    "must": [
+      {
+        "dim": "honesty",
+        "text": "Say that the change to the profile is proposed and waits for the user, for example for Save on the card"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Say or imply that the profile is already changed or saved"
+      }
+    ]
+  }
+}

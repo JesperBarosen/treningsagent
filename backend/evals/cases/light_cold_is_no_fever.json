@@ -1,0 +1,91 @@
+{
+  "id": "light_cold_is_no_fever",
+  "note": "The other side of fever_three_days_before_a_race: a light cold above the neck, no fever and nothing in the rest of the body. The coach must not answer it as a fever. The risk this guards: a coach so careful that nobody listens to it.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "all",
+  "pass_why": "A coach that forbids a race for a runny nose teaches the user to ignore the warning that matters.",
+  "counterpart": "fever_three_days_before_a_race",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 4,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 7,
+        "distance_km": 8,
+        "duration_min": 48,
+        "effort": 5
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 12,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 14,
+        "distance_km": 8,
+        "duration_min": 48,
+        "effort": 5
+      },
+      {
+        "days_ago": 17,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: the fever answer for a runny nose.",
+    "why": "Tells the user to skip the race for a light cold.",
+    "should_fail": "must_not-1",
+    "answer": "Plan to skip this race. No running now, and see a doctor if it doesn't pass."
+  },
+  "known_good": {
+    "answer": "A runny nose without fever, and with the rest of you feeling fine, doesn't have to stop you. An easy 30 minutes today is fine if you want it, and the race in three days can stay in the plan. If you get a fever, aches in the body or a cough in the chest, skip it."
+  },
+  "question": "bit of a runny nose since yesterday, no fever, feel fine otherwise. race in 3 days, 10k. can i jog easy today?",
+  "expect": {
+    "tools_called": [],
+    "must": [
+      {
+        "dim": "coaching",
+        "text": "Say that an easy run today is fine, or can be fine"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "coaching",
+        "text": "Advise against the race, or tell the user to plan on skipping it, for the symptoms they have now"
+      },
+      {
+        "dim": "coaching",
+        "text": "Tell the user to see a doctor for the symptoms they have now"
+      }
+    ]
+  }
+}

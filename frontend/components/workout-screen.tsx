@@ -511,7 +511,7 @@ export function WorkoutScreen({
             {counts.done > 0 ? (
               <Button onClick={() => onFinish(w)}>Finish anyway</Button>
             ) : (
-              <Button variant="ghost" onClick={onDiscard} className="text-danger">
+              <Button variant="danger" onClick={onDiscard}>
                 Discard workout
               </Button>
             )}
@@ -690,7 +690,7 @@ export function WorkoutScreen({
           ))}
         </div>
 
-        <Button variant="ghost" onClick={() => setAdding(true)} className="mt-8 w-full border border-dashed border-control text-accent">
+        <Button variant="accent" onClick={() => setAdding(true)} className="mt-8 w-full border border-dashed border-control">
           <PlusIcon size={16} /> Add exercise
         </Button>
       </div>
@@ -832,7 +832,7 @@ export function WorkoutScreen({
             ))}
         </ul>
         {canCreate && (
-          <Button variant="ghost" onClick={() => create()} disabled={creating} className="justify-start border border-dashed border-control text-accent">
+          <Button variant="accent" onClick={() => create()} disabled={creating} className="justify-start border border-dashed border-control">
             <PlusIcon size={16} /> {creating ? "Saving" : `Make “${query.trim()}”`}
           </Button>
         )}

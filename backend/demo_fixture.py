@@ -30,6 +30,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import api
+import clock
 import plans
 import research_library
 import research_load
@@ -52,7 +53,8 @@ DATE_KEYS = ["created_at", "created_on", "date", "end_date", "last_session", "st
 @contextmanager
 def fixed_today(day: date) -> Iterator[None]:
     """The backend's modules see `day` as today. Each reads `date.today()` from
-    its own `date`, so this swaps that name in all of them, and back."""
+    its own `date`, so this swaps that name in all of them, and back. The ones
+    behind the API ask clock.today() instead."""
     class Instances(type):
         def __instancecheck__(cls, value):  # a plain date is still a date
             return isinstance(value, date)
@@ -68,9 +70,11 @@ def fixed_today(day: date) -> Iterator[None]:
     before = [m.date for m in swapped]
     for m in swapped:
         m.date = FixedDate
+    real_today, clock.today = clock.today, lambda now=None: day
     try:
         yield
     finally:
+        clock.today = real_today
         for m, was in zip(swapped, before):
             m.date = was
 

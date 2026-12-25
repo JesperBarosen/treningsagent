@@ -74,7 +74,8 @@ def test_a_live_paper_has_an_automatic_grade_a_pubmed_link_and_a_trimmed_untrust
     assert top[2]["grade"] == "single trial"
     assert first["link"] == "https://pubmed.ncbi.nlm.nih.gov/90000004/"
     assert first["abstract"].startswith("<untrusted_abstract>Background Twenty trials")
-    assert first["abstract"].endswith("…</untrusted_abstract>")
+    # The results of a paper are at the end of its abstract: the last sentence is kept.
+    assert first["abstract"].endswith("Running economy changed little.</untrusted_abstract>")
     assert "<b>" not in first["abstract"] and "<h4>" not in first["abstract"]
     assert len(first["abstract"]) < europepmc.ABSTRACT_MAX + 60
     assert not any(x["grade"] in ("strong", "moderate") for x in top)

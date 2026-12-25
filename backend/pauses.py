@@ -14,6 +14,8 @@ return-to-training feature (#34) can use them.
 
 from datetime import date, timedelta
 
+import clock
+
 REASONS = ("injury", "illness", "travel", "other")
 RESUME_CHOICES = ("continue", "fresh")
 FRESH_DAYS = 28  # how long "start fresh" hides the old baseline
@@ -25,7 +27,7 @@ def validate_pause(reason: str, body_part: str | None = None, pain: int | None =
                    note: str | None = None, planned_end: str | None = None,
                    today: date | None = None) -> dict:
     """The row for a new pause starting today, or ValueError."""
-    today = today or date.today()
+    today = today or clock.today()
     details = _details(reason, body_part, pain, note, planned_end, earliest=today,
                        earliest_name="today")
     return {"start_date": today.isoformat(), **details}

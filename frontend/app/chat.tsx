@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CoachOrb } from "@/components/coach-orb";
 import { isDemo } from "@/lib/demo/mode";
 import { DemoAnswerNote, DemoSteps, useDemoReplies } from "@/components/demo/demo-chat";
@@ -13,6 +13,7 @@ import { RowMenu } from "@/components/row-menu";
 import { Button, HIT_AREA_Y, OfflineHint, Skeleton } from "@/components/states";
 import { asSession, DraftCard } from "@/components/draft-card";
 import Link from "@/components/app-link";
+import { NoteProposalCard } from "@/components/note-proposal-card";
 import { PlanChangeCard } from "@/components/plan-change-card";
 import { PlanProposalCard } from "@/components/plan-proposal-card";
 import { CitationChip, PaperSheet } from "@/components/paper-sheet";
@@ -23,6 +24,7 @@ import { changeLines } from "@/lib/profile";
 import {
   ApiError,
   applyPlanChange,
+  createNote,
   createPlan,
   createSession,
   deleteConversation,
@@ -39,6 +41,7 @@ import {
   type Citation,
   type Draft,
   type Plan,
+  type NoteProposal,
   type PlanChangeProposal,
   type PlanLink,
   type PlanProposal,
@@ -130,6 +133,9 @@ export const ruleNote = (p: RuleProposal, decision: RuleDecision) =>
     : decision === "reject"
       ? `[User chose not to use ${p.cite} (pmid:${p.pmid}) for ${p.code}. The rule is unchanged.]`
       : `[User stopped using ${p.cite} (pmid:${p.pmid}) for ${p.code}. The rule is back to its default.]`;
+/** Without the note's words: a deleted note must not live on in the chat's history. */
+export const savedMemoryNote = (id: number) => `[User saved the note (id ${id}).]`;
+export const dismissedMemoryNote = "[User dismissed the note. Nothing was stored.]";
 export const dismissedProfileNote = (u: ProfileUpdate) =>
   `[User dismissed the profile change: ${profileChange(u)}. Nothing was stored.]`;
 /** The link between a logged session and a planned one changed on its card (#117). */
@@ -192,11 +198,13 @@ export { LATEST_WAIT_MS };
 
 /** After a reload in the middle of an answer: how often the server is asked for
  *  it, and for how long from the send. Send, New chat and Delete chat are off
- *  meanwhile, so the wait is short: most answers take seconds, and the message
- *  may never have left the browser. "Send again" gets a stored answer back by its
- *  message id; only a turn that still runs after this can run twice. */
+ *  meanwhile. The server may work on one answer for 300 s (backend/vercel.json),
+ *  so "Send again" comes only after that: before it, the first answer could still
+ *  arrive and the same turn would run twice. */
 export const ANSWER_POLL_MS = 5000;
-export const ANSWER_WAIT_MS = 60_000;
+export const ANSWER_WAIT_MS = 305_000;
+/** A send that lost the connection sooner than this never reached the server. */
+export const NOT_SENT_MS = 3000;
 
 const latestInTime = () => inTime((signal) => getLatestConversation(signal));
 
@@ -303,10 +311,19 @@ export function Chat() {
   // The last message sits right above the composer: keep the messages area
   // scrolled to its end on a new message and when the keyboard opens or the
   // visible height changes (#144). The document itself never scrolls.
-  useEffect(() => {
+  const toEnd = useCallback(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [convo.items.length, convo.saved, busy, keyboard.active, keyboard.height]);
+  }, []);
+  useEffect(toEnd, [toEnd, convo.items.length, convo.saved, busy]);
+  // Only when the keyboard takes room. When it closes, the reader stays where they
+  // are: a press on a card closes it, and a jump would move the button away.
+  const roomWas = useRef<number | null>(null);
+  useEffect(() => {
+    const room = keyboard.height;
+    if (room !== null && (roomWas.current === null || room < roomWas.current)) toEnd();
+    roomWas.current = room;
+  }, [toEnd, keyboard.height]);
 
   // Back on this tab: another device may have written meanwhile. Not while a
   // message or an error bubble is last, which the server's chat does not hold.
@@ -492,6 +509,11 @@ export function Chat() {
         change((c) => dropped(c, id, before.updatedAt));
         setDraft((typed) => (typed ? `${message}\n${typed}` : message));
         setWasDeleted(true);
+        return;
+      }
+      if (err.status === null && err.waitedMs >= NOT_SENT_MS) {
+        // The connection broke while the coach worked: the answer can still be stored.
+        setPending(userItem as UserItem);
         return;
       }
       // Drop the unanswered message; the error bubble offers to send it again.
@@ -763,6 +785,26 @@ export function Chat() {
     );
   }
 
+  /** A suggested note was saved or dismissed: update its card and tell the coach. */
+  function settleNote(ref: DraftRef, savedId: number | null) {
+    const card = openCard(findAgent(convoRef.current, ref.itemId)?.notes, ref.key);
+    if (!card) return; // already settled, or a cleared chat
+    const status = savedId === null ? ("dismissed" as const) : ("saved" as const);
+    tap(
+      ref.itemId,
+      (i) => ({ ...i, notes: i.notes?.map((n) => (n.key === ref.key ? { ...n, status } : n)) }),
+      savedId === null ? dismissedMemoryNote : savedMemoryNote(savedId),
+      { type: "note_proposals", index: card.index, status },
+    );
+  }
+
+  async function saveNote(ref: DraftRef, proposal: NoteProposal, text: string) {
+    // The only way the coach's note is stored: the user's tap.
+    if (await settledAlready(ref, "note_proposals")) return;
+    const saved = await createNote({ ...proposal.note, text, source: "coach" });
+    settleNote(ref, saved.id);
+  }
+
   /** A rule source was decided on its card: keep the card's new state and tell the coach. */
   function settleRule(ref: DraftRef, updated: RuleProposal, decision: RuleDecision) {
     const rules = findAgent(convoRef.current, ref.itemId)?.ruleProposals ?? [];
@@ -880,6 +922,8 @@ export function Chat() {
     onDismissChange: (ref: DraftRef, p: PlanChangeProposal) => settleChange(ref, p, null),
     onSaveProfileUpdate: saveProfileUpdate,
     onDismissProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => settleProfileUpdate(ref, u, false),
+    onSaveNote: saveNote,
+    onDismissNote: (ref: DraftRef) => settleNote(ref, null),
     onRuleDecided: settleRule,
     onRuleNotNow: closeRule,
     onReviewDraft: handDraftToForm,
@@ -1048,9 +1092,9 @@ export function Chat() {
               key={q.label}
               type="button"
               onClick={() => quickReply(q)}
-              // Demo only: a tapped suggestion takes no focus. Focus turns on the phone's
-              // keyboard mode, which moves the chip before the tap lands on it.
-              onMouseDown={demoReplies ? (e) => e.preventDefault() : undefined}
+              // A tapped suggestion takes no focus. Focus turns on the phone's keyboard
+              // mode, which moves the chip before the tap lands on it, so the first tap was lost.
+              onMouseDown={(e) => e.preventDefault()}
               disabled={busy || loading}
               className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-line bg-elevated px-3 text-sm font-medium whitespace-nowrap text-ink disabled:opacity-40`}
             >
@@ -1228,6 +1272,8 @@ function Message({
   onDismissChange,
   onSaveProfileUpdate,
   onDismissProfileUpdate,
+  onSaveNote,
+  onDismissNote,
   onRuleDecided,
   onRuleNotNow,
   onReviewDraft,
@@ -1249,6 +1295,8 @@ function Message({
   onDismissChange: (ref: DraftRef, p: PlanChangeProposal) => void;
   onSaveProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => Promise<void>;
   onDismissProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => void;
+  onSaveNote: (ref: DraftRef, p: NoteProposal, text: string) => Promise<void>;
+  onDismissNote: (ref: DraftRef) => void;
   onRuleDecided: (ref: DraftRef, p: RuleProposal, decision: RuleDecision) => void;
   onRuleNotNow: (ref: DraftRef) => void;
   onReviewDraft: (ref: DraftRef, d: Draft) => void;
@@ -1340,6 +1388,19 @@ function Message({
             status={status}
             onSave={() => onSaveProfileUpdate(ref, update)}
             onDismiss={() => onDismissProfileUpdate(ref, update)}
+          />
+        );
+      })}
+      {item.notes?.map(({ key, proposal, status }) => {
+        const ref = { itemId: item.id, key };
+        if (status === "closed") return <Answered key={key} what="suggested note" label={proposal.note.text} />;
+        return (
+          <NoteProposalCard
+            key={key}
+            proposal={proposal}
+            status={status}
+            onSave={(text) => onSaveNote(ref, proposal, text)}
+            onDismiss={() => onDismissNote(ref)}
           />
         );
       })}

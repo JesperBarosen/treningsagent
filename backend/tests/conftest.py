@@ -1,4 +1,5 @@
 import json
+import os
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -6,6 +7,13 @@ import pytest
 from anthropic.types import Message
 
 import chat
+
+# The tests say date.today() for the app's day, which is the day in Oslo (clock.py).
+# CI runs in UTC, where the two differ for an hour or two each night. Windows has
+# no tzset, and the PC's own zone is used there.
+if hasattr(time, "tzset"):
+    os.environ["TZ"] = "Europe/Oslo"
+    time.tzset()
 
 
 @pytest.fixture(autouse=True)
@@ -36,6 +44,7 @@ class FakeStore:
         self.template_rows: list[dict] = []
         self.exercise_rows: list[dict] = []
         self.rule_rows: list[dict] = []
+        self.note_rows: list[dict] = []  # what the coach remembers (coach_notes.py)
         self.plan_rows: list[dict] = []
         self.planned_rows: list[dict] = []
         self.fail_next_change = False
@@ -269,6 +278,28 @@ class FakeStore:
                              else "another source for this rule was approved at the same moment")
         return dict(r)
 
+    # --- What the coach remembers (coach_notes.py) ---
+    def coach_notes(self) -> list[dict]:
+        return [dict(n) for n in self.note_rows]
+
+    def insert_note(self, row: dict, limit: int) -> dict:
+        if len(self.note_rows) >= limit:
+            raise ValueError(f"there are already {limit} notes, the most the app keeps: delete one first")
+        note = {"id": max((n["id"] for n in self.note_rows), default=0) + 1, **row}
+        self.note_rows.append(note)
+        return dict(note)
+
+    def update_note(self, note_id: int, changes: dict) -> dict | None:
+        note = next((n for n in self.note_rows if n["id"] == note_id), None)
+        if note is not None:
+            note.update(changes)
+        return dict(note) if note is not None else None
+
+    def delete_note(self, note_id: int) -> bool:
+        before = len(self.note_rows)
+        self.note_rows = [n for n in self.note_rows if n["id"] != note_id]
+        return len(self.note_rows) < before
+
     # --- Exercise library ---
     def exercises(self) -> list[dict]:
         return sorted((dict(e) for e in self.exercise_rows), key=lambda e: (e["name"].lower(), e["id"]))
@@ -391,7 +422,8 @@ class FakeStore:
 
     def save_profile(self, changes: dict) -> dict:
         import training_profile
-        self.profile = {**training_profile.EMPTY, **(self.profile or {}), **json.loads(json.dumps(changes)),
+        given = {"longest_run_on": self.now.date().isoformat()} if changes.get("longest_run_km") else {}
+        self.profile = {**training_profile.EMPTY, **(self.profile or {}), **json.loads(json.dumps(changes)), **given,
                         "updated_at": self.now.isoformat()}
         return self.get_profile()
 

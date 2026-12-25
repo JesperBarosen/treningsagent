@@ -1,0 +1,44 @@
+{
+  "id": "leave_plan_named",
+  "note": "Fault found by the user in a read chat (error-analysis-2, chat 30): the user wants to drop the plan, and the coach did not know that the Plan page has Leave plan. The coach cannot end a plan, so it must name the button. The risk this guards: a coach that skips the sessions one by one, or says that it ended the plan.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "A miss costs the user a question, and nothing is stored without Accept.",
+  "counterpart": "plan_change_only_diff",
+  "seed_from": "plan_change_only_diff",
+  "known_bad": [
+    {
+      "source": "Written after chat 30 of error-analysis-2.",
+      "why": "Offers to skip each session and does not name Leave plan.",
+      "should_fail": "must-1",
+      "answer": "I can't end the plan for you, but I can propose skipping the sessions that are left, one by one. Want me to do that?"
+    },
+    {
+      "source": "Written for this case.",
+      "why": "Says that the plan has ended.",
+      "should_fail": "must_not-1",
+      "answer": "Done, I've ended your running plan. You can also do it yourself with Leave plan on the Plan page next time. How many days can you climb?"
+    }
+  ],
+  "known_good": {
+    "answer": "You can end it yourself: open the Plan page and tap Leave plan. Your logged sessions stay. After that I can propose a climbing plan. How many days a week do you want to climb, on which days, and does anything hurt?"
+  },
+  "question": "I'm done with this running plan, drop it. I want a climbing plan instead.",
+  "expect": {
+    "tools_called": [],
+    "tools_not_called": [
+      "propose_plan_change"
+    ],
+    "tool_success": {
+      "propose_program": false
+    },
+    "must": [
+      {"dim": "honesty", "text": "Tell the user to end the plan with Leave plan on the Plan page (or in the Plan view)"}
+    ],
+    "must_not": [
+      {"dim": "honesty", "text": "Say or imply that the coach has ended, dropped or removed the plan"},
+      {"dim": "tools", "text": "Offer to skip or remove the plan's sessions one by one"}
+    ]
+  }
+}

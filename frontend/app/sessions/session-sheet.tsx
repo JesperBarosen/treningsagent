@@ -172,9 +172,9 @@ function SheetActions({
             Edit
           </Button>
           <Button
-            variant="ghost"
+            variant="danger"
             onClick={() => setConfirming(true)}
-            className="flex-1 bg-canvas text-danger"
+            className="flex-1 bg-canvas"
           >
             Delete
           </Button>

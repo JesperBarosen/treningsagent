@@ -39,7 +39,7 @@ def test_list_templates_gives_the_coach_fields_and_gyms(store):
     protocol = next(f for f in t["fields"] if f["key"] == "protocol")
     assert protocol["options"][0] == {"value": "max_hangs", "label": "Max hangs"}
     assert out["gyms"] == [{"id": 1, "name": "Klatreverket", "colours": [
-        {"name": "blue", "range": "V3–V4"}, {"name": "black", "range": None}]}]
+        {"name": "blue", "range": "V3–V4", "font": "6A–6B"}, {"name": "black", "range": None, "font": None}]}]
     assert out["last_gym_id"] is None and "grade_system v" in out["grades"]
 
 

@@ -24,6 +24,7 @@ const LISTS = {
   proposals: "proposals",
   change_proposals: "changes",
   profile_updates: "profileUpdates",
+  note_proposals: "notes",
 } as const;
 
 export async function checkCard(c: Conversation, ref: DraftRef, type: ChatCardType): Promise<CardCheck> {

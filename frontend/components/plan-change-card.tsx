@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ApiError, type Citation, type PlanChangeProposal } from "@/lib/api";
 import { chipFor, liveChips, sourcesFor } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
+import { patternLine } from "@/lib/notes";
 import { CoachOrbMark } from "./coach-orb";
 import { CheckIcon } from "./icons";
 import { LoadNotes } from "./load-notes";
@@ -123,6 +124,17 @@ export function PlanChangeCard({
       )}
 
       {proposal.reason && <p className="mt-3 pl-11 text-sm">{proposal.reason}</p>}
+      {proposal.because === "pattern" && proposal.pattern && (
+        <div className="mt-2 pl-11 text-sm text-ink-muted" data-testid="change-pattern">
+          <p {...SENSITIVE}>{patternLine(proposal.pattern)}</p>
+          {onCite && <SourceChips citations={proposal.claims ?? []} onOpen={onCite} />}
+        </div>
+      )}
+      {!!proposal.note_ids?.length && (
+        <p className="mt-2 pl-11 text-sm text-ink-muted" data-testid="change-note-based">
+          Based on a note you saved
+        </p>
+      )}
       {!done && (
         <LoadNotes
           advice={proposal.load_advice}

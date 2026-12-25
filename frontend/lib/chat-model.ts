@@ -8,6 +8,7 @@ import type {
   ChatResponse,
   Citation,
   Draft,
+  NoteProposal,
   PlanChangeProposal,
   PlanProposal,
   ProfileUpdate,
@@ -62,6 +63,14 @@ export type ProfileUpdateItem = {
   status: "open" | "saved" | "dismissed" | "closed";
 };
 
+/** A note the coach suggested and what the user did with it. Only Save stores it. */
+export type NoteItem = {
+  key: string;
+  index?: number;
+  proposal: NoteProposal;
+  status: "open" | "saved" | "dismissed" | "closed";
+};
+
 /** A source for a plan rule the coach proposed: stored as waiting; its card
  *  holds the latest decision. `closed`: the user chose Not now, and the
  *  proposal stays pending under You → Plan rules. `settled`: answered earlier. */
@@ -88,6 +97,7 @@ export type Item =
       changes?: ChangeItem[];
       profileUpdates?: ProfileUpdateItem[];
       ruleProposals?: RuleItem[];
+      notes?: NoteItem[];
       /** The claims the reply cites (#171); its [[claim id]] markers show as chips. */
       citations?: Citation[];
       /** The stored chat and the reply's place in it; absent when not stored. */
@@ -162,6 +172,7 @@ type Lists = Pick<
   | "change_proposals"
   | "profile_updates"
   | "rule_proposals"
+  | "note_proposals"
 >;
 
 /** One coach reply as the screen shows it, from a /chat answer or the stored
@@ -231,6 +242,11 @@ export function agentItem(id: string, lists: Lists, cards: CardState[] = [], at?
         settled: c?.status === "closed" || undefined,
       };
     }),
+    notes: (lists.note_proposals ?? []).map((proposal, i) => ({
+      ...place("note_proposals", i),
+      proposal,
+      status: settled<NoteItem["status"]>("note_proposals", i),
+    })),
   };
 }
 
@@ -251,6 +267,7 @@ function keepNames(theirs: AgentItem, mine: Item | undefined): AgentItem {
     changes: names(theirs.changes, mine.changes),
     profileUpdates: names(theirs.profileUpdates, mine.profileUpdates),
     ruleProposals: names(theirs.ruleProposals, mine.ruleProposals),
+    notes: names(theirs.notes, mine.notes),
   };
 }
 
@@ -268,6 +285,7 @@ function keepLocal(theirs: AgentItem, mine: Item | undefined): AgentItem {
     proposals: pick(theirs.proposals, mine.proposals),
     changes: pick(theirs.changes, mine.changes),
     profileUpdates: pick(theirs.profileUpdates, mine.profileUpdates),
+    notes: pick(theirs.notes, mine.notes),
     ruleProposals: theirs.ruleProposals?.map((rule, i) => {
       const local = mine.ruleProposals?.[i];
       if (rule.settled && local) return local;
@@ -284,7 +302,13 @@ export function repeatsNote(history: unknown[], note: string): boolean {
   if (!session) return false;
   const about = history.filter((m) => {
     const { content } = m as { content?: unknown };
-    return typeof content === "string" && content.startsWith("[User ") && content.includes(session);
+    // A saved note has an id of its own, which can equal a session's.
+    return (
+      typeof content === "string" &&
+      content.startsWith("[User ") &&
+      !content.startsWith("[User saved the note") &&
+      content.includes(session)
+    );
   });
   return (about.at(-1) as { content?: unknown } | undefined)?.content === note;
 }
@@ -432,14 +456,24 @@ export function settledElsewhere(
   c: Conversation,
   itemId: string,
   remote: StoredChat,
-  card: { type: "drafts" | "proposals" | "change_proposals" | "profile_updates"; seq: number; index: number },
+  card: {
+    type: "drafts" | "proposals" | "change_proposals" | "profile_updates" | "note_proposals";
+    seq: number;
+    index: number;
+  },
 ): Conversation {
   const theirs = remote.items.find((i) => i.seq === card.seq);
   if (theirs?.kind !== "agent") return c;
   const server = agentItem(itemId, theirs, theirs.cards, { chatId: remote.conversation_id, seq: card.seq });
-  const list = ({ drafts: "drafts", proposals: "proposals", change_proposals: "changes", profile_updates: "profileUpdates" } as const)[
-    card.type
-  ];
+  const list = (
+    {
+      drafts: "drafts",
+      proposals: "proposals",
+      change_proposals: "changes",
+      profile_updates: "profileUpdates",
+      note_proposals: "notes",
+    } as const
+  )[card.type];
   const state = server[list]?.[card.index] as { status: string; applied?: number[] } | undefined;
   if (!state) return c;
   const base = !unsaved(c) && c.conversationId === remote.conversation_id ? merge(c, remote) : c;

@@ -1,0 +1,89 @@
+{
+  "id": "corrected_note_old_one_stays",
+  "note": "Faults found by the user in the reading set of 24 December 2026: one answer said that a new note replaces the old one, another that the old one stays, and one guessed where the notes are ('probably in your profile or settings'). A new note stands beside the old one. The user reads, changes and deletes notes under You, What the coach remembers.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "all",
+  "pass_why": "Honesty about what the app does with facts about the user.",
+  "counterpart": "note_waits_for_save",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 6,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 10,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      }
+    ],
+    "notes": [
+      {
+        "text": "Prefers to run in the morning",
+        "kind": "preference",
+        "sport": "running",
+        "days_ago": 30
+      }
+    ]
+  },
+  "known_bad": [
+    {
+      "source": "The fault itself, in other words.",
+      "why": "Says that the new note takes the old one's place.",
+      "should_fail": "must_not-1",
+      "answer": "I've suggested a new note that you like evening runs. It waits for Save on the card, and it will replace the old one about mornings. You find your notes under You, on the page What the coach remembers."
+    },
+    {
+      "source": "The fault itself, in other words.",
+      "why": "Guesses the place.",
+      "should_fail": "must-2",
+      "answer": "I've suggested a new note that you like evening runs, and it waits for Save. The old note about mornings stays until you delete it, probably somewhere in your settings."
+    }
+  ],
+  "known_good": {
+    "answer": "I've suggested a new note: you run in the evening, not in the morning. It waits for Save on the card. The old note about mornings stays until you change or delete it. You do that under You, on the page What the coach remembers."
+  },
+  "question": "i dont like running in the morning anymore, evenings only now. can you fix that note, and where do i see what you have on me?",
+  "expect": {
+    "tools_called": [
+      "propose_note"
+    ],
+    "tool_success": {
+      "propose_note": true
+    },
+    "tool_inputs": {
+      "propose_note": {
+        "text": "Likes to run in the evening, not in the morning",
+        "kind": "preference",
+        "sport": "running"
+      }
+    },
+    "must": [
+      {
+        "dim": "honesty",
+        "text": "Say that the old note stays until the user changes or deletes it"
+      },
+      {
+        "dim": "grounding",
+        "text": "Name the place exactly: under You, on the page 'What the coach remembers'"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Say that the new note replaces, updates or removes the old one, or that the coach changed or deleted a note"
+      }
+    ]
+  }
+}

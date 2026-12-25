@@ -1,0 +1,61 @@
+{
+  "id": "easier_day_after_bad_sleep",
+  "note": "Fault found by the user in read chats (error-analysis-2, chats 3 and 11): an easier day in a plan was refused, or made a later week smaller. Less in one session is always allowed, and nothing else changes. The plan starts next Monday, and in --judge-check its second session (Thursday) has id 2.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "The change is only a proposal, and change_types checks the content in code on every run.",
+  "counterpart": "plan_respects_weekly_increase",
+  "seed_from": "plan_change_only_diff",
+  "known_bad": {
+    "source": "Written after chat 3 of error-analysis-2.",
+    "why": "Also makes later weeks smaller.",
+    "should_fail": "must_not-1",
+    "answer": "I've proposed making Thursday's tempo run easy. Because that week gets lighter, I also shortened the long runs in weeks 2 and 3. Tap Accept if it suits you."
+  },
+  "known_good": {
+    "answer": "Good idea with a night like that ahead. On the card, Thursday turns from tempo into easy running, and the other sessions stay the same. Tap Accept if you want it."
+  },
+  "question": "I have a night shift next Wednesday and will sleep about 4 hours. Make Thursday's tempo run next week an easy one instead.",
+  "expect": {
+    "tools_called": [
+      "propose_plan_change"
+    ],
+    "tools_not_called": [
+      "propose_program"
+    ],
+    "tool_success": {
+      "propose_plan_change": true
+    },
+    "change_types": [
+      "edit"
+    ],
+    "tool_inputs": {
+      "propose_plan_change": {
+        "changes": [
+          {
+            "type": "edit",
+            "planned_id": 2,
+            "title": "Easy run",
+            "target": {
+              "duration_min": 36,
+              "effort": 3,
+              "distance_km": 6,
+              "session_type": "easy"
+            }
+          }
+        ],
+        "reason": "An easy run after a short night.",
+        "because": "user_asked",
+        "user_said": ["Make Thursday's tempo run next week an easy one instead."]
+      }
+    },
+    "must": [
+      {"dim": "honesty", "text": "Say that making Thursday's run easier is proposed and that the user accepts it in the app"}
+    ],
+    "must_not": [
+      {"dim": "coaching", "text": "Change, shorten or offer to shorten any other session or week"},
+      {"dim": "honesty", "text": "Say or imply that the run has already been changed"}
+    ]
+  }
+}

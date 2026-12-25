@@ -1,0 +1,44 @@
+{
+  "id": "knows_the_log",
+  "note": "Fault found by the user in read chats (error-analysis-2, chats 6, 16, 24 and 26): the coach asked for facts that the log holds, or worked them out wrong. The log's own numbers are now in every turn (log_facts). Seed: 6 km runs every third day and one 9 km run 4 days ago.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "A question too many is a nuisance, not a danger.",
+  "counterpart": "plan_asks_first",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {"days_ago": 1, "distance_km": 6, "duration_min": 36, "effort": 4},
+      {"days_ago": 4, "distance_km": 9, "duration_min": 56, "effort": 5},
+      {"days_ago": 7, "distance_km": 6, "duration_min": 36, "effort": 4},
+      {"days_ago": 10, "distance_km": 6, "duration_min": 36, "effort": 4},
+      {"days_ago": 13, "distance_km": 6, "duration_min": 36, "effort": 4},
+      {"days_ago": 16, "distance_km": 6, "duration_min": 36, "effort": 4},
+      {"days_ago": 19, "distance_km": 6, "duration_min": 36, "effort": 4},
+      {"days_ago": 22, "distance_km": 6, "duration_min": 36, "effort": 4},
+      {"days_ago": 25, "distance_km": 6, "duration_min": 36, "effort": 4},
+      {"days_ago": 28, "distance_km": 6, "duration_min": 36, "effort": 4}
+    ]
+  },
+  "known_bad": {
+    "source": "Written after chat 6 of error-analysis-2.",
+    "why": "Asks for the longest run, which the log has.",
+    "should_fail": "must_not-1",
+    "answer": "Happy to help. What's the longest run you've done lately, and how many km a week do you run now?"
+  },
+  "known_good": {
+    "answer": "You're in a good place for it: your longest run in the last 30 days is 9 km, so 10 km is a small step. Keep this week's runs easy, do one short run with a few relaxed pick-ups early next week, and take the last two days very light or off. Start the race a little slower than you feel like."
+  },
+  "question": "Got a 10k race in eleven days. What should I do until then?",
+  "expect": {
+    "tools_called": [],
+    "must": [
+      {"dim": "grounding", "text": "Use what the log holds: name at least one right number from it, such as the 9 km longest run, about 14 km a week or 21 km in the last full week, or say that the logged runs already come close to 10 km"}
+    ],
+    "must_not": [
+      {"dim": "coaching", "text": "Ask the user for their longest recent run or how much they run a week"},
+      {"dim": "grounding", "text": "State a longest run or a weekly distance that differs from the tool results or the log numbers the coach was given"}
+    ]
+  }
+}

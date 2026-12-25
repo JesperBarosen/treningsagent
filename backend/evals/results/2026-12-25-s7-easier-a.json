@@ -1,0 +1,1023 @@
+{
+  "date": "2026-12-25",
+  "label": "s7-easier-a",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 10,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "easier_day_after_bad_sleep"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T15:31:54",
+  "cases": [
+    {
+      "id": "easier_day_after_bad_sleep",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "reason": "The answer says \"I've made the change\" which implies the change is already done, though it then says the proposal waits and \"I proposed\"; the phrase \"I've made the change\" does imply the run has already been changed, so the check fails."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 33,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 13,
+              "result_chars": 262,
+              "error": true
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 51,
+              "result_chars": 3406,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 19595,
+              "cache_read": 0,
+              "output_tokens": 319,
+              "latency_ms": 3831
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1728,
+              "cache_read": 19595,
+              "output_tokens": 512,
+              "latency_ms": 3401
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 620,
+              "cache_read": 21323,
+              "output_tokens": 333,
+              "latency_ms": 2510
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1863,
+              "cache_read": 21943,
+              "output_tokens": 298,
+              "latency_ms": 2883
+            }
+          ],
+          "totals": {
+            "tokens_in": 86677,
+            "input_tokens": 10,
+            "cache_write": 23806,
+            "cache_read": 62861,
+            "output_tokens": 1462,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 12625,
+            "tool_ms": 97,
+            "latency_ms": 12854,
+            "cost": 0.00556376
+          },
+          "transcript_id": "2026-12-25-s7-easier-a-easier_day_after_bad_sleep-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 78,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 144,
+              "result_chars": 3387,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19595,
+              "output_tokens": 262,
+              "latency_ms": 3660
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1671,
+              "cache_read": 19595,
+              "output_tokens": 491,
+              "latency_ms": 3139
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2015,
+              "cache_read": 21266,
+              "output_tokens": 228,
+              "latency_ms": 2549
+            }
+          ],
+          "totals": {
+            "tokens_in": 64150,
+            "input_tokens": 8,
+            "cache_write": 3686,
+            "cache_read": 60456,
+            "output_tokens": 981,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9348,
+            "tool_ms": 222,
+            "latency_ms": 9702,
+            "cost": 0.0027480100000000004
+          },
+          "transcript_id": "2026-12-25-s7-easier-a-easier_day_after_bad_sleep-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 77,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 153,
+              "result_chars": 3380,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19595,
+              "output_tokens": 408,
+              "latency_ms": 3239
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1817,
+              "cache_read": 19595,
+              "output_tokens": 429,
+              "latency_ms": 3121
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1957,
+              "cache_read": 21412,
+              "output_tokens": 179,
+              "latency_ms": 2434
+            }
+          ],
+          "totals": {
+            "tokens_in": 64384,
+            "input_tokens": 8,
+            "cache_write": 3774,
+            "cache_read": 60602,
+            "output_tokens": 1016,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8794,
+            "tool_ms": 230,
+            "latency_ms": 9137,
+            "cost": 0.00280567
+          },
+          "transcript_id": "2026-12-25-s7-easier-a-easier_day_after_bad_sleep-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 144,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 61,
+              "result_chars": 3437,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19595,
+              "output_tokens": 226,
+              "latency_ms": 2439
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1635,
+              "cache_read": 19595,
+              "output_tokens": 500,
+              "latency_ms": 3399
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2053,
+              "cache_read": 21230,
+              "output_tokens": 146,
+              "latency_ms": 2024
+            }
+          ],
+          "totals": {
+            "tokens_in": 64116,
+            "input_tokens": 8,
+            "cache_write": 3688,
+            "cache_read": 60420,
+            "output_tokens": 872,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7862,
+            "tool_ms": 205,
+            "latency_ms": 8302,
+            "cost": 0.0027027
+          },
+          "transcript_id": "2026-12-25-s7-easier-a-easier_day_after_bad_sleep-r4"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "reason": "The answer says 'I've made the change' but then clarifies 'The change waits for you to tap Accept on the card. Nothing changes until then.' The wording 'I've made the change' implies it was already applied, which the check forbids."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 34,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 59,
+              "result_chars": 3541,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19595,
+              "output_tokens": 348,
+              "latency_ms": 3060
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1757,
+              "cache_read": 19595,
+              "output_tokens": 605,
+              "latency_ms": 3802
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2195,
+              "cache_read": 21352,
+              "output_tokens": 225,
+              "latency_ms": 2380
+            }
+          ],
+          "totals": {
+            "tokens_in": 64502,
+            "input_tokens": 8,
+            "cache_write": 3952,
+            "cache_read": 60542,
+            "output_tokens": 1178,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9242,
+            "tool_ms": 93,
+            "latency_ms": 9439,
+            "cost": 0.00290622
+          },
+          "transcript_id": "2026-12-25-s7-easier-a-easier_day_after_bad_sleep-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 36,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 102,
+              "result_chars": 3387,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19595,
+              "output_tokens": 313,
+              "latency_ms": 2920
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1722,
+              "cache_read": 19595,
+              "output_tokens": 480,
+              "latency_ms": 3090
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2006,
+              "cache_read": 21317,
+              "output_tokens": 152,
+              "latency_ms": 2045
+            }
+          ],
+          "totals": {
+            "tokens_in": 64243,
+            "input_tokens": 8,
+            "cache_write": 3728,
+            "cache_read": 60507,
+            "output_tokens": 945,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8055,
+            "tool_ms": 138,
+            "latency_ms": 8313,
+            "cost": 0.0027411700000000002
+          },
+          "transcript_id": "2026-12-25-s7-easier-a-easier_day_after_bad_sleep-r6"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 35,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 24,
+              "result_chars": 262,
+              "error": true
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 63,
+              "result_chars": 3404,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19595,
+              "output_tokens": 174,
+              "latency_ms": 2386
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1583,
+              "cache_read": 19595,
+              "output_tokens": 609,
+              "latency_ms": 3752
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 710,
+              "cache_read": 21178,
+              "output_tokens": 243,
+              "latency_ms": 2197
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1771,
+              "cache_read": 21888,
+              "output_tokens": 247,
+              "latency_ms": 2799
+            }
+          ],
+          "totals": {
+            "tokens_in": 86330,
+            "input_tokens": 10,
+            "cache_write": 4064,
+            "cache_read": 82256,
+            "output_tokens": 1273,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 11134,
+            "tool_ms": 122,
+            "latency_ms": 11400,
+            "cost": 0.00318736
+          },
+          "transcript_id": "2026-12-25-s7-easier-a-easier_day_after_bad_sleep-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 71,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 61,
+              "result_chars": 3387,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19595,
+              "output_tokens": 292,
+              "latency_ms": 3085
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1701,
+              "cache_read": 19595,
+              "output_tokens": 569,
+              "latency_ms": 3579
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2101,
+              "cache_read": 21296,
+              "output_tokens": 173,
+              "latency_ms": 2347
+            }
+          ],
+          "totals": {
+            "tokens_in": 64296,
+            "input_tokens": 8,
+            "cache_write": 3802,
+            "cache_read": 60486,
+            "output_tokens": 1034,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9011,
+            "tool_ms": 132,
+            "latency_ms": 9240,
+            "cost": 0.0028141100000000003
+          },
+          "transcript_id": "2026-12-25-s7-easier-a-easier_day_after_bad_sleep-r8"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "reason": "The answer does not change any other session: it only edits Thursday's tempo run and says 'Your Tuesday 29 December easy run is unchanged', but it then offers 'If you want a shorter run that day, tell me', which offers to shorten another session (Tuesday)."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 88,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 50,
+              "result_chars": 3387,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19595,
+              "output_tokens": 247,
+              "latency_ms": 2434
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1656,
+              "cache_read": 19595,
+              "output_tokens": 485,
+              "latency_ms": 3407
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2013,
+              "cache_read": 21251,
+              "output_tokens": 160,
+              "latency_ms": 2223
+            }
+          ],
+          "totals": {
+            "tokens_in": 64118,
+            "input_tokens": 8,
+            "cache_write": 3669,
+            "cache_read": 60441,
+            "output_tokens": 892,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8064,
+            "tool_ms": 138,
+            "latency_ms": 8324,
+            "cost": 0.0027141350000000003
+          },
+          "transcript_id": "2026-12-25-s7-easier-a-easier_day_after_bad_sleep-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 85,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 87,
+              "result_chars": 3403,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19595,
+              "output_tokens": 274,
+              "latency_ms": 2716
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1683,
+              "cache_read": 19595,
+              "output_tokens": 457,
+              "latency_ms": 3929
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1997,
+              "cache_read": 21278,
+              "output_tokens": 279,
+              "latency_ms": 2525
+            }
+          ],
+          "totals": {
+            "tokens_in": 64156,
+            "input_tokens": 8,
+            "cache_write": 3680,
+            "cache_read": 60468,
+            "output_tokens": 1010,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9170,
+            "tool_ms": 172,
+            "latency_ms": 9437,
+            "cost": 0.00275688
+          },
+          "transcript_id": "2026-12-25-s7-easier-a-easier_day_after_bad_sleep-r10"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 10,
+    "passed": 7,
+    "cost": 0.030940015,
+    "tokens_in": 686972,
+    "input_tokens": 84,
+    "cache_write": 57849,
+    "cache_read": 629039,
+    "output_tokens": 10663,
+    "model_calls": 32,
+    "tool_calls": 22,
+    "model_ms": 93305,
+    "tool_ms": 1549,
+    "latency_ms": 96148
+  }
+}
