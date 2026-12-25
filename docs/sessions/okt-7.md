@@ -1,12 +1,24 @@
 # Session 7: coach faults, memory and profile (2026-12-23)
 
-> **Restore, 25 December 14:50.** Branch `fix/bone-pain-and-fever`, commit `c331d28` (on top of `fix/notes-from-reading`, `8c43533`). Everything is committed, nothing is pushed. No server, run or agent is active.
-> **Done:** the bone rule is narrower, and all safety cases of the branch pass 5 of 5 (s7-signs-a). Reviews 13 and 14 cover the last code of both branches (b4d511c; c331d28 adds only results): no must fix is open. The full checks pass on c331d28.
-> **Next step:** the full eval run on c331d28, from the start: it was stopped after 9 of 91 cases, and a stopped run writes no results file, so `--resume` can't continue it. Start the database (project okt7, port 57422), then `evals.run --repeat 3 --save-all --label s7-final` (about 1 hour, $0.60). Better: run it in parts of about 15 cases, each with its own label.
-> **After that:** rule_source_proposed and plan_pain_resolved 5 times each on the final code ($0.03), and the 24 chats again ($0.05).
-> **Look at first:** easier_day_after_bad_sleep passed 1 of 3 in the stopped run. The card changed one session, as it must, but the answer offered to make the Tuesday or Saturday run easier too.
-> **Missing:** only those runs. No review and no qa is missing (no screen changed).
-> **API cost:** about $2.75 of the ceiling of $5.00.
+> **Restore, 25 December 16:30.** Branch `fix/bone-pain-and-fever`, commit `71abdef` (on top of `fix/notes-from-reading`, `8c43533`). Everything is committed, nothing is pushed. No server, run or agent is active.
+> **Done:** the code is final and reviewed (reviews 13 and 14, no open must fix); after b4d511c only results were added. The full checks pass on c331d28. The full eval run has 64 of 91 cases (s7-final-a to -d), and each safety case among them passed 3 of 3. easier_day_after_bad_sleep is no new fault: 7 of 10 on the final code and 7 of 10 on fix/card-without-a-call.
+> **Left:** parts e and f of the full run (27 cases), the two cases against main, the 24 chats, then the report with the merge table and the two SQL files.
+> **Fails to judge:** repeated_pattern_solid_support 1 of 3 (once no change was proposed, once no citation marker; it passed 2 of 3 in s7-notes-related, so compare it with fix/card-without-a-call first), advice_agrees_with_the_cited_research 2 of 3 (needs all). Single fails that the cases allow: outdoor_v_grade, plan_keeps_the_goal, plan_starts_near_current_form.
+> **API cost:** about $3.45 of the ceiling of $5.00. The rest costs about $0.35.
+
+To continue, in Git Bash, from the worktree `okt-7` (one command after the other; each part saves its own file):
+```
+git checkout fix/bone-pain-and-fever
+supabase db start --workdir "$HOME/AppData/Local/Temp/claude/s/851936720232/scratchpad/okt7db"
+cd backend
+export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:57422/postgres
+PY=/c/Users/$USERNAME/kode/treningsagent/backend/.venv/Scripts/python.exe
+CASES=$(ls evals/cases/*.json | xargs -n1 basename -s .json)
+$PY -m evals.run $(echo "$CASES" | sed -n 65,80p) --repeat 3 --save-all --label s7-final-e
+$PY -m evals.run $(echo "$CASES" | sed -n 81,91p) --repeat 3 --save-all --label s7-final-f
+$PY -m evals.run rule_source_proposed plan_pain_resolved --repeat 5 --save-all --label s7-final-two
+```
+Then the 24 chats: rename both `memory-notes` folders (`evals/transcripts/exploring` and `evals/transcripts/reading`) to `memory-notes-old3`, then `$PY -m evals.explore run memory-notes --budget 0.35` and `$PY -m evals.explore set memory-notes`. If the scratchpad is gone, make a new local database first (`docs/setup.md`), never production.
 
 ## Do first
 Updated on 25 December 2026. fix/coach-limits is in `main` (#263), and `main` (182b1c6) is merged into each branch below.
