@@ -15,7 +15,7 @@ vi.mock("@/lib/supabase/client", () => ({
 vi.mock("next/navigation", () => ({ usePathname: () => "/coach", useRouter: () => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }) }));
 const api = vi.hoisted(() => ({
   sendChat: vi.fn(), getConversations: vi.fn(), getLatestConversation: vi.fn(), getConversation: vi.fn(), postCardEvent: vi.fn(),
-  deleteConversation: vi.fn(), createSession: vi.fn(), createPlan: vi.fn(), applyPlanChange: vi.fn(),
+  deleteConversation: vi.fn(), createSession: vi.fn(), createPlan: vi.fn(), applyPlanChange: vi.fn(), deleteSession: vi.fn(),
 }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -28,7 +28,7 @@ const { ApiError } = await import("@/lib/api");
 const { Chat } = await import("@/app/chat");
 const { PastChatsView } = await import("@/app/coach/chats/past-chats-view");
 const { handChat, peekHandedChat } = await import("@/lib/past-chats");
-const { loadChat, saveChat } = await import("@/lib/chat-storage");
+const { loadChat, owe, saveChat } = await import("@/lib/chat-storage");
 const { reportDraftSaved } = await import("@/lib/chat-drafts");
 
 const T_A = "2026-12-24T10:00:00.000000+00:00";
@@ -205,6 +205,69 @@ describe.each(CARDS)("R1: %s that was answered stays answered", (_, cards, butto
     await coach.pick("a");
     await answered();
   });
+});
+
+describe("R8: two answers to one card reach the server in the order they were given", () => {
+  const undo = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    await screen.findByText(/^Undone/);
+  };
+  const states = () => (server.a.items[1] as unknown as { cards: { status: string }[] }).cards.map((c) => c.status);
+  beforeEach(() => {
+    server.a = chat("a", "Help me", "Look at this.", T_A, { drafts: [DRAFT] });
+    api.deleteSession.mockResolvedValue(undefined);
+  });
+  /** The next notes to the server fail as this says, one by one; then they pass. */
+  const failing = (...fails: InstanceType<typeof ApiError>[]) => {
+    const pass = api.postCardEvent.getMockImplementation()!;
+    api.postCardEvent.mockImplementation(async (...args: unknown[]) => {
+      const e = fails.shift();
+      if (e) throw e;
+      return pass(...args);
+    });
+  };
+  const down = () => new ApiError("Saved chats are not available.", 503);
+
+  it("when the first one is still on its way as the second is given, and then fails", async () => {
+    openCoach();
+    await seen("Look at this.");
+    let fail!: (e: unknown) => void;
+    api.postCardEvent.mockImplementationOnce(() => new Promise((_, no) => (fail = no)));
+    await undo();
+    await act(async () => fail(down()));
+    await waitFor(() => expect(states()).toEqual(["saved", "removed"]));
+  });
+
+  it("when the first one fails again as the chat is left", async () => {
+    const coach = openCoach();
+    await seen("Look at this.");
+    noteFails = down();
+    await undo();
+    noteFails = null;
+    failing(down());
+    await coach.open("b");
+    // The first is not through, so the second waits for it.
+    await screen.findByRole("alertdialog", { name: "Open the other chat" });
+    expect(states()).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Open chat" }));
+    await seen("The older answer.");
+    await coach.open(null);
+    await waitFor(() => expect(states()).toEqual(["saved", "removed"]));
+  });
+});
+
+it("N5: a card that another tab answered is not saved again, though the server has not heard of it", async () => {
+  server.a = chat("a", "Help me", "Look at this.", T_A, { drafts: [DRAFT] });
+  openCoach();
+  await seen("Look at this.");
+  const event = { note: "[User saved the draft as: x (id 7).]", card: { type: "drafts", seq: 1, index: 0 }, status: "saved", data: SESSION };
+  owe("user-1", { chatId: "a", event } as never); // the other tab, on the same device
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
+  expect(api.createSession).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument(); // the saved session's card
 });
 
 it("R1: a new chat asks too, and Keep changes nothing", async () => {

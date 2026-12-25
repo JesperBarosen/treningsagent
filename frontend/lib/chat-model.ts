@@ -545,11 +545,37 @@ export function settledElsewhere(
   const theirs = remote.items.find((i) => i.seq === card.seq);
   if (theirs?.kind !== "agent") return c;
   const server = agentItem(itemId, theirs, theirs.cards, { chatId: remote.conversation_id, seq: card.seq });
+  if (!server[CARD_LISTS[card.type]]?.[card.index]) return c;
+  const base = !unsaved(c) && c.conversationId === remote.conversation_id ? merge(c, remote) : c;
+  return withCardOf(base, itemId, server, card);
+}
+
+type PlacedCard = { type: Exclude<ListedCard, "rule_proposals">; index: number };
+
+/** The last answer to the card at `place` that the server has not heard yet. */
+export function answerOwed(owed: Owed[], place: DraftRef["place"], type: PlacedCard["type"]): CardState | null {
+  const at = owed.findLast(
+    ({ chatId, event: { card } }) =>
+      !!place && chatId === place.chatId && card?.type === type && card.seq === place.seq && card.index === place.index,
+  );
+  return at ? { type, index: at.event.card!.index, status: at.event.status!, data: at.event.data ?? null } : null;
+}
+
+/** The card of `state` as another tab on this device left it: that card alone. */
+export function settledHere(c: Conversation, itemId: string, state: CardState): Conversation {
+  const card = { type: state.type as PlacedCard["type"], index: state.index };
+  const mine = findAgent(c, itemId);
+  const what = (mine?.[CARD_LISTS[card.type]] ?? []) as { draft?: unknown; proposal?: unknown; update?: unknown }[];
+  const lists = { reply: "", [card.type]: what.map((x) => x.draft ?? x.proposal ?? x.update) } as unknown as Lists;
+  return withCardOf(c, itemId, agentItem(itemId, lists, [state]), card);
+}
+
+/** Reply `itemId` with the state that `server` gives one card, and the session it saved. */
+function withCardOf(c: Conversation, itemId: string, server: AgentItem, card: PlacedCard): Conversation {
   const list = CARD_LISTS[card.type];
   const state = server[list]?.[card.index] as { status: string; applied?: number[] } | undefined;
   if (!state) return c;
-  const base = !unsaved(c) && c.conversationId === remote.conversation_id ? merge(c, remote) : c;
-  return mapAgent(base, itemId, (mine) => {
+  return mapAgent(c, itemId, (mine) => {
     const saved =
       card.type === "drafts"
         ? server.logged.filter(

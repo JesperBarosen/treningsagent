@@ -57,6 +57,7 @@ import {
 import {
   addAnswer,
   agentItem,
+  answerOwed,
   cacheWins,
   cardRef,
   carryOver,
@@ -73,6 +74,7 @@ import {
   openPicked,
   repeatsNote,
   settledElsewhere,
+  settledHere,
   turnStored,
   unansweredIn,
   unsaved,
@@ -810,26 +812,38 @@ export function Chat() {
   }
 
   /** Send again what the server has not heard about cards, in order. Stops when
-   *  the server can't be reached. */
+   *  the server can't be reached. A chat whose note did not get through keeps the
+   *  later ones too: the last note about a card is the card's state. */
   function sendOwed(which: (o: Owed) => boolean = () => true): Promise<unknown> {
     posts.current = posts.current.then(async () => {
+      const held = new Set<string>();
       for (const owed of loadOwed(userRef.current).filter(which)) {
+        if (held.has(owed.chatId)) continue;
         try {
           await deliver(owed);
         } catch (e) {
           if (!(e instanceof ApiError) || e.status === null) return;
           if (e.status === 404) chatGone(owed.chatId);
+          if (e.status !== 422) held.add(owed.chatId);
         }
       }
     });
     return posts.current;
   }
 
-  /** Store a card's note in the chat's log. When that fails, the cache keeps the
-   *  note and the next message carries it. */
+  /** Store a card's note in the chat's log, after the older ones that its chat
+   *  still lacks. When that fails, the cache keeps the note and the next message
+   *  carries it. */
   function post(id: string, event: CardEvent) {
     posts.current = posts.current
-      .then(() => deliver({ chatId: id, event }))
+      .then(async () => {
+        const kept = loadOwed(userRef.current).filter((o) => o.chatId === id);
+        const at = kept.findIndex((o) => JSON.stringify(o.event) === JSON.stringify(event));
+        for (const older of at < 0 ? kept : kept.slice(0, at)) {
+          await deliver(older).catch((e) => (e instanceof ApiError && e.status === 422 ? undefined : Promise.reject(e)));
+        }
+        await deliver({ chatId: id, event });
+      })
       .catch((e) => {
         if (e instanceof ApiError && e.status === 404) {
           // Deleted on another device, as when a message gets 404.
@@ -903,6 +917,12 @@ export function Chat() {
     await posts.current;
     const card = findCard(convoRef.current, ref, type);
     if (card && card.status !== "open") return true;
+    // Answered in another tab on this device, and the server has not heard of it yet.
+    const here = answerOwed(loadOwed(userRef.current), ref.place, type);
+    if (here) {
+      if (card) keep((c) => settledHere(c, card.itemId, here));
+      return true;
+    }
     const found = await checkCard(convoRef.current, ref, type);
     if (found.state === "open") return false;
     if (found.state === "deleted") chatGone(found.chatId);
