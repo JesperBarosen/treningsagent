@@ -23,6 +23,19 @@ def said(store, *messages):
     chat.remember_words(store, [{"role": "user", "content": m} for m in messages])
 
 
+# --- "Remember that ... and that ..." -------------------------------------------------------
+
+@pytest.mark.parametrize("messages, asks", [
+    (["remember that I climb with my sister", "and that I hate slabs"], True), (["husk at jeg jobber sent", "og at jeg sover dårlig"], True),
+    (["husk at jeg jobber sent", "og at jeg sover dårlig", "og at jeg er redd for å lede"], True), (["keep in mind that heat is hard"], True),
+    (["remember that I climb with my sister", "what should I run today?"], False), (["I run at noon", "and that felt great"], False),
+    (["I remember my first race"], False), (["do you remember what I ran?"], False), ([], False)])
+def test_a_request_to_remember_is_seen_by_the_app(store, messages, asks):
+    said(store, *messages)
+    assert coach_notes.asks_to_remember(messages) is asks
+    assert ("Make the card for it in this turn" in chat.turn_context(store, False, TODAY)) is asks
+
+
 # --- Days for one sport -------------------------------------------------------------------
 
 @pytest.mark.parametrize("text, sport", [

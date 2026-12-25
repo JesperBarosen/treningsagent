@@ -246,7 +246,7 @@ def turn_context(store: tools.Store, auto_save: bool, today: date | None = None)
     today = today or clock.today()
     text += plans.coach_context(store, today) + log_facts.coach_context(store, today) + plans.run_room_context(store, today)
     # Both add nothing when there is nothing: a user with no notes and no pattern gets the prompt as before notes.
-    return text + log_facts.patterns_context(store, today) + coach_notes.coach_context(store, today)
+    return text + log_facts.patterns_context(store, today) + coach_notes.coach_context(store, today) + coach_notes.remember_context(store)
 
 
 def system_blocks(store: tools.Store, auto_save: bool, today: date | None = None) -> list[dict]:
