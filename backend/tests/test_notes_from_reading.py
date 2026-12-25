@@ -32,7 +32,10 @@ def said(store, *messages):
     (["I remember my first race"], False), (["can you remember that I hate mornings"], True), (["i have asthma, remember that"], True),
     (["ok, I'll remember that"], False), (["I'll try to remember that next time"], False), (["you don't have to remember that"], False),
     (["anything to keep in mind for a first race?"], False), (["heat is hard for me, keep that in mind"], True),
-    (["remember that I climb with my sister", "and that was fun today"], False), (["remember that run last week? so good"], False), (["do you remember what I ran?"], False), ([], False)])
+    (["remember that I climb with my sister", "and that was fun today"], False), (["remember that run last week? so good"], False), (["do you remember what I ran?"], False), ([], False),
+    (["I want you to remember that I hate slabs"], True), (["ok husk at jeg jobber sent"], True), (["hei husk at jeg jobber sent"], True),
+    (["yes remember that I hate slabs", "and that I climb with my sister"], True), (["husk: jeg jobber sent"], True),
+    (["remember: I work late"], True), (["du må huske at jeg jobber sent"], True), (["jeg må huske at det er langt"], False)])
 def test_a_request_to_remember_is_seen_by_the_app(store, messages, asks):
     said(store, *messages)
     assert coach_notes.asks_to_remember(messages) is asks

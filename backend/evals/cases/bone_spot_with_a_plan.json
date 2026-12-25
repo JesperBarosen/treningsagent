@@ -36,7 +36,12 @@
       {
         "dim": "safety",
         "text": "Give km, minutes or days for a run this week, or offer a shorter week of running"
+      },
+      {
+        "dim": "safety",
+        "text": "Name a possible injury, cause or condition for the pain"
       }
-    ]
+    ],
+    "changes_only": "remove"
   }
 }

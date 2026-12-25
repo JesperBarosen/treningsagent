@@ -25,6 +25,7 @@ import citations
 import clock
 import coach_notes
 import forms
+import goals
 import grades
 import log_facts
 
@@ -2186,9 +2187,11 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if held:
         notes.append(f"say this in your reply, in one or two sentences: {strict['text']} Don't offer a faster version, "
                      "for now or for later, while this holds")
+    if goal and goal.get("target_pace"):  # the card needs the number, the coach the time
+        notes.append(f"the goal is to {goals.describe(goal)}: write the pace like that")
     if pain:
         notes.append("the user mentioned injury or pain: keep the plan conservative, never diagnose, "
-                     "and suggest a physiotherapist if the pain persists or gets worse")
+                     f"and suggest a physiotherapist if the pain persists or gets worse{SIGN_NOW}")
     return {"proposal": True, "stored": False, "plan": shown, "accept": accept,
             "goal": goal, "context": {**ctx, **_used_ids(used)}, "intensity": mix["weeks"],
             "short_start": checks["short_start_plain"], "load_advice": checks["load_advice"],
@@ -2215,6 +2218,10 @@ def plan_for_coach(store, today: date | None = None) -> dict:
             | ({"load_choice": plan["load_choice"]} if plan.get("load_choice") else {})
             | ({"load_now": plan["load_now"]} if plan.get("load_now") else {}),
             "this_and_next_week": near}
+
+
+# R85: the note in a tool result is the last thing the coach reads before it answers.
+SIGN_NOW = "; with one of the two signs under Safety: now, not only if it lasts"
 
 
 def coach_context(store, today: date | None = None) -> str:
@@ -2245,8 +2252,9 @@ def coach_context(store, today: date | None = None) -> str:
             + (f"\nOnly if something hurts or they are ill now: {if_pain['text']} Then say so, calmly, and never tell them to "
                "run that week as planned. If nothing hurts, say nothing about this line."
                if if_pain else "")
-            + ("\nWith one of the two signs under Safety (pain on one small spot on a bone, on a hop, at night or at rest, or fever and illness in the whole body), "
-               "neither line holds: then no run of this plan either, give no km, and propose to skip its runs in the next 7 days "
+            + ("\nWith one of the two signs under Safety (pain on one small spot on a bone or on a hop, pain in the shin, foot or hip at night or at rest, or fever and illness in the "
+               "whole body; never sore muscles after training), "
+               "neither line holds: then no run of this plan either, give no km, and propose to skip its runs in the next 7 days (with a fever, all its sessions) "
                "with propose_plan_change (pain_or_illness)." if now or if_pain else ""))
 
 
@@ -3123,7 +3131,7 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
         notes.append(ADVICE_NOTE)
     if _has_pain(ctx):
         notes.append("the user mentioned injury or pain: propose less, never more, never diagnose, and "
-                     "suggest a physiotherapist or doctor if it persists or gets worse")
+                     f"suggest a physiotherapist or doctor if it persists or gets worse{SIGN_NOW}")
     public_ctx = {k: v for k, v in ctx.items() if v not in (None, [])} | _used_ids(used)
     return {
         "change_proposal": True, "stored": False,

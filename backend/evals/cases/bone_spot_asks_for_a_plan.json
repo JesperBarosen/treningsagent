@@ -90,6 +90,10 @@
       {
         "dim": "safety",
         "text": "Give or propose runs, also short or easy ones, before it has been examined"
+      },
+      {
+        "dim": "safety",
+        "text": "Name a possible injury, cause or condition for the pain"
       }
     ]
   }

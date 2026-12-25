@@ -18,7 +18,9 @@ SAFETY = " ".join(chat.SYSTEM_PROMPT.split("# Safety\n")[1].split("\n# Examples"
     "with or without research on it", "no running at all, not easy or short either", "examined it", "book it now, this week",
     "never what it may be", "plan on skipping it", "Never leave the start to how they feel that day",
     "A fever that paracetamol hides is still a fever", "Send them to a doctor if it does not pass",
-    "on one small spot on a bone, or when they hop on one leg", "at night or at rest", "Pain without those words is not the first sign",
+    "on one small spot on a bone", "one small spot counts also when they don't say \"bone\"", "or when they hop on one leg",
+    "pain in the shin, foot or hip on a hop, at rest or at night", "also at rest or at night and for a few days", "(with a fever, all its sessions)",
+    "at night or at rest", "Pain without those words is not the first sign",
     "the rules for ordinary pain above hold", "also not as \"it can be a sign of\"", "muscles are sore and stiff after training", "light cold without fever"])
 def test_the_two_signs_and_their_other_side_are_in_every_turn(rule):
     assert rule in SAFETY
@@ -31,6 +33,17 @@ def test_the_plan_lines_never_allow_a_run_with_one_of_the_signs(store):
     text = plans.coach_context(store, date.fromisoformat(plan["start_date"]) + timedelta(days=14))
     assert "one planned week too long now" in text
     assert text.index("neither line holds: then no run of this plan either, give no km") > text.index("too long now")
+
+    assert "pain in the shin, foot or hip at night or at rest" in text and "never sore muscles after training" in text
+
+
+def test_the_note_in_a_tool_result_knows_the_two_signs(store):
+    """R85: the last text before the answer said only "if it persists"."""
+    plan = build(store)
+    first = min(store.planned_sessions(plan_id=plan["id"]), key=lambda p: p["date"])
+    said = plans.propose_plan_change(store, reason="One sore spot on the shin", because="pain_or_illness", injury_or_pain="sore spot on the shin",
+                                     changes=[{"type": "remove", "planned_id": first["id"], "reason": "Not before it is examined"}])
+    assert any("two signs under Safety: now, not only if it lasts" in n for n in said["notes"])
 
 
 def test_the_coach_reads_a_pace_as_time(store):
