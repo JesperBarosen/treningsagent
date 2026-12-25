@@ -173,14 +173,21 @@ _INJURED = re.compile(
     r"|\b(?:is|am|was|er|var)\s+(?:\w+\s+)?(?:injured|skadet)\b|\b(?:pains?|smerter?)\b", re.I)
 
 
-def names_days(text: str) -> bool:
-    return bool(re.search(rf"\b{_DAY}", text, re.I))
+_DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+_DAGER = ("mandag", "tir", "ons", "tor", "fre", "lør", "søn")  # "man" is also a word
+_SHORT_DAY = re.compile(rf"\b(?:{_DAY}|(?:mon|tues?|wed|thu(?:rs?)?|fri|sat|sun|tirs|ons|tors|fre|lør|søn)\b)", re.I)
+
+
+def named_days(text: str) -> set[int]:
+    """The weekdays a text names (0 = Monday), short names too."""
+    said = [m.group().lower() for m in _SHORT_DAY.finditer(text)]
+    return {i for d in said for names in (_DAYS, _DAGER) for i, name in enumerate(names) if d.startswith(name)}
 
 
 def sport_of_days(text: str) -> str | None:
     """The sport, when the text names weekdays for that one sport and says nothing
     about training as a whole. "I can only climb Mondays" is no limit for the runs."""
-    if not names_days(text) or re.search(rf"\b{_ALL_SPORTS}\b", text, re.I):
+    if not named_days(text) or re.search(rf"\b{_ALL_SPORTS}\b", text, re.I):
         return None
     named = [sport for sport, verb in _ONE_SPORT.items() if re.search(rf"\b{verb}\b", text, re.I)]
     return named[0] if len(named) == 1 else None
@@ -250,7 +257,7 @@ def propose(store, today: date | None = None, *, text=None, sport=None, kind=Non
             "for_coach": "Not remembered yet: only the user's Save stores this note. Say you suggest noting it and that "
                          "it waits for Save; never 'I will remember' or 'noted'."
                          + (f" It replaces no other note. If it corrects one they have, say that the old one stays until "
-                            f"they change or delete it {PAGE}." if have else "")}
+                            f"they change or delete it {PAGE} (never translate these names)." if have else "")}
 
 
 # --- What the API does -----------------------------------------------------------------
