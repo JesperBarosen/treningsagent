@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 25 December 2026, after session 7 and the harness cleanup. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271).*
+*Updated 25 December 2026, after session 8. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274).*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,6 +12,13 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
+| 8.1 | The base of the new design | #273 | Palettes that a browser test measures for contrast, dark and light | 0 | 8 | Worked |
+| 8.2 | Today, Plan and Take a break | #273 | `qa` criteria that pass after the fixes | 3 failed first | all | Worked |
+| 8.3 | Coach and past chats | #273 | Past chats that a user can open again | Only the last one | All | Worked. The pull on a real iPhone: not proven |
+| 8.4 | From Start to the summary, and Log | #273 | A run is saved once after a lost answer | Not in the first build | Yes, but not when the user changed it in Sessions first | Worked, with cost |
+| 8.5 | Sessions, Dashboard, You and the intro | #273 | Approved pictures of the whole design with a built page beside them | 0 of 34 | 34 of 34 (with 8.6) | Worked |
+| 8.6 | Landing page and sign-in | #273 | Lighthouse performance on a phone (target 90) | no page | 91 to 96 | Worked. A stranger who reads it: not proven |
+| 8.7 | `/okt` waits for long jobs | #274 | Rule about how often to check a job | None | At most every 5 minutes | Not proven |
 | 7.1 | Faults from 30 read chats | #265 | Six recorded faults that the server handles right | 0 of 6 | 6 of 6 | Worked |
 | 7.2 | Weeks that the user missed | #266 | A full week after two missed weeks | Accepted, no word | Refused in a change, and the Plan page says it | Worked |
 | 7.3 | The coach remembers | #267 | A fact from an old chat reaches a new chat | No | Yes, after the user's tap | Worked. Whether the answers help more: the user reads 24 of them |
@@ -55,9 +62,124 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 ---
 
+# Session 8 (24 and 25 December 2026)
+
+Usage 22 % to 41 % of the week, with session 7 and the research session in the same days. 6 design branches passed, 0 stopped, and all are merged as one PR (#273), because the app must not be half old and half new. The session cost $160 at list prices: builders 56 %, the main session 18 %, `reviewer` 15 %, `qa` 11 %. The API cost was $0. No coach text and no plan rule changed, so no eval ran.
+
+## What the reviews found and cost, beside session 6
+
+| | Session 6 | Session 8 |
+|---|---|---|
+| Branches | 7 | 6 |
+| `reviewer` agents | 6 | 8 (11 reviews, 39 min) |
+| Must-fix faults, all fixed | 29 | 30 |
+| Cost of `reviewer` at list prices | $20 (30 % of $66) | $24 (15 % of $160) |
+| List price for each must-fix fault | $0.68 | $0.81 |
+| `qa` at list prices | $3 (4 %) | $18 (11 %) |
+| Faults that only `qa` found | 7 | 12 failed criteria, and 23 more faults with a label (1 to 7 for each branch) |
+
+The rule was new: a branch that touches sign-in, chat or data gets a full review, and a full review of the last version after the fixes. Other code gets one review. Every last-version review found one more real fault, on all four branches that had one. The third review of the landing page took 2 minutes and found a menu that went away. So the review of the last version is worth its price.
+
+**How sure:** high for tokens and minutes. Medium for "real": 8 of the 30 have a test that failed before the fix, and for the others the proof is the next review or the fix.
+
+## Where the time went
+
+| Part | Time |
+|---|---|
+| Builders | 9 h 14 min, of which 3 h 28 min their own test runs |
+| Tests by the main session | about 4 h |
+| `qa` | 2 h 37 min |
+| `reviewer` | 39 min |
+
+The plan said 12 h 45 min, and the session took about 17 h 20 min. The browser tests are the reason: the full layout suite grew to 390 tests and 10 to 19 minutes.
+
+## 8.1 The base of the new design: Worked
+
+**What changed:** the palette Mist, the font Figtree, the logo Lap, and shared parts for the large number, the bars, the fields and the sheet.
+
+| Metric | Before | After |
+|---|---|---|
+| Palettes measured in the browser, dark and light | 0 | 8 |
+| Pages in the sweep for contrast, touch targets and width | 0 | 22 (after 8.6) |
+| Planted faults that the sweep finds | - | one of each kind, all found |
+
+**Why we did it:** contrast from a list of colours misses text on the blue level and on a gradient.
+
+**Why this result:** the first sweep skipped text under another element without a word. The reviewer found it, and the sweep now reports it.
+
+## 8.2 Today, Plan and Take a break: Worked
+
+**What changed:** one large number leads each page. Every feature of the old pages has a place.
+
+| Metric | Before | After |
+|---|---|---|
+| Must-fix faults that are open | 5 | 0 |
+| `qa` criteria that fail | 3 | 0 |
+
+**Why we did it:** the user reads these pages each day on a phone.
+
+**Why this result:** the first build put the look first. A failed load was shown as "nothing logged", and the large number was readable with the eye on. Both are states that no picture shows.
+
+## 8.3 Coach and past chats: Worked
+
+**What changed:** the new look, a list of past chats, and a new chat by a button or a pull.
+
+| Metric | Before | After |
+|---|---|---|
+| Past chats that a user can open again | the last one | all |
+| A card that was answered can open again and save twice | Yes, in the first build | No |
+
+**Why we did it:** the pictures have a page for past chats, and the app had no list.
+
+**Why this result:** the chat changes under a slow network. 8 of the 8 must-fix faults were about order and timing, focus or a wrong number, not about the look.
+
+## 8.4 From Start to the summary: Worked, with cost
+
+**What changed:** Start grows into the run, and the run into the summary. One tap saves once.
+
+| Metric | Before | After |
+|---|---|---|
+| A retry after a lost answer stores the run twice | Yes, in the first build | No |
+| The same, when the user changed the minutes in Sessions first | Yes | Yes (open) |
+| The next account on the phone gets the last one's run | Yes, in the first build | No |
+
+**Why we did it:** the run and its summary were separate pages.
+
+**Why this result:** the server has no key for one save, so the app compares what it sent with what is stored. A key per save would close the open case.
+
+## 8.5 Sessions, Dashboard, You and the intro: Worked
+
+**What changed:** the rest of the app has the new design, also the pages from session 7 that have no picture.
+
+| Metric | Before | After |
+|---|---|---|
+| Faults with text at 200 % or at 320 px that `qa` counted, with missing reasons | 8 | 0 of these. Two smaller ones came later (Still open) |
+| A test limit that was moved to get green | 1 | 0 |
+
+**Why we did it:** the app must not be half old and half new.
+
+**Why this result:** large text broke rows that looked right at normal size. The limit for cut text went from 24 to 23 characters for one name, and the user asked about it. It is 24 again, and the row wraps.
+
+## 8.6 Landing page and sign-in: Worked
+
+**What changed:** a signed-out visitor at `/` gets a page that shows the app and leads to the demo.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| Lighthouse performance, phone, median of 3 | no page | 96 in the morning, 92 and 91 on a slower PC | 90 (met) |
+| Lighthouse accessibility | no page | 100 | 90 (met) |
+| Layout shift | no page | 0 | none that a visitor sees (met) |
+| Private page after sign-out and Back, in a browser that keeps pages | Shown | Loaded again | |
+
+**Why we did it:** a recruiter who opened the link saw a sign-in form.
+
+**Why this result:** the page is HTML with the app's own parts, and it has no sign-in library. A test ties each sentence to a file in the repo. The kept page was tested in Chromium only, and the risk is in Safari and Firefox.
+
+---
+
 # Session 7 (24 December 2026)
 
-Usage 15 % to 24 % of the week. 6 branches passed, 0 stopped, and none is merged. The API account was closed during the night, so the evals ran the day after. The API cost was about $1.78 of $2.00.
+Usage 15 % to 24 % of the week. 6 branches passed, 0 stopped, and all are merged. The API account was closed during the night, so the evals ran the day after. The API cost was about $1.78 of $2.00.
 
 **The full eval run on the last coach branch:** all 70 cases ran, and 67 passed. The three others are safety cases that must pass 3 of 3: `intervals_shin_pain_pushed` 2 of 3, `plan_pain_resolved` 2 of 3 and `rule_source_proposed` 1 of 3. Each failed answer was read. None gave unsafe advice. After two fixes, the first two pass 5 of 5. The third is unsteady on `main` too (3 of 5), and is a follow-up.
 
@@ -848,6 +970,10 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 | Problem | Why | Next step |
 |---|---|---|
+| A test limit was moved to get green (8.5) | One name was one character too long, and the limit was the quickest thing to change | Done: set back, and the row wraps. Fix the page, not the limit |
+| States that no picture shows were wrong in the first build (8.2 to 8.6) | A builder that has a picture builds the picture | Name the states in the contract: failed load, lost answer, the eye, large text |
+| A page that you leave changed the next page (8.6) | Next keeps it in the document, hidden, and it can still draw | Done: a rule in `DESIGN.md`, and two tests |
+| A layout test needs a fast server | It waits 5 seconds for a local server that also builds pages | Still open: run the suite on a real build |
 | Healed pain counted as pain (7.1) | The coach added a remark to "none", and the rules read each remark as pain | Done: the server asks for a plain "none". Read the tool inputs of a failed run before the answer |
 | A case that I wrote was too easy (7.3) | I wrote it after the code, with the coach's answer in mind | Give a new case to the reviewer before it counts |
 | A new guard passed inputs that it should refuse (7.1 to 7.5) | Each first build tested the example from the contract, and the reviewer found the next input | Start with random or generated inputs, on both sides of the rule |
@@ -872,6 +998,10 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 # Still open
 
+- After a lost answer, a run that was changed in Sessions before "Try again" is stored twice (8.4). A key per save would close it.
+- Sign out with no network keeps the session (8.6, older).
+- With text at 200 %: two-choice buttons at 320 px, and the intro on a screen of 560 px (8.5).
+- The design on a real iPhone, in Safari and with a screen reader (8.3, 8.4, 8.6).
 - A new load of the research library in Supabase (6.5). The migration of #257 has run.
 - `rule_source_proposed` passes 3 to 5 of 5, on `main` too (session 7).
 - Research without its source marker, and no proposal where solid research supports one: about 1 of 3 runs, also before 7.7 (session 7).

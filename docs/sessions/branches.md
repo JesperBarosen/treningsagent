@@ -51,6 +51,14 @@ One line per branch of the `/okt` sessions. `python -m evals.trend` (from `backe
 | 7 | `feat/coach-profile` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | 33 min |
 | 7 | `chore/dream-auto-pr-private` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 30 min |
 | 7 | `okt/7` | no | 0 | not recorded | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 8 | `feat/design-base` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | 23 % to 25 % | about 1 h 40 min |
+| 8 | `feat/design-every-day` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 2 h 30 min |
+| 8 | `feat/design-coach` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 2 h 5 min |
+| 8 | `feat/design-session` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 2 h 30 min |
+| 8 | `feat/design-rest` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 3 h 45 min |
+| 8 | `feat/landing-page` | no | 0 | 3 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 4 h 30 min |
+| 8 | `chore/okt-waiting` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 8 | `okt/8` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 
 Notes:
 
@@ -65,3 +73,4 @@ Notes:
 - `feat/rule-proposals`: the third round is the extra one that the user allowed. PR #240 labels one later fail as "grader", but not every fail of the branch has a label.
 - `fix/coach-honesty`: one existing case was corrected and measured before the code (1/3). It is not a new case, so it does not count.
 - Session 7: the API account was closed, so no case could fail before the code. The branches wrote 7, 2 and 8 new coach cases, and they ran the day after. On 24 December the pattern case became two cases, and two more were added (a race far off, and a card that must exist). The times are the active minutes from `data/branches.jsonl`.
+- Session 8 changed no coach text and no plan rule, so it has no coach case and no eval run. Its small fixes by the main session after a review are not counted as fix rounds.
