@@ -312,7 +312,9 @@ are in the component's own comment.
   first 500ms, so a double tap never answers the next screen. The same holds
   for a question that takes the place of its button, and for the main button
   after a step of a workout. They cover the menu, and text on the level passes
-  4.5:1 at every height (`e2e/layout/session.layout.ts`).
+  4.5:1 at every height (`e2e/layout/session.layout.ts`). A page you leave stays in
+  the document, hidden, so what a page does to the rest of the document must end in
+  an effect's cleanup.
 - **A number to type** (`number-field.tsx`): Log's largest number and the one
   under it, each typed or changed with + and −. Not for a number the user only
   reads: that is a big number.
