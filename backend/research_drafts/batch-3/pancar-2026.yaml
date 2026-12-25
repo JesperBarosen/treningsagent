@@ -30,8 +30,8 @@ limits: >
   strength can carry over. Fatigue, injuries and maximal strength were not measured.
 claims:
   - id: c1
-    text: "Two lighter weeks in an 8-week programme (one short session instead of two) gave no clear loss in muscle size or in the weight lifted for ten reps, with about 18% fewer sets. The study is too small to rule out a slightly smaller gain."
-    numbers: {fewer_sets_pct: 18, weeks: 8}
+    text: "Two much lighter weeks in an 8-week programme (one session with 2 sets per exercise, instead of two sessions and 6-8 sets) gave no clear loss in muscle size or in the weight lifted for ten reps. The study is too small to rule out a slightly smaller gain."
+    numbers: {sets_lighter_week: 2, sets_normal_week_low: 6, sets_normal_week_high: 8, weeks: 8}
     context: "From one randomised trial of 19 untrained young men who trained each side of the body in a different way, with leg extensions and biceps curls; about a planned lighter week (deload) in strength training."
     where: "Results, Table 1; Methods"
     categories: [rest_recovery]

@@ -47,11 +47,10 @@ claims:
     categories: [return_to_training, injury]
     supports_rules: []
   - id: c3
-    text: "If the injured spot on the shin bone hurts during or after a run, rest until the pain is gone and start again at a lower level. The rule of adding 10% a week has no research that validates it here, so the pace has to be individual."
-    numbers: {rule_pct: 10}
-    context: "From a scoping review of 50 papers on stress injury of the shin bone in runners and other athletes, most of them expert commentaries; about how fast to build up running again, and about the 10% rule."
+    text: "If the injured spot on the shin bone hurts during or after a run, rest until the pain is gone and start again at a lower level. How fast to build up from there has to be individual, because no rate of increase has been tested after this injury."
+    context: "From a scoping review of 50 papers on stress injury (stress reaction or stress fracture) of the shin bone in runners and other athletes, most of them expert commentaries; about how to build up running again after that injury."
     where: "Discussion, Consideration 2; Key Points"
-    categories: [return_to_training, injury, progression]
+    categories: [return_to_training, injury]
     supports_rules: []
   - id: c4
     text: "The place of a stress injury in the shin bone matters. At the front of the bone the risk is high, and a scan should show healing before running starts. Only a health professional can say which place it is."

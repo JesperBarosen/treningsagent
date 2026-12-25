@@ -34,13 +34,13 @@ claims:
   - id: c1
     text: "Two hangboard sessions a week for 4 weeks raised maximal finger strength at 80% of maximum (12%) and at 100% (14%). At 60% the gain was smaller and not clear (6%). The study did not show that 100% is better than 80%."
     numbers: {gain_80_pct: 12.4, gain_100_pct: 14.3, gain_60_pct: 5.9, control_gain_pct: 0.7, sessions_per_week: 2, weeks: 4}
-    context: "From one randomised trial of 54 advanced and elite climbers without recent injury, 12 to 14 in each group; about how hard to load hangboard training for finger strength. It measured no climbing grades and no injuries."
+    context: "From one randomised trial of 54 advanced and elite climbers without recent injury, 12 to 14 in each group, who kept up their normal climbing beside it; about how hard to load hangboard training for finger strength. It measured no climbing grades and no injuries."
     where: "Results, Maximal Finger Strength and Figure 3A"
     categories: [intensity, load]
     supports_rules: []
   - id: c2
     text: "Repeated 10-second hangs at 60% or 80% of maximum improved how long climbers could keep a hard grip when tired. Short all-out hangs did not clearly do so."
-    context: "From one randomised trial of 54 advanced and elite climbers without recent injury, two hangboard sessions a week for 4 weeks; about finger stamina and endurance. The test copied the hang-and-rest format that these groups trained."
+    context: "From one randomised trial of 54 advanced and elite climbers without recent injury, two hangboard sessions a week for 4 weeks beside their normal climbing; about finger stamina and endurance. The test copied the hang-and-rest format that these groups trained."
     where: "Results, Stamina and Endurance"
     categories: [intensity, load]
     supports_rules: []

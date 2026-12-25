@@ -36,7 +36,7 @@ claims:
   - id: c1
     text: "Adding heavy strength training (at least about 80% of one-rep max) to running improved running performance moderately compared with running alone (effect size 0.47; the plausible range goes from a very small to a large gain)."
     numbers: {effect_size: 0.469, ci_low: 0.066, ci_high: 0.872, load_min_pct_1rm: 80, studies: 8}
-    context: "From a meta-analysis of controlled trials in middle- and long-distance runners aged 17-40, moderately to highly trained; heavy lifting was tested in 8 trials of about 8 weeks with 137 runners, on time trials from 800 m to 10 km and time to exhaustion."
+    context: "From a meta-analysis of controlled trials in middle- and long-distance runners aged 17-40, moderately to highly trained; heavy lifting, such as squats, was tested in 8 trials of about 8 weeks with 137 runners, two to four sessions a week, on time trials from 800 m to 10 km and time to exhaustion."
     where: "Results, Running Performance and Table 4"
     categories: [concurrent]
     supports_rules: []
@@ -49,7 +49,7 @@ claims:
     evidence: weak
     supports_rules: []
   - id: c3
-    text: "Jump training alone had no clear effect on running performance, though a small benefit is possible. None of the strength methods clearly changed VO2max."
+    text: "Jump training alone had no clear effect on running performance, though a small benefit is possible. Heavy lifting did improve it, so for race times heavy lifting has the better evidence. None of the strength methods clearly changed VO2max."
     numbers: {effect_size: 0.21, ci_low: -0.014, ci_high: 0.433, studies: 12}
     context: "From a meta-analysis of controlled trials in middle- and long-distance runners aged 17-40, moderately to highly trained; plyometric (jump) training was tested in 12 trials with 358 runners."
     where: "Results, Running Performance and VO2max"

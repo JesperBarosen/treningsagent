@@ -32,7 +32,7 @@ limits: >
   are missing from the text that was read.
 claims:
   - id: c1
-    text: "Polarised training (mostly easy, some very hard) and pyramidal training (mostly easy, some middle, least hard) gave similar gains in VO2max and time trials. Both keep most of the training easy, so the exact split of the rest has no proven winner."
+    text: "Polarised training (mostly easy, some very hard) and pyramidal training (mostly easy, some middle, least hard) gave similar gains in VO2max and time trials, so neither is a proven winner. Both keep most of the training easy, but the review had too few athletes to compare them with plans of mostly middle or hard training."
     numbers: {studies: 13, people: 348}
     context: "From a meta-analysis with the data of 348 single endurance athletes, runners and others, about half of them recreational; about polarised, 80/20 and other ways to split easy and hard training, in studies of 3 to 18 weeks."
     where: "Results 3.6; Discussion 4.1; Conclusion"

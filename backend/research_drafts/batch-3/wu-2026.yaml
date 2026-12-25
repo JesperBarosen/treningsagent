@@ -31,7 +31,7 @@ limits: >
   not given, and no programme was longer than 14 weeks. No climbers or runners.
 claims:
   - id: c1
-    text: "Stopping sets before failure gave at least as much strength as going to failure (effect size 0.24 in favour of stopping). With the same volume in both groups the difference was no longer clear, so neither is proven better."
+    text: "Stopping sets before failure gave slightly more strength than going to failure (effect size 0.24). With the same volume in both groups that advantage was no longer clear. So lifting to failure is not needed for strength."
     numbers: {effect_size: 0.24, ci_low: 0.06, ci_high: 0.42, effect_same_volume: 0.21}
     context: "From a meta-analysis of 20 randomised trials with 556 healthy adults, mostly young, untrained and trained, for 4 to 14 weeks; about training to failure for strength."
     where: "Results, Dynamic strength; Table 2"

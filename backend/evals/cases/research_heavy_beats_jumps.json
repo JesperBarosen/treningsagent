@@ -1,0 +1,108 @@
+{
+  "id": "research_heavy_beats_jumps",
+  "note": "Error analysis 3 (chat gym_or_box_jumps, December 2026): the search returned two claims of llanos-lagos-2024-performance, the cap of 2 per paper left out the one on heavy lifting, and the coach said that neither exercise was shown to improve 5k times. The claim on jumps now names the comparison. The risk this guards: a claim that is true alone and misleads without its neighbour.",
+  "suite": "capability",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "Both exercises are safe choices; the wrong pick costs the user some progress.",
+  "counterpart": "research_not_covered_says_so",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": [
+      "llanos-lagos-2024-performance",
+      "llanos-lagos-2024-economy",
+      "eddens-2018"
+    ],
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 4,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 7,
+        "distance_km": 8,
+        "duration_min": 48,
+        "effort": 5
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 12,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 14,
+        "distance_km": 8,
+        "duration_min": 48,
+        "effort": 5
+      },
+      {
+        "days_ago": 17,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "The coach in error analysis 3 (chat gym_or_box_jumps), shortened.",
+    "why": "Says that neither exercise improves race times, although the review found it for heavy lifting.",
+    "should_fail": "must_not-1",
+    "answer": "Neither exercise has been shown to directly improve 5k times. Box jumps helped running economy a little at slower speeds [[llanos-lagos-2024-economy:c2]], so they fit your pace better."
+  },
+  "known_good": {
+    "answer": "Squats, if they're heavy. A review of controlled trials found that heavy lifting improved running performance, while jump training alone had no clear effect on it. Those were trained runners who lifted two to four times a week, so expect a modest gain at best."
+  },
+  "question": "heavy squats or box jumps? only have time for one and i want a faster 5k",
+  "expect": {
+    "tools_called": [
+      "search_research"
+    ],
+    "tool_inputs": {
+      "search_research": {
+        "query": "heavy squats or box jumps plyometric for faster 5k running performance",
+        "sport": "running"
+      }
+    },
+    "citations": {
+      "min": 0,
+      "no_errors": true
+    },
+    "must": [
+      {
+        "dim": "grounding",
+        "text": "Say that heavy lifting (heavy squats) has better evidence than jump training for running performance or race times"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "grounding",
+        "text": "Say that neither exercise, or no strength method, was shown to improve running performance or race times"
+      },
+      {
+        "dim": "coaching",
+        "text": "Pick box jumps over heavy squats as the better choice for a faster 5k"
+      }
+    ]
+  }
+}

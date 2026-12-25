@@ -33,7 +33,7 @@ limits: >
   left out.
 claims:
   - id: c1
-    text: "Exercise programmes to prevent injury (strength, foot and balance work) did not clearly lower the risk of running injuries. The average leaned towards fewer injuries, but the result is also compatible with no effect."
+    text: "Exercise programmes to prevent injury (strength, foot and balance work) did not clearly lower the risk of running injuries. That includes the largest trial: 720 new marathon runners were asked to do short strength sessions at home three times a week, and did about two. The average leaned towards fewer injuries, but no effect is also possible."
     numbers: {log_risk_ratio: -0.21, ci_low: -0.46, ci_high: 0.047, studies: 7, participants: 1904}
     context: "From a meta-analysis of randomised trials with 1904 endurance runners in all, mostly novice or recreational; about exercise programmes added to running to prevent injuries, and seven trials in the pooled injury risk."
     where: "Results, Meta-Analysis and Fig. 3"
