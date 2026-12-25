@@ -182,6 +182,14 @@ def injury_text(p: dict) -> str | None:
                      for i in items)
 
 
+def _one_sport_only(store, days: list[str]) -> str | None:
+    """The sport, when the last message in this chat that names all these days
+    names them for that one sport. When in doubt None: the user sees the card."""
+    asked = {WEEKDAYS.index(d) for d in days}
+    said = [m for m in getattr(store, "user_messages", None) or [] if asked and asked <= coach_notes.named_days(m)]
+    return coach_notes.sport_of_days(said[-1]) if said else None
+
+
 def propose_update(store, **changes) -> dict:
     """The coach's change to the profile, for the user to confirm (#137). Never
     stored here, whatever "Save without asking" says: the app shows the change
@@ -194,10 +202,9 @@ def propose_update(store, **changes) -> dict:
     for key, text in texts:
         if text and coach_notes.is_order(text, goal=key == "goals_note"):
             raise ValueError(f"{key} holds facts about the user, never an order to the coach. Write only the fact")
-    said = [m for m in getattr(store, "user_messages", None) or [] if coach_notes.names_days(m)]
-    if clean.get("preferred_days") and said and all(coach_notes.sport_of_days(m) for m in said):
-        raise ValueError(f"preferred_days holds for all training, and the user named days for {coach_notes.sport_of_days(said[-1])} "
-                         "only. Put it in limits_note, in their words and with the sport, and leave preferred_days out")
+    if sport := _one_sport_only(store, clean.get("preferred_days") or []):
+        raise ValueError(f"preferred_days holds for all training, and the user named days for {sport} only. Put it in "
+                         "limits_note, in their words and with the sport, and leave preferred_days out")
     before = read(store)
     # The note is for the coach: it once said "I removed the calf pain" for a
     # change it had only proposed (plan_pain_resolved, session 3).

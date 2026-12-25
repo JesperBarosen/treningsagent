@@ -739,8 +739,9 @@ def run_room(store, today: date) -> dict | None:
     """What one more run may hold on each of the next 7 days, from the limits a
     plan has: the week that ends on that day at most the default increase (L1b)
     above the 7 days before it (or up to 2 days earlier), or above the 28-day average when that is more,
-    and the run at most 10% longer than the longest in 30 days (L1a). Each day as
-    if no other run came first; open runs of the plan up to that day count as run.
+    and the run at most 10% longer than the longest in the 30 days before that day (L1a). Each day as
+    if no other run came first. Open runs of the plan count as run, and then each
+    week that holds the extra run must fit, also one that ends after it.
     None with no run in the last 30 days, or during a break. Without a run in the
     three weeks before the last 7 days there is no week to compare with, so only L1a holds."""
     if not hasattr(store, "sessions_since") or getattr(store, "active_pause", None) and store.active_pause():
@@ -755,24 +756,25 @@ def run_room(store, today: date) -> dict | None:
                if p["sport"] == "running" and _km(p) and _is_open(p, today)]
     rules = rules_for(store)
     step = min(rules["max_weekly_run_increase"]["value"], STRICT_WEEKLY)
-    longest = round(max(km for _, km, _ in logged) * rules["max_run_vs_longest_30d"]["value"], 1)
+    runs = [(day, km) for day, km, _ in logged] + planned
 
-    def ran(first: date, last: date) -> float:
-        return sum(km for day, km, _ in logged if first <= day <= last)
+    def total(first: date, last: date) -> float:
+        return sum(km for day, km in runs if first <= day <= last)
 
-    average = ran(today - timedelta(days=27), today) / 4
+    usual_km = sorted(km for _, km, _ in logged)[len(logged) // 2]
+    average = sum(km for day, km, _ in logged if day > today - timedelta(days=28)) / 4
     known = any(today - timedelta(days=27) <= day <= today - timedelta(days=7) for day, _, _ in logged)
     days = []
     for day in (today + timedelta(days=n) for n in range(7)):
-        room = longest
-        if known:
+        recent = [km for when, km, _ in logged if when >= day - timedelta(days=30)]
+        room = round(max(recent) * rules["max_run_vs_longest_30d"]["value"], 1) if recent else usual_km
+        for end in (day + timedelta(days=n) for n in range(7 if planned else 1)) if known else ():
             # The week before, on the best of three days: a run every other day is 3 runs in one week and 4 in the next.
-            base = max(average, *(ran(day - timedelta(days=13 + n), day - timedelta(days=7 + n)) for n in range(3)))
-            held = ran(day - timedelta(days=6), today) + sum(km for when, km in planned if when <= day)
-            room = min(longest, round(base * (1 + step) - held, 1))
+            base = max(average, *(total(end - timedelta(days=13 + n), end - timedelta(days=7 + n)) for n in range(3)))
+            room = min(room, round(base * (1 + step) - total(end - timedelta(days=6), end), 1))
         days.append((day, room if room >= SHORTEST_RUN_KM else 0))
-    usual = sorted(logged, key=lambda r: r[1])[len(logged) // 2]
-    return {"days": days, "usual_km": usual[1], "usual_min": usual[2], "known": known, "planned": bool(planned)}
+    return {"days": days, "usual_km": usual_km, "usual_min": round(median(minutes / km for _, km, minutes in logged) * usual_km),
+            "known": known, "planned": bool(planned)}
 
 
 def run_room_context(store, today: date | None = None) -> str:
@@ -790,11 +792,15 @@ def run_room_context(store, today: date | None = None) -> str:
             f"\n- the most km for one more run on each day, if no other run comes before it: {days}"
             + ("" if found["known"] else " (from the longest run only: the log is too short for a weekly limit, so keep it easy)")
             + f"\n- a usual run: {found['usual_km']:g} km in {found['usual_min']} min"
-            + ("\nIt is for a run on top of the plan's own; for those, go by the plan." if found["planned"] else "")
-            + "\nNever advise more than that, also when they ask for a run or a harder one. On a day with no run, say why "
-            "with the km of the last 7 days and of a usual week, never 'no room' or 'the app', offer rest or other easy "
-            "training, and name the first day that a run fits. Harder means a harder part inside a run of the usual length, not a longer run. "
-            "It is no permission to run when something hurts or they are ill.")
+            + ("\nIt is for a run on top of the plan's own. For those, go by the plan, or by the shorter week above when there is one." if found["planned"] else "")
+            + "\nNever advise more than that, also when they ask for a run or a harder one. A run on one of these days, or one "
+            "they tell you about that is not in the log, takes its km from each day in the week after it: two runs never both "
+            "get the full number. On a day with no run, say why "
+            "with the km of the last 7 days and of a usual week, never 'no room' or 'the app', and offer rest or other easy "
+            "training. " + ("Name the first day that a run fits. " if any(km for _, km in found["days"]) else
+                            "No extra run fits in the next 7 days, so name no day. ") + "Harder means a harder part inside a run of the usual length, not a longer run. "
+            "It is no permission to run when something hurts or they are ill, and in a talk about illness or a hard time, "
+            "leave these numbers out.")
 
 
 def current_plan(store) -> dict | None:

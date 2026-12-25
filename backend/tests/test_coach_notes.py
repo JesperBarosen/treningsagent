@@ -837,10 +837,10 @@ def test_no_log_line_holds_a_note_a_profile_or_a_query(store, caplog):
 
 # --- The prompt --------------------------------------------------------------------------------------
 
-def test_the_note_rules_are_at_most_8_short_lines():
+def test_the_note_rules_are_at_most_12_short_lines():
     section = chat.SYSTEM_PROMPT.split("# Notes\n")[1].split("\n\n#")[0]
-    assert len(section.splitlines()) <= 8 and all(len(line) <= 90 for line in section.splitlines())
+    assert len(section.splitlines()) <= 12 and all(len(line) <= 90 for line in section.splitlines())
     said = " ".join(section.split())
-    for rule in ("propose_note", "at most one a turn", "never for a single day", "never a health detail", "claim_id",
+    for rule in ("propose_note", "make the card in that turn", "at most one a turn", "never for a single day", "never a health detail", "claim_id",
                  "make pain matter less"):
         assert rule in said

@@ -51,6 +51,24 @@ def test_days_for_one_sport_are_no_training_days(store):
 def test_days_for_all_training_still_go_to_the_profile(store, messages):
     said(store, *messages)
     assert tp.propose_update(store, preferred_days=["monday", "wednesday"])["changes"]["preferred_days"] == ["monday", "wednesday"]
+
+
+@pytest.mark.parametrize("days, messages, refused", [
+    (["saturday", "sunday"], ["I climbed on Monday and it felt heavy", "I can only train at weekends"], False),
+    (["monday", "tuesday", "friday"], ["I climb Mondays", "and I run Tuesdays and Fridays"], False),
+    (["monday", "wednesday"], ["Monday was hard", "I can only climb mon and wed"], True),
+    (["monday", "wednesday"], ["I can only climb mon and wed", "mon and wed are the only days I can train at all"], False),
+    (["tuesday", "thursday"], ["kan bare klatre tirs og tors"], True)])
+def test_the_days_are_judged_by_the_message_that_names_them(store, days, messages, refused):
+    said(store, *messages)
+    if refused:
+        with pytest.raises(ValueError, match="climbing only"):
+            tp.propose_update(store, preferred_days=days)
+    else:
+        assert tp.propose_update(store, preferred_days=days)["changes"] == {"preferred_days": days}
+
+
+def test_a_note_about_training_days_goes_to_the_profile():
     assert coach_notes.profile_field("Can only train on Mondays") == "preferred_days"
 
 
@@ -84,12 +102,44 @@ def test_room_never_breaks_a_limit_of_the_plan(store):
         recent = [(ago, km) for ago, km in runs if ago < 30]
         assert (found is None) == (not recent)
         for n, (_, km) in enumerate(found["days"] if found else []):
-            assert km == 0 or plans.SHORTEST_RUN_KM <= km <= max(k for _, k in recent) * 1.1 + 0.051
+            longest = max((k * 1.1 for ago, k in recent if ago + n <= 30), default=found["usual_km"])
+            assert km == 0 or plans.SHORTEST_RUN_KM <= km <= longest + 0.051
             if km and found["known"]:
                 week = sum(k for ago, k in runs if ago <= 6 - n)
                 before = max(sum(k for ago, k in runs if 7 - n + m <= ago <= 13 - n + m) for m in range(3))
                 usual = sum(k for ago, k in runs if ago < 28) / 4
                 assert week + km <= max(before, usual) * 1.1 + 0.11
+
+
+def test_an_old_long_run_counts_for_30_days_only(store):
+    log_run(store, 27, 20, 120)
+    for ago in range(3, 25, 3):
+        log_run(store, ago, 5, 30)
+    room = [km for _, km in plans.run_room(store, TODAY)["days"]]
+    assert room[4:] == [5.5, 5.5, 5.5] and max(room) <= 16.5
+
+
+def test_an_extra_run_never_takes_the_plan_over_its_limit(store):
+    """R70: a run on Monday, on top of three planned runs later that week."""
+    for week, runs in enumerate([[(1, 6), (3, 6), (5, 8)]] * 3 + [[(1, 5)]]):
+        for weekday, km in runs:
+            log_run(store, 28 - 7 * week - weekday, km)
+    store.plan_rows.append({"id": 1, "status": "active", "start_date": TODAY.isoformat(), "weeks": 4})
+    for weekday, km in ((1, 5), (3, 5), (5, 7.5)):
+        store.planned_rows.append({"id": weekday, "plan_id": 1, "sport": "running", "status": "planned", "session_id": None, "slot": 1,
+                                   "date": (TODAY + timedelta(days=weekday)).isoformat(), "target": {"distance_km": km}})
+    found = plans.run_room(store, TODAY)
+    assert found["planned"] and all(km + 17.5 <= 16.25 * 1.1 + 0.1 for _, km in found["days"][:6] if km)
+    text = plans.run_room_context(store, TODAY)
+    assert ("name no day" in text) is (not any(km for _, km in found["days"]))
+
+
+def test_a_usual_run_has_a_usual_pace(store):
+    for ago in (3, 6, 9):
+        log_run(store, ago, 6, 37)
+    log_run(store, 0, 6, 41)  # one heavy day
+    found = plans.run_room(store, TODAY)
+    assert (found["usual_km"], found["usual_min"]) == (6, 37)
 
 
 def test_a_new_runner_gets_the_longest_run_as_the_only_limit(store):
