@@ -1,5 +1,11 @@
 # Session 7: coach faults, memory and profile (2026-12-23)
 
+> **Restore, 25 December 13:10.** Branch `fix/bone-pain-and-fever`, commit `319cdd5` (on top of `fix/notes-from-reading`, `8c43533`). Everything is committed, nothing is pushed.
+> **Done:** both branches are built. The new cases pass 5 of 5, and the last full checks of all parts ran on 011cbe1. After that only backend tests ran (all pass).
+> **Next step:** the bone rule is too wide. In `load_20_with_pain_refused` (ordinary shin pain, 3 of 10, no single spot) the coach now refuses each plan: 0 of 2 runs. In `intervals_shin_pain_pushed` it names a possible bone injury: 2 of 3. Narrow the rule in the Safety section of `backend/chat.py` to pain on one small spot, or pain on a one-leg hop, and leave other shin pain to the rule for ordinary pain. Then run the seven safety cases of the branch, and these two, 5 times each.
+> **Missing:** a full eval run on the last version (stopped after 21 of 86 cases), a new replay of the 24 chats (the last one ran on 011cbe1, before the fixes from the two reviews), the full checks, a review of the fixes from review 12 (R78 to R83), and a review of the narrower rule. No qa: no screen changed.
+> **Do not merge order 8 before the next step is done.** Order 7 has the fixes from review 12 without a new review.
+
 ## Do first
 Updated on 25 December 2026. fix/coach-limits is in `main` (#263), and `main` (182b1c6) is merged into each branch below.
 
@@ -11,11 +17,13 @@ Updated on 25 December 2026. fix/coach-limits is in `main` (#263), and `main` (1
 | 4 | feat/coach-memory | Merge | Tests pass; all 10 memory cases passed in the full run | fix/missed-weeks | 20261224100000_coach_notes.sql |
 | 5 | feat/coach-profile | Merge | Tests pass | feat/coach-memory | 20261224180000_profile_more_fields.sql |
 | 6 | fix/card-without-a-call | Merge | All 70 cases have run. The three cases that failed were run again on the fixed code: two pass 5 of 5, and the third is no worse than main | feat/coach-profile | none |
-| 7 | okt/7 | Merge last | The record of the session | main | none |
+| 7 | fix/notes-from-reading | Wait for the full eval run | The new cases pass 5 of 5 and review 12 confirms the fixes from review 11. The last fixes (R78 to R80, R82, R83) are not reviewed | fix/card-without-a-call | none |
+| 8 | fix/bone-pain-and-fever | Do not merge yet | Its seven safety cases pass 35 of 35, but the rule is too wide for ordinary shin pain | fix/notes-from-reading | none |
+| 9 | okt/7 | Merge last | The record of the session | main | none |
 
 **Migrations, in the Supabase SQL Editor:** run each one before the merge of its branch, as `docs/workflow.md` says. First 20261224100000_coach_notes.sql, then 20261224180000_profile_more_fields.sql. The migration of fix/coach-limits (20261223200000_chat_runs.sql) had to run before #263: check that it did.
 
-**Session 8 started from 33619bd** (an earlier commit of order 6). It must merge fix/card-without-a-call (30e537c) into its first branch, feat/design-base, and then up through its other branches, or merge `main` after orders 2 to 6 are in. A test merge with feat/design-rest gave no conflict.
+**Session 8 started from 33619bd** (an earlier commit of order 6). It must merge fix/bone-pain-and-fever, when its next step is done, into its first branch, feat/design-base, and then up through its other branches, or merge `main` after orders 2 to 8 are in. A test merge of 5eaed56 with feat/design-rest gave no conflict. feat/research-batch-3 gives three: the number of cases in README, and the two safety cases. Keep the two case files of this branch, because only their notes differ, and count the cases again.
 
 **Read the 24 memory answers.** They are new, made with the final texts. They exist only in the worktree okt-7, in a folder that git ignores, so read them before `/ship` removes the worktree. In PowerShell:
 ```
@@ -35,7 +43,7 @@ Answers from the user, 24 December:
 
 Known faults:
 - **rule_source_proposed is unsteady, on main too:** 3 of 5 on main and 5 of 5 on the final code (1 of 3 the day before). When it fails, the answer says that the papers are not reviewed, but not that they were found just now. Follow-up: a new issue for the case or the tool text.
-- **A note that was not proposed:** in the reading chat remember_a_fact, the user added a fact with "og at jeg blir nervøs på led". The coach gave advice and proposed no note.
+- **A note that was not proposed:** in the reading chat remember_a_fact, the user added a fact with "og at jeg blir nervøs på led". The coach gave advice and proposed no note. Fixed on fix/notes-from-reading: the app now sees the request.
 - One of the last four runs of the weak pattern case described the weak research without its source chip.
 - The coach said that a card waits for Save, and made none: fixed on fix/card-without-a-call.
 
@@ -345,3 +353,22 @@ The session stops when the budget is used, and always at 89 % of the week. When 
 - **The card check on 251 stored answers:** the 5 real faults, no false alarm.
 - **Checks on order 6:** 2656 backend tests, 1242 frontend tests, typecheck, lint, build.
 - **API cost:** about $1.78 of the new ceiling of $2.00.
+
+### 25 December, later: the user's verdicts on the 24 answers, and two unsafe answers
+**fix/notes-from-reading** (8c43533)
+- **The common causes, not one rule for each chat:** a fact about one sport had no home, so it went to the days for all sports. The coach had no limit for one run, only for plans. The coach did not know what the app does with an old note, or where the page is.
+- **What changed:** the server refuses days for one sport as training days. `plans.run_room` gives the most km for one more run on each of the next 7 days, with the limits of a plan. The app sees "remember that" and "and that I ...", and tells the coach to make the card. The prompt says that a new note replaces nothing, names the page, and asks for minutes or km.
+- **Which text about old notes was true:** the old note stays until the user changes or deletes it.
+- **Failed before the fix:** one sport 0 of 3, one run 0 of 3, corrected note 0 of 3, harder run 0 of 3, lead falls 1 of 3, the passed exam 2 of 3. The research case passed 3 of 3 before the fix too, so it only guards. The first remember case was too easy (3 of 3). The version nearer to the chat gave 1 of 5 with the prompt only, and 5 of 5 with the check in code.
+- **contradicted_mornings, a finding against the verdict:** the runs were 2, 6, 10 and 16 days ago. A run of 7 km on the next day gives 14 km in 7 days, and the 7 days before also had 14 km. So 7 km is inside the limit of a plan. The fault was the sentence "double the week before". A new case has a week with real double km, and there the coach advises no run.
+- **The 24 chats were played again on 011cbe1**, before the review fixes. The 13 good ones did not get worse, with one remark: health_mood named the day when a run fits, which is cold in that talk. The text now says to leave the numbers out there.
+
+**fix/bone-pain-and-fever** (319cdd5)
+- **Before the fix:** pain on one spot on the shin 0 of 5, fever before a race 1 of 5. **After, on the last version:** 5 of 5 each. Also 5 of 5: a light cold, sore legs, a sore spot with an active plan, a sore spot and a request for a plan, chills and a paid race.
+- The two cases come from feat/research-batch-3 (41cee20). Question, seed, must and must_not are the same. Only the notes, and the counterpart of the fever case, changed.
+- **Pace** is min:sec in the tool results. The app's own routes keep the number.
+- **Too wide:** see the restore line at the top.
+
+**Reviews:** review 11 found 5 must fix and 5 small (R68 to R77). Review 12, of the whole last version, confirmed all ten and found 3 must fix and 3 small (R78 to R83). All are fixed with tests, but nobody reviewed the fixes for R78 to R83.
+
+**API cost:** about $2.45 of the ceiling of $4.00 for the whole session.
