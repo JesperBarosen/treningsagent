@@ -357,8 +357,9 @@ def coach_context(store, today: date | None = None) -> str:
 
 # Only at the start of a clause, or after "please" or "can you": "I'll remember that" asks for nothing.
 _REMEMBER = re.compile(
-    r"(?:^|[.!?,;:\n(]\s*|\b(?:please|pls|can you|could you|btw|also|and|but|og|men|kan du|vær så snill(?: og| å)?)\s+)"
-    r"(?:(?:remember|don'?t forget)\s+(?:that|this|i|my|me)\b(?!\s+(?:run|session|time|day|one|climb|race|week)\b)|"
+    r"(?:^|[.!?,;:\n(]\s*|\b(?:please|pls|can you|could you|want you to|btw|also|and|but|ok|okay|yes|yeah|hi|hey|"
+    r"og|men|ja|hei|kan du|du må|må du|vær så snill(?: og| å)?)\s+)"
+    r"(?:(?:remember|husk)\s*:|(?:remember|don'?t forget)\s+(?:that|this|i|my|me)\b(?!\s+(?:run|session|time|day|one|climb|race|week)\b)|"
     r"keep in mind that\b|keep (?:that|this|it) in mind\b|(?:make a )?note (?:down )?that\b|"
     r"huske?\s+(?:at|på at|jeg|det)\b|noter(?:e)?\s+(?:deg\s+)?at\b|ikke glem\s+at\b)", re.I)
 _GOES_ON = re.compile(r"\s*(?:and|og|also|også)\s+(?:also\s+|også\s+)?(?:that|at)\s+"

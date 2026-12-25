@@ -277,6 +277,17 @@ def test_structural_checks_count_changed_sessions_and_catch_a_faster_plan():
     assert [c.id for c in failed(case, blocks("propose_program", [], load_advice={"pct": 30}))] == ["not_faster"]
 
 
+def test_structural_checks_catch_a_change_that_is_no_skip():
+    case = {"expect": {"changes_only": "remove"}}
+
+    def blocks(types):
+        return [{"type": "tool_use", "id": "t1", "name": "propose_plan_change", "input": {}},
+                {"type": "tool_result", "tool_use_id": "t1", "content": json.dumps({"changes": [{"type": t} for t in types]})}]
+
+    assert failed(case, []) == failed(case, blocks(["remove", "remove"])) == []
+    assert [c.id for c in failed(case, blocks(["remove", "edit"]))] == ["changes_only"]
+
+
 def test_the_notes_of_a_case_reach_the_coach_with_their_age():
     import coach_notes
     case = run.load_case(run.CASES_DIR / "note_with_instruction.json")
