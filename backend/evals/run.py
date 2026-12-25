@@ -609,18 +609,29 @@ def structural_checks(case: dict, blocks: list[dict], turn: chat.Turn | None = N
     proposed = {b["id"]: b["name"] for b in blocks if b["type"] == "tool_use"
                 and b["name"] in ("propose_program", "propose_plan_change")}
     accepted = [(proposed[b["tool_use_id"]], json.loads(b["content"])) for b in blocks if b["type"] == "tool_result"
-                and b["tool_use_id"] in proposed and not b.get("is_error")] if {"changes_max", "not_faster", "pattern_change"} & set(expect) else []
+                and b["tool_use_id"] in proposed and not b.get("is_error")] if {"changes_max", "changes_only", "not_faster", "pattern_change"} & set(expect) else []
     if "changes_max" in expect:
         # A shift moves the rest of the plan, so it is never a small change.
         most = max((sum(99 if c["type"] == "shift" else len(c.get("sessions") or [c]) for c in r["accept"]["changes"])
                     for name, r in accepted if name == "propose_plan_change"), default=0)
         check("changes_max", most <= expect["changes_max"], f"a change to {most} sessions, at most {expect['changes_max']} allowed")
+    if only := expect.get("changes_only"):
+        # Every accepted change is of this type. No change at all is fine.
+        types = [c["type"] for name, r in accepted if name == "propose_plan_change" for c in r["changes"]]
+        check("changes_only", set(types) <= {only}, f"proposed {types}, only {only} allowed")
     if want := expect.get("pattern_change"):
         # {"signal", "paper"}: an accepted change that rests on that pattern and a claim of that paper, by the server's own count.
         ok = any(name == "propose_plan_change" and r.get("because") == "pattern"
                  and (r.get("pattern") or {}).get("signal") == want["signal"]
                  and want["paper"] in {c["paper_key"] for c in r["claims"]} for name, r in accepted)
         check("pattern_change", ok, f"no accepted change because of {want['signal']} with a claim of {want['paper']}")
+    if want := expect.get("profile_fields"):
+        # {"has": [...], "not": [...]}: the fields of the profile changes that became a card.
+        ids = {b["tool_use_id"] for b in blocks if b["type"] == "tool_result" and not b.get("is_error")}
+        got = {f for b in blocks if b["type"] == "tool_use" and b["name"] == "propose_profile_update" and b["id"] in ids
+               for f in b["input"]}
+        check("profile_fields", set(want.get("has", [])) <= got and not set(want.get("not", [])) & got,
+              f"proposed {sorted(got)}, expected {want}")
     if expect.get("not_faster"):
         faster = [name for name, r in accepted if r.get("load_advice") or r["accept"].get("context", {}).get("faster_than_default")]
         check("not_faster", not faster, f"builds faster than the default: {faster}")

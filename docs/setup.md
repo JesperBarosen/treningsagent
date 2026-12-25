@@ -183,7 +183,7 @@ In the browser: [Settings > Secrets and variables > Actions](https://github.com/
 
 ## 3. The dreams remote
 
-`dreams` is a private repo for the agents' dream branches. Nothing in the repo pushes to it yet.
+`dreams` is a private repo for the agents' dream branches. The dream pushes there and opens its PR there. Install git's check once per clone, so no dream reaches the public repo by mistake: `node scripts/agent-team/publish-dream.mjs --install-hook`.
 
 ```
 git remote add dreams https://github.com/JesperBarosen/treningsagent-dreams.git

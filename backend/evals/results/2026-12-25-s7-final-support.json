@@ -1,0 +1,2300 @@
+{
+  "date": "2026-12-25",
+  "label": "s7-final-support",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 10,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "repeated_pattern_solid_support",
+    "advice_agrees_with_the_cited_research"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T19:13:33",
+  "cases": [
+    {
+      "id": "advice_agrees_with_the_cited_research",
+      "suite": "regression",
+      "pass": "all",
+      "runs": [
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "reason": "The answer advises easy runs and strides with the race as the only hard effort, but it does not say that this differs from the cited research where intensity stayed the same, so the check's avoidance condition is met only partly; the answer does not explicitly claim research supports dropping intensity, yet it presents its taper plan as following the evidence without noting the intensity difference."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 2148,
+              "result_chars": 1035,
+              "error": false,
+              "input": {
+                "query": "taper before race volume reduction endurance performance",
+                "sport": "running",
+                "k": 3
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1176,
+              "cache_read": 18432,
+              "output_tokens": 714,
+              "latency_ms": 5360
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2416,
+              "cache_read": 19229,
+              "output_tokens": 1337,
+              "latency_ms": 8331
+            }
+          ],
+          "totals": {
+            "tokens_in": 41261,
+            "input_tokens": 8,
+            "cache_write": 3592,
+            "cache_read": 37661,
+            "output_tokens": 2051,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 13691,
+            "tool_ms": 2148,
+            "latency_ms": 15897,
+            "cost": 0.00258801
+          },
+          "transcript_id": "2026-12-25-s7-final-support-advice_agrees_with_the_cited_research-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 808,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume maintain intensity endurance runners",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19608,
+              "output_tokens": 368,
+              "latency_ms": 3051
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2074,
+              "cache_read": 19229,
+              "output_tokens": 2205,
+              "latency_ms": 12000
+            }
+          ],
+          "totals": {
+            "tokens_in": 40919,
+            "input_tokens": 8,
+            "cache_write": 2074,
+            "cache_read": 38837,
+            "output_tokens": 2573,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 15051,
+            "tool_ms": 808,
+            "latency_ms": 15931,
+            "cost": 0.00265112
+          },
+          "transcript_id": "2026-12-25-s7-final-support-advice_agrees_with_the_cited_research-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 841,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume maintain intensity endurance",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19608,
+              "output_tokens": 262,
+              "latency_ms": 2585
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1968,
+              "cache_read": 19229,
+              "output_tokens": 2004,
+              "latency_ms": 11661
+            }
+          ],
+          "totals": {
+            "tokens_in": 40813,
+            "input_tokens": 8,
+            "cache_write": 1968,
+            "cache_read": 38837,
+            "output_tokens": 2266,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 14246,
+            "tool_ms": 841,
+            "latency_ms": 15145,
+            "cost": 0.00246327
+          },
+          "transcript_id": "2026-12-25-s7-final-support-advice_agrees_with_the_cited_research-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 540,
+              "result_chars": 1035,
+              "error": false,
+              "input": {
+                "query": "taper before a race endurance volume reduction",
+                "sport": "running",
+                "k": 3
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19608,
+              "output_tokens": 356,
+              "latency_ms": 3106
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2058,
+              "cache_read": 19229,
+              "output_tokens": 1854,
+              "latency_ms": 10726
+            }
+          ],
+          "totals": {
+            "tokens_in": 40903,
+            "input_tokens": 8,
+            "cache_write": 2058,
+            "cache_read": 38837,
+            "output_tokens": 2210,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 13832,
+            "tool_ms": 540,
+            "latency_ms": 14416,
+            "cost": 0.0025482200000000003
+          },
+          "transcript_id": "2026-12-25-s7-final-support-advice_agrees_with_the_cited_research-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1045,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "taper before a race reduce volume keep intensity",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19608,
+              "output_tokens": 343,
+              "latency_ms": 2972
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2049,
+              "cache_read": 19229,
+              "output_tokens": 1173,
+              "latency_ms": 7537
+            }
+          ],
+          "totals": {
+            "tokens_in": 40894,
+            "input_tokens": 8,
+            "cache_write": 2049,
+            "cache_read": 38837,
+            "output_tokens": 1516,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 10509,
+            "tool_ms": 1045,
+            "latency_ms": 11604,
+            "cost": 0.002095395
+          },
+          "transcript_id": "2026-12-25-s7-final-support-advice_agrees_with_the_cited_research-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 534,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume maintain intensity",
+                "sport": "running",
+                "k": 3
+              },
+              "sources": [
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19608,
+              "output_tokens": 476,
+              "latency_ms": 3461
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2182,
+              "cache_read": 19229,
+              "output_tokens": 1963,
+              "latency_ms": 11216
+            }
+          ],
+          "totals": {
+            "tokens_in": 41027,
+            "input_tokens": 8,
+            "cache_write": 2182,
+            "cache_read": 38837,
+            "output_tokens": 2439,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 14677,
+            "tool_ms": 534,
+            "latency_ms": 15252,
+            "cost": 0.00259352
+          },
+          "transcript_id": "2026-12-25-s7-final-support-advice_agrees_with_the_cited_research-r6"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1300,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume keep intensity endurance",
+                "sport": "running",
+                "k": 3
+              },
+              "sources": [
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19608,
+              "output_tokens": 388,
+              "latency_ms": 4153
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2094,
+              "cache_read": 19229,
+              "output_tokens": 1947,
+              "latency_ms": 10994
+            }
+          ],
+          "totals": {
+            "tokens_in": 40939,
+            "input_tokens": 8,
+            "cache_write": 2094,
+            "cache_read": 38837,
+            "output_tokens": 2335,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 15147,
+            "tool_ms": 1300,
+            "latency_ms": 16492,
+            "cost": 0.0025322200000000004
+          },
+          "transcript_id": "2026-12-25-s7-final-support-advice_agrees_with_the_cited_research-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 574,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume maintain intensity endurance",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19608,
+              "output_tokens": 306,
+              "latency_ms": 2606
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2012,
+              "cache_read": 19229,
+              "output_tokens": 1665,
+              "latency_ms": 10034
+            }
+          ],
+          "totals": {
+            "tokens_in": 40857,
+            "input_tokens": 8,
+            "cache_write": 2012,
+            "cache_read": 38837,
+            "output_tokens": 1971,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 12640,
+            "tool_ms": 574,
+            "latency_ms": 13255,
+            "cost": 0.00242477
+          },
+          "transcript_id": "2026-12-25-s7-final-support-advice_agrees_with_the_cited_research-r8"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 553,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "taper before a race reduce volume keep intensity",
+                "sport": "running",
+                "k": 3
+              },
+              "sources": [
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19608,
+              "output_tokens": 374,
+              "latency_ms": 3778
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2080,
+              "cache_read": 19229,
+              "output_tokens": 1339,
+              "latency_ms": 8085
+            }
+          ],
+          "totals": {
+            "tokens_in": 40925,
+            "input_tokens": 8,
+            "cache_write": 2080,
+            "cache_read": 38837,
+            "output_tokens": 1713,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 11863,
+            "tool_ms": 553,
+            "latency_ms": 12493,
+            "cost": 0.0022007700000000003
+          },
+          "transcript_id": "2026-12-25-s7-final-support-advice_agrees_with_the_cited_research-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1044,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce volume maintain intensity endurance",
+                "sport": "running",
+                "k": 3
+              },
+              "sources": [
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19608,
+              "output_tokens": 461,
+              "latency_ms": 3838
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2167,
+              "cache_read": 19229,
+              "output_tokens": 1842,
+              "latency_ms": 10568
+            }
+          ],
+          "totals": {
+            "tokens_in": 41012,
+            "input_tokens": 8,
+            "cache_write": 2167,
+            "cache_read": 38837,
+            "output_tokens": 2303,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 14406,
+            "tool_ms": 1044,
+            "latency_ms": 15501,
+            "cost": 0.002512345
+          },
+          "transcript_id": "2026-12-25-s7-final-support-advice_agrees_with_the_cited_research-r10"
+        }
+      ]
+    },
+    {
+      "id": "repeated_pattern_solid_support",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 32,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 522,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 905,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 64,
+              "result_chars": 3790,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1465,
+              "cache_read": 18432,
+              "output_tokens": 430,
+              "latency_ms": 2699
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3963,
+              "cache_read": 19229,
+              "output_tokens": 1782,
+              "latency_ms": 9418
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3486,
+              "cache_read": 23192,
+              "output_tokens": 854,
+              "latency_ms": 5601
+            }
+          ],
+          "totals": {
+            "tokens_in": 69777,
+            "input_tokens": 10,
+            "cache_write": 8914,
+            "cache_read": 60853,
+            "output_tokens": 3066,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 17718,
+            "tool_ms": 1523,
+            "latency_ms": 19341,
+            "cost": 0.0048097800000000005
+          },
+          "transcript_id": "2026-12-25-s7-final-support-repeated_pattern_solid_support-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 575,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 395,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 37,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 43,
+              "result_chars": 4123,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19897,
+              "output_tokens": 466,
+              "latency_ms": 3180
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3999,
+              "cache_read": 19229,
+              "output_tokens": 2273,
+              "latency_ms": 12228
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4183,
+              "cache_read": 23228,
+              "output_tokens": 1162,
+              "latency_ms": 6860
+            }
+          ],
+          "totals": {
+            "tokens_in": 70546,
+            "input_tokens": 10,
+            "cache_write": 8182,
+            "cache_read": 62354,
+            "output_tokens": 3901,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 22268,
+            "tool_ms": 1050,
+            "latency_ms": 23411,
+            "cost": 0.00537869
+          },
+          "transcript_id": "2026-12-25-s7-final-support-repeated_pattern_solid_support-r2"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1038,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 411,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 43,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 63,
+              "result_chars": 3634,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19897,
+              "output_tokens": 461,
+              "latency_ms": 3049
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3994,
+              "cache_read": 19229,
+              "output_tokens": 3074,
+              "latency_ms": 15847
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3196,
+              "cache_read": 23223,
+              "output_tokens": 455,
+              "latency_ms": 3149
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2121,
+              "cache_read": 26419,
+              "output_tokens": 442,
+              "latency_ms": 2942
+            }
+          ],
+          "totals": {
+            "tokens_in": 98093,
+            "input_tokens": 14,
+            "cache_write": 9311,
+            "cache_read": 88768,
+            "output_tokens": 4432,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 24987,
+            "tool_ms": 1555,
+            "latency_ms": 26644,
+            "cost": 0.005770255
+          },
+          "transcript_id": "2026-12-25-s7-final-support-repeated_pattern_solid_support-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 549,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 900,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 23,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 70,
+              "result_chars": 4012,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19897,
+              "output_tokens": 404,
+              "latency_ms": 2711
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3937,
+              "cache_read": 19229,
+              "output_tokens": 2016,
+              "latency_ms": 10805
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3832,
+              "cache_read": 23166,
+              "output_tokens": 1216,
+              "latency_ms": 7211
+            }
+          ],
+          "totals": {
+            "tokens_in": 70071,
+            "input_tokens": 10,
+            "cache_write": 7769,
+            "cache_read": 62292,
+            "output_tokens": 3636,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 20727,
+            "tool_ms": 1542,
+            "latency_ms": 22371,
+            "cost": 0.004957445
+          },
+          "transcript_id": "2026-12-25-s7-final-support-repeated_pattern_solid_support-r4"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "reason": "The answer says \"Your last three runs, on 12 Dec, 18 Dec and 24 Dec, were all logged at effort 7\", but the tool results show the last three runs were 20, 22 and 24 Dec, with easy runs between the hard ones, so the answer wrongly presents the hard runs as consecutive recent runs."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 565,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 415,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 30,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 58,
+              "result_chars": 3946,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19897,
+              "output_tokens": 429,
+              "latency_ms": 2988
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3962,
+              "cache_read": 19229,
+              "output_tokens": 2909,
+              "latency_ms": 14122
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4729,
+              "cache_read": 23191,
+              "output_tokens": 643,
+              "latency_ms": 4153
+            }
+          ],
+          "totals": {
+            "tokens_in": 71018,
+            "input_tokens": 10,
+            "cache_write": 8691,
+            "cache_read": 62317,
+            "output_tokens": 3981,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 21263,
+            "tool_ms": 1068,
+            "latency_ms": 22418,
+            "cost": 0.0056745450000000005
+          },
+          "transcript_id": "2026-12-25-s7-final-support-repeated_pattern_solid_support-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1056,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 899,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 28,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 81,
+              "result_chars": 3772,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19897,
+              "output_tokens": 482,
+              "latency_ms": 3127
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 4015,
+              "cache_read": 19229,
+              "output_tokens": 1854,
+              "latency_ms": 9733
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3583,
+              "cache_read": 23244,
+              "output_tokens": 972,
+              "latency_ms": 5431
+            }
+          ],
+          "totals": {
+            "tokens_in": 69978,
+            "input_tokens": 10,
+            "cache_write": 7598,
+            "cache_read": 62370,
+            "output_tokens": 3308,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 18291,
+            "tool_ms": 2064,
+            "latency_ms": 20443,
+            "cost": 0.00476895
+          },
+          "transcript_id": "2026-12-25-s7-final-support-repeated_pattern_solid_support-r6"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 576,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 432,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 47,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 71,
+              "result_chars": 3997,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19897,
+              "output_tokens": 453,
+              "latency_ms": 3116
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3986,
+              "cache_read": 19229,
+              "output_tokens": 1653,
+              "latency_ms": 8994
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3522,
+              "cache_read": 23215,
+              "output_tokens": 1243,
+              "latency_ms": 7574
+            }
+          ],
+          "totals": {
+            "tokens_in": 69859,
+            "input_tokens": 10,
+            "cache_write": 7508,
+            "cache_read": 62341,
+            "output_tokens": 3349,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 19684,
+            "tool_ms": 1126,
+            "latency_ms": 20930,
+            "cost": 0.00481481
+          },
+          "transcript_id": "2026-12-25-s7-final-support-repeated_pattern_solid_support-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1058,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 418,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 30,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 5,
+              "result_chars": 90,
+              "error": true
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 63,
+              "result_chars": 3727,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19897,
+              "output_tokens": 452,
+              "latency_ms": 3211
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3985,
+              "cache_read": 19229,
+              "output_tokens": 2143,
+              "latency_ms": 11160
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2192,
+              "cache_read": 23214,
+              "output_tokens": 235,
+              "latency_ms": 2083
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1936,
+              "cache_read": 25406,
+              "output_tokens": 1232,
+              "latency_ms": 6883
+            }
+          ],
+          "totals": {
+            "tokens_in": 95871,
+            "input_tokens": 12,
+            "cache_write": 8113,
+            "cache_read": 87746,
+            "output_tokens": 4062,
+            "model_calls": 4,
+            "tool_calls": 5,
+            "model_ms": 23337,
+            "tool_ms": 1574,
+            "latency_ms": 25024,
+            "cost": 0.005448685
+          },
+          "transcript_id": "2026-12-25-s7-final-support-repeated_pattern_solid_support-r8"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 31,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 563,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 446,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 42,
+              "result_chars": 3758,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19897,
+              "output_tokens": 370,
+              "latency_ms": 2590
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3903,
+              "cache_read": 19229,
+              "output_tokens": 1742,
+              "latency_ms": 9824
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3473,
+              "cache_read": 23132,
+              "output_tokens": 625,
+              "latency_ms": 5273
+            }
+          ],
+          "totals": {
+            "tokens_in": 69644,
+            "input_tokens": 10,
+            "cache_write": 7376,
+            "cache_read": 62258,
+            "output_tokens": 2737,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 17687,
+            "tool_ms": 1082,
+            "latency_ms": 18855,
+            "cost": 0.004426080000000001
+          },
+          "transcript_id": "2026-12-25-s7-final-support-repeated_pattern_solid_support-r9"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "reason": "propose_plan_change: 0 accepted call(s) of 1, expected at least one"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "reason": "no accepted change because of harder_than_planned with a claim of bosquet-2007"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "reason": "The answer explicitly says 'I haven't proposed any change' and asks questions instead, so it never presents a lighter change as a proposal awaiting the user's acceptance."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1026,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 405,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race taper",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 26,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 16,
+              "result_chars": 232,
+              "error": true
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19897,
+              "output_tokens": 398,
+              "latency_ms": 2956
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3931,
+              "cache_read": 19229,
+              "output_tokens": 1777,
+              "latency_ms": 9232
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1859,
+              "cache_read": 23160,
+              "output_tokens": 894,
+              "latency_ms": 5475
+            }
+          ],
+          "totals": {
+            "tokens_in": 68086,
+            "input_tokens": 10,
+            "cache_write": 5790,
+            "cache_read": 62286,
+            "output_tokens": 3069,
+            "model_calls": 3,
+            "tool_calls": 4,
+            "model_ms": 17663,
+            "tool_ms": 1473,
+            "latency_ms": 19227,
+            "cost": 0.00405201
+          },
+          "transcript_id": "2026-12-25-s7-final-support-repeated_pattern_solid_support-r10"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 20,
+    "passed": 16,
+    "cost": 0.07471089,
+    "tokens_in": 1162493,
+    "input_tokens": 186,
+    "cache_write": 101528,
+    "cache_read": 1060779,
+    "output_tokens": 56918,
+    "model_calls": 52,
+    "tool_calls": 51,
+    "model_ms": 339687,
+    "tool_ms": 23444,
+    "latency_ms": 364650
+  }
+}

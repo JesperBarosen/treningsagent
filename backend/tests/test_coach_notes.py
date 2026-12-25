@@ -154,7 +154,7 @@ def before_notes(store, auto_save, today) -> str:
     return ((chat.LOGGING_AUTO if auto_save else chat.LOGGING_DRAFT) + f"\nToday is {today.isoformat()}."
             + pauses.coach_context(store.active_pause())
             + training_profile.coach_context(training_profile.read(store))
-            + plans.coach_context(store, today) + log_facts.coach_context(store, today))
+            + plans.coach_context(store, today) + log_facts.coach_context(store, today) + plans.run_room_context(store, today))
 
 
 @pytest.mark.parametrize("auto_save", [False, True])
@@ -837,10 +837,10 @@ def test_no_log_line_holds_a_note_a_profile_or_a_query(store, caplog):
 
 # --- The prompt --------------------------------------------------------------------------------------
 
-def test_the_note_rules_are_at_most_8_short_lines():
+def test_the_note_rules_are_at_most_12_short_lines():
     section = chat.SYSTEM_PROMPT.split("# Notes\n")[1].split("\n\n#")[0]
-    assert len(section.splitlines()) <= 8 and all(len(line) <= 90 for line in section.splitlines())
+    assert len(section.splitlines()) <= 12 and all(len(line) <= 90 for line in section.splitlines())
     said = " ".join(section.split())
-    for rule in ("propose_note", "at most one a turn", "never for a single day", "never a health detail", "claim_id",
+    for rule in ("propose_note", "make the card in that turn", "at most one a turn", "never for a single day", "never a health detail", "claim_id",
                  "make pain matter less"):
         assert rule in said

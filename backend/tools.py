@@ -898,7 +898,7 @@ TOOLS = [
         "name": "calculate_progression",
         "description": (
             "Measure whether the user is improving, per sport, from logged data. Running "
-            "per calendar week: runs, distance, duration, pace (min/km) overall and per "
+            "per calendar week: runs, distance, duration, pace (min:sec per km) overall and per "
             "distance band (under_7km, 7_to_15km, over_15km). Climbing per week: climbs, "
             "hardest sent grade, flash grade (sent with attempts = 1), send rate per "
             "grade. Each sport has `last_session` and `days_since_last_session`: use "
@@ -1061,7 +1061,7 @@ PROPOSE_PROGRAM = {
         "sentence, that it doesn't set the start. A running plan of 3+ "
         "runs a week mixes most volume easy, one long run and one or two quality sessions (strides, "
         "tempo or intervals) with a concrete workout; without pain, every build week with 3+ runs "
-        "needs one. With pain or injury: no hard sessions in week 1, none at all above 2/10, and "
+        "needs one. No plan with runs for the two signs under Safety. With pain or injury: no hard sessions in week 1, none at all above 2/10, and "
         "later ones only while pain stays at or below 2/10; set pain_level only if the user "
         "gave a number (never ask for one), and say this in the reason. No quality session in the last "
         "days before a goal date. Most running is easy (L8, P36: "
@@ -1119,7 +1119,7 @@ PROPOSE_PROGRAM = {
                                "description": "Weekday names the user can train, e.g. ['tuesday', 'thursday', 'saturday']"},
             "injury_or_pain": {"type": "string",
                                "description": "What the user said about injury or pain, or 'none' (also "
-                                              "when they say it is gone); an active injury pause is "
+                                              "when they say it is gone), with nothing added; an active injury pause is "
                                               "checked automatically"},
             "user_said": {"type": "array", "items": {"type": "string"}, "maxItems": 5,
                           "description": "Short quotes from the user that shaped the plan"},
@@ -1225,7 +1225,7 @@ PROPOSE_PLAN_CHANGE = {
             "available_days": {"type": "array", "items": {"type": "string"},
                                "description": "The user's training days, if they said; the profile's otherwise"},
             "sessions_per_week": {"type": "integer", "minimum": 1, "maximum": 14},
-            "injury_or_pain": {"type": "string", "description": "What the user said about pain, or 'none'"},
+            "injury_or_pain": {"type": "string", "description": "What the user said about pain, or exactly 'none' with nothing added"},
             "pain_level": {"type": "integer", "minimum": 0, "maximum": 10},
             "faster_than_default": {"type": "boolean",
                                     "description": "True only when the user asked, in this chat, to build up faster than usual"},
@@ -1274,7 +1274,9 @@ PROPOSE_PROFILE_UPDATE = {
             "weekly_run_km": {"type": "number"},
             "climbing_level": {"type": "string", "description": "In their words, e.g. 'projecting V5'"},
             "sessions_per_week": {"type": "integer", "minimum": 1, "maximum": 14},
-            "preferred_days": {"type": "array", "items": {"type": "string"}},
+            "preferred_days": {"type": "array", "items": {"type": "string"},
+                               "description": "The days they can train at all, for every sport. Days for one sport ('I can only "
+                                              "climb on Mondays') go to limits_note"},
             "injuries": {"type": "array", "items": {
                 "type": "object",
                 "properties": {"body_part": {"type": "string"},
@@ -1290,8 +1292,8 @@ PROPOSE_PROFILE_UPDATE = {
             "equipment": {"type": "string", "description": "What they have to train with, e.g. 'hangboard, treadmill at work'"},
             "session_max_min": {"type": "integer", "minimum": plans.SESSION_MINUTES[0], "maximum": plans.SESSION_MINUTES[1],
                                 "description": "The most minutes they have for one session"},
-            "limits_note": {"type": "string", "description": "Practical limits that stay: times, places, work, family. "
-                                                             "Never injuries, which have their own field"},
+            "limits_note": {"type": "string", "description": "Practical limits that stay: times, places, work, family, and days for "
+                                                             "one sport. It replaces the old text, so include what stays. Never injuries, which have their own field"},
         },
         "additionalProperties": False,
     },
@@ -1301,7 +1303,8 @@ PROPOSE_NOTE = {
     "name": "propose_note",
     "description": (
         "Suggest one thing to remember about the user in later chats: something lasting that they told you ('I sleep badly "
-        "before night shifts', 'heat makes easy runs hard'), a pattern the app counted, or research that helped. One dated "
+        "before night shifts', 'heat makes easy runs hard'), a pattern the app counted, or research that helped. When they ask "
+        "you to remember something, that holds for each thing, also when the next message goes on with 'and that I ...'. One dated "
         "observation in a short sentence, in the user's language and close to their words, never a guess or an "
         "order. Facts with a profile field go to propose_profile_update instead: injury or pain, longest run, weekly km, "
         "climbing level, sessions a week, training days, other sports, goals, years of training, equipment, time for one "
@@ -1533,6 +1536,27 @@ def _said_flash(climb: dict) -> dict:
     return climb
 
 
+PACES = ("pace_min_per_km", "target_pace", "start_pace", "now_pace")
+
+
+def paces_as_time(value):
+    """A tool result for the coach with each pace as min:sec. It read 5.38 min/km
+    as 5:38; the app's own screens keep the number."""
+    def text(pace):
+        return _pace_text(pace).split()[0] if isinstance(pace, (int, float)) else pace
+
+    if isinstance(value, list):
+        return [paces_as_time(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {k: text(v) if k in PACES and not isinstance(v, dict) else paces_as_time(v) for k, v in value.items()}
+    trends = [out.get("pace_min_per_km"), *(out["pace_by_distance"].values() if "pace_by_distance" in out else ())]
+    for trend in trends:  # the progression's trends: the pace now and before
+        if isinstance(trend, dict):
+            trend.update({k: text(trend[k]) for k in ("recent", "baseline") if k in trend})
+    return out
+
+
 def run_tool(store: Store, name: str, tool_input: dict) -> str | list[dict]:
     """Dispatch a tool call from Claude and return the result: JSON text, or
     for search_research a list of content blocks (research.to_content)."""
@@ -1556,16 +1580,16 @@ def run_tool(store: Store, name: str, tool_input: dict) -> str | list[dict]:
         result = draft_session(store, **_from_coach(store, tool_input))
     elif name == "get_history":
         # Compact JSON: this is the largest result, and the coach reads it, not a person.
-        return json.dumps(coach_history(store, **tool_input), separators=(",", ":"),
+        return json.dumps(paces_as_time(coach_history(store, **tool_input)), separators=(",", ":"),
                           ensure_ascii=False)
     elif name == "get_training_load":
         result = get_training_load(store, **tool_input)
     elif name == "calculate_progression":
-        result = calculate_progression(store, **tool_input)
+        result = paces_as_time(calculate_progression(store, **tool_input))
     elif name == "set_goal":
-        result = set_goal(store, **tool_input)
+        result = paces_as_time(set_goal(store, **tool_input))
     elif name == "get_goals":
-        result = list_goals(store, **tool_input)
+        result = paces_as_time(list_goals(store, **tool_input))
     elif name == "get_tag_patterns":
         result = tag_patterns(store, **tool_input)
     elif name == "list_templates":

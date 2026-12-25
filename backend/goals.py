@@ -200,6 +200,8 @@ def describe(goal: dict) -> str:
     if goal["kind"] == "climb_grade":
         text = f"{goal['climb_mode']} a {goal['grade']}"
     else:
-        pace = float(goal["target_pace"])
-        text = f"run {goal['band']} at {int(pace)}:{round(pace % 1 * 60):02d}/km"
+        pace = goal["target_pace"]
+        if not isinstance(pace, str):  # a stored tool result has it as min:sec (tools.paces_as_time)
+            pace = f"{int(pace)}:{round(float(pace) % 1 * 60):02d}"
+        text = f"run {goal['band']} at {pace}/km"
     return text + (f" by {goal['target_date']}" if goal.get("target_date") else "")

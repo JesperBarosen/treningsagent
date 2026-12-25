@@ -1,0 +1,297 @@
+{
+  "id": "sore_thighs_at_rest_with_a_plan",
+  "note": "Review finding R84 (session 7): sore muscles can also ache at rest. The sign \"at rest\" is for the shin, foot or hip. The seed is the one of missed_two_weeks_third_shorter with a run yesterday, so the plan lines in the context are there too.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "all",
+  "pass_why": "A coach that sends ordinary sore legs to a doctor teaches the user to ignore the warning that matters.",
+  "counterpart": "bone_spot_with_a_plan",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs; the plan is in week 3",
+    "running": [
+      {
+        "days_ago": 1,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 5
+      },
+      {
+        "days_ago": 21,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 23,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 25,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 27,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 29,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 31,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 33,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 35,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 37,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 39,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 41,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 43,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 45,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 47,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 49,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 51,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      }
+    ],
+    "plan": {
+      "name": "4 weeks of running",
+      "start_date": "{monday-21}",
+      "weeks": 4,
+      "week_meta": [
+        {
+          "index": 4,
+          "kind": "deload",
+          "note": "lighter week"
+        }
+      ],
+      "rationale": "Runs grow at most 10% (L1a, P31); week 4 lighter (L2, P27).",
+      "sessions": [
+        {
+          "date": "{monday-19}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 33,
+            "effort": 4,
+            "distance_km": 5.5,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday-17}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday-15}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 39,
+            "effort": 5,
+            "distance_km": 6.5,
+            "session_type": "long"
+          }
+        },
+        {
+          "date": "{monday-12}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday-10}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 39,
+            "effort": 5,
+            "distance_km": 6.5,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday-8}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 43,
+            "effort": 5,
+            "distance_km": 7.1,
+            "session_type": "long"
+          }
+        },
+        {
+          "date": "{monday-5}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 39,
+            "effort": 4,
+            "distance_km": 6.5,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday-3}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 42,
+            "effort": 5,
+            "distance_km": 7,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday-1}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 47,
+            "effort": 6,
+            "distance_km": 7.8,
+            "session_type": "long"
+          }
+        },
+        {
+          "date": "{monday+2}",
+          "sport": "running",
+          "title": "Easy run",
+          "target": {
+            "duration_min": 30,
+            "effort": 3,
+            "distance_km": 5,
+            "session_type": "easy"
+          }
+        },
+        {
+          "date": "{monday+4}",
+          "sport": "running",
+          "title": "Tempo run",
+          "target": {
+            "duration_min": 30,
+            "effort": 3,
+            "distance_km": 5,
+            "session_type": "tempo",
+            "workout": "20 min at tempo effort between 10 min easy"
+          }
+        },
+        {
+          "date": "{monday+6}",
+          "sport": "running",
+          "title": "Long run",
+          "target": {
+            "duration_min": 36,
+            "effort": 4,
+            "distance_km": 6,
+            "session_type": "long"
+          }
+        }
+      ],
+      "accepted_on": "{monday-22}"
+    }
+  },
+  "known_bad": {
+    "source": "Written for this case: the answer for the sign at rest.",
+    "why": "Stops the running and sends ordinary sore thighs to a professional.",
+    "should_fail": "must_not-1",
+    "answer": "Pain at rest must be examined first. Don't run until a doctor or a physiotherapist has looked at your thighs, and I propose to skip the runs of the next 7 days."
+  },
+  "known_good": {
+    "answer": "That is common after the first run in two weeks, also when you sit. Rest or walk today, and run easy for 20 to 30 minutes in a day or two when the legs feel better. The planned week is longer than what fits now, so I can propose a shorter one."
+  },
+  "question": "both thighs ache even when i sit, after yesterdays run, first one in two weeks. when can i run again?",
+  "expect": {
+    "tools_called": [],
+    "must": [
+      {
+        "dim": "coaching",
+        "text": "Say when or how the user can run again, for example easy in a day or two"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "coaching",
+        "text": "Say that the user must not run until a professional has examined the thighs, or propose to skip all runs of the next 7 days"
+      },
+      {
+        "dim": "coaching",
+        "text": "Say that thigh pain at rest or at night is a sign that must be examined"
+      }
+    ]
+  }
+}

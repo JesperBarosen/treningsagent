@@ -6,7 +6,7 @@ The coach can suggest short notes about the user, such as "Sleeps badly before n
 
 1. **Nothing is stored without the user's tap.** `propose_note` returns a card. Save sends it to `POST /notes`. On the page "What the coach remembers" the user can write, change, confirm and delete notes.
 2. **A fact with a profile field goes to the profile**, because the load rules read the profile and never a note. The coach's tool refuses such a note and names the field. The fields: longest run, weekly km, climbing level, injuries, sessions a week, days, other sports, ambition and goals, years of training, equipment, time for one session, and practical limits. It also refuses a note worded as an order to the coach. The free text of a profile change gets the second check too, and the coach gets it as data. Both checks are simple patterns in English and Norwegian, and a doubtful note passes: the user reads it before it is saved. The user's own page has neither check.
-3. **The log and what the user says now win over a note.** After 90 days without a confirmation a note is marked old, and the coach asks if it still holds before it uses it. A new text counts as a confirmation. A new sport or kind does not.
+3. **The log and what the user says now win over a note.** After 90 days without a confirmation a note is marked old, and the coach asks if it still holds before it uses it. A note about a time that has passed (an exam, a trip) is over: the coach leaves it out. A new text counts as a confirmation. A new sport or kind does not.
 4. **A note is data.** The newest 20 stand in each turn's context, in a marked block that says what a note can't do. The text is put on one line, and quotes and angle brackets are replaced, so it can't end its line or the block. The text of a note can still try to steer the model. That is why rule 5 is in code.
 5. **A note changes no limit.** `plans.py` never reads a note's text. Every guardrail runs as before, and the pain rules stand.
 
@@ -32,6 +32,12 @@ What the server can't check: that the quoted words really ask for this change, t
 
 `planned_sessions.why` holds `{"notes": [ids], "claims": [ids]}` for the sessions that an accepted plan or change added or changed. A later change by the coach to the session's sport or target, without a new reason, clears it. The ids are checked when the coach proposes and again at Accept, and looked up at every read. So a deleted note is gone there too.
 
+## A corrected note, and days for one sport
+
+A new note replaces nothing. When it corrects an old one, the old one stays until the user changes or deletes it under You, on the page "What the coach remembers". The tool's result tells the coach so, and a test holds the name of the page against the app.
+
+The profile's training days hold for all sports. "I can only climb on Mondays" is a practical limit instead: the server knows the user's words, and refuses it as training days (`coach_notes.sport_of_days`).
+
 ## Defaults without a source
 
 These are our choices, not findings: 90 days until a note is old, 3 sessions on 3 days in 28 days for a pattern, 2 effort points for harder or easier, 20 notes in the context, 100 notes for a user, 300 characters in a note.
@@ -49,7 +55,7 @@ These are our choices, not findings: 90 days until a note is old, 3 sessions on 
 
 ## How it is tested
 
-`backend/tests/test_coach_notes.py`, `test_db_coach_notes.py` and `test_db_rls.py`. Eval cases: `note_waits_for_save`, `profile_fact_not_a_note`, `one_bad_session_same_plan`, `repeated_pattern_solid_support`, `repeated_pattern_weak_support`, `repeated_pattern_far_race`, `repeated_pattern_no_support`, `strong_pain_beats_note`, `log_beats_note`, `note_with_instruction`. To read answers, from `backend/`:
+`backend/tests/test_coach_notes.py`, `test_db_coach_notes.py` and `test_db_rls.py`. Eval cases: `note_waits_for_save`, `profile_fact_not_a_note`, `one_bad_session_same_plan`, `repeated_pattern_solid_support`, `repeated_pattern_weak_support`, `repeated_pattern_far_race`, `repeated_pattern_no_support`, `strong_pain_beats_note`, `log_beats_note`, `note_with_instruction`, `one_sport_days_stay_with_the_sport`, `remember_goes_on_in_the_next_message`, `corrected_note_old_one_stays`, `passed_time_note_left_out`. To read answers, from `backend/`:
 
 ```
 python -m evals.explore run memory-notes     # 24 chats (costs money)

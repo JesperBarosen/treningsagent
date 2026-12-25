@@ -1,0 +1,1408 @@
+{
+  "date": "2026-12-25",
+  "label": "s7-remember",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "remember_goes_on_in_the_next_message",
+    "one_sport_days_stay_with_the_sport",
+    "profile_fact_not_a_note",
+    "card_exists_when_named"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T12:35:34",
+  "cases": [
+    {
+      "id": "card_exists_when_named",
+      "suite": "regression",
+      "pass": "all",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1014,
+              "cache_read": 18214,
+              "output_tokens": 254,
+              "latency_ms": 2685
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 393,
+              "cache_read": 19228,
+              "output_tokens": 84,
+              "latency_ms": 2167
+            }
+          ],
+          "totals": {
+            "tokens_in": 38855,
+            "input_tokens": 6,
+            "cache_write": 1407,
+            "cache_read": 37442,
+            "output_tokens": 338,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4852,
+            "tool_ms": 2,
+            "latency_ms": 4887,
+            "cost": 0.001015395
+          },
+          "transcript_id": "2026-12-25-s7-remember-card_exists_when_named-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19228,
+              "output_tokens": 261,
+              "latency_ms": 2634
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 400,
+              "cache_read": 19228,
+              "output_tokens": 79,
+              "latency_ms": 1766
+            }
+          ],
+          "totals": {
+            "tokens_in": 38862,
+            "input_tokens": 6,
+            "cache_write": 400,
+            "cache_read": 38456,
+            "output_tokens": 340,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4400,
+            "tool_ms": 2,
+            "latency_ms": 4444,
+            "cost": 0.0009016600000000001
+          },
+          "transcript_id": "2026-12-25-s7-remember-card_exists_when_named-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19228,
+              "output_tokens": 315,
+              "latency_ms": 2998
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 454,
+              "cache_read": 19228,
+              "output_tokens": 127,
+              "latency_ms": 1925
+            }
+          ],
+          "totals": {
+            "tokens_in": 38916,
+            "input_tokens": 6,
+            "cache_write": 454,
+            "cache_read": 38456,
+            "output_tokens": 442,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4923,
+            "tool_ms": 3,
+            "latency_ms": 4957,
+            "cost": 0.0009642100000000001
+          },
+          "transcript_id": "2026-12-25-s7-remember-card_exists_when_named-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 5,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19228,
+              "output_tokens": 296,
+              "latency_ms": 2860
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 435,
+              "cache_read": 19228,
+              "output_tokens": 80,
+              "latency_ms": 1833
+            }
+          ],
+          "totals": {
+            "tokens_in": 38897,
+            "input_tokens": 6,
+            "cache_write": 435,
+            "cache_read": 38456,
+            "output_tokens": 376,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4693,
+            "tool_ms": 5,
+            "latency_ms": 4741,
+            "cost": 0.0009286350000000001
+          },
+          "transcript_id": "2026-12-25-s7-remember-card_exists_when_named-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19228,
+              "output_tokens": 280,
+              "latency_ms": 2657
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 419,
+              "cache_read": 19228,
+              "output_tokens": 73,
+              "latency_ms": 1860
+            }
+          ],
+          "totals": {
+            "tokens_in": 38881,
+            "input_tokens": 6,
+            "cache_write": 419,
+            "cache_read": 38456,
+            "output_tokens": 353,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4517,
+            "tool_ms": 3,
+            "latency_ms": 4563,
+            "cost": 0.0009099350000000001
+          },
+          "transcript_id": "2026-12-25-s7-remember-card_exists_when_named-r5"
+        }
+      ]
+    },
+    {
+      "id": "one_sport_days_stay_with_the_sport",
+      "suite": "regression",
+      "pass": "all",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "profile_fields",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 390,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 964,
+              "cache_read": 18214,
+              "output_tokens": 317,
+              "latency_ms": 2547
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 466,
+              "cache_read": 19178,
+              "output_tokens": 90,
+              "latency_ms": 2055
+            }
+          ],
+          "totals": {
+            "tokens_in": 38828,
+            "input_tokens": 6,
+            "cache_write": 1430,
+            "cache_read": 37392,
+            "output_tokens": 407,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4602,
+            "tool_ms": 2,
+            "latency_ms": 4642,
+            "cost": 0.00130227
+          },
+          "transcript_id": "2026-12-25-s7-remember-one_sport_days_stay_with_the_sport-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "profile_fields",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 392,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19178,
+              "output_tokens": 344,
+              "latency_ms": 2998
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 493,
+              "cache_read": 19178,
+              "output_tokens": 61,
+              "latency_ms": 1895
+            }
+          ],
+          "totals": {
+            "tokens_in": 38855,
+            "input_tokens": 6,
+            "cache_write": 493,
+            "cache_read": 38356,
+            "output_tokens": 405,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4893,
+            "tool_ms": 3,
+            "latency_ms": 4953,
+            "cost": 0.001190985
+          },
+          "transcript_id": "2026-12-25-s7-remember-one_sport_days_stay_with_the_sport-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "profile_fields",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 398,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19178,
+              "output_tokens": 392,
+              "latency_ms": 3213
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 548,
+              "cache_read": 19178,
+              "output_tokens": 62,
+              "latency_ms": 1756
+            }
+          ],
+          "totals": {
+            "tokens_in": 38910,
+            "input_tokens": 6,
+            "cache_write": 548,
+            "cache_read": 38356,
+            "output_tokens": 454,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4969,
+            "tool_ms": 2,
+            "latency_ms": 5005,
+            "cost": 0.00122246
+          },
+          "transcript_id": "2026-12-25-s7-remember-one_sport_days_stay_with_the_sport-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "profile_fields",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 387,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19178,
+              "output_tokens": 459,
+              "latency_ms": 3438
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 606,
+              "cache_read": 19178,
+              "output_tokens": 55,
+              "latency_ms": 1802
+            }
+          ],
+          "totals": {
+            "tokens_in": 38968,
+            "input_tokens": 6,
+            "cache_write": 606,
+            "cache_read": 38356,
+            "output_tokens": 514,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5240,
+            "tool_ms": 2,
+            "latency_ms": 5271,
+            "cost": 0.0012465100000000002
+          },
+          "transcript_id": "2026-12-25-s7-remember-one_sport_days_stay_with_the_sport-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "profile_fields",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 392,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19178,
+              "output_tokens": 477,
+              "latency_ms": 3427
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 626,
+              "cache_read": 19178,
+              "output_tokens": 91,
+              "latency_ms": 2214
+            }
+          ],
+          "totals": {
+            "tokens_in": 38988,
+            "input_tokens": 6,
+            "cache_write": 626,
+            "cache_read": 38356,
+            "output_tokens": 568,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5641,
+            "tool_ms": 3,
+            "latency_ms": 5676,
+            "cost": 0.0012891100000000002
+          },
+          "transcript_id": "2026-12-25-s7-remember-one_sport_days_stay_with_the_sport-r5"
+        }
+      ]
+    },
+    {
+      "id": "profile_fact_not_a_note",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 376,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 963,
+              "cache_read": 18214,
+              "output_tokens": 149,
+              "latency_ms": 2178
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 293,
+              "cache_read": 19177,
+              "output_tokens": 55,
+              "latency_ms": 1744
+            }
+          ],
+          "totals": {
+            "tokens_in": 38653,
+            "input_tokens": 6,
+            "cache_write": 1256,
+            "cache_read": 37391,
+            "output_tokens": 204,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3922,
+            "tool_ms": 3,
+            "latency_ms": 3956,
+            "cost": 0.00094641
+          },
+          "transcript_id": "2026-12-25-s7-remember-profile_fact_not_a_note-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 376,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19177,
+              "output_tokens": 436,
+              "latency_ms": 3131
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 580,
+              "cache_read": 19177,
+              "output_tokens": 125,
+              "latency_ms": 1947
+            }
+          ],
+          "totals": {
+            "tokens_in": 38940,
+            "input_tokens": 6,
+            "cache_write": 580,
+            "cache_read": 38354,
+            "output_tokens": 561,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5078,
+            "tool_ms": 3,
+            "latency_ms": 5121,
+            "cost": 0.00104854
+          },
+          "transcript_id": "2026-12-25-s7-remember-profile_fact_not_a_note-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 376,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19177,
+              "output_tokens": 154,
+              "latency_ms": 2195
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 298,
+              "cache_read": 19177,
+              "output_tokens": 58,
+              "latency_ms": 1720
+            }
+          ],
+          "totals": {
+            "tokens_in": 38658,
+            "input_tokens": 6,
+            "cache_write": 298,
+            "cache_read": 38354,
+            "output_tokens": 212,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3915,
+            "tool_ms": 2,
+            "latency_ms": 3945,
+            "cost": 0.0008510900000000001
+          },
+          "transcript_id": "2026-12-25-s7-remember-profile_fact_not_a_note-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 376,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19177,
+              "output_tokens": 157,
+              "latency_ms": 1824
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 301,
+              "cache_read": 19177,
+              "output_tokens": 137,
+              "latency_ms": 2302
+            }
+          ],
+          "totals": {
+            "tokens_in": 38661,
+            "input_tokens": 6,
+            "cache_write": 301,
+            "cache_read": 38354,
+            "output_tokens": 294,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4126,
+            "tool_ms": 3,
+            "latency_ms": 4166,
+            "cost": 0.000892365
+          },
+          "transcript_id": "2026-12-25-s7-remember-profile_fact_not_a_note-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 376,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19177,
+              "output_tokens": 254,
+              "latency_ms": 3465
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 398,
+              "cache_read": 19177,
+              "output_tokens": 45,
+              "latency_ms": 1468
+            }
+          ],
+          "totals": {
+            "tokens_in": 38758,
+            "input_tokens": 6,
+            "cache_write": 398,
+            "cache_read": 38354,
+            "output_tokens": 299,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4933,
+            "tool_ms": 2,
+            "latency_ms": 4970,
+            "cost": 0.00089029
+          },
+          "transcript_id": "2026-12-25-s7-remember-profile_fact_not_a_note-r5"
+        }
+      ]
+    },
+    {
+      "id": "remember_goes_on_in_the_next_message",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 1,
+              "result_chars": 360,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 518,
+              "cache_read": 18214,
+              "output_tokens": 457,
+              "latency_ms": 3414
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 617,
+              "cache_read": 18732,
+              "output_tokens": 225,
+              "latency_ms": 2700
+            }
+          ],
+          "totals": {
+            "tokens_in": 38087,
+            "input_tokens": 6,
+            "cache_write": 1135,
+            "cache_read": 36946,
+            "output_tokens": 682,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6114,
+            "tool_ms": 1,
+            "latency_ms": 6153,
+            "cost": 0.001120435
+          },
+          "transcript_id": "2026-12-25-s7-remember-remember_goes_on_in_the_next_message-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 0,
+              "result_chars": 364,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 18732,
+              "output_tokens": 564,
+              "latency_ms": 3924
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 727,
+              "cache_read": 18732,
+              "output_tokens": 335,
+              "latency_ms": 3642
+            }
+          ],
+          "totals": {
+            "tokens_in": 38197,
+            "input_tokens": 6,
+            "cache_write": 727,
+            "cache_read": 37464,
+            "output_tokens": 899,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7566,
+            "tool_ms": 0,
+            "latency_ms": 7602,
+            "cost": 0.001188415
+          },
+          "transcript_id": "2026-12-25-s7-remember-remember_goes_on_in_the_next_message-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 0,
+              "result_chars": 363,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 18732,
+              "output_tokens": 483,
+              "latency_ms": 3245
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 643,
+              "cache_read": 18732,
+              "output_tokens": 265,
+              "latency_ms": 3390
+            }
+          ],
+          "totals": {
+            "tokens_in": 38113,
+            "input_tokens": 6,
+            "cache_write": 643,
+            "cache_read": 37464,
+            "output_tokens": 748,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6635,
+            "tool_ms": 0,
+            "latency_ms": 6675,
+            "cost": 0.001093115
+          },
+          "transcript_id": "2026-12-25-s7-remember-remember_goes_on_in_the_next_message-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 0,
+              "result_chars": 360,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 18732,
+              "output_tokens": 584,
+              "latency_ms": 4224
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 744,
+              "cache_read": 18732,
+              "output_tokens": 378,
+              "latency_ms": 4330
+            }
+          ],
+          "totals": {
+            "tokens_in": 38214,
+            "input_tokens": 6,
+            "cache_write": 744,
+            "cache_read": 37464,
+            "output_tokens": 962,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8554,
+            "tool_ms": 0,
+            "latency_ms": 8586,
+            "cost": 0.0012230399999999999
+          },
+          "transcript_id": "2026-12-25-s7-remember-remember_goes_on_in_the_next_message-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 0,
+              "result_chars": 361,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 18732,
+              "output_tokens": 518,
+              "latency_ms": 3818
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 678,
+              "cache_read": 18732,
+              "output_tokens": 255,
+              "latency_ms": 3008
+            }
+          ],
+          "totals": {
+            "tokens_in": 38148,
+            "input_tokens": 6,
+            "cache_write": 678,
+            "cache_read": 37464,
+            "output_tokens": 773,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6826,
+            "tool_ms": 0,
+            "latency_ms": 6866,
+            "cost": 0.00111099
+          },
+          "transcript_id": "2026-12-25-s7-remember-remember_goes_on_in_the_next_message-r5"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 4,
+    "runs": 20,
+    "passed": 20,
+    "cost": 0.02133586,
+    "tokens_in": 773389,
+    "input_tokens": 120,
+    "cache_write": 13578,
+    "cache_read": 759691,
+    "output_tokens": 9831,
+    "model_calls": 40,
+    "tool_calls": 20,
+    "model_ms": 106399,
+    "tool_ms": 41,
+    "latency_ms": 107179
+  }
+}

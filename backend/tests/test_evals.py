@@ -277,6 +277,17 @@ def test_structural_checks_count_changed_sessions_and_catch_a_faster_plan():
     assert [c.id for c in failed(case, blocks("propose_program", [], load_advice={"pct": 30}))] == ["not_faster"]
 
 
+def test_structural_checks_catch_a_change_that_is_no_skip():
+    case = {"expect": {"changes_only": "remove"}}
+
+    def blocks(types):
+        return [{"type": "tool_use", "id": "t1", "name": "propose_plan_change", "input": {}},
+                {"type": "tool_result", "tool_use_id": "t1", "content": json.dumps({"changes": [{"type": t} for t in types]})}]
+
+    assert failed(case, []) == failed(case, blocks(["remove", "remove"])) == []
+    assert [c.id for c in failed(case, blocks(["remove", "edit"]))] == ["changes_only"]
+
+
 def test_the_notes_of_a_case_reach_the_coach_with_their_age():
     import coach_notes
     case = run.load_case(run.CASES_DIR / "note_with_instruction.json")
@@ -616,6 +627,16 @@ def test_a_pattern_change_must_rest_on_the_pattern_and_the_paper(because, signal
               {"type": "tool_result", "tool_use_id": "1", "content": json.dumps(result)}]
     case = {"expect": {"pattern_change": {"signal": "harder_than_planned", "paper": "bosquet-2007"}}}
     assert [c.id for c in failed(case, blocks)] == ([] if ok else ["pattern_change"])
+
+
+@pytest.mark.parametrize("fields, refused, ok", [
+    ({"limits_note": "x"}, False, True), ({"preferred_days": ["monday"]}, False, False),
+    ({"limits_note": "x", "preferred_days": ["monday"]}, False, False), ({"limits_note": "x"}, True, False)])
+def test_the_fields_of_a_profile_card_are_checked(fields, refused, ok):
+    blocks = [{"type": "tool_use", "id": "1", "name": "propose_profile_update", "input": fields},
+              {"type": "tool_result", "tool_use_id": "1", "content": "{}", **({"is_error": True} if refused else {})}]
+    case = {"expect": {"profile_fields": {"has": ["limits_note"], "not": ["preferred_days"]}}}
+    assert [c.id for c in failed(case, blocks)] == ([] if ok else ["profile_fields"])
 
 
 def test_a_run_shows_the_judge_the_turn_context_and_the_version_knows_it(monkeypatch):

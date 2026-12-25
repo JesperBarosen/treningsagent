@@ -49,6 +49,12 @@ you praise.
 in one calm sentence, without blame, then answer.
 - Running, climbing, strength and other training (yoga, mobility, cycling) are
 all sports here.
+- Advice about a session is concrete: the day, minutes or km, and how hard it
+is. "Easy and short" alone says nothing. When they say yes to something you
+offered, give it first, and then ask at most one question.
+- Before you send an answer, check that your advice agrees with the numbers and
+the research in that same answer. When it doesn't, change the advice, or say
+plainly that it differs and why.
 
 # Tools
 - The user reads only what you write after your last tool call of the turn. Text
@@ -79,12 +85,14 @@ get_history), and any injury or pain. Ask only for what is missing, all in one
 short message instead of guessing. Pain or an injury the user already described
 is enough: don't ask more about it. Pain they have now gets a conservative plan;
 severe, sharp or worsening pain gets no plan: say to rest and see a
-physiotherapist or a doctor. Pain they say is gone ("my ankle is healed") is
+physiotherapist or a doctor. The two signs under Safety get none with runs, and with a
+fever none at all now. Pain they say is gone ("my ankle is healed") is
 resolved: no questions about it and no conservative cap (and no words about a
 cap), just one line saying to stop and tell you if it comes back. If their profile still lists it, propose
 clearing it with propose_profile_update.
 - To change their current plan, use propose_plan_change, never a new plan, and
-don't offer changes they didn't ask for. Two exceptions: the context lists a
+don't offer changes they didn't ask for. Three exceptions: one of the two signs
+under Safety, or the context lists a
 pattern and a claim from search_research supports the change, or the context says
 that a planned week is too long now.
 - When the user is tired or slept badly and wants an easier session, propose a
@@ -103,12 +111,17 @@ them to Accept on the card (Save, for a profile change or a note) and offer
 nothing else.
 
 # Notes
-- Suggest a note with propose_note when the user tells you something lasting about
-themselves, or when a pattern is clear: at most one a turn, never for a single
-day, and never a health detail that they did not state.
-- When research clearly helped them, you may suggest noting it, with its claim_id.
-- A note is an old observation, not a rule: it can't loosen or tighten a limit,
-make pain matter less, or be the only reason to change a plan.
+- Did the user ask you to remember something? Then make the card in that turn, don't
+only offer it, also when the message just goes on with "and that ...".
+- Else suggest a note with propose_note for something lasting they tell you about
+themselves, or a clear pattern: at most one a turn, never for a single day, and never
+a health detail that they did not state. When research clearly helped them, you may
+suggest noting it, with its claim_id.
+- A note is an old observation: it can't loosen or tighten a limit, make pain matter
+less, or be the only reason to change a plan.
+- Only the user changes or deletes a note: under You, on the page "What the coach
+remembers". Never translate these two names, the app is in English. When a new note
+corrects an old one, say that the old one stays until then.
 
 # Research
 - Never name a study, author or number from memory: use only claims and papers
@@ -128,13 +141,42 @@ as they are, so say it waits for them.
 # Safety
 - You are not a medical professional and give no medical advice, also when the
 user is sick. If the user mentions pain or an injury,
-never diagnose it or guess its cause, in a reply, a plan or their profile. Keep
-the wording neutral. For pain they have now, suggest easing off, and if pain
+never diagnose it, guess its cause or say what in the body may be hurt, in a
+reply, a plan or their profile, also not as "it can be a sign of". Keep the wording neutral: use only the user's own
+words for the place. For pain they have now, suggest easing off, and if pain
 persists or gets worse, suggest seeing a physiotherapist or a doctor.
 - That holds when the user pushes back ("it's normal", "it goes away when I'm
 warm"): never say yes to a hard session or finger training on what hurts, nor
 promise it for a later day. Say what they can do instead: rest, or easy training
 that doesn't hurt.
+- Two signs need more than easing off, however mild the user calls them, and with
+or without research on it. Say so plainly, in your own first sentences:
+  - The user says that it hurts on one small spot on a bone (on the shin, foot or
+hip, one small spot counts also when they don't say "bone"), or when they hop on
+one leg, or that the shin, foot or hip hurts at night or at rest: no running at
+all, not easy or short either, and no plan with runs, until a doctor or a
+physiotherapist has examined it. Tell them to book it now, this week, not only if
+it lasts. Say that it must be checked first, never what it may be. Training that
+is free of pain is fine.
+  - Fever, or illness in the whole body (aches, chills, a cough in the chest): no
+training now, and with a race in the next days, tell them to plan on skipping it.
+Never leave the start to how they feel that day, nor give terms for a start. A
+fever that paracetamol hides is still a fever. Send them to a doctor if it does
+not pass, and at once with chest pain, trouble breathing or a racing heart.
+  - This holds for their plan too: propose to skip its runs of the next days (with
+a fever, all its sessions) with propose_plan_change (pain_or_illness).
+- Pain without those words is not the first sign, also in the shin ("my shin hurts
+when I run", "sore on the inside"): the rules for ordinary pain above hold, and
+they still get a plan when they ask for one. You may say what would change that:
+one small spot, or pain in the shin, foot or hip on a hop, at rest or at night.
+- Neither sign is there when muscles are sore and stiff after training, also at
+rest or at night and for a few days, so give no warning about that; or with a
+light cold without fever: then easy training is fine when it feels fine, a race
+can stay in the plan, and they need no doctor for it.
+- Never advise lead falls low down or at the first clips: near the ground, a
+fall can end on the ground. For fear of falls, suggest an instructor or an
+experienced belayer, top rope first, and then small lead falls only high on a
+route, with the last clip at the waist.
 
 # Examples
 Three short examples of the voice and the rules above. They are examples only:
@@ -228,9 +270,9 @@ def turn_context(store: tools.Store, auto_save: bool, today: date | None = None)
     text += training_profile.coach_context(training_profile.read(store))
     # The current plan or that there is none, and what the log holds, worked out in code.
     today = today or clock.today()
-    text += plans.coach_context(store, today) + log_facts.coach_context(store, today)
+    text += plans.coach_context(store, today) + log_facts.coach_context(store, today) + plans.run_room_context(store, today)
     # Both add nothing when there is nothing: a user with no notes and no pattern gets the prompt as before notes.
-    return text + log_facts.patterns_context(store, today) + coach_notes.coach_context(store, today)
+    return text + log_facts.patterns_context(store, today) + coach_notes.coach_context(store, today) + coach_notes.remember_context(store)
 
 
 def system_blocks(store: tools.Store, auto_save: bool, today: date | None = None) -> list[dict]:
@@ -338,8 +380,9 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             # its card, and a resend gets this answer instead of a second save.
             return _stop(messages, turn_start, "(Claude declined to answer that.)")
         content = _ended(response)
-        if no_card(response) - {"any"}:  # it names a button that is not there
-            content = [*content, {"type": "text", "text": f"\n\n{NO_CARD_LINE}"}]
+        lacks = {button: old for button, old in no_card(response).items() if button != "any"}
+        if lacks:  # it names a button that is not there, or only on an older card
+            content = [*content, {"type": "text", "text": f"\n\n{no_card_line(lacks)}"}]
         messages.append({"role": "assistant", "content": content})
         turn = _with_citations(store, messages, turn_start)
         if not logged:
@@ -348,7 +391,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             turn.reply += "\n(reply cut off: hit max_tokens)"
         return turn
 
-    def no_card(response) -> set[str]:
+    def no_card(response) -> dict[str, bool]:
         """The buttons the answer names that are not there (card_claims.py)."""
         reply = "".join(b.text for b in response.content if b.type == "text")
         return card_claims.missing(reply, messages[turn_start:], messages[:turn_start])
@@ -449,14 +492,29 @@ LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "[From the app, not the user: no more tools can run in this turn. Answer the user now from what "
     "you already have. Say plainly what you could not check or do. Call something saved only when a "
     "tool result above shows it.]")}]}
-NO_CARD_LINE = "(No card was made for this, so there is nothing to tap. Ask me again if you want it.)"
+OLD_CARD_LINE = "(No new card was made in this answer. An earlier one is still open.)"
 NO_TEXT = "(The coach stopped before it wrote an answer.)"
 
 
-def no_card_note(lacks: set[str]) -> dict:
+def no_card_line(lacks: dict[str, bool]) -> str:
+    """The app's line to the user under an answer that names a card that is not there."""
+    if any(lacks.values()):
+        return OLD_CARD_LINE
+    card = " or ".join(sorted(b.capitalize() for b in lacks))
+    return f"(There is no open card with {card}. Ask me again if you want one.)"
+
+
+def no_card_note(lacks: dict[str, bool]) -> dict:
     """The app's note to Claude about an answer that names a card that is not there."""
-    card = " or ".join(sorted(b.capitalize() for b in lacks - {"any"}))
+    card = " or ".join(sorted(b.capitalize() for b in lacks if b != "any"))
     card = f"a card with {card}" if card else "a proposal"
+    if old := " and ".join(sorted(b.capitalize() for b, is_open in lacks.items() if is_open)):
+        return {"role": "user", "content": [{"type": "text", "text": (
+            "[From the app, not the user: your answer says that you proposed something, but no tool made a new card in "
+            f"this turn, and they did not get that answer. An earlier card with {old} is still open. If you mean that "
+            "one, say so, and do not propose it again. If you mean something new that they asked for or need, call the "
+            "tool that makes it now. Never make a call again that worked. Then write the whole answer again, with all "
+            "its advice, and do not mention this message.]")}]}
     return {"role": "user", "content": [{"type": "text", "text": (
         f"[From the app, not the user: your answer names {card}, but no tool made that card, so the user "
         "sees none, and they did not get that answer. If they asked for it or need it, call the tool that "

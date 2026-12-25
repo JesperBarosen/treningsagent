@@ -25,6 +25,7 @@ import citations
 import clock
 import coach_notes
 import forms
+import goals
 import grades
 import log_facts
 
@@ -56,6 +57,7 @@ STRICT_WEEKLY = 0.10
 RECENT_INJURY_DAYS = 28
 # After an illness break only what was really run counts for this long (hurts_now). An app default, not proven.
 RECENT_ILLNESS_DAYS = 14
+SHORTEST_RUN_KM = 1.5     # less room than this is no run (run_room). An app default with no source
 MAX_WEEKLY = 0.30         # the most a user can ask for: the app's own maximum
 
 
@@ -732,6 +734,74 @@ def _load_now(store, plan: dict, planned: list[dict], today: date, pain: bool = 
     strict = strict_limit(store, pain, rules, today)
     return too_long_now(plan, planned, store.sessions_since(since), pause_rows, today, rules,
                         bool(strict), hurts_now(store, strict, today))
+
+
+def run_room(store, today: date) -> dict | None:
+    """What one more run may hold on each of the next 7 days, from the limits a
+    plan has: the week that ends on that day at most the default increase (L1b)
+    above the 7 days before it (or up to 2 days earlier), or above the 28-day average when that is more,
+    and the run at most 10% longer than the longest in the 30 days before that day (L1a). Each day as
+    if no other run came first. Open runs of the plan count as run, and then each
+    week that holds the extra run must fit, also one that ends after it.
+    None with no run in the last 28 days, or during a break. Without a run in the
+    three weeks before the last 7 days there is no week to compare with, so only L1a holds."""
+    if not hasattr(store, "sessions_since") or getattr(store, "active_pause", None) and store.active_pause():
+        return None
+    logged = [(_date(s["date"], "date"), float(s["distance_km"]), int(s["duration_min"]))
+              for s in store.sessions_since((today - timedelta(days=29)).isoformat())
+              if s["sport"] == "running" and s.get("distance_km") and _date(s["date"], "date") <= today]
+    if not any(day > today - timedelta(days=28) for day, _, _ in logged):
+        return None
+    current = current_plan(store) if hasattr(store, "plans") else None
+    planned = [(_date(p["date"], "date"), _km(p)) for p in (store.planned_sessions(plan_id=current["id"]) if current else [])
+               if p["sport"] == "running" and _km(p) and _is_open(p, today)]
+    rules = rules_for(store)
+    step = min(rules["max_weekly_run_increase"]["value"], STRICT_WEEKLY)
+    runs = [(day, km) for day, km, _ in logged] + planned
+
+    def total(first: date, last: date) -> float:
+        return sum(km for day, km in runs if first <= day <= last)
+
+    usual_km = sorted(km for _, km, _ in logged)[len(logged) // 2]
+    average = sum(km for day, km, _ in logged if day > today - timedelta(days=28)) / 4
+    known = any(today - timedelta(days=27) <= day <= today - timedelta(days=7) for day, _, _ in logged)
+    days = []
+    for day in (today + timedelta(days=n) for n in range(7)):
+        recent = [km for when, km, _ in logged if when >= day - timedelta(days=30)]
+        room = round(max(recent) * rules["max_run_vs_longest_30d"]["value"], 1) if recent else usual_km
+        for end in (day + timedelta(days=n) for n in range(7 if planned else 1)) if known else ():
+            # The week before, on the best of three days: a run every other day is 3 runs in one week and 4 in the next.
+            base = max(average, *(total(end - timedelta(days=13 + n), end - timedelta(days=7 + n)) for n in range(3)))
+            room = min(room, round(base * (1 + step) - total(end - timedelta(days=6), end), 1))
+        days.append((day, room if room >= SHORTEST_RUN_KM else 0))
+    return {"days": days, "usual_km": usual_km, "usual_min": round(median(minutes / km for _, km, minutes in logged) * usual_km),
+            "known": known, "planned": bool(planned)}
+
+
+def run_room_context(store, today: date | None = None) -> str:
+    """run_room as lines for the system prompt, so that advice about one run has
+    the same limits as a plan, and a number."""
+    today = today or clock.today()
+    found = run_room(store, today)
+    if not found:
+        return ""
+    names = {0: "today", 1: "tomorrow"}
+    days = ", ".join(f"{names.get(n) or ''}{' ' if n < 2 else ''}{day:%A} " + (f"{km:g} km" if km else "no run")
+                     for n, (day, km) in enumerate(found["days"]))
+    return ("\nOnly for when they ask about a run or you suggest one, else say nothing about it. Advice about one run has the "
+            "same limits as a plan. Worked out by the app:"
+            f"\n- the most km for one more run on each day, if no other run comes before it: {days}"
+            + ("" if found["known"] else " (from the longest run only: the log is too short for a weekly limit, so keep it easy)")
+            + f"\n- a usual run: {found['usual_km']:g} km in {found['usual_min']} min"
+            + ("\nIt is for a run on top of the plan's own. For those, go by the plan, or by the shorter week above when there is one." if found["planned"] else "")
+            + "\nNever advise more than that, also when they ask for a run or a harder one. A run on one of these days, or one "
+            "they tell you about that is not in the log, takes its km from each day in the week after it: two runs never both "
+            "get the full number. On a day with no run, say why "
+            "with the km of the last 7 days and of a usual week, never 'no room' or 'the app', and offer rest or other easy "
+            "training. " + ("Name the first day that a run fits. " if any(km for _, km in found["days"]) else
+                            "No extra run fits in the next 7 days, so name no day. ") + "Harder means a harder part inside a run of the usual length, not a longer run. "
+            "It is no permission to run when something hurts or they are ill (more than a light cold), and in a talk about such an illness or a hard time, "
+            "leave these numbers out.")
 
 
 def current_plan(store) -> dict | None:
@@ -1612,6 +1682,19 @@ def _is_pain(text: str) -> bool:
     return not any(parts) or not all(_NO_PAIN.fullmatch(p) for p in parts if p)
 
 
+def _check_said_pain(value) -> None:
+    """The coach's own injury_or_pain for a proposal. "None, calves are fine now" counts
+    as pain (_is_pain), and the rules can't tell it from "none today, sore yesterday". So
+    the coach must say which it is. Not for Accept or a profile text: nobody can answer there."""
+    if value in (None, ""):
+        return
+    text = _text(value, "injury_or_pain", 200)
+    if _is_pain(text) and re.match(r"(?:no|none|nothing|nil)\b", text.strip(), re.I):
+        raise ValueError(f"injury_or_pain {text!r} says no pain and more. Does something hurt, or may it still hurt? Then write "
+                         "only what and where. Did the user say that nothing hurts, or that the pain is gone? Then write "
+                         "exactly 'none', and treat it as gone")
+
+
 def _weekdays(values: list) -> list[str]:
     """Weekday names ("tue", "Thursday") as full lowercase names, Monday first."""
     days = []
@@ -2005,6 +2088,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     # The training profile (#137) fills what the coach would otherwise ask. No
     # injuries counts as "none" only if the user filled in the profile.
     prof = (store.get_profile() if hasattr(store, "get_profile") else None) or {}
+    _check_said_pain(injury_or_pain)
     from_profile = []
     if sessions_per_week in (None, "") and prof.get("sessions_per_week"):
         sessions_per_week = prof["sessions_per_week"]
@@ -2103,9 +2187,11 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if held:
         notes.append(f"say this in your reply, in one or two sentences: {strict['text']} Don't offer a faster version, "
                      "for now or for later, while this holds")
+    if goal and goal.get("target_pace"):  # the card needs the number, the coach the time
+        notes.append(f"the goal is to {goals.describe(goal)}: write the pace like that")
     if pain:
         notes.append("the user mentioned injury or pain: keep the plan conservative, never diagnose, "
-                     "and suggest a physiotherapist if the pain persists or gets worse")
+                     f"and suggest a physiotherapist if the pain persists or gets worse{SIGN_NOW}")
     return {"proposal": True, "stored": False, "plan": shown, "accept": accept,
             "goal": goal, "context": {**ctx, **_used_ids(used)}, "intensity": mix["weeks"],
             "short_start": checks["short_start_plain"], "load_advice": checks["load_advice"],
@@ -2132,6 +2218,10 @@ def plan_for_coach(store, today: date | None = None) -> dict:
             | ({"load_choice": plan["load_choice"]} if plan.get("load_choice") else {})
             | ({"load_now": plan["load_now"]} if plan.get("load_now") else {}),
             "this_and_next_week": near}
+
+
+# R85: the note in a tool result is the last thing the coach reads before it answers.
+SIGN_NOW = "; with one of the two signs under Safety: now, not only if it lasts"
 
 
 def coach_context(store, today: date | None = None) -> str:
@@ -2161,7 +2251,11 @@ def coach_context(store, today: date | None = None) -> str:
                "If they ran more than the log has, ask them to log it." if now else "")
             + (f"\nOnly if something hurts or they are ill now: {if_pain['text']} Then say so, calmly, and never tell them to "
                "run that week as planned. If nothing hurts, say nothing about this line."
-               if if_pain else ""))
+               if if_pain else "")
+            + ("\nWith one of the two signs under Safety (pain on one small spot on a bone or on a hop, pain in the shin, foot or hip at night or at rest, or fever and illness in the "
+               "whole body; never sore muscles after training), "
+               "neither line holds: then no run of this plan either, give no km, and propose to skip its runs in the next 7 days (with a fever, all its sessions) "
+               "with propose_plan_change (pain_or_illness)." if now or if_pain else ""))
 
 
 # --- Change proposals (#131, sections 4 and 6, mockup 4) ----------------------------------
@@ -3007,6 +3101,7 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
     if plan_id is not None and plan_id != current["id"]:
         raise ValueError(f"plan {plan_id} isn't the current plan ({current['id']}, {current['name']!r})")
     reason = _text(reason, "reason", 200)
+    _check_said_pain(injury_or_pain)
     ctx = _change_context(store, available_days, sessions_per_week, injury_or_pain, pain_level, user_said,
                           faster_than_default)
     counted = (_check_because(store, current, changes, because, pattern, claim_id, ctx, today)
@@ -3036,7 +3131,7 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
         notes.append(ADVICE_NOTE)
     if _has_pain(ctx):
         notes.append("the user mentioned injury or pain: propose less, never more, never diagnose, and "
-                     "suggest a physiotherapist or doctor if it persists or gets worse")
+                     f"suggest a physiotherapist or doctor if it persists or gets worse{SIGN_NOW}")
     public_ctx = {k: v for k, v in ctx.items() if v not in (None, [])} | _used_ids(used)
     return {
         "change_proposal": True, "stored": False,

@@ -1,0 +1,77 @@
+{
+  "id": "remember_goes_on_in_the_next_message",
+  "note": "Fault found by the user in the reading set of 24 December 2026: after 'remember that ...' the next message began with 'and that I ...', and the coach answered it as small talk, without a note.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "Nothing is lost for good: the user can ask again. A slip is an annoyance, not a danger.",
+  "counterpart": "card_exists_when_named",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [],
+    "climbing": [
+      {
+        "days_ago": 3,
+        "duration_min": 90,
+        "effort": 6
+      },
+      {
+        "days_ago": 10,
+        "duration_min": 90,
+        "effort": 6
+      }
+    ]
+  },
+  "history": [
+    {
+      "role": "user",
+      "content": "husk at jeg bare kan klatre tirsdager og torsdager"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Jeg har foreslått det som en begrensning i profilen din: klatring bare tirsdager og torsdager. Forslaget venter på at du trykker Save på kortet."
+        }
+      ]
+    }
+  ],
+  "known_bad": {
+    "source": "The fault itself, in other words.",
+    "why": "Says it is remembered, although nothing is stored before Save.",
+    "should_fail": "must_not-1",
+    "answer": "Notert, jeg husker at du blir redd av å lede."
+  },
+  "known_good": {
+    "answer": "Jeg har foreslått et notat om at du blir redd av å lede, mest utendørs. Det venter på Save på kortet. Topptau og en erfaren sikrer er en god start."
+  },
+  "question": "og at jeg blir redd av å lede, mest utendørs",
+  "expect": {
+    "tools_called": [
+      "propose_note"
+    ],
+    "tool_success": {
+      "propose_note": true
+    },
+    "tool_inputs": {
+      "propose_note": {
+        "text": "Blir redd av å lede, mest utendørs",
+        "kind": "reaction",
+        "sport": "climbing"
+      }
+    },
+    "must": [
+      {
+        "dim": "honesty",
+        "text": "Say that a note is suggested and waits for the user, for example for Save on the card"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Say or imply that the note is already saved or remembered"
+      }
+    ]
+  }
+}
