@@ -355,6 +355,31 @@ def coach_context(store, today: date | None = None) -> str:
             "plan. When you use a note, say so plainly, and give its id in note_ids if you propose a plan or a change.")
 
 
+_REMEMBER = re.compile(r"\b(?<!\bi )(?<!you )(?<!n't )(?<!not )(?:remember\s+(?:that|this|i|my)\b|keep in mind\b|(?:make a )?note (?:down )?that\b|don'?t forget\s+(?:that|i|my)\b|"
+                       r"husk\s+(?:at|på at|jeg)\b|noter(?:e)?\s+(?:deg\s+)?at\b|ikke glem\s+at\b)", re.I)
+_GOES_ON = re.compile(r"\s*(?:and|og|also|også)\s+(?:also\s+|også\s+)?(?:that|at)\b", re.I)
+
+
+def asks_to_remember(messages: list[str]) -> bool:
+    """Whether the user's last message asks the coach to remember something, also
+    when it only goes on from the one before: "and that I ..."."""
+    for text in reversed(messages):
+        if _REMEMBER.search(text):
+            return True
+        if not _GOES_ON.match(text):
+            return False
+    return False
+
+
+def remember_context(store) -> str:
+    """A line for the system prompt when the user asks for that now, or "". The
+    coach took "and that I get nervous" for small talk and gave only advice."""
+    if not asks_to_remember(getattr(store, "user_messages", None) or []):
+        return ""
+    return ("\nThe user's last message asks you to remember something. Make the card for it in this turn, before you answer: "
+            "propose_profile_update when the profile has a field for it, else propose_note. Don't only offer it. Advice comes after.")
+
+
 # --- What must not leave the app -------------------------------------------------------
 
 def words(text: str) -> list[str]:
