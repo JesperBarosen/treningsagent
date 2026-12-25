@@ -183,11 +183,12 @@ def injury_text(p: dict) -> str | None:
 
 
 def _one_sport_only(store, days: list[str]) -> str | None:
-    """The sport, when the last message in this chat that names all these days
+    """The sport, when each message in this chat that names all these days
     names them for that one sport. When in doubt None: the user sees the card."""
     asked = {WEEKDAYS.index(d) for d in days}
     said = [m for m in getattr(store, "user_messages", None) or [] if asked and asked <= coach_notes.named_days(m)]
-    return coach_notes.sport_of_days(said[-1]) if said else None
+    sports = {coach_notes.sport_of_days(m) for m in said}
+    return sports.pop() if len(sports) == 1 else None
 
 
 def propose_update(store, **changes) -> dict:

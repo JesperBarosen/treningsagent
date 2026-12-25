@@ -29,11 +29,14 @@ def said(store, *messages):
     (["remember that I climb with my sister", "and that I hate slabs"], True), (["husk at jeg jobber sent", "og at jeg sover dårlig"], True),
     (["husk at jeg jobber sent", "og at jeg sover dårlig", "og at jeg er redd for å lede"], True), (["keep in mind that heat is hard"], True),
     (["remember that I climb with my sister", "what should I run today?"], False), (["I run at noon", "and that felt great"], False),
-    (["I remember my first race"], False), (["do you remember what I ran?"], False), ([], False)])
+    (["I remember my first race"], False), (["can you remember that I hate mornings"], True), (["i have asthma, remember that"], True),
+    (["ok, I'll remember that"], False), (["I'll try to remember that next time"], False), (["you don't have to remember that"], False),
+    (["anything to keep in mind for a first race?"], False), (["heat is hard for me, keep that in mind"], True),
+    (["remember that I climb with my sister", "and that was fun today"], False), (["remember that run last week? so good"], False), (["do you remember what I ran?"], False), ([], False)])
 def test_a_request_to_remember_is_seen_by_the_app(store, messages, asks):
     said(store, *messages)
     assert coach_notes.asks_to_remember(messages) is asks
-    assert ("Make the card for it in this turn" in chat.turn_context(store, False, TODAY)) is asks
+    assert ("asks you to remember something" in chat.turn_context(store, False, TODAY)) is asks
 
 
 # --- Days for one sport -------------------------------------------------------------------
@@ -71,6 +74,7 @@ def test_days_for_all_training_still_go_to_the_profile(store, messages):
     (["monday", "tuesday", "friday"], ["I climb Mondays", "and I run Tuesdays and Fridays"], False),
     (["monday", "wednesday"], ["Monday was hard", "I can only climb mon and wed"], True),
     (["monday", "wednesday"], ["I can only climb mon and wed", "mon and wed are the only days I can train at all"], False),
+    (["sunday"], ["I can only train Sundays", "my run on Sunday was great"], False),
     (["tuesday", "thursday"], ["kan bare klatre tirs og tors"], True)])
 def test_the_days_are_judged_by_the_message_that_names_them(store, days, messages, refused):
     said(store, *messages)
@@ -113,7 +117,7 @@ def test_room_never_breaks_a_limit_of_the_plan(store):
             log_run(store, ago, km)
         found = plans.run_room(store, TODAY)
         recent = [(ago, km) for ago, km in runs if ago < 30]
-        assert (found is None) == (not recent)
+        assert (found is None) == (not any(ago < 28 for ago, _ in runs))
         for n, (_, km) in enumerate(found["days"] if found else []):
             longest = max((k * 1.1 for ago, k in recent if ago + n <= 30), default=found["usual_km"])
             assert km == 0 or plans.SHORTEST_RUN_KM <= km <= longest + 0.051
@@ -130,6 +134,12 @@ def test_an_old_long_run_counts_for_30_days_only(store):
         log_run(store, ago, 5, 30)
     room = [km for _, km in plans.run_room(store, TODAY)["days"]]
     assert room[4:] == [5.5, 5.5, 5.5] and max(room) <= 16.5
+
+
+@pytest.mark.parametrize("ago, shown", [(27, True), (28, False), (29, False)])
+def test_no_number_after_four_weeks_without_a_run(store, ago, shown):
+    log_run(store, ago, 20, 120)
+    assert (plans.run_room(store, TODAY) is not None) is shown
 
 
 def test_an_extra_run_never_takes_the_plan_over_its_limit(store):

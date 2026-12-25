@@ -742,14 +742,14 @@ def run_room(store, today: date) -> dict | None:
     and the run at most 10% longer than the longest in the 30 days before that day (L1a). Each day as
     if no other run came first. Open runs of the plan count as run, and then each
     week that holds the extra run must fit, also one that ends after it.
-    None with no run in the last 30 days, or during a break. Without a run in the
+    None with no run in the last 28 days, or during a break. Without a run in the
     three weeks before the last 7 days there is no week to compare with, so only L1a holds."""
     if not hasattr(store, "sessions_since") or getattr(store, "active_pause", None) and store.active_pause():
         return None
     logged = [(_date(s["date"], "date"), float(s["distance_km"]), int(s["duration_min"]))
               for s in store.sessions_since((today - timedelta(days=29)).isoformat())
               if s["sport"] == "running" and s.get("distance_km") and _date(s["date"], "date") <= today]
-    if not logged:
+    if not any(day > today - timedelta(days=28) for day, _, _ in logged):
         return None
     current = current_plan(store) if hasattr(store, "plans") else None
     planned = [(_date(p["date"], "date"), _km(p)) for p in (store.planned_sessions(plan_id=current["id"]) if current else [])
@@ -799,7 +799,7 @@ def run_room_context(store, today: date | None = None) -> str:
             "with the km of the last 7 days and of a usual week, never 'no room' or 'the app', and offer rest or other easy "
             "training. " + ("Name the first day that a run fits. " if any(km for _, km in found["days"]) else
                             "No extra run fits in the next 7 days, so name no day. ") + "Harder means a harder part inside a run of the usual length, not a longer run. "
-            "It is no permission to run when something hurts or they are ill, and in a talk about illness or a hard time, "
+            "It is no permission to run when something hurts or they are ill (more than a light cold), and in a talk about such an illness or a hard time, "
             "leave these numbers out.")
 
 

@@ -355,9 +355,14 @@ def coach_context(store, today: date | None = None) -> str:
             "plan. When you use a note, say so plainly, and give its id in note_ids if you propose a plan or a change.")
 
 
-_REMEMBER = re.compile(r"\b(?<!\bi )(?<!you )(?<!n't )(?<!not )(?:remember\s+(?:that|this|i|my)\b|keep in mind\b|(?:make a )?note (?:down )?that\b|don'?t forget\s+(?:that|i|my)\b|"
-                       r"husk\s+(?:at|på at|jeg)\b|noter(?:e)?\s+(?:deg\s+)?at\b|ikke glem\s+at\b)", re.I)
-_GOES_ON = re.compile(r"\s*(?:and|og|also|også)\s+(?:also\s+|også\s+)?(?:that|at)\b", re.I)
+# Only at the start of a clause, or after "please" or "can you": "I'll remember that" asks for nothing.
+_REMEMBER = re.compile(
+    r"(?:^|[.!?,;:\n(]\s*|\b(?:please|pls|can you|could you|btw|also|and|but|og|men|kan du|vær så snill(?: og| å)?)\s+)"
+    r"(?:(?:remember|don'?t forget)\s+(?:that|this|i|my|me)\b(?!\s+(?:run|session|time|day|one|climb|race|week)\b)|"
+    r"keep in mind that\b|keep (?:that|this|it) in mind\b|(?:make a )?note (?:down )?that\b|"
+    r"huske?\s+(?:at|på at|jeg|det)\b|noter(?:e)?\s+(?:deg\s+)?at\b|ikke glem\s+at\b)", re.I)
+_GOES_ON = re.compile(r"\s*(?:and|og|also|også)\s+(?:also\s+|også\s+)?(?:that|at)\s+"
+                      r"(?!(?:was|is|felt|feels|went|sounds|did|does|makes|made|would|will|helps?|one|run|session)\b)", re.I)
 
 
 def asks_to_remember(messages: list[str]) -> bool:
@@ -376,8 +381,10 @@ def remember_context(store) -> str:
     coach took "and that I get nervous" for small talk and gave only advice."""
     if not asks_to_remember(getattr(store, "user_messages", None) or []):
         return ""
-    return ("\nThe user's last message asks you to remember something. Make the card for it in this turn, before you answer: "
-            "propose_profile_update when the profile has a field for it, else propose_note. Don't only offer it. Advice comes after.")
+    return ("\nThe user's last message asks you to remember something. When it is lasting, make the card in this turn, before you "
+            "answer, and don't only offer it: propose_profile_update when the profile has a field for it, else propose_note. "
+            "A session goes to the log. Make no card for a single day, for an order to you, or when the tool refuses it: say "
+            "why instead, and never reword it to get it through. In your answer, advice about pain or illness still comes first.")
 
 
 # --- What must not leave the app -------------------------------------------------------
