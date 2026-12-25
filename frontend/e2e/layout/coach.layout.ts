@@ -270,6 +270,13 @@ test("the last message and the field stay above the phone's keyboard, at 320 px 
     expect.soft(field.y, `${width}, ${text}`).toBeGreaterThanOrEqual(0);
     expect.soft(field.y + field.height, `${width}, ${text}`).toBeLessThanOrEqual(visible);
     expect.soft((await messages(page).boundingBox())!.height, `${width}, ${text}: room for the last message`).toBeGreaterThanOrEqual(80);
+    // The words themselves, and not only the list: the end of the last message fills it.
+    const seen = await messages(page).evaluate((el) => {
+      const [box, last] = [el, el.querySelector("ol > li:last-child")!].map((x) => x.getBoundingClientRect());
+      return { words: Math.min(box.bottom, last.bottom) - Math.max(box.top, last.top), below: box.bottom - last.bottom };
+    });
+    expect.soft(seen.words, `${width}, ${text}: the last message is in view`).toBeGreaterThanOrEqual(64);
+    expect.soft(seen.below, `${width}, ${text}: nothing but the list's own space under it`).toBeLessThanOrEqual(25); // 0.75rem, at 200 %
     const end = await messages(page).evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
     expect.soft(end, `${width}, ${text}: at the end`).toBeLessThanOrEqual(1);
     await page.getByLabel("Message").blur();

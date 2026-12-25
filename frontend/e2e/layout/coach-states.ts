@@ -55,10 +55,17 @@ const CARDS: Record<string, { reply: Reply; shows: RegExp }> = {
 
 export const latest = (page: Page, reply: Reply) => answer(page, "/conversations/latest", chat(reply));
 
+/** Writes and sends. While the latest chat loads, the app holds a message back on
+ *  purpose, and Enter does nothing: wait for that. */
+export async function say(page: Page, words: string) {
+  await page.getByLabel("Message").fill(words);
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
+  await page.getByLabel("Message").press("Enter");
+}
+
 /** Sends a message that the API refuses or never gets. */
 async function failToSend(page: Page) {
-  await page.getByLabel("Message").fill("Ran 8 km easy, 47 min, effort 4");
-  await page.getByLabel("Message").press("Enter");
+  await say(page, "Ran 8 km easy, 47 min, effort 4");
   await expect(page.getByRole("button", { name: "Send again" })).toBeVisible();
   await page.getByLabel("Message").blur(); // the menu is back
 }
@@ -81,8 +88,7 @@ export const COACH_STATES: Record<string, PageState[]> = {
       name: "the usage limit",
       before: (p) => answer(p, "/chat", { detail: "limit", limit: "global_month", support_url: "https://example.test/support" }, 429),
       reach: async (p) => {
-        await p.getByLabel("Message").fill("Ran 8 km easy, 47 min, effort 4");
-        await p.getByLabel("Message").press("Enter");
+        await say(p, "Ran 8 km easy, 47 min, effort 4");
         await expect(p.getByRole("link", { name: "Support the app" })).toBeVisible();
         await p.getByLabel("Message").blur();
       },

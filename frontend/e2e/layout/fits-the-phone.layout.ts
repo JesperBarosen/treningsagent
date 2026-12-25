@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { API, CHANGES, DATA, LOAD_PROPOSAL, PLAN, RULE_APPROVED, RULE_PROPOSAL, RULE_SOURCES, mockApi } from "../mock-api";
+import { say } from "./coach-states";
 import { AUTH_URL, sessionCookie } from "./mock-auth";
 
 // #110: no page may be wider than a phone screen (375 and 390 px). A page that
@@ -98,8 +99,7 @@ test("Coach: the document never scrolls, only the messages do (#144)", async ({ 
 
 test("Coach: a change proposal, and its Review (#131)", async ({ page }) => {
   await open(page, "/coach");
-  await page.getByLabel("Message").fill("I was ill last week, can you adjust my plan?");
-  await page.getByLabel("Message").press("Enter");
+  await say(page, "I was ill last week, can you adjust my plan?");
   const card = page.getByRole("region", { name: /Proposed change/ });
   await expect(card).toBeVisible();
   // Opaque: nothing of the conversation shows through behind it.
@@ -488,8 +488,7 @@ test("Coach: citation chips in a reply and on a warning, and the paper sheet (#1
   });
   await fulfil(page, "/research/claims/*", PAPER);
   await open(page, "/coach");
-  await page.getByLabel("Message").fill("Why is every fourth week lighter?");
-  await page.getByLabel("Message").press("Enter");
+  await say(page, "Why is every fourth week lighter?");
   const chip = page.getByRole("button", { name: "Source: Bell 2023" });
   await expect(chip).toBeVisible();
   await expect(page.getByTestId("citation-chip")).toHaveCount(2 + 3);
@@ -518,8 +517,7 @@ test("Coach: a paper found live says it isn't reviewed, and can be suggested (#1
   });
   await fulfil(page, "/research/suggestions", { suggested: true });
   await open(page, "/coach");
-  await page.getByLabel("Message").fill("Does altitude training help?");
-  await page.getByLabel("Message").press("Enter");
+  await say(page, "Does altitude training help?");
   const chip = page.getByRole("button", { name: "Source, not reviewed: Saunders 2019" });
   await expect(chip).toBeVisible();
   await expectFits(page, "Coach, reply with a live chip");
@@ -556,8 +554,7 @@ test("Plan rules: a proposed source in the chat and in the inbox fits, 44 px but
   await fulfil(page, "/chat", { ...CHANGES, change_proposals: [], reply: "I found a trial. It waits for you.",
     rule_proposals: [RULE_PROPOSAL] });
   await open(page, "/coach");
-  await page.getByLabel("Message").fill("Is 10% a week too much for me?");
-  await page.getByLabel("Message").press("Enter");
+  await say(page, "Is 10% a week too much for me?");
   const card = page.getByRole("region", { name: "Weekly running: proposed source" });
   await expect(card).toBeVisible();
   await expectFits(page, "Coach, rule proposal");
@@ -741,10 +738,7 @@ test("Coach and Plan: a faster plan says so, Accept stays in the card, 44 px but
   for (const size of [phone, { width: 1280, height: 800 }]) {
     await page.setViewportSize(size);
     await open(page, "/coach");
-    await page.getByLabel("Message").fill("Make me a faster plan");
-    // While the latest chat loads the app holds a message back on purpose: Enter would do nothing.
-    await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
-    await page.getByLabel("Message").press("Enter");
+    await say(page, "Make me a faster plan");
     const card = page.getByRole("region", { name: `Proposed plan: ${LOAD_PROPOSAL.plan.name}` }).last();
     await expect(card.getByTestId("load-advice")).toHaveText(LOAD_PROPOSAL.load_advice.text);
     await expectFits(page, `Coach, faster plan at ${size.width}`);

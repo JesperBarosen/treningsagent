@@ -1342,7 +1342,8 @@ export function Chat() {
           starts a new chat, as the pencil does. */}
       <PullNewChat
         scrollRef={scrollRef}
-        hint={items.length > 0 && !busy && !loading && !confirming && !leaving && !draft}
+        // Not while the user writes: a pull does nothing then, and the words need the room.
+        hint={items.length > 0 && !busy && !loading && !confirming && !leaving && !draft && !keyboard.active}
         free={pullFree}
         onPull={askNewChat}
         className="flex scroll-pb-[6rem] flex-col px-5 pt-3 pb-3 *:shrink-0 sm:px-6"
