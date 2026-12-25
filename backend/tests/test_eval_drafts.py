@@ -1,6 +1,7 @@
 """Unreviewed papers: the evals can use them, the app and the loader can't. No API, no database."""
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -58,6 +59,7 @@ def test_the_api_loads_nothing_that_can_read_a_draft():
     out = subprocess.run([sys.executable, "-c", code], cwd=backend, capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr[-500:]
     assert out.stdout.strip() == ""
+    assert not [p.name for p in backend.glob("*.py") if re.search(r"import .*\bdrafts\b|evals\.drafts", p.read_text(encoding="utf-8"))]
     readers = [p.name for p in backend.glob("*.py") if "research_drafts" in p.read_text(encoding="utf-8")]
     assert set(readers) <= {"research_intake.py"}  # it writes new drafts, by hand only
 

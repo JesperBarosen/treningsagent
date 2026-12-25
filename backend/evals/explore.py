@@ -84,12 +84,12 @@ class ExploreStore(run.EvalStore):
 
     live_search = None  # research.search then asks Europe PMC, as in the app
 
-    def __init__(self, conn, user_id: str, library: research.MemoryLibrary):
+    def __init__(self, conn, user_id: str, library: research.MemoryLibrary | None = None):
         super().__init__(conn)
         db.delete_auth_user(conn, self.user_id)  # the one EvalStore made
         self.user_id = user_id
         db.ensure_auth_user(conn, user_id)
-        self.library = library
+        self.library = library or research.MemoryLibrary.from_keys(library_keys())  # without one: by keywords only
 
 
 def library_keys() -> list[str]:
