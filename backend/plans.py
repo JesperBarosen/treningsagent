@@ -1572,7 +1572,7 @@ def _context(sessions_per_week, available_days, injury_or_pain, user_said) -> di
     if not isinstance(available_days, list) or not available_days:
         raise ValueError("available_days is required: ask the user which days they can train")
     days = _weekdays(available_days)
-    pain = _text(injury_or_pain, "injury_or_pain", 200)  # "none" when the user said so
+    pain = _said_pain(injury_or_pain)  # "none" when the user said so
     said = user_said or []
     if not isinstance(said, list) or len(said) > 5:
         raise ValueError("user_said must be a list of at most 5 short quotes")
@@ -1596,6 +1596,18 @@ def _is_pain(text: str) -> bool:
         return False
     parts = [p.strip() for p in re.split(r"[,.;]|\band\b", text.replace("/", " or "))]
     return not any(parts) or not all(_NO_PAIN.fullmatch(p) for p in parts if p)
+
+
+def _said_pain(value) -> str:
+    """The coach's injury_or_pain for a proposal. "None, calves are fine now" counts as
+    pain (_is_pain), and the rules can't tell it from "none today, sore yesterday". So
+    the coach must say which it is."""
+    text = _text(value, "injury_or_pain", 200)
+    if _is_pain(text) and re.match(r"(?:none|nothing|nil)\b", text.strip(), re.I):
+        raise ValueError(f"injury_or_pain {text!r} says none and more. Does something hurt, or may it still hurt? Then write "
+                         "only what and where. Did the user say that nothing hurts, or that the pain is gone? Then write "
+                         "exactly 'none', and treat it as gone")
+    return text
 
 
 def _weekdays(values: list) -> list[str]:
@@ -2152,7 +2164,7 @@ def _change_context(store, available_days=None, sessions_per_week=None, injury_o
         injury_or_pain = "; ".join(i["body_part"] for i in injuries) if injuries else "none"
         if pain_level is None:
             pain_level = _worst(injuries)
-    pain_text = _text(injury_or_pain, "injury_or_pain", 200)
+    pain_text = _said_pain(injury_or_pain)
     said = user_said or []
     if not isinstance(said, list) or len(said) > 5:
         raise ValueError("user_said must be a list of at most 5 short quotes")
