@@ -15,10 +15,9 @@
 // agents whose files differ between the two folders. If the new memory scores lower, the
 // differing cases run once more for both variants, and the change is dropped only if the
 // drop repeats. Each record also keeps num_turns, duration_ms and tokens, for `trend`.
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { AGENTS, parseArgs, repoRoot, sha } from "./lib.mjs";
+import { AGENTS, headless, parseArgs, readStream, repoRoot, sha, STREAM } from "./lib.mjs";
 
 const CASES_DIR = "evals/agent-team/cases";
 const HISTORY = "evals/agent-team/history.jsonl";
@@ -72,14 +71,13 @@ function appendHistory(root, rec) {
 
 // Real runner: one headless Claude Code call. Tests pass a fake one instead.
 export function claudeRunner({ dir, agent, prompt, maxTurns = 8, budget = 0.5 }) {
-  const r = spawnSync(
-    "claude",
+  const r = headless(
     ["-p", `[agent-eval] ${prompt}`, "--agent", agent, "--permission-mode", "dontAsk", "--allowedTools", "Read,Grep,Glob",
-      "--max-turns", String(maxTurns), "--max-budget-usd", String(budget), "--output-format", "json"],
-    { cwd: dir, encoding: "utf8", input: "", timeout: 600000 },
+      "--max-turns", String(maxTurns), "--max-budget-usd", String(budget), ...STREAM],
+    { cwd: dir, timeout: 600000 },
   );
   try {
-    const o = JSON.parse(r.stdout);
+    const o = readStream(r.stdout);
     const u = o.usage ?? {};
     return {
       answer: String(o.result ?? ""),
