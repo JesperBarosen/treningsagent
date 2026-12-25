@@ -2,10 +2,12 @@
 // someone's visit ended, such a page still shows their training, so it must load anew.
 
 import { localStore } from "./demo/storage";
+import { hasSession } from "./supabase/session-cookie";
 
 const KEY = "treningsagent.session-ended";
 
-/** Someone signed out here, or the API ended their session. */
+/** Someone signed out here, the API ended their session, or it ended by itself and
+ *  they were sent to the sign-in page. */
 export function noteSessionEnd(): void {
   try {
     localStore().setItem(KEY, String(Date.now()));
@@ -15,10 +17,9 @@ export function noteSessionEnd(): void {
 }
 
 /** Whether this page is from a visit that is over: nobody is signed in now, or a
- *  session ended after the page was loaded, and another person may be here. The
- *  cookie is only looked for, never read. */
+ *  session ended after the page was loaded, and another person may be here. */
 export function isFromEndedSession(): boolean {
-  if (!/(?:^|; )sb-[^=]*-auth-token/.test(document.cookie)) return true;
+  if (!hasSession()) return true;
   try {
     return Number(localStore().getItem(KEY)) > performance.timeOrigin;
   } catch {

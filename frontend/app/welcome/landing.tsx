@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { frame, LAYER_Z, progress, scrollFor, tilt } from "@/lib/landing-motion";
+import { hasSession } from "@/lib/supabase/session-cookie";
 import { STEPS } from "./words";
 
 /** Room that must be left for the phone under the text of a step, in px. */
@@ -125,9 +126,9 @@ export function LandingMotion() {
     window.addEventListener("scroll", onScroll, { passive: true });
 
     // A visitor who signed in meanwhile and goes back must get Today here, not a
-    // page the browser kept. The cookie is only looked for, never read.
+    // page the browser kept.
     const onShow = (e: PageTransitionEvent) => {
-      if (e.persisted && /(?:^|; )sb-[^=]*-auth-token/.test(document.cookie)) window.location.reload();
+      if (e.persisted && hasSession()) window.location.reload();
     };
     window.addEventListener("pageshow", onShow);
     return () => {

@@ -6,6 +6,7 @@ import { EntryPage } from "@/components/entry-page";
 import { FIELD, LABEL } from "@/components/field";
 import { Button } from "@/components/states";
 import { forgetLiveOwner } from "@/lib/live-session";
+import { noteSessionEnd } from "@/lib/session-end";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 type Method = "link" | "password";
@@ -51,7 +52,10 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
   }
 
   // Also after a session that ended by itself: the next one may be somebody else.
-  useEffect(forgetLiveOwner, []);
+  useEffect(() => {
+    forgetLiveOwner();
+    noteSessionEnd();
+  }, []);
 
   async function sendLink(address: string) {
     const { error } = await supabaseBrowser().auth.signInWithOtp({

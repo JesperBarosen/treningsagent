@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => rou
 const { chatKey, clearSavedChats, loadChat, saveChat } = await import("@/lib/chat-storage");
 const { Chat } = await import("@/app/chat");
 const { AccountView } = await import("@/app/account/account-view");
+const { SignInForm } = await import("@/app/sign-in/sign-in-form");
 const { TabBar } = await import("@/components/nav");
 const { getSessions } = await import("@/lib/api");
 
@@ -99,8 +100,11 @@ describe("signing out", () => {
     expect(auth.signOut).toHaveBeenCalled();
     // A full page load: nothing of this visit stays in memory for the back button.
     expect(replace).toHaveBeenCalledWith("http://localhost:3000/sign-in");
-    // The browser may keep this page whole, and show it again on Back.
+    // The browser may keep this page whole, and show it again on Back. By then
+    // someone else may be signed in, so the missing cookie can't tell it.
+    document.cookie = "sb-localhost-auth-token.0=x";
     window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    document.cookie = "sb-localhost-auth-token.0=; max-age=0";
     expect(reload).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
@@ -147,6 +151,20 @@ describe("a page the browser kept", () => {
     await expect(getSessions(7)).rejects.toMatchObject({ status: 401 });
     expect(document.cookie).toContain(COOKIE);
     comesBack();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads anew when the session ended by itself and someone else signed in", () => {
+    render(<SignInForm />); // where a page without a session is sent
+    comesBack();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not take the wait for an email link for a session", () => {
+    document.cookie = `${COOKIE}=; max-age=0`;
+    document.cookie = "sb-localhost-auth-token-code-verifier=x";
+    comesBack();
+    document.cookie = "sb-localhost-auth-token-code-verifier=; max-age=0";
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
