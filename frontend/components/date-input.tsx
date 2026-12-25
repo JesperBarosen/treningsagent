@@ -5,12 +5,12 @@ import { FIELD } from "./field";
 
 /** The date field's own classes. iOS Safari draws a native date value at the
  *  top of the box. Plain appearance plus a line-height of the inner height
- *  (44 px minus the 2 px border) centres it. The line-height must be a utility:
+ *  (54 px minus the 2 px border) centres it. The line-height must be a utility:
  *  text-base sets its own, which beats any @layer base rule (#88, #89).
- *  h-11 also keeps an empty field 44 px tall on iOS, where the empty value has
+ *  h-13.5 also keeps an empty field 54 px tall on iOS, where the empty value has
  *  no height of its own. globals.css keeps -webkit-appearance and the value's
  *  left alignment. */
-export const DATE_FIELD = "h-12 appearance-none text-left leading-[calc(3rem-2px)]";
+export const DATE_FIELD = "h-13.5 appearance-none text-left leading-[calc(3.375rem-2px)]";
 
 const input =
   `${FIELD} ${DATE_FIELD}`;

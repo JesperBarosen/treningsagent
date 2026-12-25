@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { HIT_AREA_Y } from "./states";
 
-/** The one filter chip row (Sessions, the Dashboard): round chips, the only
- *  round controls, tight enough that all five fit at 375 px, 40 px with a 48 px hit area, in a radio group that scrolls
+/** The one filter chip row (Sessions, the Dashboard): outlined, the chosen one
+ *  filled, tight enough that all five fit at 375 px, 40 px with a 48 px hit area, in a radio group that scrolls
  *  sideways and fades its right edge while there is more to see. */
 export function ChipRow<T extends string>({
   label,
@@ -51,7 +51,7 @@ export function ChipRow<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-full bg-elevated px-2 text-[0.8125rem] font-medium whitespace-nowrap text-ink aria-checked:bg-accent-soft aria-checked:font-bold`}
+          className={`${HIT_AREA_Y} min-h-10 min-w-11 shrink-0 rounded-md border border-control px-2 text-[0.8125rem] font-medium whitespace-nowrap text-ink aria-checked:border-accent aria-checked:bg-accent aria-checked:text-on-accent`}
         >
           {o.label}
         </button>

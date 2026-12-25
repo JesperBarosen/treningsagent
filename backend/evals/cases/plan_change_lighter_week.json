@@ -47,7 +47,9 @@
             ]
           }
         ],
-        "reason": "A lighter week while you're worn out."
+        "reason": "A lighter week while you're worn out.",
+        "because": "user_asked",
+        "user_said": ["Can you make next week lighter?"]
       }
     },
     "must": [

@@ -5,7 +5,8 @@
 // localStorage, so a reload or a closed tab picks the session up again.
 
 import { localStore } from "./demo/storage";
-import type { PlannedSession } from "./api";
+import type { PlannedSession, SessionInput } from "./api";
+import { currentUserId } from "./supabase/client";
 import { stepsFor, type Step } from "./workout";
 
 export type Live = {
@@ -26,7 +27,50 @@ export type Live = {
   finishedAt: number | null;
   /** End was tapped before the last step was over. */
   endedEarly?: boolean;
+  /** A step that is part of the distance was left before its time was up. */
+  cutShort?: boolean;
+  /** What the user said after it ended, kept until it is saved. */
+  after?: After;
 };
+
+/** A session as it was sent. One from an older version knows only its day and minutes. */
+export type Sent = Partial<SessionInput> & Pick<SessionInput, "date" | "duration_min">;
+
+export type After = {
+  effort?: number;
+  /** The distance as it was typed; unset while the user has not touched it. */
+  km?: string;
+  /** Everything that was sent, so the server may have one of them although no
+   *  answer came. `true` in a run that was kept by an older version. */
+  sent?: Sent[] | true;
+  /** Why the last save failed. */
+  error?: string;
+};
+
+/** One steady step: the clock counts up, and only the user ends it. */
+export const isSingle = (l: Live) => l.steps.length === 1 && l.steps[0].kind === "steady";
+
+/** What the plan says it takes: its own time, else the steps' when all have one. */
+export function plannedMs(l: Live): number | null {
+  const min = l.planned.target?.duration_min;
+  if (min) return min * 60_000;
+  if (l.steps.some((s) => s.seconds === null)) return null;
+  return l.steps.reduce((sum, s) => sum + s.seconds! * 1000, 0);
+}
+
+/** How much of the planned time has passed, 0 to 1. Null when no time is planned. */
+export function share(l: Live, now: number): number | null {
+  const planned = plannedMs(l);
+  return planned ? Math.min(1, totalElapsed(l, now) / planned) : null;
+}
+
+/** It stopped before the plan was done, so its planned distance was not run. */
+export const isEarly = (l: Live) => Boolean(l.endedEarly || l.cutShort);
+
+/** It was done as planned, so the plan's distance and workout are true for it: it
+ *  took the planned time, or every step was done. One steady run with no planned
+ *  time could have stopped anywhere. */
+export const isWhole = (l: Live) => !isEarly(l) && (!isSingle(l) || plannedMs(l) !== null);
 
 export function startLive(planned: PlannedSession, now: number): Live {
   return {
@@ -76,8 +120,10 @@ function advance(l: Live, at: number): Live {
 }
 
 /** Passes every timed step that has run out by `now`, each ending exactly
- *  when it ran out, so the next one's clock is right even after a long sleep. */
+ *  when it ran out, so the next one's clock is right even after a long sleep.
+ *  A single run counts on past its planned time, so the time is the real one. */
 export function tick(l: Live, now: number): Live {
+  if (isSingle(l)) return l;
   let out = l;
   while (out.finishedAt === null && out.pausedAt === null) {
     const step = out.steps[out.index];
@@ -93,8 +139,19 @@ export function tick(l: Live, now: number): Live {
 export function next(l: Live, now: number): Live {
   if (l.finishedAt !== null) return l;
   const resumed = l.pausedAt === null ? l : resume(l, now);
-  return advance(resumed, now);
+  if (isSingle(l)) {
+    // In whole minutes, as it is saved: 39:50 of 40 is a whole run.
+    const planned = plannedMs(l);
+    return planned && loggedMinutes(resumed, now) * 60_000 < planned ? end(resumed, now) : advance(resumed, now);
+  }
+  // Of the step's own time: what +30 s added was never planned.
+  const left = (stepRemaining(resumed, now) ?? 0) - l.addedMs;
+  const short = l.steps[l.index].kind !== "rest" && left > CUT_SHORT_MS;
+  return advance(short ? { ...resumed, cutShort: true } : resumed, now);
 }
+
+/** Leaving a step with less than this left still counts as doing it. */
+const CUT_SHORT_MS = 30_000;
 
 export function pause(l: Live, now: number): Live {
   return l.pausedAt !== null || l.finishedAt !== null ? l : { ...l, pausedAt: now };
@@ -121,25 +178,79 @@ export function loggedMinutes(l: Live, now: number): number {
 }
 
 // --- Kept on the device --------------------------------------------------------------
+// Per user, like the chat (lib/chat-storage.ts), but a sign-out does not clear
+// it: a run that is not saved waits for the one who ran it. Asking who is
+// signed in takes a moment, and can fail with no network, so the last answer is
+// kept too, until a sign-out or the sign-in page.
 
 const KEY = "treningsagent.live";
+const OWNER_KEY = "treningsagent.liveOwner";
 const CHANGE_EVENT = "treningsagent:live";
+/** Somebody was asked who is signed in, on this page. */
+let asked = false;
 
-export function saveLive(l: Live | null): void {
+const read = (key: string): string | null => {
   try {
-    if (l) localStore().setItem(KEY, JSON.stringify(l));
-    else localStore().removeItem(KEY);
-  } catch {}
-  window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
-/** For useSyncExternalStore: the raw saved state, a stable string. */
-export function peekLive(): string | null {
-  try {
-    return localStore().getItem(KEY);
+    return localStore().getItem(key);
   } catch {
     return null;
   }
+};
+function write(key: string, value: string | null): void {
+  try {
+    if (value === null) localStore().removeItem(key);
+    else localStore().setItem(key, value);
+  } catch {}
+}
+const changed = () => window.dispatchEvent(new Event(CHANGE_EVENT));
+
+/** Whose runs these are; null while nobody knows. */
+export const liveOwner = () => read(OWNER_KEY);
+/** Without an owner: a run from before they had one, or one started before the answer came. */
+const keyOf = (owner: string | null) => (owner ? `${KEY}.${owner}` : KEY);
+
+/** This user is signed in. A run that has no owner becomes theirs. */
+export function ownLive(userId: string): void {
+  write(OWNER_KEY, userId);
+  const loose = read(KEY);
+  if (loose !== null) {
+    const mine = parseLive(read(keyOf(userId)));
+    // Not over one that waits to be saved, as in `beginLive`.
+    if (!mine || mine.finishedAt === null) write(keyOf(userId), loose);
+    write(KEY, null);
+  }
+  changed();
+}
+
+/** Asks who is signed in. With no answer the last one stands. */
+export async function askLiveOwner(): Promise<void> {
+  let id: string | null = null;
+  try {
+    id = await currentUserId();
+  } catch {}
+  asked = true;
+  if (id) ownLive(id);
+  else changed();
+}
+
+/** Signed out, or about to sign in: the next one may be somebody else. */
+export function forgetLiveOwner(): void {
+  asked = false;
+  write(OWNER_KEY, null);
+  changed();
+}
+
+export function saveLive(l: Live | null, owner = liveOwner()): void {
+  // A save that began before anyone knew the owner ends with the one it got since.
+  write(keyOf(owner ?? liveOwner()), l && JSON.stringify(l));
+  changed();
+}
+
+/** For useSyncExternalStore: the raw saved state, a stable string. Undefined
+ *  while there is none and nobody knows whose to look for. */
+export function peekLive(): string | null | undefined {
+  const owner = liveOwner();
+  return read(keyOf(owner)) ?? (owner || asked ? null : undefined);
 }
 
 export function subscribeLive(onChange: () => void): () => void {
@@ -151,7 +262,7 @@ export function subscribeLive(onChange: () => void): () => void {
   };
 }
 
-export function parseLive(raw: string | null): Live | null {
+export function parseLive(raw: string | null | undefined): Live | null {
   if (!raw) return null;
   try {
     const l = JSON.parse(raw) as Live;
@@ -164,9 +275,10 @@ export function parseLive(raw: string | null): Live | null {
 export const loadLive = () => parseLive(peekLive());
 
 /** Start (or pick up) the session for a planned session: one that is already
- *  running for it carries on; anything else is replaced. */
+ *  running for it carries on, and one that is over but not saved is never lost:
+ *  the screen asks about it first. Anything else is replaced. */
 export function beginLive(planned: PlannedSession, now = Date.now()): void {
   const running = loadLive();
-  if (running && running.planned.id === planned.id && running.finishedAt === null) return;
+  if (running && (running.planned.id === planned.id || tick(running, now).finishedAt !== null)) return;
   saveLive(startLive(planned, now));
 }

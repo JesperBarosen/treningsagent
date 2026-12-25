@@ -14,6 +14,7 @@ import {
 } from "./api";
 import { parseDay, shortDate, weekStart } from "./format";
 import { isDemo } from "./demo/mode";
+import { oneDecimal } from "./plan-numbers";
 import { supabaseBrowser } from "./supabase/client";
 
 function toIso(d: Date): string {
@@ -57,7 +58,39 @@ export type WeekReviewData = {
   /** The distance band with the most runs that week, and its average pace. */
   pace: { band: DistanceBand; minPerKm: number; trend: TrendWord } | null;
   sentence: string;
+  /** The number that leads the page. */
+  lead: WeekLead;
 };
+export type WeekLead = { value: string; caption: string };
+
+/** Kilometres in a week with running, climbs sent in a week with only climbing,
+ *  else how many sessions there were. "Your most" only looks at the weeks the
+ *  server sent, says how many, and needs three earlier ones with something in them. */
+export function weekLead(progression: Progression, start: string, sessions: number): WeekLead {
+  const km = (w: Progression["running"]["weekly"][number]) => w.distance_km;
+  const sends = (w: Progression["climbing"]["weekly"][number]) => Object.values(w.send_rate_by_grade).reduce((sum, g) => sum + (g?.sent ?? 0), 0);
+  const sums = (weeks: { start: string; value: number }[]) => weeks.filter((w) => w.start <= start && w.value > 0);
+  for (const [unit, weeks] of [
+    ["km", sums(progression.running.weekly.map((w) => ({ start: w.week_start, value: km(w) })))],
+    ["climbs sent", sums(progression.climbing.weekly.map((w) => ({ start: w.week_start, value: sends(w) })))],
+  ] as const) {
+    const now = weeks.find((w) => w.start === start)?.value;
+    if (!now) continue;
+    const earlier = weeks.filter((w) => w.start < start);
+    const before = parseDay(start);
+    before.setDate(before.getDate() - 7);
+    const last = earlier.find((w) => w.start === toIso(before))?.value;
+    const covered = progression.weeks - weeksAgo(start, parseDay(progression.today));
+    let caption: string = unit;
+    if (earlier.length >= 3 && earlier.every((w) => w.value < now)) caption = `${unit}, your most in ${covered} weeks`;
+    else if (last) {
+      const diff = Math.round((now - last) * 10) / 10;
+      caption = diff === 0 ? `${unit}, the same as the week before` : `${unit}, ${oneDecimal(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than the week before`;
+    }
+    return { value: oneDecimal(now), caption };
+  }
+  return { value: String(sessions), caption: sessions === 1 ? "session" : "sessions" };
+}
 
 /** The reviewed week out of the backend's numbers; null if it isn't covered. */
 export function buildWeekReview(
@@ -86,7 +119,7 @@ export function buildWeekReview(
     }
   }
 
-  const data: Omit<WeekReviewData, "sentence"> = {
+  const data: Omit<WeekReviewData, "sentence" | "lead"> = {
     weekStart: start,
     sessions: week.sessions,
     load: week.load,
@@ -98,12 +131,12 @@ export function buildWeekReview(
     hardestSentTrend: progression.climbing.trends.avg_session_hardest_sent.trend,
     pace,
   };
-  return { ...data, sentence: coachSentence(data) };
+  return { ...data, sentence: coachSentence(data), lead: weekLead(progression, start, week.sessions) };
 }
 
 /** One or two plain sentences from the numbers. Positive where the data is,
  *  neutral otherwise, never "failed" (P17 [Consolvo 2009]). */
-export function coachSentence(d: Omit<WeekReviewData, "sentence">): string {
+export function coachSentence(d: Omit<WeekReviewData, "sentence" | "lead">): string {
   if (d.sessions === 0) return "No sessions logged that week. A fresh week starts now.";
   const parts: string[] = [];
   if (d.prevLoad === null || d.prevLoad === 0) parts.push("You got training logged");

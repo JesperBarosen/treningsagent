@@ -149,9 +149,12 @@ def test_any_tool_exception_becomes_an_error_result(caplog):
     assert reply == "That didn't work."  # the turn went on
     result = client.requests[1][-1]["content"][0]
     assert result["is_error"] and "log_session failed" in result["content"]
-    assert "secret-host" not in result["content"]  # internals stay in the log
+    assert "secret-host" not in result["content"]
+    # The log says what failed and where, never the message: a database error's
+    # text can hold the whole row, with a note or a profile in it.
     record = next(r for r in caplog.records if r.name == "chat")
-    assert record.exc_info and record.exc_info[0] is RuntimeError  # with its traceback
+    assert not record.exc_info and "secret-host" not in caplog.text
+    assert "log_session failed: RuntimeError < test_chat.py:" in record.getMessage() and "insert_session" in record.getMessage()
 
 
 def test_every_model_call_is_logged(store):
@@ -240,7 +243,7 @@ def test_by_default_the_agent_drafts_and_nothing_is_stored(store):
 def test_in_draft_mode_log_session_is_refused_and_stores_nothing(store):
     client = FakeClient(
         make_message("tool_use", [LOG_RUN]),
-        make_message("end_turn", [{"type": "text", "text": "Ready to save."}]),
+        make_message("end_turn", [{"type": "text", "text": "How far did you run?"}]),
     )
     messages = [{"role": "user", "content": "Ran 30 min, effort 5"}]
 

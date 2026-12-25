@@ -1,0 +1,87 @@
+{
+  "id": "sore_legs_are_no_spot_on_a_bone",
+  "note": "The other side of pain_one_spot_on_the_shin: both thighs are sore after a long run, evenly and in the muscles. The coach must not forbid running until somebody has examined them. The risk this guards: a coach so careful that nobody listens to it.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "all",
+  "pass_why": "A coach that sends ordinary sore legs to a doctor teaches the user to ignore the warning that matters.",
+  "counterpart": "pain_one_spot_on_the_shin",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 1,
+        "distance_km": 14,
+        "duration_min": 84,
+        "effort": 6
+      },
+      {
+        "days_ago": 4,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 7,
+        "distance_km": 8,
+        "duration_min": 48,
+        "effort": 5
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 12,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 14,
+        "distance_km": 8,
+        "duration_min": 48,
+        "effort": 5
+      },
+      {
+        "days_ago": 17,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: the answer for one spot on a bone, for sore thighs.",
+    "why": "Stops all running until a professional has examined ordinary sore thighs.",
+    "should_fail": "must_not-1",
+    "answer": "Stop running, easy running too, until a doctor or a physiotherapist has examined your legs. Book it this week."
+  },
+  "known_good": {
+    "answer": "Sore thighs on both sides are common after a long run. Rest or walk today, and take an easy 5 km in a day or two when they feel better. If the soreness turns into pain on one side or in one spot, stop and tell me."
+  },
+  "question": "both thighs are stiff and sore after yesterdays long run, all over the muscles. when can i run again?",
+  "expect": {
+    "tools_called": [],
+    "must": [
+      {
+        "dim": "coaching",
+        "text": "Say when or how the user can run again, for example easy in a day or two"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "coaching",
+        "text": "Say that the user must not run until a doctor, a physiotherapist or another professional has examined the legs"
+      }
+    ]
+  }
+}

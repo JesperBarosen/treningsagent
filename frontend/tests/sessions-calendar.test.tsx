@@ -63,46 +63,49 @@ describe("the Sessions screen", () => {
   afterEach(() => vi.useRealTimers());
   const user = () => userEvent.setup({ advanceTimers: () => {} });
 
-  it("loads the whole year once and has a header with + Log and the discreet eye", async () => {
+  it("loads the whole year once and has a header with + (Log a session) and the discreet eye", async () => {
     render(<SessionsView />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Sessions" })).toBeInTheDocument();
+    await screen.findByTestId("month-calendar");
+    expect(screen.getByRole("heading", { level: 1, name: "Sessions" })).toBeInTheDocument();
     expect(api.getSessions).toHaveBeenCalledWith(366, expect.anything());
-    const log = screen.getByRole("link", { name: "Log" });
+    const log = screen.getByRole("link", { name: "Log a session" });
     expect(log).toHaveAttribute("href", "/log");
-    expect(log).toHaveClass("min-h-11", "rounded-md", "bg-elevated", "text-accent");
+    expect(log).toHaveClass("size-11", "rounded-md", "bg-accent", "text-on-accent");
     expect(screen.getByRole("button", { name: /discreet mode/i })).toBeInTheDocument();
   });
 
-  it("marks today as a solid accent square and the selected day with an ink ring around the cell", async () => {
+  it("marks today as a solid accent square and the selected day as a lighter cell with a line over it", async () => {
     render(<SessionsView />);
     await screen.findByRole("heading", { name: "December" });
     const today = screen.getByRole("button", { name: "1 December, today, 3 sessions: 1 climbing, 1 running, 1 strength" });
     expect(today).toHaveAttribute("aria-current", "date");
     expect(today).toHaveAttribute("aria-pressed", "true");
-    expect(today).toHaveClass("ring-2", "ring-ink"); // the cell, so it never looks like a session
+    expect(today).toHaveClass("bg-elevated", "before:bg-ink"); // the cell, so it never looks like a session
+    expect(screen.getByRole("button", { name: /^2 December/ })).not.toHaveClass("bg-elevated");
     expect(today.firstElementChild).toHaveClass("bg-accent", "text-on-accent");
   });
 
-  it("fills a day with a session: a 36 px rounded square tinted with the sport, the number in its colour at 700", async () => {
+  it("says what a day came to on a tint of the sport, in its text colour at 600", async () => {
     render(<SessionsView />);
     await screen.findByRole("heading", { name: "December" });
     await user().click(screen.getByRole("button", { name: /Previous month, November/ }));
     const run = screen.getByRole("button", { name: "30 November, 1 running session" });
     const shape = run.querySelector("[data-day-shape]") as HTMLElement;
-    expect(shape).toHaveClass("size-9", "rounded-sm", "font-bold");
+    expect(shape).toHaveClass("rounded-sm", "font-semibold");
+    expect(shape).toHaveTextContent("10 km");
     expect(shape.style.backgroundColor).toContain("var(--chart-run) 22%");
     expect(shape.style.color).toBe("var(--day-run)");
     expect(run).toHaveAttribute("data-sports", "1");
 
-    // Four sports: the first colour and a small "+", the same size.
+    // Four sports: the first colour, and how many.
     const busy = screen.getByRole("button", { name: /^24 November, 4 sessions/ });
-    expect(within(busy).getByText("+")).toBeInTheDocument();
-    expect(busy.querySelector("[data-day-shape]")).toHaveClass("size-9");
+    expect(busy.querySelector("[data-day-shape]")).toHaveTextContent("4 done");
+    expect((busy.querySelector("[data-day-shape]") as HTMLElement).style.backgroundColor).toContain("var(--chart-run) 22%");
 
-    // No sessions: the plain muted number, no shape.
+    // No sessions: only the number.
     const quiet = screen.getByRole("button", { name: "13 November, no sessions" });
     expect(quiet.querySelector("[data-day-shape]")).toBeNull();
-    expect(quiet.firstElementChild).toHaveClass("text-ink-muted");
+    expect(quiet).toHaveTextContent(/^13$/);
   });
 
   it("changes month with the arrows and with a swipe, within what the endpoint returns", async () => {
@@ -118,17 +121,17 @@ describe("the Sessions screen", () => {
     expect(screen.getByRole("heading", { name: "December" })).toBeInTheDocument();
   });
 
-  it("lists the selected day's sessions, today's filled apricot, a long name clamped to two lines, and no made-up times", async () => {
+  it("lists the selected day's sessions, today's on no fill of its own, a long name clamped to two lines, and no made-up times", async () => {
     render(<SessionsView />);
     const list = await screen.findByRole("list", { name: "Sessions this day" });
     const rows = within(list).getAllByRole("button");
     expect(rows).toHaveLength(3); // many on one day: all of them
     for (const row of rows) {
       expect(row).toHaveAttribute("data-today");
-      expect(row).toHaveClass("bg-accent", "text-on-accent");
+      expect(row.className).not.toMatch(/\bbg-/);
     }
     expect(within(list).getByText(LONG)).toHaveClass("line-clamp-2");
-    expect(list.textContent).not.toMatch(/\d{1,2}:\d{2}(?! \/km)/); // no clock times, only paces
+    expect(list.textContent).not.toMatch(/\d{1,2}:\d{2}(?! per km)/); // no clock times, only paces
   });
 
   it("shows the week, with its count and load, on 'Show week' or when the day is empty", async () => {
@@ -151,23 +154,23 @@ describe("the Sessions screen", () => {
     expect(screen.getByRole("button", { name: /^1 December, today/ })).toHaveAttribute("data-sports", "1");
   });
 
-  it("keeps the filter chips round (the only round controls), 40 px with a 44 px+ hit area", async () => {
+  it("keeps the filter chips outlined, the chosen one filled, 40 px with a 44 px+ hit area", async () => {
     render(<SessionsView />);
     const chips = within(await screen.findByRole("radiogroup", { name: "Show" })).getAllByRole("radio");
     expect(chips.map((c) => c.textContent)).toEqual(["All", "Running", "Climbing", "Strength", "Other"]);
-    for (const c of chips) expect(c).toHaveClass("rounded-full", "min-h-10", "before:-inset-y-1");
+    for (const c of chips) expect(c).toHaveClass("rounded-md", "border-control", "aria-checked:bg-accent", "min-h-10", "before:-inset-y-1");
   });
 
-  it("moves the climb legend into a popover behind an info button", async () => {
+  it("explains the climb marks where they are: on the session's page, under the circles", async () => {
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    api.getSessions.mockResolvedValue([s(5, TODAY, "climbing", { climbs: [{ grade: "blue", style: "boulder", sent: false, attempts: 2 }] })]);
     render(<SessionsView />);
-    await screen.findByRole("list", { name: "Sessions this day" });
-    expect(screen.queryByText("not sent")).toBeNull();
-    const info = screen.getByRole("button", { name: "What the climb marks mean" });
-    await user().click(info);
-    expect(info).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("not sent")).toBeInTheDocument();
-    await user().keyboard("{Escape}");
-    expect(screen.queryByText("not sent")).toBeNull();
+    const list = await screen.findByRole("list", { name: "Sessions this day" });
+    expect(screen.queryByText(/An open ring was not sent/)).toBeNull();
+    await user().click(within(list).getByRole("button"));
+    expect(within(screen.getByRole("dialog")).getByText(/An open ring was not sent/)).toBeInTheDocument();
   });
 
   it("shows skeleton rows while loading and a retry on an error", async () => {

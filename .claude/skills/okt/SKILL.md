@@ -100,7 +100,7 @@ Never two agents at once. For each branch, in the order of the plan:
 
 **Keep your shell at the worktree root** (use a subshell for `cd`): an agent starts where your shell is. Run `git branch --show-current` before each commit: a harness or doc change does not belong on a feature branch.
 
-**Keep your context small.** Read the agents' returned lines and files you need for a decision, never their transcripts. Eval output and screenshots stay in files. Open a screenshot only when you doubt a grade.
+**Keep your context small.** Read the agents' returned lines and files you need for a decision, never their transcripts. Eval output and screenshots stay in files. Open a screenshot only when you doubt a grade. Wait for a long job to end instead of checking on it, because each check reads the whole conversation again. If you must check, leave at least 5 minutes between checks and read only the last lines of the output.
 
 ## 3. End
 

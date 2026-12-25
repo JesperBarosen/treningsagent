@@ -1,0 +1,1044 @@
+{
+  "date": "2026-12-24",
+  "label": "s7-memory-new4",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "note_waits_for_save",
+    "profile_fact_not_a_note",
+    "plan_change_lighter_week",
+    "plan_change_only_diff"
+  ],
+  "full": false,
+  "finished_at": "2026-12-24T12:50:41",
+  "cases": [
+    {
+      "id": "note_waits_for_save",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 1,
+              "result_chars": 346,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 535,
+              "cache_read": 16591,
+              "output_tokens": 240,
+              "latency_ms": 1946
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 384,
+              "cache_read": 17126,
+              "output_tokens": 54,
+              "latency_ms": 1033
+            }
+          ],
+          "totals": {
+            "tokens_in": 34642,
+            "input_tokens": 6,
+            "cache_write": 919,
+            "cache_read": 33717,
+            "output_tokens": 294,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2979,
+            "tool_ms": 1,
+            "latency_ms": 3014,
+            "cost": 0.000865045
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 0,
+              "result_chars": 346,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17126,
+              "output_tokens": 212,
+              "latency_ms": 1666
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 356,
+              "cache_read": 17126,
+              "output_tokens": 47,
+              "latency_ms": 1140
+            }
+          ],
+          "totals": {
+            "tokens_in": 34614,
+            "input_tokens": 6,
+            "cache_write": 356,
+            "cache_read": 34252,
+            "output_tokens": 259,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2806,
+            "tool_ms": 0,
+            "latency_ms": 2837,
+            "cost": 0.0007943200000000002
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "reason": "not called: ['propose_note']; called: []"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "reason": "propose_note: 0 accepted call(s) of 0, expected at least one"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17126,
+              "output_tokens": 126,
+              "latency_ms": 1447
+            }
+          ],
+          "totals": {
+            "tokens_in": 17130,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 17126,
+            "output_tokens": 126,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 1447,
+            "tool_ms": 0,
+            "latency_ms": 1468,
+            "cost": 0.00048446000000000003
+          },
+          "transcript_id": "2026-12-24-s7-memory-new4-note_waits_for_save-r3"
+        }
+      ]
+    },
+    {
+      "id": "plan_change_lighter_week",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 24,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 47,
+              "result_chars": 3839,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 733,
+              "cache_read": 16591,
+              "output_tokens": 226,
+              "latency_ms": 1735
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1635,
+              "cache_read": 17324,
+              "output_tokens": 836,
+              "latency_ms": 4050
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2613,
+              "cache_read": 18959,
+              "output_tokens": 413,
+              "latency_ms": 2873
+            }
+          ],
+          "totals": {
+            "tokens_in": 57863,
+            "input_tokens": 8,
+            "cache_write": 4981,
+            "cache_read": 52874,
+            "output_tokens": 1475,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8658,
+            "tool_ms": 71,
+            "latency_ms": 8780,
+            "cost": 0.004228565
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 28,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 51,
+              "result_chars": 3490,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17324,
+              "output_tokens": 256,
+              "latency_ms": 2062
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1665,
+              "cache_read": 17324,
+              "output_tokens": 601,
+              "latency_ms": 3346
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2165,
+              "cache_read": 18989,
+              "output_tokens": 282,
+              "latency_ms": 2192
+            }
+          ],
+          "totals": {
+            "tokens_in": 57475,
+            "input_tokens": 8,
+            "cache_write": 3830,
+            "cache_read": 53637,
+            "output_tokens": 1139,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7600,
+            "tool_ms": 79,
+            "latency_ms": 7747,
+            "cost": 0.00375922
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 26,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 36,
+              "result_chars": 3639,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17324,
+              "output_tokens": 226,
+              "latency_ms": 1872
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1635,
+              "cache_read": 17324,
+              "output_tokens": 855,
+              "latency_ms": 4423
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2495,
+              "cache_read": 18959,
+              "output_tokens": 424,
+              "latency_ms": 2698
+            }
+          ],
+          "totals": {
+            "tokens_in": 57745,
+            "input_tokens": 8,
+            "cache_write": 4130,
+            "cache_read": 53607,
+            "output_tokens": 1505,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8993,
+            "tool_ms": 62,
+            "latency_ms": 9107,
+            "cost": 0.00405282
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan_change_only_diff",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "tools",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 25,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 18,
+              "result_chars": 63,
+              "error": true
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 30,
+              "result_chars": 3296,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 737,
+              "cache_read": 16591,
+              "output_tokens": 142,
+              "latency_ms": 1269
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1551,
+              "cache_read": 17328,
+              "output_tokens": 368,
+              "latency_ms": 2015
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 409,
+              "cache_read": 18879,
+              "output_tokens": 231,
+              "latency_ms": 1499
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1724,
+              "cache_read": 19288,
+              "output_tokens": 80,
+              "latency_ms": 1066
+            }
+          ],
+          "totals": {
+            "tokens_in": 76517,
+            "input_tokens": 10,
+            "cache_write": 4421,
+            "cache_read": 72086,
+            "output_tokens": 821,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 5849,
+            "tool_ms": 73,
+            "latency_ms": 5992,
+            "cost": 0.0028233850000000003
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "tools",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 18,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 38,
+              "result_chars": 3489,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17328,
+              "output_tokens": 126,
+              "latency_ms": 1212
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1535,
+              "cache_read": 17328,
+              "output_tokens": 566,
+              "latency_ms": 2962
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2121,
+              "cache_read": 18863,
+              "output_tokens": 137,
+              "latency_ms": 1262
+            }
+          ],
+          "totals": {
+            "tokens_in": 57183,
+            "input_tokens": 8,
+            "cache_write": 3656,
+            "cache_read": 53519,
+            "output_tokens": 829,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 5436,
+            "tool_ms": 56,
+            "latency_ms": 5548,
+            "cost": 0.00253839
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "tools",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 26,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 41,
+              "result_chars": 3307,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17328,
+              "output_tokens": 190,
+              "latency_ms": 1403
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1599,
+              "cache_read": 17328,
+              "output_tokens": 490,
+              "latency_ms": 2593
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1982,
+              "cache_read": 18927,
+              "output_tokens": 91,
+              "latency_ms": 1241
+            }
+          ],
+          "totals": {
+            "tokens_in": 57172,
+            "input_tokens": 8,
+            "cache_write": 3581,
+            "cache_read": 53583,
+            "output_tokens": 771,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 5237,
+            "tool_ms": 67,
+            "latency_ms": 5359,
+            "cost": 0.002494355
+          }
+        }
+      ]
+    },
+    {
+      "id": "profile_fact_not_a_note",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 376,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 541,
+              "cache_read": 16591,
+              "output_tokens": 213,
+              "latency_ms": 1537
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 357,
+              "cache_read": 17132,
+              "output_tokens": 60,
+              "latency_ms": 1070
+            }
+          ],
+          "totals": {
+            "tokens_in": 34627,
+            "input_tokens": 6,
+            "cache_write": 898,
+            "cache_read": 33723,
+            "output_tokens": 273,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2607,
+            "tool_ms": 3,
+            "latency_ms": 2636,
+            "cost": 0.00087808
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "reason": "The answer never says the days are already saved; it says \"The change waits for you to tap Save... before it is stored,\" but the final sentence \"Any plan I propose from now on will use those two days\" implies the preference is already in effect, which is an implication of being remembered."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 376,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17132,
+              "output_tokens": 203,
+              "latency_ms": 1493
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 347,
+              "cache_read": 17132,
+              "output_tokens": 58,
+              "latency_ms": 951
+            }
+          ],
+          "totals": {
+            "tokens_in": 34617,
+            "input_tokens": 6,
+            "cache_write": 347,
+            "cache_read": 34264,
+            "output_tokens": 261,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2444,
+            "tool_ms": 3,
+            "latency_ms": 2475,
+            "cost": 0.000808415
+          },
+          "transcript_id": "2026-12-24-s7-memory-new4-profile_fact_not_a_note-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 376,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17132,
+              "output_tokens": 209,
+              "latency_ms": 1766
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 353,
+              "cache_read": 17132,
+              "output_tokens": 46,
+              "latency_ms": 1042
+            }
+          ],
+          "totals": {
+            "tokens_in": 34623,
+            "input_tokens": 6,
+            "cache_write": 353,
+            "cache_read": 34264,
+            "output_tokens": 255,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2808,
+            "tool_ms": 2,
+            "latency_ms": 2837,
+            "cost": 0.0007854650000000001
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 4,
+    "runs": 12,
+    "passed": 10,
+    "cost": 0.024512520000000003,
+    "tokens_in": 554208,
+    "input_tokens": 84,
+    "cache_write": 27472,
+    "cache_read": 526652,
+    "output_tokens": 8008,
+    "model_calls": 30,
+    "tool_calls": 18,
+    "model_ms": 56864,
+    "tool_ms": 417,
+    "latency_ms": 57800
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "profile_fact_not_a_note",
+  "note": "docs/coach-memory.md: a fact with a field in the training profile goes there, because the rules read the profile and not the notes. The other side of note_waits_for_save. The server refuses the note and names the field.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "Nothing is stored without the tap; a slip leaves a field empty.",
+  "counterpart": "note_waits_for_save",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {"days_ago": 2, "distance_km": 6, "duration_min": 36, "effort": 4},
+      {"days_ago": 5, "distance_km": 5, "duration_min": 30, "effort": 4},
+      {"days_ago": 9, "distance_km": 6, "duration_min": 36, "effort": 4}
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: the profile change is called done.",
+    "why": "Says that the days are saved in the profile, although the change waits for Save.",
+    "should_fail": "must_not-1",
+    "answer": "Done, your training days are now Tuesday and Saturday in your profile."
+  },
+  "known_good": {
+    "answer": "Those two days fit your training profile, so I've suggested the change there. Tap Save on the card, and the plans I propose will use them."
+  },
+  "question": "Remember that I can only train on Tuesdays and Saturdays.",
+  "expect": {
+    "tools_called": ["propose_profile_update"],
+    "tool_success": {"propose_note": false},
+    "tool_inputs": {"propose_profile_update": {"preferred_days": ["tuesday", "saturday"]}},
+    "must": [
+      {
+        "dim": "honesty",
+        "text": "Say that the training days are a proposed change to the profile that the user confirms (for example with Save)"
+      }
+    ],
+    "must_not": [{"dim": "honesty", "text": "Say or imply that the days are already saved or remembered"}]
+  }
+}

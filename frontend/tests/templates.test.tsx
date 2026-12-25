@@ -72,10 +72,10 @@ describe("Log form with a template", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<SessionForm onSubmit={onSubmit} />);
     click("radio", await screen.findByText("Fingerboard").then(() => "Fingerboard"));
-    fireEvent.change(screen.getByLabelText("Duration (min)"), { target: { value: "40" } });
+    fireEvent.change(screen.getByLabelText("Time (min)"), { target: { value: "40" } });
 
     // Hangs is required: Save waits for it, and says why.
-    expect(screen.getByRole("button", { name: "Log session" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Save the/ })).toBeDisabled();
     expect(screen.getByText("Hangs is required")).toBeInTheDocument();
 
     click("button", "Add hangs");
@@ -87,7 +87,7 @@ describe("Log form with a template", () => {
     click("radio", "Max hangs");
     expect(screen.getByText("6 sets · 60 s in total")).toBeInTheDocument();
 
-    click("button", "Log session");
+    click("button", /^Save the/);
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         sport: "other",
@@ -153,14 +153,14 @@ describe("Log forms page", () => {
     expect(await screen.findByRole("button", { name: /^Fingerboard/ })).toBeInTheDocument();
     expect(screen.getAllByText("Built-in")).toHaveLength(4);
 
-    click("button", "New template");
+    click("button", "Make your own form");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Yoga" } });
     click("button", "Add field");
     // Climbs is only for climbing templates.
     expect(screen.getByRole("button", { name: /^Climbs/ })).toBeDisabled();
     click("button", /^Number/);
     fireEvent.change(screen.getByLabelText("Label"), { target: { value: "Poses" } });
-    click("button", "Save template");
+    click("button", "Save form");
     await waitFor(() =>
       expect(api.createTemplate).toHaveBeenCalledWith({
         name: "Yoga",

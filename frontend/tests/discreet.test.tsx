@@ -35,7 +35,7 @@ describe("the discreet toggle", () => {
     render(<DiscreetToggle />);
     const button = screen.getByRole("button", { name: /discreet mode/i });
     expect(button).toHaveAttribute("aria-pressed", "false");
-    expect(button).toHaveClass("min-h-11", "min-w-11");
+    expect(button).toHaveClass("min-h-[44px]", "min-w-[44px]");
     // The label says it is visual only.
     expect(button).toHaveAccessibleName(/screen readers still read them/);
 
@@ -63,7 +63,7 @@ describe("the discreet toggle", () => {
 describe("tap to reveal", () => {
   it("marks a session row's numbers as sensitive", () => {
     render(<SessionRow session={RUN} onOpen={() => {}} />);
-    expect(screen.getByText(/9\.2 km/)).toHaveAttribute("data-sensitive");
+    expect(screen.getByText("9.2").closest("[data-sensitive]")).toHaveTextContent("9.2 km");
   });
 
   it("with discreet mode on, the first tap reveals a row and the second opens it", async () => {

@@ -2,6 +2,8 @@
 // backend (/training-load and /progression); these only decide how to show them.
 
 import { DISTANCE_BANDS, type DistanceBand, type Progression, type TrainingLoad, type Trend, type TrendWord } from "./api";
+import { nf, parseDay, toIso } from "./format";
+import { longRange, oneDecimal } from "./plan-numbers";
 import type { SportFilter } from "./sport-filter";
 
 /** The backend's minimum history for the ratio (tools.RATIO_MIN_HISTORY_DAYS),
@@ -103,6 +105,54 @@ export function mainPaceBand(running: Progression["running"]): DistanceBand | nu
     if (best === null || t.recent_sessions > running.trends.pace_by_distance[best].recent_sessions) best = band;
   }
   return best;
+}
+
+// --- The number that leads, and its weeks -----------------------------------------
+
+export type LeadUnit = "km" | "sent" | "load";
+export type LeadWeek = { start: string; range: string; value: number; text: string; row: (string | number)[] };
+export type Lead = { unit: LeadUnit; label: string; head: string[]; weeks: LeadWeek[]; /** The week the page opens on. */ first: number };
+
+const LEAD_LABEL: Record<LeadUnit, string> = { km: "Kilometres a week", sent: "Climbs sent a week", load: "Load a week" };
+const LEAD_HEAD: Record<LeadUnit, string[]> = {
+  km: ["Week of", "Kilometres", "Minutes", "Runs"],
+  sent: ["Week of", "Sent", "Climbs", "Sessions"],
+  load: ["Week of", "Load", "Sessions"],
+};
+
+/** What the Dashboard's bars count: running in kilometres, climbing in climbs
+ *  sent, and everything else in load. A sport without a distance or a send in
+ *  these weeks counts load too, so the number is never an empty 0. */
+export function leadWeeks(load: TrainingLoad, progression: Progression, sport: SportFilter): Lead {
+  const runs = new Map(progression.running.weekly.map((w) => [w.week_start, w]));
+  const climbs = new Map(progression.climbing.weekly.map((w) => [w.week_start, w]));
+  const sends = (start: string) => Object.values(climbs.get(start)?.send_rate_by_grade ?? {}).reduce((sum, g) => sum + (g?.sent ?? 0), 0);
+  const some = (of: (start: string) => number) => load.weekly.some((w) => of(w.week_start) > 0);
+  const km = (start: string) => runs.get(start)?.distance_km ?? 0;
+  const unit: LeadUnit = sport === "running" && some(km) ? "km" : sport === "climbing" && some(sends) ? "sent" : "load";
+  const weeks = load.weekly.map((w): LeadWeek => {
+    const start = w.week_start;
+    const end = parseDay(start);
+    end.setDate(end.getDate() + 6);
+    const value = unit === "km" ? km(start) : unit === "sent" ? sends(start) : w.load;
+    const text = unit === "km" ? oneDecimal(value) : nf.format(value);
+    const rest = unit === "km" ? [nf.format(runs.get(start)?.duration_min ?? 0), runs.get(start)?.runs ?? 0] : unit === "sent" ? [climbs.get(start)?.climbs ?? 0, w.sessions] : [w.sessions];
+    return { start, range: longRange(start, toIso(end)), value, text, row: [text, ...rest] };
+  });
+  // The last finished week: this one is still going. Unless only this one has anything.
+  const last = weeks.length - 1;
+  const first = last > 0 && (weeks[last - 1].value > 0 || !weeks[last].value) ? last - 1 : last;
+  return { unit, label: LEAD_LABEL[unit], head: LEAD_HEAD[unit], weeks, first };
+}
+
+/** "11 km more than the week before". Null for the first week, and for this week, which is not done. */
+export function leadChange({ unit, weeks }: Lead, index: number): string | null {
+  if (index < 1 || index >= weeks.length - 1) return null;
+  const diff = Math.round((weeks[index].value - weeks[index - 1].value) * 10) / 10;
+  if (diff === 0) return "The same as the week before";
+  const n = Math.abs(diff);
+  const amount = unit === "km" ? `${oneDecimal(n)} km` : unit === "sent" ? `${n} ${n === 1 ? "send" : "sends"}` : nf.format(n);
+  return `${amount} ${diff > 0 ? "more" : "less"} than the week before`;
 }
 
 /** Whose load the sentence is about: everything (All) or one sport (#46). */

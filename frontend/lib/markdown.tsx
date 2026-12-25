@@ -1,5 +1,8 @@
 import { Fragment, type ReactNode } from "react";
+import { BigNumber } from "@/components/big-number";
+import { answerLead, type AnswerLead } from "./answer-lead";
 import { splitCitations, stripCitations } from "./citations";
+import { plainRules } from "./rule-words";
 
 // A tiny renderer for the subset of Markdown the agent writes: paragraphs,
 // "-"/"*"/"1." lists, "#" headings and **bold**. It builds React elements
@@ -14,7 +17,7 @@ export type Cite = (claimId: string) => ReactNode;
 function inline(text: string, cite?: Cite): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
-      <strong key={i} className="font-bold">
+      <strong key={i} className="font-semibold">
         {withCitations(part.slice(2, -2), cite)}
       </strong>
     ) : (
@@ -61,13 +64,35 @@ export function parseBlocks(text: string): Block[] {
   return blocks.filter((b) => b.kind !== "p" || b.lines.length > 0);
 }
 
-export function Markdown({ text, cite }: { text: string; cite?: Cite }) {
+/** The first sentence, large (lib/answer-lead.ts). The same words in the same
+ *  order as in normal text, and no heading: an answer is not a page. */
+function Lead({ lead, cite }: { lead: AnswerLead; cite?: Cite }) {
+  if (lead.kind === "sentence") {
+    return (
+      <p data-testid="answer-lead" data-large="" className="text-2xl font-light tracking-[-0.02em] [overflow-wrap:anywhere]">
+        {withCitations(lead.text, cite)}
+      </p>
+    );
+  }
   return (
-    <div className="space-y-2">
-      {parseBlocks(text).map((b, i) => {
+    <div data-testid="answer-lead" className="-mt-1 -ml-1">
+      {/* The whole answer is hidden by the eye already. */}
+      <BigNumber value={lead.value} unit={lead.unit} sensitive={false} caption={<span className="block pl-1">{withCitations(lead.caption, cite)}</span>} />
+    </div>
+  );
+}
+
+export function Markdown({ text, cite, lead = false }: { text: string; cite?: Cite; /** Draw a number or a short sentence at the start large. */ lead?: boolean }) {
+  // The coach may name a plan rule by its code; on the screen it is in words.
+  const said = plainRules(text);
+  const start = lead ? answerLead(said) : null;
+  return (
+    <div className={start ? "space-y-3" : "space-y-2"}>
+      {start && <Lead lead={start} cite={cite} />}
+      {parseBlocks(start ? start.rest : said).map((b, i) => {
         if (b.kind === "h") {
           return (
-            <p key={i} className="font-display font-bold">
+            <p key={i} className="font-display font-semibold">
               {inline(b.text.replace(/\*\*/g, ""), cite)}
             </p>
           );

@@ -3,12 +3,12 @@
 import { render } from "@testing-library/react";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { CheckIcon, MoonIcon, PlanIcon, PlusIcon } from "@/components/icons";
+import { CheckIcon, EyeIcon, PlanIcon, PlusIcon } from "@/components/icons";
 import { attribute, lineOf, parse, sources, tags, texts, walk } from "./source-text";
 
 describe("icon strokes", () => {
   it.each([12, 16, 20, 26])("are 1.75 px on screen at %i px", (size) => {
-    for (const Icon of [CheckIcon, MoonIcon, PlanIcon, PlusIcon]) {
+    for (const Icon of [CheckIcon, EyeIcon, PlanIcon, PlusIcon]) {
       const svg = render(<Icon size={size} />).container.querySelector("svg")!;
       expect((Number(svg.getAttribute("stroke-width")) * size) / 24).toBeCloseTo(1.75);
     }

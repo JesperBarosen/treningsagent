@@ -3,16 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ThemeToggle } from "@/components/theme-toggle";
-import {
-  applyTheme,
-  currentAppearance,
-  readTheme,
-  THEME_COLORS,
-  THEME_KEY,
-  THEME_SCRIPT,
-  toggleTheme,
-} from "@/lib/theme";
+import { ColoursView } from "@/app/you/colours/colours-view";
+import { applyTheme, readTheme, saveTheme, THEME_COLORS, THEME_KEY, THEME_SCRIPT } from "@/lib/theme";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/you/colours", useRouter: () => ({ push: vi.fn() }) }));
 
 const html = document.documentElement;
 const metas = () => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
@@ -81,105 +75,51 @@ describe("THEME_SCRIPT (inline in <head>)", () => {
   });
 });
 
-/** A controllable prefers-color-scheme: `os.dark = true; os.fire()` flips the OS. */
-const os = { dark: false, listeners: new Set<() => void>(), fire() { this.listeners.forEach((l) => l()); } };
-beforeEach(() => {
-  os.dark = false;
-  os.listeners.clear();
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    get matches() { return query.includes("dark") && os.dark; },
-    media: query,
-    addEventListener: (_: string, l: () => void) => os.listeners.add(l),
-    removeEventListener: (_: string, l: () => void) => os.listeners.delete(l),
-  }));
-});
-afterEach(() => vi.unstubAllGlobals());
-
-describe("currentAppearance and toggleTheme", () => {
-  it("follow the OS until a choice is saved, then the choice", () => {
-    expect(currentAppearance()).toBe("light");
-    os.dark = true;
-    expect(currentAppearance()).toBe("dark");
-    expect(localStorage.getItem(THEME_KEY)).toBeNull(); // nothing stored by looking
-
-    expect(toggleTheme()).toBe("light"); // the opposite of what is shown
-    expect(localStorage.getItem(THEME_KEY)).toBe("light");
-    expect(currentAppearance()).toBe("light"); // the OS no longer decides
-  });
-
-  it("never offers System again once a choice is made", () => {
-    toggleTheme();
-    toggleTheme();
-    expect(["light", "dark"]).toContain(localStorage.getItem(THEME_KEY));
-  });
-});
-
-describe("ThemeToggle", () => {
-  const button = () => screen.getByRole("button", { name: /^Switch to/ });
-
-  it("in light mode shows a moon and switches to dark; then a sun and back to light", async () => {
-    render(<ThemeToggle />);
-    expect(button()).toHaveAccessibleName("Switch to dark mode");
-    expect(button()).toHaveAttribute("title", "Switch to dark mode");
-    expect(button()).toHaveClass("size-11"); // 44 px target
-    expect(localStorage.getItem(THEME_KEY)).toBeNull();
-
-    await userEvent.click(button());
-    expect(button()).toHaveAccessibleName("Switch to light mode");
+describe("saveTheme", () => {
+  it("keeps Light or Dark, and keeps nothing for System", () => {
+    saveTheme("dark");
     expect(localStorage.getItem(THEME_KEY)).toBe("dark");
     expect(html.dataset.theme).toBe("dark");
-
-    await userEvent.click(button());
-    expect(button()).toHaveAccessibleName("Switch to dark mode");
-    expect(localStorage.getItem(THEME_KEY)).toBe("light");
-    expect(html.dataset.theme).toBe("light");
-  });
-
-  it("has a sun for dark and a moon for light, chosen by CSS", () => {
-    render(<ThemeToggle />);
-    expect(button().querySelector(".theme-icon-dark svg")).not.toBeNull();
-    expect(button().querySelector(".theme-icon-light svg")).not.toBeNull();
-    expect(button().querySelectorAll("svg")).toHaveLength(2); // no System/monitor icon
-  });
-
-  it("follows the OS until tapped, and the choice after", async () => {
-    render(<ThemeToggle />);
-    act(() => {
-      os.dark = true;
-      os.fire();
-    });
-    expect(button()).toHaveAccessibleName("Switch to light mode");
+    saveTheme("system");
     expect(localStorage.getItem(THEME_KEY)).toBeNull();
+    expect(html.hasAttribute("data-theme")).toBe(false);
+  });
+});
 
-    await userEvent.click(button()); // dark shown -> light chosen
-    act(() => {
-      os.dark = false;
-      os.fire();
-    });
-    expect(button()).toHaveAccessibleName("Switch to dark mode");
-    act(() => {
-      os.dark = true;
-      os.fire();
-    });
-    expect(button()).toHaveAccessibleName("Switch to dark mode"); // the saved choice wins
+describe("Light or dark on You → Colours", () => {
+  const option = (name: string) => screen.getByRole("radio", { name });
+
+  it("follows the phone until Light or Dark is chosen, and Auto hands it back", async () => {
+    render(<ColoursView />);
+    expect(option("Auto")).toBeChecked();
+    expect(localStorage.getItem(THEME_KEY)).toBeNull(); // nothing stored by looking
+    await userEvent.click(option("Dark"));
+    expect(option("Dark")).toBeChecked();
+    expect(localStorage.getItem(THEME_KEY)).toBe("dark");
+    expect(html.dataset.theme).toBe("dark");
+    await userEvent.click(option("Light"));
+    expect(html.dataset.theme).toBe("light");
+    await userEvent.click(option("Auto"));
+    expect(localStorage.getItem(THEME_KEY)).toBeNull();
+    expect(html.hasAttribute("data-theme")).toBe(false);
   });
 
-  it("still switches when storage is blocked, just without remembering", async () => {
+  it("still changes when storage is blocked, just without remembering", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("full", "QuotaExceededError");
     });
-    render(<ThemeToggle />);
-    await userEvent.click(button());
+    render(<ColoursView />);
+    await userEvent.click(option("Dark"));
     expect(html.dataset.theme).toBe("dark");
   });
 
   it("follows a change made in another tab", () => {
-    render(<ThemeToggle />);
+    render(<ColoursView />);
     localStorage.setItem(THEME_KEY, "dark");
     act(() => {
       window.dispatchEvent(new StorageEvent("storage", { key: THEME_KEY, newValue: "dark" }));
     });
-    expect(button()).toHaveAccessibleName("Switch to light mode");
+    expect(option("Dark")).toBeChecked();
     expect(html.dataset.theme).toBe("dark");
   });
 });
@@ -194,19 +134,13 @@ describe("globals.css", () => {
     return body.split("\n").map((l) => l.trim()).filter(Boolean);
   };
 
-  it("has the same dark tokens for an explicit Dark choice and for a dark OS", () => {
-    const explicit = block(':root[data-theme="dark"]');
-    expect(explicit).toContain("--canvas: #121010;");
-    expect(block(':root:not([data-theme="light"])')).toEqual(explicit);
+  it("writes each colour once, for light and for dark, and lets the OS choose", () => {
+    expect(block(":root")).toContain("color-scheme: light dark;");
+    expect(css).toContain("--canvas: light-dark(#eceff4, #12161e);");
   });
 
-  it("picks the toggle's icon with the same rules as the colours", () => {
-    expect(css).toContain(':root[data-theme="dark"] .theme-icon-dark');
-    expect(css).toContain(':root:not([data-theme="light"]) .theme-icon-dark');
-    expect(block(".theme-icon-dark")).toContain("display: none;");
-  });
-
-  it("only lets the OS turn things dark when Light wasn't chosen", () => {
-    expect(css).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{/);
+  it("follows an explicit Light or Dark instead of the OS", () => {
+    expect(block(':root[data-theme="light"]')).toContain("color-scheme: light;");
+    expect(css).toMatch(/:root\[data-theme="dark"\],\s*\[data-moment\] \{\s*color-scheme: dark;/);
   });
 });

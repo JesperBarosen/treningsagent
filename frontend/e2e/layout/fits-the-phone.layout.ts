@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { API, CHANGES, DATA, LOAD_PROPOSAL, PLAN, RULE_APPROVED, RULE_PROPOSAL, RULE_SOURCES, mockApi } from "../mock-api";
+import { say } from "./coach-states";
 import { AUTH_URL, sessionCookie } from "./mock-auth";
 
 // #110: no page may be wider than a phone screen (375 and 390 px). A page that
@@ -64,7 +65,7 @@ test("Coach while typing: opaque composer, no tab bar (#138)", async ({ page }) 
   await open(page, "/coach");
   const composer = page.getByTestId("composer");
   // Nothing scrolls behind the composer: the messages end where it starts
-  // (the glass bar is the column's last child, not laid over the messages).
+  // (the bar is the column's last child, not laid over the messages).
   const clear = async () => {
     const [m, c] = await Promise.all([page.getByTestId("messages").boundingBox(), composer.boundingBox()]);
     return Math.round(m!.y + m!.height) <= Math.round(c!.y) + 1;
@@ -98,13 +99,12 @@ test("Coach: the document never scrolls, only the messages do (#144)", async ({ 
 
 test("Coach: a change proposal, and its Review (#131)", async ({ page }) => {
   await open(page, "/coach");
-  await page.getByLabel("Message").fill("I was ill last week, can you adjust my plan?");
-  await page.getByLabel("Message").press("Enter");
+  await say(page, "I was ill last week, can you adjust my plan?");
   const card = page.getByRole("region", { name: /Proposed change/ });
   await expect(card).toBeVisible();
   // Opaque: nothing of the conversation shows through behind it.
   expect(await card.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toMatch(/rgba\(.*, 0\)|transparent/);
-  for (const name of ["Accept", "Review", "Not now"]) {
+  for (const name of ["Accept", "Review", "Dismiss"]) {
     const box = await card.getByRole("button", { name }).boundingBox();
     expect(box!.height, name).toBeGreaterThanOrEqual(44);
   }
@@ -153,12 +153,12 @@ test("Dashboard, every filter", async ({ page }) => {
 
 test("Plan, every week and the leave confirm", async ({ page }) => {
   await open(page, "/plan");
-  await expectFits(page, "Plan, days");
-  await page.getByRole("radio", { name: "Weeks" }).click(); // Days is the default since #184
-  await expect(page.getByRole("radiogroup", { name: "Week" })).toBeVisible();
-  await expectFits(page, "Plan");
-  await page.getByRole("radio", { name: "W12 · lighter" }).click();
-  await expectFits(page, "Plan, week 12");
+  await expect(page.getByRole("slider")).toBeVisible();
+  for (let week = 1; week <= 12; week++) {
+    await page.getByRole("slider").fill(String(week - 1));
+    await expect(page.getByRole("list", { name: `Week ${week}`, exact: true })).toBeVisible();
+    await expectFits(page, `Plan, week ${week}`);
+  }
   await page.getByRole("button", { name: "Leave plan" }).click();
   await expectFits(page, "Plan, leave confirm");
 });
@@ -176,7 +176,7 @@ test("Gyms and the gym editor", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Edit gym" })).toBeVisible();
   await expectFits(page, "Gym editor");
   await page.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("button", { name: "Add gym" }).click();
+  await page.getByRole("button", { name: "Add a gym" }).click();
   await expectFits(page, "New gym");
 });
 
@@ -232,26 +232,23 @@ const iso = (d: Date) =>
 /** A 60-character session name, the longest a Log form name tends to get. */
 const LONG_NAME = "Limit bouldering on the steep wall, then core and stretching";
 
-test("Coach, new chat: the orb is whole between the question and the composer, with the safe areas taken off", async ({ page }) => {
+test("Coach, new chat: the logo, the question and both starters are whole above the menu, with the safe areas taken off", async ({ page }) => {
   const size = page.viewportSize()!;
   const inset = INSETS[size.height] ?? { top: 0, bottom: 0 };
   await page.setViewportSize({ width: size.width, height: size.height - inset.top - inset.bottom });
   await open(page, "/coach");
   const question = page.locator("#coach-question");
-  const orb = page.getByTestId("coach-orb");
-  const mic = page.getByRole("button", { name: "Write or dictate to your coach" });
-  const talk = page.getByRole("button", { name: "Talk to your coach" });
-  const composer = page.getByTestId("composer");
-  for (const el of [question, orb, mic, talk, composer]) await expect(el).toBeVisible();
-  const [q, o, m, t, c] = await Promise.all([question, orb, mic, talk, composer].map((el) => el.boundingBox()));
-  expect(o!.height, "the orb is 160-260 px").toBeGreaterThanOrEqual(160);
-  expect(o!.height).toBeLessThanOrEqual(260);
-  expect(o!.y, "the orb starts below the question").toBeGreaterThanOrEqual(q!.y + q!.height - 1);
-  expect(o!.y + o!.height, "the orb ends above the button").toBeLessThanOrEqual(t!.y + 1);
-  expect(t!.y + t!.height, "the button ends above the composer").toBeLessThanOrEqual(c!.y + 1);
-  expect(m!.y, "the mic sits on the orb").toBeGreaterThan(o!.y);
-  expect(m!.y + m!.height).toBeLessThan(o!.y + o!.height);
-  // Nothing else above the orb: no week glance, no goal line, no greeting.
+  const logo = page.getByTestId("messages").getByTestId("logo");
+  const [log, improving] = [/Log a session/, /Am I improving/].map((name) => page.getByRole("button", { name }));
+  const field = page.getByLabel("Message");
+  for (const el of [question, logo, log, improving, field]) await expect(el).toBeInViewport({ ratio: 1 });
+  const [q, o, l, i, f] = await Promise.all([question, logo, log, improving, field].map((el) => el.boundingBox()));
+  expect(o!.height, "the logo is 64 px").toBeCloseTo(64, 0);
+  expect(o!.y + o!.height, "the question is under the logo").toBeLessThanOrEqual(q!.y + 1);
+  expect(q!.y + q!.height, "the starters are under the question").toBeLessThanOrEqual(l!.y + 1);
+  expect(l!.y, "the starters stand side by side").toBe(i!.y);
+  expect(l!.y + l!.height, "the field is under them").toBeLessThanOrEqual(f!.y + 1);
+  // Nothing else above the logo: no week glance, no goal line, no greeting.
   await expect(page.getByText(/This week so far|Your week|Hi there/)).toHaveCount(0);
   await expectFits(page, "Coach, new chat");
 });
@@ -401,40 +398,36 @@ test("Log forms: a long template name truncates; the editor's sticky header stay
 
   await page.getByRole("button", { name: new RegExp(`^${LONG_TEMPLATE}`) }).click();
   const header = page.getByTestId("editor-header");
-  await expect(header.getByRole("heading", { name: "Edit template" })).toBeVisible();
+  await expect(header.getByRole("heading", { name: "Edit log form" })).toBeVisible();
   await page.locator("main#main").evaluate((el) => el.scrollTo(0, el.scrollHeight));
   const h = (await header.boundingBox())!;
   expect(h.y, "the editor header sticks to the top").toBeGreaterThanOrEqual(-1);
   await expect(header.getByRole("button", { name: "Cancel" })).toBeInViewport();
-  await expect(header.getByRole("button", { name: "Save template" })).toBeInViewport();
+  await expect(header.getByRole("button", { name: "Save form" })).toBeInViewport();
   await expectFits(page, "Template editor");
   await expectTapTargets(page, "Template editor");
 });
 
-test("Sign in: the segmented control fills its half, no sideways scroll, 44 px controls", async ({ page, context }) => {
+test("Sign in: no sideways scroll and 44 px controls, with a password and with a link", async ({ page, context }) => {
   await context.clearCookies(); // signed out
   await page.goto("/sign-in");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  const track = page.getByRole("radiogroup", { name: "Sign-in method" });
-  const fill = track.locator("[data-segment-fill]");
-  const [t, f] = [(await track.boundingBox())!, (await fill.boundingBox())!];
-  // 4 px of padding, half the inner width, the whole inner height.
-  expect(Math.abs(f.x - (t.x + 4))).toBeLessThanOrEqual(1);
-  expect(Math.abs(f.width - (t.width - 8) / 2)).toBeLessThanOrEqual(1);
-  expect(Math.abs(f.height - (t.height - 8))).toBeLessThanOrEqual(1);
+  await expect(page.getByRole("heading", { name: "Train with a coach that reads your log" })).toBeVisible();
   await expectFits(page, "Sign in");
   await expectTapTargets(page, "Sign in");
-  await track.getByRole("radio", { name: "Password" }).click();
-  await expectFits(page, "Sign in, password");
+  await page.addStyleTag({ content: "nextjs-portal { display: none }" }); // the dev server's own badge lies over the button
+  await page.getByRole("button", { name: "Forgot password" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in with a link" })).toBeVisible();
+  await expectFits(page, "Sign in, with a link");
+  await expectTapTargets(page, "Sign in, with a link");
 });
 
 // --- feat/palette-picker: You → Colours ---
 
-test("Colours: seven 64 px rows, no sideways scroll, and every palette applies", async ({ page }) => {
+test("Colours: eight tiles of 64 px or more, no sideways scroll, and every palette applies", async ({ page }) => {
   await open(page, "/you/colours");
   await expect(page.getByRole("heading", { level: 1, name: "Colours" })).toBeVisible();
   const radios = page.getByRole("radiogroup", { name: "Colour palette" }).getByRole("radio");
-  await expect(radios).toHaveCount(7);
+  await expect(radios).toHaveCount(8);
   for (const box of await radios.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) {
     expect(box).toBeGreaterThanOrEqual(64);
   }
@@ -493,8 +486,7 @@ test("Coach: citation chips in a reply and on a warning, and the paper sheet (#1
   });
   await fulfil(page, "/research/claims/*", PAPER);
   await open(page, "/coach");
-  await page.getByLabel("Message").fill("Why is every fourth week lighter?");
-  await page.getByLabel("Message").press("Enter");
+  await say(page, "Why is every fourth week lighter?");
   const chip = page.getByRole("button", { name: "Source: Bell 2023" });
   await expect(chip).toBeVisible();
   await expect(page.getByTestId("citation-chip")).toHaveCount(2 + 3);
@@ -523,8 +515,7 @@ test("Coach: a paper found live says it isn't reviewed, and can be suggested (#1
   });
   await fulfil(page, "/research/suggestions", { suggested: true });
   await open(page, "/coach");
-  await page.getByLabel("Message").fill("Does altitude training help?");
-  await page.getByLabel("Message").press("Enter");
+  await say(page, "Does altitude training help?");
   const chip = page.getByRole("button", { name: "Source, not reviewed: Saunders 2019" });
   await expect(chip).toBeVisible();
   await expectFits(page, "Coach, reply with a live chip");
@@ -546,7 +537,9 @@ test("Plan: Why this session? with its rules and a paper (#171)", async ({ page 
   await fulfil(page, "/research/rules", { rules: RULES });
   await fulfil(page, "/research/claims/*", PAPER);
   await open(page, "/plan");
-  await page.getByRole("button", { name: "Why this session? Strides" }).click();
+  await page.addStyleTag({ content: "nextjs-portal { display: none }" }); // the dev server's own badge lies over the row
+  await page.getByRole("button", { name: /Strides/ }).click();
+  await page.getByRole("dialog", { name: "Strides" }).getByRole("button", { name: "Why this session?" }).click();
   const sheet = page.getByRole("dialog", { name: "Why this session?" });
   await expect(sheet.getByText(/^Weekly running distance at most 10%/)).toBeVisible();
   await expectFits(page, "Plan, why this session");
@@ -559,9 +552,8 @@ test("Plan rules: a proposed source in the chat and in the inbox fits, 44 px but
   await fulfil(page, "/chat", { ...CHANGES, change_proposals: [], reply: "I found a trial. It waits for you.",
     rule_proposals: [RULE_PROPOSAL] });
   await open(page, "/coach");
-  await page.getByLabel("Message").fill("Is 10% a week too much for me?");
-  await page.getByLabel("Message").press("Enter");
-  const card = page.getByRole("region", { name: "Plan rule L1b: proposed source" });
+  await say(page, "Is 10% a week too much for me?");
+  const card = page.getByRole("region", { name: "Weekly running: proposed source" });
   await expect(card).toBeVisible();
   await expectFits(page, "Coach, rule proposal");
   for (const name of ["Approve", "Not now"]) {
@@ -570,7 +562,7 @@ test("Plan rules: a proposed source in the chat and in the inbox fits, 44 px but
   // P20: the number is marked in the quote, bold, inside the viewport; the check line sits above Approve.
   const mark = card.locator("mark");
   await expect(mark).toHaveText("5%");
-  expect(await mark.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("700");
+  expect(await mark.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("600");
   const markBox = (await mark.boundingBox())!;
   expect(markBox.x).toBeGreaterThanOrEqual(0);
   expect(markBox.x + markBox.width).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -622,7 +614,7 @@ test("During a session: the rest countdown, the reps and the buttons fit, all 44
     expect(box!.y + box!.height, `${name} is on the screen`).toBeLessThanOrEqual(page.viewportSize()!.height);
   }
   await page.getByRole("button", { name: "End" }).click();
-  await expect(page.getByText("Session over")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How hard was it?" })).toBeVisible();
   await expectFits(page, "After End");
 });
 
@@ -724,9 +716,9 @@ test("After a session: the summary with its numbers, wins and the plan question 
   });
   await open(page, "/log");
   await page.getByRole("radio", { name: "Run", exact: true }).first().click();
-  await page.getByLabel("Duration (min)").fill("78");
+  await page.getByLabel("Time (min)").fill("78");
   await page.getByLabel("Distance (km)").fill("21.1");
-  await page.getByRole("button", { name: "Log session" }).click();
+  await page.getByRole("button", { name: /^Save the/ }).click();
   await expect(page.getByTestId("session-summary")).toBeVisible();
   await expect(page.getByText("Longest run in 8 weeks")).toBeVisible();
   await expectFits(page, "Summary after a session");
@@ -744,8 +736,7 @@ test("Coach and Plan: a faster plan says so, Accept stays in the card, 44 px but
   for (const size of [phone, { width: 1280, height: 800 }]) {
     await page.setViewportSize(size);
     await open(page, "/coach");
-    await page.getByLabel("Message").fill("Make me a faster plan");
-    await page.getByLabel("Message").press("Enter");
+    await say(page, "Make me a faster plan");
     const card = page.getByRole("region", { name: `Proposed plan: ${LOAD_PROPOSAL.plan.name}` }).last();
     await expect(card.getByTestId("load-advice")).toHaveText(LOAD_PROPOSAL.load_advice.text);
     await expectFits(page, `Coach, faster plan at ${size.width}`);

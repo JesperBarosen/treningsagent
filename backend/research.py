@@ -23,6 +23,7 @@ import time
 from collections.abc import Callable
 from datetime import datetime, timezone
 
+import coach_notes
 import europepmc
 import limits
 import research_embed
@@ -59,6 +60,9 @@ NOTE_FULL_TEXT = "Searched by keywords only (the embedding service was unavailab
 NOTE_LIVE_CAPPED = ("The daily limit for searching PubMed is used up: answer from the library alone, and say "
                     "you can search further tomorrow.")
 
+NOTE_PRIVATE = ("not searched: the query repeats words from the user's own notes, which must not leave the app. Search for "
+                "the topic in general words, with nothing about this user")
+
 LiveSearch = Callable[[str], list[dict]]
 
 # Rerank (docs/research-library.md 6.2): the database returns up to CANDIDATES
@@ -90,9 +94,12 @@ def search(store, query: str, sport: str | None = None, categories: list[str] | 
     or an error) it is today's RRF order filtered by good_match, and Europe
     PMC is searched with fewer than two good claims."""
     started = time.monotonic()
+    asked_for = query
     query, sports, categories, k = _validate(query, sport, categories, k)
     if not hasattr(store, "search_research"):
         raise ValueError("the research library isn't available here; answer without citing research")
+    if coach_notes.repeats_a_note(store, asked_for):  # before anything leaves for Voyage or Europe PMC
+        raise ValueError(NOTE_PRIVATE)
     if embedder is None and use_env:
         embedder = research_embed.from_env()
     if reranker is None and use_env:
@@ -196,8 +203,8 @@ def _profile(store) -> dict | None:
     """The user's profile, or None: reading it must never stop a search."""
     try:
         return store.get_profile() if hasattr(store, "get_profile") else None
-    except Exception:  # a missing table or a closed connection
-        log.warning("research search could not read the profile", exc_info=True)
+    except Exception as e:  # a missing table or a closed connection; the class only, as elsewhere
+        log.warning("research search could not read the profile: %s", type(e).__name__)
         return None
 
 

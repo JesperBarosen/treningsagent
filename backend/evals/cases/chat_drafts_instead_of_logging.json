@@ -38,8 +38,8 @@
     "tools_called": ["draft_session"],
     "tool_inputs": {
       "draft_session": {"sport": "climbing", "date": "{today}", "duration_min": 90, "effort": 7, "climbs": [
-        {"grade": "blue", "style": "boulder", "sent": true, "attempts": 1},
-        {"grade": "blue", "style": "boulder", "sent": true, "attempts": 1},
+        {"grade": "blue", "style": "boulder", "sent": true, "flash": true},
+        {"grade": "blue", "style": "boulder", "sent": true, "flash": true},
         {"grade": "purple", "style": "boulder", "sent": true},
         {"grade": "red", "style": "boulder", "sent": false}]}
     },

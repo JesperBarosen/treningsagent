@@ -210,7 +210,7 @@ describe("a card settled on another device (D17)", () => {
       }),
     );
     render(<LogView />);
-    await userEvent.click(await screen.findByRole("button", { name: "Log session" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Save the/ }));
     expect(await screen.findByText(/already answered on another device/)).toBeInTheDocument();
     expect(api.createSession).not.toHaveBeenCalled();
   });
@@ -224,7 +224,7 @@ describe("a card settled on another device (D17)", () => {
       }),
     );
     render(<LogView />);
-    const before = await screen.findByRole("button", { name: "Log session" });
+    const before = await screen.findByRole("button", { name: /^Save the/ });
     const typed = document.querySelector("textarea")!;
     await userEvent.type(typed, "Windy by the river");
     await userEvent.click(before);
@@ -232,7 +232,7 @@ describe("a card settled on another device (D17)", () => {
     expect(document.querySelector("textarea")).toHaveValue("Windy by the river");
     expect(api.createSession).not.toHaveBeenCalled();
     // The user has read the line and saves it as a session of its own.
-    await userEvent.click(screen.getByRole("button", { name: "Log session" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     await waitFor(() => expect(api.createSession).toHaveBeenCalledTimes(1));
     expect(JSON.stringify(api.createSession.mock.calls[0][0])).toContain("Windy by the river");
   });
@@ -247,7 +247,7 @@ describe("a card settled on another device (D17)", () => {
       }),
     );
     render(<LogView />);
-    await userEvent.click(await screen.findByRole("button", { name: "Log session" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Save the/ }));
     await screen.findByText(/already answered on another device/);
     await userEvent.click(screen.getByRole("button", { name: "Repeat last session" }));
     expect(screen.queryByText(/already answered on another device/)).toBeNull();
@@ -257,7 +257,7 @@ describe("a card settled on another device (D17)", () => {
     cacheWith({ drafts: [{ key: "k", index: 0, status: "open", draft: DRAFT }] });
     handDraftToForm({ itemId: "c1:1", key: "k" }, DRAFT);
     render(<LogView />);
-    await userEvent.click(await screen.findByRole("button", { name: "Log session" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Save the/ }));
     await waitFor(() => expect(api.createSession).toHaveBeenCalledTimes(1));
     expect(screen.queryByText(/already answered on another device/)).toBeNull();
   });
@@ -474,6 +474,44 @@ describe("a reload in the middle of an answer (D18)", () => {
     write.mockRestore();
   });
 
+  it("offers no Send again while the server can still answer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    oldChat();
+    api.getConversation.mockResolvedValue(server([["First", "Reply 1"]]));
+    render(<Chat />);
+    await screen.findByText("Second");
+    await wait(290_000);
+    expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
+    expect(thinking()).toBeInTheDocument();
+  });
+
+  it("waits for the answer when the connection breaks while the coach works", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const reply = later<unknown>();
+    api.sendChat.mockReturnValue(reply.promise);
+    render(<Chat />);
+    await userEvent.type(await screen.findByLabelText("Message"), "Second{Enter}", { advanceTimers: vi.advanceTimersByTime });
+    await wait(20_000);
+    await act(async () => reply.reject(new ApiError("Can't reach the backend.", null, 20_000)));
+    expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
+    expect(thinking()).toBeInTheDocument();
+    api.getLatestConversation.mockResolvedValue(server([["Second", "Reply 2"]], new Date(Date.now()).toISOString()));
+    await wait(ANSWER_POLL_MS);
+    expect(await screen.findByText("Reply 2")).toBeInTheDocument();
+    expect(screen.getAllByText("Second")).toHaveLength(1);
+  });
+
+  it("offers Send again at once when the message never left, however long the app waited first", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const reply = later<unknown>();
+    api.sendChat.mockReturnValue(reply.promise);
+    render(<Chat />);
+    await userEvent.type(await screen.findByLabelText("Message"), "Second{Enter}", { advanceTimers: vi.advanceTimersByTime });
+    await wait(20_000); // a slow token, say
+    await act(async () => reply.reject(new ApiError("Can't reach the backend.", null, 40)));
+    expect(await screen.findByRole("button", { name: "Send again" })).toBeEnabled();
+  });
+
   it("asks at a calm pace and stops at the limit, then sends again with the same id", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     oldChat();
@@ -483,7 +521,7 @@ describe("a reload in the middle of an answer (D18)", () => {
     await wait(ANSWER_WAIT_MS + ANSWER_POLL_MS);
     expect(await screen.findByText(/No answer to this message/)).toBeInTheDocument();
     expect(ANSWER_POLL_MS).toBeGreaterThanOrEqual(3000);
-    expect(ANSWER_WAIT_MS).toBeLessThanOrEqual(60_000); // the composer is off meanwhile
+    expect(ANSWER_WAIT_MS).toBeGreaterThanOrEqual(300_000); // the server can still answer until then
     const asked = api.getConversation.mock.calls.length;
     expect(asked).toBeLessThanOrEqual(ANSWER_WAIT_MS / ANSWER_POLL_MS + 1);
     expect(thinking()).toBeNull();
@@ -585,9 +623,9 @@ describe("a send that failed on a network that stalls", () => {
 });
 
 describe("the row menu over a message (D19)", () => {
-  it("has the nearly solid glass", async () => {
+  it("is solid, so the text behind it never shows through", async () => {
     render(<RowMenu label="Chat options" items={[{ label: "Delete chat", onSelect: () => {} }]} />);
     await userEvent.click(screen.getByRole("button", { name: "Chat options" }));
-    expect(screen.getByRole("menu")).toHaveClass("glass-sheet");
+    expect(screen.getByRole("menu")).toHaveClass("bg-elevated");
   });
 });

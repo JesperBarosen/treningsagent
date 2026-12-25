@@ -9,11 +9,12 @@ import { AUTH_URL } from "./mock-auth";
 const PAGES = [
   ["/demo", "Log a session"],
   ["/demo/plan", "Half marathon and a red"],
-  ["/demo/coach", "Talk to your coach"],
+  ["/demo/coach", "What should we work on today?"],
+  ["/demo/coach/chats", "No chats yet"],
   ["/demo/sessions", "Sessions"],
   ["/demo/dashboard", "Dashboard"],
   ["/demo/log", "Log a session"],
-  ["/demo/review", "Your week"],
+  ["/demo/review", "How hard each day was"],
   ["/demo/session", "No session running"],
 ] as const;
 
@@ -47,11 +48,11 @@ for (const viewport of [
 
         const bar = (await page.getByTestId("demo-bar").boundingBox())!;
         // What every page keeps free for the tab bar (--tab-bar-h, globals.css).
-        const free = viewport.height - 56;
+        const free = viewport.height - (viewport.width < 768 ? 60 : 0);
         expect(bar.height).toBeLessThanOrEqual(44);
         const text_ = (await page.getByTestId("demo-bar").locator("p").boundingBox())!;
-        // Two lines of 18 px at most, also with the sentence about charts and load.
-        expect(text_.height).toBeLessThanOrEqual(36);
+        // Two lines of 20 px at most, also with the sentence about charts and load.
+        expect(text_.height).toBeLessThanOrEqual(40);
         expect((await page.getByRole("link", { name: "Sign in" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
         if (path === "/demo/coach") {

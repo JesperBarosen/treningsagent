@@ -3,40 +3,14 @@ import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SessionForm } from "@/components/session-form";
+import { css, MODES, ratio, tokens } from "./token-utils";
 
 // WCAG 2.2 SC 1.4.11 Non-text Contrast (#53): the edge that identifies a field,
 // chip or outlined button needs 3:1 against what is next to it.
 
-const css = readFileSync(join(__dirname, "..", "app", "globals.css"), "utf8");
-
-/** The custom properties set in the first block that starts with `selector {`. */
-function tokens(selector: string): Record<string, string> {
-  const start = css.indexOf(`${selector} {`);
-  expect(start, selector).toBeGreaterThan(-1);
-  const body = css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
-  return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
-}
-
-function luminance(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-const ratio = (a: string, b: string) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
-
 describe("control edges at 3:1 (WCAG 1.4.11)", () => {
-  const themes = {
-    light: tokens(":root"),
-    dark: tokens(':root[data-theme="dark"]'),
-    "dark (OS)": tokens(':root:not([data-theme="light"])'),
-  };
-
-  for (const [name, t] of Object.entries(themes)) {
+  for (const name of MODES) {
+    const t = tokens(name);
     it(`${name}: --control is at least 3:1 on surface, canvas and sunken`, () => {
       expect(t.control, "--control missing").toBeDefined();
       for (const bg of ["surface", "canvas", "sunken"]) {
@@ -46,20 +20,18 @@ describe("control edges at 3:1 (WCAG 1.4.11)", () => {
   }
 
   it("keeps --line as a lighter, decorative hairline (it alone would fail)", () => {
-    expect(ratio(themes.light.line, themes.light.surface)).toBeLessThan(3);
+    expect(ratio(tokens("light").line, tokens("light").surface)).toBeLessThan(3);
   });
 
-  it("the Log form's controls never rest on the hairline: fields are filled, with a ring on focus", () => {
-    // fix/you-subpages-style: inputs are borderless fills (components/field.ts),
-    // named by their label; focus draws a 2 px accent ring, and with Increase
-    // Contrast globals.css gives every field a control edge.
+  it("the Log form's controls never rest on the hairline: fields have a control edge, and a ring on focus", () => {
+    // components/field.ts: a 1 px --control edge; focus draws a 2 px accent ring.
     vi.useFakeTimers({ toFake: ["Date"] });
     render(<SessionForm onSubmit={async () => {}} />);
     fireEvent.click(screen.getByRole("radio", { name: "Run" }));
     const fields = [...screen.queryAllByRole("textbox"), ...screen.queryAllByRole("spinbutton")];
     expect(fields.length).toBeGreaterThan(0);
     for (const el of fields) {
-      expect(el.className, el.outerHTML.slice(0, 80)).toContain("bg-elevated");
+      expect(el.className, el.outerHTML.slice(0, 80)).toContain("border-control");
       expect(el.className).toContain("focus-visible:ring-accent");
       expect(el.className).not.toContain("border-line");
     }

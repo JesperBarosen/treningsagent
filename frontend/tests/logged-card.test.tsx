@@ -77,7 +77,7 @@ describe("the chat's Logged card", () => {
 
     const sheet = screen.getByRole("dialog", { hidden: true });
     expect(within(sheet).getByRole("heading", { name: "Edit session" })).toBeInTheDocument();
-    const duration = within(sheet).getByLabelText(/duration/i);
+    const duration = within(sheet).getByLabelText("Time (min)");
     await user.clear(duration);
     await user.type(duration, "35");
     await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
@@ -152,7 +152,7 @@ describe("telling the coach about changes made on the card (#63)", () => {
     const user = await logARun();
     await user.click(screen.getByRole("button", { name: "Edit" }));
     const sheet = screen.getByRole("dialog", { hidden: true });
-    const duration = within(sheet).getByLabelText(/duration/i);
+    const duration = within(sheet).getByLabelText("Time (min)");
     await user.clear(duration);
     await user.type(duration, "35");
     await user.click(within(sheet).getByRole("button", { name: "Save changes" }));

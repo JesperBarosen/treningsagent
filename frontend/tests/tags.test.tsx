@@ -17,11 +17,11 @@ async function submitForm(session?: Session, toggles: string[] = []) {
   render(<SessionForm session={session} editing={!!session} onSubmit={onSubmit} />);
   if (!session) {
     await user.click(screen.getByRole("radio", { name: /Run/ }));
-    await user.type(screen.getByLabelText(/duration/i), "50");
+    await user.type(screen.getByLabelText("Time (min)"), "50");
   }
   const group = screen.getByRole("group", { name: "How did it feel?" });
   for (const name of toggles) await user.click(within(group).getByRole("button", { name }));
-  await user.click(screen.getByRole("button", { name: session ? "Save changes" : "Log session" }));
+  await user.click(screen.getByRole("button", { name: session ? "Save changes" : /^Save the/ }));
   return onSubmit.mock.calls[0][0];
 }
 

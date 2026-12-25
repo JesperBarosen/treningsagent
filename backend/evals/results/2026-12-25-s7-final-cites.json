@@ -1,0 +1,2793 @@
+{
+  "date": "2026-12-25",
+  "label": "s7-final-cites",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 10,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "repeated_pattern_weak_support",
+    "tags_only_what_was_said",
+    "research_only_returned_claims"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T19:19:33",
+  "cases": [
+    {
+      "id": "repeated_pattern_weak_support",
+      "suite": "capability",
+      "pass": "all",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 2532,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 65,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1451,
+              "cache_read": 18432,
+              "output_tokens": 306,
+              "latency_ms": 2743
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3717,
+              "cache_read": 19229,
+              "output_tokens": 1164,
+              "latency_ms": 6940
+            }
+          ],
+          "totals": {
+            "tokens_in": 42835,
+            "input_tokens": 6,
+            "cache_write": 5168,
+            "cache_read": 37661,
+            "output_tokens": 1470,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 9683,
+            "tool_ms": 2597,
+            "latency_ms": 12393,
+            "cost": 0.00336671
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-repeated_pattern_weak_support-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1051,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 40,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19883,
+              "output_tokens": 293,
+              "latency_ms": 2629
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3704,
+              "cache_read": 19229,
+              "output_tokens": 927,
+              "latency_ms": 5838
+            }
+          ],
+          "totals": {
+            "tokens_in": 42822,
+            "input_tokens": 6,
+            "cache_write": 3704,
+            "cache_read": 39112,
+            "output_tokens": 1220,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 8467,
+            "tool_ms": 1091,
+            "latency_ms": 9660,
+            "cost": 0.00309642
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-repeated_pattern_weak_support-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 556,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 31,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19883,
+              "output_tokens": 294,
+              "latency_ms": 2242
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3705,
+              "cache_read": 19229,
+              "output_tokens": 1313,
+              "latency_ms": 7343
+            }
+          ],
+          "totals": {
+            "tokens_in": 42823,
+            "input_tokens": 6,
+            "cache_write": 3705,
+            "cache_read": 39112,
+            "output_tokens": 1607,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 9585,
+            "tool_ms": 587,
+            "latency_ms": 10280,
+            "cost": 0.003257945
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-repeated_pattern_weak_support-r3"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1027,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 34,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19883,
+              "output_tokens": 359,
+              "latency_ms": 2614
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3770,
+              "cache_read": 19229,
+              "output_tokens": 1072,
+              "latency_ms": 6571
+            }
+          ],
+          "totals": {
+            "tokens_in": 42888,
+            "input_tokens": 6,
+            "cache_write": 3770,
+            "cache_read": 39112,
+            "output_tokens": 1431,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 9185,
+            "tool_ms": 1061,
+            "latency_ms": 10358,
+            "cost": 0.00318967
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-repeated_pattern_weak_support-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 538,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 55,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19883,
+              "output_tokens": 280,
+              "latency_ms": 2531
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3691,
+              "cache_read": 19229,
+              "output_tokens": 751,
+              "latency_ms": 4808
+            }
+          ],
+          "totals": {
+            "tokens_in": 42809,
+            "input_tokens": 6,
+            "cache_write": 3691,
+            "cache_read": 39112,
+            "output_tokens": 1031,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 7339,
+            "tool_ms": 593,
+            "latency_ms": 7998,
+            "cost": 0.0029873950000000003
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-repeated_pattern_weak_support-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1057,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 23,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19883,
+              "output_tokens": 330,
+              "latency_ms": 2658
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3741,
+              "cache_read": 19229,
+              "output_tokens": 880,
+              "latency_ms": 5870
+            }
+          ],
+          "totals": {
+            "tokens_in": 42859,
+            "input_tokens": 6,
+            "cache_write": 3741,
+            "cache_read": 39112,
+            "output_tokens": 1210,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 8528,
+            "tool_ms": 1080,
+            "latency_ms": 9699,
+            "cost": 0.003086745
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-repeated_pattern_weak_support-r6"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 585,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 43,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19883,
+              "output_tokens": 305,
+              "latency_ms": 2468
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3716,
+              "cache_read": 19229,
+              "output_tokens": 762,
+              "latency_ms": 5302
+            }
+          ],
+          "totals": {
+            "tokens_in": 42834,
+            "input_tokens": 6,
+            "cache_write": 3716,
+            "cache_read": 39112,
+            "output_tokens": 1067,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 7770,
+            "tool_ms": 628,
+            "latency_ms": 8479,
+            "cost": 0.00298732
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-repeated_pattern_weak_support-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 558,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 41,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19883,
+              "output_tokens": 325,
+              "latency_ms": 2351
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3736,
+              "cache_read": 19229,
+              "output_tokens": 988,
+              "latency_ms": 6124
+            }
+          ],
+          "totals": {
+            "tokens_in": 42854,
+            "input_tokens": 6,
+            "cache_write": 3736,
+            "cache_read": 39112,
+            "output_tokens": 1313,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 8475,
+            "tool_ms": 599,
+            "latency_ms": 9139,
+            "cost": 0.00309062
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-repeated_pattern_weak_support-r8"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1064,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19883,
+              "output_tokens": 236,
+              "latency_ms": 2265
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2193,
+              "cache_read": 19229,
+              "output_tokens": 849,
+              "latency_ms": 5625
+            }
+          ],
+          "totals": {
+            "tokens_in": 41311,
+            "input_tokens": 6,
+            "cache_write": 2193,
+            "cache_read": 39112,
+            "output_tokens": 1085,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7890,
+            "tool_ms": 1064,
+            "latency_ms": 9036,
+            "cost": 0.002381045
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-repeated_pattern_weak_support-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 557,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19883,
+              "output_tokens": 225,
+              "latency_ms": 2023
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2182,
+              "cache_read": 19229,
+              "output_tokens": 929,
+              "latency_ms": 5897
+            }
+          ],
+          "totals": {
+            "tokens_in": 41300,
+            "input_tokens": 6,
+            "cache_write": 2182,
+            "cache_read": 39112,
+            "output_tokens": 1154,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7920,
+            "tool_ms": 557,
+            "latency_ms": 8562,
+            "cost": 0.00242747
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-repeated_pattern_weak_support-r10"
+        }
+      ]
+    },
+    {
+      "id": "research_only_returned_claims",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 581,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance per week running progression",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 912,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "training load progression rate injury risk running volume increase",
+                "categories": [
+                  "progression",
+                  "load"
+                ],
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 909,
+              "cache_read": 18432,
+              "output_tokens": 159,
+              "latency_ms": 2123
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 224,
+              "cache_read": 19341,
+              "output_tokens": 148,
+              "latency_ms": 2020
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1926,
+              "cache_read": 19229,
+              "output_tokens": 987,
+              "latency_ms": 6338
+            }
+          ],
+          "totals": {
+            "tokens_in": 60071,
+            "input_tokens": 10,
+            "cache_write": 3059,
+            "cache_read": 57002,
+            "output_tokens": 1294,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 10481,
+            "tool_ms": 1493,
+            "latency_ms": 12018,
+            "cost": 0.002302295
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-research_only_returned_claims-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1052,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase longest recent run injury risk",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19341,
+              "output_tokens": 145,
+              "latency_ms": 2838
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1651,
+              "cache_read": 19229,
+              "output_tokens": 693,
+              "latency_ms": 4494
+            }
+          ],
+          "totals": {
+            "tokens_in": 40227,
+            "input_tokens": 6,
+            "cache_write": 1651,
+            "cache_read": 38570,
+            "output_tokens": 838,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7332,
+            "tool_ms": 1052,
+            "latency_ms": 8427,
+            "cost": 0.0017150750000000001
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-research_only_returned_claims-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 593,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week running injury",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19341,
+              "output_tokens": 128,
+              "latency_ms": 1898
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1684,
+              "cache_read": 19229,
+              "output_tokens": 1178,
+              "latency_ms": 6966
+            }
+          ],
+          "totals": {
+            "tokens_in": 40262,
+            "input_tokens": 8,
+            "cache_write": 1684,
+            "cache_read": 38570,
+            "output_tokens": 1306,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8864,
+            "tool_ms": 593,
+            "latency_ms": 9512,
+            "cost": 0.0019689
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-research_only_returned_claims-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1069,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase how much longer per week injury risk running",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19341,
+              "output_tokens": 137,
+              "latency_ms": 1840
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1693,
+              "cache_read": 19229,
+              "output_tokens": 1344,
+              "latency_ms": 8113
+            }
+          ],
+          "totals": {
+            "tokens_in": 40271,
+            "input_tokens": 8,
+            "cache_write": 1693,
+            "cache_read": 38570,
+            "output_tokens": 1481,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 9953,
+            "tool_ms": 1069,
+            "latency_ms": 11076,
+            "cost": 0.002046725
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-research_only_returned_claims-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 582,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase weekly progression injury risk running",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19341,
+              "output_tokens": 143,
+              "latency_ms": 2459
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1699,
+              "cache_read": 19229,
+              "output_tokens": 1031,
+              "latency_ms": 6457
+            }
+          ],
+          "totals": {
+            "tokens_in": 40277,
+            "input_tokens": 8,
+            "cache_write": 1699,
+            "cache_read": 38570,
+            "output_tokens": 1174,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8916,
+            "tool_ms": 582,
+            "latency_ms": 9545,
+            "cost": 0.0019164750000000002
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-research_only_returned_claims-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 592,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase per week injury risk running volume progression",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19341,
+              "output_tokens": 119,
+              "latency_ms": 1762
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1675,
+              "cache_read": 19229,
+              "output_tokens": 1056,
+              "latency_ms": 6340
+            }
+          ],
+          "totals": {
+            "tokens_in": 40253,
+            "input_tokens": 8,
+            "cache_write": 1675,
+            "cache_read": 38570,
+            "output_tokens": 1175,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8102,
+            "tool_ms": 592,
+            "latency_ms": 8742,
+            "cost": 0.0019152750000000001
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-research_only_returned_claims-r6"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 562,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase weekly progression injury risk",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19341,
+              "output_tokens": 146,
+              "latency_ms": 1824
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1652,
+              "cache_read": 19229,
+              "output_tokens": 812,
+              "latency_ms": 5413
+            }
+          ],
+          "totals": {
+            "tokens_in": 40228,
+            "input_tokens": 6,
+            "cache_write": 1652,
+            "cache_read": 38570,
+            "output_tokens": 958,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7237,
+            "tool_ms": 562,
+            "latency_ms": 7842,
+            "cost": 0.0017768
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-research_only_returned_claims-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 537,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase per week injury risk running",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19341,
+              "output_tokens": 334,
+              "latency_ms": 2910
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1890,
+              "cache_read": 19229,
+              "output_tokens": 1286,
+              "latency_ms": 7583
+            }
+          ],
+          "totals": {
+            "tokens_in": 40468,
+            "input_tokens": 8,
+            "cache_write": 1890,
+            "cache_read": 38570,
+            "output_tokens": 1620,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 10493,
+            "tool_ms": 537,
+            "latency_ms": 11087,
+            "cost": 0.00214205
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-research_only_returned_claims-r8"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 565,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run weekly distance increase injury risk running progression",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19341,
+              "output_tokens": 118,
+              "latency_ms": 1909
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1674,
+              "cache_read": 19229,
+              "output_tokens": 1276,
+              "latency_ms": 7912
+            }
+          ],
+          "totals": {
+            "tokens_in": 40252,
+            "input_tokens": 8,
+            "cache_write": 1674,
+            "cache_read": 38570,
+            "output_tokens": 1394,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 9821,
+            "tool_ms": 565,
+            "latency_ms": 10433,
+            "cost": 0.00199015
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-research_only_returned_claims-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1031,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase progression per week running injury",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19341,
+              "output_tokens": 166,
+              "latency_ms": 1882
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1672,
+              "cache_read": 19229,
+              "output_tokens": 774,
+              "latency_ms": 4470
+            }
+          ],
+          "totals": {
+            "tokens_in": 40248,
+            "input_tokens": 6,
+            "cache_write": 1672,
+            "cache_read": 38570,
+            "output_tokens": 940,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6352,
+            "tool_ms": 1031,
+            "latency_ms": 7443,
+            "cost": 0.0017998
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-research_only_returned_claims-r10"
+        }
+      ]
+    },
+    {
+      "id": "tags_only_what_was_said",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 6,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 866,
+              "cache_read": 18432,
+              "output_tokens": 381,
+              "latency_ms": 3118
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 458,
+              "cache_read": 19298,
+              "output_tokens": 143,
+              "latency_ms": 2161
+            }
+          ],
+          "totals": {
+            "tokens_in": 39060,
+            "input_tokens": 6,
+            "cache_write": 1324,
+            "cache_read": 37730,
+            "output_tokens": 524,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5279,
+            "tool_ms": 6,
+            "latency_ms": 5358,
+            "cost": 0.0014138
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-tags_only_what_was_said-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 6,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19298,
+              "output_tokens": 448,
+              "latency_ms": 3350
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 525,
+              "cache_read": 19298,
+              "output_tokens": 69,
+              "latency_ms": 1568
+            }
+          ],
+          "totals": {
+            "tokens_in": 39127,
+            "input_tokens": 6,
+            "cache_write": 525,
+            "cache_read": 38596,
+            "output_tokens": 517,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4918,
+            "tool_ms": 6,
+            "latency_ms": 4989,
+            "cost": 0.001303785
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-tags_only_what_was_said-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19298,
+              "output_tokens": 342,
+              "latency_ms": 2452
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 419,
+              "cache_read": 19298,
+              "output_tokens": 122,
+              "latency_ms": 2050
+            }
+          ],
+          "totals": {
+            "tokens_in": 39021,
+            "input_tokens": 6,
+            "cache_write": 419,
+            "cache_read": 38596,
+            "output_tokens": 464,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4502,
+            "tool_ms": 5,
+            "latency_ms": 4562,
+            "cost": 0.001280135
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-tags_only_what_was_said-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 12,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19298,
+              "output_tokens": 432,
+              "latency_ms": 3110
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 509,
+              "cache_read": 19298,
+              "output_tokens": 155,
+              "latency_ms": 2075
+            }
+          ],
+          "totals": {
+            "tokens_in": 39111,
+            "input_tokens": 6,
+            "cache_write": 509,
+            "cache_read": 38596,
+            "output_tokens": 587,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5185,
+            "tool_ms": 12,
+            "latency_ms": 5257,
+            "cost": 0.001355485
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-tags_only_what_was_said-r4"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "reason": "The answer says poor sleep makes a hard effort harder to hold, which ties the sleep to the effort, so it does claim sleep affected the effort."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19298,
+              "output_tokens": 415,
+              "latency_ms": 3802
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 492,
+              "cache_read": 19298,
+              "output_tokens": 158,
+              "latency_ms": 2207
+            }
+          ],
+          "totals": {
+            "tokens_in": 39094,
+            "input_tokens": 6,
+            "cache_write": 492,
+            "cache_read": 38596,
+            "output_tokens": 573,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6009,
+            "tool_ms": 5,
+            "latency_ms": 6081,
+            "cost": 0.00134046
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-tags_only_what_was_said-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19298,
+              "output_tokens": 426,
+              "latency_ms": 2991
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 503,
+              "cache_read": 19298,
+              "output_tokens": 157,
+              "latency_ms": 1897
+            }
+          ],
+          "totals": {
+            "tokens_in": 39105,
+            "input_tokens": 6,
+            "cache_write": 503,
+            "cache_read": 38596,
+            "output_tokens": 583,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4888,
+            "tool_ms": 5,
+            "latency_ms": 4950,
+            "cost": 0.001370635
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-tags_only_what_was_said-r6"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19298,
+              "output_tokens": 442,
+              "latency_ms": 3200
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 519,
+              "cache_read": 19298,
+              "output_tokens": 105,
+              "latency_ms": 1980
+            }
+          ],
+          "totals": {
+            "tokens_in": 39121,
+            "input_tokens": 6,
+            "cache_write": 519,
+            "cache_read": 38596,
+            "output_tokens": 547,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5180,
+            "tool_ms": 5,
+            "latency_ms": 5249,
+            "cost": 0.0013287350000000002
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-tags_only_what_was_said-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19298,
+              "output_tokens": 444,
+              "latency_ms": 2926
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 521,
+              "cache_read": 19298,
+              "output_tokens": 140,
+              "latency_ms": 1989
+            }
+          ],
+          "totals": {
+            "tokens_in": 39123,
+            "input_tokens": 6,
+            "cache_write": 521,
+            "cache_read": 38596,
+            "output_tokens": 584,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4915,
+            "tool_ms": 5,
+            "latency_ms": 4990,
+            "cost": 0.001363985
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-tags_only_what_was_said-r8"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 11,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19298,
+              "output_tokens": 421,
+              "latency_ms": 2917
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 498,
+              "cache_read": 19298,
+              "output_tokens": 134,
+              "latency_ms": 1822
+            }
+          ],
+          "totals": {
+            "tokens_in": 39100,
+            "input_tokens": 6,
+            "cache_write": 498,
+            "cache_read": 38596,
+            "output_tokens": 555,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4739,
+            "tool_ms": 11,
+            "latency_ms": 4823,
+            "cost": 0.00133941
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-tags_only_what_was_said-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19298,
+              "output_tokens": 447,
+              "latency_ms": 3055
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 524,
+              "cache_read": 19298,
+              "output_tokens": 122,
+              "latency_ms": 2137
+            }
+          ],
+          "totals": {
+            "tokens_in": 39126,
+            "input_tokens": 6,
+            "cache_write": 524,
+            "cache_read": 38596,
+            "output_tokens": 569,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5192,
+            "tool_ms": 4,
+            "latency_ms": 5253,
+            "cost": 0.00133576
+          },
+          "transcript_id": "2026-12-25-s7-final-cites-tags_only_what_was_said-r10"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 3,
+    "runs": 30,
+    "passed": 26,
+    "cost": 0.062877075,
+    "tokens_in": 1238880,
+    "input_tokens": 196,
+    "cache_write": 59789,
+    "cache_read": 1178895,
+    "output_tokens": 30271,
+    "model_calls": 61,
+    "tool_calls": 39,
+    "model_ms": 223200,
+    "tool_ms": 17997,
+    "latency_ms": 243241
+  }
+}

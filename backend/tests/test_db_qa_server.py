@@ -92,6 +92,32 @@ def test_db_the_scripts_go_through_the_real_api(server):
 
 
 @pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
+def test_db_a_saved_note_reaches_a_new_chat_and_a_deleted_one_does_not(server):
+    _, body = call("POST", "/chat", {"message": "Please remember this"}, user="f3")
+    [card] = body["note_proposals"]
+    assert call("GET", "/notes", user="f3") == (200, [])
+    status, note = call("POST", "/notes", {**card["note"], "source": "coach"}, user="f3")
+    assert status == 201 and note["source"] == "coach" and note["old"] is False
+    assert note["text"] in call("POST", "/chat", {"message": "recall"}, user="f3")[1]["reply"]
+    # Another user sees nothing of it and can't touch it.
+    assert call("POST", "/chat", {"message": "recall"}, user="f4")[1]["reply"] == "No notes."
+    assert call("GET", "/notes", user="f4") == (200, [])
+    for method, path, sent in (("PATCH", "", {"text": "x"}), ("POST", "/confirm", None), ("DELETE", "", None)):
+        assert call(method, f"/notes/{note['id']}{path}", sent, user="f4")[0] == 404
+    assert call("DELETE", f"/notes/{note['id']}", user="f3")[0] == 204
+    assert call("POST", "/chat", {"message": "recall"}, user="f3")[1]["reply"] == "No notes."
+
+
+@pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
+def test_db_a_saved_profile_reaches_a_new_chat(server):
+    call("POST", "/qa/reset")
+    ask = lambda: call("POST", "/chat", {"message": "profile"}, user="f5")[1]["reply"]  # noqa: E731
+    assert ask() == "No profile."
+    assert call("PATCH", "/profile", {"session_max_min": 45, "equipment": "hangboard"}, user="f5")[0] == 200
+    assert "at most 45 minutes for one session" in ask() and "hangboard" in ask()
+
+
+@pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
 def test_db_the_switch_breaks_and_repairs_saving(server):
     call("POST", "/qa/reset")
     call("POST", "/qa/storage", {"broken": "all"})

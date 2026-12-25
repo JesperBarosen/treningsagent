@@ -67,10 +67,11 @@ describe("tap targets (DESIGN.md: at least 44 px)", () => {
     within(group).getAllByRole("radio").forEach((r) => expect(reaches44(r)).toBe(true));
   });
 
-  it("Sign-in method", () => {
+  it("Sign-in, each way on", () => {
     render(<SignInForm />);
-    const group = screen.getByRole("radiogroup", { name: "Sign-in method" });
-    within(group).getAllByRole("radio").forEach((r) => expect(reaches44(r)).toBe(true));
+    const ways = [...screen.getAllByRole("button"), screen.getByRole("link", { name: "Try the demo" })];
+    expect(ways.map((w) => w.textContent)).toEqual(["Use an email link", "Sign in", "Forgot password", "Try the demo"]);
+    ways.forEach((w) => expect(reaches44(w)).toBe(true));
   });
 });
 

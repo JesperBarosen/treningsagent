@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 
 export type SegmentedOption<T extends string> = {
   value: T;
@@ -11,26 +11,34 @@ export type SegmentedOption<T extends string> = {
   name?: string;
 };
 
-/** The one segmented control (sign in, the Plan's Days/Weeks, a template's
- *  sport): a 12 px track on elevated with 4 px of padding, equal segments, and
- *  the selected one filled with the accent tint at 8 px, so the inner corners
- *  follow the outer ones. The fill slides in 150 ms, instantly with reduced
- *  motion. A radio group: arrow keys move the choice, Tab enters on it. */
+/** One choice of a few. Two looks: `buttons` (an answer in a form: a template's
+ *  sport, a grade system) are outlined with the chosen one filled, and `tabs`
+ *  (which view of a page: Days or Weeks, the way to sign in) are words with a line
+ *  under the chosen one. Both are a radio group: arrow keys move the choice, Tab
+ *  enters on it. */
 export function Segmented<T extends string>({
   label,
   options,
   value,
   onChange,
+  look = "buttons",
+  disabled = false,
   className = "",
 }: {
   label: string;
   options: SegmentedOption<T>[];
   value: T | null;
   onChange: (value: T) => void;
+  look?: "buttons" | "tabs";
+  /** The answer is fixed: it still shows which one it is. */
+  disabled?: boolean;
   className?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const n = options.length;
+  // Four words with a mark need a phone of 375 px. With less, two rows of two, and
+  // with large text on a small phone one under the other.
+  const least = n === 4 && options.some((o) => o.mark) ? "max(clamp(0px, (20.5rem - 100%) * 999, 50% - 0.25rem - 1px), clamp(0px, (9rem - 100%) * 999, 100%))" : "min(100%, 3.5rem)";
   const index = options.findIndex((o) => o.value === value);
 
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, i: number) {
@@ -42,26 +50,19 @@ export function Segmented<T extends string>({
     refs.current[next]?.focus();
   }
 
-  const indicator: CSSProperties = {
-    width: `calc((100% - 0.5rem) / ${n})`,
-    transform: `translateX(${Math.max(index, 0) * 100}%)`,
-  };
+  const box =
+    look === "tabs"
+      ? "rounded-t-sm border-b-2 border-transparent text-ink-muted aria-checked:border-ink aria-checked:text-ink"
+      : "rounded-md border border-control text-ink aria-checked:border-accent aria-checked:bg-accent aria-checked:text-on-accent not-aria-checked:disabled:border-line not-aria-checked:disabled:text-faint";
 
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className={`relative grid overflow-hidden rounded-md bg-elevated p-1 ${className}`}
-      style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
+      className={`grid ${look === "tabs" ? "border-b border-line" : "gap-2"} ${className}`}
+      // One row, until large text leaves a word less room than it needs: then the answers wrap.
+      style={{ gridTemplateColumns: look === "tabs" ? `repeat(${n}, minmax(0, 1fr))` : `repeat(auto-fit, minmax(max(calc((100% - ${n - 1} * 0.5rem) / ${n} - 1px), ${least}), 1fr))` }}
     >
-      {index >= 0 && (
-        <span
-          aria-hidden="true"
-          data-segment-fill=""
-          style={indicator}
-          className="absolute top-1 bottom-1 left-1 rounded-sm bg-accent-soft transition-transform duration-150 ease-out motion-reduce:transition-none"
-        />
-      )}
       {options.map((o, i) => {
         const on = i === index;
         return (
@@ -74,15 +75,16 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={on}
             aria-label={o.name}
+            disabled={disabled}
             tabIndex={on || (index < 0 && i === 0) ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className="relative flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-sm px-2 text-sm font-medium text-ink-muted aria-checked:font-bold aria-checked:text-ink"
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1 px-1 text-meta font-medium aria-checked:font-semibold ${box}`}
           >
             {o.mark && (
               <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-sm" style={{ backgroundColor: o.mark }} />
             )}
-            <span className="truncate">{o.label}</span>
+            <span className="min-w-0 py-1 leading-5 text-balance">{o.label}</span>
           </button>
         );
       })}

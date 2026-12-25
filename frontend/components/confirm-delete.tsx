@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { FormError } from "./form-error";
 import { Button } from "./states";
 
 /** "Deleting always asks first": the question in place, with Keep and Delete.
@@ -39,12 +40,10 @@ export function ConfirmDelete({
     >
       <p className="text-sm">{question}</p>
       {error && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
+        <FormError className="mt-3">{error}</FormError>
       )}
-      <div className="mt-3 flex gap-2">
-        <Button variant="ghost" onClick={onKeep} disabled={busy} className="flex-1 border border-control">
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="outline" onClick={onKeep} disabled={busy} className="flex-1">
           Keep
         </Button>
         <Button onClick={onDelete} disabled={busy} className="flex-1 bg-danger!">

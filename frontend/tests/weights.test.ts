@@ -1,6 +1,6 @@
 // @vitest-environment node
-// DESIGN.md, "Type": the font loads 400, 500, 700 and 800 only, so a 600 would
-// be faked or fall to 700 depending on the browser. Nothing sets font-semibold.
+// DESIGN.md, "Type": Figtree is loaded from 300 to 700, and the app uses 300 for
+// large numbers and titles, 400, 500 and 600. Nothing is heavier.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -14,13 +14,13 @@ function files(dir: string): string[] {
   });
 }
 
-it("no file under app/, components/ or lib/ uses font-semibold (use font-bold)", () => {
+it("no file under app/, components/ or lib/ is heavier than 600 (use font-semibold)", () => {
   const found = ["app", "components", "lib"]
     .flatMap((dir) => files(join(root, dir)))
     .flatMap((file) =>
       readFileSync(file, "utf8")
         .split(/\r?\n/)
-        .flatMap((line, i) => (/font-semibold/.test(line) ? [`${file.slice(root.length + 1)}:${i + 1}`] : [])),
+        .flatMap((line, i) => (/font-(bold|extrabold|black)/.test(line) ? [`${file.slice(root.length + 1)}:${i + 1}`] : [])),
     );
-  expect(found, "font-semibold is not in the font; use font-bold").toEqual([]);
+  expect(found, "use font-semibold").toEqual([]);
 });

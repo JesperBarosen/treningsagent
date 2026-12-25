@@ -1,0 +1,369 @@
+{
+  "date": "2026-12-24",
+  "label": "s7-card-before",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "card_exists_when_named"
+  ],
+  "full": false,
+  "finished_at": "2026-12-24T22:50:01",
+  "cases": [
+    {
+      "id": "card_exists_when_named",
+      "suite": "regression",
+      "pass": "all",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 17956,
+              "cache_read": 0,
+              "output_tokens": 301,
+              "latency_ms": 2159
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 440,
+              "cache_read": 17956,
+              "output_tokens": 73,
+              "latency_ms": 884
+            }
+          ],
+          "totals": {
+            "tokens_in": 36358,
+            "input_tokens": 6,
+            "cache_write": 18396,
+            "cache_read": 17956,
+            "output_tokens": 374,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3043,
+            "tool_ms": 3,
+            "latency_ms": 3081,
+            "cost": 0.00292916
+          },
+          "transcript_id": "2026-12-24-s7-card-before-card_exists_when_named-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17956,
+              "output_tokens": 57,
+              "latency_ms": 838
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 196,
+              "cache_read": 17956,
+              "output_tokens": 112,
+              "latency_ms": 1100
+            }
+          ],
+          "totals": {
+            "tokens_in": 36114,
+            "input_tokens": 6,
+            "cache_write": 196,
+            "cache_read": 35912,
+            "output_tokens": 169,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 1938,
+            "tool_ms": 2,
+            "latency_ms": 1968,
+            "cost": 0.00073512
+          },
+          "transcript_id": "2026-12-24-s7-card-before-card_exists_when_named-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 5,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17956,
+              "output_tokens": 179,
+              "latency_ms": 1380
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 318,
+              "cache_read": 17956,
+              "output_tokens": 91,
+              "latency_ms": 1048
+            }
+          ],
+          "totals": {
+            "tokens_in": 36236,
+            "input_tokens": 6,
+            "cache_write": 318,
+            "cache_read": 35912,
+            "output_tokens": 270,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2428,
+            "tool_ms": 5,
+            "latency_ms": 2461,
+            "cost": 0.0008007700000000001
+          },
+          "transcript_id": "2026-12-24-s7-card-before-card_exists_when_named-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17956,
+              "output_tokens": 235,
+              "latency_ms": 1455
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 374,
+              "cache_read": 17956,
+              "output_tokens": 77,
+              "latency_ms": 979
+            }
+          ],
+          "totals": {
+            "tokens_in": 36292,
+            "input_tokens": 6,
+            "cache_write": 374,
+            "cache_read": 35912,
+            "output_tokens": 312,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2434,
+            "tool_ms": 2,
+            "latency_ms": 2460,
+            "cost": 0.0008253700000000001
+          },
+          "transcript_id": "2026-12-24-s7-card-before-card_exists_when_named-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 2,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17956,
+              "output_tokens": 206,
+              "latency_ms": 1746
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 345,
+              "cache_read": 17956,
+              "output_tokens": 83,
+              "latency_ms": 898
+            }
+          ],
+          "totals": {
+            "tokens_in": 36263,
+            "input_tokens": 6,
+            "cache_write": 345,
+            "cache_read": 35912,
+            "output_tokens": 289,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2644,
+            "tool_ms": 2,
+            "latency_ms": 2669,
+            "cost": 0.0008128450000000001
+          },
+          "transcript_id": "2026-12-24-s7-card-before-card_exists_when_named-r5"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 5,
+    "passed": 5,
+    "cost": 0.006103265,
+    "tokens_in": 181263,
+    "input_tokens": 30,
+    "cache_write": 19629,
+    "cache_read": 161604,
+    "output_tokens": 1414,
+    "model_calls": 10,
+    "tool_calls": 5,
+    "model_ms": 12487,
+    "tool_ms": 14,
+    "latency_ms": 12639
+  }
+}

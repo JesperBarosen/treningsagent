@@ -3,10 +3,11 @@
 import Link from "@/components/app-link";
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DateInput } from "@/components/date-input";
+import { DotSlider } from "./dot-slider";
 import { climbLabel, GradeDot, triesWord } from "@/components/grade";
-import { BoltIcon, CheckIcon, ChevronIcon, CloseIcon, MinusIcon, PinIcon, PlusIcon, SportBadge } from "@/components/icons";
-import { FIELD } from "@/components/field";
-import { Figures } from "@/components/figures";
+import { BoltIcon, CheckIcon, ChevronIcon, CloseIcon, MinusIcon, PinIcon, PlusIcon } from "@/components/icons";
+import { FIELD, LABEL, TEXTAREA } from "@/components/field";
+import { LeadField, SideField } from "@/components/number-field";
 import { Segmented } from "@/components/segmented";
 import { Button, Skeleton } from "@/components/states";
 import {
@@ -31,11 +32,14 @@ import {
   type Sport,
   type Tag,
 } from "@/lib/api";
+import { keepClearOfBar } from "@/lib/keep-clear";
 import { SENSITIVE } from "@/lib/discreet";
-import { climbOutcome, formatPace } from "@/lib/format";
+import { EFFORT_ENDS, effortWord } from "@/lib/effort";
+import { climbOutcome, dayLabel, formatPace, parseDay } from "@/lib/format";
 import { useKeyboardInset } from "@/lib/keyboard-inset";
 import { checkValues, cleanValues } from "@/lib/form-values";
 import { activeColours, startGym } from "@/lib/grades";
+import { shortTime } from "@/lib/plan-numbers";
 import { savedWorkouts } from "@/lib/sets";
 import { TemplateFields, type FormValues } from "./template-fields";
 
@@ -88,33 +92,33 @@ export function nextOutcome(c: FormClimb): FormClimb {
   }
 }
 
-// The shared field look (components/field.ts): borderless, 48 px, on elevated.
-const field =
-  FIELD;
-// One small uppercase label style, shared with Today and Plan (label-caps).
-const label = "label-caps mb-1 block";
+const field = FIELD;
+const label = LABEL;
+/** A part of the form: under a thin line, as everywhere in the app. */
+const SECTION = "border-t border-line-strong pt-3";
 /** The log form behind the Strength tile: the first strength one with exercises. */
 function strengthFormOf(templates: Template[]): Template | null {
   return templates.find((t) => t.sport === "strength" && !t.archived && t.fields.some((f) => f.type === "exercises" && !f.archived)) ?? null;
 }
 
-/** The three big choices; the other log forms are chips under them. */
+/** The three big choices; the other log forms are under them. */
 const MAIN_SPORTS: { value: Sport; label: string }[] = [
   { value: "running", label: "Run" },
   { value: "climbing", label: "Climb" },
   { value: "strength", label: "Strength" },
 ];
-const bigTile =
-  "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-md bg-elevated px-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-bold";
-const chipTile =
-  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-elevated py-1 pr-4 pl-2 text-sm font-medium aria-checked:bg-accent-soft aria-checked:font-bold";
+const choice =
+  "inline-flex min-w-0 items-center justify-center rounded-md border border-control font-medium text-ink aria-checked:border-accent aria-checked:bg-accent aria-checked:text-on-accent";
+/** What the title calls each sport, and what Save saves. */
+const SPORT_WORD: Record<Sport, string> = { running: "Run", climbing: "Climb", strength: "Strength", other: "Other" };
+const SAVE_WORD: Record<Sport, string> = { running: "run", climbing: "climb", strength: "workout", other: "session" };
 /** Two equal columns that can shrink below their content's width. */
-const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3";
+const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] max-[23.375rem]:grid-cols-1 gap-3";
 
 /** The session sheet's sticky bar covers the bottom of the sheet: tell the
  *  sheet, so a control that gets focus is scrolled clear of it. Measured, since
  *  the bar grows with an error and the safe area. */
-function keepClearOfBar(bar: HTMLDivElement) {
+function keepClearOfSheetBar(bar: HTMLDivElement) {
   const sheet = bar.closest("dialog");
   if (!sheet) return;
   const pad = () => {
@@ -146,6 +150,7 @@ export function SessionForm({
   onCancel,
   stickySubmit = false,
   onSportChange,
+  onTitle,
   startWorkout = false,
 }: {
   session?: Session;
@@ -160,6 +165,8 @@ export function SessionForm({
   stickySubmit?: boolean | "sheet";
   /** Told when the sport changes (a planned run logged as a climb no longer counts for it). */
   onSportChange?: (sport: Sport) => void;
+  /** "Run, today": what is being logged, for the page's title; null before a choice. */
+  onTitle?: (title: string | null) => void;
   /** The Log page: a log form with exercises opens the workout screen when picked. */
   startWorkout?: boolean;
 }) {
@@ -198,11 +205,7 @@ export function SessionForm({
   // and the "Make a log form" hint waits, so it doesn't flash for users who have one.
   const [templatesLoaded, setTemplatesLoaded] = useState(false);
   const [templateId, setTemplateId] = useState<number | null>(session?.template_id ?? null);
-  const sportNow = useRef(sport);
   const isNew = session === undefined;
-  useEffect(() => {
-    sportNow.current = sport;
-  }, [sport]);
   const [values, setValues] = useState<FormValues>(session?.custom_values ?? {});
   // Workouts put aside with Save in the workout screen, offered at the top of Log.
   const [saved, setSaved] = useState<ReturnType<typeof savedWorkouts>>([]);
@@ -212,9 +215,6 @@ export function SessionForm({
       .then((r) => {
         setTemplates(r.templates);
         if (isNew) setSaved(savedWorkouts(Date.now()));
-        // Strength tapped before the log forms arrived: it becomes the workout form.
-        const form = strengthFormOf(r.templates);
-        if (form && isNew && sportNow.current === "strength") setTemplateId((id) => id ?? form.id);
       })
       .catch(() => {}) // without templates the form is the built-in one, as before
       .finally(() => {
@@ -226,6 +226,8 @@ export function SessionForm({
   const picker = templates.filter((t) => !t.archived || t.id === templateId);
   // The Strength tile: the first strength log form with exercises (the workout screen).
   const strengthForm = strengthFormOf(picker);
+  // Strength tapped before the log forms were drawn: it becomes the workout form.
+  if (isNew && strengthForm && sport === "strength" && templateId === null) setTemplateId(strengthForm.id);
   const forms = picker.filter((t) => t.id !== strengthForm?.id);
   // "Other" without a log form only for a session that already is one.
   const showOther = session?.sport === "other";
@@ -296,7 +298,21 @@ export function SessionForm({
     distanceOk &&
     (sport !== "running" || elevationOk) &&
     (templateId === null || (template !== null && valueProblem === null));
-  const pace = sport === "running" && durationOk && km > 0 ? formatPace(minutes / km) : null;
+  const leadsKm = sport === "running" && core("distance_km");
+  const lead = stickySubmit === "sheet" ? "sheet" : "page";
+  const pace = leadsKm && durationOk && km > 0 ? formatPace(minutes / km) : null;
+
+  const day = date && todayIso ? dayLabel(date, parseDay(todayIso)) : "";
+  const title = sport && [template?.name ?? SPORT_WORD[sport], /^(Today|Yesterday)$/.test(day) ? day.toLowerCase() : day].filter(Boolean).join(", ");
+  useEffect(() => onTitle?.(title), [onTitle, title]);
+
+  // The chosen one is in view when the choices become one row.
+  const choices = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = choices.current;
+    const on = row?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (row && on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, [sport, templateId, templatesLoaded]);
 
   const updateClimb = (i: number, f: (c: FormClimb) => FormClimb) =>
     setClimbs((cs) => cs.map((c, j) => (j === i ? f(c) : c)));
@@ -384,7 +400,7 @@ export function SessionForm({
     .map((w) => ({ ...w, t: templates.find((t) => t.id === w.templateId && !t.archived) }))
     .filter((w) => w.t && templateId === null);
   const errorAlert = error && (
-    <p role="alert" className="w-full rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
+    <p role="alert" className="w-full rounded-md bg-danger-soft px-4 py-3 text-danger">
       {error}
     </p>
   );
@@ -392,91 +408,91 @@ export function SessionForm({
     <form
       onSubmit={submit}
       onFocus={stickySubmit === "sheet" ? showWholeTextBox : undefined}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
       noValidate
     >
       {savedForms.map(({ t, done, total }) => (
-        <div key={t!.id} role="status" className="flex items-center gap-3 rounded-lg bg-accent-soft px-4 py-3">
-          <p className="min-w-0 flex-1 text-sm">
-            <span className="font-bold">Saved workout: {t!.name}.</span>{" "}
+        <div key={t!.id} role="status" className="flex flex-wrap items-center gap-3 border-t border-line-strong pt-3">
+          <p className="min-w-0 flex-1 basis-40">
+            <span className="font-semibold">Saved workout: {t!.name}.</span>{" "}
             <span className="tabular-nums">
               {done} of {total} sets ticked
             </span>
           </p>
-          <Button onClick={() => pickTemplate(t!)} className="shrink-0 px-4">
+          <Button variant="outline" onClick={() => pickTemplate(t!)}>
             Resume
           </Button>
         </div>
       ))}
       <fieldset className="min-w-0">
-        <legend className={label}>What did you do?</legend>
+        <legend className={sport ? "sr-only" : label}>What did you do?</legend>
         {/* Run, Climb and Strength first; Strength is the strength log form with
-            exercises when there is one, so it never shows twice. The other log
-            forms are chips under them. */}
-        <div role="radiogroup" aria-label="Sport" className="flex flex-col gap-3">
-          <div className="grid grid-cols-3 gap-2">
-            {MAIN_SPORTS.map((s) => {
-              const form = s.value === "strength" ? strengthForm : null;
-              const on = form ? templateId === form.id : sport === s.value && templateId === null;
-              return (
-                <button
-                  key={s.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => (form ? pickTemplate(form) : pickSport(s.value))}
-                  className={bigTile}
-                >
-                  <SportBadge sport={s.value} size="sm" />
-                  {s.label}
-                </button>
-              );
-            })}
-          </div>
-          {(forms.length > 0 || showOther || !templatesLoaded) && (
-            <div>
-              <span className="mb-1 block text-meta text-ink-muted">Your log forms</span>
-              <div className="flex flex-wrap gap-2">
-                {forms.map((t) => (
-                  <button
-                    key={`t${t.id}`}
-                    type="button"
-                    role="radio"
-                    aria-checked={templateId === t.id}
-                    onClick={() => pickTemplate(t)}
-                    className={chipTile}
-                  >
-                    <SportBadge sport={t.sport} size="sm" />
-                    <span className="min-w-0 truncate">{t.name}</span>
-                  </button>
-                ))}
-                {showOther && (
-                  <button type="button" role="radio" aria-checked={sport === "other" && templateId === null} onClick={() => pickSport("other")} className={chipTile}>
-                    <SportBadge sport="other" size="sm" />
-                    Other
-                  </button>
-                )}
-                {!templatesLoaded && (
-                  <div role="status" aria-label="Loading your log forms" className="h-11 w-32">
-                    <Skeleton className="h-full" />
-                  </div>
-                )}
-              </div>
+            exercises when there is one, so it never shows twice. Large until one is
+            chosen, then one row that scrolls sideways. The same buttons in both, so
+            the focus stays on the one that was tapped. */}
+        <div
+          ref={choices}
+          role="radiogroup"
+          aria-label="Sport"
+          className={sport ? "scrollbar-none -mx-1 flex gap-2 overflow-x-auto p-1" : "grid grid-cols-6 gap-2"}
+        >
+          {MAIN_SPORTS.map((s) => {
+            const form = s.value === "strength" ? strengthForm : null;
+            const on = form ? templateId === form.id : sport === s.value && templateId === null;
+            return (
+              <button
+                key={s.value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => (form ? pickTemplate(form) : pickSport(s.value))}
+                className={`${choice} ${sport ? "min-h-11 shrink-0 px-4" : "col-span-2 min-h-24 px-1 text-lg"}`}
+              >
+                {s.label}
+              </button>
+            );
+          })}
+          {forms.map((t) => (
+            <button
+              key={`t${t.id}`}
+              type="button"
+              role="radio"
+              aria-checked={templateId === t.id}
+              onClick={() => pickTemplate(t)}
+              className={`${choice} ${sport ? "min-h-11 max-w-56 shrink-0 px-4" : "col-span-3 min-h-14 px-3"}`}
+            >
+              <span className="min-w-0 truncate">{t.name}</span>
+            </button>
+          ))}
+          {showOther && (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={sport === "other" && templateId === null}
+              onClick={() => pickSport("other")}
+              className={`${choice} ${sport ? "min-h-11 shrink-0 px-4" : "col-span-3 min-h-14 px-3"}`}
+            >
+              Other
+            </button>
+          )}
+          {!templatesLoaded && (
+            <div role="status" aria-label="Loading your log forms" className={sport ? "h-11 w-32 shrink-0" : "col-span-3 h-14"}>
+              <Skeleton className="h-full" />
             </div>
           )}
         </div>
         {templatesLoaded && templates.length === 0 && (
-          <p className="mt-2 text-sm text-ink-muted">
+          <p className="mt-3 text-ink-muted">
             Want your own fields?{" "}
-            <Link href="/templates" className="font-medium text-accent underline-offset-2 hover:underline">
+            <Link href="/templates" className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-control underline-offset-[5px]">
               Make a log form
             </Link>
           </p>
         )}
         {templatesLoaded && templates.length > 0 && !strengthForm && sport === "strength" && (
-          <p className="mt-2 text-sm text-ink-muted">
+          <p className="mt-3 text-ink-muted">
             Want sets per exercise?{" "}
-            <Link href="/templates" className="font-medium text-accent underline-offset-2 hover:underline">
+            <Link href="/templates" className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-control underline-offset-[5px]">
               Add an Exercises field to a strength log form
             </Link>
           </p>
@@ -485,106 +501,27 @@ export function SessionForm({
 
       {sport && (
         <>
-          <div className={pair}>
-            <div>
-              <label htmlFor="date" className={label}>
-                Date
-              </label>
-              <DateInput id="date" value={date} max={todayIso || undefined} onChange={setDate} />
-            </div>
-            <div>
-              <label htmlFor="duration" className={label}>
-                Duration (min)
-              </label>
-              <input
-                id="duration"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                className={field}
-              />
-            </div>
-          </div>
-
-          {sport === "running" && (core("distance_km") || core("elevation_m")) && (
-            <div className={pair}>
-              {core("distance_km") && (
-                <>
-                  <div>
-                    <label htmlFor="distance" className={label}>
-                      Distance (km)
-                    </label>
-                    <input
-                      id="distance"
-                      type="text"
-                      inputMode="decimal"
-                      value={distance}
-                      onChange={(e) => setDistance(e.target.value)}
-                      aria-invalid={!distanceOk}
-                      className={field}
-                    />
-                  </div>
-                  <div>
-                    <span className={label} id="pace-label">
-                      Pace
-                    </span>
-                    <output
-                      aria-labelledby="pace-label"
-                      aria-live="polite"
-                      className="flex min-h-12 items-center font-display text-[1.75rem] leading-none font-bold tabular-nums"
-                    >
-                      {pace ? (
-                        <>
-                          <Figures>{pace}</Figures> /km
-                        </>
-                      ) : (
-                        <span className="text-base font-medium text-ink-muted">Needs distance and time</span>
-                      )}
-                    </output>
-                  </div>
-                </>
-              )}
-              {core("elevation_m") && (
-                <div>
-                  <label htmlFor="elevation" className={label}>
-                    Elevation gain (m) <span className="font-normal text-ink-muted">(optional)</span>
-                  </label>
-                  <input
-                    id="elevation"
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    value={elevation}
-                    onChange={(e) => setElevation(e.target.value)}
-                    aria-invalid={!elevationOk}
-                    className={field}
-                  />
-                </div>
-              )}
-            </div>
+          {/* What the session is measured in leads: a run's kilometres, else the minutes. */}
+          {leadsKm ? (
+            <>
+              <LeadField id="distance" label="Distance (km)" unit="km" size={lead} step={0.5} decimals value={distance} onChange={setDistance} invalid={!distanceOk} />
+              <SideField id="duration" label="Time (min)" step={1} value={duration} onChange={setDuration} invalid={duration !== "" && !durationOk} note={[durationOk && minutes >= 60 && shortTime(minutes), pace && `${pace} per km`].filter(Boolean).join(", ")} />
+            </>
+          ) : (
+            <LeadField id="duration" label="Time (min)" unit={durationOk && minutes >= 60 ? `minutes, ${shortTime(minutes)}` : "minutes"} size={lead} step={5} value={duration} onChange={setDuration} invalid={duration !== "" && !durationOk} />
           )}
 
-          <div>
-            <label htmlFor="effort" className={`${label} flex justify-between`}>
-              <span>Effort</span>
-              <span className="tabular-nums text-ink-muted">{effort} / 10</span>
+          <div className={SECTION}>
+            <label htmlFor="effort" className="section-label block">
+              How hard was it?
             </label>
-            <input
-              id="effort"
-              type="range"
-              min={1}
-              max={10}
-              step={1}
-              value={effort}
-              onChange={(e) => setEffort(Number(e.target.value))}
-              className="h-11 w-full accent-accent"
-            />
-            <div className="flex justify-between text-meta text-ink-muted" aria-hidden="true">
-              <span>Very easy</span>
-              <span>Max</span>
-            </div>
+            <p aria-hidden="true" {...SENSITIVE} className="mb-1 flex flex-wrap items-baseline gap-x-3 text-lg text-ink-muted">
+              <span data-large="" className="text-[2.875rem] leading-tight font-light tracking-[-0.04em] text-ink">
+                {effort}
+              </span>
+              {effortWord(effort)}
+            </p>
+            <DotSlider id="effort" value={effort} onChange={setEffort} valueText={`${effort} of 10, ${effortWord(effort)}`} ends={EFFORT_ENDS} personal />
           </div>
 
           {template ? (
@@ -599,7 +536,7 @@ export function SessionForm({
                 onAddExercise={(key, name) => addExercise(template, key, name)}
               />
               {valueProblem && (
-                <p role="status" className="text-sm text-ink-muted">
+                <p role="status" className="text-ink-muted">
                   {valueProblem}
                 </p>
               )}
@@ -607,6 +544,13 @@ export function SessionForm({
           ) : (
             climbsShown && climbsField
           )}
+
+          <div className={SECTION}>
+            <label htmlFor="notes" className={label}>
+              Anything to remember?
+            </label>
+            <textarea id="notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={TEXTAREA} {...SENSITIVE} />
+          </div>
 
           <TagsField
             tags={tags}
@@ -617,17 +561,31 @@ export function SessionForm({
             }
           />
 
-          <div>
-            <label htmlFor="notes" className={label}>
-              Notes
-            </label>
-            <textarea
-              id="notes"
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className={`${field} py-2`}
-            />
+          <div className={`${SECTION} ${pair} items-end`}>
+            <div>
+              <label htmlFor="date" className={label}>
+                Date
+              </label>
+              <DateInput id="date" value={date} max={todayIso || undefined} onChange={setDate} />
+            </div>
+            {sport === "running" && core("elevation_m") && (
+              <div>
+                <label htmlFor="elevation" className={label}>
+                  Elevation gain (m) <span className="font-normal text-ink-muted">(optional)</span>
+                </label>
+                <input
+                  id="elevation"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={elevation}
+                  onChange={(e) => setElevation(e.target.value)}
+                  aria-invalid={!elevationOk}
+                  className={field}
+                  {...SENSITIVE}
+                />
+              </div>
+            )}
           </div>
 
           {stickySubmit !== "sheet" && errorAlert}
@@ -643,7 +601,7 @@ export function SessionForm({
               the sheet's padding (session-sheet.tsx). There the error sits in the
               bar too: below the form's end it would be off screen. */}
           <div
-            ref={stickySubmit === "sheet" ? keepClearOfBar : undefined}
+            ref={stickySubmit === "sheet" ? keepClearOfSheetBar : stickySubmit ? keepClearOfBar : undefined}
             data-testid="form-submit"
             style={stickySubmit === true && keyboardInset > 0 ? ({ "--kb": `${keyboardInset}px` } as CSSProperties) : undefined}
             className={`flex gap-2 ${
@@ -651,7 +609,7 @@ export function SessionForm({
                 ? ""
                 : stickySubmit === "sheet"
                   ? "sticky bottom-0 z-10 flex-wrap -mx-4 -mb-[max(1rem,env(safe-area-inset-bottom))] bg-elevated px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6"
-                  : `sticky z-10 -mx-4 -mb-4 bg-surface px-4 pt-2 pb-4 ${
+                  : `sticky z-10 data-tall:static -mx-5 bg-canvas px-5 pt-3 pb-3 sm:-mx-6 sm:px-6 ${
                       keyboardInset > 0
                         ? "bottom-[max(0px,calc(var(--kb)-var(--tab-bar-h)-env(safe-area-inset-bottom)))] md:bottom-(--kb)"
                         : "bottom-0 md:bottom-tab-bar"
@@ -659,11 +617,11 @@ export function SessionForm({
             }`}
           >
             {stickySubmit === "sheet" && errorAlert}
-            <Button type="submit" disabled={!valid || busy} className="min-h-14 flex-1 text-base">
-              {busy ? "Saving" : editing ? "Save changes" : "Log session"}
+            <Button type="submit" disabled={!valid || busy} className="min-h-14 flex-1">
+              {busy ? "Saving" : editing ? "Save changes" : `Save the ${template && template.id !== strengthForm?.id ? "session" : SAVE_WORD[sport]}`}
             </Button>
             {onCancel && (
-              <Button variant="ghost" onClick={onCancel}>
+              <Button variant="text" onClick={onCancel}>
                 Cancel
               </Button>
             )}
@@ -677,11 +635,11 @@ export function SessionForm({
 /** "How did it feel?": optional context tags (N6), off by default, one tap each. */
 function TagsField({ tags, onToggle }: { tags: Tag[]; onToggle: (t: Tag) => void }) {
   return (
-    <fieldset className="min-w-0">
-      <legend className={label}>
-        How did it feel? <span className="normal-case tracking-normal">(optional)</span>
+    <fieldset className={`min-w-0 ${SECTION}`}>
+      <legend className={`${label} float-left w-full`}>
+        How did it feel? <span className="font-normal text-ink-muted">(optional)</span>
       </legend>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="How did it feel?">
+      <div {...SENSITIVE} className="clear-both flex flex-wrap gap-2" role="group" aria-label="How did it feel?">
         {TAGS.map((t) => {
           const on = tags.includes(t);
           return (
@@ -690,7 +648,7 @@ function TagsField({ tags, onToggle }: { tags: Tag[]; onToggle: (t: Tag) => void
               type="button"
               aria-pressed={on}
               onClick={() => onToggle(t)}
-              className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-elevated px-3 text-sm font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md border border-control px-3 text-meta font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
             >
               {on && <CheckIcon size={16} className="-ml-1" />}
               {TAG_LABELS[t]}
@@ -766,10 +724,10 @@ function GymPicker({
         ref={ref}
         aria-labelledby="gym-sheet-title"
         onClick={(e) => e.target === ref.current && close()}
-        className="m-0 mt-auto max-h-[80dvh] w-full max-w-none overflow-y-auto rounded-t-lg bg-elevated px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-ink/40 sm:m-auto sm:max-w-md sm:rounded-lg"
+        className="m-0 mx-auto mt-auto max-h-[85dvh] w-full max-w-content overflow-y-auto rounded-t-bubble border-t border-line-strong bg-elevated p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink shadow-sheet backdrop:bg-canvas/40"
       >
         <div className="mb-2 flex items-center justify-between">
-          <h2 id="gym-sheet-title" className="font-display text-lg font-bold">
+          <h2 id="gym-sheet-title" className="text-lg font-semibold">
             Where did you climb?
           </h2>
           <button
@@ -868,8 +826,8 @@ function ClimbsField({
   return (
     // min-w-0: a fieldset's default min width is its content's, so a long row inside
     // (the gym button, grade chips) would widen the whole page (#110).
-    <fieldset className="flex min-w-0 flex-col gap-3">
-      <legend className={label}>Climbs</legend>
+    <fieldset className={`flex min-w-0 flex-col gap-3 ${SECTION}`}>
+      <legend className="section-label float-left w-full">Climbs</legend>
       {gyms.length > 0 && <GymPicker gyms={gyms} gym={gym} outdoors={outdoors} onPick={onGym} />}
       <Segmented
         label="Grades"
@@ -892,7 +850,7 @@ function ClimbsField({
             type="button"
             onClick={() => onAdd(c)}
             aria-label={`Add ${c.grade}${c.range ? `, about ${c.range}` : ""}`}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-control bg-sunken px-3 text-sm font-medium capitalize"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-control px-3 text-meta font-medium capitalize active:bg-sunken"
           >
             <GradeDot grade={c.grade} colour={c.colour} size={12} />
             {c.grade}
@@ -906,19 +864,19 @@ function ClimbsField({
       </div>
 
       {climbs.length > 0 ? (
-        <ul className="divide-y divide-line rounded-md border border-line" aria-label="Logged climbs">
+        <ul {...SENSITIVE} className="divide-y divide-line border-y border-line" aria-label="Logged climbs">
           {climbs.map((c, i) => {
             const outcome = climbOutcome(c);
             return (
-              <li key={i} className="flex items-center gap-1 pl-3">
+              <li key={i} className="flex flex-wrap items-center gap-x-1">
                 <button
                   type="button"
                   onClick={() => onCycle(i)}
                   aria-label={`${climbLabel(c)}. Tap to change.`}
-                  className="flex min-h-11 flex-1 items-center gap-3 text-left"
+                  className="flex min-h-11 min-w-0 flex-1 basis-36 flex-wrap items-center gap-x-3 text-left"
                 >
                   <GradeDot grade={c.grade} colour={c.colour} size={14} />
-                  <span className="flex-1 text-sm font-medium capitalize">{c.grade}</span>
+                  <span className="flex-1 font-medium capitalize">{c.grade}</span>
                   <span
                     className={`inline-flex items-center gap-1 text-meta font-medium ${
                       outcome === "tried" ? "text-ink-muted" : "text-accent"
@@ -929,11 +887,12 @@ function ClimbsField({
                     {outcome === "flash" ? "Flash" : outcome === "sent" ? "Sent" : "Not sent"}
                   </span>
                 </button>
+                <div className="ml-auto flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => onAttempts(i, -1)}
                   aria-label={`Fewer tries on ${c.grade}`}
-                  className="grid size-11 place-items-center rounded-md hover:bg-sunken"
+                  className="grid size-[44px] place-items-center rounded-md hover:bg-sunken"
                 >
                   <MinusIcon size={20} />
                 </button>
@@ -942,7 +901,7 @@ function ClimbsField({
                     announces the new count after − or +. */}
                 <output
                   aria-label={c.attempts == null ? "Tries not set" : `${c.attempts} ${triesWord(c.attempts)}`}
-                  className="flex w-8 flex-col items-center leading-none"
+                  className="flex min-w-8 flex-col items-center py-1 leading-none"
                 >
                   <span aria-hidden="true" className="text-sm tabular-nums">
                     {c.attempts ?? "–"}
@@ -955,7 +914,7 @@ function ClimbsField({
                   type="button"
                   onClick={() => onAttempts(i, 1)}
                   aria-label={`More tries on ${c.grade}`}
-                  className="grid size-11 place-items-center rounded-md hover:bg-sunken"
+                  className="grid size-[44px] place-items-center rounded-md hover:bg-sunken"
                 >
                   <PlusIcon size={20} />
                 </button>
@@ -963,16 +922,17 @@ function ClimbsField({
                   type="button"
                   onClick={() => onRemove(i)}
                   aria-label={`Remove ${c.grade}`}
-                  className="grid size-11 place-items-center rounded-md text-ink-muted hover:bg-sunken"
+                  className="grid size-[44px] place-items-center rounded-md text-ink-muted hover:bg-sunken"
                 >
                   <CloseIcon size={16} />
                 </button>
+                </div>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="text-sm text-ink-muted">Tap a grade to add a climb.</p>
+        <p className="text-ink-muted">Tap a grade to add a climb.</p>
       )}
     </fieldset>
   );

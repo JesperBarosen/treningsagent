@@ -61,8 +61,8 @@ describe("goal cards (N2)", () => {
     expect(within(red).getByText("4 of 5 steps · purple sent 3 times this month")).toHaveAttribute("data-sensitive");
     const pace = screen.getByRole("listitem", { name: "7–15 km at 5:00 /km by 30 Apr" });
     expect(within(pace).getByText("5:31 at start")).toBeInTheDocument();
-    expect(within(pace).getByText("5:12 now")).toBeInTheDocument();
-    expect(within(pace).getByText("5:00 goal")).toBeInTheDocument();
+    expect(pace.querySelector("[data-big-number]")).toHaveTextContent("5:12 per km now");
+    expect(within(pace).getByText("the goal").closest("[data-sensitive]")).toHaveTextContent("5:00 the goal");
   });
 
   it("mark a reached goal quietly", async () => {
