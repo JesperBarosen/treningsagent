@@ -14,7 +14,7 @@ const PAGES = [
   ["/demo/sessions", "Sessions"],
   ["/demo/dashboard", "Dashboard"],
   ["/demo/log", "Log a session"],
-  ["/demo/review", "Your week"],
+  ["/demo/review", "How hard each day was"],
   ["/demo/session", "No session running"],
 ] as const;
 

@@ -29,9 +29,11 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | ChatCard, AnswerBar | `components/chat-card.tsx` | the frame of the chat's cards, and the bar with Accept and Dismiss |
 | Composer | `app/chat.tsx` | Coach's message field and send button |
 | MessageBubble | `app/chat.tsx` | one chat message, from the user or the coach |
-| Sessions | `app/sessions/sessions-view.tsx` | the calendar, with the chosen day's or week's sessions under it |
-| SessionRow | `components/session-card.tsx` | one session in a list |
-| SessionSheet | `app/sessions/session-sheet.tsx` | a session's details, with Edit and Delete |
+| Sessions | `app/sessions/sessions-view.tsx` | the calendar with the chosen day's or week's sessions under it, the list by week, and the start with no sessions |
+| SessionRow | `components/session-card.tsx` | one session on a line: `look="week"` or `look="day"` (large) |
+| SessionSheet | `app/sessions/session-sheet.tsx` | a session's page over the page, with Edit and Delete |
+| ClimbMark | `components/grade.tsx` | one climb in a session: a circle with its tries, or an open ring |
+| Session numbers | `lib/session-numbers.ts` | a logged session's number and line, a week's sum, climbs by grade, the comparison and the effort of each day |
 | SessionForm | `components/session-form.tsx` | the Log page and the sheet's edit mode |
 | Live | `app/session/live-view.tsx` | the run or the step that goes, then "How hard was it?" |
 | Moment, Scene | `components/moment.tsx` | the dark page with the level, and what stands on it |
@@ -55,13 +57,14 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | ProfileStep | `components/profile-step.tsx` | the optional first-login step on Today |
 | ProfileUpdateCard | `components/profile-update-card.tsx` | a profile change the coach proposed |
 | TrendChip | `app/dashboard/dashboard-view.tsx` | a trend in one word |
-| Dashboard summary | `app/dashboard/dashboard-view.tsx` | the phone's stat line and summary sentence |
-| Dashboard | `app/dashboard/dashboard-view.tsx` | the filter, goals and charts (goals: `components/goals-panel.tsx`) |
+| Dashboard's lead | `app/dashboard/dashboard-view.tsx`, `leadWeeks` in `lib/dashboard.ts` | the chosen week's number and its bars: kilometres, climbs sent or load |
+| Dashboard summary | `app/dashboard/dashboard-view.tsx` | the phone's three numbers and summary sentence |
+| Dashboard | `app/dashboard/dashboard-view.tsx` | the filter, the lead, goals and charts, in one column (goals: `components/goals-panel.tsx`) |
 | Account | `app/account/page.tsx` | password, coach, chart and dashboard settings |
 | Log forms | `app/templates/templates-view.tsx` | the list of log forms and their editor |
 | Gyms | `app/gyms/gyms-view.tsx` | the list of gyms and their editor |
 | Sign in | `app/sign-in/sign-in-form.tsx` | sign in by email link or password |
-| Review | `app/review` | last week's numbers and highlights |
+| Review | `app/review` | last week's number, how hard each day was, what it means, highlights and the note |
 | Log | `app/log` | the page around SessionForm |
 | Past chats | `app/coach/chats` | the list of earlier chats |
 | Plan proposal | `app/plan/proposal` | a proposed plan before it is accepted |
@@ -144,8 +147,8 @@ checks every palette and theme.
 ## Chart colours
 
 Chart series use their own steps of the sport colours, so bars read as filled
-shapes rather than text colours. The same steps colour the sport bar on a
-Sessions row and the calendar's tints. In Mist the
+shapes rather than text colours. The same steps colour
+the calendar's tints for running and climbing. In Mist the
 design's blue and teal are too alike for a colour-blind reader, so the chart
 steps are further apart than `--run` and `--climb`.
 
@@ -202,7 +205,7 @@ On the climb chip:
 - **sent**: solid chip with a check icon.
 - **tried** (not sent): dashed outline, muted text, no icon. Grey, never red.
 
-On Sessions the legend sits behind a small info button, in a popover.
+A session's page shows circles instead (`ClimbMark`), with their legend in words under them.
 
 ## Workout motion
 

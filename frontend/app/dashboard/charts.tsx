@@ -4,7 +4,7 @@
 // the backend; the charts only position it. Colours are CSS variables from
 // globals.css, so they follow light and dark mode.
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import {
   Bar,
   BarChart,
@@ -93,6 +93,31 @@ function LineKey({ colour }: { colour: string }) {
   );
 }
 
+/** The box of a chart. A chart on a folded card has no width: it is drawn when
+ *  the card opens, and never at 0 px, which Recharts warns about. */
+function ChartBox({ className, children }: { className: string; children: ReactElement }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const check = () => setShown(el.getBoundingClientRect().width > 0);
+    check();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  }, []);
+  return (
+    <div ref={box} className={className}>
+      {shown && (
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
+          {children}
+        </ResponsiveContainer>
+      )}
+    </div>
+  );
+}
+
 /** Path for a column with a rounded top (data end) and a square bottom (baseline). */
 function columnPath(x: number, y: number, w: number, h: number, r: number): string {
   const rr = Math.min(r, h, w / 2);
@@ -147,8 +172,7 @@ export function WeeklyLoadChart({
   const shown = loadSports(load, sports);
   const both = shown.length > 1;
   return (
-    <div className="h-56">
-      <ResponsiveContainer width="100%" height="100%">
+    <ChartBox className="h-56">
         <BarChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap={4}>
           <CartesianGrid vertical={false} stroke={LINE} strokeWidth={1} />
           <XAxis
@@ -208,8 +232,7 @@ export function WeeklyLoadChart({
             />
           ))}
         </BarChart>
-      </ResponsiveContainer>
-    </div>
+    </ChartBox>
   );
 }
 
@@ -219,8 +242,7 @@ type PaceRow = { label: string; pace: number | null; runs: number };
 
 export function PaceChart({ rows }: { rows: PaceRow[] }) {
   return (
-    <div className="h-32">
-      <ResponsiveContainer width="100%" height="100%">
+    <ChartBox className="h-32">
         <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke={LINE} strokeWidth={1} />
           <XAxis
@@ -274,8 +296,7 @@ export function PaceChart({ rows }: { rows: PaceRow[] }) {
             activeDot={{ r: 5, fill: RUN, stroke: SURFACE, strokeWidth: 2 }}
           />
         </LineChart>
-      </ResponsiveContainer>
-    </div>
+    </ChartBox>
   );
 }
 
@@ -377,8 +398,7 @@ export function GradeChart({ climbing }: { climbing: Progression["climbing"] }) 
   const hi = Math.min(scale.length, Math.ceil(Math.max(...placed)) + 1);
   const ticks = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
   return (
-    <div className="h-56">
-      <ResponsiveContainer width="100%" height="100%">
+    <ChartBox className="h-56">
         <LineChart data={rows} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke={LINE} strokeWidth={1} />
           <XAxis
@@ -449,8 +469,7 @@ export function GradeChart({ climbing }: { climbing: Progression["climbing"] }) 
             activeDot={false}
           />
         </LineChart>
-      </ResponsiveContainer>
-    </div>
+    </ChartBox>
   );
 }
 

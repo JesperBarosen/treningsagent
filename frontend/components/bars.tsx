@@ -44,7 +44,8 @@ export function Bars({
   /** Left out: the bars only show, and nothing can be tapped. */
   onChoose?: (index: number) => void;
   unit: string;
-  sport?: "running" | "climbing";
+  /** Whose colour the chosen bar has; null (all sports, or one without a colour) is ink. */
+  sport?: "running" | "climbing" | null;
   /** The size of the number above; null when the page shows it itself. */
   number?: "page" | "section" | null;
   height?: number;
@@ -72,7 +73,7 @@ export function Bars({
   } as CSSProperties;
   const half = bars.length > 6;
   const labels = Boolean(onChoose) || bars.some((b) => b.label);
-  const [edge, fill] = sport === "running" ? ["border-run", "bg-run"] : ["border-climb", "bg-climb"];
+  const [edge, fill] = sport === "running" ? ["border-run", "bg-run"] : sport === "climbing" ? ["border-climb", "bg-climb"] : ["border-ink", "bg-ink"];
   return (
     <div {...REVEAL_UNIT} className="relative">
       {number && <BigNumber size={number} value={onlyPlanned(now) ? now.plan!.text : now.text} unit={unit} caption={`${now.name}${onlyPlanned(now) ? ", planned" : ""}`} />}

@@ -1,14 +1,16 @@
 "use client";
 
-import Link from "@/components/app-link";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Bars } from "@/components/bars";
+import { BigNumber } from "@/components/big-number";
 import { GradeDot } from "@/components/grade";
 import { ChipRow } from "@/components/chip-row";
 import { ChartIcon, ChevronIcon, PauseIcon, SpinnerIcon } from "@/components/icons";
+import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
 import { GoalsSection } from "@/components/goals-panel";
 import { PauseBanner } from "@/components/pause-panel";
-import { EmptyState, ErrorState, Skeleton } from "@/components/states";
+import { ButtonLink, EmptyState, ErrorState, Skeleton } from "@/components/states";
 import {
   ApiError,
   DISTANCE_BANDS,
@@ -25,6 +27,8 @@ import {
   BAND_LABELS,
   changeText,
   changeWord,
+  leadChange,
+  leadWeeks,
   mainPaceBand,
   RATIO_CAVEAT,
   RATIO_MIN_HISTORY_DAYS,
@@ -44,7 +48,7 @@ import {
   type SportFilter,
 } from "@/lib/sport-filter";
 import { readDensity, subscribeChartPrefs } from "@/lib/chart-prefs";
-import { SENSITIVE } from "@/lib/discreet";
+import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { formatPace, formatRate, nf, noneYetTitle, shortDate, sportNoun } from "@/lib/format";
 import { gradeSwatch } from "@/lib/grades";
 import {
@@ -77,11 +81,11 @@ export function SportFilterControl({ value }: { value: SportFilter }) {
   );
 }
 
-/** Next to the filter while numbers load: a spinner, or with reduced motion a
+/** Under the filter while numbers load: a spinner, or with reduced motion a
  *  still "Loading…". Screen readers hear "Loading…" either way. */
 export function LoadingIndicator() {
   return (
-    <span role="status" className="inline-flex items-center gap-1 text-sm text-ink-muted">
+    <span role="status" className="inline-flex items-center gap-1 text-meta leading-4 text-ink-muted">
       <SpinnerIcon size={16} data-testid="spinner" className="animate-spin motion-reduce:hidden" />
       <span className="sr-only motion-reduce:not-sr-only">Loading…</span>
     </span>
@@ -140,37 +144,53 @@ export function DashboardView() {
   const firstLoad = data === null && error === null;
   const failed = error ?? sportError;
 
+  // The banner goes away with its buttons when a break has ended, so the focus
+  // goes to the week that leads the page, or to Try again when nothing came back.
+  const page = useRef<HTMLDivElement>(null);
+  const ended = useRef(false);
+  useEffect(() => {
+    if (!ended.current || refreshing) return;
+    ended.current = false;
+    page.current?.querySelector<HTMLElement>("[data-lead-title], [role=alert] button")?.focus();
+  }, [refreshing, data, error]);
+
   return (
-    <div className="mx-auto max-w-5xl pb-12">
-      <PageHeader title="Dashboard" back="/you" below={`The last ${WEEKS} weeks. This week is still going.`} />
-      <div className="mt-4 flex min-h-11 items-center gap-3">
+    <div ref={page} className="mx-auto max-w-content pb-12">
+      <PageHeader title="Dashboard" back="/you" />
+      <div className="mt-2 flex min-h-11 items-center gap-3">
         <SportFilterControl value={sport} />
-        {(pending || firstLoad) && <LoadingIndicator />}
       </div>
 
-      <div className="mt-4">
+      <div className="relative mt-4">
+        {/* In the gap under the filter: beside it, it would push a chip out of view. */}
+        {(pending || firstLoad) && (
+          <div className="absolute -top-4 right-0 flex">
+            <LoadingIndicator />
+          </div>
+        )}
         {failed ? (
           <ErrorState offline={failed.status === null} message={failed.message} onRetry={refetch} />
         ) : data === null || shown === null ? (
           <LoadingDashboard />
         ) : (
-          <>
-            {/* N2: what the user is aiming for comes first. The goals come
-                with the Dashboard's own load and follow the filter at once. */}
-            <GoalsSection sport={sport} initialGoals={data.goals} />
-            <div
-              data-testid="dashboard-content"
-              aria-busy={pending}
-              className={`transition-opacity motion-reduce:transition-none ${pending ? "opacity-60" : ""}`}
-            >
-              <Dashboard
-                load={data.loads[shown]!}
-                progression={data.progression}
-                sport={shown}
-                onPauseEnded={refetch}
-              />
-            </div>
-          </>
+          <div
+            data-testid="dashboard-content"
+            aria-busy={pending}
+            className={`transition-opacity motion-reduce:transition-none ${pending ? "opacity-60" : ""}`}
+          >
+            <Dashboard
+              load={data.loads[shown]!}
+              progression={data.progression}
+              sport={shown}
+              onPauseEnded={() => {
+                ended.current = true;
+                refetch();
+              }}
+              onPauseEdited={refetch}
+              // The goals come with the Dashboard's own load and follow the filter at once.
+              goals={<GoalsSection sport={sport} initialGoals={data.goals} />}
+            />
+          </div>
         )}
       </div>
     </div>
@@ -182,6 +202,8 @@ export function Dashboard({
   progression,
   sport = "all",
   onPauseEnded,
+  onPauseEdited,
+  goals = null,
 }: {
   /** For `sport` only when one is chosen (the backend filters it). */
   load: TrainingLoad;
@@ -190,6 +212,9 @@ export function Dashboard({
   sport?: SportFilter;
   /** After End break: reload, since trends change. */
   onPauseEnded?: () => void;
+  onPauseEdited?: () => void;
+  /** Between the number that leads and the rest: what the user is aiming for. */
+  goals?: ReactNode;
 }) {
   const { running, climbing } = progression;
   const noLoad = load.weekly.every((w) => w.sessions === 0);
@@ -197,60 +222,94 @@ export function Dashboard({
   // Strength and Other (#100) have load but no progression of their own.
   const sportSessions = sport === "running" || sport === "climbing" ? progression[sport].sessions : 0;
   const noneOfSport = sport !== "all" && noLoad && sportSessions === 0;
-  if (noneOfSport) {
-    return (
-      <EmptyState
-        icon={<ChartIcon size={26} />}
-        title={noneYetTitle(sport)}
-        action={
-          <Link
-            href="/log"
-            className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
-          >
-            Log a session
-          </Link>
-        }
-      >
-        {`Nothing logged for ${sportNoun(sport)} in the last ${WEEKS} weeks. Choose All to see everything.`}
-      </EmptyState>
-    );
-  }
-  if (nothing) {
-    return (
-      <EmptyState
-        icon={<ChartIcon size={26} />}
-        title="Nothing to chart yet"
-        action={
-          <Link
-            href="/coach"
-            className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
-          >
-            Log your first session
-          </Link>
-        }
-      >
-        Log runs and climbing sessions with the coach, and your load and progress show up here.
-      </EmptyState>
-    );
-  }
-
+  const nothingYet = nothing || noneOfSport;
   const pausedDays = progression.paused_days ?? 0;
+  // The same three places whatever they hold, so the goals keep what they know when the filter changes.
   return (
-    <>
-      {load.pause ? (
-        // An edit reloads too: the planned end and reason feed the load numbers' context.
-        <PauseBanner pause={load.pause} onEnded={() => onPauseEnded?.()} onEdited={() => onPauseEnded?.()} />
-      ) : (
-        pausedDays > 0 && (
-          <p className="mb-4 flex items-center gap-2 text-sm text-ink-muted">
-            <PauseIcon size={16} className="shrink-0" />
-            Trends leave out {pausedDays} {pausedDays === 1 ? "day" : "days"} from a break.
-          </p>
-        )
+    <div className="flex flex-col gap-4">
+      {nothingYet ? null : (
+        <div className="flex flex-col gap-4">
+          {load.pause ? (
+            // An edit reloads too: the planned end and reason feed the load numbers' context.
+            <PauseBanner pause={load.pause} onEnded={() => onPauseEnded?.()} onEdited={() => onPauseEdited?.()} />
+          ) : (
+            pausedDays > 0 && (
+              <p className="flex items-center gap-2 text-ink-muted">
+                <PauseIcon size={18} className="shrink-0" />
+                <span>
+                  Trends leave out {pausedDays} {pausedDays === 1 ? "day" : "days"} from a break.
+                </span>
+              </p>
+            )
+          )}
+          {/* A new filter counts something else, so it starts on its own week again. */}
+          <LeadWeeks key={sport} load={load} progression={progression} sport={sport} />
+        </div>
       )}
-      <Summary load={load} progression={progression} sport={sport} />
-      <DashboardGrid load={load} progression={progression} sport={sport} />
-    </>
+      {goals}
+      {nothingYet ? (
+        <EmptyState
+          icon={<ChartIcon size={26} />}
+          title={noneOfSport ? noneYetTitle(sport) : "Nothing to chart yet"}
+          action={noneOfSport ? <ButtonLink href="/log">Log a session</ButtonLink> : <ButtonLink href="/coach">Log your first session</ButtonLink>}
+        >
+          {noneOfSport
+            ? `Nothing logged for ${sportNoun(sport)} in the last ${WEEKS} weeks. Choose All to see everything.`
+            : "Log runs and climbing sessions with the coach, and your load and progress show up here."}
+        </EmptyState>
+      ) : (
+        <div>
+          <Summary load={load} progression={progression} sport={sport} />
+          <DashboardGrid load={load} progression={progression} sport={sport} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+const LEAD_COLOUR = { all: null, running: "running", climbing: "climbing", strength: null, other: null } as const;
+const LEAD_WORD = { km: "km", sent: "sent", load: "load" } as const;
+
+/** One week's number, what it is against the week before, and the weeks as bars
+ *  to choose from. It opens on the last finished week. */
+function LeadWeeks({ load, progression, sport }: SummaryProps) {
+  const lead = leadWeeks(load, progression, sport);
+  const [picked, setPicked] = useState<number | null>(null);
+  const at = Math.min(picked ?? lead.first, lead.weeks.length - 1);
+  const week = lead.weeks[at];
+  if (!week) return null;
+  const isThis = at === lead.weeks.length - 1;
+  const unit = LEAD_WORD[lead.unit];
+  return (
+    <section aria-labelledby="lead-title">
+      <div {...REVEAL_UNIT} className="-ml-1">
+        <BigNumber value={week.text} unit={unit} />
+      </div>
+      <div className="mt-2 min-h-12">
+        <h2 id="lead-title" data-lead-title="" tabIndex={-1} className="font-semibold">
+          {isThis ? `This week, ${week.range}` : week.range}
+        </h2>
+        <p {...(isThis ? {} : SENSITIVE)} className="text-ink-muted">
+          {isThis ? "This week is still going." : leadChange(lead, at)}
+        </p>
+      </div>
+      <div className="mt-4">
+        <Bars
+          label={lead.label}
+          bars={lead.weeks.map((w) => ({ key: w.start, label: String(Number(w.start.slice(-2))), name: w.range, value: w.value, text: w.text }))}
+          chosen={at}
+          onChoose={setPicked}
+          unit={unit}
+          sport={LEAD_COLOUR[sport]}
+          number={null}
+          height={150}
+        />
+      </div>
+      <p className="mt-2 text-meta text-ink-muted">
+        The last {lead.weeks.length} weeks.{lead.unit === "load" && " Load is minutes × effort (session RPE)."}
+      </p>
+      <NumbersTable caption={`${lead.label}, the last ${lead.weeks.length} weeks`} head={lead.head} rows={lead.weeks.map((w) => [shortDate(w.start), ...w.row])} />
+    </section>
   );
 }
 
@@ -300,26 +359,18 @@ function SummaryTiles({ load, progression, sport }: SummaryProps) {
     },
   ];
   return (
-    <section aria-labelledby="summary-title" className="mb-8 md:hidden">
-      <h2 id="summary-title" className="sr-only">
-        Summary
-      </h2>
-      {/* The stat line, as on Today: the load this week biggest, the rest smaller, thin dividers between. */}
-      <dl {...SENSITIVE} className="flex divide-x divide-line">
-        {tiles.map((t, i) => (
-          <div key={t.label} className={`flex min-w-0 flex-col ${i === 0 ? "flex-[1.4] pr-4" : "flex-1 px-3"}`}>
-            <dt className="section-label">{t.label}</dt>
-            <dd
-              className={`truncate font-semibold ${i === 0 ? "text-[2rem] leading-tight" : "text-xl leading-tight"} ${/\d/.test(t.value) ? "tabular-nums" : "text-ink-muted"}`}
-            >
-              {t.value}
-            </dd>
-            <dd className="truncate text-meta text-ink-muted">{t.sub}</dd>
+    <LineSection label="Summary" className="mb-4 md:hidden">
+      <dl {...SENSITIVE} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-x-3 gap-y-3">
+        {tiles.map((t) => (
+          <div key={t.label} className="flex min-w-0 flex-col">
+            <dt className="text-meta text-ink-muted">{t.label}</dt>
+            <dd>{/\d/.test(t.value) ? <BigNumber size="stat" as="span" sensitive={false} value={t.value} /> : <span className="text-lg leading-8">{t.value}</span>}</dd>
+            <dd className="text-meta text-ink-muted">{t.sub}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-sm">{summarySentence(load, progression, sport)}</p>
-    </section>
+      <p className="mt-3">{summarySentence(load, progression, sport)}</p>
+    </LineSection>
   );
 }
 
@@ -328,7 +379,7 @@ function SummaryTiles({ load, progression, sport }: SummaryProps) {
 function Assessment({ load, progression, sport }: SummaryProps) {
   const avg = perWeek(load);
   return (
-    <p className="mb-4 hidden text-sm md:block" aria-label="Assessment">
+    <p className="mb-4 hidden md:block" aria-label="Assessment">
       {summarySentence(load, progression, sport)}
       {avg && (
         <span {...SENSITIVE} className="ml-1 text-ink-muted tabular-nums">
@@ -346,18 +397,42 @@ function DashboardGrid({ load, progression, sport }: SummaryProps) {
   return (
     <>
       <Assessment load={load} progression={progression} sport={sport} />
-      <div className="grid gap-4 md:grid-cols-3">
-        <LoadCard load={load} sport={sport} className="md:col-span-2" />
+      <div className="flex flex-col gap-4">
+        {sport === "running" && <AllRuns running={running} />}
+        {/* Strength and other: the page's own bars are that sport's load already. */}
+        {sport !== "strength" && sport !== "other" && <LoadCard load={load} sport={sport} />}
         <RatioCard load={load} sport={sport} />
-        {(sport === "all" || sport === "running") && <PaceCard running={running} className="md:col-span-3" />}
+        {(sport === "all" || sport === "running") && <PaceCard running={running} />}
         {(sport === "all" || sport === "climbing") && (
           <>
-            <GradeCard climbing={climbing} className="md:col-span-2" />
+            <GradeCard climbing={climbing} />
             <SendRateCard climbing={climbing} />
           </>
         )}
       </div>
     </>
+  );
+}
+
+/** The pace of every run of the last 2 weeks, against the 4 weeks before when
+ *  both have enough runs. */
+function AllRuns({ running }: { running: Progression["running"] }) {
+  const t = running.trends.pace_min_per_km;
+  if (!t || t.recent === null) return null;
+  const seconds = t.trend === "not enough data" || t.baseline === null ? null : Math.round((t.baseline - t.recent) * 60);
+  const than = "than in the 4 weeks before";
+  const change = seconds === null ? trendGap(t, PACE_NOUN) : seconds === 0 ? "The same as in the 4 weeks before" : `${Math.abs(seconds)} ${Math.abs(seconds) === 1 ? "second" : "seconds"} ${seconds > 0 ? "faster" : "slower"} ${than}`;
+  return (
+    <LineSection label="All your runs, last 2 weeks">
+      <div {...REVEAL_UNIT}>
+        <BigNumber size="section" value={formatPace(t.recent)} unit="per km" />
+        {change && (
+          <p {...SENSITIVE} className="mt-1 text-ink-muted">
+            {change}
+          </p>
+        )}
+      </div>
+    </LineSection>
   );
 }
 
@@ -392,16 +467,17 @@ function Card({
   const shut = open ? "" : "max-md:hidden";
   return (
     // No card: a section label and the chart right on the page, with a divider above.
-    <section aria-labelledby={labelledBy} className={`relative min-w-0 border-t border-line pt-4 ${className}`}>
-      <div className={`flex items-start justify-between gap-3 md:mb-3 ${open ? "mb-3" : ""}`}>
+    <section aria-labelledby={labelledBy} className={`relative min-w-0 border-t border-line-strong pt-3 ${className}`}>
+      {/* Its chips go under the title when they have no room beside it. */}
+      <div className={`flex min-h-11 flex-wrap items-start justify-between gap-x-3 gap-y-1 md:mb-3 ${open ? "mb-3" : ""}`}>
         <div className="min-w-0">
-          <h2 id={labelledBy} className="text-lg font-semibold">
+          <h2 id={labelledBy} className="text-lg font-medium">
             {title}
           </h2>
-          {subtitle && <p className={`text-sm text-ink-muted ${shut}`}>{subtitle}</p>}
+          {subtitle && <p className={`text-meta text-ink-muted ${shut}`}>{subtitle}</p>}
         </div>
         {/* min-w-0: a longer "what's missing" chip wraps instead of widening the card (#126). */}
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-2">
           {rowAside && <span className="flex min-w-0 items-center gap-2 md:hidden">{rowAside}</span>}
           {aside}
           <ChevronIcon
@@ -452,7 +528,7 @@ export function TrendChip({ trend, missing }: { trend: TrendWord; missing?: stri
     );
   }
   return (
-    <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap ${look}`}>
+    <span className={`inline-flex min-h-6 shrink-0 items-center rounded-md px-2 text-xs font-medium whitespace-nowrap ${look}`}>
       {TREND_TEXT[trend]}
     </span>
   );
@@ -534,15 +610,19 @@ function LoadCard({ load, sport, className }: { load: TrainingLoad; sport: Sport
       subtitle={`Minutes × effort (session RPE), ${sport === "all" ? "by sport" : `${sport} only`}`}
       className={className}
     >
-      <dl {...SENSITIVE} className="mb-3 flex gap-6">
+      <dl {...SENSITIVE} className="mb-3 grid grid-cols-2 gap-3">
         <div>
           <dt className="text-meta text-ink-muted">This week so far</dt>
-          <dd className="font-display text-2xl font-light">{nf.format(thisWeek?.load ?? 0)}</dd>
+          <dd>
+            <BigNumber size="stat" as="span" sensitive={false} value={nf.format(thisWeek?.load ?? 0)} />
+          </dd>
         </div>
         {lastWeek && (
           <div>
             <dt className="text-meta text-ink-muted">Last week</dt>
-            <dd className="font-display text-2xl font-light text-ink-muted">{nf.format(lastWeek.load)}</dd>
+            <dd className="text-ink-muted">
+              <BigNumber size="stat" as="span" sensitive={false} value={nf.format(lastWeek.load)} />
+            </dd>
           </div>
         )}
       </dl>
@@ -578,19 +658,17 @@ function RatioCard({ load, sport = "all" }: { load: TrainingLoad; sport?: SportF
       title="Acute:chronic ratio"
       subtitle={sport === "all" ? "Last 7 days vs last 28 days, all sports" : `Last 7 days vs last 28 days, ${sport} only`}
       aside={
-        <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-line px-2 text-xs font-medium whitespace-nowrap text-ink-muted">
-          Rough signal
-        </span>
+        <span className="text-meta whitespace-nowrap text-ink-muted">Rough signal</span>
       }
     >
       {view.kind === "paused" ? (
         <div>
-          <p className="font-display text-2xl font-light text-ink-muted">Paused</p>
+          <p className="text-2xl font-normal text-ink-muted">Paused</p>
           <p className="mt-1 text-sm text-ink-muted">Not counted while you&apos;re on a break.</p>
         </div>
       ) : view.kind === "not enough data" ? (
         <div>
-          <p className="font-display text-2xl font-light text-ink-muted">{ratioGap(view.historyDays).need}</p>
+          <p className="text-2xl font-normal text-ink-muted">{ratioGap(view.historyDays).need}</p>
           <p className="mt-1 text-sm text-ink-muted">
             {ratioGap(view.historyDays).sofar && `${ratioGap(view.historyDays).sofar}. `}
             It compares this week with your usual, so it needs a few weeks first.
@@ -598,9 +676,7 @@ function RatioCard({ load, sport = "all" }: { load: TrainingLoad; sport?: SportF
         </div>
       ) : (
         <div>
-          <p {...SENSITIVE} className="font-display text-[3rem] leading-none font-light">
-            {view.ratio.toFixed(2)}
-          </p>
+          <BigNumber size="section" value={view.ratio.toFixed(2)} />
           {/* No band is shaded (#150): only 1, where the last 7 days match the last 28. */}
           <div
             role="img"
@@ -681,7 +757,7 @@ function PaceCard({ running, className }: { running: Progression["running"]; cla
             return (
               <section key={band} aria-labelledby={`band-${band}`} className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 id={`band-${band}`} className="text-sm font-semibold">
+                  <h3 id={`band-${band}`} className="section-label">
                     {BAND_LABELS[band]}
                   </h3>
                   <TrendChip trend={trend.trend} missing={trendGap(trend, PACE_NOUN)} />
@@ -807,7 +883,7 @@ function RateBar({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="w-20 shrink-0 text-xs text-ink-muted">{label}</span>
+      <span className="w-24 shrink-0 text-meta text-ink-muted">{label}</span>
       <div className="h-2 flex-1 rounded-full bg-sunken">
         {rate !== null && rate > 0 && (
           <div
@@ -862,12 +938,14 @@ function SendRateCard({ climbing }: { climbing: Progression["climbing"] }) {
 
 function LoadingDashboard() {
   return (
-    <div aria-busy="true" aria-label="Loading dashboard" className="grid gap-4 md:grid-cols-3">
-      {["md:col-span-2 h-80", "h-80", "md:col-span-3 h-56", "md:col-span-2 h-72", "h-72"].map((c, i) => (
-        <div key={i} className={`border-t border-line pt-4 ${c}`}>
+    <div aria-busy="true" aria-label="Loading dashboard" className="flex flex-col gap-4">
+      <Skeleton className="h-32 w-52" />
+      <Skeleton className="h-12 w-2/3" />
+      <Skeleton className="h-44" />
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="border-t border-line pt-4 pb-3">
           <Skeleton className="h-5 w-1/3" />
-          <Skeleton className="mt-2 h-3 w-1/2" />
-          <Skeleton className="mt-6 h-[calc(100%-4rem)] w-full" />
+          <Skeleton className="mt-2 h-4 w-1/2" />
         </div>
       ))}
     </div>

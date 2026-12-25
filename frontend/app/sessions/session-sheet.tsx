@@ -1,33 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { climbLabel, ClimbLegend, GradeDot } from "@/components/grade";
-import { BoltIcon, CheckIcon, CloseIcon, SportBadge } from "@/components/icons";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BigNumber, widthInEm } from "@/components/big-number";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { climbLabel, ClimbMark } from "@/components/grade";
+import { PencilIcon } from "@/components/icons";
+import { LineSection } from "@/components/line-section";
+import { PageHeader } from "@/components/page-header";
 import { SessionForm } from "@/components/session-form";
-import { TagList } from "@/components/tag-list";
-import { SENSITIVE } from "@/lib/discreet";
-import { climbRank } from "@/lib/grades";
 import { Button } from "@/components/states";
+import { TagList } from "@/components/tag-list";
 import {
   ApiError,
   deleteSession,
+  getProgression,
   GRADES,
   updateSession,
   type Climb,
   type Session,
   type SessionInput,
 } from "@/lib/api";
-import {
-  climbOutcome,
-  formatDuration,
-  formatKm,
-  formatPace,
-  fullDate,
-  nf,
-  sportName,
-} from "@/lib/format";
+import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
+import { formatPace, nf, parseDay, sportName, todayIso } from "@/lib/format";
+import { longDay } from "@/lib/plan-numbers";
+import { climbGroups, compared, paceOf, sessionLead } from "@/lib/session-numbers";
 
-/** Session details: a bottom sheet on mobile, a centred dialog from `sm`.
+/** A logged session: a page over the page on a phone, a centred dialog from `sm`.
  *  Uses <dialog> for focus trapping, Escape and the backdrop for free. */
 export function SessionSheet({
   session,
@@ -58,7 +56,7 @@ export function SessionSheet({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()} // backdrop click
       aria-labelledby="session-title"
-      className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-lg bg-elevated text-ink shadow-sheet backdrop:bg-canvas/60 sm:m-auto sm:max-w-lg sm:rounded-lg"
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-elevated text-ink backdrop:bg-canvas/60 sm:m-auto sm:h-auto sm:max-h-[88dvh] sm:max-w-lg sm:rounded-lg sm:shadow-sheet"
     >
       {session && (
         <SheetBody
@@ -92,20 +90,33 @@ function SheetBody({
   startEditing: boolean;
 }) {
   const [editing, setEditing] = useState(startEditing);
+  const title = useRef<HTMLHeadingElement>(null);
+  const edit = useRef<HTMLButtonElement>(null);
+  const was = useRef(startEditing);
+  // Edit and Cancel take each other's place, so the focus goes to what came instead.
+  useEffect(() => {
+    if (was.current !== editing) (editing ? title : edit).current?.focus();
+    was.current = editing;
+  }, [editing]);
+
   if (!editing) {
     return (
-      <Details session={session} onClose={onClose}>
-        <SheetActions
-          id={session.id}
-          onEdit={() => setEditing(true)}
-          onDeleted={() => onChanged()}
-        />
+      <Details
+        session={session}
+        onClose={onClose}
+        action={
+          <button ref={edit} type="button" onClick={() => setEditing(true)} aria-label="Edit" className="grid size-11 place-items-center rounded-md text-ink">
+            <PencilIcon size={22} />
+          </button>
+        }
+      >
+        <DeleteSession id={session.id} onDeleted={() => onChanged()} />
       </Details>
     );
   }
   return (
-    <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
-      <h2 id="session-title" className="mb-4 text-lg font-semibold">
+    <div className="p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+      <h2 ref={title} id="session-title" tabIndex={-1} className="mb-4 text-lg font-semibold outline-none">
         Edit session
       </h2>
       <SessionForm
@@ -123,19 +134,17 @@ function SheetBody({
   );
 }
 
-/** Edit, and delete behind a second tap so one slip can't lose a session. */
-function SheetActions({
-  id,
-  onEdit,
-  onDeleted,
-}: {
-  id: number;
-  onEdit: () => void;
-  onDeleted: () => void;
-}) {
-  const [confirming, setConfirming] = useState(false);
+/** Delete behind a second tap, so one slip can't lose a session. */
+function DeleteSession({ id, onDeleted }: { id: number; onDeleted: () => void }) {
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const kept = useRef(false);
+  useEffect(() => {
+    if (!asking && kept.current) box.current?.querySelector("button")?.focus();
+    kept.current = false;
+  }, [asking]);
 
   async function remove() {
     setBusy(true);
@@ -150,163 +159,149 @@ function SheetActions({
   }
 
   return (
-    <div className="mt-4 border-t border-line pt-4">
-      {error && (
-        <p role="alert" className="mb-3 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {confirming ? (
-        <div className="flex items-center gap-2">
-          <p className="flex-1 text-sm">Delete this session?</p>
-          <Button variant="text" onClick={() => setConfirming(false)}>
-            Keep
-          </Button>
-          <Button onClick={remove} disabled={busy} className="bg-danger!">
-            {busy ? "Deleting…" : "Delete"}
-          </Button>
-        </div>
+    <div ref={box} className="border-t border-line-strong pt-3">
+      {asking ? (
+        <ConfirmDelete
+          title="Delete session"
+          question="Delete this session?"
+          busy={busy}
+          error={error}
+          onDelete={remove}
+          onKeep={() => {
+            kept.current = true;
+            setError(null);
+            setAsking(false);
+          }}
+        />
       ) : (
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={onEdit} className="flex-1">
-            Edit
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => setConfirming(true)}
-            className="flex-1 bg-canvas"
-          >
-            Delete
-          </Button>
-        </div>
+        <Button variant="danger" onClick={() => setAsking(true)} className="-ml-3">
+          Delete session
+        </Button>
       )}
     </div>
   );
 }
 
-function Details({
-  session: s,
-  onClose,
-  children,
-}: {
-  session: Session;
-  onClose: () => void;
-  children?: React.ReactNode;
-}) {
-  const stats: [string, string][] = [];
-  if (s.distance_km) stats.push(["Distance", formatKm(s.distance_km)]);
-  stats.push(["Duration", formatDuration(s.duration_min)]);
-  if (s.pace_min_per_km) stats.push(["Pace", `${formatPace(s.pace_min_per_km)} /km`]);
-  if (s.elevation_m) stats.push(["Elevation", `${nf.format(s.elevation_m)} m`]);
-  stats.push(["Effort", `${s.effort} / 10`]);
-  if (s.load !== undefined) stats.push(["Load", nf.format(s.load)]);
-  if (s.climbs?.length) {
-    stats.push(["Sent", `${s.climbs_sent ?? 0} of ${s.climbs.length}`]);
-  }
+/** The number leads, then what the session was made of, under thin lines. */
+function Details({ session: s, onClose, action, children }: { session: Session; onClose: () => void; action: ReactNode; children: ReactNode }) {
+  const lead = sessionLead(s);
+  const pace = s.distance_km ? paceOf(s) : null;
+  const hardest = s.climbs?.length ? s.hardest_sent_grade : undefined;
+  const facts: [string, string][] = [];
+  if (lead.rest !== "minutes") facts.push([nf.format(s.duration_min), "minutes"]);
+  if (s.distance_km && lead.rest !== "km") facts.push([String(s.distance_km), "km"]);
+  if (pace) facts.push([formatPace(pace), "per km"]);
+  facts.push([String(s.effort), "effort"]);
+  if (hardest) facts.push([hardest.charAt(0).toUpperCase() + hardest.slice(1), "hardest sent"]);
+  if (s.elevation_m) facts.push([nf.format(s.elevation_m), "m of climbing"]);
+  if (s.load !== undefined) facts.push([nf.format(s.load), "load"]);
+  const year = parseDay(s.date).getFullYear();
+  const day = `${longDay(s.date)}${year === new Date().getFullYear() ? "" : ` ${year}`}`;
 
   return (
-    <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
-      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
-      <div className="flex items-start gap-3">
-        <SportBadge sport={s.sport} />
-        <div className="min-w-0 flex-1">
-          <h2 id="session-title" className="text-lg font-semibold">
-            {sportName(s)}
-          </h2>
-          <p className="text-sm text-ink-muted">{fullDate(s.date)}</p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          autoFocus
-          className="-mt-1 -mr-2 grid size-11 place-items-center rounded-md text-ink-muted hover:bg-sunken"
-        >
-          <CloseIcon size={20} />
-        </button>
+    <div className="flex min-h-full flex-col gap-4 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:page-ground sm:px-6 sm:pt-2">
+      <PageHeader title={sportName(s)} titleId="session-title" back={onClose} actions={action} />
+      <div {...REVEAL_UNIT} className="-mt-1 -ml-1">
+        <BigNumber value={lead.value} caption={<span className="pl-1">{`${lead.rest}, ${day}`}</span>} />
       </div>
 
-      <dl {...SENSITIVE} className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 min-[400px]:grid-cols-3">
-        {stats.map(([label, value]) => (
-          <div key={label} className="min-w-0">
-            <dt className="section-label">{label}</dt>
-            <dd className="text-xl font-semibold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-2 text-meta text-ink-muted">Load = minutes × effort (session-RPE).</p>
-
-      {s.fields && s.fields.length > 0 && (
-        // A template's values (#101): labels stay visible in discreet mode, values blur (Q6).
-        <dl className="mt-4 divide-y divide-line border-y border-line">
-          {s.fields.map((f) => (
-            <div key={f.key} className="flex min-h-11 items-baseline justify-between gap-3 py-2">
-              <dt className="text-sm text-ink-muted">{f.label}</dt>
-              <dd {...SENSITIVE} className="text-right text-sm font-medium tabular-nums">
-                {f.text}
+      <LineSection label="The session" side>
+        <dl {...REVEAL_UNIT} className="flex flex-wrap gap-3">
+          {facts.map(([value, label]) => (
+            // As wide as the number needs at its full size ("Purple"), and never narrower than its label.
+            <div key={label} className="flex max-w-full min-w-0 flex-1 flex-col-reverse justify-end" style={{ flexBasis: `${Math.max(4.25, widthInEm(value) * 1.75)}rem` }}>
+              <dt className="text-meta text-ink-muted">{label}</dt>
+              <dd>
+                <BigNumber size="stat" as="span" value={value} />
               </dd>
             </div>
           ))}
         </dl>
-      )}
+        {s.load !== undefined && <p className="mt-2 text-meta text-ink-muted">Load is minutes × effort (session-RPE).</p>}
+      </LineSection>
 
-      <TagList tags={s.tags} className="mt-4" />
+      {s.climbs && s.climbs.length > 0 && <Climbs climbs={s.climbs} />}
+      <Compared session={s} />
+
+      {s.fields && s.fields.length > 0 && (
+        // A template's values (#101): labels stay visible in discreet mode, values blur (Q6).
+        <LineSection label="What you did" side>
+          <dl className="space-y-2">
+            {s.fields.map((f) => (
+              <div key={f.key} className="min-w-0 [overflow-wrap:anywhere]">
+                <dt className="text-meta text-ink-muted">{f.label}</dt>
+                <dd {...SENSITIVE}>{f.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </LineSection>
+      )}
+      {s.tags && s.tags.length > 0 && (
+        <LineSection label="How it felt" side>
+          <TagList tags={s.tags} />
+        </LineSection>
+      )}
       {s.notes && (
-        <p {...SENSITIVE} className="mt-4 rounded-md bg-sunken px-4 py-3 text-sm">
-          {s.notes}
-        </p>
-      )}
-
-      {s.climbs && s.climbs.length > 0 && (
-        <section className="mt-8" aria-labelledby="climbs-title">
-          <div className="mb-2 flex items-baseline justify-between">
-            <h3 id="climbs-title" className="font-semibold">
-              Climbs
-            </h3>
-            <ClimbLegend />
-          </div>
-          <ul {...SENSITIVE} className="divide-y divide-line rounded-md border border-line">
-            {[...s.climbs]
-              .sort((a, b) => climbRank(b) - climbRank(a))
-              .map((c, i) => (
-                <ClimbRow key={i} climb={c} />
-              ))}
-          </ul>
-        </section>
+        <LineSection label="Notes" side>
+          <p {...SENSITIVE} className="whitespace-pre-line [overflow-wrap:anywhere]">
+            {s.notes}
+          </p>
+        </LineSection>
       )}
       {children}
     </div>
   );
 }
 
-const STYLE_NAMES = { boulder: "Boulder", kilter: "Kilter board", rope: "Rope" } as const;
-
-function ClimbRow({ climb: c }: { climb: Climb }) {
-  const outcome = climbOutcome(c);
+/** One row a grade, easiest first, with a circle for each climb. */
+function Climbs({ climbs }: { climbs: Climb[] }) {
+  const { groups, shared } = climbGroups(climbs);
   return (
-    <li className="flex min-h-11 items-center gap-3 px-3 py-2" aria-label={climbLabel(c)}>
-      <GradeDot grade={c.grade} colour={c.colour} size={14} />
-      <div className="min-w-0 flex-1" aria-hidden="true">
-        <p className="text-sm font-medium">
-          <span className="capitalize">{c.grade}</span>
-          {c.gym && <span className="font-normal text-ink-muted"> · {c.gym}</span>}
-        </p>
-        <p className="text-meta text-ink-muted">
-          {STYLE_NAMES[c.style]}
-          {c.attempts ? ` · ${c.attempts} ${c.attempts === 1 ? "attempt" : "attempts"}` : ""}
-          {c.notes ? ` · ${c.notes}` : ""}
-        </p>
-      </div>
-      <span
-        aria-hidden="true"
-        className={`inline-flex items-center gap-1 text-meta font-medium ${
-          outcome === "tried" ? "text-ink-muted" : "text-accent"
-        }`}
-      >
-        {outcome === "flash" && <BoltIcon size={12} />}
-        {outcome === "sent" && <CheckIcon size={12} />}
-        {outcome === "flash" ? "Flash" : outcome === "sent" ? "Sent" : "Not sent"}
-      </span>
-    </li>
+    <LineSection label="Climbs" side>
+      <ul className="-mt-2 divide-y divide-line">
+        {groups.map((g) => (
+          <li key={g.key} {...REVEAL_UNIT} className="flex min-h-15 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2">
+            <div {...SENSITIVE} className="min-w-20 flex-1 [overflow-wrap:anywhere]">
+              <p className="text-lg leading-6 capitalize">{g.grade}</p>
+              {g.about && <p className="text-meta text-ink-muted">{g.about}</p>}
+            </div>
+            <div {...SENSITIVE} className="flex max-w-full flex-wrap justify-end gap-2">
+              {g.climbs.map((c, i) => (
+                <ClimbMark key={i} climb={c} label={climbLabel(c)} />
+              ))}
+            </div>
+            {g.notes.map((n, i) => (
+              <p key={i} {...SENSITIVE} className="w-full text-meta [overflow-wrap:anywhere] text-ink-muted">
+                {n}
+              </p>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-meta text-ink-muted">
+        {shared && `${shared}. `}The number is tries, so a filled 1 is a flash. An open ring was not sent.
+      </p>
+    </LineSection>
+  );
+}
+
+/** The backend's trend for this kind of session, in words. Nothing while it
+ *  loads, or when there is nothing to compare: it is an extra. */
+function Compared({ session: s }: { session: Session }) {
+  const [text, setText] = useState<string | null>(null);
+  const comparable = Boolean(s.climbs?.length || (s.sport === "running" && s.distance_km));
+  useEffect(() => {
+    if (!comparable) return;
+    const controller = new AbortController();
+    getProgression(8, controller.signal)
+      .then((p) => setText(compared(s, p, todayIso())))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [s, comparable]);
+  if (!text) return null;
+  return (
+    <LineSection label="Compared" side>
+      <p {...SENSITIVE}>{text}</p>
+    </LineSection>
   );
 }

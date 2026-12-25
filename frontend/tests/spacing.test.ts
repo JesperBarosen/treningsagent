@@ -13,7 +13,6 @@ const OFFSETS: Record<string, string[]> = {
   "app/account/chart-settings.tsx": ["mt-0.5"],
   "components/plan-change-card.tsx": ["mt-0.5"],
   // The goal's name centred on the 44 px "⋯" button beside it.
-  "components/goals-panel.tsx": ["pt-2.5"],
   // Room for the bar that floats over the end of the workout.
   "components/workout-screen.tsx": ["pb-44"],
 };

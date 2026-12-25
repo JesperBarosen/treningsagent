@@ -63,7 +63,7 @@ describe("the discreet toggle", () => {
 describe("tap to reveal", () => {
   it("marks a session row's numbers as sensitive", () => {
     render(<SessionRow session={RUN} onOpen={() => {}} />);
-    expect(screen.getByText(/9\.2 km/)).toHaveAttribute("data-sensitive");
+    expect(screen.getByText("9.2").closest("[data-sensitive]")).toHaveTextContent("9.2 km");
   });
 
   it("with discreet mode on, the first tap reveals a row and the second opens it", async () => {

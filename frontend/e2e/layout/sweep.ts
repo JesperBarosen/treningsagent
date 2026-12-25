@@ -9,8 +9,9 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 
-/** What scrolls inside a screen that covers the page: a dark moment, the workout. */
-const COVERS = "[data-moment-scroll], [data-workout-scroll]";
+/** What scrolls inside a screen that covers the page: a dark moment, the workout, a dialog.
+ *  Behind a modal dialog the browser makes the page inert, so there only the dialog is measured. */
+const COVERS = "[data-moment-scroll], [data-workout-scroll], dialog:modal";
 
 export const MIN_CONTRAST = 4.5;
 export const MIN_TARGET = 44;
@@ -81,7 +82,7 @@ async function underTheMenu(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const menu = document.querySelector("[data-tab-bar]");
     // Hidden or inert: a screen covers the page and the menu with it.
-    if (!menu || getComputedStyle(menu).position !== "fixed" || menu.closest("[inert]") || !menu.checkVisibility({ visibilityProperty: true })) return [];
+    if (!menu || document.querySelector("dialog:modal") || getComputedStyle(menu).position !== "fixed" || menu.closest("[inert]") || !menu.checkVisibility({ visibilityProperty: true })) return [];
     const top = menu.getBoundingClientRect().top;
     const main = document.querySelector("main");
     main?.scrollTo(0, main.scrollHeight);
@@ -107,9 +108,10 @@ async function underTheMenu(page: Page): Promise<string[]> {
 async function smallTargets(page: Page): Promise<string[]> {
   return page.evaluate((min) => {
     const out: string[] = [];
+    const modal = document.querySelector("dialog:modal");
     const selector = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="radio"], [role="checkbox"], [role="tab"], [role="switch"], [role="menuitem"], [role="slider"]';
     for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-      if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[inert]") || el.matches(":disabled")) continue;
+      if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[inert]") || (modal && !modal.contains(el)) || el.matches(":disabled")) continue;
       const label = (el as HTMLInputElement).labels?.[0];
       const unseen = (e: Element) => e.matches(".sr-only:not(:focus)") || e.getBoundingClientRect().width < 2 || e.getBoundingClientRect().height < 2;
       // A checkbox for screen readers only: its label is what a finger hits.

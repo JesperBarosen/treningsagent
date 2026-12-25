@@ -89,8 +89,8 @@ worked out where the token is set.
 | `--danger`, `--danger-soft` | `text-danger`, `bg-danger-soft` | errors (raspberry) and their banners |
 | `--grade-ring` | `ring-grade-ring` | the ring round every grade dot |
 | `--focus` | `outline-focus` | the focus ring, in the running colour |
-| `--faint` | `text-faint` | quiet numbers that carry no information on their own: future days in the calendar, a disabled button's text |
-| `--day-run`, `--day-climb` | (via `SPORT_TEXT`) | a calendar day's number on a sport's tint |
+| `--faint` | `text-faint` | quiet numbers that carry no information on their own: a disabled button's text |
+| `--day-run`, `--day-climb` | (via `SPORT_TEXT`) | what a calendar day came to, on a sport's tint |
 
 The values: [Colour tokens](../docs/design/reference.md#colour-tokens).
 
@@ -105,7 +105,7 @@ The minimums, in every theme and palette:
 | What | At least |
 | --- | --- |
 | ink, on every ground | 7:1 |
-| muted, accent, climb and danger text; text on the accent; a calendar day's number on its sport tint | 4.5:1 |
+| muted, accent, climb and danger text; text on the accent; what a calendar day came to on its sport tint | 4.5:1 |
 | control edges, sport marks, grade rings, chart series | 3:1 |
 
 The grounds are canvas, the top of the gradient, surface, elevated and sunken.
@@ -137,7 +137,8 @@ removed (`tests/design-base.test.ts`).
 - Two or more series need a legend. A single series has none, because the title
   names it.
 - Text in charts uses the text tokens, never a series colour.
-- Every chart has a tooltip and a "Show the numbers" table.
+- Every chart has a tooltip and a "Show the numbers" table. The bars have the table too.
+- A chart is drawn when it has a width, never on a folded card.
 
 ### Grade colours
 
@@ -258,9 +259,29 @@ are in the component's own comment.
   (`tests/rule-codes.test.tsx`).
 - **Sport marks** (`sport-mark.tsx`): circle run, square climb, diamond strength,
   small dot other. Filled is done, an outline is planned.
-- **Bars** (`bars.tsx`): only the chosen bar has a colour, with its number above.
+- **Bars** (`bars.tsx`): only the chosen bar has a colour, with its number above:
+  the sport's, or ink for all sports together.
   A dashed outline is what the plan has. Without `onChoose` they are a picture
   beside a number.
+- **The calendar** (`sessions-view.tsx`): a day's number, and under it what the day came
+  to ("8 km", "95 min") on a tint of its sport, grey for strength and the rest. Two or
+  more sessions say how many ("2 done"). A planned one is a dashed outline with its
+  amount. Today's number is on a solid accent square. The chosen day is a lighter cell
+  with a line over it, like the current page in the menu. The filled + in the header
+  is Log a session.
+- **A session's line** (`SessionRow` in `session-card.tsx`): mark, name and weekday,
+  with a thin number at the right. Under a title that names the day, the name and
+  the number are large. Today's name is 600, on no fill of its own. Its climbs are on
+  the session's page, not on the line.
+- **A session** (`session-sheet.tsx`): a page over the page on a phone, with a back
+  button, and a dialog from 640px. Each climb is a circle in its grade's colour with
+  the number of tries in it, and an open ring when it was not sent, with those
+  words under them.
+- **Dashboard and Your week:** the number is the chosen bar's. The Dashboard opens on
+  the last finished week, because this one is still going, and Your week on its
+  hardest day. "Your most" says in how many weeks. The title of
+  Your week names the week ("Your week, 14–20 December"). A pace goal leads with the pace
+  now, and the goal stands at the right, smaller.
 - **Dark moments** (`moment.tsx`): Live, Effort and Summary are dark in both
   modes, with a level in the palette's running colour. The level only repeats
   what a number on the page says, so with nothing planned there is no level. The

@@ -21,10 +21,12 @@ import {
   type PaceGoal,
 } from "@/lib/api";
 import { BAND_LABELS } from "@/lib/dashboard";
-import { SENSITIVE } from "@/lib/discreet";
+import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { formatPace, shortDate } from "@/lib/format";
 import { activeColours, startGym } from "@/lib/grades";
 import type { SportFilter } from "@/lib/sport-filter";
+import { BigNumber } from "./big-number";
+import { FormError } from "./form-error";
 import { GradeDot } from "./grade";
 import { CheckIcon, PlusIcon } from "./icons";
 import { FIELD, LABEL } from "./field";
@@ -94,25 +96,25 @@ function GradeSteps({ goal }: { goal: GradeGoal }) {
   const where = reachedWith(goal);
   return (
     <>
-      <div className="mt-3 flex items-center gap-2" aria-hidden="true">
+      <div className="mt-2 flex items-center gap-2" aria-hidden="true">
         {Array.from({ length: p.of }, (_, i) => (
           <span key={i} className={i < p.steps ? "" : "opacity-30"}>
             {legacy ? (
-              <GradeDot grade={GRADES[i]} size={14} />
+              <GradeDot grade={GRADES[i]} size={18} />
             ) : (
-              <span className="inline-block size-3.5 rounded-full bg-chart-climb ring-1 ring-grade-ring" />
+              <span className="inline-block size-4 rounded-full bg-chart-climb ring-1 ring-grade-ring" />
             )}
           </span>
         ))}
       </div>
-      <p {...SENSITIVE} className="mt-2 text-sm text-ink-muted">
+      <p {...SENSITIVE} className="mt-2 text-ink-muted">
         {p.steps} of {p.of} steps
         {p.best_grade && p.best_count_28d > 0
           ? ` · ${p.best_grade} ${goal.climb_mode === "flash" ? "flashed" : "sent"} ${p.best_count_28d} ${p.best_count_28d === 1 ? "time" : "times"} this month`
           : ""}
       </p>
       {where && (
-        <p {...SENSITIVE} className="mt-1 text-sm text-ink-muted">
+        <p {...SENSITIVE} className="mt-1 text-ink-muted">
           Reached with {where}
         </p>
       )}
@@ -123,27 +125,27 @@ function GradeSteps({ goal }: { goal: GradeGoal }) {
 function PaceBar({ goal }: { goal: PaceGoal }) {
   const p = goal.progress;
   return (
-    <>
-      <div className="relative mt-3 h-2 rounded-full bg-sunken" aria-hidden="true">
+    <div {...REVEAL_UNIT}>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div className="min-w-[min(100%,10rem)] flex-1">
+          {p.now_pace !== null ? <BigNumber size="section" value={formatPace(p.now_pace)} unit="per km now" /> : <p className="py-2 text-lg">No runs yet</p>}
+        </div>
+        <p {...SENSITIVE} className="text-right">
+          <span data-large="" className="block text-[2.25rem] leading-none font-light tracking-[-0.04em]">
+            {formatPace(p.target_pace)}
+          </span>{" "}
+          <span className="text-meta text-ink-muted">the goal</span>
+        </p>
+      </div>
+      <div {...SENSITIVE} className="mt-3 h-2 rounded-full bg-bar" aria-hidden="true">
         {p.fraction !== null && (
           <div className="h-2 rounded-full bg-chart-run" style={{ width: `${Math.max(p.fraction * 100, 4)}%` }} />
         )}
       </div>
-      <dl {...SENSITIVE} className="mt-2 flex justify-between text-sm text-ink-muted tabular-nums">
-        <div>
-          <dt className="sr-only">At start</dt>
-          <dd>{p.start_pace !== null ? `${formatPace(p.start_pace)} at start` : "No start yet"}</dd>
-        </div>
-        <div>
-          <dt className="sr-only">Now</dt>
-          <dd className="text-ink">{p.now_pace !== null ? `${formatPace(p.now_pace)} now` : "No runs yet"}</dd>
-        </div>
-        <div>
-          <dt className="sr-only">Goal</dt>
-          <dd>{formatPace(p.target_pace)} goal</dd>
-        </div>
-      </dl>
-    </>
+      <p {...SENSITIVE} className="mt-1 text-meta text-ink-muted">
+        {p.start_pace !== null ? `${formatPace(p.start_pace)} at start` : "No start yet"}
+      </p>
+    </div>
   );
 }
 
@@ -174,16 +176,16 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
   return (
     // One row per goal (fix/you-subpages-style): the name, the progress and its
     // text; Pause, the date and Remove live in the row's ⋯ menu.
-    <li id={`goal-${goal.id}`} aria-label={goalTitle(goal)} className="scroll-mt-20 py-4">
+    <li id={`goal-${goal.id}`} aria-label={goalTitle(goal)} className="scroll-mt-20 py-3">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 pt-2.5 font-semibold">
+        <p className="section-label min-w-0 self-center [overflow-wrap:anywhere]">
           {goal.kind === "climb_grade" && (
             <span className="mr-2 inline-flex align-middle">
               <GradeDot grade={goal.grade} size={12} />
             </span>
           )}
           {goalTitle(goal)}
-          {goal.status === "paused" && <span className="ml-2 text-sm font-medium text-ink-muted">Paused</span>}
+          {goal.status === "paused" && <span className="ml-2 font-medium text-ink-muted">Paused</span>}
         </p>
         {!reached && !goal.overdue && !moving && (
           <RowMenu
@@ -204,13 +206,13 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
       {goal.kind === "climb_grade" ? <GradeSteps goal={goal} /> : <PaceBar goal={goal} />}
 
       {reached && goal.achieved_on && (
-        <p className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent">
-          <CheckIcon size={14} /> Reached {shortDate(goal.achieved_on)}
+        <p className="mt-2 inline-flex items-center gap-1 font-medium text-accent">
+          <CheckIcon size={18} /> Reached {shortDate(goal.achieved_on)}
         </p>
       )}
 
       {goal.overdue && !moving && (
-        <div className="mt-3 text-sm">
+        <div className="mt-3">
           <p>The date has passed. Keep the goal, move the date, or let it go.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button variant="outline" disabled={busy} onClick={() => act(() => changeGoal(goal.id, { target_date: null }))}>
@@ -245,7 +247,7 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
       )}
 
       {confirmDelete && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <p className="w-full">Remove this goal? Its history stays in your sessions.</p>
           <Button variant="outline" disabled={busy} onClick={() => act(() => deleteGoal(goal.id))}>
             Remove for good
@@ -255,11 +257,7 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
           </Button>
         </div>
       )}
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {error && <FormError className="mt-3">{error}</FormError>}
     </li>
   );
 }
@@ -347,9 +345,9 @@ export function AddGoalForm({
       />
 
       {kind === "climb_grade" ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3">
           {gymList.length > 0 && (
-            <label className="section-label col-span-2">
+            <label className="section-label col-span-full">
               Grades from
               <select
                 value={where}
@@ -390,7 +388,7 @@ export function AddGoalForm({
           </label>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3">
           <label className="section-label">
             Distance
             <select value={band} onChange={(e) => setBand(e.target.value as DistanceBand)} className={field}>
@@ -415,11 +413,7 @@ export function AddGoalForm({
         <DateInput id={`${uid}-by`} value={date} onChange={setDate} optional className="mt-1" />
       </div>
 
-      {error && (
-        <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {error && <FormError>{error}</FormError>}
       <div className="flex gap-2">
         <Button type="submit" disabled={busy || (kind === "run_pace" && target === null)} className="flex-1">
           {busy ? "Adding…" : "Add goal"}
@@ -496,8 +490,8 @@ export function GoalsSection({
     (g) => g.status !== "dropped" && (sport === "all" || g.kind === kind || String(g.id) === linked),
   );
   return (
-    <section aria-labelledby="goals-title" className="mb-8">
-      <div className="mb-2 flex items-center justify-between">
+    <section aria-labelledby="goals-title" className="border-t border-line-strong">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
         <h2 id="goals-title" className="section-label">
           Goals
         </h2>
@@ -520,14 +514,14 @@ export function GoalsSection({
         />
       )}
       {shown.length > 0 && (
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="divide-y divide-line border-t border-line">
           {shown.map((g) => (
             <GoalCard key={g.id} goal={g} onChanged={() => load()} />
           ))}
         </ul>
       )}
       {goals !== null && shown.length === 0 && !adding && (
-        <p className="text-sm text-ink-muted">{EMPTY_TEXT[sport]}</p>
+        <p className="text-ink-muted">{EMPTY_TEXT[sport]}</p>
       )}
     </section>
   );

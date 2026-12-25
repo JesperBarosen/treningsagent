@@ -5,19 +5,17 @@ import { mockApi } from "../mock-api";
 import { COACH_STATES } from "./coach-states";
 import { EVERY_DAY_STATES, type PageState } from "./every-day-states";
 import { sessionCookie } from "./mock-auth";
+import { REST_STATES } from "./rest-states";
 import { LOG_STATES, SESSION_STATES } from "./session-states";
 import { faults } from "./sweep";
 
 // The sweep over the pages (e2e/layout/sweep.ts says what it finds). A branch
 // that restyles a page moves it from LATER to PAGES. A limit is never lowered.
 
-const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break", "/coach", "/coach/chats", "/session"];
+const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break", "/coach", "/coach/chats", "/session", "/sessions", "/dashboard", "/review"];
 
 /** Not in the new design yet, with the branch that moves each one up. */
 const LATER: Record<string, string> = {
-  "/sessions": "feat/design-rest",
-  "/dashboard": "feat/design-rest",
-  "/review": "feat/design-rest",
   "/you/profile": "feat/design-rest",
   "/you/rules": "feat/design-rest",
   "/you/notes": "feat/design-rest",
@@ -45,6 +43,7 @@ const STATES: Record<string, PageState[]> = {
   ...COACH_STATES,
   "/log": LOG_STATES,
   "/session": SESSION_STATES,
+  ...REST_STATES,
 };
 
 async function open(page: Page, path: string, baseURL: string, before?: PageState["before"]) {
@@ -74,8 +73,7 @@ for (const { path, state } of PAGES.flatMap((path) => [{ path, state: undefined 
   });
 }
 
-test("Today in all eight palettes, dark and light", async ({ page, baseURL }) => {
-  await open(page, "/", baseURL!);
+async function inEachPalette(page: Page) {
   for (const id of PALETTE_IDS) {
     await page.evaluate((p) => document.documentElement.setAttribute("data-palette", p), id);
     for (const colorScheme of THEMES) {
@@ -83,7 +81,22 @@ test("Today in all eight palettes, dark and light", async ({ page, baseURL }) =>
       expect.soft(await faults(page), `${id}, ${colorScheme}`).toEqual([]);
     }
   }
+}
+
+test("Today in all eight palettes, dark and light", async ({ page, baseURL }) => {
+  await open(page, "/", baseURL!);
+  await inEachPalette(page);
 });
+
+// The calendar has text on each sport's tint, also on the chosen day's lighter cell.
+for (const [path, name] of [["/sessions", "a full month"], ["/sessions", "a climb, open"], ["/dashboard", "every number"]] as const) {
+  test(`${path}, ${name}, in all eight palettes, dark and light`, async ({ page, baseURL }) => {
+    const state = REST_STATES[path].find((s) => s.name === name)!;
+    await open(page, path, baseURL!, state.before);
+    await state.reach(page);
+    await inEachPalette(page);
+  });
+}
 
 test("every page is in the sweep or waits for a named branch", async () => {
   const routes = readdirSync("app", { recursive: true, encoding: "utf8" })
@@ -132,4 +145,24 @@ test("finds a planted fault of each kind", async ({ page, baseURL }) => {
   expect(await plant('<div style="position:relative;height:60px"><p style="color:#555b66">Under a slider</p><input type="range" style="position:absolute;inset:0;width:100%;height:60px;opacity:0"></div>')).toMatch(/contrast: "Under a slider"/);
   expect(await plant('<div style="width:420px;height:20px">Wide</div>')).toMatch(/sideways: .*"Wide"/);
   expect(await plant('<p style="position:relative;top:40px;margin:0">The last row</p>')).toMatch(/under the menu: "The last row"/);
+  // In a modal dialog, also below its first screen, and with nothing wrong in it.
+  const dialog = async (html: string) => {
+    await plant("");
+    await page.evaluate((h) => {
+      const el = document.createElement("dialog");
+      el.id = "planted-dialog";
+      el.style.cssText = "width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;overflow-y:auto;background:#111;color:#fff";
+      el.innerHTML = h;
+      document.body.append(el);
+      el.showModal();
+    }, html);
+    const found = (await faults(page)).join("\n");
+    await page.evaluate(() => document.querySelector("#planted-dialog")!.remove());
+    return found;
+  };
+  expect(await dialog('<button style="width:88px;height:48px">Fine</button>')).toBe("");
+  const low = await dialog('<div style="height:900px"></div><button style="width:88px;height:30px">Low</button><p style="color:#555b66">Too faint</p><div style="width:420px;height:20px">Wide</div>');
+  expect(low).toMatch(/target: "Low" takes a tap on \d+x(29|3[01]) px/);
+  expect(low).toMatch(/contrast: "Too faint"/);
+  expect(low).toMatch(/sideways: .*"Wide"/);
 });
