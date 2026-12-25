@@ -1,7 +1,7 @@
 # Session 7: coach faults, memory and profile (2026-12-23)
 
-> **Session 7 is finished, 25 December 19:40.** The last code is on `fix/bone-pain-and-fever`, commit `3ddf859`. Everything is committed, nothing is pushed. No server, run or agent is active.
-> **Next step:** the user runs the migrations and `/ship`, in the order of the table below. No review, qa or eval run is missing.
+> **Session 7 is merged, 25 December.** #264 to #271, in the order of the table below, and then this record. The user ran the two migrations before #267 and #268.
+> **Session 8** can merge `main` instead of `fix/bone-pain-and-fever`.
 > **API cost:** about $3.95 of the ceiling of $5.00.
 
 ## Do first

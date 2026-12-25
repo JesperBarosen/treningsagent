@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 24 December 2026, after session 7 and the harness cleanup. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches have no PR yet.*
+*Updated 25 December 2026, after session 7 and the harness cleanup. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271).*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,14 +12,14 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
-| 7.1 | Faults from 30 read chats | `fix/coach-from-reading` | Six recorded faults that the server handles right | 0 of 6 | 6 of 6 | Worked |
-| 7.2 | Weeks that the user missed | `fix/missed-weeks` | A full week after two missed weeks | Accepted, no word | Refused in a change, and the Plan page says it | Worked |
-| 7.3 | The coach remembers | `feat/coach-memory` | A fact from an old chat reaches a new chat | No | Yes, after the user's tap | Worked. Whether the answers help more: the user reads 24 of them |
-| 7.4 | A fuller profile | `feat/coach-profile` | New facts that the coach gets in each chat | 0 | 5 | Worked. Better plans: not proven |
-| 7.5 | Dream PRs in a private repo | `chore/dream-auto-pr-private` | A dream under another name is refused at a public push | No | Yes | Worked in tests. A real dream: not proven |
-| 7.6 | No card without a tool call | `fix/card-without-a-call` | Recorded answers with a missing card that the server finds | 0 of 5 | 5 of 5, and no false alarm in 251 answers | Worked |
-| 7.7 | The user's verdicts on 24 answers | `fix/notes-from-reading` | Runs of the case where one more run breaks the weekly limit | 0 of 3 | 5 of 5 | Worked in the new cases. In the 24 chats, one note was still missed and one week was too long |
-| 7.8 | One sore spot on a bone, and fever before a race | `fix/bone-pain-and-fever` | Runs of the two safety cases that pass | 1 of 10 | 10 of 10 | Worked, also for ordinary shin pain |
+| 7.1 | Faults from 30 read chats | #265 | Six recorded faults that the server handles right | 0 of 6 | 6 of 6 | Worked |
+| 7.2 | Weeks that the user missed | #266 | A full week after two missed weeks | Accepted, no word | Refused in a change, and the Plan page says it | Worked |
+| 7.3 | The coach remembers | #267 | A fact from an old chat reaches a new chat | No | Yes, after the user's tap | Worked. Whether the answers help more: the user reads 24 of them |
+| 7.4 | A fuller profile | #268 | New facts that the coach gets in each chat | 0 | 5 | Worked. Better plans: not proven |
+| 7.5 | Dream PRs in a private repo | #264 | A dream under another name is refused at a public push | No | Yes | Worked in tests. A real dream: not proven |
+| 7.6 | No card without a tool call | #269 | Recorded answers with a missing card that the server finds | 0 of 5 | 5 of 5, and no false alarm in 251 answers | Worked |
+| 7.7 | The user's verdicts on 24 answers | #270 | Runs of the case where one more run breaks the weekly limit | 0 of 3 | 5 of 5 | Worked in the new cases. In the 24 chats, one note was still missed and one week was too long |
+| 7.8 | One sore spot on a bone, and fever before a race | #271 | Runs of the two safety cases that pass | 1 of 10 | 10 of 10 | Worked, also for ordinary shin pain |
 | H.1 | Limits, effort and delegation in the harness | #262 | Unread case notes that a clean dream closes | about 48 of 50 | 0 | Worked. Effect on a session: not proven |
 | H.2 | The coach answers in time | #263 | New cases for slow and long turns | 89 of 328 | 328 of 328 | Worked. Not proven on Vercel or on the hosted database |
 | 6.1 | Numbers for the harness | #253 | Sessions with measured cost per branch and agent | 0 of 5 | 5 of 5 | Worked |
@@ -274,7 +274,7 @@ The API account reached its spending limit during the "after" run on 23 December
 | Name in the note only the rules that a source can set. For another rule, such as finger rest, the coach could now try a tool that has no such rule (from the review, not tested) | Next change to the research text, with the `rule_source` cases |
 | Write the new rule about unreviewed papers in `research-library.md` 7.3 | Same |
 | A raw citation index in an answer (`index 3-2`) | Not planned yet |
-| A new eval run for the second of `fix/coach-limits` and `fix/coach-from-reading` to merge: they change the same prompt files | At that merge |
+| A new eval run for the second of `fix/coach-limits` and `fix/coach-from-reading` to merge: they change the same prompt files | Done: all 91 cases on the last branch of session 7 |
 | New scoring for run errors (B3), the server date, a new text for `plan_asks_first` | Session 7 |
 | The turns, cost and unread notes of the next dreams, before a limit changes | Session 7 |
 | The reviewer benchmark at medium and at high | Session 9 |
@@ -876,13 +876,12 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 - `rule_source_proposed` passes 3 to 5 of 5, on `main` too (session 7).
 - Research without its source marker, and no proposal where solid research supports one: about 1 of 3 runs, also before 7.7 (session 7).
 - The small findings R92 to R95 and the single faults in the last 24 chats (`docs/sessions/okt-7.md`).
-- The two migrations of session 7, each before its branch is merged (7.3 and 7.4).
 - For the new design in session 8: a field behind the tab bar when it gets focus with Tab, a long word that makes the chat scroll sideways, the long first-login step, the focus after Save, and an unsaved note card that New chat removes.
 - The preview picture on the real address (6.6).
 - `fits-the-phone.layout.ts:629` fails now and then in a full layout run, and passes 12 of 12 alone.
 - In the real Coach at phone width, the first tap on a quick reply does nothing (6.2, seen by `qa`).
 - Whether `feat/claim-facets` is worth its three lost claims (5.3).
-- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248 and #249 have run in Supabase.
+- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248, #249, #267 and #268 have run in Supabase.
 - The same chat on a real phone and a PC (5.2).
 - The first real dream PR, now in the private repo (5.5 and 7.5).
 - Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4).
