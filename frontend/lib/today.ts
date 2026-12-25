@@ -103,7 +103,8 @@ export function sessionDetail(s: PlannedSession): string | null {
   const t = s.target ?? {};
   const type = t.session_type ? RUN_TYPE_LABEL[t.session_type] : "";
   const named = s.title.toLowerCase().includes(type.toLowerCase());
-  return targetText(t, ["minutes", "effort", ...(named ? (["type"] as const) : []), ...(s.sport === "running" ? (["distance"] as const) : [])]) || null;
+  const text = targetText(t, ["minutes", "effort", ...(named ? (["type"] as const) : []), ...(s.sport === "running" ? (["distance"] as const) : [])]);
+  return text ? (s.done ? `Planned: ${text}` : text) : null;
 }
 
 /** "8 km easy run", "45 min tempo", "bouldering": a planned session in words,

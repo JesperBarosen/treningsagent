@@ -49,6 +49,8 @@ const BODY_AFTER = new RegExp(`^\\)? (?:\\w+ )?${BODY}\\b`, "i");
 /** L4/L5, L5-S1: two vertebrae and what is between them. */
 const SPINE_BEFORE = /\b[LS]\d\s?[/–-]\s?$/;
 const SPINE_AFTER = /^\s?[/–-]\s?[LS]\d\b(?![a-c])/;
+/** A word about an injury anywhere in the sentence: a bare L1 to L5 there is the back. */
+const BODY_TALK = /\b(?:pain|ach(?:e|ing)|sore|stiff|hurts?|spine|spinal|lumbar|vertebra\w*|dis[ck]s?|nerve|scan|mri|injur\w+|irritat\w+|herniat\w+|surgery|lower back|(?:my|your) back)\b/i;
 const PITCH = /\b(?:pitch(?:es)?|crux|belays?|topo)\b/i;
 
 /** The sentence, or the line, around a place in the text. */
@@ -85,6 +87,7 @@ function isCode(text: string, at: number, code: string): boolean {
   if (/[0678]/.test(code[1])) return true; // the lower back has L1 to L5
   if (inCitation(before, after)) return true;
   const line = sentence(text, at);
+  if (BODY_TALK.test(line)) return false;
   return LETTERED.test(line) || RULE_TALK.test(line);
 }
 
@@ -131,7 +134,10 @@ function bracket(inner: string): string {
 export function plainRules(text: string): string {
   const marked = mark(text);
   if (!marked.includes(A)) return text;
-  const out = swap(marked.replace(/\s*\(((?:[^()]|\([^()]*\))*)\)/g, (all, inner: string) => (inner.includes(A) ? bracket(inner) : all)));
+  const out = swap(marked.replace(/[ \t]*\(((?:[^()]|\([^()]*\))*)\)/g, (all, inner: string, at: number) => {
+    if (!inner.includes(A)) return all;
+    return at === 0 || marked[at - 1] === "\n" ? bracket(inner).trimStart() : bracket(inner);
+  }));
   // A sentence or a line that began with a code begins with a capital.
   return out.replace(/(^|[.!?]\s+|\n)((?:[-*] )?[*_]*)(the rule for|a plan rule)/g, (_, before: string, open: string, words: string) => before + open + words.charAt(0).toUpperCase() + words.slice(1));
 }

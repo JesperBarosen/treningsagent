@@ -4,6 +4,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal, Plan, PlannedSession } from "@/lib/api";
+import { sessionDetail } from "@/lib/today";
 
 vi.mock("@/lib/supabase/client", () => ({
   supabaseBrowser: () => ({ auth: { getSession: async () => ({ data: { session: { user: { user_metadata: name.value } } } }) } }),
@@ -209,6 +210,12 @@ describe("what the page may say when something is missing", () => {
     second.unmount();
     await show(makePlan([planned({ sport: "other", title: "Bike", target: { duration_min: 60, distance_km: 25 } })]));
     expect(screen.getByRole("region", { name: "Today" })).toHaveTextContent("25 km");
+  });
+
+  it("a done session says that its target was the plan", () => {
+    const bike = planned({ sport: "other", title: "Bike", target: { duration_min: 60, distance_km: 25 } });
+    expect(sessionDetail(bike)).toBe("25 km");
+    expect(sessionDetail({ ...bike, state: "done", done: { id: 1, duration_min: 45, distance_km: 18 } } as never)).toBe("Planned: 25 km");
   });
 });
 

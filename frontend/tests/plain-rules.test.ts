@@ -15,6 +15,9 @@ describe("ordinary text", () => {
     "P10 is the crux pitch",
     "P30 is the crux pitch, so rest before it.",
     "Belay at P12 (bolted), then P13.",
+    "Keep it lighter with the pain in your L5.",
+    "Your scan showed a problem at L4 and L5, so keep the week lighter.",
+    "With an old injury at L4 I set a lower limit.",
     "V4 and 6a, then a P8 hold.",
     "Easy week: 3 sessions (2 runs, 1 climb).",
   ])("stays as it is: %s", (text) => expect(plainRules(text)).toBe(text));
@@ -31,6 +34,8 @@ describe("rule codes", () => {
     ["Every 4th week is lighter (L2, P27), and the last two weeks taper before the race (L3, P34).", "Every 4th week is lighter (the rule for lighter weeks), and the last two weeks taper before the race (the rule for the taper)."],
     ["Most running is easy (L8, P36: about 77%).", "Most running is easy (the rule for easy running, about 77%)."],
     ["A taper (L3, P34/P35) is at most 2 weeks.", "A taper (the rule for the taper) is at most 2 weeks."],
+    // a line of its own in a bracket keeps its line
+    ["Week 4 is lighter.\n\n(L2) It lets you recover.", "Week 4 is lighter.\n\n(the rule for lighter weeks) It lets you recover."],
     // plans.py
     ["week 4 must be a lighter week (kind deload) (L2, P27)", "week 4 must be a lighter week (kind deload) (the rule for lighter weeks)"],
     ["week 2 has 20 km, more than 10% above week 1 (L1b, P29/P30)", "week 2 has 20 km, more than 10% above week 1 (the rule for weekly running)"],
