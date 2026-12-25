@@ -341,8 +341,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         content = _ended(response)
         lacks = {button: old for button, old in no_card(response).items() if button != "any"}
         if lacks:  # it names a button that is not there, or only on an older card
-            line = OLD_CARD_LINE if any(lacks.values()) else NO_CARD_LINE
-            content = [*content, {"type": "text", "text": f"\n\n{line}"}]
+            content = [*content, {"type": "text", "text": f"\n\n{no_card_line(lacks)}"}]
         messages.append({"role": "assistant", "content": content})
         turn = _with_citations(store, messages, turn_start)
         if not logged:
@@ -452,9 +451,16 @@ LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "[From the app, not the user: no more tools can run in this turn. Answer the user now from what "
     "you already have. Say plainly what you could not check or do. Call something saved only when a "
     "tool result above shows it.]")}]}
-NO_CARD_LINE = "(No card was made for this, so there is nothing to tap. Ask me again if you want it.)"
 OLD_CARD_LINE = "(No new card was made in this answer. An earlier one is still open.)"
 NO_TEXT = "(The coach stopped before it wrote an answer.)"
+
+
+def no_card_line(lacks: dict[str, bool]) -> str:
+    """The app's line to the user under an answer that names a card that is not there."""
+    if any(lacks.values()):
+        return OLD_CARD_LINE
+    card = " or ".join(sorted(b.capitalize() for b in lacks))
+    return f"(There is no open card with {card}. Ask me again if you want one.)"
 
 
 def no_card_note(lacks: dict[str, bool]) -> dict:

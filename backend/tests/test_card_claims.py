@@ -43,6 +43,7 @@ FINE = [
     "I could make a note of it, and you would tap Save on the card.",
     "The proposal still waits for you: tap Approve under You, then Plan rules.",
 ]
+NO_SAVE = chat.no_card_line({"save": False})
 SHIN_INPUT = {"injuries": [{"body_part": "shin", "pain": 3}]}
 
 
@@ -112,7 +113,19 @@ def test_the_app_never_denies_a_card_that_is_still_open(store):
     turn, messages, client = run(store, say(says), say(says), history=before)
     note = client.requests[1][-1]["content"][0]["text"]
     assert "Accept is still open" in note and "do not propose it again" in note
-    assert turn.reply.endswith(chat.OLD_CARD_LINE) and chat.NO_CARD_LINE not in turn.reply
+    assert turn.reply.endswith(chat.OLD_CARD_LINE) and NO_SAVE not in turn.reply
+
+
+def test_the_line_is_true_for_a_mix_of_a_new_and_an_old_card():
+    now = card("propose_plan_change", {"changes": []})[1:3]
+    note = card("propose_note", {"note": {"text": "Sleeps badly", "kind": "reaction"}})
+    plan = card("propose_program", {"proposal": True})
+    assert not card_claims.missing("I've proposed a shorter run. The note still waits for Save.", now, note)
+    assert not card_claims.missing("Not yet. The plan is ready to save on the card above.", [], plan)
+    assert card_claims.missing("I've drafted your run. It's ready to save.", [], plan) == {"any": False}
+    # The wrong button on a real card: the line names the button, so it stays true.
+    assert card_claims.missing("I've proposed a shorter run. Tap Save on the card.", now, []) == {"save": False}
+    assert "Save" in chat.no_card_line({"save": False}) and "Accept" not in chat.no_card_line({"save": False})
 
 
 def test_the_coach_gets_one_chance_to_make_the_card(store):
@@ -132,8 +145,8 @@ def test_the_coach_can_also_answer_without_a_card(store):
 
 def test_after_a_second_wrong_answer_the_app_says_it_itself(store):
     turn, messages, client = run(store, say(SHIN), say(SHIN))
-    assert turn.reply.startswith(SHIN) and turn.reply.endswith(chat.NO_CARD_LINE)
-    assert len(client.requests) == 2 and chat.NO_CARD_LINE in json.dumps(messages[-1])
+    assert turn.reply.startswith(SHIN) and turn.reply.endswith(NO_SAVE)
+    assert len(client.requests) == 2 and NO_SAVE in json.dumps(messages[-1])
 
 
 def test_a_refused_call_makes_no_card(store):
@@ -153,7 +166,7 @@ def test_the_advice_is_not_lost_when_the_second_call_fails(store, then):
     second = make_message("refusal", []) if then == "refusal" else make_message("end_turn", [])
     messages = [{"role": "user", "content": "my shin is sore"}]
     turn = chat.run_turn_full(Client(say(SHIN), second), store, messages, "c1")
-    assert turn.reply.startswith(SHIN) and turn.reply.endswith(chat.NO_CARD_LINE) and len(messages) == 2
+    assert turn.reply.startswith(SHIN) and turn.reply.endswith(NO_SAVE) and len(messages) == 2
 
 
 @pytest.mark.parametrize("then", ["error", "refusal", "empty"])

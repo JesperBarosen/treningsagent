@@ -81,11 +81,11 @@ def missing(reply: str, turn: list[dict], earlier: list[dict]) -> dict[str, bool
     here = {BUTTONS[kind] for kind, found in conversations.cards(turn).items() if found and kind in BUTTONS}
     before = _open_before(earlier)
     if not buttons:
-        if here:
+        if here or (before and not made):
             return {}
-        if not draft:
+        if not draft or (before and "save" not in before):
             return {"any": False}
         buttons = {"save"}
-    if not made or buttons & here:
+    if not made or here:  # a card from this turn is what "I've proposed" is about
         buttons -= here | before
     return {button: button in before for button in buttons}
