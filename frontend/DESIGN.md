@@ -263,7 +263,13 @@ are in the component's own comment.
   beside a number.
 - **Dark moments** (`moment.tsx`): Live, Effort and Summary are dark in both
   modes, with a level in the palette's running colour. The level only repeats
-  what a number on the page says.
+  what a number on the page says, so with nothing planned there is no level. The
+  three are scenes of one page: the page stays, the content changes, and the
+  focus goes to the new heading. They cover the menu, and text on the level
+  passes 4.5:1 at every height (`e2e/layout/session.layout.ts`).
+- **A number to type** (`number-field.tsx`): Log's largest number and the one
+  under it, each typed or changed with + and −. Not for a number the user only
+  reads: that is a big number.
 - **A card in the chat** (`chat-card.tsx`): a dashed box while it waits for an
   answer, a section with a line once it is answered or logged. A plan and a plan
   change have their answer in a bar that sticks to the end of the messages.
@@ -284,6 +290,9 @@ move:
   slides in with `starting:` (@starting-style); one that unmounts on close
   waits `SHEET_CLOSE_MS` first (`usePresence`, `lib/presence.ts`);
 - the level of a dark moment, when what it shows changes (600ms);
+- one thing becomes the next (`lib/grow.ts`): the Start button grows until it is
+  the run's page (600ms), and each scene fades over the one that follows it. What
+  moves is a copy that takes no touch and no focus: the real page is there at once;
 - in a workout: the Undo bar and rest timer rise and fade in and out; the rest
   timer's slot grows and closes with it; a swiped set follows the finger and
   slides out while its gap closes; the rest bar shrinks. Timings:
@@ -306,8 +315,9 @@ removed set fades where the finger left it.
 
 - Every tap target is at least 44x44px (`min-h-11`). Chips that are 40px tall
   (Coach's quick replies, the filter chips) grow their hit area to 48px with
-  `HIT_AREA_Y` (`components/states.tsx`). The icon buttons in a header are 44px at
-  every text size: a finger does not grow with the text. A source chip in the
+  `HIT_AREA_Y` (`components/states.tsx`). The icon buttons in a header, a workout
+  and the list of climbs are 44px at every text size: a finger does not grow with
+  the text. A source chip in the
   text of an answer may share its room with the chip on the next line, down to
   24px, because its paper has a row of its own under the answer. A chip in a card
   has no such exception.

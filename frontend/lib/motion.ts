@@ -9,9 +9,10 @@ function subscribe(onChange: () => void): () => void {
   return () => mq.removeEventListener?.("change", onChange);
 }
 
-const snapshot = () => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia(QUERY).matches : false);
+/** The same, asked once: for motion that a tap starts. */
+export const reducedMotion = () => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia(QUERY).matches : false);
 
 /** True while the system asks for reduced motion; follows changes live. */
 export function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, snapshot, () => false);
+  return useSyncExternalStore(subscribe, reducedMotion, () => false);
 }

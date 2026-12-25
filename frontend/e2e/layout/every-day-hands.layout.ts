@@ -124,7 +124,7 @@ test("the effort slider in the Log form answers a finger on its first dot, and o
   await page.goto("/log");
   await hideBadge(page);
   await page.getByRole("radio", { name: "Run", exact: true }).tap();
-  const slider = page.getByRole("slider", { name: "Effort" });
+  const slider = page.getByRole("slider", { name: "How hard was it?" });
   await expect(slider).toBeVisible();
   const start = Number(await slider.inputValue());
   for (const n of [start, 1, 10, 1]) {

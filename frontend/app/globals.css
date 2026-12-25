@@ -629,6 +629,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/* A dark moment that fills the screen covers the menu, the skip link and the
+   demo's line, so Tab must not reach them. */
+@layer base {
+  :root:has([data-moment-full]) :is([data-tab-bar], [data-demo-bar], body > a[href="#main"]) {
+    visibility: hidden;
+  }
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {

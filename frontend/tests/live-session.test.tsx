@@ -143,7 +143,7 @@ describe("the screen during a session", () => {
     live.beginLive(intervals);
     const u = user();
     render(<LiveView />);
-    expect(screen.getByText("Intervals")).toHaveClass("section-label");
+    expect(screen.getByRole("heading", { name: "Intervals" })).toBeInTheDocument();
     expect(screen.getByTestId("step-label")).toHaveTextContent("Warm-up");
     expect(screen.getByTestId("clock")).toHaveTextContent("10:00");
     await act(async () => vi.advanceTimersByTime(61_000));
@@ -172,21 +172,21 @@ describe("the screen during a session", () => {
     expect(screen.getByTestId("step-label")).toHaveTextContent("Paused");
     await act(async () => vi.advanceTimersByTime(5 * 60_000));
     expect(screen.getByTestId("clock")).toHaveTextContent("10:00");
-    await u.click(screen.getByRole("button", { name: "Resume" }));
+    await u.click(screen.getByRole("button", { name: "Carry on" }));
     await act(async () => vi.advanceTimersByTime(10 * 60_000 + 500));
     expect(screen.getByTestId("step-label")).toHaveTextContent("Tempo effort");
-    expect(screen.getByText("Total").nextSibling).toHaveTextContent("10:00");
+    expect(screen.getByText("total").parentElement).toHaveTextContent("10:00");
   });
 
-  it("ends early and hands the real time to the Log form", async () => {
+  it("ends early and hands the real time to the Log form, for the details", async () => {
     live.beginLive(planned({ duration_min: 36, effort: 4 }, { title: "Easy run" }));
     const u = user();
     render(<LiveView />);
     await act(async () => vi.advanceTimersByTime(29 * 60_000 + 40_000));
-    await u.click(screen.getByRole("button", { name: "End" }));
-    expect(screen.getByText("Session over")).toBeInTheDocument();
-    expect(screen.getByText("Time").nextSibling).toHaveTextContent("29:40");
-    await u.click(screen.getByRole("button", { name: "Log it" }));
+    await u.click(screen.getByRole("button", { name: "Finish" }));
+    expect(screen.getByRole("heading", { name: "How hard was it?" })).toHaveFocus();
+    expect(screen.getByTestId("run-facts")).toHaveTextContent("30 min");
+    await u.click(screen.getByRole("button", { name: "Add details" }));
     const handed = parseHandedPlanned(peekPlannedForForm());
     expect(handed).toMatchObject({ id: 7, target: { duration_min: 30, effort: 4 } });
     expect(live.loadLive()).toBeNull();

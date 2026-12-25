@@ -33,6 +33,11 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | SessionRow | `components/session-card.tsx` | one session in a list |
 | SessionSheet | `app/sessions/session-sheet.tsx` | a session's details, with Edit and Delete |
 | SessionForm | `components/session-form.tsx` | the Log page and the sheet's edit mode |
+| Live | `app/session/live-view.tsx` | the run or the step that goes, then "How hard was it?" |
+| Moment, Scene | `components/moment.tsx` | the dark page with the level, and what stands on it |
+| SummaryScene, SessionSummary | `components/session-summary.tsx` | the saved session, the week and the wins, after a run and after Log |
+| LeadField, SideField | `components/number-field.tsx` | the numbers in Log that are typed or changed with + and − |
+| WorkoutScreen | `components/workout-screen.tsx` | a strength session, set by set |
 | You | `app/you/you-view.tsx` | the You tab: links to training and account pages, a break, sign out |
 | GradeDot | `components/grade.tsx` | a ringed dot in a grade colour |
 | ClimbChip | `components/grade.tsx` | a climb: grade dot, name and outcome icon |

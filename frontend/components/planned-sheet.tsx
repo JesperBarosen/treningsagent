@@ -33,7 +33,7 @@ export function PlannedSheet({
   session: PlannedSession | null;
   onClose: () => void;
   /** Start session, for today's. */
-  onStart?: (s: PlannedSession) => void;
+  onStart?: (s: PlannedSession, button: HTMLElement) => void;
   onLog?: (s: PlannedSession) => void;
   onWhy?: (s: PlannedSession) => void;
 }) {
@@ -56,7 +56,7 @@ function Content({
   onWhy,
 }: {
   s: PlannedSession;
-  onStart?: (s: PlannedSession) => void;
+  onStart?: (s: PlannedSession, button: HTMLElement) => void;
   onLog?: (s: PlannedSession) => void;
   onWhy?: (s: PlannedSession) => void;
 }) {
@@ -84,7 +84,7 @@ function Content({
         </Link>
       )}
       {canStart && (
-        <Button className="w-full" onClick={() => onStart(s)}>
+        <Button className="w-full" onClick={(e) => onStart(s, e.currentTarget)}>
           Start session
         </Button>
       )}

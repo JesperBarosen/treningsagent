@@ -308,10 +308,10 @@ describe("the workout screen in Log", () => {
     expect(workout.getByRole("alert")).toHaveTextContent("5 sets aren't ticked. They won't be saved.");
     fireEvent.click(workout.getByRole("button", { name: "Finish anyway" }));
     expect(screen.queryByTestId("workout-screen")).toBeNull();
-    expect(screen.getByLabelText("Duration (min)")).toHaveValue(42);
+    expect(screen.getByLabelText("Time (min)")).toHaveValue("42");
     expect(screen.getByText("2 sets · top 100 kg")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       template_id: 4,

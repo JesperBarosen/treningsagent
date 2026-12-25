@@ -340,7 +340,7 @@ describe("cards (D5)", () => {
     for (const [n, km] of [[1, "12"], [2, "14"]] as const) {
       await user.click(await screen.findByRole("button", { name: "Edit" }));
       const sheet = screen.getByRole("dialog", { hidden: true });
-      const field = within(sheet).getByLabelText(/distance/i);
+      const field = within(sheet).getByLabelText("Distance (km)");
       await user.clear(field);
       await user.type(field, km);
       await user.click(within(sheet).getByRole("button", { name: "Save changes", hidden: true }));

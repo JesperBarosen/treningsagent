@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { SENSITIVE } from "@/lib/discreet";
 
 const SIZE = {
-  /** Fills a dark moment: 300 px. */
-  full: { rem: "18.75rem", look: "leading-[0.86] font-light tracking-[-0.065em]", unit: "text-[2.75rem] font-light" },
+  /** Fills a dark moment: 300 px, and less on a low screen, so the buttons stay in view.
+   *  Its digits start where the text under them does. */
+  full: { rem: "min(18.75rem, 36dvh)", look: "-translate-x-[0.04em] leading-[0.86] font-light tracking-[-0.065em]", unit: "text-[2.75rem] font-light" },
   /** Leads Today and Log: 176 px, and 290 px on a wide screen. */
   hero: { rem: "11rem", wide: "18.125rem", look: "leading-[0.92] font-light tracking-[-0.055em]", unit: "text-2xl" },
   /** Leads any other page: 148 px. */
@@ -20,6 +21,17 @@ const SIZE = {
 export function widthInEm(value: string): number {
   let em = 0;
   for (const c of value) em += /[.,:'’\s]/.test(c) ? 0.3 : /[A-ZÆØÅmw%–—]/.test(c) ? 0.92 : 0.62;
+  return em;
+}
+
+/** A digit's own width in Figtree 300, in em, measured. */
+const DIGIT: Record<string, number> = { 0: 0.64, 1: 0.41, 2: 0.55, 3: 0.54, 4: 0.62, 5: 0.57, 6: 0.56, 7: 0.53, 8: 0.62, 9: 0.56, ":": 0.24, ".": 0.2 };
+
+/** The same for the largest size, which has no room to give away: the digits as
+ *  they are, set as tight as that size is. */
+function tightEm(value: string, ticking: boolean): number {
+  let em = 0.03;
+  for (const c of value) em += (/\d/.test(c) && ticking ? 0.62 : (DIGIT[c] ?? widthInEm(c))) - 0.065;
   return em;
 }
 
@@ -48,12 +60,17 @@ export function BigNumber({
   as?: "h1" | "h2" | "p" | "div" | "span";
   /** Blurred in discreet mode. False only for a number that is not personal. */
   sensitive?: boolean;
-  /** Digits of one width, for a number that counts on screen. */
-  ticking?: boolean;
+  /** Digits of one width, for a number that counts on screen. The widest it gets
+   *  ("00:00") keeps it at one size all the way. */
+  ticking?: boolean | string;
   id?: string;
 }) {
   const s = SIZE[size];
-  const fit = `calc(100cqi / ${widthInEm(value).toFixed(2)})`;
+  const widest = typeof ticking === "string" && ticking.length > value.length ? ticking : value;
+  const fit =
+    size === "full"
+      ? `calc((100cqi - ${unit ? (widthInEm(unit) * 2.75 + 0.75).toFixed(2) : 0}rem) / ${tightEm(widest, Boolean(ticking)).toFixed(3)})`
+      : `calc(100cqi / ${widthInEm(widest).toFixed(2)})`;
   const vars = {
     "--n": `min(${s.rem}, ${fit})`,
     "--n-wide": `min(${"wide" in s ? s.wide : s.rem}, ${fit})`,
@@ -70,7 +87,7 @@ export function BigNumber({
       </span>
       {/* The space keeps the two apart when they are read out as one heading. */}
       {caption && " "}
-      {caption && <span className={`block text-ink-muted ${size === "row" || size === "stat" ? "text-meta" : "mt-2 text-lg"}`}>{caption}</span>}
+      {caption && <span className={`block text-ink-muted ${size === "row" || size === "stat" ? "text-meta" : size === "full" ? "mt-3 text-xl" : "mt-2 text-lg"}`}>{caption}</span>}
     </Tag>
   );
 }

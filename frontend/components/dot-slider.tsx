@@ -88,10 +88,13 @@ export function DotSlider({
         />
       </div>
       {ends && (
-        <div className="mt-2 flex justify-between gap-3 text-meta text-ink-muted" aria-hidden="true">
-          {ends.map((word) => (
-            <span key={word}>{word}</span>
-          ))}
+        // The words stay on one line: with very large text they stop where they would touch.
+        <div className="@container mt-2" aria-hidden="true">
+          <div className="flex justify-between gap-3 text-[length:min(var(--text-meta),7cqi)] leading-snug whitespace-nowrap text-ink-muted">
+            {ends.map((word) => (
+              <span key={word}>{word}</span>
+            ))}
+          </div>
         </div>
       )}
     </div>

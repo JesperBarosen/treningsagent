@@ -50,7 +50,7 @@ describe("Strength and Other", () => {
 
     render(<SessionForm onSubmit={async () => {}} />);
     fireEvent.click(screen.getByRole("radio", { name: "Strength" }));
-    expect(screen.getByLabelText("Duration (min)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Time (min)")).toBeInTheDocument();
     expect(screen.queryByLabelText("Distance (km)")).toBeNull();
     expect(screen.queryByRole("group", { name: "Tap a grade to add a climb" })).toBeNull();
   });

@@ -26,7 +26,41 @@ export type Live = {
   finishedAt: number | null;
   /** End was tapped before the last step was over. */
   endedEarly?: boolean;
+  /** A step that is part of the distance was left before its time was up. */
+  cutShort?: boolean;
+  /** What the user said after it ended, kept until it is saved. */
+  after?: After;
 };
+
+export type After = {
+  effort?: number;
+  /** The distance as it was typed; unset while the user has not touched it. */
+  km?: string;
+  /** It was sent once, so the server may have it although no answer came. */
+  sent?: boolean;
+  /** Why the last save failed. */
+  error?: string;
+};
+
+/** One steady step: the clock counts up, and only the user ends it. */
+export const isSingle = (l: Live) => l.steps.length === 1 && l.steps[0].kind === "steady";
+
+/** What the plan says it takes: its own time, else the steps' when all have one. */
+export function plannedMs(l: Live): number | null {
+  const min = l.planned.target?.duration_min;
+  if (min) return min * 60_000;
+  if (l.steps.some((s) => s.seconds === null)) return null;
+  return l.steps.reduce((sum, s) => sum + s.seconds! * 1000, 0);
+}
+
+/** How much of the planned time has passed, 0 to 1. Null when no time is planned. */
+export function share(l: Live, now: number): number | null {
+  const planned = plannedMs(l);
+  return planned ? Math.min(1, totalElapsed(l, now) / planned) : null;
+}
+
+/** It stopped before the plan was done, so its planned distance was not run. */
+export const isEarly = (l: Live) => Boolean(l.endedEarly || l.cutShort);
 
 export function startLive(planned: PlannedSession, now: number): Live {
   return {
@@ -76,8 +110,10 @@ function advance(l: Live, at: number): Live {
 }
 
 /** Passes every timed step that has run out by `now`, each ending exactly
- *  when it ran out, so the next one's clock is right even after a long sleep. */
+ *  when it ran out, so the next one's clock is right even after a long sleep.
+ *  A single run counts on past its planned time, so the time is the real one. */
 export function tick(l: Live, now: number): Live {
+  if (isSingle(l)) return l;
   let out = l;
   while (out.finishedAt === null && out.pausedAt === null) {
     const step = out.steps[out.index];
@@ -93,8 +129,17 @@ export function tick(l: Live, now: number): Live {
 export function next(l: Live, now: number): Live {
   if (l.finishedAt !== null) return l;
   const resumed = l.pausedAt === null ? l : resume(l, now);
-  return advance(resumed, now);
+  if (isSingle(l)) {
+    // In whole minutes, as it is saved: 39:50 of 40 is a whole run.
+    const planned = plannedMs(l);
+    return planned && loggedMinutes(resumed, now) * 60_000 < planned ? end(resumed, now) : advance(resumed, now);
+  }
+  const short = l.steps[l.index].kind !== "rest" && (stepRemaining(resumed, now) ?? 0) > CUT_SHORT_MS;
+  return advance(short ? { ...resumed, cutShort: true } : resumed, now);
 }
+
+/** Leaving a step with less than this left still counts as doing it. */
+const CUT_SHORT_MS = 30_000;
 
 export function pause(l: Live, now: number): Live {
   return l.pausedAt !== null || l.finishedAt !== null ? l : { ...l, pausedAt: now };
@@ -164,9 +209,10 @@ export function parseLive(raw: string | null): Live | null {
 export const loadLive = () => parseLive(peekLive());
 
 /** Start (or pick up) the session for a planned session: one that is already
- *  running for it carries on; anything else is replaced. */
+ *  running for it carries on, and one that is over but not saved is never lost:
+ *  the screen asks about it first. Anything else is replaced. */
 export function beginLive(planned: PlannedSession, now = Date.now()): void {
   const running = loadLive();
-  if (running && running.planned.id === planned.id && running.finishedAt === null) return;
+  if (running && (running.planned.id === planned.id || tick(running, now).finishedAt !== null)) return;
   saveLive(startLive(planned, now));
 }

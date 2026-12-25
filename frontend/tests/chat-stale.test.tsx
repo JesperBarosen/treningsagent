@@ -210,7 +210,7 @@ describe("a card settled on another device (D17)", () => {
       }),
     );
     render(<LogView />);
-    await userEvent.click(await screen.findByRole("button", { name: "Log session" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Save the/ }));
     expect(await screen.findByText(/already answered on another device/)).toBeInTheDocument();
     expect(api.createSession).not.toHaveBeenCalled();
   });
@@ -224,7 +224,7 @@ describe("a card settled on another device (D17)", () => {
       }),
     );
     render(<LogView />);
-    const before = await screen.findByRole("button", { name: "Log session" });
+    const before = await screen.findByRole("button", { name: /^Save the/ });
     const typed = document.querySelector("textarea")!;
     await userEvent.type(typed, "Windy by the river");
     await userEvent.click(before);
@@ -232,7 +232,7 @@ describe("a card settled on another device (D17)", () => {
     expect(document.querySelector("textarea")).toHaveValue("Windy by the river");
     expect(api.createSession).not.toHaveBeenCalled();
     // The user has read the line and saves it as a session of its own.
-    await userEvent.click(screen.getByRole("button", { name: "Log session" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     await waitFor(() => expect(api.createSession).toHaveBeenCalledTimes(1));
     expect(JSON.stringify(api.createSession.mock.calls[0][0])).toContain("Windy by the river");
   });
@@ -247,7 +247,7 @@ describe("a card settled on another device (D17)", () => {
       }),
     );
     render(<LogView />);
-    await userEvent.click(await screen.findByRole("button", { name: "Log session" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Save the/ }));
     await screen.findByText(/already answered on another device/);
     await userEvent.click(screen.getByRole("button", { name: "Repeat last session" }));
     expect(screen.queryByText(/already answered on another device/)).toBeNull();
@@ -257,7 +257,7 @@ describe("a card settled on another device (D17)", () => {
     cacheWith({ drafts: [{ key: "k", index: 0, status: "open", draft: DRAFT }] });
     handDraftToForm({ itemId: "c1:1", key: "k" }, DRAFT);
     render(<LogView />);
-    await userEvent.click(await screen.findByRole("button", { name: "Log session" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Save the/ }));
     await waitFor(() => expect(api.createSession).toHaveBeenCalledTimes(1));
     expect(screen.queryByText(/already answered on another device/)).toBeNull();
   });

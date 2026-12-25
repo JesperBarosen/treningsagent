@@ -119,27 +119,24 @@ describe("the discreet eye in each tab screen's header", () => {
 describe("the Log form", () => {
   const pick = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
 
-  it("has 54 px outlined inputs, one small label style, and the pace large and thin", () => {
+  it("leads with the distance, large and thin on a line, then the time with the pace under it", () => {
     render(<SessionForm onSubmit={vi.fn()} stickySubmit />);
     pick("Run");
-    for (const label of ["Duration (min)", "Distance (km)"]) {
-      expect(screen.getByLabelText(label)).toHaveClass("min-h-13.5", "rounded-md", "border-control");
-      expect(screen.getByText(label)).toHaveClass("section-label");
+    for (const label of ["Time (min)", "Distance (km)"]) {
+      expect(screen.getByLabelText(label)).toHaveClass("border-b", "border-control", "font-light");
+      expect(screen.getByRole("button", { name: `More ${label.split(" ")[0].toLowerCase()}` })).toHaveClass("size-14");
     }
-    fireEvent.change(screen.getByLabelText("Duration (min)"), { target: { value: "50" } });
+    expect(screen.getByText("Time (min)")).toHaveClass("section-label");
+    fireEvent.change(screen.getByLabelText("Time (min)"), { target: { value: "50" } });
     fireEvent.change(screen.getByLabelText("Distance (km)"), { target: { value: "10" } });
-    const pace = screen.getByLabelText("Pace");
-    expect(pace).toHaveTextContent("5:00 /km");
-    expect(pace).toHaveClass("text-[1.75rem]", "font-light", "tabular-nums");
-    // The colon at its own width, so "5:00" never reads "5 : 00".
-    expect(pace.querySelector("[data-separator]")).toHaveTextContent(":");
+    expect(screen.getByText("5:00 per km")).toHaveClass("text-meta");
   });
 
-  it("has solid feel chips that turn apricot-tinted with a check when picked", () => {
+  it("has outlined feel chips that are filled with a check when picked", () => {
     render(<SessionForm onSubmit={vi.fn()} />);
     pick("Run");
     const chip = screen.getByRole("button", { name: /Felt strong/ });
-    expect(chip).toHaveClass("rounded-md", "bg-elevated", "aria-pressed:bg-accent-soft");
+    expect(chip).toHaveClass("rounded-md", "border-control", "aria-pressed:bg-accent");
     expect(chip.querySelector("svg")).toBeNull();
     fireEvent.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
@@ -152,7 +149,7 @@ describe("the Log form", () => {
     const bar = screen.getByTestId("form-submit");
     // Below md <main> scrolls and its padding clears the tab bar, so bottom-0 there.
     expect(bar).toHaveClass("sticky", "bottom-0", "md:bottom-tab-bar");
-    expect(within(bar).getByRole("button", { name: "Log session" })).toHaveClass("min-h-14", "flex-1", "rounded-md");
+    expect(within(bar).getByRole("button", { name: /^Save the/ })).toHaveClass("min-h-14", "flex-1", "rounded-md");
     const win = { innerHeight: 844, visualViewport: { height: 508, offsetTop: 0 } } as unknown as Window;
     expect(keyboardInset(win)).toBe(336);
     expect(keyboardInset({ innerHeight: 844, visualViewport: { height: 844, offsetTop: 0 } } as unknown as Window)).toBe(0);
@@ -192,8 +189,8 @@ describe("the Log form", () => {
   it("keeps the Log page's error above the bar, not in it", async () => {
     render(<SessionForm onSubmit={vi.fn().mockRejectedValue(new Error("offline"))} stickySubmit />);
     pick("Run");
-    fireEvent.change(screen.getByLabelText("Duration (min)"), { target: { value: "50" } });
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.change(screen.getByLabelText("Time (min)"), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     const alert = await screen.findByRole("alert");
     const bar = screen.getByTestId("form-submit");
     expect(bar).not.toContainElement(alert);
@@ -214,9 +211,9 @@ describe("the Log form", () => {
     const scroll = vi.fn();
     HTMLElement.prototype.scrollIntoView = scroll;
     editSheet();
-    fireEvent.focus(screen.getByLabelText("Duration (min)"));
+    fireEvent.focus(screen.getByLabelText("Time (min)"));
     expect(scroll).not.toHaveBeenCalled();
-    fireEvent.focus(screen.getByLabelText("Notes"));
+    fireEvent.focus(screen.getByLabelText("Anything to remember?"));
     expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
     delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
   });

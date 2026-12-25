@@ -10,6 +10,7 @@ export function DemoBar() {
   return (
     <div
       data-testid="demo-bar"
+      data-demo-bar=""
       className="-mx-5 flex h-(--demo-bar-h) items-center justify-center gap-2 border-b border-line px-5 pt-[env(safe-area-inset-top)] sm:-mx-6 sm:px-6"
     >
       <p className="min-w-0 text-sm text-ink-muted">

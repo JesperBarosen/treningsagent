@@ -5,16 +5,16 @@ import { mockApi } from "../mock-api";
 import { COACH_STATES } from "./coach-states";
 import { EVERY_DAY_STATES, type PageState } from "./every-day-states";
 import { sessionCookie } from "./mock-auth";
+import { LOG_STATES, SESSION_STATES } from "./session-states";
 import { faults } from "./sweep";
 
 // The sweep over the pages (e2e/layout/sweep.ts says what it finds). A branch
 // that restyles a page moves it from LATER to PAGES. A limit is never lowered.
 
-const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break", "/coach", "/coach/chats"];
+const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break", "/coach", "/coach/chats", "/session"];
 
 /** Not in the new design yet, with the branch that moves each one up. */
 const LATER: Record<string, string> = {
-  "/session": "feat/design-session",
   "/sessions": "feat/design-rest",
   "/dashboard": "feat/design-rest",
   "/review": "feat/design-rest",
@@ -40,18 +40,11 @@ test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "phone-375x667", "sets its own widths");
 });
 
-/** /log shows only its tiles until a sport is chosen: the fields, the effort slider and the button come then.
- *  Strength opens the workout screen over the page: it joins with feat/design-session. */
 const STATES: Record<string, PageState[]> = {
   ...Object.fromEntries(Object.entries(EVERY_DAY_STATES).map(([path, states]) => [path, states.filter((s) => !s.overlay)])),
   ...COACH_STATES,
-  "/log": ["Run", "Climb"].map((sport) => ({
-    name: sport,
-    reach: async (page) => {
-      await page.getByRole("radio", { name: sport, exact: true }).first().click();
-      await expect(page.getByTestId("form-submit")).toBeVisible();
-    },
-  })),
+  "/log": LOG_STATES,
+  "/session": SESSION_STATES,
 };
 
 async function open(page: Page, path: string, baseURL: string, before?: PageState["before"]) {

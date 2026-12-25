@@ -69,7 +69,7 @@ describe("a number field with several measures in the Log form", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<SessionForm onSubmit={onSubmit} />);
     fireEvent.click(await screen.findByRole("radio", { name: "Board and bar" }));
-    type("Duration (min)", "40");
+    type("Time (min)", "40");
 
     const group = screen.getByRole("group", { name: /^Hangboard/ });
     const inputs = within(group).getAllByRole("textbox");
@@ -81,14 +81,14 @@ describe("a number field with several measures in the Log form", () => {
     expect(within(group).getByText("sets")).not.toHaveAttribute("data-sensitive"); // names stay
 
     // Required: one measure is enough, none is not.
-    expect(screen.getByRole("button", { name: "Log session" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Save the/ })).toBeDisabled();
     expect(screen.getByText("Hangboard is required")).toBeInTheDocument();
     type("Hangboard, kg", "5");
     type("Hangboard, s", "10");
     type("Hangboard, sets", "6");
     // A plain field looks and stores as before.
     fireEvent.change(screen.getByLabelText(/^Rest \(s\)/), { target: { value: "180" } });
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       template_id: 9,
       values: { hangboard: { kg: 5, s: 10, sets: 6 }, rest: 180 },
@@ -99,11 +99,11 @@ describe("a number field with several measures in the Log form", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<SessionForm onSubmit={onSubmit} />);
     fireEvent.click(await screen.findByRole("radio", { name: "Board and bar" }));
-    type("Duration (min)", "40");
+    type("Time (min)", "40");
     type("Hangboard, sets", "6.5");
     expect(screen.getByText("Hangboard, sets takes whole numbers")).toBeInTheDocument();
     type("Hangboard, sets", "6");
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     expect(onSubmit.mock.calls[0][0].values).toEqual({ hangboard: { sets: 6 } });
   });
 
@@ -121,7 +121,7 @@ describe("a number field with several measures in the Log form", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<SessionForm onSubmit={onSubmit} />);
     fireEvent.click(await screen.findByRole("radio", { name: "Board and bar" }));
-    type("Duration (min)", "40");
+    type("Time (min)", "40");
 
     const rest = screen.getByLabelText("Hangboard, Rest (min)") as HTMLInputElement;
     const box = rest.parentElement!;
@@ -142,7 +142,7 @@ describe("a number field with several measures in the Log form", () => {
 
     type("Hangboard, Rest (min)", "2.5");
     expect(rest).toHaveValue("2.5");
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     expect(onSubmit.mock.calls[0][0].values).toEqual({ hangboard: { rest: 2.5 } });
   });
 

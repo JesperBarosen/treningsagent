@@ -616,7 +616,7 @@ test("During a session: the rest countdown, the reps and the buttons fit, all 44
     expect(box!.y + box!.height, `${name} is on the screen`).toBeLessThanOrEqual(page.viewportSize()!.height);
   }
   await page.getByRole("button", { name: "End" }).click();
-  await expect(page.getByText("Session over")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How hard was it?" })).toBeVisible();
   await expectFits(page, "After End");
 });
 
@@ -718,9 +718,9 @@ test("After a session: the summary with its numbers, wins and the plan question 
   });
   await open(page, "/log");
   await page.getByRole("radio", { name: "Run", exact: true }).first().click();
-  await page.getByLabel("Duration (min)").fill("78");
+  await page.getByLabel("Time (min)").fill("78");
   await page.getByLabel("Distance (km)").fill("21.1");
-  await page.getByRole("button", { name: "Log session" }).click();
+  await page.getByRole("button", { name: /^Save the/ }).click();
   await expect(page.getByTestId("session-summary")).toBeVisible();
   await expect(page.getByText("Longest run in 8 weeks")).toBeVisible();
   await expectFits(page, "Summary after a session");

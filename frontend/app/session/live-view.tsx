@@ -1,36 +1,50 @@
 "use client";
 
-import Link, { useAppRouter } from "@/components/app-link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Figures } from "@/components/figures";
-import { Button } from "@/components/states";
+import { useAppRouter } from "@/components/app-link";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { BigNumber, BigTitle } from "@/components/big-number";
+import { DotSlider } from "@/components/dot-slider";
+import { FIELD, LABEL } from "@/components/field";
+import { Moment, MomentFacts, Scene } from "@/components/moment";
+import { SummaryScene } from "@/components/session-summary";
+import { Button, ButtonLink } from "@/components/states";
+import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
+import { EFFORT_ENDS, effortWord } from "@/lib/effort";
+import { formatPace, todayIso } from "@/lib/format";
+import { fadeAway, uncover } from "@/lib/grow";
 import { handPlannedToForm } from "@/lib/log-planned";
 import {
   addTime,
   end,
+  isSingle,
   loggedMinutes,
   next,
   parseLive,
   pause,
   peekLive,
+  plannedMs,
   resume,
   saveLive,
+  share,
   stepElapsed,
   stepProgress,
   stepRemaining,
   subscribeLive,
   tick,
   totalElapsed,
+  type After,
   type Live,
 } from "@/lib/live-session";
-import { RUN_TYPE_LABEL, targetText } from "@/lib/plans";
+import { oneDecimal, shortTime } from "@/lib/plan-numbers";
+import { plannedAsSession } from "@/lib/plans";
+import { chosenEffort, forgetSaved, forLogForm, kmText, readKm, saveFinished, saveState, subscribeSave, type SaveState } from "@/lib/save-live";
+import { shortDay } from "@/lib/today";
 import { clock, type Step } from "@/lib/workout";
 
-// The screen during a session (redesign 2026-11-30, Active.dc.html; frontend
-// only). One big clock: a countdown on steps by time, a stopwatch on steps by
-// distance, which end with a tap. The rep bar shows where you are in a set.
-// Nothing here measures pace: the phone may be in a pocket, and the app has
-// no GPS. At the end, "Log it" opens the Log form with the real time.
+// From Start to the summary: the run, "How hard was it?", and what it came to.
+// Three scenes on one dark moment, so its level moves from one to the next.
+// Nothing here measures distance or pace: the phone may be in a pocket, and the
+// app has no GPS. The pace on the screen is the planned one.
 
 /** "rep 3", "rest", "cool-down": the next step in a sentence. */
 function short(s: Step): string {
@@ -42,18 +56,16 @@ function short(s: Step): string {
 }
 
 /** The time of a tap, read in the event handler. */
-function timeOfTap(): number {
-  return Date.now();
-}
+const timeOfTap = () => Date.now();
 
-function useNow(active: boolean): number {
+function useNow(active: boolean): [number, (now: number) => void] {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
   }, [active]);
-  return now;
+  return [now, setNow];
 }
 
 /** Keeps the screen on while a session runs, where the browser allows it. */
@@ -77,235 +89,364 @@ function useWakeLock(active: boolean) {
   }, [active]);
 }
 
+const NOT_SAVING: SaveState = { saving: false, saved: null };
+/** The scene on screen now, to leave a picture of it behind. */
+const scene = () => document.querySelector<HTMLElement>("[data-scene]");
+
 export function LiveView() {
   const router = useAppRouter();
-  const raw = useSyncExternalStore(subscribeLive, peekLive, () => null);
-  const saved = useMemo(() => parseLive(raw), [raw]);
-  const running = saved !== null && saved.finishedAt === null;
-  const now = useNow(running && saved.pausedAt === null);
+  // Undefined on the server, which knows of no session: nothing is said before the phone is asked.
+  const raw = useSyncExternalStore<string | null | undefined>(subscribeLive, peekLive, () => undefined);
+  const kept = useMemo(() => parseLive(raw ?? null), [raw]);
+  const { saving, saved } = useSyncExternalStore(subscribeSave, saveState, () => NOT_SAVING);
+  const running = kept !== null && kept.finishedAt === null;
+  const [now, setNow] = useNow(running && kept.pausedAt === null);
   useWakeLock(running);
 
   // Pass steps that ran out; a buzz where the phone can.
   useEffect(() => {
-    if (!saved || !running) return;
-    const after = tick(saved, now);
-    if (after !== saved) {
-      if (after.index !== saved.index || after.finishedAt !== null) navigator.vibrate?.([180, 80, 180]);
+    if (!kept || !running) return;
+    const after = tick(kept, now);
+    if (after !== kept) {
+      navigator.vibrate?.([180, 80, 180]);
       saveLive(after);
     }
-  }, [now, saved, running]);
+  }, [now, kept, running]);
 
-  if (!saved) return <NothingRunning />;
-  const live = tick(saved, now);
+  useEffect(() => {
+    uncover();
+    return forgetSaved;
+  }, []);
 
-  const act = (f: (l: Live, now: number) => Live) => saveLive(f(live, timeOfTap()));
+  const live = kept && tick(kept, now);
+  const on = saved ? "summary" : !live ? null : live.finishedAt === null ? "live" : "effort";
+  // The first scene of the visit; the ones that replace it take the focus.
+  const [first, setFirst] = useState(on);
+  if (first === null && on !== null) setFirst(on);
 
-  if (live.finishedAt !== null) {
-    return (
-      <Finished
-        live={live}
-        onLog={() => {
-          const minutes = loggedMinutes(live, live.finishedAt ?? 0);
-          handPlannedToForm({ ...live.planned, target: { ...live.planned.target, duration_min: minutes } });
-          saveLive(null);
-          router.push("/log");
-        }}
-        onDiscard={() => {
-          saveLive(null);
-          router.push("/");
-        }}
-      />
-    );
-  }
+  if (raw === undefined) return null;
+  if (!saved && !live) return <NothingRunning />;
 
-  const step = live.steps[live.index];
-  const following = live.steps[live.index + 1] ?? null;
-  const remaining = stepRemaining(live, now);
-  const paused = live.pausedAt !== null;
-  const type = live.planned.target?.session_type;
-  const reps = live.steps.filter((s) => s.rep);
-  const isWork = step.kind === "work";
-
-  const main = step.seconds === null && step.rep ? "Rep done" : following ? `Start ${short(following)} now` : "Finish";
+  const leave = (to: string) => {
+    saveLive(null);
+    router.push(to);
+  };
+  const effort = live && chosenEffort(live);
 
   return (
-    <div
-      data-testid="live"
-      className="fixed inset-0 z-40 flex flex-col gap-4 overflow-y-auto bg-canvas px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
-    >
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="section-label text-accent">{type ? RUN_TYPE_LABEL[type] : live.planned.title}</p>
-          <h1 className="mt-1 line-clamp-2 text-base font-medium text-ink-muted">
-            {live.planned.target?.workout || targetText(live.planned.target ?? {}) || live.planned.title}
-          </h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => act(end)}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-control bg-elevated px-4 text-[0.9375rem] font-semibold"
-        >
-          End
-        </button>
-      </header>
+    <Moment full level={saved ? 1 : live!.finishedAt === null ? share(live!, now) : (effort ?? 0) / 10} personal={on === "effort"}>
+      {saved ? (
+        <SummaryScene key="summary" session={saved} today={todayIso()} replaces={first !== "summary"} onAnother={() => router.push("/log")} />
+      ) : live!.finishedAt === null ? (
+        <Running
+          key="live"
+          live={live!}
+          now={now}
+          act={(f) => {
+            const at = timeOfTap();
+            const after = f(live!, at);
+            if (after.finishedAt !== null) fadeAway(scene());
+            setNow(at);
+            saveLive(after);
+          }}
+        />
+      ) : (
+        <HowHard
+          key="effort"
+          live={live!}
+          saving={saving}
+          replaces={first !== "effort"}
+          onChange={(after) => saveLive({ ...live!, after: { ...live!.after, ...after } })}
+          onSave={() => void saveFinished(live!, () => fadeAway(scene()))}
+          onDetails={() => {
+            handPlannedToForm(forLogForm(live!));
+            leave("/log");
+          }}
+          onDiscard={() => leave("/")}
+        />
+      )}
+    </Moment>
+  );
+}
 
+const SECOND =
+  "inline-flex min-h-14 min-w-0 items-center justify-center rounded-md border border-control bg-canvas/30 px-3 text-lg leading-6 font-semibold text-ink aria-disabled:border-line aria-disabled:font-normal";
+/** Buttons side by side, until large text leaves them no room. */
+const ROW = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-3";
+
+function Running({ live, now, act }: { live: Live; now: number; act: (f: (l: Live, now: number) => Live) => void }) {
+  const t = live.planned.target ?? {};
+  const single = isSingle(live);
+  const paused = live.pausedAt !== null;
+  const step = live.steps[live.index];
+  const following = live.steps[live.index + 1] ?? null;
+  const elapsed = totalElapsed(live, now);
+
+  const planned = plannedMs(live);
+  const over = planned === null ? 0 : Math.floor((elapsed - planned) / 60_000);
+  const facts: { value: string; label: string }[] = [];
+  if (!single) facts.push({ value: clock(elapsed), label: "total" });
+  if (planned !== null)
+    facts.push(over > 0 ? { value: String(over), label: "min over" } : { value: String(Math.max(0, Math.ceil((planned - elapsed) / 60_000))), label: "min left" });
+  if (t.effort) facts.push({ value: String(t.effort), label: "planned effort" });
+  if (single && live.planned.sport === "running" && t.distance_km && t.duration_min)
+    facts.push({ value: formatPace(t.duration_min / t.distance_km), label: "planned pace" });
+
+  const talk = live.planned.sport === "running" && t.effort && t.effort <= 4 ? "Easy enough to talk the whole way." : null;
+  const words = t.workout || talk;
+  const main = step.seconds === null && step.rep ? "Rep done" : following ? `Start ${short(following)} now` : "Finish";
+  const pauseButton = (
+    <button type="button" onClick={() => act(paused ? resume : pause)} className={SECOND}>
+      {paused ? "Carry on" : "Pause"}
+    </button>
+  );
+  const mainButton = (
+    <Button onClick={() => act(next)} className="w-full">
+      {main}
+    </Button>
+  );
+
+  return (
+    <Scene title={live.planned.title} aside={t.distance_km ? `${oneDecimal(t.distance_km)} km planned` : undefined} replaces={false} testId="live">
+      {single ? (
+        <div data-testid="clock" className="pt-3">
+          <Clock elapsed={elapsed} caption={paused ? "minutes, paused" : "minutes so far"} />
+        </div>
+      ) : (
+        <Steps live={live} now={now} step={step} following={following} paused={paused} />
+      )}
+
+      <div className="mt-auto flex flex-col gap-6 pt-6">
+        <MomentFacts facts={facts} />
+        {single && words && <p className="line-clamp-4 text-lg font-light text-balance [overflow-wrap:anywhere]">{words}</p>}
+        {!single && (
+          <p className="text-[1.0625rem] [overflow-wrap:anywhere]">
+            Next: {following ? [following.label, following.detail].filter(Boolean).join(", ") : "the end"}
+          </p>
+        )}
+        {single ? (
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3">
+            {pauseButton}
+            {mainButton}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className={ROW}>
+              {/* Not `disabled`: the focus would fall out of it when the step changes. */}
+              <button type="button" aria-disabled={step.seconds === null || paused} onClick={() => !paused && act((l) => addTime(l))} className={SECOND}>
+                +30 s
+              </button>
+              {pauseButton}
+              <button type="button" onClick={() => act(end)} className={SECOND}>
+                End
+              </button>
+            </div>
+            {mainButton}
+          </div>
+        )}
+      </div>
+    </Scene>
+  );
+}
+
+/** Whole minutes, with the seconds small after them. One size from 0 to 99. */
+function Clock({ elapsed, caption }: { elapsed: number; caption: string }) {
+  const seconds = Math.floor(elapsed / 1000);
+  return (
+    <div {...REVEAL_UNIT}>
+      <BigNumber size="full" value={String(Math.floor(seconds / 60))} unit={`:${String(seconds % 60).padStart(2, "0")}`} ticking="00" caption={caption} />
+    </div>
+  );
+}
+
+/** A workout with steps: which one, its clock (down for a time, up for a
+ *  distance, which ends with a tap), and a bar for each rep. */
+function Steps({ live, now, step, following, paused }: { live: Live; now: number; step: Step; following: Step | null; paused: boolean }) {
+  const remaining = stepRemaining(live, now);
+  const reps = live.steps.filter((s) => s.rep);
+  const isWork = step.kind === "work";
+  return (
+    <>
       {reps.length > 1 && (
-        // One bar per rep: done in accent, the current one filling up, the rest flat.
-        <ol aria-label="Reps" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${reps.length}, minmax(0, 1fr))` }}>
+        <ol aria-label="Reps" className={`grid ${reps.length > 12 ? "gap-px" : "gap-2"}`} style={{ gridTemplateColumns: `repeat(${reps.length}, minmax(0, 1fr))` }}>
           {reps.map((r) => {
             const at = live.steps.indexOf(r);
-            const fill = at < live.index ? 1 : at === live.index ? stepProgress(live, now) : 0;
+            // A rep by distance has no known length: half, while it goes.
+            const fill = at < live.index ? 1 : at > live.index ? 0 : step.seconds === null ? 0.5 : stepProgress(live, now);
             return (
-              <li key={at} className="h-2 overflow-hidden rounded-full bg-sunken">
+              <li key={at} className="h-2 overflow-hidden rounded-sm bg-bar">
                 <span className="sr-only">
                   {r.label}
                   {at < live.index ? ", done" : at === live.index ? ", now" : ""}
                 </span>
-                <span aria-hidden="true" className="block h-full bg-accent" style={{ width: `${(at === live.index && step.seconds === null ? 0.5 : fill) * 100}%` }} />
+                <span aria-hidden="true" className="block h-full bg-ink" style={{ width: `${fill * 100}%` }} />
               </li>
             );
           })}
         </ol>
       )}
-
-      <section aria-label="Now" className="flex flex-col items-center gap-2">
-        <p className={`section-label ${isWork ? "text-accent" : "text-ink-muted"}`} data-testid="step-label">
+      <section aria-label="Now" className="pt-3">
+        <p className="text-xl font-medium [overflow-wrap:anywhere]" data-testid="step-label">
           {paused ? "Paused" : step.label}
           {!paused && step.kind === "rest" && ` · ${step.detail}`}
         </p>
-        <Ring progress={step.seconds === null ? null : stepProgress(live, now)} work={isWork}>
-          <span className="block text-[clamp(3.25rem,10dvh,4.5rem)] leading-none font-light tracking-tight tabular-nums" data-testid="clock">
-            <Figures>{remaining === null ? clock(stepElapsed(live, now)) : clock(remaining, true)}</Figures>
-          </span>
-          <span className="mt-1 block text-[0.9375rem] text-ink-muted">
-            {remaining === null ? (isWork ? step.detail : "so far") : following ? `until ${short(following)}` : "to go"}
-          </span>
-        </Ring>
-        {isWork && step.seconds !== null && <p className="text-[0.9375rem]">{step.detail}</p>}
-      </section>
-
-      <dl className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg bg-surface px-4 py-3">
-          <dt className="text-meta text-ink-muted">Total</dt>
-          <dd className="text-[1.75rem] leading-tight font-light tabular-nums">
-            <Figures>{clock(totalElapsed(live, now))}</Figures>
-          </dd>
-        </div>
-        <div className="min-w-0 rounded-lg bg-surface px-4 py-3">
-          <dt className="text-meta text-ink-muted">Next</dt>
-          <dd className="truncate text-[0.9375rem] font-semibold">{following ? following.label : "The end"}</dd>
-          {following && <dd className="truncate text-sm text-ink-muted">{following.detail}</dd>}
-        </div>
-      </dl>
-
-      <div className="flex-1" />
-
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => act((l) => addTime(l))}
-            disabled={step.seconds === null || paused}
-            className="inline-flex min-h-14 items-center justify-center rounded-md border border-control bg-elevated text-base font-semibold disabled:opacity-40"
-          >
-            +30 s
-          </button>
-          <button
-            type="button"
-            onClick={() => act(paused ? resume : pause)}
-            className="inline-flex min-h-14 items-center justify-center rounded-md border border-control bg-elevated text-base font-semibold"
-          >
-            {paused ? "Resume" : "Pause"}
-          </button>
-        </div>
-        <button
-          type="button"
-          onClick={() => act(next)}
-          className="inline-flex min-h-[4.5rem] items-center justify-center rounded-md bg-accent px-4 text-xl font-semibold text-on-accent"
-        >
-          {main}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** The ring around the clock: a thin track, and the part of the step done. */
-function Ring({ progress, work, children }: { progress: number | null; work: boolean; children: React.ReactNode }) {
-  const r = 104;
-  const c = 2 * Math.PI * r;
-  return (
-    // 240 px, smaller on a short screen (an iPhone SE) so the buttons stay in reach.
-    <div className="relative grid size-[min(15rem,30dvh)] place-items-center">
-      <svg viewBox="0 0 240 240" aria-hidden="true" className="absolute inset-0 size-full -rotate-90">
-        <circle cx="120" cy="120" r={r} fill="none" strokeWidth="12" className="stroke-sunken" />
-        {progress !== null && (
-          <circle
-            cx="120"
-            cy="120"
-            r={r}
-            fill="none"
-            strokeWidth="12"
-            strokeLinecap="round"
-            strokeDasharray={c}
-            strokeDashoffset={c * (1 - progress)}
-            className={work ? "stroke-accent" : "stroke-ink-muted"}
+        <div {...REVEAL_UNIT} data-testid="clock" className="mt-4">
+          <BigNumber
+            size="full"
+            value={remaining === null ? clock(stepElapsed(live, now)) : clock(remaining, true)}
+            ticking="00:00"
+            caption={remaining === null ? (isWork ? step.detail : "so far") : following ? `until ${short(following)}` : "to go"}
           />
-        )}
-      </svg>
-      <div className="relative text-center">{children}</div>
-    </div>
+        </div>
+        {isWork && step.seconds !== null && <p className="mt-1 text-[1.0625rem] [overflow-wrap:anywhere]">{step.detail}</p>}
+      </section>
+    </>
   );
 }
 
-function Finished({ live, onLog, onDiscard }: { live: Live; onLog: () => void; onDiscard: () => void }) {
+function HowHard({
+  live,
+  saving,
+  replaces,
+  onChange,
+  onSave,
+  onDetails,
+  onDiscard,
+}: {
+  live: Live;
+  saving: boolean;
+  replaces: boolean;
+  onChange: (after: After) => void;
+  onSave: () => void;
+  onDetails: () => void;
+  onDiscard: () => void;
+}) {
+  const id = useId();
+  const [typing, setTyping] = useState(false);
+  const [wrong, setWrong] = useState(false);
+  const effort = chosenEffort(live);
+  const text = kmText(live);
+  const km = readKm(text);
+  const isRun = live.planned.sport === "running";
+
   // Reps before the last step, and that one too unless End cut it short.
   const current = live.steps[live.index];
-  const done = live.steps.slice(0, live.index).filter((s) => s.rep).length + (current.rep && !live.endedEarly ? 1 : 0);
   const reps = live.steps.filter((s) => s.rep).length;
+  const done = live.steps.slice(0, live.index).filter((s) => s.rep).length + (current.rep && !live.endedEarly ? 1 : 0);
+  const today = todayIso();
+  const { date } = plannedAsSession(live.planned, today);
+  const facts = [
+    shortTime(loggedMinutes(live, live.finishedAt ?? 0)),
+    reps > 0 && `${done} of ${reps} reps`,
+    isRun && (km ? `${km} km` : "no distance"),
+    date !== today && shortDay(date),
+  ].filter(Boolean);
+
+  // Its own log form has fields that only the Log page can ask for.
+  const ownForm = live.planned.template_id !== null;
+  // What went wrong pushes the button down: bring both into view.
+  const actions = useRef<HTMLDivElement>(null);
+  const error = wrong && km === undefined ? "Type the distance as a number, like 8.4." : live.after?.error;
+
+  useEffect(() => {
+    if (error) actions.current?.scrollIntoView?.({ block: "end" });
+  }, [error]);
+
+  function save() {
+    if (km === undefined) return setWrong(true);
+    if (!saving) onSave();
+  }
+
   return (
-    <div
-      data-testid="live"
-      className="fixed inset-0 z-40 flex flex-col gap-4 bg-canvas px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
-    >
-      <p className="section-label text-accent">Session over</p>
-      <h1 className="text-[2rem] leading-tight font-light tracking-tight">{live.planned.title}</h1>
-      <dl className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg bg-surface px-4 py-3">
-          <dt className="text-meta text-ink-muted">Time</dt>
-          <dd className="text-[1.75rem] leading-tight font-light tabular-nums">
-            <Figures>{clock(totalElapsed(live, live.finishedAt ?? 0))}</Figures>
-          </dd>
-        </div>
-        {reps > 0 && (
-          <div className="rounded-lg bg-surface px-4 py-3">
-            <dt className="text-meta text-ink-muted">Reps</dt>
-            <dd className="text-[1.75rem] leading-tight font-light tabular-nums">
-              {done} of {reps}
-            </dd>
-          </div>
+    <Scene title="How hard was it?" replaces={replaces} testId="effort">
+      <div {...REVEAL_UNIT} className="pt-3">
+        {effort === null ? (
+          <BigTitle as="p">Choose from 1, very easy, to 10, everything you had</BigTitle>
+        ) : (
+          <BigNumber size="full" value={String(effort)} caption={<span {...SENSITIVE} className="text-[1.625rem] leading-8 font-light">{effortWord(effort)}</span>} />
         )}
-      </dl>
-      <p className="text-ink-muted">Log it to add how it felt. The time is filled in for you.</p>
-      <div className="flex-1" />
-      <Button onClick={onLog} className="min-h-14 text-lg">
-        Log it
-      </Button>
-      <Button variant="text" onClick={onDiscard}>
-        Don&apos;t log it
-      </Button>
-    </div>
+      </div>
+
+      <div className="mt-auto flex flex-col gap-4 pt-6">
+        <DotSlider
+          label="How hard was it?"
+          value={effort}
+          onChange={(n) => onChange({ effort: n })}
+          valueText={effort === null ? undefined : `${effort} of 10, ${effortWord(effort)}`}
+          ends={EFFORT_ENDS}
+          personal
+        />
+        <div className="border-t border-line-strong pt-2">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+            <p className="min-w-0 text-[1.0625rem] [overflow-wrap:anywhere]">
+              {live.planned.title}:{" "}
+              <span {...SENSITIVE} data-testid="run-facts">
+                {facts.join(", ")}
+              </span>
+            </p>
+            {isRun && !typing && (
+              <Button variant="text" className="-mr-3" aria-label={km ? "Change the distance" : undefined} onClick={() => setTyping(true)}>
+                {km ? "Change" : "Add distance"}
+              </Button>
+            )}
+          </div>
+          {typing && (
+            <div className="pt-1">
+              <label htmlFor={id} className={LABEL}>
+                Distance (km)
+              </label>
+              {/* It takes the place of the button that was tapped. */}
+              <input
+                id={id}
+                autoFocus
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={text}
+                onChange={(e) => onChange({ km: e.target.value })}
+                aria-invalid={km === undefined}
+                className={FIELD}
+                {...SENSITIVE}
+              />
+            </div>
+          )}
+        </div>
+
+        {error && !saving && (
+          <p role="alert" className="text-[1.0625rem] [overflow-wrap:anywhere]">
+            {error}
+          </p>
+        )}
+        {ownForm ? (
+          <Button onClick={onDetails}>Fill in the rest</Button>
+        ) : (
+          <Button onClick={save} disabled={effort === null} aria-disabled={saving || undefined}>
+            {saving ? "Saving" : live.after?.error ? "Try again" : "Save"}
+          </Button>
+        )}
+        <div ref={actions} className="-mx-3 -my-2 flex flex-wrap justify-between">
+          {!ownForm && (
+            <Button variant="text" onClick={() => !saving && onDetails()}>
+              Add details
+            </Button>
+          )}
+          <Button variant="text" onClick={() => !saving && onDiscard()}>
+            Don&apos;t log it
+          </Button>
+        </div>
+      </div>
+    </Scene>
   );
 }
 
-function NothingRunning() {
+function NothingRunning(): ReactNode {
   return (
-    <div className="mx-auto flex max-w-content flex-col items-start gap-3 px-4 pt-[max(2rem,env(safe-area-inset-top))]">
-      <h1 className="text-2xl font-light">No session running</h1>
-      <p className="text-ink-muted">Start one from today&apos;s plan.</p>
-      <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+    <div className="mx-auto flex max-w-content flex-col items-start gap-4 pt-[max(2rem,env(safe-area-inset-top))]">
+      <BigTitle>No session running</BigTitle>
+      <p className="text-lg text-ink-muted">Start one from today&apos;s plan.</p>
+      <ButtonLink href="/" variant="outline">
         Back to Today
-      </Link>
+      </ButtonLink>
     </div>
   );
 }

@@ -46,7 +46,7 @@ async function climbingForm() {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   render(<SessionForm onSubmit={onSubmit} />);
   fireEvent.click(screen.getByRole("radio", { name: "Climb" }));
-  fireEvent.change(screen.getByLabelText("Duration (min)"), { target: { value: "60" } });
+  fireEvent.change(screen.getByLabelText("Time (min)"), { target: { value: "60" } });
   await screen.findByRole("button", { name: "Gym" });
   return onSubmit;
 }
@@ -65,7 +65,7 @@ describe("Log form with gyms", () => {
   it("logs a colour at the picked gym", async () => {
     const onSubmit = await climbingForm();
     fireEvent.click(screen.getByRole("button", { name: "Add blue, about V3–V4" }));
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     expect(onSubmit.mock.calls[0][0].climbs).toEqual([
       { grade: "blue", style: "boulder", sent: false, attempts: 1, grade_system: "gym", gym_id: 3 },
     ]);
@@ -84,7 +84,7 @@ describe("Log form with gyms", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add V4" }));
     fireEvent.click(screen.getByRole("radio", { name: "Font" }));
     fireEvent.click(screen.getByRole("button", { name: "Add 6B+" }));
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     expect(onSubmit.mock.calls[0][0].climbs).toEqual([
       { grade: "V4", style: "boulder", sent: false, attempts: 1, grade_system: "v" },
       { grade: "6B+", style: "boulder", sent: false, attempts: 1, grade_system: "font" },
@@ -98,9 +98,9 @@ describe("Log form with gyms", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Climb" }));
     await waitFor(() => expect(getGyms).toHaveBeenCalled());
     expect(screen.queryByRole("button", { name: "Gym" })).toBeNull();
-    fireEvent.change(screen.getByLabelText("Duration (min)"), { target: { value: "60" } });
+    fireEvent.change(screen.getByLabelText("Time (min)"), { target: { value: "60" } });
     fireEvent.click(screen.getByRole("button", { name: "Add red" }));
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     // No gym: the backend puts it at the last gym used, or makes My gym.
     expect(onSubmit.mock.calls[0][0].climbs).toEqual([{ grade: "red", style: "boulder", sent: false, attempts: 1 }]);
   });

@@ -134,7 +134,7 @@ describe("the Coach log shortcuts", () => {
     document.body.innerHTML = "";
 
     render(<LogView />);
-    expect(await screen.findByLabelText(/duration/i)).toHaveValue(31);
+    expect(await screen.findByLabelText("Time (min)")).toHaveValue("31");
     expect(takeRepeatIntent()).toBe(false); // used once
   });
 });

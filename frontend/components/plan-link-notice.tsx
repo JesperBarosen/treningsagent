@@ -12,7 +12,7 @@ export type LinkChange =
   | { kind: "none" };
 
 const ACTION =
-  "inline-flex min-h-11 items-center justify-center rounded-md border border-control px-4 text-sm font-semibold text-ink hover:bg-sunken disabled:opacity-40";
+  "inline-flex min-h-11 max-w-full items-center justify-center rounded-md border border-control px-4 text-meta font-medium text-ink [overflow-wrap:anywhere] hover:bg-sunken disabled:opacity-40";
 
 /** After a session is logged (#117, Q6 option A): "Counted as Thursday's Easy
  *  run" with Undo when it was linked, or "Was this Thursday's Easy run?" when
@@ -69,7 +69,7 @@ export function PlanLinkNotice({
     const p = current.linked;
     body = (
       <>
-        <p className="min-w-0 flex-1">Counted as {plannedName(p, today)}.</p>
+        <p className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">Counted as {plannedName(p, today)}.</p>
         <button
           type="button"
           onClick={() => undo(p)}
@@ -112,7 +112,7 @@ export function PlanLinkNotice({
   }
   if (!body) return null;
   return (
-    <div role="status" aria-label="Plan" className="rounded-md bg-sunken px-3 py-2 text-sm">
+    <div role="status" aria-label="Plan" className="border-t border-line-strong pt-3 text-meta">
       <div className="flex flex-wrap items-center gap-2">{body}</div>
       {error && (
         <p role="alert" className="mt-2 text-danger">

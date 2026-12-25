@@ -14,6 +14,7 @@ import { ApiError, changePlan, getGoals, getPlans, leavePlan, type Goal, type Lo
 import { isDemo } from "@/lib/demo/mode";
 import { SENSITIVE } from "@/lib/discreet";
 import { todayIso } from "@/lib/format";
+import { growFrom } from "@/lib/grow";
 import { beginLive } from "@/lib/live-session";
 import { handPlannedToForm } from "@/lib/log-planned";
 import { planWeeks } from "@/lib/plan-numbers";
@@ -154,8 +155,9 @@ export function PlanView() {
   // The server marks what a break covers. Today or later: the break is still on.
   const onBreak = plan.status === "active" && plan.sessions.some((s) => s.date >= today && s.state === "paused");
 
-  function startPlanned(s: PlannedSession) {
-    // The screen during the session; it ends in the Log form with the real time.
+  function startPlanned(s: PlannedSession, button: HTMLElement) {
+    // The button grows into the screen during the session (app/session).
+    growFrom(button);
     beginLive(s);
     router.push("/session");
   }

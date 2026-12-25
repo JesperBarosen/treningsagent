@@ -9,6 +9,9 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 
+/** What scrolls inside a screen that covers the page: a dark moment, the workout. */
+const COVERS = "[data-moment-scroll], [data-workout-scroll]";
+
 export const MIN_CONTRAST = 4.5;
 export const MIN_TARGET = 44;
 
@@ -21,7 +24,10 @@ export async function faults(page: Page): Promise<string[]> {
   const found = [...(await sideways(page)), ...(await underTheMenu(page))];
   // The rest is measured with the whole page in view, so one picture holds all of it.
   const phone = page.viewportSize()!;
-  const height = await page.evaluate(() => {
+  const height = await page.evaluate((covers) => {
+    const cover = document.querySelector(covers);
+    cover?.scrollTo(0, 0);
+    if (cover) return window.innerHeight + cover.scrollHeight - cover.clientHeight;
     const main = document.querySelector("main");
     main?.scrollTo(0, 0);
     window.scrollTo(0, 0);
@@ -29,9 +35,13 @@ export async function faults(page: Page): Promise<string[]> {
     const messages = document.querySelector('[data-testid="messages"]');
     const inner = [main, messages].reduce((sum, el) => sum + (el ? el.scrollHeight - el.clientHeight : 0), 0);
     return Math.max(document.documentElement.scrollHeight, window.innerHeight + inner);
-  });
+  }, COVERS);
   try {
     if (height > phone.height) await page.setViewportSize({ width: phone.width, height });
+    await settle(page);
+    // A number that follows the screen's height grew with it.
+    const more = await page.evaluate((covers) => { const el = document.querySelector(covers); return el ? el.scrollHeight - el.clientHeight : 0; }, COVERS);
+    if (more > 0) await page.setViewportSize({ width: phone.width, height: Math.max(height, phone.height) + more });
     await settle(page);
     found.push(...(await smallTargets(page)), ...(await faintText(page)));
   } finally {
@@ -52,9 +62,9 @@ async function settle(page: Page) {
 }
 
 async function sideways(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+  return page.evaluate((covers) => {
     const out: string[] = [];
-    for (const el of [document.documentElement, document.querySelector("main")]) {
+    for (const el of [document.documentElement, document.querySelector("main"), document.querySelector(covers)]) {
       if (!el || el.scrollWidth <= el.clientWidth) continue;
       const edge = el.getBoundingClientRect().left + el.clientWidth + 0.5;
       const widest = [...el.querySelectorAll("*")].find((c) => {
@@ -64,13 +74,14 @@ async function sideways(page: Page): Promise<string[]> {
       out.push(`sideways: <${el.tagName.toLowerCase()}> is ${el.scrollWidth} px wide in ${el.clientWidth} px, from "${(widest?.textContent ?? "").trim().slice(0, 40)}"`);
     }
     return out;
-  });
+  }, COVERS);
 }
 
 async function underTheMenu(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const menu = document.querySelector("[data-tab-bar]");
-    if (!menu || getComputedStyle(menu).position !== "fixed") return [];
+    // Hidden or inert: a screen covers the page and the menu with it.
+    if (!menu || getComputedStyle(menu).position !== "fixed" || menu.closest("[inert]") || !menu.checkVisibility({ visibilityProperty: true })) return [];
     const top = menu.getBoundingClientRect().top;
     const main = document.querySelector("main");
     main?.scrollTo(0, main.scrollHeight);
@@ -188,6 +199,9 @@ async function faintText(page: Page): Promise<string[]> {
         const over = line ? Math.max(0, r.height - line) / 2 : 0;
         // Of a name that ends in an ellipsis, the part that shows.
         let [left, right] = [r.left, r.right];
+        // Of a text that is cut after some lines, only those.
+        const cut = el.closest('[class*="line-clamp"]')?.getBoundingClientRect();
+        if (cut && r.top + over >= cut.bottom - 1) continue;
         for (let p: Element | null = el; p; p = p.parentElement) {
           if (getComputedStyle(p).overflowX === "visible") continue;
           const clip = p.getBoundingClientRect();
@@ -200,7 +214,10 @@ async function faintText(page: Page): Promise<string[]> {
       if (/^(checkbox|radio|range|hidden)$/.test(el.type) || el.disabled || !el.checkVisibility({ visibilityProperty: true })) continue;
       const shows = el.value || el.placeholder;
       if (!shows) continue;
-      add(el, shows, el.getBoundingClientRect(), getComputedStyle(el, el.value ? null : "::placeholder").color);
+      // Inside its edge: in a small field that line is more than a twentieth of the box.
+      const box = el.getBoundingClientRect();
+      const edge = Math.max(el.clientLeft, el.clientTop) && 3;
+      add(el, shows, new DOMRect(box.x + edge, box.y + edge, box.width - 2 * edge, box.height - 2 * edge), getComputedStyle(el, el.value ? null : "::placeholder").color);
     }
     return out;
   });

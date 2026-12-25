@@ -141,14 +141,14 @@ describe("the Log form opened from a planned session", () => {
     render(<LogView />);
 
     expect(await screen.findByText(/Planned: Tuesday's Tempo run/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Duration (min)")).toHaveValue(40);
+    expect(screen.getByLabelText("Time (min)")).toHaveValue("40");
     expect(screen.getByLabelText("Distance (km)")).toHaveValue("7");
-    expect(screen.getByLabelText("Notes")).toHaveValue("Tempo run: 3 x 8 min at tempo, 2 min jog");
+    expect(screen.getByLabelText("Anything to remember?")).toHaveValue("Tempo run: 3 x 8 min at tempo, 2 min jog");
     expect(screen.getByLabelText(/^date/i)).toHaveValue("2026-11-24");
 
-    await user.clear(screen.getByLabelText("Duration (min)"));
-    await user.type(screen.getByLabelText("Duration (min)"), "42");
-    await user.click(screen.getByRole("button", { name: "Log session" }));
+    await user.clear(screen.getByLabelText("Time (min)"));
+    await user.type(screen.getByLabelText("Time (min)"), "42");
+    await user.click(screen.getByRole("button", { name: /^Save the/ }));
     expect(api.createSession).toHaveBeenCalledWith(expect.objectContaining({ planned_id: 2, duration_min: 42 }));
     expect(handoff.peekPlannedForForm()).toBeNull(); // used once
     expect(screen.queryByText(/Planned:/)).not.toBeInTheDocument();
@@ -170,7 +170,7 @@ describe("the Log form opened from a planned session", () => {
     await user.click(screen.getByRole("radio", { name: /^Run$/ }));
     expect(screen.getByText(/Filled in from its target/)).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: /^Climb$/ }));
-    await user.click(screen.getByRole("button", { name: "Log session" }));
+    await user.click(screen.getByRole("button", { name: /^Save the/ }));
     expect(api.createSession).toHaveBeenCalledTimes(1);
     expect(api.createSession.mock.calls[0][0]).toMatchObject({ sport: "climbing" });
     expect(api.createSession.mock.calls[0][0]).not.toHaveProperty("planned_id");
@@ -191,8 +191,8 @@ describe("matching a session logged another way", () => {
     const user = userEvent.setup();
     render(<LogView />);
     await user.click(await screen.findByRole("radio", { name: /run/i }));
-    await user.type(screen.getByLabelText("Duration (min)"), "42");
-    await user.click(screen.getByRole("button", { name: "Log session" }));
+    await user.type(screen.getByLabelText("Time (min)"), "42");
+    await user.click(screen.getByRole("button", { name: /^Save the/ }));
     return user;
   }
 

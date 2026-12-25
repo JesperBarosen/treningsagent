@@ -37,6 +37,7 @@ import { pendingFromChat, type Pending } from "@/lib/coach-pending";
 import { isDemo } from "@/lib/demo/mode";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { formatPace, nf, todayIso, weekStart } from "@/lib/format";
+import { growFrom } from "@/lib/grow";
 import { beginLive } from "@/lib/live-session";
 import { handPlannedToForm } from "@/lib/log-planned";
 import {
@@ -188,8 +189,9 @@ export function TodayView() {
   const goalLeads = hero.kind === "rest" && goalDays !== null && goalDays > 0;
   const covered = sheet !== null || why !== null || opened !== null;
 
-  function start(s: PlannedSession) {
-    // The screen during the session; it ends in the Log form with the real time.
+  function start(s: PlannedSession, button: HTMLElement) {
+    // The button grows into the screen during the session (app/session).
+    growFrom(button);
     beginLive(s);
     router.push("/session");
   }
@@ -244,7 +246,7 @@ export function TodayView() {
       {hero.kind === "session" && (
         <div>
           <div className="flex gap-3">
-            <Button className="flex-1" onClick={() => start(hero.session)}>
+            <Button className="flex-1" onClick={(e) => start(hero.session, e.currentTarget)}>
               Start session
             </Button>
             {/* The demo has no recorded answer about a session. */}

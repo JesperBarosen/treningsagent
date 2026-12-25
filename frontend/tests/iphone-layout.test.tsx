@@ -40,15 +40,14 @@ function expectDateFits() {
   // minus the 2 px border), not by a base rule that text-base would beat.
   expect(date).toHaveClass("h-13.5", "leading-[calc(3.375rem-2px)]");
   expect(date.className).toContain(DATE_FIELD);
-  // Same height and padding as Duration next to it.
-  const duration = screen.getByLabelText("Duration (min)");
-  for (const c of ["min-h-13.5", "px-4", "rounded-md", "text-[1.0625rem]"]) expect(duration).toHaveClass(c);
-  // Both rows are two shrinkable columns, not grid-cols-2 (minmax(auto, 1fr)).
-  const rows = [date, screen.getByLabelText("Distance (km)")].map((el) => el.closest<HTMLElement>(".grid")!);
-  for (const row of rows) {
-    expect(row).toHaveClass(PAIR);
-    expect(row).not.toHaveClass("grid-cols-2");
-  }
+  // Same height and padding as Elevation next to it.
+  const elevation = screen.getByLabelText(/Elevation gain/);
+  for (const c of ["min-h-13.5", "px-4", "rounded-md", "text-[1.0625rem]"]) expect(elevation).toHaveClass(c);
+  // Two shrinkable columns, not grid-cols-2 (minmax(auto, 1fr)).
+  const row = date.closest<HTMLElement>(".grid")!;
+  expect(row).toContainElement(elevation);
+  expect(row).toHaveClass(PAIR);
+  expect(row).not.toHaveClass("grid-cols-2");
 }
 
 describe("date field", () => {

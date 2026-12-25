@@ -37,7 +37,7 @@ import {
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { usePresence } from "@/lib/presence";
 import { BottomSheet } from "./bottom-sheet";
-import { FIELD } from "./field";
+import { FIELD, LABEL } from "./field";
 import { Button } from "./states";
 import { ArrowDownIcon, CheckIcon, CloseIcon, HistoryIcon, MinusIcon, PlusIcon } from "./icons";
 
@@ -171,40 +171,47 @@ export function ExercisesField({
   const counts = workout ? setCounts(workout) : null;
   const inProgress = workout !== null && !open;
   const paused = Boolean(workout?.pausedAt);
+  // The workout closed: the focus goes to the button that opens it again.
+  const fieldset = useRef<HTMLFieldSetElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !open) fieldset.current?.querySelector("button")?.focus();
+    wasOpen.current = open;
+  }, [open]);
   return (
-    <fieldset className="min-w-0">
-      <legend className="section-label mb-1 block">
+    <fieldset ref={fieldset} className="min-w-0 border-t border-line-strong pt-3">
+      <legend className={`${LABEL} float-left w-full`}>
         {f.label} {!f.required && <span className="font-normal text-ink-muted">(optional)</span>}
       </legend>
       {inProgress ? (
-        <div className="rounded-lg bg-accent-soft px-4 py-3">
-          <div className="flex items-center gap-3">
-            <p className="min-w-0 flex-1 text-sm">
+        <div className="clear-both">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="min-w-0 flex-1 basis-40">
               <span className="font-semibold">{paused ? "Workout saved." : "Workout in progress."}</span>{" "}
               <span className="tabular-nums">
                 {counts!.done} of {counts!.total} sets ticked
               </span>
             </p>
-            <Button onClick={begin} className="shrink-0 px-4">
+            <Button variant="outline" onClick={begin}>
               Resume
             </Button>
           </div>
           {paused && (
-            <p className="mt-1 text-meta text-ink-muted">
-              The clock is stopped. It stays saved on this phone for {SAVED_DAYS} days.{" "}
-              <button type="button" onClick={discard} className="font-semibold text-ink-muted underline">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3">
+              <p className="min-w-0 flex-1 basis-40 text-meta text-ink-muted">The clock is stopped. It stays saved on this phone for {SAVED_DAYS} days.</p>
+              <Button variant="danger" onClick={discard} className="-mr-3">
                 Discard
-              </button>
-            </p>
+              </Button>
+            </div>
           )}
         </div>
       ) : entries.length ? (
-        <div className="rounded-lg border border-line px-4 py-3">
-          <ul className="flex flex-col gap-1 text-sm" {...SENSITIVE}>
+        <div className="clear-both">
+          <ul className="flex flex-col divide-y divide-line" {...SENSITIVE}>
             {entries.map((e) => (
-              <li key={e.exercise} className="flex justify-between gap-3">
-                <span className="min-w-0 truncate font-medium">{names.get(e.exercise) ?? e.exercise}</span>
-                <span className="shrink-0 text-ink-muted tabular-nums">
+              <li key={e.exercise} className="flex flex-wrap justify-between gap-x-3 py-2">
+                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{names.get(e.exercise) ?? e.exercise}</span>
+                <span className="text-ink-muted tabular-nums">
                   {e.sets.length} {e.sets.length === 1 ? "set" : "sets"}
                   {e.sets.some((s) => s.load != null) && ` · top ${Math.max(...e.sets.map((s) => s.load ?? -Infinity))} ${f.load_unit ?? ""}`}
                 </span>
@@ -302,6 +309,13 @@ export function WorkoutScreen({
   const names = new Map((f.options ?? []).map((o) => [o.value, o.label]));
   const name = (key: string) => names.get(key) ?? key;
   const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // It covers the app: Tab must not reach what is behind it.
+  useEffect(() => {
+    const behind = [...document.querySelectorAll<HTMLElement>("#main, [data-tab-bar]")].filter((el) => !el.inert);
+    behind.forEach((el) => (el.inert = true));
+    return () => behind.forEach((el) => (el.inert = false));
+  }, []);
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -461,8 +475,12 @@ export function WorkoutScreen({
     setCreateError(null);
   }
   const historyList = historyOf ? (history.get(historyOf) ?? []).slice(0, 6) : [];
-  const cols = f.rpe ? "grid-cols-[2.5rem_minmax(0,1fr)_4.25rem_3.5rem_3.25rem_2.75rem]" : "grid-cols-[2.5rem_minmax(0,1fr)_4.75rem_4rem_2.75rem]";
-  const box = "h-11 w-full min-w-0 rounded-md bg-elevated text-center text-base font-semibold text-ink tabular-nums placeholder:font-normal placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  // On a narrow screen, or with large text, last time's numbers go on a line of their own under the set.
+  const cols = f.rpe
+    ? "grid-cols-[2.75rem_minmax(0,1fr)_4rem_3.25rem_3.25rem_2.75rem] @max-[20.5rem]:grid-cols-[44px_repeat(3,minmax(0,1fr))_44px]"
+    : "grid-cols-[2.75rem_minmax(0,1fr)_4.75rem_4rem_2.75rem] @max-[20.5rem]:grid-cols-[44px_repeat(2,minmax(0,1fr))_44px]";
+  const box =
+    "h-11 w-full min-w-0 rounded-md border border-control bg-transparent text-center text-[length:min(1rem,6cqi)] font-medium text-ink tabular-nums placeholder:font-normal placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
   return (
     <div
@@ -475,12 +493,13 @@ export function WorkoutScreen({
       }}
       className="fixed inset-0 z-[35] flex flex-col bg-canvas text-ink"
     >
-      <header className="flex items-center gap-1 border-b border-line bg-canvas px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
-        <button type="button" aria-label="Hide workout" onClick={() => onHide(w)} className="grid size-11 shrink-0 place-items-center rounded-md text-ink-muted">
+      <header className="border-b border-line-strong bg-canvas px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
+        <div className="mx-auto flex max-w-content flex-wrap items-center gap-1">
+        <button type="button" aria-label="Hide workout" onClick={() => onHide(w)} className="grid size-[44px] shrink-0 place-items-center rounded-md text-ink">
           <ArrowDownIcon size={22} />
         </button>
-        <div className="min-w-0 flex-1 text-center">
-          <h2 id="workout-title" ref={titleRef} tabIndex={-1} className="truncate text-base font-semibold focus:outline-none">
+        <div className="min-w-24 flex-1 basis-0">
+          <h2 id="workout-title" ref={titleRef} tabIndex={-1} className="truncate text-[1.0625rem] font-medium focus:outline-none">
             {title}
           </h2>
           <p className="text-meta text-ink-muted tabular-nums">
@@ -492,13 +511,14 @@ export function WorkoutScreen({
             Save
           </Button>
         )}
-        <Button onClick={() => (notTicked > 0 || counts.done === 0 ? setConfirm(true) : onFinish(w))} className="shrink-0 px-4">
+        <Button onClick={() => (notTicked > 0 || counts.done === 0 ? setConfirm(true) : onFinish(w))} className="ml-auto shrink-0">
           Finish
         </Button>
+        </div>
       </header>
 
       {confirm && (
-        <div role="alert" className="flex flex-col gap-2 border-b border-line bg-sunken px-4 py-3 text-sm">
+        <div role="alert" className="flex flex-col gap-2 border-b border-line-strong bg-sunken px-4 py-3">
           <p>
             {counts.done === 0
               ? "No sets are ticked yet, so there is nothing to save."
@@ -519,28 +539,29 @@ export function WorkoutScreen({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-44">
+      <div data-workout-scroll="" className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-44">
+        <div className="mx-auto max-w-content">
         {note && (
-          <p role="status" className="mb-3 flex items-center gap-2 rounded-md bg-sunken px-3 py-2 text-sm">
+          <p role="status" className="mb-3 flex items-center gap-2 border-b border-line text-ink-muted">
             <span className="min-w-0 flex-1">Picked up where you left off.</span>
-            <button type="button" onClick={() => setNote(false)} aria-label="Close note" className="grid size-9 place-items-center text-ink-muted">
+            <button type="button" onClick={() => setNote(false)} aria-label="Close note" className="grid size-[44px] shrink-0 place-items-center rounded-md text-ink">
               <CloseIcon size={14} />
             </button>
           </p>
         )}
 
-        {w.exercises.length === 0 && <p className="py-6 text-center text-sm text-ink-muted">No exercises yet. Search for one with Add exercise below.</p>}
+        {w.exercises.length === 0 && <p className="py-6 text-ink-muted">No exercises yet. Search for one with Add exercise below.</p>}
 
         <div className="flex flex-col gap-8">
           {w.exercises.map((ex) => (
-            <section key={ex.id} aria-label={name(ex.exercise)}>
+            <section key={ex.id} aria-label={name(ex.exercise)} className="@container border-t border-line-strong pt-1 first:border-t-0">
               <div className="mb-1 flex items-center gap-1">
-                <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-accent">{name(ex.exercise)}</h3>
+                <h3 className="line-clamp-2 min-w-0 flex-1 text-lg leading-6 font-medium [overflow-wrap:anywhere]">{name(ex.exercise)}</h3>
                 <button
                   type="button"
                   aria-label={`Earlier sets of ${name(ex.exercise)}`}
                   onClick={() => setHistoryOf(ex.exercise)}
-                  className="grid size-11 place-items-center rounded-md text-ink-muted"
+                  className="grid size-[44px] shrink-0 place-items-center rounded-md text-ink"
                 >
                   <HistoryIcon size={18} />
                 </button>
@@ -548,15 +569,15 @@ export function WorkoutScreen({
                   type="button"
                   aria-label={`Remove ${name(ex.exercise)}`}
                   onClick={() => removeExercise(ex)}
-                  className="grid size-11 place-items-center rounded-md text-ink-muted"
+                  className="grid size-[44px] shrink-0 place-items-center rounded-md text-ink"
                 >
                   <CloseIcon size={18} />
                 </button>
               </div>
 
-              <div className={`grid ${cols} items-center gap-x-1 px-1 pb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase`} aria-hidden="true">
+              <div className={`grid ${cols} items-center gap-x-1 px-1 pb-1 text-[length:min(var(--text-meta),5cqi)] text-ink-muted`} aria-hidden="true">
                 <span className="text-center">Set</span>
-                <span>Previous</span>
+                <span className="truncate @max-[20.5rem]:hidden">Previous</span>
                 <span className="text-center">{f.load_unit ?? "Load"}</span>
                 <span className="text-center">Reps</span>
                 {f.rpe && <span className="text-center">RPE</span>}
@@ -579,8 +600,8 @@ export function WorkoutScreen({
                         className={`grid ${cols} items-center gap-x-1 rounded-md px-1 py-1 transition-colors ${row.done ? "bg-accent-soft" : "bg-canvas"}`}
                       >
                         {/* The set's type: a native picker, so one thumb tap opens it. */}
-                        <label className="relative grid h-11 place-items-center rounded-md bg-elevated text-sm font-semibold tabular-nums">
-                          <span aria-hidden="true" className={row.kind ? "text-accent" : ""}>
+                        <label className="relative grid h-11 place-items-center rounded-md border border-control text-meta font-semibold tabular-nums has-focus-visible:ring-2 has-focus-visible:ring-accent">
+                          <span aria-hidden="true">
                             {label}
                           </span>
                           {record && (
@@ -592,7 +613,7 @@ export function WorkoutScreen({
                             aria-label={`Set ${label} type`}
                             value={row.kind ?? "working"}
                             onChange={(e) => setKind(ex, row, e.target.value)}
-                            className="absolute inset-0 cursor-pointer opacity-0"
+                            className="absolute -inset-px size-[calc(100%+2px)] cursor-pointer opacity-0"
                           >
                             {(Object.keys(KIND_NAME) as (keyof typeof KIND_NAME)[]).map((k) => (
                               <option key={k} value={k}>
@@ -607,9 +628,12 @@ export function WorkoutScreen({
                           disabled={!prev || row.done}
                           aria-label={prev ? `Use last time's ${setText(prev)}` : "Nothing last time"}
                           onClick={() => prev && patchSet(ex.id, row.id, { load: prev.load != null ? String(prev.load) : "", reps: String(prev.reps), rpe: prev.rpe != null ? String(prev.rpe) : "" })}
-                          className="flex h-11 min-w-0 items-center text-left text-[0.8125rem] text-ink-muted tabular-nums"
+                          className="flex h-11 min-w-0 items-center gap-1 text-left text-[0.8125rem] text-ink-muted tabular-nums @max-[20.5rem]:order-last @max-[20.5rem]:col-span-full @max-[20.5rem]:pl-1 @max-[20.5rem]:text-meta"
                           {...SENSITIVE}
                         >
+                          <span aria-hidden="true" className="hidden shrink-0 @max-[20.5rem]:inline">
+                            Last time:
+                          </span>
                           <span className="truncate">{prev ? setText(prev, true) : "–"}</span>
                         </button>
                         {f.load_unit !== null && f.load_unit !== undefined ? (
@@ -650,14 +674,14 @@ export function WorkoutScreen({
                           aria-label={row.done ? `Untick set ${label}` : `Tick set ${label}`}
                           aria-pressed={row.done}
                           onClick={() => tick(ex, i)}
-                          className={`grid size-11 place-items-center rounded-md ${row.done ? "bg-accent text-on-accent" : "bg-elevated text-ink-muted"}`}
+                          className={`grid h-11 w-full place-items-center rounded-md border ${row.done ? "border-accent bg-accent text-on-accent" : "border-control text-ink"}`}
                         >
                           <CheckIcon size={18} />
                         </button>
                       </div>
                       </SwipeToRemove>
                       {problem?.row === row.id && (
-                        <p role="alert" className="px-1 pt-1 text-sm text-danger">
+                        <p role="alert" className="px-1 pt-1 text-meta text-danger">
                           {problem.text}
                         </p>
                       )}
@@ -672,7 +696,7 @@ export function WorkoutScreen({
                     type="button"
                     aria-label={`Remove the last set of ${name(ex.exercise)}`}
                     onClick={() => removeSet(ex, ex.sets[ex.sets.length - 1])}
-                    className="flex min-h-11 items-center justify-center gap-1 rounded-md bg-elevated px-4 text-sm font-semibold text-ink-muted"
+                    className="flex min-h-11 items-center justify-center gap-1 rounded-md border border-control px-4 text-meta font-medium text-ink"
                   >
                     <MinusIcon size={16} /> Set
                   </button>
@@ -681,7 +705,7 @@ export function WorkoutScreen({
                   type="button"
                   disabled={ex.sets.length >= 30}
                   onClick={() => addSet(ex)}
-                  className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md bg-elevated text-sm font-semibold text-accent disabled:opacity-40"
+                  className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md border border-control text-meta font-medium text-ink disabled:border-line disabled:text-faint"
                 >
                   <PlusIcon size={16} /> Add set
                 </button>
@@ -690,9 +714,10 @@ export function WorkoutScreen({
           ))}
         </div>
 
-        <Button variant="outline" onClick={() => setAdding(true)} className="mt-8 w-full border-dashed">
+        <Button variant="outline" onClick={() => setAdding(true)} className="mt-8 w-full">
           <PlusIcon size={16} /> Add exercise
         </Button>
+        </div>
       </div>
 
       {/* Bottom: Undo, then the rest timer, above the home indicator. */}
@@ -735,7 +760,7 @@ export function WorkoutScreen({
               data-leaving={restShown.leaving ? "" : undefined}
               aria-hidden={restShown.leaving || undefined}
               inert={restShown.leaving}
-              className={`pointer-events-auto mx-auto w-full max-w-content overflow-hidden rounded-lg bg-surface shadow-sheet ${FLOAT_MOTION} ${restShown.leaving ? FLOAT_GONE : ""}`}
+              className={`pointer-events-auto mx-auto w-full max-w-content overflow-hidden rounded-lg border border-line bg-elevated shadow-sheet ${FLOAT_MOTION} ${restShown.leaving ? FLOAT_GONE : ""}`}
             >
               {/* Full width, shrunk with scaleX: a transform, so the second-by-second step needs no layout. */}
               <div
@@ -743,23 +768,23 @@ export function WorkoutScreen({
                 className="h-1 w-full origin-left bg-accent transition-transform duration-1000 ease-linear"
                 style={{ transform: `scaleX(${Math.max(0, Math.min(1, shownLeft / restShown.shown.total))})` }}
               />
-              <div className="flex items-center gap-1 px-2 py-2">
+              <div className="flex flex-wrap items-center gap-1 px-2 py-2">
                 <p className="min-w-0 flex-1 pl-2 text-sm">
                   {shownLeft > 0 ? (
                     <>
                       Rest <span className="text-lg font-semibold tabular-nums">{clock(shownLeft)}</span>
                     </>
                   ) : (
-                    <span className="font-semibold text-accent">Rest is over. Next set.</span>
+                    <span className="font-semibold">Rest is over. Next set.</span>
                   )}
                 </p>
-                <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 rounded-md px-2 text-sm font-semibold tabular-nums">
+                <button type="button" onClick={() => changeRest(-15)} aria-label="15 seconds less rest" className="min-h-11 min-w-11 rounded-md px-2 text-meta font-semibold tabular-nums">
                   −15
                 </button>
-                <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 rounded-md px-2 text-sm font-semibold tabular-nums">
+                <button type="button" onClick={() => changeRest(15)} aria-label="15 seconds more rest" className="min-h-11 min-w-11 rounded-md px-2 text-meta font-semibold tabular-nums">
                   +15
                 </button>
-                <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-sm font-semibold text-accent">
+                <button type="button" onClick={() => setRest(null)} className="min-h-11 rounded-md px-3 text-meta font-semibold text-ink">
                   Skip
                 </button>
               </div>
@@ -811,7 +836,7 @@ export function WorkoutScreen({
             <li className="px-2 py-3 text-sm text-ink-muted">No exercises in this log form yet. Type a name to make one.</li>
           )}
           {more.length > 0 && onCreate && (
-            <li className="px-2 pt-3 pb-1 text-meta font-semibold text-ink-muted uppercase" aria-hidden="true">
+            <li className="section-label px-2 pt-3 pb-1" aria-hidden="true">
               More from your exercises
             </li>
           )}
@@ -832,7 +857,7 @@ export function WorkoutScreen({
             ))}
         </ul>
         {canCreate && (
-          <Button variant="outline" onClick={() => create()} disabled={creating} className="justify-start border-dashed">
+          <Button variant="outline" onClick={() => create()} disabled={creating} className="justify-start">
             <PlusIcon size={16} /> {creating ? "Saving" : `Make “${query.trim()}”`}
           </Button>
         )}

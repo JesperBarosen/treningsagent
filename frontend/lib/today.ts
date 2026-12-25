@@ -106,6 +106,22 @@ export function comingUp(plan: Plan | null, today: string, now: TodayPlan, count
     .slice(0, count);
 }
 
+/** "Tomorrow: strength, 40 minutes.": what the plan has next, after a session.
+ *  Null when there is nothing more. */
+export function nextUp(plan: Plan | null, today: string): string | null {
+  if (plan?.status !== "active") return null;
+  const [s] = plan.sessions
+    .filter((p) => p.date >= today && counts(p) && p.state !== "done" && p.state !== "paused")
+    .sort((a, b) => a.date.localeCompare(b.date) || a.slot - b.slot);
+  if (!s) return null;
+  const days = daysUntil(s.date, today);
+  const when = days === 0 ? "Later today" : days === 1 ? "Tomorrow" : days < 7 ? weekday(s.date) : shortDay(s.date);
+  const title = s.title.charAt(0).toLowerCase() + s.title.slice(1);
+  const t = s.target ?? {};
+  const amount = s.sport === "running" && t.distance_km ? `${t.distance_km} km` : t.duration_min ? `${t.duration_min} minutes` : null;
+  return `${when}: ${[title, amount].filter(Boolean).join(", ")}.`;
+}
+
 /** The rest of the target, under Today's numbers: its workout, climbs, the log
  *  form's values and a distance that is no run. Minutes, effort and a run's
  *  kilometres are the numbers above it. "Easy" says nothing new about an easy run. */

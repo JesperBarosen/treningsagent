@@ -157,10 +157,10 @@ describe("the Log form opened from a draft", () => {
     render(<LogView />);
 
     expect(await screen.findByText(/Filled in from the coach/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/duration/i)).toHaveValue(45);
+    expect(screen.getByLabelText("Time (min)")).toHaveValue("45");
     expect(screen.getByLabelText(/^date/i)).toHaveValue("2026-11-13"); // not today
 
-    await user.click(screen.getByRole("button", { name: "Log session" }));
+    await user.click(screen.getByRole("button", { name: /^Save the/ }));
     expect(api.createSession).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-13", duration_min: 45 }));
     expect(drafts.takeSavedDraft()).toEqual({ ref, session: SAVED });
     expect(drafts.peekDraftForForm()).toBeNull(); // used once
@@ -172,7 +172,7 @@ describe("the Log form opened from a draft", () => {
     const user = userEvent.setup();
     render(<LogView />);
     expect(await screen.findByLabelText(/Elevation gain/)).toHaveValue(300);
-    await user.click(screen.getByRole("button", { name: "Log session" }));
+    await user.click(screen.getByRole("button", { name: /^Save the/ }));
     expect(api.createSession).toHaveBeenCalledWith(expect.objectContaining({ elevation_m: 300 }));
   });
 

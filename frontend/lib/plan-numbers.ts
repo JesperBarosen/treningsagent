@@ -40,7 +40,7 @@ export function sessionFacts(s: Counted): { value: string; label: string }[] {
 }
 
 /** "57 min", "1 h 51": a time in a short line. */
-function shortTime(min: number): string {
+export function shortTime(min: number): string {
   if (min < 60) return `${min} min`;
   const m = min % 60;
   return `${Math.floor(min / 60)} h${m ? ` ${String(m).padStart(2, "0")}` : ""}`;
@@ -126,6 +126,34 @@ export function longRange(from: string, to: string): string {
 export function longDay(iso: string): string {
   const d = parseDay(iso);
   return `${d.toLocaleDateString("en-GB", { weekday: "long" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "long" })}`;
+}
+
+// --- One week, day by day, for the summary -------------------------------------
+
+export type WeekDays = {
+  unit: Unit;
+  /** What is logged, and what the plan has for the whole week (null without one). */
+  done: number;
+  planned: number | null;
+  days: { date: string; done: number; /** Still to come. */ ahead: number }[];
+};
+
+/** The week that holds `date`, in kilometres of running or in minutes of everything. */
+export function weekByDay(plan: Plan | null, sessions: Session[], date: string, today: string, unit: Unit): WeekDays {
+  const monday = parseDay(weekStart(date));
+  const dates = Array.from({ length: 7 }, (_, i) => toIso(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)));
+  const mine = plan?.status === "active" ? plan.sessions.filter((s) => dates.includes(s.date) && s.state !== "paused") : [];
+  const of = (list: PlannedSession[]) => planned(list)[unit === "km" ? "km" : "minutes"];
+  const days = dates.map((d) => ({
+    date: d,
+    done: round(
+      sessions
+        .filter((s) => s.date === d)
+        .reduce((sum, s) => sum + (unit === "minutes" ? s.duration_min : s.sport === "running" ? (s.distance_km ?? 0) : 0), 0),
+    ),
+    ahead: d < today ? 0 : of(mine.filter((s) => s.date === d && s.state !== "done")),
+  }));
+  return { unit, done: round(days.reduce((sum, d) => sum + d.done, 0)), planned: of(mine) || null, days };
 }
 
 // --- The last weeks, for Today -------------------------------------------------

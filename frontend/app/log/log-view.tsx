@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { asSession } from "@/components/draft-card";
 import { RefreshIcon } from "@/components/icons";
 import { takeRepeatIntent } from "@/components/log-shortcuts";
 import { SessionSummary } from "@/components/session-summary";
 import { SessionForm } from "@/components/session-form";
 import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/states";
+import { Button, ButtonLink } from "@/components/states";
 import { answeredElsewhere } from "@/lib/card-check";
 import { createSession, getSessions, type Session, type Sport } from "@/lib/api";
 import {
@@ -17,9 +18,12 @@ import {
   reportDraftSaved,
   subscribeChatDrafts,
 } from "@/lib/chat-drafts";
+import { isDemoPath } from "@/lib/demo/mode";
 import { todayIso } from "@/lib/format";
 import { clearPlannedForForm, parseHandedPlanned, peekPlannedForForm, subscribeLogPlanned } from "@/lib/log-planned";
 import { plannedAsSession, plannedName } from "@/lib/plans";
+
+const NOTE = "mt-3 border-t border-line-strong pt-3";
 
 /** The Log tab: the form, plus "Repeat last session" once history has loaded.
  *  Opened from a chat draft's Review button, it starts prefilled with the
@@ -31,11 +35,15 @@ export function LogView() {
   const [last, setLast] = useState<Session | null>(null);
   const [template, setTemplate] = useState<Session | undefined>(undefined);
   const [formKey, setFormKey] = useState(0);
+  // "Run, today", from the form.
+  const [title, setTitle] = useState<string | null>(null);
+  const demo = isDemoPath(usePathname() ?? "");
+  // Repeat, Clear and Log another go away when they are tapped: the focus starts over at the top.
+  const page = useRef<HTMLDivElement>(null);
+  const toForm = () => requestAnimationFrame(() => page.current?.focus());
   const [logged, setLogged] = useState<Session | null>(null);
   // The sport picked in the form, once it differs from the planned session's.
   const [pickedSport, setPickedSport] = useState<Sport | null>(null);
-  // The last 8 weeks, for the summary's wins.
-  const [history, setHistory] = useState<Session[]>([]);
   // The coach's draft was answered on another device before this Save.
   const [stale, setStale] = useState(false);
   // That draft's form, without the hand-off: what the user typed stays in it.
@@ -54,7 +62,6 @@ export function LogView() {
     const controller = new AbortController();
     getSessions(56, controller.signal)
       .then((sessions) => {
-        setHistory(sessions);
         const latest = sessions.at(-1) ?? null; // oldest first
         setLast(latest);
         // The Coach's "Repeat" shortcut (N3) opens the form prefilled with it.
@@ -81,65 +88,83 @@ export function LogView() {
   const key = handed ? `draft-${handed.ref.key}` : planned ? `planned-${planned.id}` : (kept?.key ?? `form-${formKey}`);
 
   return (
-    <div className="pb-12">
-      <PageHeader title="Log a session" back="/" />
-      <div className="flex items-end justify-between gap-4">
-        {last && (
+    <div className="mx-auto max-w-content pb-12">
+      {logged && (
+        // The form waits behind "Log another".
+        <SessionSummary
+          session={logged}
+          today={todayIso()}
+          onAnother={() => {
+            setLogged(null);
+            restart();
+            toForm();
+          }}
+        />
+      )}
+
+      <div ref={page} tabIndex={-1} className={`outline-none ${logged ? "hidden" : ""}`}>
+        <PageHeader
+          title={title ?? "Log a session"}
+          back="/"
+          actions={
+            // The demo's coach answers a script, so it can't log for you.
+            !demo && (
+              <ButtonLink href="/coach" variant="text">
+                Tell the coach
+              </ButtonLink>
+            )
+          }
+        />
+        {/* It starts the form over, so it is there before anything is chosen. */}
+        {last && (!title || stale) && (
           <Button
             variant="text"
             onClick={() => {
-              setLogged(null);
               restart(last);
+              toForm();
             }}
-            className="-mr-3"
+            className="-ml-3"
           >
             <RefreshIcon size={16} />
             Repeat last session
           </Button>
         )}
+
+        {handed && (
+          <p role="status" className={NOTE}>
+            Filled in from the coach. Check the details, then save.
+          </p>
+        )}
+
+        {stale && (
+          <p role="alert" className={NOTE}>
+            This draft was already answered on another device, so nothing was saved now. What you typed is
+            still here. Log it only if the session is not in Sessions already.
+          </p>
+        )}
+
+        {planned && (
+          <div role="status" className={`${NOTE} flex flex-wrap items-center gap-x-3`}>
+            <p className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
+              {otherSport
+                ? `Planned: ${plannedName(planned, today)}. Logged as another sport, it won't count for it.`
+                : `Planned: ${plannedName(planned, today)}. Filled in from its target. Change anything you did differently.`}
+            </p>
+            <Button
+              variant="text"
+              className="-mr-3 shrink-0"
+              onClick={() => {
+                restart();
+                toForm();
+              }}
+            >
+              Clear
+            </Button>
+          </div>
+        )}
       </div>
 
-      {handed && (
-        <p role="status" className="mt-4 rounded-md bg-sunken px-4 py-3 text-sm">
-          Filled in from the coach. Check the details, then save.
-        </p>
-      )}
-
-      {stale && (
-        <p role="alert" className="mt-4 rounded-md bg-sunken px-4 py-3 text-sm">
-          This draft was already answered on another device, so nothing was saved now. What you typed is
-          still here. Log it only if the session is not in Sessions already.
-        </p>
-      )}
-
-      {planned && (
-        <div role="status" className="mt-4 flex items-center gap-3 rounded-md bg-sunken px-4 py-2 text-sm">
-          <p className="min-w-0 flex-1">
-            {otherSport
-              ? `Planned: ${plannedName(planned, today)}. Logged as another sport, it won't count for it.`
-              : `Planned: ${plannedName(planned, today)}. Filled in from its target. Change anything you did differently.`}
-          </p>
-          <Button variant="text" className="-mr-2 shrink-0" onClick={() => restart()}>
-            Clear
-          </Button>
-        </div>
-      )}
-
-      {logged && (
-        // The summary after a save (Summary.dc.html): the form waits behind "Log another".
-        <SessionSummary
-          session={logged}
-          history={history}
-          today={todayIso()}
-          onAnother={() => {
-            setLogged(null);
-            restart();
-          }}
-        />
-      )}
-
-      {/* The one card on the page: the form, flat on the surface colour. */}
-      <div data-testid="log-form" className={`mt-4 rounded-lg bg-surface p-4 ${logged ? "hidden" : ""}`}>
+      <div data-testid="log-form" className={`mt-4 ${logged ? "hidden" : ""}`}>
         <SessionForm
           key={key}
           session={prefill}
@@ -147,6 +172,7 @@ export function LogView() {
           stickySubmit
           startWorkout
           onSportChange={setPickedSport}
+          onTitle={setTitle}
           onSubmit={async (input) => {
             setStale(false);
             if (handed && (await answeredElsewhere(handed.ref, "drafts"))) {
@@ -160,7 +186,6 @@ export function LogView() {
             const saved = await createSession(counts ? { ...input, planned_id: planned.id! } : input);
             if (handed) reportDraftSaved(handed.ref, saved);
             setLogged(saved);
-            setHistory((h) => [...h, saved]);
             setLast(saved);
             restart();
           }}
