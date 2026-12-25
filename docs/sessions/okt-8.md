@@ -9,7 +9,7 @@ Updated 25 December 2026, 20:10. All six design branches are done. Nothing is pu
 
 | Order | Branch | Advice | Why | Starts from | Migration |
 | --- | --- | --- | --- | --- | --- |
-| 1 | feat/landing-page | Merge | The whole design in one PR. It holds the five other design branches. All checks and the layout suite pass, also on a test merge with session 7. The last fix (318721b) is not reviewed | fix/card-without-a-call | none |
+| 1 | feat/landing-page | Merge | The whole design in one PR. It holds the five other design branches. All checks and the layout suite pass, also on a test merge with session 7. The last fix (318721b) is reviewed too, with no finding | fix/card-without-a-call | none |
 | 2 | chore/okt-waiting | Merge | One rule in the okt skill and one line in the playbook. Docs only | origin/main | none |
 | 3 | okt/8 | Merge | The record of the session | origin/main | none |
 
@@ -20,7 +20,9 @@ Updated 25 December 2026, 20:10. All six design branches are done. Nothing is pu
 - **`okt/8` with `okt/7`:** seven record files: `docs/results.md`, `docs/sessions/log.md`, `docs/sessions/branches.md`, and in `docs/sessions/data/` the files `branches.jsonl`, `sessions.jsonl`, `findings.jsonl` and `finding-labels.json`. Keep both sides, session 7 before session 8. In `docs/results.md`, session 8 stands above session 7, and the line "Updated" is the one of session 8, without its sentence about `okt/7`.
 - **The research branch `feat/research-batch-3` with this design and session 7:** `README.md` (the number of eval cases) and `backend/evals/explore.py`. Merge the research after both.
 
-New questions:
+**Your answers, 25 December:** 1. One PR for the design. 2. No, a break that starts must not add a week. A small fix later, not now. 3. Yes, fix sign out with no network before friends use the app, in its own branch in session 9.
+
+New questions (all answered above):
 1. One PR for the design, or six? Pick: one, because six merges put a half new app in production. The commits stay, so the history shows the steps.
 2. A break that starts can add a week to "weeks on plan" (old rule, `frontend/lib/streak.ts`). Is that right? Pick: no, a week with a break should not change the number. A small branch later.
 3. Sign out with no network keeps the session on the device (older than this session). Fix it before you show the app to strangers? Pick: yes, in a small branch of its own, because it touches sign-in.
@@ -43,7 +45,7 @@ New questions:
 
 **The reviewer:** 11 runs, 39 minutes, $24 of $160 at list prices (15 %). It found 30 must-fix faults, and all are fixed. None was withdrawn, so all count as real. It also wrote 31 considers. About $0.80 for each must-fix fault. In session 6 it was 29 faults for $20. `qa` cost $18 (11 %) and failed 12 criteria. All prices are list prices, and nobody paid them.
 
-**The third review of the landing page** was not in the plan. The last two fix commits touched sign-in, so I had the last version reviewed. It took 2 minutes and found one real fault (R6): when a save was answered after you left Log, the menu went away on the next page. It is fixed with a test that failed before. Nobody reviewed that fix. It moves one attribute.
+**The third review of the landing page** was not in the plan. The last two fix commits touched sign-in, so I had the last version reviewed. It took 2 minutes and found one real fault (R6): when a save was answered after you left Log, the menu went away on the next page. It is fixed with a test that failed before. A fourth review, of only that fix and its test, came after this report and is not in the numbers above: 0 must fix, 0 consider (`frontend/.qa/feat-landing-page/reviewer-4.md`). The return to Log on the real build was checked once by hand, and no suite covers it.
 
 **Why the limit in cut.ts changed, and changed back:** the test says that a short text of up to 24 characters may not end in "…". One name of a log form had 24 characters and did not fit beside its label. I lowered the limit to 23 to get the test green. That was wrong: the rule had not changed. The limit is 24 again, and a name on Log forms now goes over more than one line.
 
@@ -62,7 +64,7 @@ New questions:
 - With the eye on, lines about a moved session stay readable (old). A bare "L2" with no other sign of a rule still shows.
 - An account with no session in 366 days sees the intro on a new device. A person who chose Alpenglød by hand gets Mist, because the old app never stored that choice.
 - The design does not use photos, sharing, GPS or live pace, as you asked.
-- Not reviewed: the fixes after the last review of each branch (bc40a8c, 5670392, 8a45283, 0e1c65a, ae95f60, 855bc5c, 318721b). Each has a test, and `qa` or the full suite ran after it.
+- Not reviewed: the fixes after the last review of each branch (bc40a8c, 5670392, 8a45283, 0e1c65a, ae95f60, 855bc5c). Each has a test, and `qa` or the full suite ran after it.
 
 **Three questions an interviewer could ask you**
 1. "You have 8 palettes in dark and light. How do you know that all text is readable?" Answer: `frontend/e2e/layout/sweep.ts`. It measures the drawn colours in the browser on 22 pages, and a test plants a fault of each kind to prove that it finds them.
@@ -366,7 +368,7 @@ Fixed ceilings: 89 % of the week and $0 of API credit.
 - Evidence: npm test 1661, pytest 2642 passed and 274 skipped, typecheck, lint, build and layout 390 passed on 7317329; the same on the test merge with 318721b (see "The report"). e2e/kept 2 passed. frontend/.qa/feat-landing-page/{reviewer.md,reviewer-2.md,reviewer-3.md,qa.md,parity.md,checks,shots,lighthouse}
 - Rounds: 2 after reviews, 1 after qa, and one small fix after the third review; failed first time: X3, E1, E4 (qa). Findings: reviewer 4 must-fix + 3 consider, 1 + 2, 1 + 0; qa 3 FAIL + 6 also seen.
 - Considers: 5 written; fixed N1 to N4; left N5 (it changes a Supabase call, which the contract forbids here).
-- Not reviewed: 318721b (R6). Its test in session.layout.ts failed before it. On the real build, leaving Log during a save keeps the menu, and Log then shows the summary.
+- 318721b (R6): reviewed alone in run 4, no finding. Its test in session.layout.ts failed before it. On the real build, leaving Log during a save keeps the menu, and Log then shows the summary.
 - Choices: O1 (a link to how it is built) and O2 (a preview picture) are built. "Forgot password" opens the email link, because the app has no reset mail.
 - Lighthouse: 96 / 96 / 96 (morning), 92 and 91 as medians (evening, a slower PC); accessibility 100, layout shift 0.
 - Stale memory: none reported.
