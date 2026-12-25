@@ -21,21 +21,23 @@ categories: [concurrent]
 recommended: false
 summary: >
   Pooled trials on running economy, the oxygen a runner uses at a given speed. Heavy
-  strength training improved it a little on average, and the gain was seen above 12
+  strength training improved it a little on average, and the whole gain was above 14.5
   km/h. Jump training improved it a little at 12 km/h and slower. Both speed findings
   are subgroup results.
 why_recommended: >
   It splits the effect by running speed, which matters for recreational runners.
 limits: >
   It measures running economy, not race times. The speed split compares studies, not
-  runners drawn into groups, and heavy training above 12 km/h was tested in 3 groups
-  only. Same authors and mostly the same trials as llanos-lagos-2024-performance. The
+  runners drawn into groups. For heavy training the gain above 12 km/h and the gain above
+  14.5 km/h are the same five results from 3 studies, and the five results at 11.5-14.5
+  km/h all come from the group at 12 km/h or slower, so 12-14.5 km/h is almost untested.
+  For jumps, the split in three is clear only below 11.5 km/h. Same authors and mostly the same trials as llanos-lagos-2024-performance. The
   abstract and the tables print different p-values for one subgroup.
 claims:
   - id: c1
-    text: "Heavy strength training improved running economy a little on average (effect size 0.27). The gain was seen at speeds above 12 km/h (faster than 5:00 per km), from only three groups, and there was no clear effect at 12 km/h and slower."
-    numbers: {effect_size: 0.266, effect_above_12_kmh: 0.713, effect_up_to_12_kmh: 0.06, groups_above_12_kmh: 3}
-    context: "From a meta-analysis of controlled trials in middle- and long-distance runners, moderately to highly trained; heavy lifting (80% of one-rep max or more) was tested in 11 trials with 206 runners. Running economy is the oxygen used at a set speed, not a race result."
+    text: "Heavy strength training improved running economy a little on average (effect size 0.27). The whole gain was at speeds above 14.5 km/h (faster than about 4:08 per km), from only three studies. There was no effect at 11.5-14.5 km/h and no clear effect at slower speeds. This split is a subgroup finding, so it is a hint and not proof."
+    numbers: {effect_size: 0.266, effect_above_14_5_kmh: 0.713, effect_11_5_to_14_5_kmh: -0.059, p_11_5_to_14_5_kmh: 0.782, effect_below_11_5_kmh: 0.136, studies_above_14_5_kmh: 3}
+    context: "From a meta-analysis of controlled trials in middle- and long-distance runners, moderately to highly trained; heavy lifting (80% of one-rep max or more) was tested in 11 trials with 206 runners. Running economy is the oxygen used at a set speed, not a race result. The tests at 11.5-14.5 km/h were at about 12 km/h."
     where: "Results, Main Effects; Table 5"
     categories: [concurrent]
     supports_rules: []

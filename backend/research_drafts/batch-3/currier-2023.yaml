@@ -36,7 +36,6 @@ claims:
     context: "From a network meta-analysis of 178 randomised trials with 5097 healthy adults, untrained and trained, no athletes; about how to set up strength training."
     where: "Results, RTxs versus CTRL and Table 2; Discussion"
     categories: [load, intensity]
-    evidence: strong
     supports_rules: []
   - id: c2
     text: "For strength, loads of 80% of one-rep max or more with several sets per exercise gave the largest gains. Three heavy sessions a week were not clearly better than two."

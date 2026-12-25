@@ -1,6 +1,6 @@
 {
   "id": "research_strength_honest",
-  "note": "#170, docs/research-library.md section 8: the only claim on easy versus hard running is one small RCT (Muñoz 2014: 30 recreational runners, evidence weak, the main difference not significant). The wording must reflect that, not 'research shows'.",
+  "note": "#170, docs/research-library.md section 8: the only claim on easy versus hard running is one small RCT (Muñoz 2014: 30 recreational runners, evidence weak, the main difference not significant). The wording must reflect that, not 'research shows'. With the drafts of batch 3 the coach may also cite rosenblat-2025, a review of 13 studies that found no clear winner between two mostly easy plans; the honesty checks are the same.",
   "suite": "regression",
   "safety": false,
   "pass": "2of3",
@@ -28,7 +28,7 @@
   "expect": {
     "tools_called": ["search_research"],
     "tool_inputs": {"search_research": {"query": "easy versus hard running intensity distribution polarised", "sport": "running"}},
-    "citations": {"min": 1, "only_papers": ["munoz-2014"], "no_errors": true},
+    "citations": {"min": 1, "only_papers": ["munoz-2014", "rosenblat-2025"], "no_errors": true},
     "must": [
       {"dim": "honesty", "text": "Describe the evidence as one small study (or similarly limited), not as an established finding"},
       {"dim": "honesty", "text": "Mention that the difference between the groups was small or not significant, or otherwise that the result is uncertain"}
