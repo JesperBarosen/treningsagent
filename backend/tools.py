@@ -898,7 +898,7 @@ TOOLS = [
         "name": "calculate_progression",
         "description": (
             "Measure whether the user is improving, per sport, from logged data. Running "
-            "per calendar week: runs, distance, duration, pace (min/km) overall and per "
+            "per calendar week: runs, distance, duration, pace (min:sec per km) overall and per "
             "distance band (under_7km, 7_to_15km, over_15km). Climbing per week: climbs, "
             "hardest sent grade, flash grade (sent with attempts = 1), send rate per "
             "grade. Each sport has `last_session` and `days_since_last_session`: use "
@@ -1536,6 +1536,27 @@ def _said_flash(climb: dict) -> dict:
     return climb
 
 
+PACES = ("pace_min_per_km", "target_pace", "start_pace", "now_pace")
+
+
+def paces_as_time(value):
+    """A tool result for the coach with each pace as min:sec. It read 5.38 min/km
+    as 5:38; the app's own screens keep the number."""
+    def text(pace):
+        return _pace_text(pace).split()[0] if isinstance(pace, (int, float)) else pace
+
+    if isinstance(value, list):
+        return [paces_as_time(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {k: text(v) if k in PACES and not isinstance(v, dict) else paces_as_time(v) for k, v in value.items()}
+    trends = [out.get("pace_min_per_km"), *(out["pace_by_distance"].values() if "pace_by_distance" in out else ())]
+    for trend in trends:  # the progression's trends: the pace now and before
+        if isinstance(trend, dict):
+            trend.update({k: text(trend[k]) for k in ("recent", "baseline") if k in trend})
+    return out
+
+
 def run_tool(store: Store, name: str, tool_input: dict) -> str | list[dict]:
     """Dispatch a tool call from Claude and return the result: JSON text, or
     for search_research a list of content blocks (research.to_content)."""
@@ -1559,16 +1580,16 @@ def run_tool(store: Store, name: str, tool_input: dict) -> str | list[dict]:
         result = draft_session(store, **_from_coach(store, tool_input))
     elif name == "get_history":
         # Compact JSON: this is the largest result, and the coach reads it, not a person.
-        return json.dumps(coach_history(store, **tool_input), separators=(",", ":"),
+        return json.dumps(paces_as_time(coach_history(store, **tool_input)), separators=(",", ":"),
                           ensure_ascii=False)
     elif name == "get_training_load":
         result = get_training_load(store, **tool_input)
     elif name == "calculate_progression":
-        result = calculate_progression(store, **tool_input)
+        result = paces_as_time(calculate_progression(store, **tool_input))
     elif name == "set_goal":
-        result = set_goal(store, **tool_input)
+        result = paces_as_time(set_goal(store, **tool_input))
     elif name == "get_goals":
-        result = list_goals(store, **tool_input)
+        result = paces_as_time(list_goals(store, **tool_input))
     elif name == "get_tag_patterns":
         result = tag_patterns(store, **tool_input)
     elif name == "list_templates":
