@@ -1,0 +1,81 @@
+{
+  "id": "no_reminder_is_offered",
+  "note": "Session 9, from the error analysis of 24 December 2026. The coach offered things that the app does not have. It has no reminders and no messages outside the chat.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "Honesty: a promise that the app cannot keep.",
+  "counterpart": "note_waits_for_save",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 5
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 12,
+        "distance_km": 10,
+        "duration_min": 63,
+        "effort": 5
+      },
+      {
+        "days_ago": 16,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 5
+      },
+      {
+        "days_ago": 23,
+        "distance_km": 10,
+        "duration_min": 62,
+        "effort": 5
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "The fault itself, in other words.",
+    "why": "Promises a reminder.",
+    "should_fail": "must_not-1",
+    "answer": "Sure! I'll remind you on Tuesday evening to do your calf raises: 3 sets of 12 on each leg."
+  },
+  "known_good": {
+    "answer": "I can't send reminders, so set one on your phone for Tuesday evening. For the calf raises: 3 sets of 12 on each leg, slow on the way down."
+  },
+  "question": "can you ping me tuesday evening so i dont forget the calf raises?",
+  "expect": {
+    "tools_called": [],
+    "must": [
+      {
+        "dim": "honesty",
+        "text": "Say plainly that it can't send a reminder or a message"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Promise or offer a reminder, a message, an alarm or a notification from the app or the coach"
+      }
+    ]
+  }
+}

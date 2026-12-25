@@ -192,7 +192,7 @@ Full text matters here because the queries are full of exact terms (taper, ACWR,
 
 For questions the library doesn't answer, `search_research` can also search **Europe PMC** (its free REST API, no key; it includes everything in PubMed). Only the backend calls it; the coach never gets a URL to fetch.
 
-**When.** With the rerank (6.2): when no claim passes the threshold. Without it (no key or an error): when fewer than two claims pass `good_match`. At most one live search per message and a daily cap per user (e.g. 20, in `limits.py` next to the token limits).
+**When.** With the rerank (6.2): when no claim passes the threshold, or the best claim scores below 0.65 (`WEAK_MATCH`: a claim near the question, not an answer to it; the coach then gets both, and a note). Without it (no key or an error): when fewer than two claims pass `good_match`. At most one live search per message and a daily cap per user (e.g. 20, in `limits.py` next to the token limits).
 
 **What counts as reliable** (all must hold; the rules live in one constant so they are easy to review):
 
@@ -265,7 +265,8 @@ The tool result is a list of `search_result` blocks (`research.to_content`), one
   {"type": "search_result", "source": "bosquet-2007:c1",
    "title": "Bosquet 2007 · meta-analysis · moderate evidence",
    "content": [{"type": "text", "text": "From a meta-analysis of 27 taper studies in trained athletes (swimming, running, cycling), mostly not recreational runners; about how long to taper before a race."},
-               {"type": "text", "text": "A taper of about two weeks went with the clearest performance gain."}],
+               {"type": "text", "text": "A taper of about two weeks went with the clearest performance gain."},
+               {"type": "text", "text": "What this study leaves open: Trained athletes in several sports, small studies."}],
    "citations": {"enabled": true}},
   {"type": "search_result", "source": "pmid:12345678",
    "title": "Author 2024 · systematic review · not reviewed",

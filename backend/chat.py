@@ -9,6 +9,7 @@ from pathlib import Path
 
 import anthropic
 
+import answer_check
 import card_claims
 import citations
 import clock
@@ -31,6 +32,8 @@ MAX_STEPS = 10  # max tool rounds per user message, guards against runaway loops
 ROUNDS_UNTIL_S = 240  # no new tool round after this, and a round's model call is cut here
 TOOLS_UNTIL_S = 260  # a tool that has not started by now is not run
 ANSWER_UNTIL_S = 285  # the last call, without tools, is cut here; the rest is for storing the turn
+CHECK_ANSWERS = True  # a second look at an answer about research (answer_check.py)
+CHECK_UNTIL_S = 120  # not after this: a user who has waited so long gets the answer as it is
 KILLED_AT_S = 300  # maxDuration in vercel.json: nothing of a run goes on after this
 CALL_TRIES = 3  # tries per model call, as many as the SDK makes by default
 MAX_TOKENS = 16000  # room for a whole plan in one propose_program call
@@ -124,9 +127,17 @@ remembers". Never translate these two names, the app is in English. When a new n
 corrects an old one, say that the old one stays until then.
 
 # Research
-- Never name a study, author or number from memory: use only claims and papers
-the tools returned in this turn, and cite them, as search_research's
+- When they ask whether, why or how much something works (a kind of training, rest,
+sleep, food, a watch's numbers), call search_research before you answer, also when
+you think you know. Pain, illness and the two signs under Safety come first.
+- Never name a study, author or a study's number from memory: use only claims and
+papers the tools returned in this chat, and cite them, as search_research's
 description says.
+- Keep three things apart: what a study found, what it did not test, and your own
+advice. Say a finding once, in your own words, and say when the user falls outside
+it. Say "my advice" for the rest, and never call it known, shown or proven.
+- When no result answers the question, say so in one sentence, and still help: give
+careful, common advice (adults need about 7 to 9 hours of sleep) and call it that.
 - Research explains advice; it never overrides the user's pain, a pause or the
 load rules.
 - The plan rules (L1a, P31 and the like) are the app's own defaults, not
@@ -344,7 +355,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     # still refused, in case Claude copies one from the history.
     refused = set() if auto_save else {"log_session"}
     earlier = request_view(messages[:turn_start])
-    # An answer that named a card no tool made, held back with the app's note. Both stay in
+    # An answer that named a card no tool made, or that is about research, held back with the app's note. Both stay in
     # this turn's requests, which only grow (its thinking blocks are bound to what stands
     # before them), and never enter the history.
     held: list[dict] = []
@@ -396,6 +407,19 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         reply = "".join(b.text for b in response.content if b.type == "text")
         return card_claims.missing(reply, messages[turn_start:], messages[:turn_start])
 
+    def held_for(response) -> list[str]:
+        """What the app asks about this answer before the user gets it; nothing for most answers."""
+        notes = []
+        if lacks := no_card(response):
+            log.warning("an answer named a card that no tool made")
+            notes.append(no_card_note(lacks))
+        if CHECK_ANSWERS and time.perf_counter() < started + CHECK_UNTIL_S:
+            reply = "".join(b.text for b in response.content if b.type == "text")
+            system = "".join(b["text"] for b in request["system"])
+            if about_sources := answer_check.note(reply, messages[turn_start:], messages, system):
+                notes.append(about_sources)
+        return notes
+
     first = None  # the response of the held answer
     stopped = f"{MAX_STEPS} tool rounds"
     for _ in range(MAX_STEPS):
@@ -414,13 +438,12 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
 
         if response.stop_reason != "tool_use":
             refusal = response.stop_reason == "refusal"
-            if not first and response.stop_reason == "end_turn" and (lacks := no_card(response)):
-                log.warning("an answer named a card that no tool made")
+            if not first and response.stop_reason == "end_turn" and (why := held_for(response)):
                 answer = {"role": "assistant", "content": _sendable(response)}
                 errors = _with_citations(store, [*messages, answer], turn_start).citation_errors
                 _log_model_call(store, conversation_id, response, seconds, errors)
                 first, held_at = response, len(messages)
-                held = [answer, no_card_note(lacks)]
+                held = [answer, held_note(why)]
                 continue
             if first and (refusal or not _has_text(response)):
                 # The held answer's advice is worth more than an empty reply.
@@ -504,23 +527,28 @@ def no_card_line(lacks: dict[str, bool]) -> str:
     return f"(There is no open card with {card}. Ask me again if you want one.)"
 
 
-def no_card_note(lacks: dict[str, bool]) -> dict:
+def held_note(texts: list[str]) -> dict:
+    """The app's notes on an answer it holds back, as one message to Claude."""
+    return {"role": "user", "content": [{"type": "text", "text": t} for t in texts]}
+
+
+def no_card_note(lacks: dict[str, bool]) -> str:
     """The app's note to Claude about an answer that names a card that is not there."""
     card = " or ".join(sorted(b.capitalize() for b in lacks if b != "any"))
     card = f"a card with {card}" if card else "a proposal"
     if old := " and ".join(sorted(b.capitalize() for b, is_open in lacks.items() if is_open)):
-        return {"role": "user", "content": [{"type": "text", "text": (
+        return (
             "[From the app, not the user: your answer says that you proposed something, but no tool made a new card in "
             f"this turn, and they did not get that answer. An earlier card with {old} is still open. If you mean that "
             "one, say so, and do not propose it again. If you mean something new that they asked for or need, call the "
             "tool that makes it now. Never make a call again that worked. Then write the whole answer again, with all "
-            "its advice, and do not mention this message.]")}]}
-    return {"role": "user", "content": [{"type": "text", "text": (
+            "its advice, and do not mention this message.]")
+    return (
         f"[From the app, not the user: your answer names {card}, but no tool made that card, so the user "
         "sees none, and they did not get that answer. If they asked for it or need it, call the tool that "
         "makes it now. Every tool result above stands: never make a call again that worked. Then write the "
         "whole answer again, with all its advice. Without a card, do not mention one, and do not mention "
-        "this message.]")}]}
+        "this message.]")
 
 
 def _create(client: anthropic.Anthropic, until: float, **request) -> anthropic.types.beta.BetaMessage:
