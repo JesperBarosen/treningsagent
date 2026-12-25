@@ -28,6 +28,8 @@ export function Moment({
   const share = Math.min(1, Math.max(0, level ?? 0));
   // The attribute hides the menu (globals.css). Next keeps a page you leave in the
   // document, hidden, so it must go when the page goes: an effect's cleanup runs then.
+  // It is not in the markup, because an answer can draw this in a page that is hidden
+  // already, where no effect runs.
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = box.current;
@@ -39,7 +41,6 @@ export function Moment({
     <div
       ref={box}
       data-moment=""
-      data-moment-full={full ? "" : undefined}
       className={`isolate overflow-hidden bg-canvas text-ink ${full ? "fixed inset-0 z-40" : "relative"} ${className}`}
     >
       {level !== null && (

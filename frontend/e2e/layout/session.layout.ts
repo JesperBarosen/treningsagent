@@ -148,6 +148,23 @@ test("after a session logged by hand and Done, the menu is back and Log is a new
   }
 });
 
+test("a save that is answered after you left Log does not take the menu away", async ({ page }) => {
+  let answerNow = () => {};
+  await takeSaves(page, { wait: new Promise((r) => (answerNow = r)) });
+  await open(page, "/log");
+  await page.getByRole("radio", { name: "Run" }).click();
+  await page.getByLabel(/^Distance/).fill("5");
+  await page.getByLabel(/^Time/).fill("30");
+  await page.getByRole("button", { name: /^Save/ }).click();
+  await expect(button(page, "Saving")).toBeVisible();
+  await page.locator("[data-tab-bar]").getByRole("link", { name: "Today" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  answerNow();
+  // The summary comes in the hidden page.
+  await expect(page.locator("[data-moment]")).toBeAttached();
+  await expect(page.locator("[data-tab-bar]")).toBeVisible();
+});
+
 test("two touches on Save send one session", async ({ page }) => {
   await seedLive(page, { min: 41, live: over() });
   let answerNow = () => {};
