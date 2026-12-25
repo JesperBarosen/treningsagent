@@ -971,6 +971,21 @@ class PostgresStore:
                                " order by created_at desc limit 1", (self.user_id,)).fetchone()
         return str(row["conversation_id"]) if row else None
 
+    def conversation_list(self, limit: int) -> list[dict]:
+        """The chats the user wrote in last, newest first: {id, updated_at,
+        text}, the user's first message. The text is read as json, since a
+        character Postgres has no text for would fail the whole list."""
+        with self._as_user() as conn:
+            rows = conn.execute(
+                "with chats as (select conversation_id, max(created_at) as updated_at, min(seq) as seq"
+                " from public.conversation_events where user_id = %s and ui ->> 'kind' = 'user'"
+                " group by conversation_id order by updated_at desc, conversation_id limit %s)"
+                " select c.conversation_id, c.updated_at, e.content from chats c"
+                " join public.conversation_events e using (conversation_id, seq)"
+                " order by c.updated_at desc, c.conversation_id", (self.user_id, limit)).fetchall()
+        return [{"id": str(r["conversation_id"]), "updated_at": _utc(r["updated_at"]), "text": r["content"]}
+                for r in rows]
+
     def find_chat_message(self, message_id: str) -> str | None:
         """The conversation that holds the message the app sent with this id."""
         with self._as_user() as conn:

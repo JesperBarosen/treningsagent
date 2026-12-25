@@ -130,6 +130,25 @@ def test_a_note_does_not_make_an_old_chat_the_latest(conn):
     assert a.latest_conversation_id() == new
 
 
+def test_the_list_is_the_users_own_newest_first_at_most_fifty(conn, http):
+    a, b = make_store(conn), make_store(conn)
+    saved_chat(b, "Not yours")
+    ids = [saved_chat(a, f"Chat {n}", "Later words") for n in range(52)]
+    # A tap on a card moves nothing, and a chat with only a note has no title to show.
+    a.append_events(ids[0], 2, [event("[User dismissed the draft: x]", "note")], create=False)
+    a.append_events(str(uuid.uuid4()), 0, [event("[User saved the draft as: y]", "note")], create=True)
+    # A character that Postgres can't turn into text doesn't break the list.
+    odd = saved_chat(a, "Zero " + chr(0) + " here")
+    client, _ = http(a)
+    chats = client.get("/conversations").json()
+    assert [c["conversation_id"] for c in chats] == [odd, *reversed(ids[3:])]
+    assert chats[1]["title"] == "Chat 51" and len(chats) == 50
+    assert chats[1]["updated_at"] == a.load_conversation(ids[51])[1]["created_at"]
+    # A new message in an old chat moves it up.
+    a.append_events(ids[1], 2, [event("Back again")], create=False)
+    assert client.get("/conversations").json()[0]["title"] == "Chat 1"
+
+
 def test_content_comes_back_byte_for_byte(conn):
     """Key order, floats and odd characters: the coach's prompt is built from it."""
     a = make_store(conn)
@@ -173,6 +192,7 @@ def test_without_the_migration_chat_answers_and_keeps_the_logged_session(conn, h
                                           "history": body["history"], "stored": False}).json()
         assert body["saved"] is False and len(fake.requests[0]) == 5
         assert client.get("/conversations/latest").status_code == 503
+        assert client.get("/conversations").status_code == 503
         assert client.delete("/conversations").status_code == 204
 
     # The tables are back: the next message stores the whole chat, once.
