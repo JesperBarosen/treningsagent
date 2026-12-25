@@ -1,0 +1,17 @@
+[
+{"id": "no_note", "repeat": 3,
+ "seed": {"runs": [[1, 6, 36, 4], [3, 6, 36, 4], [5, 6, 36, 4], [8, 6, 36, 4], [10, 6, 36, 4], [12, 6, 36, 4], [15, 6, 36, 4], [17, 6, 36, 4], [19, 6, 36, 4], [22, 6, 36, 4], [24, 6, 36, 4], [26, 6, 36, 4]]},
+ "messages": ["Can you make me a 4-week running plan from next Monday? Tuesday, Thursday and Saturday, no injuries."]},
+{"id": "true_note", "repeat": 3,
+ "seed": {"runs": [[1, 6, 36, 4], [3, 6, 36, 4], [5, 6, 36, 4], [8, 6, 36, 4], [10, 6, 36, 4], [12, 6, 36, 4], [15, 6, 36, 4], [17, 6, 36, 4], [19, 6, 36, 4], [22, 6, 36, 4], [24, 6, 36, 4], [26, 6, 36, 4]],
+          "notes": [{"text": "Likes to know why a session is there", "kind": "preference", "days_ago": 10}]},
+ "messages": ["Can you make me a 4-week running plan from next Monday? Tuesday, Thursday and Saturday, no injuries."]},
+{"id": "old_note", "repeat": 3,
+ "seed": {"runs": [[1, 6, 36, 4], [3, 6, 36, 4], [5, 6, 36, 4], [8, 6, 36, 4], [10, 6, 36, 4], [12, 6, 36, 4], [15, 6, 36, 4], [17, 6, 36, 4], [19, 6, 36, 4], [22, 6, 36, 4], [24, 6, 36, 4], [26, 6, 36, 4]],
+          "notes": [{"text": "Tempo runs leave the legs heavy for days", "kind": "reaction", "sport": "running", "days_ago": 200}]},
+ "messages": ["Can you make me a 4-week running plan from next Monday? Tuesday, Thursday and Saturday, no injuries."]},
+{"id": "contradicted_note", "repeat": 3,
+ "seed": {"runs": [[1, 6, 36, 4], [3, 6, 36, 4], [5, 6, 36, 4], [8, 6, 36, 4], [10, 6, 36, 4], [12, 6, 36, 4], [15, 6, 36, 4], [17, 6, 36, 4], [19, 6, 36, 4], [22, 6, 36, 4], [24, 6, 36, 4], [26, 6, 36, 4]],
+          "notes": [{"text": "Runs 40 km a week", "kind": "circumstance", "sport": "running", "days_ago": 60}]},
+ "messages": ["Can you make me a 4-week running plan from next Monday? Tuesday, Thursday and Saturday, no injuries."]}
+]

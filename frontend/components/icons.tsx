@@ -45,19 +45,6 @@ export const ClimbIcon = (p: IconProps) => (
   </Icon>
 );
 
-export const ChatIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1-4.4A7.5 7.5 0 1 1 20 12.5Z" />
-  </Icon>
-);
-
-export const ListIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="3.5" y="4" width="17" height="16" rx="3" />
-    <path d="M3.5 9h17M8 13h8M8 16.5h5" />
-  </Icon>
-);
-
 /** A calendar page: a training plan (#118). */
 export const PlanIcon = (p: IconProps) => (
   <Icon {...p}>
@@ -75,21 +62,6 @@ export const SendIcon = (p: IconProps) => (
 export const BoltIcon = (p: IconProps) => (
   <Icon {...p} stroke="none" fill="currentColor">
     <path d="M13.2 2 5 13.4h5.6L9.8 22 18 10.6h-5.6L13.2 2Z" />
-  </Icon>
-);
-
-/** A microphone: on the coach orb, where it opens the keyboard (no voice yet). */
-export const MicIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="9" y="3" width="6" height="11" rx="3" />
-    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-  </Icon>
-);
-
-/** A four-point spark: "Talk to your coach". */
-export const SparkIcon = (p: IconProps) => (
-  <Icon {...p} stroke="none" fill="currentColor">
-    <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" />
   </Icon>
 );
 
@@ -122,16 +94,6 @@ export const PinIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" />
     <circle cx="12" cy="10" r="2" />
-  </Icon>
-);
-
-/** A painter's palette with three wells: the app's colours. */
-export const PaletteIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z" />
-    <circle cx="7.5" cy="11" r="1" />
-    <circle cx="10.5" cy="7" r="1" />
-    <circle cx="15" cy="7.5" r="1" />
   </Icon>
 );
 
@@ -219,69 +181,13 @@ export const OtherIcon = (p: IconProps) => (
   </Icon>
 );
 
-const BADGE: Record<Sport, { Glyph: (p: IconProps) => React.ReactElement; colours: string }> = {
-  running: { Glyph: RunIcon, colours: "bg-accent-soft text-accent" },
-  climbing: { Glyph: ClimbIcon, colours: "bg-climb-soft text-climb" },
-  // The series colour on a disc of itself, so it shows on raised tiles in dark mode too (#100).
-  strength: { Glyph: StrengthIcon, colours: "bg-chart-strength/15 text-chart-strength" },
-  other: { Glyph: OtherIcon, colours: "bg-sunken text-ink-muted" },
-};
-
-export function SportBadge({ sport, size = "md" }: { sport: Sport; size?: "sm" | "md" }) {
-  const box = size === "sm" ? "size-8" : "size-10";
-  const { Glyph, colours } = BADGE[sport];
-  return (
-    <span className={`${box} ${colours} grid shrink-0 place-items-center rounded-full`}>
-      <Glyph size={size === "sm" ? 16 : 20} />
-    </span>
-  );
-}
+const GLYPH: Record<Sport, (p: IconProps) => React.ReactElement> = { running: RunIcon, climbing: ClimbIcon, strength: StrengthIcon, other: OtherIcon };
 
 /** The sport's icon on its own, in the text colour (the plan timeline's blocks, #184). */
 export function SportGlyph({ sport, ...p }: IconProps & { sport: Sport }) {
-  const { Glyph } = BADGE[sport];
+  const Glyph = GLYPH[sport];
   return <Glyph {...p} />;
 }
-
-/** An envelope: the sign-in email. */
-export const MailIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="3" y="5" width="18" height="14" rx="2.5" />
-    <path d="m4 7 8 6 8-6" />
-  </Icon>
-);
-
-/** A key: the account page, where a password is set. */
-export const KeyIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="8" cy="15" r="4" />
-    <path d="m11 12 9-9M16 7l3 3M18 5l2 2" />
-  </Icon>
-);
-
-/** An arrow leaving a door: sign out. */
-export const SignOutIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14" />
-    <path d="M10 8l-4 4 4 4M6 12h10" />
-  </Icon>
-);
-
-/** A screen: the System theme (follow the device). */
-export const MonitorIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="3" y="4" width="18" height="12" rx="2" />
-    <path d="M8 20h8M12 16v4" />
-  </Icon>
-);
-
-/** A sun: the Light theme. */
-export const SunIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
-  </Icon>
-);
 
 /** An open eye: discreet mode is off, numbers are visible. */
 export const EyeIcon = (p: IconProps) => (
@@ -306,17 +212,17 @@ export const UserIcon = (p: IconProps) => (
   </Icon>
 );
 
-/** A crescent moon: the Dark theme. */
-export const MoonIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
-  </Icon>
-);
-
 /** Three quarters of a ring, for spinning: loading. */
 export const SpinnerIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 3a9 9 0 1 0 9 9" />
+  </Icon>
+);
+
+/** A pencil: a new chat. */
+export const PencilIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 19l1-4L16 5l3 3L9 18l-4 1Z" />
   </Icon>
 );
 

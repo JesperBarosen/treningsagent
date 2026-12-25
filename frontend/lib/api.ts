@@ -4,6 +4,7 @@
 import { clearSavedChats } from "./chat-storage";
 import { isDemo } from "./demo/mode";
 import { LIMITS, limitMessage, type LimitBody } from "./limits";
+import { noteSessionEnd } from "./session-end";
 import { accessToken, supabaseBrowser } from "./supabase/client";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
@@ -290,6 +291,8 @@ export type ChatResponse = {
   citations?: Citation[];
   /** Sources for plan rules the coach proposed this turn: waiting, used only after Approve. */
   rule_proposals?: RuleProposal[];
+  /** Notes the coach suggested this turn: stored only on Save. */
+  note_proposals?: NoteProposal[];
   /** #220. False: the answer is here but the chat could not be stored; send
    *  `history` again with the next message. */
   saved?: boolean;
@@ -311,7 +314,8 @@ export type CardType =
   | "proposals"
   | "change_proposals"
   | "profile_updates"
-  | "rule_proposals";
+  | "rule_proposals"
+  | "note_proposals";
 
 /** What the user did with a card, as the server holds it. A card with no entry
  *  is open. "closed": settled in a chat from before this change, not known how. */
@@ -329,6 +333,7 @@ export type StoredItem =
       | "change_proposals"
       | "profile_updates"
       | "rule_proposals"
+      | "note_proposals"
     >);
 
 export type StoredChat = {
@@ -348,6 +353,17 @@ export type CardEvent = {
 
 export function getLatestConversation(signal?: AbortSignal): Promise<StoredChat | null> {
   return request("/conversations/latest", { signal });
+}
+
+/** A chat in the list of past chats. The title is the start of the user's first message. */
+export type PastChat = { conversation_id: string; title: string; updated_at: string };
+
+/** As many past chats as the server lists (LISTED_CHATS in backend/conversations.py). */
+export const PAST_CHATS_MAX = 50;
+
+/** The user's chats, the one written in last first. */
+export function getConversations(signal?: AbortSignal): Promise<PastChat[]> {
+  return request("/conversations", { signal });
 }
 
 export function getConversation(id: string): Promise<StoredChat> {
@@ -509,7 +525,15 @@ export type TrainingProfile = {
   sessions_per_week: number | null;
   preferred_days: Weekday[];
   other_sports: string | null;
+  /** Ambition and goals. */
   goals_note: string | null;
+  /** Years of regular training, for each sport that has a number. */
+  years_training: Partial<Record<Sport, number>> | null;
+  equipment: string | null;
+  /** The most minutes for one session: the coach's plans stay within it. */
+  session_max_min: number | null;
+  /** Practical limits: times, places, work. Not injuries. */
+  limits_note: string | null;
   /** The first-login step: null until shown, then done or skipped. */
   onboarding: "done" | "skipped" | null;
 };
@@ -570,6 +594,8 @@ export type PlannedSession = {
   week: number | null;
   planned_load: number | null;
   state?: PlannedState;
+  /** The notes and research behind it, when an accepted proposal had any. */
+  why?: SessionWhy;
   /** The logged session that did it, when done. */
   done?: { id: number; date: string; duration_min: number; effort: number; distance_km: number | null } | null;
 };
@@ -588,6 +614,12 @@ export function linkPlanned(plannedId: number, sessionId: number): Promise<Plann
 export function unlinkPlanned(plannedId: number): Promise<PlannedSession> {
   return request(`/planned-sessions/${plannedId}/link`, { method: "DELETE" });
 }
+
+/** "Why this session?" beyond the rules (docs/coach-memory.md). */
+export type SessionWhy = {
+  notes: Pick<Note, "id" | "text" | "observed_on">[];
+  claims: Citation[];
+};
 
 export type PlanWeek = { index: number; kind: WeekKind; week_start: string; sessions: number; planned_load: number };
 
@@ -609,6 +641,8 @@ export type Plan = {
   weekly: PlanWeek[];
   /** Null or left out on a plan at the default (and before the column exists). */
   load_choice?: LoadChoice | null;
+  /** After weeks with little running: the next week is longer than that allows. `text` is the server's. */
+  load_now?: { week: number; text: string } | null;
   today?: string;
   current_week?: number | null;
 };
@@ -697,6 +731,19 @@ export type PlanChangeProposal = {
   /** Papers the user approved as rule sources, by "pmid:N" (Plan rules). */
   rule_live?: Record<string, RuleLiveSource>;
   accept: { version: string; changes: PlanChange[]; context: Record<string, unknown> };
+  /** What the change rests on, and behind it: all missing on old cards. */
+  because?: "user_asked" | "pain_or_illness" | "week_too_long" | "one_session" | "pattern" | null;
+  pattern?: LogPattern | null;
+  note_ids?: number[];
+  claims?: Citation[];
+};
+
+/** A repeated signal the server counted in the last 28 days: a session that felt
+ *  harder or easier than planned, or a context tag. `sport` is null when mixed. */
+export type LogPattern = {
+  signal: "harder_than_planned" | "easier_than_planned" | Tag;
+  sport: Sport | null;
+  count: number;
 };
 
 /** Apply an accepted change proposal (all its changes or the ones picked) in one
@@ -746,11 +793,66 @@ export function draftInput(d: Draft): SessionInput {
   return input;
 }
 
+// --- What the coach remembers (docs/coach-memory.md) --------------------------------------
+
+export type NoteKind = "preference" | "reaction" | "circumstance" | "research";
+
+export type Note = {
+  id: number;
+  text: string;
+  /** Null: about no sport in particular. */
+  sport: Sport | null;
+  kind: NoteKind;
+  observed_on: string;
+  confirmed_on: string;
+  /** Not confirmed for a long time: the coach asks before it uses it. */
+  old: boolean;
+  source: "coach" | "user";
+  claim_id: string | null;
+};
+
+/** What POST /notes takes. */
+export type NoteInput = Pick<Note, "text" | "kind"> &
+  Partial<Pick<Note, "sport" | "observed_on" | "claim_id" | "source">>;
+
+/** propose_note's result: a card, stored only on Save. */
+export type NoteProposal = {
+  note_proposal: true;
+  stored: false;
+  note: Pick<Note, "text" | "sport" | "kind" | "observed_on" | "claim_id">;
+  /** For the coach only: never shown. */
+  for_coach?: string;
+};
+
+export function getNotes(signal?: AbortSignal): Promise<Note[]> {
+  return request("/notes", { signal });
+}
+
+export function createNote(input: NoteInput): Promise<Note> {
+  return request("/notes", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** A new text confirms the note too, so send only what changed. */
+export function updateNote(id: number, changes: Partial<Pick<Note, "text" | "sport" | "kind">>): Promise<Note> {
+  return request(`/notes/${id}`, { method: "PATCH", body: JSON.stringify(changes) });
+}
+
+export function confirmNote(id: number): Promise<Note> {
+  return request(`/notes/${id}/confirm`, { method: "POST" });
+}
+
+export function deleteNote(id: number): Promise<void> {
+  return request(`/notes/${id}`, { method: "DELETE" });
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
     /** null when the backend could not be reached at all. */
     readonly status: number | null,
+    /** For a lost connection: how long the request was on its way. Short means that
+     *  it never left; long means that the backend may still be working on it. */
+    readonly waitedMs = 0,
   ) {
     super(message);
   }
@@ -777,6 +879,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (isDemo()) return (await import("./demo/backend")).demoRequest<T>(path, init);
   const token = await accessToken();
   let res: Response;
+  const sent = Date.now(); // after the token, which can take a while on its own
   try {
     res = await fetch(`${API_URL}${path}`, {
       ...init,
@@ -787,13 +890,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new ApiError("Can't reach the backend.", null);
+    throw new ApiError("Can't reach the backend.", null, Date.now() - sent);
   }
   if (res.status === 401) {
     // The backend rejected the session. Drop it here too (otherwise /sign-in
     // would send us straight back), then reload on /sign-in so no state survives.
     clearSavedChats();
     await supabaseBrowser().auth.signOut({ scope: "local" });
+    noteSessionEnd();
     window.location.replace(`${window.location.origin}/sign-in`);
     throw new ApiError("Your session has ended. Sign in again.", 401);
   }
@@ -858,7 +962,7 @@ export function createSession(input: SessionInput): Promise<Session> {
 }
 
 /** PATCH /sessions/{id}: `climbs`, when sent, replaces all the session's climbs. */
-export function updateSession(id: number, input: SessionInput): Promise<Session> {
+export function updateSession(id: number, input: Partial<SessionInput>): Promise<Session> {
   return request(`/sessions/${id}`, { method: "PATCH", body: JSON.stringify(input) });
 }
 

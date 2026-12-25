@@ -20,6 +20,7 @@ before gyms existed. Climbs elsewhere are placed by their index, interpolated
 between the display gym's colour midpoints.
 """
 
+import math
 from dataclasses import dataclass, field
 
 SYSTEMS = ("gym", "v", "font")
@@ -90,6 +91,16 @@ def range_text(grade: dict, system: str = "v") -> str | None:
         return None
     low, high = label(system, float(grade["range_low"])), label(system, float(grade["range_high"]))
     return low if low == high else f"{low}–{high}"
+
+
+def font_in_v(grade: str) -> str:
+    """A Font grade on the V-scale: 'V4', or 'V4 to V5' for one in between."""
+    index = index_of("font", grade)
+    low, high = label("v", math.floor(index)), label("v", math.ceil(index))
+    return low if low == high else f"{low} to {high}"
+
+
+FONT_TABLE = ", ".join(f"{g} = {font_in_v(g)}" for g in FONT_INDEX)
 
 
 @dataclass

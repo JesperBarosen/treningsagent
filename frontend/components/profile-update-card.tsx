@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ApiError, type ProfileUpdate } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
 import { changeLines } from "@/lib/profile";
-import { UserIcon } from "./icons";
+import { ChatCard } from "./chat-card";
+import { FormError } from "./form-error";
 import { Button } from "./states";
 
 /** A change to the training profile the coach proposed (#137): what changes,
@@ -39,50 +40,32 @@ export function ProfileUpdateCard({
   }
 
   return (
-    <section
-      aria-label="Profile change"
-      className={`rounded-lg border bg-surface p-3 ${status === "open" ? "border-dashed border-control" : "border-line"}`}
+    <ChatCard
+      label="Profile change"
+      open={status === "open"}
+      state={status === "saved" ? "Profile updated" : "Profile change · not saved yet"}
     >
-      <div className="flex items-start gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-          <UserIcon size={18} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-meta font-medium text-ink-muted">
-            {status === "saved" ? "Profile updated" : "Profile change · not saved yet"}
-          </p>
-          <ul className="mt-1 space-y-1 text-sm">
-            {lines.map((l) => (
-              <li key={l.label}>
-                <span className="font-bold">{l.label}: </span>
-                <span {...SENSITIVE} className="tabular-nums">
-                  <span className="text-ink-muted">{l.from}</span> → {l.to}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      {error && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      <ul className="mt-2 space-y-2">
+        {lines.map((l) => (
+          <li key={l.label}>
+            <span className="font-medium">{l.label}: </span>
+            <span {...SENSITIVE}>
+              <span className="text-ink-muted">{l.from}</span> → {l.to}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {error && <FormError className="mt-3">{error}</FormError>}
       {status === "open" && (
-        <div className="mt-3 flex gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button onClick={save} disabled={busy} className="flex-1">
             {busy ? "Saving…" : "Save"}
           </Button>
-          <button
-            type="button"
-            onClick={onDismiss}
-            disabled={busy}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken disabled:opacity-40"
-          >
+          <Button variant="text" onClick={onDismiss} disabled={busy}>
             Dismiss
-          </button>
+          </Button>
         </div>
       )}
-    </section>
+    </ChatCard>
   );
 }

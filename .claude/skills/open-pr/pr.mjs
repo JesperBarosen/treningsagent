@@ -11,6 +11,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { holdsDream } from "../../../scripts/agent-team/dream-remote.mjs";
 import { facts } from "./pr-facts.mjs";
 import { push as pushShots, repoName, shotFiles, slug, table } from "./pr-screenshots.mjs";
 
@@ -149,6 +150,7 @@ export const originRepo = (root, run = exec) => {
 // Every gh call names the repo: with two remotes gh would ask, or pick the wrong one.
 export function openPr({ root, repo, branch, proposal, checksText, dry = false, run = exec, say = console.log }) {
   if (branch === "main") throw new Error("Never push main.");
+  if (/^dream\//.test(branch) || holdsDream(root, branch)) throw new Error("This branch holds a dream. It goes public only through scripts/agent-team/publish-dream.mjs.");
   const act = (cmd, args) => (dry ? (say(`  would run: ${cmd} ${show(args)}`), "") : run(cmd, args, { cwd: root }));
   act("git", ["push", "-u", "origin", branch]);
   const open = JSON.parse(run("gh", ["pr", "list", "-R", repo, "--head", branch, "--state", "open", "--json", "number,url"], { cwd: root }) || "[]");

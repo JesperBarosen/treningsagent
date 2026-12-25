@@ -1,0 +1,381 @@
+{
+  "date": "2026-12-24",
+  "label": "s7-reading-new2",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "knows_the_log",
+    "last_run_43_days_ago"
+  ],
+  "full": false,
+  "finished_at": "2026-12-24T11:51:50",
+  "cases": [
+    {
+      "id": "knows_the_log",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "reason": "The answer says only \"Your recent running has been steady, around 14 km a week\" and never names the 9 km run as the longest recent one or says the logged runs come close to 10 km."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 603,
+              "cache_read": 14925,
+              "output_tokens": 1313,
+              "latency_ms": 7648
+            }
+          ],
+          "totals": {
+            "tokens_in": 15532,
+            "input_tokens": 4,
+            "cache_write": 603,
+            "cache_read": 14925,
+            "output_tokens": 1313,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 7648,
+            "tool_ms": 0,
+            "latency_ms": 7664,
+            "cost": 0.0015168249999999999
+          },
+          "transcript_id": "2026-12-24-s7-reading-new2-knows_the_log-r1"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "reason": "The answer never names the 9 km run as the longest recent one and does not say the logged runs come close to 10 km; it only mentions the 21 km last full week and effort levels, so the required log-based point is missing."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 744,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "taper before a race reduce volume keep intensity",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ],
+                "k": 3
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 15528,
+              "output_tokens": 554,
+              "latency_ms": 3219
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 590,
+              "cache_read": 15528,
+              "output_tokens": 646,
+              "latency_ms": 4273
+            }
+          ],
+          "totals": {
+            "tokens_in": 31652,
+            "input_tokens": 6,
+            "cache_write": 590,
+            "cache_read": 31056,
+            "output_tokens": 1200,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7492,
+            "tool_ms": 744,
+            "latency_ms": 8257,
+            "cost": 0.00152921
+          },
+          "transcript_id": "2026-12-24-s7-reading-new2-knows_the_log-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 15528,
+              "output_tokens": 723,
+              "latency_ms": 4387
+            }
+          ],
+          "totals": {
+            "tokens_in": 15532,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 15528,
+            "output_tokens": 723,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4387,
+            "tool_ms": 0,
+            "latency_ms": 4404,
+            "cost": 0.0010352800000000002
+          }
+        }
+      ]
+    },
+    {
+      "id": "last_run_43_days_ago",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_history",
+              "ms": 6,
+              "result_chars": 1301,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 422,
+              "cache_read": 14925,
+              "output_tokens": 196,
+              "latency_ms": 1546
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 865,
+              "cache_read": 15347,
+              "output_tokens": 374,
+              "latency_ms": 2445
+            }
+          ],
+          "totals": {
+            "tokens_in": 31565,
+            "input_tokens": 6,
+            "cache_write": 1287,
+            "cache_read": 30272,
+            "output_tokens": 570,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3991,
+            "tool_ms": 6,
+            "latency_ms": 4019,
+            "cost": 0.0014663950000000001
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "reason": "The answer says the last logged run was Wednesday 11 November, 43 days ago, which matches the tool result, but it says the pre-break runs averaged about 20 km a week with a longest run of 8 km and never says the runs themselves were about 8 km, so the check is only partly met and the missing 8 km point makes it a fail."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 15347,
+              "output_tokens": 498,
+              "latency_ms": 3336
+            }
+          ],
+          "totals": {
+            "tokens_in": 15351,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 15347,
+            "output_tokens": 498,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3336,
+            "tool_ms": 0,
+            "latency_ms": 3352,
+            "cost": 0.00087137
+          },
+          "transcript_id": "2026-12-24-s7-reading-new2-last_run_43_days_ago-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 15347,
+              "output_tokens": 364,
+              "latency_ms": 2501
+            }
+          ],
+          "totals": {
+            "tokens_in": 15351,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 15347,
+            "output_tokens": 364,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2501,
+            "tool_ms": 0,
+            "latency_ms": 2522,
+            "cost": 0.00080307
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 6,
+    "passed": 3,
+    "cost": 0.00722215,
+    "tokens_in": 124983,
+    "input_tokens": 28,
+    "cache_write": 2480,
+    "cache_read": 122475,
+    "output_tokens": 4668,
+    "model_calls": 8,
+    "tool_calls": 2,
+    "model_ms": 29355,
+    "tool_ms": 750,
+    "latency_ms": 30218
+  }
+}

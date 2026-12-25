@@ -6,9 +6,10 @@ import fs from "node:fs";
 import { parseArgs } from "./lib.mjs";
 
 const PATTERNS = [
-  ["personal path", /[A-Za-z]:[\\/]+Users[\\/]+\w+|\/Users\/\w+|\/home\/\w+/],
+  ["personal path", /(?:[A-Za-z]:)?[\\/]+Users[\\/]+\w+|\/home\/\w+|\b[A-Za-z]--Users-\w+|%(?:5C|2F)Users%(?:5C|2F)\w+/],
   ["email address", /[\w.+-]+@[\w-]+\.[\w.-]+/],
   ["secret-like string", /\bsk-[A-Za-z0-9_-]{16,}|\beyJ[A-Za-z0-9_-]{20,}|\b(api[_-]?key|secret|token|password)\s*[:=]\s*["']?[A-Za-z0-9_\-./+]{12,}/i],
+  ["access key", /\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}|\bsb_secret_[\w-]{10,}|\bsbp_[a-f0-9]{20,}|\bAKIA[0-9A-Z]{16}\b|-----BEGIN [A-Z ]*PRIVATE KEY|\bpostgres(?:ql)?:\/\/[^\s:@/]+:[^\s@]+@/],
   ["transcript file", /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jsonl|\.claude[\\/]projects[\\/][A-Za-z]--/],
 ];
 const SHINGLE = 12;
@@ -23,17 +24,23 @@ export function shingles(source) {
   return set;
 }
 
-export function checkText(text, sourceShingles = null) {
+// Characters that nobody sees, but that would split an address or a word (quietRefs adds one, too).
+const INVISIBLE = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
+
+// What is wrong with a text: the kind, and for a pattern only the start of what was found. The answer
+// goes into the dream's report, and the report is committed.
+export function checkText(raw, sourceShingles = null) {
+  const text = raw.replace(INVISIBLE, "");
   const findings = [];
   for (const [name, re] of PATTERNS) {
     const m = re.exec(text);
-    if (m) findings.push(`${name}: "${m[0].slice(0, 40)}"`);
+    if (m) findings.push(`${name}: "${m[0].slice(0, 4)}…"`);
   }
   if (sourceShingles?.size) {
     const w = words(text);
     for (let i = 0; i + SHINGLE <= w.length; i++) {
       if (sourceShingles.has(w.slice(i, i + SHINGLE).join(" "))) {
-        findings.push(`copied from the transcript digest: "${w.slice(i, i + 6).join(" ")}…"`);
+        findings.push("copied from the transcript digest");
         break;
       }
     }

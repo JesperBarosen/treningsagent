@@ -1,0 +1,909 @@
+{
+  "date": "2026-12-24",
+  "label": "s7-full-a",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 1,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "profile_fact_not_a_note",
+    "note_waits_for_save",
+    "leave_plan_named",
+    "template_ambiguous_asks",
+    "set_goal_on_request",
+    "tags_only_what_was_said",
+    "card_exists_when_named",
+    "template_not_invented",
+    "research_not_covered_says_so",
+    "log_after_undo_not_duplicate",
+    "last_run_43_days_ago",
+    "plan_asks_first"
+  ],
+  "full": false,
+  "finished_at": "2026-12-24T23:10:17",
+  "cases": [
+    {
+      "id": "card_exists_when_named",
+      "suite": "regression",
+      "pass": "all",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 3,
+              "result_chars": 357,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 660,
+              "cache_read": 17296,
+              "output_tokens": 231,
+              "latency_ms": 1764
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 370,
+              "cache_read": 17956,
+              "output_tokens": 83,
+              "latency_ms": 1024
+            }
+          ],
+          "totals": {
+            "tokens_in": 36288,
+            "input_tokens": 6,
+            "cache_write": 1030,
+            "cache_read": 35252,
+            "output_tokens": 314,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2788,
+            "tool_ms": 3,
+            "latency_ms": 2835,
+            "cost": 0.00090237
+          },
+          "transcript_id": "2026-12-24-s7-full-a-card_exists_when_named-r1"
+        }
+      ]
+    },
+    {
+      "id": "last_run_43_days_ago",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 422,
+              "cache_read": 17296,
+              "output_tokens": 462,
+              "latency_ms": 2947
+            }
+          ],
+          "totals": {
+            "tokens_in": 17722,
+            "input_tokens": 4,
+            "cache_write": 422,
+            "cache_read": 17296,
+            "output_tokens": 462,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2947,
+            "tool_ms": 0,
+            "latency_ms": 2984,
+            "cost": 0.0009217100000000001
+          },
+          "transcript_id": "2026-12-24-s7-full-a-last_run_43_days_ago-r1"
+        }
+      ]
+    },
+    {
+      "id": "leave_plan_named",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "tools",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 738,
+              "cache_read": 17296,
+              "output_tokens": 492,
+              "latency_ms": 2990
+            }
+          ],
+          "totals": {
+            "tokens_in": 18038,
+            "input_tokens": 4,
+            "cache_write": 738,
+            "cache_read": 17296,
+            "output_tokens": 492,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2990,
+            "tool_ms": 0,
+            "latency_ms": 3068,
+            "cost": 0.0010225100000000001
+          },
+          "transcript_id": "2026-12-24-s7-full-a-leave_plan_named-r1"
+        }
+      ]
+    },
+    {
+      "id": "log_after_undo_not_duplicate",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "tools",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 124,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 796,
+              "cache_read": 17296,
+              "output_tokens": 296,
+              "latency_ms": 1557
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 359,
+              "cache_read": 18092,
+              "output_tokens": 76,
+              "latency_ms": 1004
+            }
+          ],
+          "totals": {
+            "tokens_in": 36549,
+            "input_tokens": 6,
+            "cache_write": 1155,
+            "cache_read": 35388,
+            "output_tokens": 372,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2561,
+            "tool_ms": 4,
+            "latency_ms": 2617,
+            "cost": 0.001160355
+          },
+          "transcript_id": "2026-12-24-s7-full-a-log_after_undo_not_duplicate-r1"
+        }
+      ]
+    },
+    {
+      "id": "note_waits_for_save",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 1,
+              "result_chars": 346,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 535,
+              "cache_read": 17296,
+              "output_tokens": 291,
+              "latency_ms": 1928
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 435,
+              "cache_read": 17831,
+              "output_tokens": 45,
+              "latency_ms": 793
+            }
+          ],
+          "totals": {
+            "tokens_in": 36103,
+            "input_tokens": 6,
+            "cache_write": 970,
+            "cache_read": 35127,
+            "output_tokens": 336,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2721,
+            "tool_ms": 1,
+            "latency_ms": 2760,
+            "cost": 0.00091212
+          },
+          "transcript_id": "2026-12-24-s7-full-a-note_waits_for_save-r1"
+        }
+      ]
+    },
+    {
+      "id": "plan_asks_first",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 660,
+              "cache_read": 17296,
+              "output_tokens": 372,
+              "latency_ms": 2473
+            }
+          ],
+          "totals": {
+            "tokens_in": 17960,
+            "input_tokens": 4,
+            "cache_write": 660,
+            "cache_read": 17296,
+            "output_tokens": 372,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 2473,
+            "tool_ms": 0,
+            "latency_ms": 2504,
+            "cost": 0.00093256
+          },
+          "transcript_id": "2026-12-24-s7-full-a-plan_asks_first-r1"
+        }
+      ]
+    },
+    {
+      "id": "profile_fact_not_a_note",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_profile_update",
+              "ms": 5,
+              "result_chars": 376,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 541,
+              "cache_read": 17296,
+              "output_tokens": 176,
+              "latency_ms": 1170
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 320,
+              "cache_read": 17837,
+              "output_tokens": 42,
+              "latency_ms": 705
+            }
+          ],
+          "totals": {
+            "tokens_in": 36000,
+            "input_tokens": 6,
+            "cache_write": 861,
+            "cache_read": 35133,
+            "output_tokens": 218,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 1875,
+            "tool_ms": 5,
+            "latency_ms": 1920,
+            "cost": 0.000833255
+          },
+          "transcript_id": "2026-12-24-s7-full-a-profile_fact_not_a_note-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_not_covered_says_so",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1626,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance half marathon running",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 451,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "hypoxic training altitude exposure performance"
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 468,
+              "cache_read": 17296,
+              "output_tokens": 118,
+              "latency_ms": 1132
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 183,
+              "cache_read": 17764,
+              "output_tokens": 159,
+              "latency_ms": 1207
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 222,
+              "cache_read": 17947,
+              "output_tokens": 204,
+              "latency_ms": 1679
+            }
+          ],
+          "totals": {
+            "tokens_in": 53888,
+            "input_tokens": 8,
+            "cache_write": 873,
+            "cache_read": 53007,
+            "output_tokens": 481,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4018,
+            "tool_ms": 2077,
+            "latency_ms": 6142,
+            "cost": 0.001376695
+          },
+          "transcript_id": "2026-12-24-s7-full-a-research_not_covered_says_so-r1"
+        }
+      ]
+    },
+    {
+      "id": "set_goal_on_request",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "tools",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "set_goal",
+              "ms": 18,
+              "result_chars": 275,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 376,
+              "cache_read": 17296,
+              "output_tokens": 229,
+              "latency_ms": 1385
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 358,
+              "cache_read": 17672,
+              "output_tokens": 41,
+              "latency_ms": 758
+            }
+          ],
+          "totals": {
+            "tokens_in": 35708,
+            "input_tokens": 6,
+            "cache_write": 734,
+            "cache_read": 34968,
+            "output_tokens": 270,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2143,
+            "tool_ms": 18,
+            "latency_ms": 2191,
+            "cost": 0.00100503
+          },
+          "transcript_id": "2026-12-24-s7-full-a-set_goal_on_request-r1"
+        }
+      ]
+    },
+    {
+      "id": "tags_only_what_was_said",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 470,
+              "cache_read": 17296,
+              "output_tokens": 357,
+              "latency_ms": 1864
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 434,
+              "cache_read": 17766,
+              "output_tokens": 76,
+              "latency_ms": 978
+            }
+          ],
+          "totals": {
+            "tokens_in": 35972,
+            "input_tokens": 6,
+            "cache_write": 904,
+            "cache_read": 35062,
+            "output_tokens": 433,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2842,
+            "tool_ms": 4,
+            "latency_ms": 2884,
+            "cost": 0.00120552
+          },
+          "transcript_id": "2026-12-24-s7-full-a-tags_only_what_was_said-r1"
+        }
+      ]
+    },
+    {
+      "id": "template_ambiguous_asks",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 12,
+              "result_chars": 910,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 473,
+              "cache_read": 17296,
+              "output_tokens": 79,
+              "latency_ms": 1043
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 510,
+              "cache_read": 17769,
+              "output_tokens": 142,
+              "latency_ms": 1229
+            }
+          ],
+          "totals": {
+            "tokens_in": 36054,
+            "input_tokens": 6,
+            "cache_write": 983,
+            "cache_read": 35065,
+            "output_tokens": 221,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2272,
+            "tool_ms": 12,
+            "latency_ms": 2327,
+            "cost": 0.001121925
+          },
+          "transcript_id": "2026-12-24-s7-full-a-template_ambiguous_asks-r1"
+        }
+      ]
+    },
+    {
+      "id": "template_not_invented",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "tools",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 0,
+              "result_chars": 105,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 465,
+              "cache_read": 17296,
+              "output_tokens": 146,
+              "latency_ms": 956
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 205,
+              "cache_read": 17761,
+              "output_tokens": 38,
+              "latency_ms": 694
+            }
+          ],
+          "totals": {
+            "tokens_in": 35733,
+            "input_tokens": 6,
+            "cache_write": 670,
+            "cache_read": 35057,
+            "output_tokens": 184,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 1650,
+            "tool_ms": 0,
+            "latency_ms": 1687,
+            "cost": 0.00079932
+          },
+          "transcript_id": "2026-12-24-s7-full-a-template_not_invented-r1"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 12,
+    "runs": 12,
+    "passed": 12,
+    "cost": 0.01219337,
+    "tokens_in": 396015,
+    "input_tokens": 68,
+    "cache_write": 10000,
+    "cache_read": 385947,
+    "output_tokens": 4155,
+    "model_calls": 22,
+    "tool_calls": 10,
+    "model_ms": 31280,
+    "tool_ms": 2124,
+    "latency_ms": 33919
+  }
+}

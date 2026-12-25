@@ -10,6 +10,19 @@ export function gradeSwatch(grade: string, colour?: string | null): string | nul
   return (GRADES as readonly string[]).includes(grade) ? `var(--color-grade-${grade})` : null;
 }
 
+/** Black or white for a number on a grade's colour, whichever reads better. The
+ *  tokens' own hues are fixed, so their answer is too. */
+export function inkOn(swatch: string): string {
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(swatch);
+  if (!hex) return /yellow|green|white/.test(swatch) ? "var(--color-grade-black)" : "var(--color-grade-white)";
+  const [r, g, b] = hex.slice(1).map((h) => {
+    const v = parseInt(h, 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  // Where black (#1a1a1a) and white have the same contrast.
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "var(--color-grade-black)" : "var(--color-grade-white)";
+}
+
 /** An order for climbs in one session, easiest first: the colour's place in
  *  its gym, else the V or Font grade's place (after the colours). */
 export function climbRank(c: Pick<Climb, "grade" | "grade_ordinal" | "grade_system">): number {

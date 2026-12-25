@@ -308,10 +308,10 @@ describe("the workout screen in Log", () => {
     expect(workout.getByRole("alert")).toHaveTextContent("5 sets aren't ticked. They won't be saved.");
     fireEvent.click(workout.getByRole("button", { name: "Finish anyway" }));
     expect(screen.queryByTestId("workout-screen")).toBeNull();
-    expect(screen.getByLabelText("Duration (min)")).toHaveValue(42);
+    expect(screen.getByLabelText("Time (min)")).toHaveValue("42");
     expect(screen.getByText("2 sets · top 100 kg")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       template_id: 4,
@@ -348,7 +348,7 @@ describe("exercises in the log form editor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add exercise" }));
     fireEvent.change(screen.getByLabelText("Exercise 2"), { target: { value: "Lat pulldown" } });
     fireEvent.click(screen.getByLabelText("Log RPE for each set"));
-    fireEvent.click(screen.getByRole("button", { name: "Save template" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save form" }));
     await waitFor(() => expect(api.updateTemplate).toHaveBeenCalled());
     expect(api.updateTemplate.mock.calls[0][1].fields[0]).toMatchObject({
       type: "exercises",
@@ -432,6 +432,18 @@ describe("a quick tap on Strength", () => {
     await act(async () => arrive({ templates: [PUSH], starters: [] }));
     expect(await screen.findByTestId("workout-screen")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Strength" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("also when the tap lands between the answer and the redraw", async () => {
+    let arrive!: (v: unknown) => void;
+    api.getTemplates.mockReturnValue(new Promise((r) => (arrive = r)));
+    render(<SessionForm onSubmit={vi.fn()} startWorkout />);
+    await act(async () => {
+      arrive({ templates: [PUSH], starters: [] });
+      for (let i = 0; i < 5; i++) await Promise.resolve(); // the forms are stored, not drawn yet
+      fireEvent.click(screen.getByRole("radio", { name: "Strength" }));
+    });
+    expect(await screen.findByTestId("workout-screen")).toBeInTheDocument();
   });
 });
 

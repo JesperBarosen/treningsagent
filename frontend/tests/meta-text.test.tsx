@@ -14,7 +14,7 @@ describe("13 px informative captions (#56)", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 15));
     render(<SessionRow session={RUN} onOpen={() => {}} />);
-    expect(screen.getByText("Tue 10 Nov")).toHaveClass("text-meta");
+    expect(screen.getByText("Tuesday")).toHaveClass("text-meta");
     render(<LoggedSessionCard session={RUN} onEdit={() => {}} onUndone={() => {}} />);
     expect(screen.getByText(/Logged · /)).toHaveClass("text-meta");
     vi.useRealTimers();

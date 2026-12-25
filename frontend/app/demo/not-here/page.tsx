@@ -15,7 +15,7 @@ export default function NotInDemoPage() {
         action={
           <AppLink
             href="/"
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent"
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
           >
             Back to Today
           </AppLink>

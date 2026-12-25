@@ -4,15 +4,15 @@
 // deutan, and 3:1 on the surface, for every pair in both themes.
 import { describe, expect, it } from "vitest";
 import { deltaE } from "./colour-check";
-import { ratio, THEMES, tokens } from "./token-utils";
+import { ratio, MODES, tokens } from "./token-utils";
 
 // #100 adds a fourth, neutral series for Other training.
 const SERIES = ["chart-run", "chart-climb", "chart-strength", "chart-other"];
 const PAIRS = SERIES.flatMap((a, i) => SERIES.slice(i + 1).map((b) => [a, b] as const));
 
 describe("sport chart colours (#58)", () => {
-  for (const [name, selector] of Object.entries(THEMES)) {
-    const t = tokens(selector);
+  for (const name of MODES) {
+    const t = tokens(name);
 
     it.each(PAIRS)(`${name}: %s and %s stay apart`, (a, b) => {
       expect(deltaE(t[a], t[b])).toBeGreaterThanOrEqual(15);

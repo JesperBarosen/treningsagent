@@ -11,9 +11,9 @@ const type = (label: string, value: string) =>
 describe("SessionForm", () => {
   it("asks for the sport first", () => {
     render(<SessionForm onSubmit={vi.fn()} />);
-    expect(screen.queryByLabelText("Duration (min)")).toBeNull();
+    expect(screen.queryByLabelText("Time (min)")).toBeNull();
     pick("Run");
-    expect(screen.getByLabelText("Duration (min)")).toBeTruthy();
+    expect(screen.getByLabelText("Time (min)")).toBeTruthy();
     expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe(today());
   });
 
@@ -29,12 +29,12 @@ describe("SessionForm", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<SessionForm onSubmit={onSubmit} />);
     pick("Run");
-    type("Duration (min)", "50");
+    type("Time (min)", "50");
     type("Distance (km)", "10");
-    expect(screen.getByLabelText("Pace")).toHaveTextContent("5:00 /km"); // its colon is its own span
-    fireEvent.change(screen.getByLabelText(/Effort/), { target: { value: "7" } });
+    expect(screen.getByText("5:00 per km")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("How hard was it?"), { target: { value: "7" } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
 
     expect(onSubmit).toHaveBeenCalledWith({
       sport: "running",
@@ -69,8 +69,8 @@ describe("SessionForm", () => {
     fireEvent.click(row());
     expect(row().getAttribute("aria-label")).toMatch(/flashed/);
 
-    type("Duration (min)", "90");
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    type("Time (min)", "90");
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     expect(onSubmit.mock.calls[0][0].climbs).toEqual([
       { grade: "blue", style: "kilter", sent: true, attempts: 1 },
     ]);
@@ -97,8 +97,8 @@ describe("SessionForm", () => {
     const counter = within(list).getByRole("status", { name: "1 try" });
     expect(counter).toHaveTextContent(/^1try$/);
     expect(within(counter).getByText("try")).toHaveClass("text-ink-muted");
-    expect(within(list).getByRole("button", { name: "Fewer tries on blue" })).toHaveClass("size-11");
-    expect(within(list).getByRole("button", { name: "More tries on blue" })).toHaveClass("size-11");
+    expect(within(list).getByRole("button", { name: "Fewer tries on blue" })).toHaveClass("size-[44px]");
+    expect(within(list).getByRole("button", { name: "More tries on blue" })).toHaveClass("size-[44px]");
 
     fireEvent.click(within(list).getByRole("button", { name: "More tries on blue" }));
     expect(within(list).getByRole("status", { name: "2 tries" })).toHaveTextContent(/^2tries$/);
@@ -121,9 +121,9 @@ describe("SessionForm", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<SessionForm onSubmit={onSubmit} />);
     pick("Run");
-    type("Duration (min)", "65");
+    type("Time (min)", "65");
     type("Distance (km)", "12");
-    const submit = screen.getByRole("button", { name: "Log session" });
+    const submit = screen.getByRole("button", { name: /^Save the/ });
     for (const bad of ["-5", "2.5"]) {
       type("Elevation gain (m) (optional)", bad);
       expect(submit).toHaveProperty("disabled", true);
@@ -143,7 +143,7 @@ describe("SessionForm", () => {
   it("can't submit without a duration", () => {
     render(<SessionForm onSubmit={vi.fn()} />);
     pick("Run");
-    expect(screen.getByRole("button", { name: "Log session" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: /^Save the/ })).toHaveProperty("disabled", true);
   });
 
   it("repeats a session dated today, or edits it on its own date", () => {

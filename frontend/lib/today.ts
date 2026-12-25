@@ -5,6 +5,7 @@
 
 import type { Plan, PlannedSession, Session, SessionInput, Sport, TrainingLoad } from "./api";
 import { parseDay, toIso, weekStart } from "./format";
+import { RUN_TYPE_LABEL, targetText } from "./plans";
 
 const DAY = 86_400_000;
 
@@ -38,6 +39,8 @@ export type StripDay = {
   look: "done" | "planned" | "rest";
   /** The day's sport, for its colour: the first planned session, else the first logged one. */
   sport: Sport | null;
+  /** One mark per session that day, filled once it is done. */
+  marks: { sport: Sport; done: boolean }[];
 };
 
 /** The "This week" strip: Monday to Sunday of the week that holds `today`. */
@@ -55,20 +58,32 @@ export function weekStrip(plan: Plan | null, sessions: Session[], today: string)
       today: date === today,
       look,
       sport: planned[0]?.sport ?? logged[0]?.sport ?? null,
+      marks: planned.length ? planned.map((s) => ({ sport: s.sport, done: s.state === "done" })) : logged.map((s) => ({ sport: s.sport, done: true })),
     };
   });
 }
 
-/** The hero card: what today holds in the current plan. */
+/** What today holds in the current plan. */
 export type TodayPlan =
   | { kind: "no-plan" }
   | { kind: "paused"; plan: Plan }
   | { kind: "not-started"; plan: Plan }
   | { kind: "rest"; plan: Plan }
+  /** Without a plan a break still leaves the days out of the trends. */
+  | { kind: "break"; plan: Plan | null }
   | { kind: "session"; plan: Plan; session: PlannedSession; more: number }
   | { kind: "done"; plan: Plan; sessions: PlannedSession[] };
 
-export function todayPlan(plan: Plan | null, today: string): TodayPlan {
+/** `onBreak`: the server says that a break is on. The plan's own paused days say
+ *  it too, but only where something was planned. */
+export function todayPlan(plan: Plan | null, today: string, onBreak = false): TodayPlan {
+  const now = planOn(plan, today);
+  const waits = now.kind === "rest" && now.plan.sessions.some((s) => s.date > today && s.state === "paused");
+  if (now.kind === "session" || now.kind === "done" || !(onBreak || waits)) return now;
+  return { kind: "break", plan: now.kind === "no-plan" ? null : now.plan };
+}
+
+function planOn(plan: Plan | null, today: string): TodayPlan {
   if (!plan || plan.status === "finished" || plan.status === "left") return { kind: "no-plan" };
   if (plan.status === "paused") return { kind: "paused", plan };
   if (today < plan.start_date) return { kind: "not-started", plan };
@@ -77,12 +92,45 @@ export function todayPlan(plan: Plan | null, today: string): TodayPlan {
   if (!mine.length) return { kind: "rest", plan };
   const open = mine.filter((s) => s.state !== "done");
   if (!open.length) return { kind: "done", plan, sessions: mine };
+  if (open[0].state === "paused") return { kind: "break", plan };
   return { kind: "session", plan, session: open[0], more: open.length - 1 };
 }
 
-/** "Easy run", or the workout: a planned session's one-line description, if it has one. */
-export function sessionLine(s: PlannedSession): string | null {
-  return s.target?.workout?.trim() || null;
+/** The next sessions of the plan, today's others first, without the one Today leads with. */
+export function comingUp(plan: Plan | null, today: string, now: TodayPlan, count = 4): PlannedSession[] {
+  if (!plan || now.kind === "no-plan" || plan.status !== "active") return [];
+  const lead = now.kind === "session" ? now.session : null;
+  return plan.sessions
+    .filter((s) => s.date >= today && s !== lead && counts(s) && s.state !== "done" && s.state !== "paused")
+    .sort((a, b) => a.date.localeCompare(b.date) || a.slot - b.slot)
+    .slice(0, count);
+}
+
+/** "Tomorrow: strength, 40 minutes.": what the plan has next, after a session.
+ *  Null when there is nothing more. */
+export function nextUp(plan: Plan | null, today: string): string | null {
+  if (plan?.status !== "active") return null;
+  const [s] = plan.sessions
+    .filter((p) => p.date >= today && counts(p) && p.state !== "done" && p.state !== "paused")
+    .sort((a, b) => a.date.localeCompare(b.date) || a.slot - b.slot);
+  if (!s) return null;
+  const days = daysUntil(s.date, today);
+  const when = days === 0 ? "Later today" : days === 1 ? "Tomorrow" : days < 7 ? weekday(s.date) : shortDay(s.date);
+  const title = s.title.charAt(0).toLowerCase() + s.title.slice(1);
+  const t = s.target ?? {};
+  const amount = s.sport === "running" && t.distance_km ? `${t.distance_km} km` : t.duration_min ? `${t.duration_min} minutes` : null;
+  return `${when}: ${[title, amount].filter(Boolean).join(", ")}.`;
+}
+
+/** The rest of the target, under Today's numbers: its workout, climbs, the log
+ *  form's values and a distance that is no run. Minutes, effort and a run's
+ *  kilometres are the numbers above it. "Easy" says nothing new about an easy run. */
+export function sessionDetail(s: PlannedSession): string | null {
+  const t = s.target ?? {};
+  const type = t.session_type ? RUN_TYPE_LABEL[t.session_type] : "";
+  const named = s.title.toLowerCase().includes(type.toLowerCase());
+  const text = targetText(t, ["minutes", "effort", ...(named ? (["type"] as const) : []), ...(s.sport === "running" ? (["distance"] as const) : [])]);
+  return text ? (s.done ? `Planned: ${text}` : text) : null;
 }
 
 /** "8 km easy run", "45 min tempo", "bouldering": a planned session in words,
@@ -108,23 +156,7 @@ export function coachQuestion(today: TodayPlan, loggedToday: boolean): string {
   return loggedToday ? "How did today's session feel?" : "What should we work on today?";
 }
 
-/** The orb's size on Coach: what fits in the space between the question and
- *  the button, clamped to 160–260 px, so it is always whole and never huge. */
-export function orbSize(height: number, width: number): number {
-  return Math.round(Math.max(160, Math.min(260, height, width)));
-}
-
-/** The hero's stats: only the parts the target has, never a guess. */
-export function heroStats(s: PlannedSession): { value: string; label: string }[] {
-  const t = s.target ?? {};
-  const out: { value: string; label: string }[] = [];
-  if (t.distance_km) out.push({ value: `${t.distance_km} km`, label: "distance" });
-  if (t.duration_min) out.push({ value: String(t.duration_min), label: "minutes" });
-  if (t.effort) out.push({ value: String(t.effort), label: "effort" });
-  return out;
-}
-
-/** "Log it as done" saves the session straight from the plan's target, which
+/** "Mark as done" saves the session straight from the plan's target, which
  *  needs a duration and an effort; otherwise it opens the Log form instead. */
 export function doneInput(s: PlannedSession, today: string): SessionInput | null {
   const t = s.target ?? {};

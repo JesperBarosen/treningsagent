@@ -1,11 +1,9 @@
-// Starting and ending a break must work at every width. The break section lives
-// on the You tab, which the tab bar (shown at every width since
-// fix/you-subpages-style) opens on a desktop too. The Account page links to it.
+// Starting and ending a break must work at every width. The row on You, which the
+// menu opens at every width, leads to the break's own page, and says when one is on.
 // jsdom applies no media queries, so "desktop width" is checked through the
 // responsive classes: nothing between the break control and the page is hidden
 // from md.
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Pause } from "@/lib/api";
 
@@ -26,7 +24,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   endPause: api.endPause,
 }));
 
-const { default: AccountPage } = await import("@/app/account/page");
+const { BreakView } = await import("@/app/you/break/break-view");
 const { TabBar } = await import("@/components/nav");
 const { YouView } = await import("@/app/you/you-view");
 
@@ -60,36 +58,25 @@ beforeEach(() => {
   api.getPause.mockResolvedValue({ active: null });
 });
 
-// fix/you-subpages-style: there is no top bar, and the tab bar shows at every
-// width, so You (and its break section) is reachable on a desktop too. The
-// break lives on You only; Account links to it instead of a second control.
 describe("breaks at desktop width", () => {
   it("the You tab shows at every width", () => {
     render(<TabBar />);
     expect(hiddenOnDesktop(screen.getByRole("link", { name: "You" }))).toBe(false);
   });
 
-  it("You renders the break control, not hidden from md", async () => {
+  it("You leads to the break's page, not hidden from md", () => {
     render(<YouView />);
-    const section = screen.getByRole("region", { name: "A break from training" });
-    const start = await within(section).findByRole("button", { name: "Take a break" });
-    expect(hiddenOnDesktop(start)).toBe(false);
-    await userEvent.setup().click(start); // opens the form to start one
-    expect(within(section).queryByRole("button", { name: "Take a break" })).toBeNull();
+    const row = screen.getByRole("link", { name: "Take a break" });
+    expect(hiddenOnDesktop(row)).toBe(false);
+    expect(row).toHaveAttribute("href", "/you/break");
   });
 
-  it("shows an active break on You, so it can be ended at desktop width", async () => {
+  it("says on You that a break is on, and its page ends it at desktop width", async () => {
     api.getPause.mockResolvedValue({ active: ACTIVE });
-    render(<YouView />);
-    const section = screen.getByRole("region", { name: "A break from training" });
-    const end = await within(section).findByRole("button", { name: /End break/i });
-    expect(hiddenOnDesktop(end)).toBe(false);
-  });
-
-  it("Account links to the break on You instead of showing the control twice", () => {
-    render(<AccountPage />);
-    const section = screen.getByRole("region", { name: "A break from training" });
-    expect(within(section).getByRole("link", { name: /break on You/ })).toHaveAttribute("href", "/you");
-    expect(within(section).queryByRole("button", { name: "Take a break" })).toBeNull();
+    const { unmount } = render(<YouView />);
+    expect(await screen.findByRole("link", { name: "Your break On now" })).toHaveAttribute("href", "/you/break");
+    unmount();
+    render(<BreakView />);
+    expect(hiddenOnDesktop(await screen.findByRole("button", { name: /End break/i }))).toBe(false);
   });
 });

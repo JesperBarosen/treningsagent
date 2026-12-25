@@ -23,6 +23,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 import auth
 import chat
+import clock
+import coach_notes
 import conversations
 import db
 import env
@@ -125,6 +127,9 @@ class ChatResponse(BaseModel):
     # Rule sources propose_rule_source put in the user's inbox this turn: stored
     # as pending, used only after Approve (POST /rule-proposals/{id}/approve).
     rule_proposals: list[dict] = []
+    # Notes propose_note made this turn (coach_notes.py): never stored until the
+    # user's Save sends `note`, with source "coach", to POST /notes.
+    note_proposals: list[dict] = []
     # The research claims the reply cites as [[claim id]] markers (#170):
     # claim_id, cite ("Bosquet 2007"), paper_key and evidence, once each in
     # the order they first appear. The backend writes the markers from the
@@ -343,6 +348,13 @@ def _view(store, conversation_id: str) -> dict:
     if events is None:
         raise conversations.Gone
     return conversations.view(conversation_id, events)
+
+
+@app.get("/conversations")
+def get_conversations(store: db.PostgresStore = Depends(get_store)) -> list[dict]:
+    """The user's past chats, the one written in last first: id, title and time."""
+    with _stored_chats():
+        return conversations.listed(store)
 
 
 @app.get("/conversations/latest")
@@ -721,7 +733,7 @@ class PauseEnd(BaseModel):
 def get_pause(store: db.PostgresStore = Depends(get_store)) -> dict:
     """The pause that is on, if any, and the last one that ended in the past
     four weeks (the Dashboard explains a fresh start with it)."""
-    recent_since = (date.today() - timedelta(days=pauses.FRESH_DAYS)).isoformat()
+    recent_since = (clock.today() - timedelta(days=pauses.FRESH_DAYS)).isoformat()
     rows = store.pauses_since(recent_since)
     ended = [p for p in rows if p.get("ended_on")]
     return {"active": next((p for p in rows if not p.get("ended_on")), None),
@@ -763,7 +775,7 @@ def patch_pause(body: PauseStart, store: db.PostgresStore = Depends(get_store)) 
 @app.post("/pause/end")
 def post_pause_end(body: PauseEnd, store: db.PostgresStore = Depends(get_store)) -> dict:
     """End the pause that is on, today. 404 if there is none."""
-    ended = store.end_pause(date.today().isoformat(), body.resume_choice)
+    ended = store.end_pause(clock.today().isoformat(), body.resume_choice)
     if ended is None:
         raise HTTPException(404, "No pause is on.")
     return ended
@@ -808,6 +820,69 @@ def patch_profile(body: dict, store: db.PostgresStore = Depends(get_store)) -> d
         return {**training_profile.EMPTY, **store.save_profile(changes)}
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
+    except RuntimeError as e:  # a field whose migration has not run
+        raise HTTPException(503, str(e)) from None
+
+
+# --- What the coach remembers (docs/coach-memory.md) -----------------------------------
+# A note is stored only by the user's tap: Save on the coach's card, or the page.
+
+class NoteIn(BaseModel, extra="forbid"):
+    text: str
+    sport: Literal[forms.SPORTS] | None = None
+    kind: Literal[coach_notes.KINDS]
+    # Left out: today.
+    observed_on: str | None = None
+    claim_id: str | None = None
+    # "coach": saved from a card in the chat.
+    source: Literal[coach_notes.SOURCES] = "user"
+
+
+class NoteChange(BaseModel, extra="forbid"):
+    text: str | None = None
+    # Null: about no sport in particular.
+    sport: Literal[forms.SPORTS] | None = None
+    kind: Literal[coach_notes.KINDS] | None = None
+
+
+def _notes_call(fn, *args):
+    try:
+        return fn(*args)
+    except LookupError:
+        raise HTTPException(404, "Note not found.") from None
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    except RuntimeError as e:  # the migration has not run, or the database failed
+        raise HTTPException(503, str(e)) from None
+
+
+@app.get("/notes")
+def get_notes(store: db.PostgresStore = Depends(get_store)) -> list[dict]:
+    """Every note, the last confirmed first. `old`: ask if it still holds."""
+    return coach_notes.list_notes(store)
+
+
+@app.post("/notes", status_code=201)
+def post_note(body: NoteIn, store: db.PostgresStore = Depends(get_store)) -> dict:
+    return _notes_call(coach_notes.create, store, body.model_dump())
+
+
+@app.patch("/notes/{note_id}")
+def patch_note(note_id: int, body: NoteChange, store: db.PostgresStore = Depends(get_store)) -> dict:
+    """Change the text, sport or kind. A new text confirms the note too."""
+    return _notes_call(coach_notes.change, store, note_id, body.model_dump(exclude_unset=True))
+
+
+@app.post("/notes/{note_id}/confirm")
+def post_confirm_note(note_id: int, store: db.PostgresStore = Depends(get_store)) -> dict:
+    """The note still holds, as of today."""
+    return _notes_call(coach_notes.confirm, store, note_id)
+
+
+@app.delete("/notes/{note_id}", status_code=204)
+def delete_note(note_id: int, store: db.PostgresStore = Depends(get_store)) -> None:
+    """The note is gone from the coach's context and from "Why this session?" at once."""
+    _notes_call(coach_notes.delete, store, note_id)
 
 
 @app.get("/goals")
@@ -832,7 +907,7 @@ def patch_goal(goal_id: int, body: GoalChange, store: db.PostgresStore = Depends
         raise HTTPException(422, "Nothing to change.")
     if changes.get("target_date"):
         try:
-            if date.fromisoformat(changes["target_date"]) < date.today():
+            if date.fromisoformat(changes["target_date"]) < clock.today():
                 raise HTTPException(422, "The date can't be in the past.")
         except ValueError:
             raise HTTPException(422, "target_date must be YYYY-MM-DD.") from None
@@ -885,6 +960,10 @@ class PlanContext(BaseModel):
     recent_runs: list[dict] | None = None
     faster_than_default: bool | None = None
     checked_on: str | None = None
+    injuries_seen: str | None = None
+    # The notes and claims the coach built the plan on: each session's `why`.
+    note_ids: list[int] | None = None
+    claim_ids: list[str] | None = None
 
 
 class PlanIn(BaseModel):

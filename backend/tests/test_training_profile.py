@@ -85,7 +85,7 @@ def test_the_coach_reads_the_profile_in_every_turn(store):
     system = fake.systems[0]
     assert "The user's training profile" in system
     assert "longest recent run about 8.4 km" in system and "3 sessions a week" in system
-    assert "preferred days: Tuesday, Thursday, Saturday" in system
+    assert "preferred days for all training: Tuesday, Thursday, Saturday" in system
     assert "injury or pain: Calf, pain 3/10 (sore after long runs)" in system
     assert "Change it only with propose_profile_update" in system and "never diagnose" in system
 

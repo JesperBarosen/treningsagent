@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { hydrateRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +17,7 @@ vi.mock("@/lib/supabase/client", () => ({
   accessToken: async () => (await auth.getSession()).data.session?.access_token ?? null,
 }));
 
-const { SignInForm } = await import("@/app/sign-in/sign-in-form");
+const { SignInForm, SignInFormFromUrl } = await import("@/app/sign-in/sign-in-form");
 const { SetPasswordForm } = await import("@/app/account/set-password-form");
 const { getSessions } = await import("@/lib/api");
 
@@ -27,6 +29,7 @@ beforeEach(() => {
 describe("SignInForm", () => {
   async function submit(email = "me@example.com") {
     render(<SignInForm />);
+    await userEvent.click(screen.getByRole("button", { name: "Use an email link" }));
     await userEvent.type(screen.getByLabelText("Email"), email);
     await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
   }
@@ -38,13 +41,23 @@ describe("SignInForm", () => {
       email: "me@example.com",
       options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth/confirm` },
     });
-    expect(await screen.findByRole("status")).toHaveTextContent("Check your email");
+    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("If me@example.com has access, a sign-in link is on its way.");
   });
 
   it("answers an uninvited address the same way", async () => {
     auth.signInWithOtp.mockResolvedValue({ error: { status: 422, message: "Signups not allowed for otp" } });
     await submit("stranger@example.com");
-    expect(await screen.findByRole("status")).toHaveTextContent("Check your email");
+    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("If stranger@example.com has access, a sign-in link is on its way.");
+  });
+
+  it("goes back from the sent email to the form, with the address still in it", async () => {
+    auth.signInWithOtp.mockResolvedValue({ error: null });
+    await submit();
+    await userEvent.click(await screen.findByRole("button", { name: "Use another email" }));
+    expect(screen.getByLabelText("Email")).toHaveValue("me@example.com");
+    expect(screen.getByRole("button", { name: "Email me a sign-in link" })).toBeEnabled();
   });
 
   it("says when too many emails were sent", async () => {
@@ -53,9 +66,51 @@ describe("SignInForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Too many sign-in emails");
   });
 
-  it("explains a failed link", () => {
+  it("explains a failed link, and a new one can be asked for at once", () => {
     render(<SignInForm linkFailed />);
     expect(screen.getByRole("alert")).toHaveTextContent("didn't work");
+    expect(screen.getByRole("button", { name: "Email me a sign-in link" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use a password" })).toBeInTheDocument();
+  });
+
+  it("keeps what was filled in before the script started", async () => {
+    const box = document.body.appendChild(document.createElement("div"));
+    box.innerHTML = renderToString(<SignInFormFromUrl />);
+    const email = box.querySelector<HTMLInputElement>("#email")!;
+    const password = box.querySelector<HTMLInputElement>("#password")!;
+    email.value = "me@example.com";
+    password.value = "wrong";
+    auth.signInWithPassword.mockResolvedValue({ data: {}, error: { status: 400, message: "" } });
+    let root: Root;
+    await act(async () => { root = hydrateRoot(box, <SignInFormFromUrl />); });
+    expect(box.querySelector("#email")).toBe(email); // the same field, so the focus stays too
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "me@example.com", password: "wrong" });
+    expect(email).toHaveValue("me@example.com");
+    act(() => root.unmount());
+    box.remove();
+  });
+
+  it("starts with the password, and has a way to a link, to the demo, and says it is invite only", () => {
+    const { container } = render(<SignInForm />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Train with a coach that reads your log");
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    expect(container).toHaveTextContent("invite only");
+    expect(screen.getByRole("button", { name: "Use an email link" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/demo");
+  });
+
+  it("answers a forgotten password with the link, says how to set a new one, and keeps the email and the focus", async () => {
+    render(<SignInForm />);
+    await userEvent.type(screen.getByLabelText("Email"), "me@example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Forgot password" }));
+    const heading = screen.getByRole("heading", { name: "Sign in with a link" });
+    expect(heading.parentElement).toHaveFocus();
+    expect(heading.parentElement).toHaveTextContent("Then you can set a new password under Account.");
+    expect(screen.getByLabelText("Email")).toHaveValue("me@example.com");
+    expect(screen.queryByLabelText("Password")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Use a password" }));
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 });
 
@@ -66,7 +121,6 @@ describe("SignInForm with a password", () => {
 
   async function submit(password = "correct horse") {
     render(<SignInForm />);
-    await userEvent.click(screen.getByRole("radio", { name: "Password" }));
     await userEvent.type(screen.getByLabelText("Email"), "me@example.com");
     await userEvent.type(screen.getByLabelText("Password"), password);
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));

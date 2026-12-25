@@ -386,6 +386,7 @@ export function createDemoBackend(today: string, { delay = 0 }: { delay?: number
       return chat(message, history ?? []);
     }
     if (route === "GET /conversations/latest") return null;
+    if (route === "GET /conversations") return []; // the demo saves no chat
     if (route === "DELETE /conversations/demo") return undefined;
 
     const data = await load();
@@ -412,6 +413,8 @@ export function createDemoBackend(today: string, { delay = 0 }: { delay?: number
       case "GET /templates":
       case "GET /exercises":
         return data[root as keyof Data];
+      case "GET /notes":
+        return []; // the recorded athlete has none; writes are unsupported
       case "GET /rule-proposals":
         return data.rule_proposals;
       case "GET /research/rules":

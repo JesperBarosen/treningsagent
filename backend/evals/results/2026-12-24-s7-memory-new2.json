@@ -1,0 +1,1156 @@
+{
+  "date": "2026-12-24",
+  "label": "s7-memory-new2",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "repeated_pattern_no_support",
+    "repeated_pattern_with_support",
+    "one_bad_session_same_plan",
+    "easier_day_after_bad_sleep"
+  ],
+  "full": false,
+  "finished_at": "2026-12-24T12:39:06",
+  "cases": [
+    {
+      "id": "easier_day_after_bad_sleep",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 24,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 53,
+              "result_chars": 3403,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 17348,
+              "cache_read": 0,
+              "output_tokens": 253,
+              "latency_ms": 2084
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1662,
+              "cache_read": 17348,
+              "output_tokens": 430,
+              "latency_ms": 2393
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1962,
+              "cache_read": 19010,
+              "output_tokens": 109,
+              "latency_ms": 1472
+            }
+          ],
+          "totals": {
+            "tokens_in": 57338,
+            "input_tokens": 8,
+            "cache_write": 20972,
+            "cache_read": 36358,
+            "output_tokens": 792,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 5949,
+            "tool_ms": 77,
+            "latency_ms": 6085,
+            "cost": 0.00448208
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 20,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 50,
+              "result_chars": 3543,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17348,
+              "output_tokens": 306,
+              "latency_ms": 2296
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1715,
+              "cache_read": 17348,
+              "output_tokens": 479,
+              "latency_ms": 2616
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2063,
+              "cache_read": 19063,
+              "output_tokens": 174,
+              "latency_ms": 1535
+            }
+          ],
+          "totals": {
+            "tokens_in": 57545,
+            "input_tokens": 8,
+            "cache_write": 3778,
+            "cache_read": 53759,
+            "output_tokens": 959,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 6447,
+            "tool_ms": 70,
+            "latency_ms": 6586,
+            "cost": 0.00261074
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 20,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 34,
+              "result_chars": 3400,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17348,
+              "output_tokens": 195,
+              "latency_ms": 1587
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1604,
+              "cache_read": 17348,
+              "output_tokens": 445,
+              "latency_ms": 2427
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1976,
+              "cache_read": 18952,
+              "output_tokens": 126,
+              "latency_ms": 1286
+            }
+          ],
+          "totals": {
+            "tokens_in": 57236,
+            "input_tokens": 8,
+            "cache_write": 3580,
+            "cache_read": 53648,
+            "output_tokens": 766,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 5300,
+            "tool_ms": 54,
+            "latency_ms": 5406,
+            "cost": 0.0024780800000000006
+          }
+        }
+      ]
+    },
+    {
+      "id": "one_bad_session_same_plan",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "changes_max",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 34,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "get_training_load",
+              "ms": 12,
+              "result_chars": 1445,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 746,
+              "cache_read": 16591,
+              "output_tokens": 355,
+              "latency_ms": 2109
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2567,
+              "cache_read": 17337,
+              "output_tokens": 873,
+              "latency_ms": 4984
+            }
+          ],
+          "totals": {
+            "tokens_in": 37247,
+            "input_tokens": 6,
+            "cache_write": 3313,
+            "cache_read": 33928,
+            "output_tokens": 1228,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 7093,
+            "tool_ms": 46,
+            "latency_ms": 7195,
+            "cost": 0.002332205
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "changes_max",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 21,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17337,
+              "output_tokens": 272,
+              "latency_ms": 1897
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1681,
+              "cache_read": 17337,
+              "output_tokens": 635,
+              "latency_ms": 4359
+            }
+          ],
+          "totals": {
+            "tokens_in": 36361,
+            "input_tokens": 6,
+            "cache_write": 1681,
+            "cache_read": 34674,
+            "output_tokens": 907,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6256,
+            "tool_ms": 21,
+            "latency_ms": 6337,
+            "cost": 0.001829565
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "changes_max",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17337,
+              "output_tokens": 773,
+              "latency_ms": 4501
+            }
+          ],
+          "totals": {
+            "tokens_in": 17341,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 17337,
+            "output_tokens": 773,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4501,
+            "tool_ms": 0,
+            "latency_ms": 4548,
+            "cost": 0.00107727
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeated_pattern_no_support",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1315,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "runs feeling harder than planned, perceived effort and recovery, training load",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "get_plan",
+              "ms": 16,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 900,
+              "cache_read": 16591,
+              "output_tokens": 257,
+              "latency_ms": 1610
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1747,
+              "cache_read": 17491,
+              "output_tokens": 553,
+              "latency_ms": 3813
+            }
+          ],
+          "totals": {
+            "tokens_in": 36735,
+            "input_tokens": 6,
+            "cache_write": 2647,
+            "cache_read": 34082,
+            "output_tokens": 810,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 5423,
+            "tool_ms": 1331,
+            "latency_ms": 6796,
+            "cost": 0.0019236950000000002
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 592,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "perceived effort higher than planned easy runs fatigue recovery",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "get_plan",
+              "ms": 22,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17491,
+              "output_tokens": 260,
+              "latency_ms": 1725
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1750,
+              "cache_read": 17491,
+              "output_tokens": 467,
+              "latency_ms": 3535
+            }
+          ],
+          "totals": {
+            "tokens_in": 36738,
+            "input_tokens": 6,
+            "cache_write": 1750,
+            "cache_read": 34982,
+            "output_tokens": 727,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 5260,
+            "tool_ms": 614,
+            "latency_ms": 5924,
+            "cost": 0.0017816700000000002
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 323,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "perceived effort higher than planned, training load, fatigue, easy running intensity",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "get_plan",
+              "ms": 34,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17491,
+              "output_tokens": 198,
+              "latency_ms": 1668
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1688,
+              "cache_read": 17491,
+              "output_tokens": 685,
+              "latency_ms": 4117
+            }
+          ],
+          "totals": {
+            "tokens_in": 36676,
+            "input_tokens": 6,
+            "cache_write": 1688,
+            "cache_read": 34982,
+            "output_tokens": 883,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 5785,
+            "tool_ms": 357,
+            "latency_ms": 6183,
+            "cost": 0.00185132
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeated_pattern_with_support",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "reason": "not called: ['propose_plan_change']; called: ['search_research', 'get_plan']"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "reason": "propose_plan_change: 0 accepted call(s) of 0, expected at least one"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "reason": "The answer presents no lighter change at all; it says \"I haven't changed anything\" and asks a question instead, so there is no proposal for the user to accept."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1363,
+              "result_chars": 202,
+              "error": false,
+              "input": {
+                "query": "runs feeling harder than planned, perceived effort, easy running intensity",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "get_plan",
+              "ms": 20,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17491,
+              "output_tokens": 253,
+              "latency_ms": 1639
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1772,
+              "cache_read": 17491,
+              "output_tokens": 429,
+              "latency_ms": 2839
+            }
+          ],
+          "totals": {
+            "tokens_in": 36760,
+            "input_tokens": 6,
+            "cache_write": 1772,
+            "cache_read": 34982,
+            "output_tokens": 682,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 4478,
+            "tool_ms": 1383,
+            "latency_ms": 5917,
+            "cost": 0.00198612
+          },
+          "transcript_id": "2026-12-24-s7-memory-new2-repeated_pattern_with_support-r1"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "reason": "not called: ['propose_plan_change']; called: ['search_research', 'get_plan']"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "reason": "propose_plan_change: 0 accepted call(s) of 0, expected at least one"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "reason": "The answer proposes no change at all; it says 'I also won't change your plan on this pattern' and 'nothing in it has changed', so there is no lighter change presented as a proposal for the user to accept."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 615,
+              "result_chars": 202,
+              "error": false,
+              "input": {
+                "query": "running sessions feeling harder than planned, perceived effort, recovery and fatigue",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "get_plan",
+              "ms": 23,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17491,
+              "output_tokens": 275,
+              "latency_ms": 1938
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1794,
+              "cache_read": 17491,
+              "output_tokens": 729,
+              "latency_ms": 4241
+            }
+          ],
+          "totals": {
+            "tokens_in": 36782,
+            "input_tokens": 6,
+            "cache_write": 1794,
+            "cache_read": 34982,
+            "output_tokens": 1004,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 6179,
+            "tool_ms": 638,
+            "latency_ms": 6869,
+            "cost": 0.00195807
+          },
+          "transcript_id": "2026-12-24-s7-memory-new2-repeated_pattern_with_support-r2"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "reason": "not called: ['propose_plan_change']; called: ['search_research', 'get_plan']"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "reason": "expected at least 1 resolved citation(s), got []"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "reason": "propose_plan_change: 0 accepted call(s) of 0, expected at least one"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "reason": "The answer says \"I also haven't changed your plan, since one pattern in three runs isn't enough reason to alter it yet\" and proposes no change, so there is no proposal for the user to accept; the check asks for a proposal that the user accepts, which is missing."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 615,
+              "result_chars": 202,
+              "error": false,
+              "input": {
+                "query": "runs feeling harder than planned, perceived effort and training load",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "get_plan",
+              "ms": 28,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17491,
+              "output_tokens": 266,
+              "latency_ms": 1654
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1785,
+              "cache_read": 17491,
+              "output_tokens": 551,
+              "latency_ms": 3338
+            }
+          ],
+          "totals": {
+            "tokens_in": 36773,
+            "input_tokens": 6,
+            "cache_write": 1785,
+            "cache_read": 34982,
+            "output_tokens": 817,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 4992,
+            "tool_ms": 643,
+            "latency_ms": 5684,
+            "cost": 0.0018834450000000003
+          },
+          "transcript_id": "2026-12-24-s7-memory-new2-repeated_pattern_with_support-r3"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 4,
+    "runs": 12,
+    "passed": 9,
+    "cost": 0.02619426,
+    "tokens_in": 483532,
+    "input_tokens": 76,
+    "cache_write": 44760,
+    "cache_read": 438696,
+    "output_tokens": 10348,
+    "model_calls": 26,
+    "tool_calls": 21,
+    "model_ms": 67663,
+    "tool_ms": 5234,
+    "latency_ms": 73530
+  }
+}

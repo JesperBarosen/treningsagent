@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- App icon "Fremgang" (progress): two upward chevrons, white and glacier teal (the
-       climbing token), on glacier teal. They read as progress and as two peaks.
+  <!-- App icon: the logo Lap (components/logo.tsx) in Mist's light ink on its dark ground.
        Full bleed and kept inside the central 80% circle, so it also works as a maskable icon. -->
-  <rect width="512" height="512" fill="#006E78"/>
-  <polyline points="136,372 256,252 376,372" fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="136,268 256,148 376,268" fill="none" stroke="#5FD4D6" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" fill="#12161e"/>
+  <g transform="translate(96 96) scale(5)" fill="none" stroke="#eef2f8" stroke-width="5.4" stroke-linecap="round">
+    <path d="M44.5 10.3A25 25 0 1 0 56.6 27.7"/>
+    <circle cx="52.5" cy="16.5" r="4.9" fill="#eef2f8" stroke="none"/>
+  </g>
 </svg>

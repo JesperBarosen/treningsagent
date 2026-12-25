@@ -5,7 +5,8 @@
 import { createHmac } from "node:crypto";
 import { createServer, type Server } from "node:http";
 
-export const AUTH_PORT = 54329;
+/** MOCK_AUTH_PORT moves it, so two sessions can run on one machine. */
+export const AUTH_PORT = Number(process.env.MOCK_AUTH_PORT ?? 54329);
 export const AUTH_URL = `http://localhost:${AUTH_PORT}`;
 const USER = {
   id: "00000000-0000-4000-8000-0000000e2e01",

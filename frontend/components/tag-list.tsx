@@ -7,7 +7,7 @@ export function TagList({ tags, className = "" }: { tags?: Tag[]; className?: st
   return (
     <ul {...SENSITIVE} aria-label="How it felt" className={`flex flex-wrap gap-2 ${className}`}>
       {tags.map((t) => (
-        <li key={t} className="rounded-full bg-sunken px-2 py-1 text-xs text-ink">
+        <li key={t} className="rounded-md bg-sunken px-2 py-1 text-xs text-ink">
           {TAG_LABELS[t]}
         </li>
       ))}

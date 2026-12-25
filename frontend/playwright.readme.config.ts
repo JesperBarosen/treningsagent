@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 // The two pictures in the README (docs/screenshots/readme/), taken from the public
 // demo: `npm run screenshots:readme`. The demo answers from its own files, so this
 // needs no backend, no key and no .env.local. Run it again after a design change.
-const PORT = 3211;
+const PORT = Number(process.env.README_PORT ?? 3211);
 
 export default defineConfig({
   testDir: "./e2e/readme",

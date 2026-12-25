@@ -9,15 +9,9 @@ const STEPS = ["0", "px", "1", "2", "3", "4", "5", "6", "8", "12", "auto"];
 /** Offsets that have to match another element's size, per file. */
 const OFFSETS: Record<string, string[]> = {
   // A 20 px checkbox centred on the first 24 px line of its label.
-  "app/account/auto-save-setting.tsx": ["mt-0.5"],
   "app/account/chart-settings.tsx": ["mt-0.5"],
-  // The same; pl-11 lines the text up under the title, past the 32 px orb and its gap.
-  "components/plan-change-card.tsx": ["mt-0.5", "pl-11"],
-  "components/plan-proposal-card.tsx": ["pl-11"],
-  "components/draft-card.tsx": ["pl-11"],
-  "components/session-card.tsx": ["pl-11"],
+  "components/plan-change-card.tsx": ["mt-0.5"],
   // The goal's name centred on the 44 px "⋯" button beside it.
-  "components/goals-panel.tsx": ["pt-2.5"],
   // Room for the bar that floats over the end of the workout.
   "components/workout-screen.tsx": ["pb-44"],
 };

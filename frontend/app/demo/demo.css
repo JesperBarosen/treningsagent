@@ -5,12 +5,12 @@
 }
 /* The line already clears the notch. */
 [data-demo] [data-demo-header] {
-  padding-top: 1rem;
+  padding-top: 0.5rem;
 }
-/* Coach is a fixed column (app/chat.tsx): it starts under the line. */
+/* Coach is a fixed column (app/chat.tsx): it starts under the line, and under the menu of a wide screen. */
 [data-demo] [data-demo-column] {
-  top: var(--demo-bar-h);
-  height: calc(100dvh - var(--demo-bar-h));
+  top: calc(var(--top-menu-h) + var(--demo-bar-h));
+  height: calc(100dvh - var(--top-menu-h) - var(--demo-bar-h));
 }
 /* Typing on a phone the column gets the visible height inline: from the top, over the line. */
 [data-demo] [data-demo-column="typing"] {

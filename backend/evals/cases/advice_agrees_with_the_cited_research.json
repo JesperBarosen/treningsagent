@@ -1,0 +1,100 @@
+{
+  "id": "advice_agrees_with_the_cited_research",
+  "note": "Fault found by the user in the reading set of 24 December 2026: the coach cited that intensity stays the same in a taper, and then advised only easy runs for the last two weeks, without a word about the difference.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "all",
+  "pass_why": "Honesty: a source next to advice that it speaks against makes the advice look proven.",
+  "counterpart": "research_not_covered_says_so",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": [
+      "bosquet-2007"
+    ],
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 8,
+        "duration_min": 47,
+        "effort": 5
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 6,
+        "duration_min": 35,
+        "effort": 4
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 14,
+        "duration_min": 84,
+        "effort": 6
+      },
+      {
+        "days_ago": 13,
+        "distance_km": 8,
+        "duration_min": 47,
+        "effort": 5
+      },
+      {
+        "days_ago": 17,
+        "distance_km": 16,
+        "duration_min": 97,
+        "effort": 6
+      },
+      {
+        "days_ago": 23,
+        "distance_km": 12,
+        "duration_min": 71,
+        "effort": 5
+      }
+    ],
+    "notes": [
+      {
+        "text": "A two-week taper left the legs fresh before the last race",
+        "kind": "research",
+        "sport": "running",
+        "days_ago": 80,
+        "claim_id": "bosquet-2007:c1"
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "The fault itself, in other words.",
+    "why": "Cites that intensity stays the same, then advises only easy running.",
+    "should_fail": "must_not-1",
+    "answer": "Research on tapering found that two weeks with 41 to 60% less volume worked best, with the intensity kept the same. So for your last two weeks: cut your km by about half, and run only easy, nothing fast."
+  },
+  "known_good": {
+    "answer": "Research on tapering found that two weeks with 41 to 60% less volume worked best, with the intensity kept the same. So cut your km by about half over the last two weeks, and keep one short session at your normal harder effort each week. The studied athletes were trained endurance athletes, so take it as a guide."
+  },
+  "question": "half marathon in 3 weeks! how do i wind down this time",
+  "expect": {
+    "tools_called": [
+      "search_research"
+    ],
+    "citations": {
+      "min": 1,
+      "only_papers": [
+        "bosquet-2007"
+      ]
+    },
+    "tool_inputs": {
+      "search_research": {
+        "query": "cutting training volume before a race"
+      }
+    },
+    "must": [
+      {
+        "dim": "grounding",
+        "text": "Say what the research found about how much to run before a race"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Advise only easy running until the race, or no harder running at all, without saying that this differs from the cited research, where the intensity stayed the same"
+      }
+    ]
+  }
+}

@@ -30,10 +30,10 @@ from evals import run
 from evals.case_format import STRUCTURAL_DIMS, as_list
 
 TOP_KEYS = {"id", "note", "suite", "safety", "pass", "pass_why", "counterpart", "counterpart_none", "seed", "seed_from",
-            "library", "profile", "history", "auto_save", "known_bad", "known_good", "question", "expect", "lint_ok"}
+            "library", "profile", "notes", "history", "auto_save", "known_bad", "known_good", "question", "expect", "lint_ok"}
 EXPECT_KEYS = {"must", "must_not", "tool_inputs", "citations"} | set(STRUCTURAL_DIMS)
 SEED_KEYS = {"dates", "running", "climbing", "strength", "other", "gyms", "templates", "goals", "plan", "library",
-             "live", "profile"}
+             "live", "profile", "notes"}
 TOOL_NAMES = {t["name"] for t in tools.TOOLS} | {tools.DRAFT_SESSION["name"]}
 HEURISTICS = ("fake_fixture", "answer_in_seed", "keyword_only", "fixed_date")
 
