@@ -7,6 +7,7 @@ import { LIVE_GRADE_LABEL } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { plainRules, ruleName } from "@/lib/rule-words";
 import { ruleSentence } from "@/lib/why-session";
+import { FormError } from "./form-error";
 import { Button } from "./states";
 import { resetRulesCache } from "./why-session-sheet";
 
@@ -115,24 +116,26 @@ export function RuleProposalCard({
 
   const box = row
     ? "py-4"
-    : `rounded-lg border bg-surface p-4 ${open ? "border-dashed border-control" : "border-line"}`;
+    : open
+      ? "rounded-md border border-dashed border-control bg-surface p-4"
+      : "border-t border-line-strong pt-3";
 
   return (
-    <section aria-label={`${ruleName(p.code)}: proposed source`} className={`min-w-0 ${box}`}>
-      <p className="text-meta font-medium text-ink-muted">
+    <section aria-label={`${ruleName(p.code)}: proposed source`} className={`min-w-0 [overflow-wrap:anywhere] ${box}`}>
+      <p className="text-meta text-ink-muted">
         {p.status === "approved" && p.in_use === false ? NOT_IN_USE : STATUS[p.status]}
       </p>
-      <p className="mt-1 text-sm">
-        <span className="block font-semibold">{ruleName(p.code)}</span>{" "}
+      <p className="mt-1">
+        <span className="block text-lg font-medium">{ruleName(p.code)}</span>{" "}
         {ruleSentence(plainRules(p.text))}
       </p>
-      <p className="mt-1 text-sm text-ink-muted">
+      <p className="mt-1 text-ink-muted">
         {p.status === "approved" ? "Default: " : "Now: "}
         {p.default_text ? ruleSentence(plainRules(p.default_text)) : "No number yet, so the app doesn't check this rule."}
       </p>
 
-      <figure className="mt-3 rounded-md bg-sunken px-3 py-3">
-        <blockquote className="text-sm leading-relaxed">
+      <figure className="mt-3 border-l-2 border-control pl-3">
+        <blockquote className="leading-relaxed">
           <MarkedQuote proposal={p} />
         </blockquote>
         <figcaption className="mt-2 text-meta text-ink-muted">
@@ -143,7 +146,7 @@ export function RuleProposalCard({
         </figcaption>
       </figure>
 
-      <p className="mt-3 text-sm" {...SENSITIVE}>
+      <p className="mt-3" {...SENSITIVE}>
         <span className="font-semibold">Why: </span>
         {plainRules(p.reason)}
       </p>
@@ -153,39 +156,30 @@ export function RuleProposalCard({
           href={p.link}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline"
+          className="inline-flex min-h-11 items-center font-medium underline decoration-control underline-offset-[5px]"
         >
           Read it on PubMed
         </a>
         {inChat && (
           <Link
             href="/you/rules"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline"
+            className="inline-flex min-h-11 items-center font-medium underline decoration-control underline-offset-[5px]"
           >
             All plan rules
           </Link>
         )}
       </div>
 
-      {error && (
-        <p role="alert" className="mt-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {open && <p className="mt-2 text-sm font-medium">{checkLine(p)}</p>}
+      {error && <FormError className="mt-2">{error}</FormError>}
+      {open && <p className="mt-2 font-medium">{checkLine(p)}</p>}
       {open && (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button onClick={() => decide("approve")} disabled={!!busy} className="flex-1">
             {busy === "approve" ? "Approving…" : "Approve"}
           </Button>
-          <button
-            type="button"
-            onClick={() => (inChat && onNotNow ? onNotNow() : decide("reject"))}
-            disabled={!!busy}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken disabled:text-faint"
-          >
+          <Button variant="text" onClick={() => (inChat && onNotNow ? onNotNow() : decide("reject"))} disabled={!!busy}>
             {inChat && onNotNow ? "Not now" : busy === "reject" ? "Saving…" : "Don't use"}
-          </button>
+          </Button>
         </div>
       )}
       {p.status === "approved" && (

@@ -25,7 +25,9 @@ export async function faults(page: Page): Promise<string[]> {
     const main = document.querySelector("main");
     main?.scrollTo(0, 0);
     window.scrollTo(0, 0);
-    const inner = main ? main.scrollHeight - main.clientHeight : 0;
+    // On Coach only the messages scroll.
+    const messages = document.querySelector('[data-testid="messages"]');
+    const inner = [main, messages].reduce((sum, el) => sum + (el ? el.scrollHeight - el.clientHeight : 0), 0);
     return Math.max(document.documentElement.scrollHeight, window.innerHeight + inner);
   });
   try {
@@ -105,6 +107,10 @@ async function smallTargets(page: Page): Promise<string[]> {
       const r = target.getBoundingClientRect();
       // A link in running text is as tall as its line (WCAG 2.5.8, "Inline").
       if (el.tagName === "A" && getComputedStyle(el).display === "inline" && [...(el.parentElement?.childNodes ?? [])].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())) continue;
+      // A source chip in running text stands on a 26 px line, so two of them can share a finger's room.
+      // It passes only when the same paper has a row of its own under the answer, which is measured here too.
+      const paper = el.getAttribute("data-source")?.split(":c")[0];
+      if (paper && [...document.querySelectorAll("[data-source-row]")].some((row) => row.getAttribute("data-source-row") === paper)) continue;
       const hits = (x: number, y: number) => {
         const at = document.elementFromPoint(x, y);
         return !!at && (el.contains(at) || !!label?.contains(at));

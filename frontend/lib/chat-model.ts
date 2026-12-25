@@ -393,6 +393,28 @@ function adopt(cache: Conversation, remote: StoredChat): Conversation {
     : { ...cache, stored: true, unsynced: true };
 }
 
+/** The cache holds an old chat that was opened from Past chats, and nothing newer
+ *  than what was there then has come: `latest` must not take its place. */
+export const openedOlder = (cache: Conversation, latest: StoredChat | null): boolean =>
+  !!cache.stored &&
+  !!cache.conversationId &&
+  !!cache.updatedAt &&
+  !!cache.leftAt &&
+  cache.leftAt > cache.updatedAt &&
+  latest?.conversation_id !== cache.conversationId &&
+  (!latest || (latest.updated_at ?? "") <= cache.leftAt);
+
+/** Chat `remote` was picked in Past chats. The chat it replaces is left as New
+ *  chat leaves it: its open proposals wait, and it does not come back by itself.
+ *  `newest`: when the server's newest chat was written in. */
+export function openPicked(c: Conversation, remote: StoredChat, newest: string | null | undefined): Conversation {
+  const waiting = carryOver(c).filter((w) => w.chatId !== remote.conversation_id);
+  return merge(
+    { ...EMPTY, waiting: waiting.length ? waiting : undefined, leftAt: latestOf(c.updatedAt, newest, c.leftAt) },
+    remote,
+  );
+}
+
 /** What Coach shows once the server's latest chat (or null) has arrived, or the
  *  cache's own chat, asked for by id. */
 export function onOpen(cache: Conversation, remote: StoredChat | null): Conversation {
@@ -402,9 +424,10 @@ export function onOpen(cache: Conversation, remote: StoredChat | null): Conversa
     const same = !!remote && remote.conversation_id === cache.conversationId;
     // From before #220: unless the server has it, the next message imports it.
     if (!cache.stored) return same ? adopt(cache, remote!) : cache;
+    if (remote && openedOlder(cache, remote)) return cache;
     if (remote && (same || newer(cache.updatedAt))) return merge(cache, remote);
     // Deleted on another device.
-    return { ...EMPTY, waiting: cache.waiting, leftAt: cache.updatedAt ?? cache.leftAt };
+    return { ...EMPTY, waiting: cache.waiting, leftAt: latestOf(cache.updatedAt, cache.leftAt) };
   }
   return remote && newer(cache.leftAt) ? merge(cache, remote) : cache;
 }

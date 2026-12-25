@@ -27,11 +27,12 @@ export function CitationChip({ citation, onOpen }: { citation: Citation; onOpen:
             : `Source: ${citation.cite}`
       }
       data-testid="citation-chip"
-      className="relative mx-1 inline-flex h-6 items-center rounded-sm bg-sunken px-2 align-[0.1em] text-xs leading-none font-semibold whitespace-nowrap text-ink-muted transition before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-ink"
+      data-source={citation.claim_id}
+      className="relative mx-1 inline-flex min-h-6 max-w-full flex-wrap items-center rounded-sm bg-sunken px-2 py-1 text-left align-[0.1em] text-xs leading-4 font-semibold text-ink-muted transition before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-ink"
     >
       {citation.cite}
       {citation.live && (
-        <span className="ml-1 font-normal">· {citation.approved ? "approved by you, not reviewed" : "not reviewed"}</span>
+        <span className="pl-1 font-normal">· {citation.approved ? "approved by you, not reviewed" : "not reviewed"}</span>
       )}
     </button>
   );

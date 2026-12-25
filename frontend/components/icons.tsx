@@ -78,14 +78,6 @@ export const BoltIcon = (p: IconProps) => (
   </Icon>
 );
 
-/** A microphone: on Coach, where it opens the keyboard (no voice yet). */
-export const MicIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="9" y="3" width="6" height="11" rx="3" />
-    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-  </Icon>
-);
-
 /** A four-point spark: "Talk to your coach". */
 export const SparkIcon = (p: IconProps) => (
   <Icon {...p} stroke="none" fill="currentColor">
@@ -317,6 +309,13 @@ export const MoonIcon = (p: IconProps) => (
 export const SpinnerIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 3a9 9 0 1 0 9 9" />
+  </Icon>
+);
+
+/** A pencil: a new chat. */
+export const PencilIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 19l1-4L16 5l3 3L9 18l-4 1Z" />
   </Icon>
 );
 

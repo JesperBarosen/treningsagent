@@ -97,16 +97,19 @@ describe("the Coach empty state", () => {
     api.getPlans.mockResolvedValue({ current: null, plans: [] });
   });
 
-  it("shows only the question, the logo and the button: no greeting, no week glance, no goal line", async () => {
+  it("shows only the logo, the question and two ways to start: no greeting, no week glance, no goal line", async () => {
     meta.value = { full_name: "Ada Lovelace" };
     render(<Chat />);
     expect(await screen.findByRole("heading", { name: "What should we work on today?" })).toBeInTheDocument();
-    expect(within(screen.getByTestId("logo-area")).getByTestId("logo")).toHaveAttribute("aria-hidden", "true"); // still, and decorative
+    const logo = within(screen.getByRole("region", { name: "What should we work on today?" })).getByTestId("logo");
+    expect(logo).toHaveAttribute("aria-hidden", "true"); // decorative
+    expect(logo).toHaveClass("opacity-50"); // dim, and still
+    expect(logo.getAttribute("class")).not.toMatch(/animate|transition/);
     expect(screen.queryByText(/Hi Ada|Hi there/)).toBeNull();
     expect(screen.queryByText(/This week so far|Your week/)).toBeNull();
     const quick = within(screen.getByRole("group", { name: "Quick replies" })).getAllByRole("button");
     expect(quick).toHaveLength(2); // at most two in a new chat
-    for (const q of quick) expect(q).toHaveClass("min-h-10", "rounded-md", "bg-elevated");
+    for (const q of quick) expect(q).toHaveClass("min-h-14", "rounded-md", "bg-surface");
   });
 
   it("asks about today's planned session: before it, and how it felt once something is logged", async () => {
@@ -125,20 +128,26 @@ describe("the Coach empty state", () => {
     expect(await screen.findByRole("heading", { name: "How did the 8 km easy run feel?" })).toBeInTheDocument();
   });
 
-  it("has no voice: the mic and the button focus the message field, and nothing says it is listening", async () => {
-    const user = userEvent.setup();
+  it("has no voice, so no microphone, and nothing says it is listening", async () => {
     render(<Chat />);
-    const mic = await screen.findByRole("button", { name: "Write or dictate to your coach" });
-    expect(mic).toHaveClass("size-16"); // 64 px
-    expect(mic.className).not.toMatch(/animate-/); // no pulsing ring
-    await user.click(mic);
-    expect(screen.getByLabelText("Message")).toHaveFocus();
-    (document.activeElement as HTMLElement).blur();
-    const pill = screen.getByRole("button", { name: "Talk to your coach" });
-    expect(pill).toHaveClass("min-h-12", "rounded-md", "bg-accent"); // a solid button
-    await user.click(pill);
-    expect(screen.getByLabelText("Message")).toHaveFocus();
+    expect(await screen.findByRole("button", { name: "Send" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /talk|dictate|voice|micro/i })).toBeNull();
     expect(screen.queryByText(/listening/i)).toBeNull();
+  });
+
+  it("starts a run or, on a day with a planned climb, a climb; the starters make room for the words", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Chat />);
+    await user.click(await screen.findByRole("button", { name: /Log a session.*Ran 8 km, easy/ }));
+    expect(screen.getByLabelText("Message")).toHaveValue("Ran  km in  min today, effort ");
+    expect(screen.queryByRole("button", { name: /Log a session/ })).toBeNull();
+    unmount();
+    const climb = { id: 3, plan_id: 9, date: todayIso(), slot: 0, sport: "climbing", template_id: null, title: "Bouldering",
+      target: { duration_min: 90 }, status: "planned", skip_reason: null, session_id: null, week: 1, planned_load: null, state: "today", done: null };
+    api.getPlans.mockResolvedValue({ current: { id: 9, status: "active", start_date: "2000-01-01", end_date: "2999-12-31", sessions: [climb] }, plans: [] });
+    render(<Chat />);
+    await user.click(await screen.findByRole("button", { name: /Log a session.*Climbed 90 min/ }));
+    expect(screen.getByLabelText("Message")).toHaveValue("Climbed for  min today, effort . Climbs: ");
   });
 
   it("keeps a waiting change from an earlier chat behind a chip that opens its card", async () => {

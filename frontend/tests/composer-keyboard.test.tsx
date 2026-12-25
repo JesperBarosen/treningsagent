@@ -111,7 +111,7 @@ describe("Coach as a fixed-height column", () => {
 
   it("a tapped quick reply takes no focus, so nothing moves before the first tap lands", async () => {
     await coach();
-    const chip = screen.getByRole("button", { name: "Log a run" });
+    const chip = screen.getByRole("button", { name: /Log a session/ });
     expect(fireEvent.mouseDown(chip)).toBe(false); // prevented: the chip gets no focus
     expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(false);
     fireEvent.click(chip);

@@ -71,8 +71,8 @@ export function OfflineHint() {
   if (process.env.NODE_ENV !== "development") return <>Check your connection and try again.</>;
   return (
     <>
-      Is the API running at <code className="font-medium whitespace-nowrap text-ink">{API_URL}</code>? Start
-      it with <code className="font-medium whitespace-nowrap text-ink">uv run uvicorn api:app</code>.
+      Is the API running at <code className="font-medium [overflow-wrap:anywhere] text-ink">{API_URL}</code>? Start
+      it with <code className="font-medium [overflow-wrap:anywhere] text-ink">uv run uvicorn api:app</code>.
     </>
   );
 }
@@ -90,7 +90,8 @@ const LOOK = {
   danger: "rounded-md px-3 text-base font-medium text-danger underline decoration-1 underline-offset-[5px] disabled:opacity-40",
 };
 
-const BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 transition";
+// A word on a button never breaks, also in a card where a long name may.
+const BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 [overflow-wrap:normal] transition";
 
 /** Three weights (DESIGN.md, "Inputs and controls"): one main action a screen (56 px, filled),
  *  an outlined second one (48 px), and the rest as underlined text (44 px). */

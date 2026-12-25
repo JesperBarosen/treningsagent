@@ -47,7 +47,7 @@ export function PageHeader({
             {title}
           </Title>
         </div>
-        <div className="-mr-2 ml-auto flex max-w-full items-center gap-1">
+        <div className="-mr-2 ml-auto flex max-w-full flex-wrap items-center justify-end gap-x-1">
           <DiscreetToggle />
           {actions}
         </div>

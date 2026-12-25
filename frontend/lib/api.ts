@@ -354,6 +354,17 @@ export function getLatestConversation(signal?: AbortSignal): Promise<StoredChat 
   return request("/conversations/latest", { signal });
 }
 
+/** A chat in the list of past chats. The title is the start of the user's first message. */
+export type PastChat = { conversation_id: string; title: string; updated_at: string };
+
+/** As many past chats as the server lists (LISTED_CHATS in backend/conversations.py). */
+export const PAST_CHATS_MAX = 50;
+
+/** The user's chats, the one written in last first. */
+export function getConversations(signal?: AbortSignal): Promise<PastChat[]> {
+  return request("/conversations", { signal });
+}
+
 export function getConversation(id: string): Promise<StoredChat> {
   return request(`/conversations/${encodeURIComponent(id)}`);
 }

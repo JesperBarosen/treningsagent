@@ -1,9 +1,9 @@
 // The eye (lib/discreet.ts) hides every personal number on Today, Plan, a
-// proposed plan and the break page: any text with a digit that is not a date or
+// proposed plan, Coach and the break page: any text with a digit that is not a date or
 // the plan's calendar must be inside data-sensitive.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Goal, Plan, PlannedSession, PlanProposal } from "@/lib/api";
+import type { Goal, NoteProposal, Plan, PlanChangeProposal, PlannedSession, PlanProposal, ProfileUpdate } from "@/lib/api";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/supabase/client", () => ({
@@ -22,6 +22,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api")>()), ...api }));
 
 const { ApiError } = await import("@/lib/api");
+const { Chat } = await import("@/app/chat");
 const { TodayView } = await import("@/app/today/today-view");
 const { PlanView } = await import("@/app/plan/plan-view");
 const { ProposalPreview } = await import("@/app/plan/proposal/proposal-preview");
@@ -130,6 +131,32 @@ describe("with the eye on, no personal number can be read", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("20 km");
     expect(screen.getByText(/I ran 30 km/)).toBeInTheDocument();
     expect(readable()).toEqual([]);
+  });
+
+  it("on Coach: an answer, its sources and every card", async () => {
+    const agent = {
+      id: "a", role: "agent" as const,
+      text: "13 s faster per km than a month ago. You ran 42 km. [[bell-2023:c1]]",
+      citations: [{ claim_id: "bell-2023:c1", cite: "Bell et al.", paper_key: "bell-2023", evidence: "moderate" as const }],
+      logged: [{ id: 5, sport: "running" as const, date: TODAY, duration_min: 47, effort: 4, distance_km: 8 }],
+      drafts: [{ key: "d", status: "open" as const, draft: { sport: "running" as const, date: TODAY, duration_min: 51, effort: 6 } }],
+      proposals: [{ key: "p", status: "open" as const, proposal: PROPOSAL }],
+      profileUpdates: [{ key: "u", status: "open" as const, update: { changes: { sessions_per_week: 4 }, before: { sessions_per_week: 3 } } as unknown as ProfileUpdate }],
+      notes: [{ key: "n", status: "open" as const, proposal: { note: { text: "Knee hurts after 12 km", observed_on: TODAY } } as unknown as NoteProposal }],
+      changes: [{ key: "c", status: "open" as const, proposal: {
+        change_proposal: true, stored: false, version: "v", plan: { id: 7, name: "Half marathon", start_date: TODAY, weeks: 6, end_date: TODAY },
+        reason: "You ran 42 km last week.", changes: [{ index: 0, type: "lighter", label: "Lighter", description: "Easy run 40 to 30 min" }],
+        warnings: ["Your week goes from 30 to 41 km."], accept: { version: "v", changes: [{}], context: {} } } as unknown as PlanChangeProposal }],
+    };
+    const { items } = chat;
+    Object.assign(chat, { items: [{ id: "u", role: "user", text: "I ran 42 km" }, agent], history: [{ role: "user", content: "x" }], conversationId: "c1", stored: true, saved: false });
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    render(<Chat />);
+    expect(await screen.findByRole("region", { name: "Where it comes from" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /Proposed plan/ })).toBeInTheDocument();
+    expect(screen.getByText("Your week goes from 30 to 41 km.")).toBeInTheDocument();
+    expect(readable()).toEqual([]);
+    Object.assign(chat, { items, history: undefined, conversationId: undefined, stored: undefined, saved: undefined });
   });
 
   it("on the break page, with an answer for the pain and with a break on", async () => {

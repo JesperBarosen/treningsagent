@@ -35,7 +35,7 @@ describe("the discreet toggle", () => {
     render(<DiscreetToggle />);
     const button = screen.getByRole("button", { name: /discreet mode/i });
     expect(button).toHaveAttribute("aria-pressed", "false");
-    expect(button).toHaveClass("min-h-11", "min-w-11");
+    expect(button).toHaveClass("min-h-[44px]", "min-w-[44px]");
     // The label says it is visual only.
     expect(button).toHaveAccessibleName(/screen readers still read them/);
 

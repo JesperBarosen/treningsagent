@@ -72,16 +72,16 @@ worked out where the token is set.
 | --- | --- | --- |
 | `--canvas` | `bg-canvas` | page background, the phone menu |
 | `--top` | `page-ground` | the light at the top of a page, and the browser's own bar |
-| `--surface` | `bg-surface` | the box of something that waits for an answer |
+| `--surface` | `bg-surface` | the box of something that waits for an answer, and a new chat's two starters |
 | `--elevated` | `bg-elevated` | sheets and popovers |
-| `--sunken` | `bg-sunken` | what the user wrote, skeletons, a disabled main button |
+| `--sunken` | `bg-sunken` | skeletons, source chips, a disabled main button |
 | `--line` | `border-line` | dividers between rows, decorative hairlines (never a control's only edge) |
 | `--line-strong` | `border-line-strong` | the line that opens a section, today's row, the menu's edge |
 | `--control` | `border-control` | edges of fields, options and outlined buttons |
 | `--ink` | `text-ink` | primary text |
 | `--ink-muted` | `text-ink-muted` | secondary text and list icons |
 | `--accent`, `--on-accent` | `bg-accent`, `text-on-accent` | the main button and a chosen option, and the text on them |
-| `--accent-soft` | `bg-accent-soft` | the discreet eye when on, the marked number in a study's quote |
+| `--accent-soft` | `bg-accent-soft` | what the user wrote in the chat, the discreet eye when on, the marked number in a study's quote |
 | `--run`, `--run-soft` | `bg-run`, `bg-run-soft` | running: marks, the chosen bar; the soft step is the halo round a slider's knob |
 | `--climb`, `--climb-soft` | `bg-climb`, `bg-climb-soft` | climbing |
 | `--bar` | `bg-bar` | the bars that are not chosen |
@@ -188,6 +188,12 @@ quiet buttons, 600 for labels, the main button and today. Nothing is heavier
 names its weight: large and thin (300), a name (500) or a label (600)
 (`tests/headings.test.ts`). The smallest sizes allowed are under "Accessibility".
 
+An answer of the coach starts large when it can (`lib/answer-lead.ts`): a number
+that opens it, with the rest of its sentence as the caption, or else a first
+sentence of at most 60 characters. Only the size changes, never a word or the
+order, and a number from inside the text is never picked: it could be the wrong
+one. A message with a card starts in normal text, because the card leads it.
+
 ## Spacing
 
 Tailwind's 4px scale, used in a small set: 1 (4), 2 (8), 3 (12), 4 (16),
@@ -257,6 +263,11 @@ are in the component's own comment.
 - **Dark moments** (`moment.tsx`): Live, Effort and Summary are dark in both
   modes, with a level in the palette's running colour. The level only repeats
   what a number on the page says.
+- **A card in the chat** (`chat-card.tsx`): a dashed box while it waits for an
+  answer, a section with a line once it is answered or logged. A plan and a plan
+  change have their answer in a bar that sticks to the end of the messages.
+- **Where it comes from** (`answer-sources.tsx`): under an answer with sources, one
+  row a paper, which opens the same sheet as the chip in the text.
 - **Logo** (`logo.tsx`): Lap, in the text colour, thicker below 48px.
 
 ## Motion
@@ -276,6 +287,11 @@ move:
   timer's slot grows and closes with it; a swiped set follows the finger and
   slides out while its gap closes; the rest bar shrinks. Timings:
   [Workout motion](../docs/design/reference.md#workout-motion);
+- the pull up for a new chat on Coach (`lib/pull.ts`): the messages follow the
+  finger by at most 104px and a ring round a pencil fills; let go early and they
+  slide back (400ms). The line at the end of the messages says what letting go
+  does, also with reduced motion, where nothing else shows the pull. The pencil in
+  the header does the same with a tap;
 - `animate-check` (280ms) on the tick of a session marked done;
 - Today's 150ms fade on first load.
 
@@ -289,15 +305,17 @@ removed set fades where the finger left it.
 
 - Every tap target is at least 44x44px (`min-h-11`). Chips that are 40px tall
   (Coach's quick replies, the filter chips) grow their hit area to 48px with
-  `HIT_AREA_Y` (`components/states.tsx`).
+  `HIT_AREA_Y` (`components/states.tsx`). The icon buttons in a header are 44px at
+  every text size: a finger does not grow with the text. A source chip in running
+  text may share its room with the chip on the next line, because its paper has a
+  row of its own under the answer.
 - Focus: a 3px `--focus` outline with 2px offset; a field shows a 2px accent ring.
   Never remove an outline without replacing it.
 - Text: information is at least 13px, because small characters lose the most
   legibility, especially light on dark (Piepenbrock et al. 2013/2014). 12px is
   only for labels (names, never the numbers they name), chart ticks, legends,
   weekday initials, and chips and badges. Nothing goes below 12px
-  (`tests/text-size.test.ts`), except the week labels under a proposed plan's
-  bars, where twelve have to share a phone's width.
+  (`tests/text-size.test.ts`).
 - Sheets close with the X, a tap on the backdrop or Escape, and return focus to
   what opened them.
 - The logo, the sport marks and the level are `aria-hidden`: words beside them
@@ -354,7 +372,8 @@ removed set fades where the finger left it.
 ## Status and data
 
 - An answer to a proposal stays in view: Accept stands in a bar at the bottom of
-  the page while the plan scrolls (`e2e/layout/every-day.layout.ts`).
+  the page while the plan scrolls (`e2e/layout/every-day.layout.ts`), and at the
+  bottom of its card in the chat (`e2e/layout/coach.layout.ts`).
 - Missed, skipped or paused training, and climbs that were not sent, are grey,
   never red.
 - A dashed edge means not done or not decided yet: a planned session in the

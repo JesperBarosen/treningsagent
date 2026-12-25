@@ -9,7 +9,6 @@ import {
   dayMonth,
   daysUntil,
   doneInput,
-  logoSize,
   sessionPhrase,
   todayPlan,
   weekday,
@@ -176,15 +175,12 @@ describe("Today's rules", () => {
     expect(dayMonth(TODAY)).toBe("30 November");
   });
 
-  it("words Coach's question from today's plan, and sizes the logo to 160-260 px", () => {
+  it("words Coach's question from today's plan", () => {
     expect(sessionPhrase({ title: "Easy run", target: { distance_km: 8 } })).toBe("8 km easy run");
     expect(sessionPhrase({ title: "Tempo", target: { duration_min: 45 } })).toBe("45 min tempo");
     expect(coachQuestion(todayPlan(PLAN, TODAY), false)).toBe("How do you feel before the 6 km easy run?");
     expect(coachQuestion(todayPlan(PLAN, TODAY), true)).toBe("How did the 6 km easy run feel?");
     expect(coachQuestion(todayPlan(null, TODAY), false)).toBe("What should we work on today?");
-    expect(logoSize(500, 343)).toBe(260);
-    expect(logoSize(120, 343)).toBe(160);
-    expect(logoSize(200, 343)).toBe(200);
   });
 });
 

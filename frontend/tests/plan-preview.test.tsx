@@ -22,7 +22,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 const { Chat } = await import("@/app/chat");
 const { ProposalPreview } = await import("@/app/plan/proposal/proposal-preview");
 const { PlanProposalCard } = await import("@/components/plan-proposal-card");
-const { weekVolume, targetText, weekContaining } = await import("@/lib/plans");
+const { targetText, weekContaining } = await import("@/lib/plans");
 const preview = await import("@/lib/plan-preview");
 
 const run = (date: string, km: number, type: "easy" | "tempo" | "long", workout?: string) => ({
@@ -71,28 +71,25 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("the week bars on the proposal card (#135 bug)", () => {
-  it("draws each week's planned load, not flat lines", () => {
-    render(<PlanProposalCard proposal={PROPOSAL} status="open" onAccept={vi.fn()} onDismiss={vi.fn()} />);
-    const bars = Array.from(screen.getByTestId("week-bars").children) as HTMLElement[];
-    expect(bars.map((b) => b.dataset.volume)).toEqual(["480", "520", "560", "300"]);
-    const heights = bars.map((b) => parseFloat(b.style.height));
-    [480, 520, 560, 300].forEach((load, i) => expect(heights[i]).toBeCloseTo((load / 560) * 100, 2));
-    expect(bars[0]).toHaveClass("block", "bg-sunken"); // a filled bar, not just a dashed outline
+  const card = (plan: Partial<PlanProposal["plan"]> = {}) =>
+    render(<PlanProposalCard proposal={{ ...PROPOSAL, plan: { ...PROPOSAL.plan, ...plan } }} status="open" onAccept={vi.fn()} onDismiss={vi.fn()} />);
+  const bars = () => Array.from(screen.getByTestId("week-bars").querySelectorAll<HTMLElement>("[data-bar] > [data-sensitive] > div")).map((b) => parseFloat(b.style.height));
+  const cells = (name: string) => within(screen.getByRole("table", { name })).getAllByRole("cell").map((c) => c.textContent);
+
+  it("draws each week's kilometres, the same as on the page it opens, not flat lines", () => {
+    card();
+    expect(cells("Kilometres a week")).toEqual(["18.5 km", "6 km", "0 km", "0 km"]);
+    expect(bars()[0]).toBe(100);
+    expect(bars()[1]).toBeCloseTo((6 / 18.5) * 100, 2);
   });
 
-  it("falls back to running km, then sessions, when no week has planned load", () => {
-    const zero = PROPOSAL.plan.weekly.map((w) => ({ ...w, planned_load: 0 }));
-    expect(weekVolume(zero, [18.5, 19.6, 21.3, 16])).toMatchObject({ unit: "km", values: [18.5, 19.6, 21.3, 16] });
-    expect(weekVolume(zero, [0, 0, 0, 0])).toMatchObject({ unit: "sessions", values: [3, 3, 3, 3] });
-    expect(weekVolume(zero).heights).toEqual([1, 1, 1, 1]);
-    render(
-      <PlanProposalCard
-        proposal={{ ...PROPOSAL, plan: { ...PROPOSAL.plan, weekly: zero } }}
-        status="open" onAccept={vi.fn()} onDismiss={vi.fn()}
-      />,
-    );
-    const heights = (Array.from(screen.getByTestId("week-bars").children) as HTMLElement[]).map((b) => b.style.height);
-    expect(new Set(heights).size).toBeGreaterThan(1);
+  it("counts minutes without a distance, and sessions when there is neither", () => {
+    const only = (target: object) => PROPOSAL.plan.sessions.map((s) => ({ ...s, target })) as PlanProposal["plan"]["sessions"];
+    const { unmount } = card({ sessions: only({ duration_min: 40 }) });
+    expect(cells("Minutes a week").slice(0, 2)).toEqual(["120 min", "40 min"]);
+    unmount();
+    card({ sessions: only({}) });
+    expect(cells("Sessions a week")).toEqual(["3 sessions", "3 sessions", "3 sessions", "3 sessions"]);
   });
 });
 

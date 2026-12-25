@@ -141,6 +141,27 @@ export const RULE_CHAT = {
   rule_proposals: [RULE_PROPOSAL],
 };
 
+/** A stored chat of one message and one answer, as GET /conversations/{id} returns it. */
+export const pastChat = (id: string, said: string, updated_at: string, reply: { reply: string } & Record<string, unknown>) => ({
+  conversation_id: id, updated_at,
+  history: [{ role: "user", content: said }, { role: "assistant", content: [{ type: "text", text: reply.reply }] }],
+  items: [
+    { seq: 0, kind: "user", text: said },
+    { seq: 1, kind: "agent", citations: [], logged_sessions: [], drafts: [], proposals: [], change_proposals: [], profile_updates: [],
+      rule_proposals: [], note_proposals: [], cards: [], ...reply },
+  ],
+});
+
+/** The list of past chats, newest first, as GET /conversations returns it. */
+export const PAST_CHATS = [
+  ["Am I improving?", 0], ["Sunday off?", 1], ["Bouldering, 95 minutes, effort 7", 1], ["How long should I taper?", 3],
+  ["Can I climb the day before a run?", 9], ["Why was that week lighter?", 14], ["Strength, 45 minutes", 24], ["A plan for a half marathon", 40],
+].map(([title, daysAgo], i) => ({
+  conversation_id: `00000000-0000-0000-0000-0000000001${String(i).padStart(2, "0")}`,
+  title: String(title),
+  updated_at: new Date(Date.parse("2026-11-25T08:00:00Z") - Number(daysAgo) * 86_400_000).toISOString().replace("Z", "000+00:00"),
+}));
+
 /** Answer every API call from the fixture (made by the backend's own tools). */
 export async function mockApi(page: Page) {
   await page.route(`${API}/**`, async (route) => {
@@ -163,6 +184,9 @@ export async function mockApi(page: Page) {
     if (url.pathname.startsWith("/conversations")) {
       if (req.method() === "DELETE") return route.fulfill({ status: 204, headers: cors });
       if (req.method() === "POST") return route.fulfill({ status: 201, headers: cors, json: { seq: 1 } });
+      if (url.pathname === "/conversations") return route.fulfill({ headers: cors, json: PAST_CHATS });
+      const past = PAST_CHATS.find((c) => url.pathname === `/conversations/${c.conversation_id}`);
+      if (past) return route.fulfill({ headers: cors, json: pastChat(past.conversation_id, past.title, past.updated_at, { reply: `Sample answer to: ${past.title}` }) });
       return route.fulfill({ status: 404, headers: cors, json: { detail: "Chat not found." } });
     }
     const body: Record<string, unknown> = {

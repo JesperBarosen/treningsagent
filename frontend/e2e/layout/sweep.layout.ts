@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { PALETTE_IDS } from "@/lib/palettes";
 import { mockApi } from "../mock-api";
+import { COACH_STATES } from "./coach-states";
 import { EVERY_DAY_STATES, type PageState } from "./every-day-states";
 import { sessionCookie } from "./mock-auth";
 import { faults } from "./sweep";
@@ -9,11 +10,10 @@ import { faults } from "./sweep";
 // The sweep over the pages (e2e/layout/sweep.ts says what it finds). A branch
 // that restyles a page moves it from LATER to PAGES. A limit is never lowered.
 
-const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break"];
+const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break", "/coach", "/coach/chats"];
 
 /** Not in the new design yet, with the branch that moves each one up. */
 const LATER: Record<string, string> = {
-  "/coach": "feat/design-coach",
   "/session": "feat/design-session",
   "/sessions": "feat/design-rest",
   "/dashboard": "feat/design-rest",
@@ -30,7 +30,7 @@ const LATER: Record<string, string> = {
 };
 
 /** The demo shows the same screens on sample data (demo.layout.ts opens them all). */
-const DEMO = ["", "/coach", "/dashboard", "/log", "/not-here", "/plan", "/plan/proposal", "/review", "/session", "/sessions"].map((p) => `/demo${p}`);
+const DEMO = ["", "/coach", "/coach/chats", "/dashboard", "/log", "/not-here", "/plan", "/plan/proposal", "/review", "/session", "/sessions"].map((p) => `/demo${p}`);
 
 const WIDTHS = [320, 375];
 const THEMES = ["dark", "light"] as const;
@@ -44,6 +44,7 @@ test.beforeEach(({}, info) => {
  *  Strength opens the workout screen over the page: it joins with feat/design-session. */
 const STATES: Record<string, PageState[]> = {
   ...Object.fromEntries(Object.entries(EVERY_DAY_STATES).map(([path, states]) => [path, states.filter((s) => !s.overlay)])),
+  ...COACH_STATES,
   "/log": ["Run", "Climb"].map((sport) => ({
     name: sport,
     reach: async (page) => {

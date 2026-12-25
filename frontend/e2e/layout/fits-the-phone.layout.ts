@@ -104,7 +104,7 @@ test("Coach: a change proposal, and its Review (#131)", async ({ page }) => {
   await expect(card).toBeVisible();
   // Opaque: nothing of the conversation shows through behind it.
   expect(await card.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toMatch(/rgba\(.*, 0\)|transparent/);
-  for (const name of ["Accept", "Review", "Not now"]) {
+  for (const name of ["Accept", "Review", "Dismiss"]) {
     const box = await card.getByRole("button", { name }).boundingBox();
     expect(box!.height, name).toBeGreaterThanOrEqual(44);
   }
@@ -232,25 +232,22 @@ const iso = (d: Date) =>
 /** A 60-character session name, the longest a Log form name tends to get. */
 const LONG_NAME = "Limit bouldering on the steep wall, then core and stretching";
 
-test("Coach, new chat: the logo is whole between the question and the composer, with the safe areas taken off", async ({ page }) => {
+test("Coach, new chat: the logo, the question and both starters are whole above the menu, with the safe areas taken off", async ({ page }) => {
   const size = page.viewportSize()!;
   const inset = INSETS[size.height] ?? { top: 0, bottom: 0 };
   await page.setViewportSize({ width: size.width, height: size.height - inset.top - inset.bottom });
   await open(page, "/coach");
   const question = page.locator("#coach-question");
-  const logo = page.getByTestId("logo-area").getByTestId("logo");
-  const mic = page.getByRole("button", { name: "Write or dictate to your coach" });
-  const talk = page.getByRole("button", { name: "Talk to your coach" });
-  const composer = page.getByTestId("composer");
-  for (const el of [question, logo, mic, talk, composer]) await expect(el).toBeVisible();
-  const [q, o, m, t, c] = await Promise.all([question, logo, mic, talk, composer].map((el) => el.boundingBox()));
-  expect(o!.height, "the logo is 160-260 px").toBeGreaterThanOrEqual(160);
-  expect(o!.height).toBeLessThanOrEqual(260);
-  expect(o!.y, "the logo starts below the question").toBeGreaterThanOrEqual(q!.y + q!.height - 1);
-  expect(o!.y + o!.height, "the logo ends above the button").toBeLessThanOrEqual(t!.y + 1);
-  expect(t!.y + t!.height, "the button ends above the composer").toBeLessThanOrEqual(c!.y + 1);
-  expect(m!.y, "the mic sits on the logo").toBeGreaterThan(o!.y);
-  expect(m!.y + m!.height).toBeLessThan(o!.y + o!.height);
+  const logo = page.getByTestId("messages").getByTestId("logo");
+  const [log, improving] = [/Log a session/, /Am I improving/].map((name) => page.getByRole("button", { name }));
+  const field = page.getByLabel("Message");
+  for (const el of [question, logo, log, improving, field]) await expect(el).toBeInViewport({ ratio: 1 });
+  const [q, o, l, i, f] = await Promise.all([question, logo, log, improving, field].map((el) => el.boundingBox()));
+  expect(o!.height, "the logo is 64 px").toBeCloseTo(64, 0);
+  expect(o!.y + o!.height, "the question is under the logo").toBeLessThanOrEqual(q!.y + 1);
+  expect(q!.y + q!.height, "the starters are under the question").toBeLessThanOrEqual(l!.y + 1);
+  expect(l!.y, "the starters stand side by side").toBe(i!.y);
+  expect(l!.y + l!.height, "the field is under them").toBeLessThanOrEqual(f!.y + 1);
   // Nothing else above the logo: no week glance, no goal line, no greeting.
   await expect(page.getByText(/This week so far|Your week|Hi there/)).toHaveCount(0);
   await expectFits(page, "Coach, new chat");
@@ -745,6 +742,8 @@ test("Coach and Plan: a faster plan says so, Accept stays in the card, 44 px but
     await page.setViewportSize(size);
     await open(page, "/coach");
     await page.getByLabel("Message").fill("Make me a faster plan");
+    // While the latest chat loads the app holds a message back on purpose: Enter would do nothing.
+    await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
     await page.getByLabel("Message").press("Enter");
     const card = page.getByRole("region", { name: `Proposed plan: ${LOAD_PROPOSAL.plan.name}` }).last();
     await expect(card.getByTestId("load-advice")).toHaveText(LOAD_PROPOSAL.load_advice.text);

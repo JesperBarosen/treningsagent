@@ -47,7 +47,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen((v) => !v)}
-        className="-mr-2 grid size-11 place-items-center rounded-md text-ink-muted"
+        className="-mr-2 grid size-[44px] place-items-center rounded-md text-ink-muted"
       >
         <MoreIcon size={20} />
       </button>

@@ -20,9 +20,13 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | TwoColumns | `components/two-columns.tsx` | Today, Plan and a proposed plan from 1024px |
 | WeeklyReviewRow | `components/weekly-review-row.tsx` | last week's review on Today, until reviewed or skipped |
 | BottomSheet | `components/bottom-sheet.tsx` | the sheet that slides up |
-| CoachHome | `app/chat.tsx` | a new chat: one question, the logo (still and dim), quick replies and the composer |
+| CoachHome | `app/chat.tsx` | a new chat: the logo (64px, still and dim) and the day's question under it |
 | WaitingChip | `app/chat.tsx` | "Change waiting", when an earlier chat left a proposal undecided |
-| QuickReplies | `app/chat.tsx` | the suggested replies in Coach |
+| QuickReplies | `app/chat.tsx` | two starters in a new chat (Log a session, Am I improving?), a row of four chips in a conversation; the demo shows its recorded questions |
+| PullNewChat | `components/pull-new-chat.tsx`, `lib/pull.ts` | the messages area, and the pull up past its end that starts a new chat |
+| PastChatsView | `app/coach/chats/past-chats-view.tsx` | the user's chats by week and month; a row hands its chat to Coach (`lib/past-chats.ts`) |
+| AnswerSources | `components/answer-sources.tsx` | "Where it comes from" under an answer |
+| ChatCard, AnswerBar | `components/chat-card.tsx` | the frame of the chat's cards, and the bar with Accept and Dismiss |
 | Composer | `app/chat.tsx` | Coach's message field and send button |
 | MessageBubble | `app/chat.tsx` | one chat message, from the user or the coach |
 | Sessions | `app/sessions/sessions-view.tsx` | the calendar, with the chosen day's or week's sessions under it |
@@ -38,7 +42,7 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | App icon | `scripts/icon.svg` | Lap as the app's icon; `node scripts/make-icons.mjs` renders the PNGs and the favicon |
 | States | `components/states.tsx` | Skeleton, EmptyState, ErrorState and Button |
 | Dashboard charts | `app/dashboard/charts.tsx` | weekly load, pace and hardest climbs |
-| PlanProposalCard | `components/plan-proposal-card.tsx` | a plan the coach proposed, with Accept and Dismiss |
+| PlanProposalCard | `components/plan-proposal-card.tsx` | a plan the coach proposed: week 1's number over a bar a week, the reason, Accept and Dismiss |
 | PlanView | `app/plan/plan-view.tsx` | the Plan tab: the week's number, the weeks as bars, one line per day and the plan's actions |
 | WeekLead, WeekDays | `app/plan/plan-weeks.tsx` | a week's number with the bars, and its days; Plan and the proposal share them |
 | Take a break | `app/you/break/break-view.tsx` | starts, changes and ends a break; the form is in `components/pause-panel.tsx` |
@@ -54,6 +58,7 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | Sign in | `app/sign-in/sign-in-form.tsx` | sign in by email link or password |
 | Review | `app/review` | last week's numbers and highlights |
 | Log | `app/log` | the page around SessionForm |
+| Past chats | `app/coach/chats` | the list of earlier chats |
 | Plan proposal | `app/plan/proposal` | a proposed plan before it is accepted |
 | Colours | `app/you/colours/colours-view.tsx` | the palette picker |
 

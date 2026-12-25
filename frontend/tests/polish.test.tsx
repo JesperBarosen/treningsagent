@@ -102,7 +102,7 @@ describe("the discreet eye in each tab screen's header", () => {
     for (const View of [YouView, PlanView]) {
       const { unmount } = render(<View />);
       const eye = await screen.findByRole("button", { name: /discreet mode/i });
-      expect(eye).toHaveClass("min-h-11", "min-w-11", "rounded-md");
+      expect(eye).toHaveClass("min-h-[44px]", "min-w-[44px]", "rounded-md");
       expect(eye.parentElement?.className ?? "").not.toMatch(/md:hidden/);
       expect(eye.closest("header")).not.toBeNull();
       unmount();

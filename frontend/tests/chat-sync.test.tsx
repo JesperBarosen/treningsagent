@@ -739,9 +739,8 @@ describe("opening Coach without a cache", () => {
     api.sendChat.mockResolvedValue(answer("Reply 2", [], { seq: 3 }));
     render(<Chat />);
     await waitFor(() => expect(loading()).not.toBeNull());
-    expect(screen.queryByRole("button", { name: "Talk to your coach" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Log a session/ })).toBeNull(); // no new chat yet
     await send("Early");
-    expect(screen.getByRole("button", { name: "Log a run" })).toBeDisabled();
     expect(api.sendChat).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Message")).toHaveValue("Early");
     latest.resolve(server("c1", [["Ran 10 km", "Nice run"]]));
@@ -756,7 +755,7 @@ describe("opening Coach without a cache", () => {
     api.getLatestConversation.mockRejectedValue(offline());
     api.sendChat.mockResolvedValue(answer("Reply 1", turn("Hello", "Reply 1")));
     render(<Chat />);
-    expect(await screen.findByRole("button", { name: "Talk to your coach" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Log a session/ })).toBeInTheDocument();
     expect(loading()).toBeNull();
     await send("Hello");
     expect(await screen.findByText("Reply 1")).toBeInTheDocument();
@@ -772,7 +771,7 @@ describe("opening Coach without a cache", () => {
       expect(loading()).not.toBeNull();
       await vi.advanceTimersByTimeAsync(2000);
       await waitFor(() => expect(loading()).toBeNull());
-      expect(screen.getByRole("button", { name: "Talk to your coach" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Log a session/ })).toBeInTheDocument();
       expect(api.getLatestConversation.mock.calls[0][0].aborted).toBe(true);
     } finally {
       vi.useRealTimers();

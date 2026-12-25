@@ -140,12 +140,6 @@ export function coachQuestion(today: TodayPlan, loggedToday: boolean): string {
   return loggedToday ? "How did today's session feel?" : "What should we work on today?";
 }
 
-/** The logo's size on Coach: what fits in the space between the question and
- *  the button, clamped to 160–260 px, so it is always whole and never huge. */
-export function logoSize(height: number, width: number): number {
-  return Math.round(Math.max(160, Math.min(260, height, width)));
-}
-
 /** "Mark as done" saves the session straight from the plan's target, which
  *  needs a duration and an effort; otherwise it opens the Log form instead. */
 export function doneInput(s: PlannedSession, today: string): SessionInput | null {

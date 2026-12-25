@@ -7,7 +7,7 @@ import { chipFor, liveChips, sourcesFor } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { patternLine } from "@/lib/notes";
 import { plainRules } from "@/lib/rule-words";
-import { Logo } from "./logo";
+import { AnswerBar, ChatCard, useFocusAfter } from "./chat-card";
 import { CheckIcon } from "./icons";
 import { LoadNotes } from "./load-notes";
 import { SourceChips } from "./paper-sheet";
@@ -22,13 +22,14 @@ export type ChangeStatus = "open" | "accepted" | "dismissed";
 /** Changes the coach proposed to the current plan (#131, mockup 4). Only what
  *  changes, each in one line, with the coach's reason and any warnings.
  *  Accept applies all of it; Review lets the user tick the ones they want;
- *  Not now leaves nothing behind. Nothing is applied before a tap (Q5). */
+ *  Dismiss leaves nothing behind. Nothing is applied before a tap (Q5). */
 export function PlanChangeCard({
   proposal,
   status,
   applied,
   onAccept,
   onDismiss,
+  onAskMore,
   onCite,
   onSlower,
   slowerDisabled,
@@ -40,6 +41,8 @@ export function PlanChangeCard({
   /** Apply the changes with these indexes. Resolves when applied; throws to show an error. */
   onAccept: (indexes: number[]) => Promise<void>;
   onDismiss: () => void;
+  /** Say in the message field what should be different. */
+  onAskMore?: () => void;
   /** Open the paper behind a warning's source chip (#171). Without it, no chips. */
   onCite?: (c: Citation) => void;
   /** Ask the coach for the slower version of a faster change, as a new chat turn. */
@@ -69,27 +72,20 @@ export function PlanChangeCard({
     }
   }
 
-  if (status === "dismissed") return null;
   const done = status === "accepted";
+  const planRef = useFocusAfter(done && busy);
+  if (status === "dismissed") return null;
   const shown = done ? proposal.changes.filter((c) => (applied ?? all).includes(c.index)) : proposal.changes;
   const n = picked.length;
 
   return (
     // Opaque surface, so nothing of the conversation shows through behind it.
-    <section
-      aria-label={`Proposed change: ${proposal.plan.name}`}
-      className={`rounded-lg border bg-surface p-3 ${done ? "border-line" : "border-dashed border-control"}`}
+    <ChatCard
+      label={`Proposed change: ${proposal.plan.name}`}
+      open={!done}
+      state={done ? "Plan updated" : "Proposed change · not saved yet"}
     >
-      <div className="flex items-start gap-3">
-        {/* The coach's mark: this is the coach's suggestion. */}
-        <Logo size={32} className="shrink-0 text-ink" />
-        <div className="min-w-0 flex-1">
-          <p className="text-meta font-medium text-ink-muted">
-            {done ? "Plan updated" : "Proposed change · not saved yet"}
-          </p>
-          <p className="font-semibold text-balance">{proposal.plan.name}</p>
-        </div>
-      </div>
+      <p className="mt-1 text-lg font-medium text-balance">{proposal.plan.name}</p>
 
       {reviewing && !done ? (
         <fieldset className="mt-3 min-w-0">
@@ -97,7 +93,7 @@ export function PlanChangeCard({
           <ul className="space-y-1">
             {proposal.changes.map((c) => (
               <li key={c.index}>
-                <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md px-1 py-2 hover:bg-sunken">
+                <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md py-2">
                   <input
                     type="checkbox"
                     checked={picked.includes(c.index)}
@@ -114,25 +110,29 @@ export function PlanChangeCard({
           </ul>
         </fieldset>
       ) : (
-        <ul className="mt-3 space-y-2 pl-11" aria-label="Changes">
+        <ul className="mt-3 space-y-2" aria-label="Changes">
           {shown.map((c) => (
             <li key={c.index} className="flex items-start gap-2">
-              {done && <CheckIcon size={16} className="mt-0.5 shrink-0 text-accent" />}
+              {done && <CheckIcon size={16} className="mt-1 shrink-0" />}
               <ChangeLine change={c} />
             </li>
           ))}
         </ul>
       )}
 
-      {proposal.reason && <p className="mt-3 pl-11 text-sm">{plainRules(proposal.reason)}</p>}
+      {proposal.reason && (
+        <p {...SENSITIVE} className="mt-3">
+          {plainRules(proposal.reason)}
+        </p>
+      )}
       {proposal.because === "pattern" && proposal.pattern && (
-        <div className="mt-2 pl-11 text-sm text-ink-muted" data-testid="change-pattern">
+        <div className="mt-2 text-ink-muted" data-testid="change-pattern">
           <p {...SENSITIVE}>{patternLine(proposal.pattern)}</p>
           {onCite && <SourceChips citations={proposal.claims ?? []} onOpen={onCite} />}
         </div>
       )}
       {!!proposal.note_ids?.length && (
-        <p className="mt-2 pl-11 text-sm text-ink-muted" data-testid="change-note-based">
+        <p className="mt-2 text-ink-muted" data-testid="change-note-based">
           Based on a note you saved
         </p>
       )}
@@ -140,18 +140,18 @@ export function PlanChangeCard({
         <LoadNotes
           advice={proposal.load_advice}
           limit={proposal.load_limit}
-          className="mt-2 pl-11"
+          className="mt-2"
           onSlower={onSlower}
           disabled={busy || slowerDisabled}
         />
       )}
       {!done && proposal.warnings.length > 0 && (
-        <ul className="mt-2 space-y-1 pl-11 text-sm text-ink-muted" aria-label="Notes">
+        <ul className="mt-2 space-y-2 text-ink-muted" aria-label="Notes">
           {proposal.warnings.map((w) => {
             const ids = sourcesFor(w, proposal.rule_sources);
             return (
               <li key={w}>
-                {plainRules(w)}
+                <span {...SENSITIVE}>{plainRules(w)}</span>
                 {onCite && ids.length > 0 && <SourceChips citations={ids.map((id) => chipFor(id, liveChips(proposal.rule_live)))} onOpen={onCite} />}
               </li>
             );
@@ -159,64 +159,44 @@ export function PlanChangeCard({
         </ul>
       )}
 
-      {error && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
-
       {done ? (
-        <Link
-          href="/plan"
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
-        >
-          <CheckIcon size={16} /> Open the plan
+        <Link ref={planRef} href="/plan" className="inline-flex min-h-11 items-center font-medium underline decoration-control underline-offset-[5px]">
+          Open the plan
         </Link>
-      ) : reviewing ? (
-        <div className="mt-3 flex gap-2">
-          <Button onClick={() => accept(picked)} disabled={busy || n === 0} className="flex-1 px-3">
-            {busy ? "Saving…" : n === all.length ? "Accept all" : `Accept ${n} of ${all.length}`}
-          </Button>
-          <SecondaryButton onClick={onDismiss} disabled={busy}>
-            Not now
-          </SecondaryButton>
-        </div>
       ) : (
-        <div className="mt-3 flex gap-2">
-          <Button onClick={() => accept(all)} disabled={busy} className="flex-1 px-3">
-            {busy ? "Saving…" : "Accept"}
-          </Button>
-          {all.length > 1 && (
-            <SecondaryButton onClick={() => setReviewing(true)} disabled={busy}>
-              Review
-            </SecondaryButton>
-          )}
-          <SecondaryButton onClick={onDismiss} disabled={busy}>
-            Not now
-          </SecondaryButton>
-        </div>
+        <>
+          {/* 12 px: the hit area of a source chip above reaches 10 px down. */}
+          <div className="mt-3 -ml-3 flex flex-wrap">
+            {!reviewing && all.length > 1 && (
+              <Button variant="text" onClick={() => setReviewing(true)} disabled={busy}>
+                Review
+              </Button>
+            )}
+            {onAskMore && (
+              <Button variant="text" onClick={onAskMore} disabled={busy}>
+                Ask for something else
+              </Button>
+            )}
+          </div>
+          <AnswerBar error={error}>
+            <Button onClick={() => accept(reviewing ? picked : all)} disabled={busy || (reviewing && n === 0)} className="flex-1">
+              {busy ? "Saving…" : !reviewing ? "Accept" : n === all.length ? "Accept all" : `Accept ${n} of ${all.length}`}
+            </Button>
+            <Button variant="text" onClick={onDismiss} disabled={busy}>
+              Dismiss
+            </Button>
+          </AnswerBar>
+        </>
       )}
-    </section>
+    </ChatCard>
   );
 }
 
 function ChangeLine({ change }: { change: PlanChangeProposal["changes"][number] }) {
   return (
-    <span className="min-w-0 flex-1 text-sm">
-      <span className="mr-2 inline-flex h-5 items-center rounded-full bg-sunken px-2 align-[1px] text-meta font-semibold text-ink-muted">
-        {change.label}
-      </span>
+    <span className="min-w-0 flex-1">
+      <span className="mr-2 font-semibold">{change.label}</span>
       <span {...(HAS_NUMBERS.has(change.type) ? SENSITIVE : {})}>{plainRules(change.description)}</span>
     </span>
-  );
-}
-
-function SecondaryButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      type="button"
-      {...props}
-      className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-md border border-control px-3 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
-    />
   );
 }

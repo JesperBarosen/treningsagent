@@ -6,11 +6,9 @@ import type {
   PlannedSession,
   PlannedState,
   PlanTarget,
-  PlanWeek,
   RunType,
   Session,
   WeekKind,
-  WeekMeta,
 } from "./api";
 
 export const RUN_TYPE_LABEL: Record<RunType, string> = {
@@ -21,24 +19,6 @@ export const RUN_TYPE_LABEL: Record<RunType, string> = {
   tempo: "Tempo",
   recovery: "Recovery",
 };
-
-/** What the proposal card's week bars show (#135 bug: they were flat when no
- *  session had both duration and effort). Planned load when any week has it,
- *  else running km, else the number of sessions; one bar height per week, 0-1. */
-export function weekVolume(
-  weekly: PlanWeek[],
-  runningKm?: number[],
-): { unit: "load" | "km" | "sessions"; values: number[]; heights: number[] } {
-  const loads = weekly.map((w) => w.planned_load);
-  const km = runningKm ?? [];
-  const [unit, values]: ["load" | "km" | "sessions", number[]] = loads.some((v) => v > 0)
-    ? ["load", loads]
-    : km.some((v) => v > 0)
-      ? ["km", weekly.map((_, i) => km[i] ?? 0)]
-      : ["sessions", weekly.map((w) => w.sessions)];
-  const top = Math.max(...values, 0);
-  return { unit, values, heights: values.map((v) => (top > 0 ? v / top : 0)) };
-}
 import { BAND_LABELS } from "./dashboard";
 import { formatPace } from "./format";
 
@@ -79,11 +59,6 @@ export const KIND_WORD: Record<WeekKind, string | null> = {
   taper: "taper",
   test: "test",
 };
-
-export function weekChip(w: Pick<WeekMeta, "index" | "kind">): string {
-  const word = KIND_WORD[w.kind];
-  return word ? `W${w.index} · ${word}` : `W${w.index}`;
-}
 
 /** The status pill: never red, never a failure (P17, P24, Q7). Upcoming has none. */
 export const STATE_LABEL: Record<PlannedState, string | null> = {

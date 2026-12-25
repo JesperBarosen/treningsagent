@@ -4,18 +4,20 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { Logo } from "@/components/logo";
 import { isDemo } from "@/lib/demo/mode";
 import { DemoAnswerNote, DemoSteps, useDemoReplies } from "@/components/demo/demo-chat";
-import { InfoIcon, MicIcon, PlusIcon, SendIcon } from "@/components/icons";
+import { HistoryIcon, InfoIcon, PencilIcon, SendIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { LoggedSessionCard } from "@/components/session-card";
 import type { LinkChange } from "@/components/plan-link-notice";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { RowMenu } from "@/components/row-menu";
-import { Button, HIT_AREA_Y, OfflineHint, Skeleton } from "@/components/states";
+import { PullNewChat } from "@/components/pull-new-chat";
+import { Button, ButtonLink, EmptyState, ErrorState, HIT_AREA_Y, OfflineHint, Skeleton } from "@/components/states";
 import { asSession, DraftCard } from "@/components/draft-card";
 import Link from "@/components/app-link";
 import { NoteProposalCard } from "@/components/note-proposal-card";
 import { PlanChangeCard } from "@/components/plan-change-card";
 import { PlanProposalCard } from "@/components/plan-proposal-card";
+import { AnswerSources } from "@/components/answer-sources";
 import { CitationChip, PaperSheet } from "@/components/paper-sheet";
 import { chipFor } from "@/lib/citations";
 import { ProfileUpdateCard } from "@/components/profile-update-card";
@@ -65,6 +67,8 @@ import {
   newMessageId,
   noteUnsent,
   onOpen,
+  openedOlder,
+  openPicked,
   repeatsNote,
   settledElsewhere,
   turnStored,
@@ -96,7 +100,8 @@ import { SENSITIVE } from "@/lib/discreet";
 import { currentUserId } from "@/lib/supabase/client";
 import { sessionSummary, todayIso } from "@/lib/format";
 import { hasOpenProposal, pendingIn, pendingLabel } from "@/lib/coach-pending";
-import { coachQuestion, logoSize, todayPlan } from "@/lib/today";
+import { takeHandedChat } from "@/lib/past-chats";
+import { coachQuestion, todayPlan } from "@/lib/today";
 import { Markdown } from "@/lib/markdown";
 import { ruleName } from "@/lib/rule-words";
 import { SessionSheet } from "./sessions/session-sheet";
@@ -110,6 +115,18 @@ const QUICK_REPLIES = [
   { label: "Am I improving?", send: "Am I improving?" },
   { label: "This week's load", send: "How is my training load this week?" },
 ] as const;
+
+/** The two ways into a new chat. "Log a session" fills in what the day's plan is about. */
+const LOG_RUN = { label: "Log a session", note: "“Ran 8 km, easy”", fill: QUICK_REPLIES[0].fill, caret: QUICK_REPLIES[0].caret };
+const LOG_CLIMB = { label: "Log a session", note: "“Climbed 90 min, 3 reds”", fill: QUICK_REPLIES[1].fill, caret: QUICK_REPLIES[1].caret };
+const IMPROVING = { label: "Am I improving?", note: "Last 14 days", send: "Am I improving?" };
+
+/** The question before something is lost, over the messages. With large text it
+ *  scrolls in itself, so the message field stays on the screen. */
+const QUESTION = "max-h-[45cqh] min-h-0 shrink overflow-y-auto px-5 pb-2 sm:px-6";
+
+/** Where a finger or a keyboard is at work on words. */
+const TEXT_FIELD = "input:not([type=checkbox]), textarea, select, [contenteditable]";
 
 /** "Run · 10 km · 30 min · effort 6 on 2026-11-14 (id 7)", for the coach's history notes. */
 const describe = (s: Session) => `${sessionSummary(s)} on ${s.date} (id ${s.id})`;
@@ -225,7 +242,17 @@ export function Chat() {
   // The chat was deleted elsewhere while the user was writing in it.
   const [wasDeleted, setWasDeleted] = useState(false);
   // The question in place before something is lost.
-  const [confirming, setConfirming] = useState<"delete" | "new" | null>(null);
+  const [confirming, setConfirming] = useState<"delete" | "new" | "open" | null>(null);
+  // The chat picked in Past chats, while it is on its way or could not be opened.
+  // The chat on this device stays in the cache, off the screen, until it is here.
+  const [opening, setOpening] = useState<{ id: string; failed?: "gone" | "offline" | "error"; message?: string } | null>(null);
+  // Only the last pick counts.
+  const picks = useRef(0);
+  // The picked chat that waits for an answer to "leave the messages that are not saved?".
+  const picked = useRef<string | null>(null);
+  // Something was picked in Past chats while the coach still answers here.
+  const [held, setHeld] = useState(false);
+  const pastRef = useRef<HTMLDivElement>(null);
   // No cache: the latest chat is on its way, and a message would start another.
   const [loading, setLoading] = useState(false);
   // Messages sent since Coach opened: a late server chat must not replace theirs.
@@ -258,6 +285,7 @@ export function Chat() {
   // A new chat's one question, from today's plan and what is logged today. An
   // extra: on any error it stays the open question.
   const [question, setQuestion] = useState(() => coachQuestion({ kind: "no-plan" }, false));
+  const [climbToday, setClimbToday] = useState(false);
   const [showWaiting, setShowWaiting] = useState(false);
 
   useEffect(() => {
@@ -269,7 +297,9 @@ export function Chat() {
       const plan = plans.status === "fulfilled" ? (plans.value?.current ?? null) : null;
       const logged =
         sessions.status === "fulfilled" && Array.isArray(sessions.value) && sessions.value.some((s) => s.date === today);
-      setQuestion(coachQuestion(todayPlan(plan, today), logged));
+      const now = todayPlan(plan, today);
+      setQuestion(coachQuestion(now, logged));
+      setClimbToday(now.kind === "session" && now.session.sport === "climbing");
     });
     return () => controller.abort();
   }, []);
@@ -315,7 +345,7 @@ export function Chat() {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, []);
-  useEffect(toEnd, [toEnd, convo.items.length, convo.saved, busy]);
+  useEffect(toEnd, [toEnd, convo.items.length, convo.saved, convo.conversationId, busy, loading]);
   // Only when the keyboard takes room. When it closes, the reader stays where they
   // are: a press on a card closes it, and a jump would move the button away.
   const roomWas = useRef<number | null>(null);
@@ -554,7 +584,7 @@ export function Chat() {
     setDraft(typed);
   }
 
-  function quickReply(q: { send: string } | Extract<(typeof QUICK_REPLIES)[number], { fill: string }>) {
+  function quickReply(q: { send: string } | { fill: string; caret: number }) {
     if ("send" in q) return send(q.send);
     setDraft(q.fill);
     requestAnimationFrame(() => {
@@ -565,7 +595,7 @@ export function Chat() {
 
   function askNewChat() {
     // The server lacks its last messages: leaving it loses them.
-    if (convo.saved === false) setConfirming("new");
+    if (convoRef.current.saved === false) setConfirming("new");
     else newChat();
   }
 
@@ -584,8 +614,52 @@ export function Chat() {
     inputRef.current?.focus();
   }
 
+  /** Take chat `id` from Past chats. Until it is here nothing can be sent
+   *  (`loading`), or a message could end up in the chat that was open before. */
+  async function openChat(id: string) {
+    const mine = ++picks.current;
+    const late = () => picks.current !== mine || !shown.current;
+    setConfirming(null);
+    setOpening({ id });
+    setLoading(true);
+    await posts.current;
+    try {
+      const remote = await inTime(() => getConversation(id));
+      if (late()) return;
+      change((c) => openPicked(c, remote, seen.current));
+      setWasDeleted(false);
+      setShowWaiting(false);
+      setOpening(null);
+      setLoading(false);
+    } catch (e) {
+      if (late()) return;
+      const status = e instanceof ApiError ? e.status : 0;
+      setOpening({
+        id,
+        failed: status === 404 ? "gone" : status === null ? "offline" : "error",
+        message: e instanceof ApiError ? e.message : "The chat couldn't be opened.",
+      });
+    }
+  }
+
+  /** Back to the chat on this device, after one that could not be opened. */
+  function stopOpening() {
+    picks.current++;
+    setOpening(null);
+    setLoading(false);
+  }
+
+  /** What stands in the way of a pull: the same as for the pencil, and a finger
+   *  that may be about something else. */
+  function pullFree(): boolean {
+    const { items } = convoRef.current;
+    if (!items.length || busy || loading || opening || confirming || draft) return false;
+    if (document.activeElement?.closest(TEXT_FIELD)) return false;
+    return document.getSelection()?.isCollapsed !== false;
+  }
+
   function closeConfirm() {
-    const opener = (confirming === "new" ? newRef : menuRef).current?.querySelector("button");
+    const opener = (confirming === "open" ? pastRef : confirming === "new" ? newRef : menuRef).current?.querySelector<HTMLElement>("a, button");
     setConfirming(null);
     setDeleteError(null);
     opener?.focus();
@@ -613,12 +687,6 @@ export function Chat() {
     }));
     setDeleting(false);
     setConfirming(null);
-    inputRef.current?.focus();
-  }
-
-  /** The mic on the logo and the button: there's no voice yet, so both open the
-   *  keyboard (whose own dictation works) with the field focused. */
-  function focusComposer() {
     inputRef.current?.focus();
   }
 
@@ -856,6 +924,9 @@ export function Chat() {
         if (id) change(() => loadConversation(id), true);
         read.current = convoRef.current;
         const wait = !!id && blank(convoRef.current);
+        picks.current++;
+        setOpening(null);
+        setHeld(false);
         setLoading(wait);
         // A draft reviewed and saved in the Log form: mark its card here.
         const saved = takeSavedDraft();
@@ -866,10 +937,29 @@ export function Chat() {
         setRestored(true);
         if (!id) return;
         const unanswered = unansweredIn(convoRef.current);
+        const handed = takeHandedChat();
+        const other = !!handed && (handed.id === null || handed.id !== convoRef.current.conversationId);
         if (unanswered) {
           // The answer is waited for; the chat follows with it.
+          setHeld(other);
           setPending(unanswered);
           return;
+        }
+        if (handed) {
+          seen.current = latestOf(seen.current, handed.newest);
+          if (handed.id === null) {
+            setLoading(false);
+            askNewChat();
+          } else if (other) {
+            if (convoRef.current.saved !== false) return openChat(handed.id);
+            // The server lacks its last messages: leaving it loses them.
+            picked.current = handed.id;
+            setConfirming("open");
+            return;
+          } else {
+            // The chat that is here already: the newest one must not take its place.
+            change((c) => ({ ...c, leftAt: latestOf(c.leftAt, handed.newest) }), true);
+          }
         }
         await posts.current;
         const at = version.current;
@@ -885,6 +975,15 @@ export function Chat() {
         setLoading(false);
         if (stale()) return;
         seen.current = remote?.updated_at ?? null;
+        const open = convoRef.current;
+        if (openedOlder(open, remote)) {
+          // An old chat stays the one that is open: it is brought up to date itself.
+          const theirs = await inTime(() => getConversation(open.conversationId!)).catch((e) =>
+            e instanceof ApiError && e.status === 404 ? null : undefined,
+          );
+          if (theirs !== undefined && !stale()) change((c) => onOpen(c, theirs), true);
+          return;
+        }
         // A cache from before #220 whose chat is not the latest: the server may have it.
         const { conversationId: own, stored, history } = convoRef.current;
         if (remote && own && history.length && !stored && remote.conversation_id !== own) {
@@ -901,7 +1000,12 @@ export function Chat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const empty = restored && !loading && convo.items.length === 0;
+  // While another chat opens, the one on this device is off the screen.
+  const items = opening ? [] : convo.items;
+  const empty = restored && !loading && items.length === 0;
+  const starters = demoReplies ?? [climbToday ? LOG_CLIMB : LOG_RUN, IMPROVING];
+  // They make room for the words and for the phone's keyboard.
+  const showStarters = empty && !keyboard.keyboardUp && (!!demoReplies || !draft);
   // The paper behind the chip the user tapped (#171); one sheet for the whole chat.
   const [paper, setPaper] = useState<Citation | null>(null);
 
@@ -910,6 +1014,8 @@ export function Chat() {
     onCite: setPaper,
     onRetry: send,
     onSlower: askSlower,
+    onAskMore: () => inputRef.current?.focus(),
+    onGone: () => scrollRef.current?.focus({ preventScroll: true }),
     disabled: busy,
     onEdit: setEditing,
     onUndone: (s: Session) => updateLogged(s.id, (old) => ({ ...old, undone: true }), removedNote(s), "removed"),
@@ -947,34 +1053,51 @@ export function Chat() {
       data-testid="coach"
       data-demo-column={keyboard.height !== null ? "typing" : "rest"}
       style={keyboard.height !== null ? { height: `${keyboard.height}px`, paddingBottom: 0 } : undefined}
-      className="fixed inset-x-0 max-md:page-ground top-(--top-menu-h) z-10 flex h-[calc(100dvh-var(--top-menu-h))] flex-col pb-tab-bar"
+      className="fixed inset-x-0 max-md:page-ground top-(--top-menu-h) z-10 flex h-[calc(100dvh-var(--top-menu-h))] flex-col pb-tab-bar [container-type:size]"
     >
       <div className="mx-auto flex min-h-0 w-full max-w-content flex-1 flex-col">
-      <div className="flex-none px-5 pb-1 sm:px-6">
+      {/* With very large text over an open keyboard only the words are left. */}
+      <div className={`flex-none px-5 pb-1 sm:px-6 ${keyboard.keyboardUp ? "[@container_(max-height:16rem)]:hidden" : ""}`}>
         <PageHeader
           title="Coach"
           actions={
-            convo.items.length > 0 && (
-              <>
-                <div ref={newRef}>
-                  <Button variant="text" onClick={askNewChat} className="px-3" disabled={busy}>
-                    <PlusIcon size={18} /> New chat
-                  </Button>
-                </div>
-                <div ref={menuRef} className="pr-2">
-                  <RowMenu
-                    label="Chat options"
-                    items={[{ label: "Delete chat", disabled: busy, onSelect: () => setConfirming("delete") }]}
-                  />
-                </div>
-              </>
-            )
+            <>
+              <div ref={pastRef}>
+                <Link href="/coach/chats" className="inline-flex min-h-[44px] items-center px-3 font-medium whitespace-nowrap underline decoration-control underline-offset-[5px]">
+                  {/* No room for the words with very large text. */}
+                  <HistoryIcon size={24} className="hidden [@container_(max-width:14rem)]:block" />
+                  <span className="[@container_(max-width:14rem)]:sr-only">Past chats</span>
+                </Link>
+              </div>
+              {items.length > 0 && (
+                <>
+                  <div ref={newRef}>
+                    <button
+                      type="button"
+                      onClick={askNewChat}
+                      disabled={busy}
+                      aria-label="New chat"
+                      title="New chat"
+                      className="grid size-[44px] shrink-0 place-items-center rounded-md text-ink disabled:text-faint"
+                    >
+                      <PencilIcon size={24} />
+                    </button>
+                  </div>
+                  <div ref={menuRef} className="pr-2">
+                    <RowMenu
+                      label="Chat options"
+                      items={[{ label: "Delete chat", disabled: busy, onSelect: () => setConfirming("delete") }]}
+                    />
+                  </div>
+                </>
+              )}
+            </>
           }
         />
       </div>
 
       {confirming === "new" && (
-        <div className="flex-none px-5 pb-2 sm:px-6">
+        <div className={QUESTION}>
           <ConfirmDelete
             title="New chat"
             question="Start a new chat? The messages that are not saved will be lost."
@@ -986,8 +1109,21 @@ export function Chat() {
         </div>
       )}
 
+      {confirming === "open" && (
+        <div className={QUESTION}>
+          <ConfirmDelete
+            title="Open the other chat"
+            question="Open the other chat? The messages here that are not saved will be lost."
+            confirmLabel="Open chat"
+            busy={false}
+            onDelete={() => picked.current && openChat(picked.current)}
+            onKeep={closeConfirm}
+          />
+        </div>
+      )}
+
       {confirming === "delete" && (
-        <div className="flex-none px-5 pb-2 sm:px-6">
+        <div className={QUESTION}>
           <ConfirmDelete
             title="Delete chat"
             question="Delete this chat for good? Its messages and the proposals waiting in it are removed. Logged sessions stay, and so do saved plans."
@@ -1000,14 +1136,16 @@ export function Chat() {
       )}
 
       {/* The only scroll container on Coach; contain keeps a fling from
-          scrolling the page behind it. In a new chat it is a column the
-          question, the logo and the button fill. */}
-      <div
-        ref={scrollRef}
-        data-testid="messages"
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3 sm:px-6 ${empty ? "flex flex-col" : ""}`}
+          scrolling the page behind it. A finger that pulls it up past its end
+          starts a new chat, as the pencil does. */}
+      <PullNewChat
+        scrollRef={scrollRef}
+        hint={items.length > 0 && !busy && !loading && !confirming && !draft}
+        free={pullFree}
+        onPull={askNewChat}
+        className="flex scroll-pb-[6rem] flex-col px-5 pt-3 pb-3 *:shrink-0 sm:px-6"
       >
-        {convo.waiting && (
+        {convo.waiting && !opening && (
           <>
             <WaitingChip items={convo.waiting} open={showWaiting} onToggle={() => setShowWaiting((v) => !v)} />
             {showWaiting && (
@@ -1021,10 +1159,13 @@ export function Chat() {
             )}
           </>
         )}
-        {loading && <ChatLoading />}
-        {empty && <CoachHome question={question} onTalk={focusComposer} />}
-        <ol aria-label="Conversation" aria-live="polite" className="space-y-4">
-          {convo.items.map((item) => (
+        {loading && !opening?.failed && <ChatLoading />}
+        {opening?.failed && (
+          <OpenFailed failed={opening.failed} message={opening.message ?? ""} onRetry={() => openChat(opening.id)} onBack={stopOpening} />
+        )}
+        {empty && <CoachHome question={question} />}
+        <ol aria-label="Conversation" aria-live="polite" className="space-y-6">
+          {items.map((item) => (
             <li key={item.id}>
               <Message item={item} {...handlers} />
             </li>
@@ -1037,12 +1178,13 @@ export function Chat() {
         </ol>
         {/* Always there, so a screen reader hears a line that appears in it. */}
         <div aria-live="polite">
-          {convo.saved === false && !busy && (
+          {held && busy && <ChatNote>The coach is still answering here. You can open another chat when the answer is in.</ChatNote>}
+          {convo.saved === false && !busy && !opening && (
             <ChatNote>This chat was not saved. It stays on this device and is sent again with your next message.</ChatNote>
           )}
           {wasDeleted && <ChatNote>This chat was deleted. Send your message to start a new one.</ChatNote>}
         </div>
-      </div>
+      </PullNewChat>
 
       <SessionSheet
         session={editing}
@@ -1074,19 +1216,38 @@ export function Chat() {
           keyboard.active && !keyboard.keyboardUp ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]" : "pb-2"
         }`}
       >
-        {/* In a new chat two starters, wrapped and centred; in a conversation
-            all of them in a row that scrolls sideways. 40 px chips with a 48 px
-            hit area (HIT_AREA_Y). */}
+        {/* A new chat starts from two boxes, which say what they do. */}
+        {showStarters && (
+          <div role="group" aria-label="Quick replies" className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">
+            {starters.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                onClick={() => quickReply(q)}
+                onMouseDown={(e) => e.preventDefault()} // as for the chips below
+                disabled={busy}
+                className="flex min-h-14 flex-col justify-center rounded-md bg-surface px-4 py-2 text-left disabled:text-faint"
+              >
+                <span className="font-semibold">{q.label}</span>{" "}
+                {"note" in q && <span className="text-meta text-ink-muted">{q.note}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        {/* In a conversation: chips in a row that scrolls sideways. 40 px chips with
+            a 48 px hit area (HIT_AREA_Y). */}
+        {items.length > 0 && (
         <div
           className={
-            empty || loading || demoReplies
+            demoReplies
               ? "mb-2 flex flex-wrap justify-center gap-2 py-1"
-              : "scrollbar-none -mx-5 mb-1 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6"
+              : // Without room for them (large text, or a small phone's keyboard) the messages come first.
+                "[@container_(max-height:20rem)]:hidden scrollbar-none -mx-5 mb-1 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6"
           }
           role="group"
           aria-label="Quick replies"
         >
-          {(demoReplies ?? (empty || loading ? QUICK_REPLIES.slice(0, 2) : QUICK_REPLIES)).map((q) => (
+          {(demoReplies ?? QUICK_REPLIES).map((q) => (
             <button
               key={q.label}
               type="button"
@@ -1095,12 +1256,13 @@ export function Chat() {
               // mode, which moves the chip before the tap lands on it, so the first tap was lost.
               onMouseDown={(e) => e.preventDefault()}
               disabled={busy || loading}
-              className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-line bg-elevated px-3 text-sm font-medium whitespace-nowrap text-ink disabled:opacity-40`}
+              className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-control px-3 text-sm font-medium whitespace-nowrap text-ink disabled:border-line disabled:text-faint`}
             >
               {q.label}
             </button>
           ))}
         </div>
+        )}
         {/* One outlined bar, 56 px, with the send button inside it. */}
         <form
           onSubmit={onSubmit}
@@ -1116,14 +1278,14 @@ export function Chat() {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
             rows={1}
-            placeholder={demoReplies ? "Tap a question above" : "Ran 10 km in 50 min, effort 6"}
-            className="field-sizing-content max-h-36 min-h-12 flex-1 resize-none bg-transparent py-3 text-base placeholder:text-ink-muted focus:outline-none focus-visible:outline-none"
+            placeholder={demoReplies ? "Tap a question above" : items.length || opening ? "Ask more" : "Message"}
+            className="field-sizing-content max-h-[min(9rem,30dvh)] min-h-12 flex-1 resize-none bg-transparent py-3 text-base placeholder:text-ink-muted focus:outline-none focus-visible:outline-none"
           />
           <button
             type="submit"
             disabled={!restored || loading || busy || !draft.trim()}
             aria-label="Send"
-            className="grid size-12 shrink-0 place-items-center rounded-md bg-accent text-on-accent transition disabled:opacity-35"
+            className="grid size-12 shrink-0 place-items-center rounded-md bg-accent text-on-accent transition disabled:bg-transparent disabled:text-faint"
           >
             <SendIcon size={20} />
           </button>
@@ -1150,6 +1312,10 @@ function ChatLoading() {
   );
 }
 
+/** The message holds something to look at besides its words. */
+const hasCards = (i: AgentItem) =>
+  [i.logged, i.drafts, i.proposals, i.changes, i.profileUpdates, i.notes, i.ruleProposals].some((list) => !!list?.length);
+
 /** A calm line about the chat itself: words and an icon, not colour alone. */
 function ChatNote({ children }: { children: string }) {
   return (
@@ -1163,8 +1329,8 @@ function ChatNote({ children }: { children: string }) {
 /** A card answered in a chat from before chats were stored: what it was, no buttons. */
 function Answered({ what, label }: { what: string; label: string }) {
   return (
-    <section aria-label={`Answered earlier: ${label}`} className="rounded-lg border border-line p-3 text-ink-muted">
-      <p className="text-meta font-medium">Answered earlier · {what}</p>
+    <section aria-label={`Answered earlier: ${label}`} className="border-t border-line-strong pt-3 text-ink-muted">
+      <p className="text-meta">Answered earlier · {what}</p>
       <p {...SENSITIVE} className="line-clamp-2 text-sm">
         {label}
       </p>
@@ -1172,53 +1338,39 @@ function Answered({ what, label }: { what: string; label: string }) {
   );
 }
 
-/** A new chat (redesign 2026-11-30, Coach.dc.html, polished): one specific
- *  question, the logo, still and dim, with a mic, and "Talk to your coach". No greeting. The
- *  logo takes the room left between the question and the button, 160–260 px,
- *  so it is always whole above the composer. There is no voice yet: the mic
- *  and the button focus the message field (the keyboard's own dictation still
- *  works), and nothing pretends to listen. */
-function CoachHome({ question, onTalk }: { question: string; onTalk: () => void }) {
-  const areaRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState(220);
-
-  useEffect(() => {
-    const el = areaRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setSize(logoSize(entry.contentRect.height, entry.contentRect.width));
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
+/** A new chat: the logo, still and dim, and the one question of the day under it.
+ *  No greeting, and nothing that pretends to listen. */
+function CoachHome({ question }: { question: string }) {
   return (
-    <section aria-labelledby="coach-question" className="flex min-h-0 flex-1 flex-col items-center pt-2 text-center">
-      <h2 id="coach-question" className="max-w-[18ch] text-[1.75rem] leading-[1.15] font-light tracking-tight text-balance">
+    <section aria-labelledby="coach-question" className="flex flex-1 flex-col items-center justify-center gap-4 py-4 text-center">
+      <Logo size={64} className="shrink-0 opacity-50" />
+      <h2 {...SENSITIVE} id="coach-question" className="max-w-[24ch] text-lg font-medium text-balance text-ink-muted">
         {question}
       </h2>
-      <div ref={areaRef} data-testid="logo-area" className="flex min-h-40 w-full flex-1 items-center justify-center py-3">
-        <div className="relative grid place-items-center" style={{ width: size, height: size }}>
-          <Logo size={size} className="text-line" />
-          <button
-            type="button"
-            onClick={onTalk}
-            aria-label="Write or dictate to your coach"
-            title="Write or dictate to your coach"
-            className="absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border border-line bg-elevated text-ink"
-          >
-            <MicIcon size={24} />
-          </button>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={onTalk}
-        className="mb-1 inline-flex min-h-12 items-center rounded-md bg-accent px-6 text-base font-semibold text-on-accent"
-      >
-        Talk to your coach
-      </button>
     </section>
+  );
+}
+
+/** A chat from Past chats that could not be opened. The chat on this device is a
+ *  tap away, untouched. */
+function OpenFailed({ failed, message, onRetry, onBack }: { failed: "gone" | "offline" | "error"; message: string; onRetry: () => void; onBack: () => void }) {
+  return (
+    <>
+      {failed === "gone" ? (
+        <div role="alert">
+          <EmptyState icon={<InfoIcon size={26} />} title="This chat was deleted" action={<ButtonLink href="/coach/chats">Past chats</ButtonLink>}>
+            It was removed on another device, or here a while ago.
+          </EmptyState>
+        </div>
+      ) : (
+        <ErrorState offline={failed === "offline"} message={message} onRetry={onRetry} />
+      )}
+      <div className="flex justify-center">
+        <Button variant="text" onClick={onBack}>
+          Back to the last chat
+        </Button>
+      </div>
+    </>
   );
 }
 
@@ -1277,11 +1429,17 @@ function Message({
   onReviewDraft,
   onDismissDraft,
   onSlower,
+  onAskMore,
+  onGone,
 }: {
   item: Item;
   onCite: (c: Citation) => void;
   onRetry: (text: string, messageId?: string) => void;
   onSlower: (text: string) => void;
+  /** "Ask for something else" on a proposal: the user says what in the message field. */
+  onAskMore: () => void;
+  /** A card went away with its button: the focus stays with the messages. */
+  onGone: () => void;
   disabled: boolean;
   onEdit: (s: Session) => void;
   onUndone: (s: Session) => void;
@@ -1303,7 +1461,7 @@ function Message({
   if (item.role === "user") {
     return (
       <div className="flex justify-end">
-        <p {...SENSITIVE} className="max-w-[85%] rounded-lg rounded-br-sm bg-sunken px-4 py-3 whitespace-pre-wrap">
+        <p {...SENSITIVE} className="max-w-[85%] rounded-bubble bg-accent-soft px-4 py-3 whitespace-pre-wrap [overflow-wrap:anywhere] sm:max-w-[28rem]">
           <span className="sr-only">You: </span>
           {item.text}
         </p>
@@ -1325,15 +1483,15 @@ function Message({
   }
   if (item.role === "error") {
     return (
-      <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm">
+      <div role="alert" className="rounded-md bg-danger-soft p-4">
         <p className="font-semibold text-danger">
           {item.offline ? "Can't reach the backend" : "That didn't go through"}
         </p>
         <p className="mt-1 text-ink-muted">
           {item.offline ? <OfflineHint /> : item.text}
         </p>
-        <p {...SENSITIVE} className="mt-2 truncate text-ink">&ldquo;{item.retry}&rdquo;</p>
-        <Button className="mt-3 -ml-1" onClick={() => onRetry(item.retry, item.messageId)} disabled={disabled}>
+        <p {...SENSITIVE} className="mt-2 line-clamp-2 text-ink [overflow-wrap:anywhere]">&ldquo;{item.retry}&rdquo;</p>
+        <Button variant="outline" className="mt-3" onClick={() => onRetry(item.retry, item.messageId)} disabled={disabled}>
           Send again
         </Button>
       </div>
@@ -1372,7 +1530,10 @@ function Message({
               draft={draft}
               onSave={() => onSaveDraft(ref, draft)}
               onReview={() => onReviewDraft(ref, draft)}
-              onDismiss={() => onDismissDraft(ref, draft)}
+              onDismiss={() => {
+                onDismissDraft(ref, draft);
+                onGone();
+              }}
             />
           );
         })}
@@ -1385,7 +1546,10 @@ function Message({
             update={update}
             status={status}
             onSave={() => onSaveProfileUpdate(ref, update)}
-            onDismiss={() => onDismissProfileUpdate(ref, update)}
+            onDismiss={() => {
+              onDismissProfileUpdate(ref, update);
+              onGone();
+            }}
           />
         );
       })}
@@ -1398,7 +1562,10 @@ function Message({
             proposal={proposal}
             status={status}
             onSave={(text) => onSaveNote(ref, proposal, text)}
-            onDismiss={() => onDismissNote(ref)}
+            onDismiss={() => {
+              onDismissNote(ref);
+              onGone();
+            }}
           />
         );
       })}
@@ -1431,7 +1598,11 @@ function Message({
             proposal={proposal}
             status={status}
             onAccept={() => onAcceptProposal(ref, proposal)}
-            onDismiss={() => onDismissProposal(ref, proposal)}
+            onDismiss={() => {
+              onDismissProposal(ref, proposal);
+              onGone();
+            }}
+            onAskMore={onAskMore}
             onView={() => handProposalToPreview(ref, proposal)}
             onCite={onCite}
             onSlower={() => onSlower("Make the slower version of this plan.")}
@@ -1449,7 +1620,11 @@ function Message({
             status={status}
             applied={applied}
             onAccept={(indexes) => onAcceptChange(ref, proposal, indexes)}
-            onDismiss={() => onDismissChange(ref, proposal)}
+            onDismiss={() => {
+              onDismissChange(ref, proposal);
+              onGone();
+            }}
+            onAskMore={onAskMore}
             onCite={onCite}
             onSlower={() => onSlower("Make the slower version of this change.")}
             slowerDisabled={disabled}
@@ -1458,13 +1633,18 @@ function Message({
       })}
       {/* A waiting proposal carried over from an earlier chat has no text of its own. */}
       {item.text && (
-        <div {...SENSITIVE} className="max-w-[92%] leading-relaxed">
-          <span className="sr-only">Coach: </span>
-          <Markdown
-            text={item.text}
-            cite={(id) => <CitationChip citation={chipFor(id, item.citations)} onOpen={onCite} />}
-          />
-        </div>
+        <>
+          <div {...SENSITIVE} className="leading-relaxed [overflow-wrap:anywhere]">
+            <span className="sr-only">Coach: </span>
+            {/* A card leads its message: then the words over or under it stay normal. */}
+            <Markdown
+              lead={!hasCards(item)}
+              text={item.text}
+              cite={(id) => <CitationChip citation={chipFor(id, item.citations)} onOpen={onCite} />}
+            />
+          </div>
+          <AnswerSources text={item.text} citations={item.citations} onOpen={onCite} />
+        </>
       )}
     </div>
   );
@@ -1477,23 +1657,20 @@ function Message({
 function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) {
   const { title, text } = limitMessage(limit);
   return (
-    <div role="status" className="rounded-lg border border-line bg-surface p-4 text-sm">
+    <div role="status" className="border-t border-line-strong pt-3">
       <p className="font-semibold">{title}</p>
       <p className="mt-1 text-ink-muted">{text}</p>
-      <p {...SENSITIVE} className="mt-2 truncate text-ink">&ldquo;{message}&rdquo;</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link
-          href="/log"
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink transition hover:bg-sunken"
-        >
+      <p {...SENSITIVE} className="mt-2 line-clamp-2 text-ink [overflow-wrap:anywhere]">&ldquo;{message}&rdquo;</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <ButtonLink variant="outline" href="/log">
           Log a session
-        </Link>
+        </ButtonLink>
         {limit.limit === "global_month" && limit.support_url && (
           <a
             href={limit.support_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent transition hover:opacity-90"
+            className="inline-flex min-h-11 items-center px-3 font-medium underline decoration-control underline-offset-[5px]"
           >
             {SUPPORT_LABEL}
           </a>
@@ -1506,7 +1683,7 @@ function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) 
 /** While the coach writes: plain words, no blinking dots (DESIGN.md, "Defaults we avoid"). */
 function Thinking() {
   return (
-    <p className="flex h-8 items-center text-sm text-ink-muted" aria-hidden="true">
+    <p className="flex h-8 items-center text-ink-muted" aria-hidden="true">
       Writing a reply
     </p>
   );

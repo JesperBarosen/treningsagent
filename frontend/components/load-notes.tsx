@@ -21,7 +21,7 @@ export function LoadNotes({
 }) {
   if (!advice && !limit) return null;
   return (
-    <div className={`text-sm text-ink-muted ${className}`}>
+    <div className={`text-ink-muted ${className}`}>
       {advice && (
         <p {...SENSITIVE} data-testid="load-advice">
           {plainRules(advice.text)}
@@ -37,7 +37,7 @@ export function LoadNotes({
           type="button"
           onClick={onSlower}
           disabled={disabled}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-2 hover:underline disabled:opacity-40"
+          className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-control underline-offset-[5px] disabled:text-faint disabled:no-underline"
         >
           Ask for the slower version
         </button>

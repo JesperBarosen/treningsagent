@@ -14,8 +14,10 @@ import {
 } from "@/lib/format";
 import { ClimbChips } from "./grade";
 import { SPORT_COLOUR } from "@/lib/today";
-import { CheckIcon, SportBadge } from "./icons";
+import { ChatCard } from "./chat-card";
+import { FormError } from "./form-error";
 import { PlanLinkNotice, type LinkChange } from "./plan-link-notice";
+import { SportMark } from "./sport-mark";
 import { Button } from "./states";
 
 /** One template value line: "Hangboard 5 kg · 10 s · 6 sets" (#111). In discreet
@@ -82,40 +84,41 @@ export function LoggedSessionCard({
     }
   }
 
+  const summary = sessionSummary(session);
   if (undone) {
     return (
-      <div className="rounded-lg border border-dashed border-line p-3 text-ink-muted">
-        <p className="text-meta font-medium">Undone · removed from your log</p>
-        <p {...SENSITIVE} className="truncate text-sm line-through tabular-nums">
-          {sessionSummary(session)}
+      <ChatCard label={`Undone: ${summary}`} open={false} mark={<SportMark sport={session.sport} done={false} />} state="Undone · removed from your log">
+        <p {...SENSITIVE} className="mt-1 text-ink-muted line-through">
+          {summary}
         </p>
-      </div>
+      </ChatCard>
     );
   }
 
   return (
-    <div className="rounded-lg border border-line bg-surface p-3">
-      <div className="flex items-center gap-3">
-        <SportBadge sport={session.sport} size="sm" />
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1 text-meta font-medium text-accent">
-            <CheckIcon size={12} /> {edited ? "Edited" : "Logged"} · {dayLabel(session.date)}
-          </p>
-          <p {...SENSITIVE} className="truncate text-sm font-semibold tabular-nums">
-            {sessionSummary(session)}
-          </p>
-        </div>
-      </div>
+    <ChatCard
+      label={`Logged: ${summary}`}
+      open={false}
+      mark={<SportMark sport={session.sport} done />}
+      state={
+        <>
+          {edited ? "Edited" : "Logged"} · {dayLabel(session.date)}
+        </>
+      }
+    >
+      <p {...SENSITIVE} className="mt-1 text-lg font-medium">
+        {summary}
+      </p>
       {valueParts(session).length > 0 && (
         // A templated session's values, as in Sessions (#111).
-        <ul aria-label={`${session.template ?? "Template"} values`} className="mt-2 pl-11">
+        <ul aria-label={`${session.template ?? "Template"} values`} className="mt-2">
           {valueParts(session).map((part, i) => (
-            <ValueLine key={i} part={part} as="li" className="text-sm text-ink tabular-nums" />
+            <ValueLine key={i} part={part} as="li" />
           ))}
         </ul>
       )}
       {session.climbs && session.climbs.length > 0 && (
-        <div className="mt-2 pl-11">
+        <div className="mt-2">
           <ClimbChips climbs={session.climbs} max={6} />
         </div>
       )}
@@ -125,36 +128,28 @@ export function LoggedSessionCard({
           <PlanLinkNotice sessionId={session.id} link={session.plan_link} onChange={onLinkChange} />
         </div>
       )}
-      {error && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {error && <FormError className="mt-3">{error}</FormError>}
       {confirming ? (
-        <div className="mt-3 flex items-center gap-2">
-          <p className="flex-1 text-sm">Remove this session from your log?</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2">
+          <p className="min-w-40 flex-1">Remove this session from your log?</p>
           <Button variant="text" onClick={() => setConfirming(false)} disabled={busy}>
             Keep
           </Button>
-          <Button onClick={undo} disabled={busy} className="bg-danger!">
+          <Button variant="danger" onClick={undo} disabled={busy}>
             {busy ? "Removing…" : "Remove"}
           </Button>
         </div>
       ) : (
-        <div className="mt-3 flex gap-2">
-          <Button variant="outline" onClick={onEdit} className="flex-1">
+        <div className="mt-1 -ml-3 flex">
+          <Button variant="text" onClick={onEdit}>
             Edit
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => setConfirming(true)}
-            className="flex-1"
-          >
+          <Button variant="text" onClick={() => setConfirming(true)}>
             Undo
           </Button>
         </div>
       )}
-    </div>
+    </ChatCard>
   );
 }
 
