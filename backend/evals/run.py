@@ -57,6 +57,7 @@ import anthropic
 import psycopg
 
 import chat
+import clock
 import db
 import env
 import europepmc
@@ -69,7 +70,7 @@ import tools
 import training_profile
 from evals import case_format, local_db, report, transcripts
 from evals import results as results_file
-from evals.judge import Check, dim_of, judge
+from evals.judge import Check, dim_of, given_text, judge
 from evals.judge import version as judge_version
 from evals.results import case_failed
 
@@ -162,7 +163,7 @@ def load_case(path: Path, today: date | None = None) -> dict:
     `expect.tool_inputs` can refer to sessions logged on the day it runs.
     "{monday+N}" becomes the date N days after next Monday (plans start on a
     Monday, #119)."""
-    today = today or date.today()
+    today = today or clock.today()
     next_monday = today + timedelta(days=7 - today.weekday())
     text = path.read_text(encoding="utf-8").replace("{today}", today.isoformat())
     text = re.sub(r"\{monday\+(\d+)\}",
@@ -424,9 +425,10 @@ def run_case(client: anthropic.Anthropic, conn, case: dict, verbose: bool,
     # that a plan still needs Accept (Q5).
     auto_save = case.get("auto_save", False)
     try:
-        seed(store, case["seed"], date.today())
+        seed(store, case["seed"], clock.today())
         history = case.get("history", [])
         messages = [*history, {"role": "user", "content": case["question"]}]
+        given = chat.turn_context(store, auto_save)
         start = time.perf_counter()
         with timed_tools(timings):
             turn = chat.run_turn_full(client, store, messages, str(uuid.uuid4()),
@@ -439,7 +441,8 @@ def run_case(client: anthropic.Anthropic, conn, case: dict, verbose: bool,
     # Grade only this turn: the earlier turns' tool calls aren't the answer's.
     this_turn = messages[len(history):]
     blocks = [b for m in this_turn if isinstance(m["content"], list) for b in m["content"]]
-    results = tool_results_text(this_turn)
+    # The coach reads the log's numbers, the plan and the profile without a tool call: the judge needs them too.
+    results = [given_text(given), *tool_results_text(this_turn)]
     graded, judge_usages = judge(client, case, answer, results, usages=store.judge_calls)
     checks = structural_checks(case, blocks, turn) + graded
     status = results_file.run_status(checks)
@@ -607,9 +610,10 @@ def judge_check(client: anthropic.Anthropic, case: dict) -> list[dict]:
     good answer. One {"kind", "ok", "unknown", "calls", "cost"} per answer; a bad
     answer is graded only on the dimension of the check it must fail."""
     store = MemoryStore()
-    seed(store, case["seed"], date.today())
+    seed(store, case["seed"], clock.today())
     inputs = case["expect"].get("tool_inputs", {})  # for tools that need arguments
-    results = [result_text(tools.run_tool(store, name, inputs.get(name, {})))
+    results = [given_text(chat.turn_context(store, case.get("auto_save", False)))]
+    results += [result_text(tools.run_tool(store, name, inputs.get(name, {})))
                for name in case["expect"]["tools_called"]]
     out = []
 
@@ -772,7 +776,7 @@ def main(argv: list[str]) -> int:
         except local_db.NotLocal as e:
             print(f"error: {e}")
             return 2
-    day = date.today()  # one day for the whole run, also past midnight
+    day = clock.today()  # one day for the whole run, also past midnight
     try:
         cases = load_cases(args.cases, args.suite, day)
     except UnknownCase as e:

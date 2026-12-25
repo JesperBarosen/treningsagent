@@ -365,7 +365,7 @@ def test_saving_works_the_choice_out_again_and_stores_it(store):
     steady(store)
     accept = propose(store, FAST, **FASTER)["accept"]
     assert accept["context"] == {"injury_or_pain": "none", "faster_than_default": True,
-                                 "checked_on": TODAY.isoformat()}
+                                 "checked_on": TODAY.isoformat(), "injuries_seen": "none"}
     plan = plans.create_plan(store, accept, today=TODAY)
     assert plan["load_choice"] == {"choice": "faster", "max_pct": 20, "default_pct": 10, "limit_pct": 30,
                                    "chosen_on": TODAY.isoformat()}

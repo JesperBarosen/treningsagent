@@ -307,8 +307,8 @@ function GymEditor({ draft: start, onCancel, onSaved }: { draft: Draft; onCancel
           </div>
         ))}
         <Button
-          variant="ghost"
-          className="border border-dashed border-control text-accent"
+          variant="accent"
+          className="border border-dashed border-control"
           onClick={() => setColours((cs) => [...cs, { id: null, name: "", colour: PALETTE[0].hex, range: null, archived: false }])}
           disabled={active.length >= 20}
         >

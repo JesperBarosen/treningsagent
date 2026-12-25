@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 import auth
 import chat
+import clock
 import conversations
 import db
 import env
@@ -721,7 +722,7 @@ class PauseEnd(BaseModel):
 def get_pause(store: db.PostgresStore = Depends(get_store)) -> dict:
     """The pause that is on, if any, and the last one that ended in the past
     four weeks (the Dashboard explains a fresh start with it)."""
-    recent_since = (date.today() - timedelta(days=pauses.FRESH_DAYS)).isoformat()
+    recent_since = (clock.today() - timedelta(days=pauses.FRESH_DAYS)).isoformat()
     rows = store.pauses_since(recent_since)
     ended = [p for p in rows if p.get("ended_on")]
     return {"active": next((p for p in rows if not p.get("ended_on")), None),
@@ -763,7 +764,7 @@ def patch_pause(body: PauseStart, store: db.PostgresStore = Depends(get_store)) 
 @app.post("/pause/end")
 def post_pause_end(body: PauseEnd, store: db.PostgresStore = Depends(get_store)) -> dict:
     """End the pause that is on, today. 404 if there is none."""
-    ended = store.end_pause(date.today().isoformat(), body.resume_choice)
+    ended = store.end_pause(clock.today().isoformat(), body.resume_choice)
     if ended is None:
         raise HTTPException(404, "No pause is on.")
     return ended
@@ -832,7 +833,7 @@ def patch_goal(goal_id: int, body: GoalChange, store: db.PostgresStore = Depends
         raise HTTPException(422, "Nothing to change.")
     if changes.get("target_date"):
         try:
-            if date.fromisoformat(changes["target_date"]) < date.today():
+            if date.fromisoformat(changes["target_date"]) < clock.today():
                 raise HTTPException(422, "The date can't be in the past.")
         except ValueError:
             raise HTTPException(422, "target_date must be YYYY-MM-DD.") from None
@@ -885,6 +886,7 @@ class PlanContext(BaseModel):
     recent_runs: list[dict] | None = None
     faster_than_default: bool | None = None
     checked_on: str | None = None
+    injuries_seen: str | None = None
 
 
 class PlanIn(BaseModel):

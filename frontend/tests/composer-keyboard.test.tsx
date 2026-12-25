@@ -109,6 +109,15 @@ describe("Coach as a fixed-height column", () => {
     expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(false);
   });
 
+  it("a tapped quick reply takes no focus, so nothing moves before the first tap lands", async () => {
+    await coach();
+    const chip = screen.getByRole("button", { name: "Log a run" });
+    expect(fireEvent.mouseDown(chip)).toBe(false); // prevented: the chip gets no focus
+    expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(false);
+    fireEvent.click(chip);
+    expect(screen.getByLabelText("Message")).toHaveValue("Ran  km in  min today, effort ");
+  });
+
   it("ends at the keyboard while typing, hides the tab bar and resets the document's scroll", async () => {
     const { input, column, composer } = await coach();
     Object.defineProperty(window, "scrollY", { value: 120, configurable: true }); // iOS scrolled on focus
@@ -163,6 +172,14 @@ describe("Coach as a fixed-height column", () => {
     act(() => viewport.keyboard(300));
     await nextFrame();
     expect(top).toBe(1200);
+
+    // The user scrolled up to a card and presses its button: the keyboard goes away, and nothing jumps.
+    top = 300;
+    act(() => input.blur());
+    act(() => viewport.keyboard(0));
+    await nextFrame();
+    await wait(BLUR_GRACE_MS + 50);
+    expect(top).toBe(300);
   });
 
   it("keeps its place while focus moves inside the composer, e.g. to Send", async () => {
