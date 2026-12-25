@@ -1,36 +1,49 @@
 "use client";
 
-import { useRef, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from "react";
 import { CheckIcon } from "@/components/icons";
+import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
+import { Segmented } from "@/components/segmented";
+import { SportMark } from "@/components/sport-mark";
 import { DEFAULT_PALETTE, PALETTES, readAppPalette, saveAppPalette, subscribeAppPalette, type PaletteId } from "@/lib/palettes";
+import { applyTheme, readTheme, saveTheme, subscribeTheme, type Theme } from "@/lib/theme";
 
 const serverPalette = (): PaletteId => DEFAULT_PALETTE;
+const serverTheme = (): Theme => "system";
 
-/** A palette's swatch: a page of it in small, the light at the top that fades into
- *  its ground, with the two sport colours and the accent on it. The colours come
- *  from [data-palette-swatch] in globals.css, so each row shows its own palette
- *  whatever palette is active. */
-function Swatch({ id }: { id: PaletteId }) {
+/** The colours come from [data-palette-swatch] in globals.css, so a picture of a
+ *  palette shows its own colours whatever palette is active. */
+const GROUND = "border border-control bg-linear-to-b from-top to-canvas text-ink";
+
+/** A run in the chosen palette: its ground, its marks and its button. */
+function Preview({ id }: { id: PaletteId }) {
   return (
-    <span
-      data-palette-swatch={id}
-      data-swatch-ground=""
-      aria-hidden="true"
-      className="flex h-11 w-18 shrink-0 items-center justify-center gap-2 rounded-md border border-control bg-linear-to-b from-top to-canvas"
-    >
-      {["--run", "--climb", "--accent"].map((v) => (
-        <span key={v} data-swatch-dot="" className="size-2.5 rounded-full" style={{ background: `var(${v})` }} />
-      ))}
-    </span>
+    <div data-palette-swatch={id} data-palette-preview="" aria-hidden="true" className={`@container rounded-lg p-5 ${GROUND}`}>
+      <p className="text-lg">Easy run</p>
+      <p className="text-[min(9.25rem,56cqi)] leading-[0.92] font-light tracking-[-0.055em]">10</p>
+      <p className="mt-3 flex flex-wrap gap-x-4">
+        <span className="flex items-center gap-2">
+          <SportMark sport="running" done /> Run
+        </span>
+        <span className="flex items-center gap-2">
+          <SportMark sport="climbing" done /> Climb
+        </span>
+      </p>
+      <p className="mt-4 rounded-md bg-accent p-3 text-center font-semibold text-on-accent">Start session</p>
+    </div>
   );
 }
 
-/** You → Colours: one row per palette (64 px), a radio group. The choice applies
- *  at once and is saved on this device. */
+/** You → Colours: the palette, shown large as it is and picked from eight tiles,
+ *  and light or dark. Both count at once and are kept on this device. */
 export function ColoursView() {
   const palette = useSyncExternalStore(subscribeAppPalette, readAppPalette, serverPalette);
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, serverTheme);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // In case the head script ran before Next put the theme-color metas in.
+  useEffect(() => applyTheme(readTheme()), []);
 
   function onKeyDown(e: KeyboardEvent, i: number) {
     const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
@@ -42,45 +55,67 @@ export function ColoursView() {
   }
 
   return (
-    <div className="pb-12">
-      <PageHeader title="Colours" back="/you" below="The colours of the whole app on this device. Light or dark stays as you set it." />
-      <div role="radiogroup" aria-label="Colour palette" className="mt-4 divide-y divide-line border-b border-line">
-        {PALETTES.map((p, i) => {
-          const checked = p.id === palette;
-          return (
-            <button
-              key={p.id}
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              aria-labelledby={`palette-${p.id}`}
-              aria-describedby={p.hint ? `palette-${p.id}-hint` : undefined}
-              tabIndex={checked ? 0 : -1}
-              onClick={() => saveAppPalette(p.id)}
-              onKeyDown={(e) => onKeyDown(e, i)}
-              className="flex min-h-16 w-full items-center gap-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
-            >
-              <Swatch id={p.id} />
-              <span className="min-w-0 flex-1">
-                <span id={`palette-${p.id}`} className="block font-medium">
-                  {p.name}
-                </span>
-                {p.hint && (
-                  <span id={`palette-${p.id}-hint`} className="block text-meta text-ink-muted">
-                    {p.hint}
-                  </span>
-                )}
-              </span>
-              <span className="flex size-6 shrink-0 items-center justify-center text-accent">
-                {checked && <CheckIcon size={20} />}
-              </span>
-            </button>
-          );
-        })}
+    <div className="flex flex-col gap-6 pb-12">
+      <div>
+        <PageHeader title="Colours" back="/you" />
+        <div className="mt-3">
+          <Preview id={palette} />
+        </div>
       </div>
+
+      <LineSection label="Pick one">
+        <div role="radiogroup" aria-label="Colour palette" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 sm:grid-cols-4">
+          {PALETTES.map((p, i) => {
+            const checked = p.id === palette;
+            return (
+              <div key={p.id}>
+                <button
+                  ref={(el) => {
+                    refs.current[i] = el;
+                  }}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  aria-labelledby={`palette-${p.id}`}
+                  aria-describedby={p.hint ? `palette-${p.id}-hint` : undefined}
+                  tabIndex={checked ? 0 : -1}
+                  onClick={() => saveAppPalette(p.id)}
+                  onKeyDown={(e) => onKeyDown(e, i)}
+                  className="block w-full rounded-lg aria-checked:ring-2 aria-checked:ring-ink aria-checked:ring-offset-2 aria-checked:ring-offset-canvas"
+                >
+                  <span data-palette-swatch={p.id} data-swatch-ground="" className={`flex min-h-19 items-center justify-between gap-2 rounded-lg px-4 py-3 text-left ${GROUND}`}>
+                    <span id={`palette-${p.id}`} className="min-w-0 text-[1.0625rem] leading-6 font-medium [overflow-wrap:anywhere]">
+                      {p.name}
+                    </span>
+                    <span data-swatch-dot="" aria-hidden="true" className="grid size-[26px] shrink-0 place-items-center rounded-full bg-accent text-on-accent">
+                      {checked && <CheckIcon size={16} />}
+                    </span>
+                  </span>
+                </button>
+                {p.hint && (
+                  <p id={`palette-${p.id}-hint`} className="mt-2 text-meta text-ink-muted">
+                    {p.hint}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </LineSection>
+
+      <LineSection label="Light or dark">
+        <Segmented
+          label="Light or dark"
+          value={theme}
+          onChange={saveTheme}
+          options={[
+            { value: "system", label: "Auto" },
+            { value: "light", label: "Light" },
+            { value: "dark", label: "Dark" },
+          ]}
+        />
+        <p className="mt-3 text-meta text-ink-muted">Auto follows your phone or computer. Both choices are kept on this device.</p>
+      </LineSection>
     </div>
   );
 }

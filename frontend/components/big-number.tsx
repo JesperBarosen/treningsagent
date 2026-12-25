@@ -43,6 +43,7 @@ function tightEm(value: string, ticking: boolean): number {
 export function BigNumber({
   value,
   unit,
+  joined = false,
   caption,
   size = "page",
   as: Tag = "p",
@@ -53,6 +54,8 @@ export function BigNumber({
   value: string;
   /** Small, right after the number: "km", "of 38 km". */
   unit?: string;
+  /** The unit belongs to the number, with no space between: "10%", "4th". */
+  joined?: boolean;
   /** Muted, under it: "km, Thursday 24 December". */
   caption?: ReactNode;
   size?: keyof typeof SIZE;
@@ -82,12 +85,12 @@ export function BigNumber({
         <span data-large="" className={`pointer-events-none inline-block text-(length:--n) whitespace-nowrap md:text-(length:--n-wide) ${s.look} ${ticking ? "tabular-nums" : ""}`}>
           {value}
         </span>
-        {unit && " "}
-        {unit && <span data-large="" className={`pl-1 ${s.unit} tracking-normal text-ink-muted`}>{unit}</span>}
+        {unit && !joined && " "}
+        {unit && <span data-large="" className={`${joined ? "" : "pl-1"} ${s.unit} tracking-normal text-ink-muted`}>{unit}</span>}
       </span>
       {/* The space keeps the two apart when they are read out as one heading. */}
       {caption && " "}
-      {caption && <span className={`block text-ink-muted ${size === "row" || size === "stat" ? "text-meta" : size === "full" ? "mt-3 text-xl" : "mt-2 text-lg"}`}>{caption}</span>}
+      {caption && <span className={`block [overflow-wrap:anywhere] text-ink-muted ${size === "row" || size === "stat" ? "text-meta" : size === "full" ? "mt-3 text-xl" : "mt-2 text-lg"}`}>{caption}</span>}
     </Tag>
   );
 }

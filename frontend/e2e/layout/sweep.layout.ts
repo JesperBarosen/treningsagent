@@ -8,22 +8,16 @@ import { sessionCookie } from "./mock-auth";
 import { REST_STATES } from "./rest-states";
 import { LOG_STATES, SESSION_STATES } from "./session-states";
 import { faults } from "./sweep";
+import { YOU_STATES } from "./you-states";
 
 // The sweep over the pages (e2e/layout/sweep.ts says what it finds). A branch
 // that restyles a page moves it from LATER to PAGES. A limit is never lowered.
 
-const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break", "/coach", "/coach/chats", "/session", "/sessions", "/dashboard", "/review"];
+const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break", "/coach", "/coach/chats", "/session", "/sessions", "/dashboard", "/review",
+  "/you/profile", "/you/rules", "/you/notes", "/you/colours", "/account", "/gyms", "/templates", "/exercises"];
 
 /** Not in the new design yet, with the branch that moves each one up. */
 const LATER: Record<string, string> = {
-  "/you/profile": "feat/design-rest",
-  "/you/rules": "feat/design-rest",
-  "/you/notes": "feat/design-rest",
-  "/you/colours": "feat/design-rest",
-  "/account": "feat/design-rest",
-  "/gyms": "feat/design-rest",
-  "/templates": "feat/design-rest",
-  "/exercises": "feat/design-rest",
   "/closed-beta": "feat/landing-page",
 };
 
@@ -38,8 +32,12 @@ test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "phone-375x667", "sets its own widths");
 });
 
+/** What lies over a page is measured by the test that opens it (every-day.layout.ts, you.layout.ts). */
+const inPage = (all: Record<string, PageState[]>) => Object.fromEntries(Object.entries(all).map(([path, states]) => [path, states.filter((s) => !s.overlay)]));
 const STATES: Record<string, PageState[]> = {
-  ...Object.fromEntries(Object.entries(EVERY_DAY_STATES).map(([path, states]) => [path, states.filter((s) => !s.overlay)])),
+  ...inPage(YOU_STATES),
+  ...inPage(EVERY_DAY_STATES),
+  "/": [...inPage(EVERY_DAY_STATES)["/"], ...YOU_STATES["/"]],
   ...COACH_STATES,
   "/log": LOG_STATES,
   "/session": SESSION_STATES,
@@ -87,6 +85,17 @@ test("Today in all eight palettes, dark and light", async ({ page, baseURL }) =>
   await open(page, "/", baseURL!);
   await inEachPalette(page);
 });
+
+// Tiles in their own palette on a page in another, bands in the gym's colours, a
+// switch and thin numbers: what the pages under You add.
+for (const [path, name] of [["/you", "every value"], ["/you/colours", "Papir and dark"], ["/account", "auto-save on"], ["/gyms", "the bands"], ["/templates", "own forms, and two picked"], ["/", "the intro, step 1"], ["/", "the intro, step 3"]] as const) {
+  test(`${path}, ${name}, in all eight palettes, dark and light`, async ({ page, baseURL }) => {
+    const state = YOU_STATES[path].find((s) => s.name === name)!;
+    await open(page, path, baseURL!, state.before);
+    await state.reach(page);
+    await inEachPalette(page);
+  });
+}
 
 // The calendar has text on each sport's tint, also on the chosen day's lighter cell.
 for (const [path, name] of [["/sessions", "a full month"], ["/sessions", "a climb, open"], ["/dashboard", "every number"]] as const) {
@@ -161,6 +170,12 @@ test("finds a planted fault of each kind", async ({ page, baseURL }) => {
     return found;
   };
   expect(await dialog('<button style="width:88px;height:48px">Fine</button>')).toBe("");
+  // Its page is behind it, a chart's text too. In the dialog that text counts.
+  const chart = '<svg width="80" height="30"><text y="20" fill="#555b66">870</text></svg>';
+  expect(await dialog(chart)).toMatch(/contrast: "870"/);
+  await page.evaluate((h) => { const b = document.createElement("div"); b.id = "behind"; b.style.cssText = "position:fixed;top:0;left:0"; b.innerHTML = h; document.querySelector("main")!.prepend(b); }, chart);
+  expect(await dialog('<button style="width:88px;height:48px">Fine</button>')).toBe("");
+  await page.evaluate(() => document.querySelector("#behind")!.remove());
   const low = await dialog('<div style="height:900px"></div><button style="width:88px;height:30px">Low</button><p style="color:#555b66">Too faint</p><div style="width:420px;height:20px">Wide</div>');
   expect(low).toMatch(/target: "Low" takes a tap on \d+x(29|3[01]) px/);
   expect(low).toMatch(/contrast: "Too faint"/);

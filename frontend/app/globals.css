@@ -52,7 +52,6 @@
   --run: light-dark(#2f5fb3, #8db4f5);
   --run-soft: light-dark(#d3e0f7, #24395c);
   --climb: light-dark(#0b7285, #6fd0d8);
-  --climb-soft: light-dark(#d6ecf0, #173f49);
   --danger: light-dark(#a3133f, #ff7a9a);
   --danger-soft: light-dark(#fde8ee, #3a1a22);
   --grade-ring: light-dark(#707b95, #8592a8);
@@ -86,7 +85,6 @@
   --run: light-dark(#9a4d14, #ff9b7a);
   --run-soft: light-dark(#fbe7d9, #3b241c);
   --climb: light-dark(#006e78, #5fd4d6);
-  --climb-soft: light-dark(#dcf1f1, #10302f);
   --danger: light-dark(#a3133f, #ff7a9a);
   --danger-soft: light-dark(#fde8ee, #3a1a22);
   --grade-ring: light-dark(#847a71, #857a72);
@@ -120,7 +118,6 @@
   --run: light-dark(#005cec, #5b9bff);
   --run-soft: light-dark(#dbe8fc, #1e304d);
   --climb: light-dark(#98590d, #f2b366);
-  --climb-soft: light-dark(#f3ece4, #312e2f);
   --danger: light-dark(#a3133f, #ff7a9a);
   --danger-soft: light-dark(#fde8ee, #3a1a22);
   --grade-ring: light-dark(#847a71, #6f7b91);
@@ -154,7 +151,6 @@
   --run: light-dark(#1f7748, #4fd18b);
   --run-soft: light-dark(#e0ece5, #1c3b2a);
   --climb: light-dark(#72430a, #f0a74f);
-  --climb-soft: light-dark(#efeae4, #312e1d);
   --danger: light-dark(#a3133f, #ff7a9a);
   --danger-soft: light-dark(#fde8ee, #3a1a22);
   --grade-ring: light-dark(#847a71, #6f7e74);
@@ -188,7 +184,6 @@
   --run: light-dark(#856313, #e3b23c);
   --run-soft: light-dark(#eee9de, #3e361b);
   --climb: light-dark(#296e98, #8cc0e0);
-  --climb-soft: light-dark(#e7eff3, #2a3331);
   --danger: light-dark(#a3133f, #ff7a9a);
   --danger-soft: light-dark(#fde8ee, #3a1a22);
   --grade-ring: light-dark(#847a71, #7f7d6b);
@@ -222,7 +217,6 @@
   --run: light-dark(#cc1835, #f39aa8);
   --run-soft: light-dark(#f8e1e5, #442f30);
   --climb: light-dark(#377149, #baddc5);
-  --climb-soft: light-dark(#e9efeb, #34342f);
   --danger: light-dark(#a3133f, #ff7a9a);
   --danger-soft: light-dark(#fde8ee, #3a1a22);
   --grade-ring: light-dark(#847a71, #86756f);
@@ -256,7 +250,6 @@
   --run: light-dark(#1e708c, #b9e2f0);
   --run-soft: light-dark(#dfebef, #353f44);
   --climb: light-dark(#9d5627, #d38450);
-  --climb-soft: light-dark(#f4ece7, #332a25);
   --danger: light-dark(#a3133f, #ff7a9a);
   --danger-soft: light-dark(#fde8ee, #3a1a22);
   --grade-ring: light-dark(#847a71, #737c83);
@@ -290,7 +283,6 @@
   --run: light-dark(#b5381a, #ff9b7a);
   --run-soft: light-dark(#f1ded5, #3b241c);
   --climb: light-dark(#1d6b74, #5fd4d6);
-  --climb-soft: light-dark(#e2e9e6, #10302f);
   --danger: light-dark(#a3133f, #ff7a9a);
   --danger-soft: light-dark(#fde8ee, #3a1a22);
   --grade-ring: light-dark(#857d6f, #857a72);
@@ -453,7 +445,6 @@
   --color-run: var(--run);
   --color-run-soft: var(--run-soft);
   --color-climb: var(--climb);
-  --color-climb-soft: var(--climb-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-grade-ring: var(--grade-ring);
@@ -510,32 +501,6 @@
     transition-timing-function: ease-out !important;
     translate: none !important;
     scale: none !important;
-  }
-}
-
-/* The theme switch (components/theme-toggle.tsx) shows a sun in dark mode and a
-   moon in light mode. The choice follows the same rules as the colour tokens
-   above (an explicit data-theme, else the OS), so it is right before React runs. */
-@layer components {
-  .theme-icon-dark {
-    display: none;
-  }
-  .theme-icon-light {
-    display: inline-flex;
-  }
-  :root[data-theme="dark"] .theme-icon-dark {
-    display: inline-flex;
-  }
-  :root[data-theme="dark"] .theme-icon-light {
-    display: none;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .theme-icon-dark {
-      display: inline-flex;
-    }
-    :root:not([data-theme="light"]) .theme-icon-light {
-      display: none;
-    }
   }
 }
 

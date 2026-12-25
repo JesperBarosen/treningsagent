@@ -36,7 +36,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 }));
 
 const { Chat, LATEST_WAIT_MS } = await import("@/app/chat");
-const { YouView } = await import("@/app/you/you-view");
+const { AccountView } = await import("@/app/account/account-view");
 const { ApiError } = await import("@/lib/api");
 const { loadChat, saveChat } = await import("@/lib/chat-storage");
 
@@ -418,9 +418,9 @@ describe("deleting chats (D7)", () => {
     expect(screen.getByText("Cached reply")).toBeInTheDocument();
   });
 
-  it("deletes all chats from You after a confirm", async () => {
+  it("deletes all chats from Account after a confirm", async () => {
     saveChat("user-1", cached());
-    render(<YouView />);
+    render(<AccountView />);
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Delete all chats" }));
     const box = screen.getByRole("alertdialog", { name: "Delete all chats" });
@@ -719,8 +719,8 @@ describe("live regions", () => {
     expect(line.closest("[role=status]")).toBeNull();
   });
 
-  it("has one for the line on You", async () => {
-    render(<YouView />);
+  it("has one for the line on Account", async () => {
+    render(<AccountView />);
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Delete all chats" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));

@@ -24,3 +24,7 @@ export const LABEL = "section-label mb-2 block";
 
 /** Helper text under a field: muted, one or two short sentences. */
 export const HELP = "mt-1 text-meta text-ink-muted";
+
+/** A field that leads its page: thin and large, on a line (the search in Exercises). */
+export const FIELD_LEAD =
+  "block min-h-13.5 w-full min-w-0 rounded-sm border-b border-line-strong bg-transparent py-2 text-title font-light tracking-[-0.03em] text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";

@@ -173,7 +173,11 @@ async function faintText(page: Page): Promise<string[]> {
       for (let p: Element | null = e; p; p = p.parentElement) if (getComputedStyle(p).opacity === "0") return false;
       return true;
     };
+    // Behind a modal dialog nothing is measured, as for the targets. A chart's text would
+    // be, because what lies over an svg does not count below.
+    const modal = document.querySelector("dialog:modal");
     const add = (el: Element, text: string, rect: DOMRect, colour: string) => {
+      if (modal && !modal.contains(el)) return;
       if (rect.width < 2 || rect.height < 2) return;
       let alpha = 1;
       for (let e: Element | null = el; e; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity);

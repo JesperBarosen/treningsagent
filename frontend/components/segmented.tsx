@@ -22,6 +22,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
   look = "buttons",
+  disabled = false,
   className = "",
 }: {
   label: string;
@@ -29,10 +30,14 @@ export function Segmented<T extends string>({
   value: T | null;
   onChange: (value: T) => void;
   look?: "buttons" | "tabs";
+  /** The answer is fixed: it still shows which one it is. */
+  disabled?: boolean;
   className?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const n = options.length;
+  // Four words with a mark need a phone of 375 px. With less, two rows of two.
+  const least = n === 4 && options.some((o) => o.mark) ? "clamp(0px, (20.5rem - 100%) * 999, 50% - 0.25rem - 1px)" : "min(100%, 3.5rem)";
   const index = options.findIndex((o) => o.value === value);
 
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, i: number) {
@@ -47,7 +52,7 @@ export function Segmented<T extends string>({
   const box =
     look === "tabs"
       ? "rounded-t-sm border-b-2 border-transparent text-ink-muted aria-checked:border-ink aria-checked:text-ink"
-      : "rounded-md border border-control text-ink aria-checked:border-accent aria-checked:bg-accent aria-checked:text-on-accent";
+      : "rounded-md border border-control text-ink aria-checked:border-accent aria-checked:bg-accent aria-checked:text-on-accent not-aria-checked:disabled:border-line not-aria-checked:disabled:text-faint";
 
   return (
     <div
@@ -55,7 +60,7 @@ export function Segmented<T extends string>({
       aria-label={label}
       className={`grid ${look === "tabs" ? "border-b border-line" : "gap-2"} ${className}`}
       // One row, until large text leaves a word less room than it needs: then the answers wrap.
-      style={{ gridTemplateColumns: look === "tabs" ? `repeat(${n}, minmax(0, 1fr))` : `repeat(auto-fit, minmax(max(calc((100% - ${n - 1} * 0.5rem) / ${n} - 1px), min(100%, 3.5rem)), 1fr))` }}
+      style={{ gridTemplateColumns: look === "tabs" ? `repeat(${n}, minmax(0, 1fr))` : `repeat(auto-fit, minmax(max(calc((100% - ${n - 1} * 0.5rem) / ${n} - 1px), ${least}), 1fr))` }}
     >
       {options.map((o, i) => {
         const on = i === index;
@@ -69,6 +74,7 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={on}
             aria-label={o.name}
+            disabled={disabled}
             tabIndex={on || (index < 0 && i === 0) ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}

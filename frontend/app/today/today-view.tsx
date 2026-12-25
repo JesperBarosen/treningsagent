@@ -1,13 +1,14 @@
 "use client";
 
 import Link, { useAppRouter } from "@/components/app-link";
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
 import { Bars } from "@/components/bars";
 import { BigNumber, BigTitle } from "@/components/big-number";
 import { BottomSheet, sheetBehind } from "@/components/bottom-sheet";
 import { coachGoal, goalWhat } from "@/components/goals-panel";
 import { CheckIcon, ChevronIcon } from "@/components/icons";
+import { Intro } from "@/components/intro";
 import { LineSection } from "@/components/line-section";
 import { Logo } from "@/components/logo";
 import { PageHeader } from "@/components/page-header";
@@ -38,6 +39,7 @@ import { isDemo } from "@/lib/demo/mode";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { formatPace, nf, todayIso, weekStart } from "@/lib/format";
 import { growFrom } from "@/lib/grow";
+import { introWaits } from "@/lib/intro";
 import { beginLive, ownLive } from "@/lib/live-session";
 import { handPlannedToForm } from "@/lib/log-planned";
 import {
@@ -70,9 +72,12 @@ import {
 
 /** An extra that didn't load, which is not the same as one that is empty. */
 type Extra = "goal" | "load" | "sessions";
-type Data = { plan: Plan | null; goal: Goal | null; load: TrainingLoad | null; sessions: Session[]; missing: Extra[] };
+type Data = { plan: Plan | null; goal: Goal | null; load: TrainingLoad | null; sessions: Session[]; missing: Extra[]; /** Nothing is logged at all: the first visit. */ first: boolean };
 type Load = { kind: "loading" } | { kind: "error"; message: string; offline: boolean } | { kind: "ready"; data: Data };
 type Sheet = "goal" | "load";
+
+/** The most days the API looks back: no session in them is an account with none. */
+const YEAR = 366;
 
 /** The plan is what Today is about, so it must load. The goal, the load and the
  *  last weeks' sessions are extras: if one fails, its part says so (`missing`). */
@@ -84,7 +89,12 @@ async function loadToday(signal?: AbortSignal): Promise<Data> {
     getSessions(RECENT_WEEKS * 7, signal),
   ]);
   if (plans.status === "rejected") throw plans.reason;
+  // Asked while the page still loads, so the intro never comes after Today was seen.
+  // Anything that failed means we can't know, and then there is no intro.
+  const none = [goals, load, sessions].every((r) => r.status === "fulfilled") && sessions.status === "fulfilled" && sessions.value.length === 0;
+  const first = none && introWaits() && (await getSessions(YEAR, signal).then((s) => s.length === 0, () => false));
   return {
+    first,
     plan: plans.value.current,
     goal: goals.status === "fulfilled" ? coachGoal(goals.value) : null,
     load: load.status === "fulfilled" ? load.value : null,
@@ -161,6 +171,13 @@ export function TodayView() {
       .catch(() => {});
     return () => controller.abort();
   }, []);
+
+  const [introOver, setIntroOver] = useState(false);
+  const page = useRef<HTMLDivElement>(null);
+  // Its button is gone: the keyboard goes on from the top of Today.
+  useEffect(() => {
+    if (introOver) page.current?.focus({ preventScroll: true });
+  }, [introOver]);
 
   const closeSheet = useCallback(() => setSheet(null), []);
   const closeOpened = useCallback(() => setOpened(null), []);
@@ -336,7 +353,8 @@ export function TodayView() {
   );
 
   return (
-    <div className="animate-fade motion-reduce:animate-none">
+    <div ref={page} tabIndex={-1} className="animate-fade outline-none motion-reduce:animate-none">
+      {load.data.first && !introOver && <Intro onEnd={() => setIntroOver(true)} />}
       <div inert={covered} className={`pb-8 ${sheetBehind(covered)}`}>
         <TwoColumns lead={lead} main={main} rest={rest} />
       </div>

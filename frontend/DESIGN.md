@@ -27,7 +27,8 @@ keeps them out; a change that breaks one of these rules says why in its PR.
 - **Lines, not boxes.** Sections and list rows are divided by thin lines and
   whitespace (`LineSection`, `DayLine`). No card per item, no card in a card, and
   no two equal boxes side by side to fill a row. A box is for something that
-  waits for an answer, such as a proposal.
+  waits for an answer, such as a proposal. Two things are pictures of the app and
+  have an edge of their own: the palettes on Colours and the cards of the intro.
 - **No glass, no glow, no shadow for looks.** Every surface is solid, also the
   menu and the sheet. The one gradient of a page is the light at its top
   (`page-ground`); a dark moment has its level (`Moment`), and a two-sport day in
@@ -61,7 +62,7 @@ keeps them out; a change that breaks one of these rules says why in its PR.
 ## Colour
 
 Light and dark follow the system setting (`prefers-color-scheme`) until the
-user picks Light or Dark on the You tab. How the choice is stored:
+user picks Light or Dark on You → Colours. How the choice is stored:
 [Theme](../docs/design/reference.md#theme). Each colour is written once, as
 `light-dark(light, dark)`, and `color-scheme` picks the half. An element that
 sets its own `color-scheme` must also get the palette's tokens again, as
@@ -83,7 +84,7 @@ worked out where the token is set.
 | `--accent`, `--on-accent` | `bg-accent`, `text-on-accent` | the main button and a chosen option, and the text on them |
 | `--accent-soft` | `bg-accent-soft` | what the user wrote in the chat, the discreet eye when on, the marked number in a study's quote |
 | `--run`, `--run-soft` | `bg-run`, `bg-run-soft` | running: marks, the chosen bar; the soft step is the halo round a slider's knob |
-| `--climb`, `--climb-soft` | `bg-climb`, `bg-climb-soft` | climbing |
+| `--climb` | `bg-climb` | climbing |
 | `--bar` | `bg-bar` | the bars that are not chosen |
 | `--level`, `--level-deep` | `from-level`, `to-level-deep` | the level that rises in a dark moment |
 | `--danger`, `--danger-soft` | `text-danger`, `bg-danger-soft` | errors (raspberry) and their banners |
@@ -122,7 +123,9 @@ muted text become ink (`tests/contrast-more.test.ts`).
 
 ### Palettes
 
-Eight palettes, picked on You → Colours. Mist is the default. In the seven older
+Eight palettes, picked on You → Colours from tiles that each stand on their own
+palette's ground with its accent, under a piece of a page in the chosen one. Mist
+is the default. In the seven older
 ones running is the accent; Mist's accent is ink-blue and its running is blue.
 The gym's grades are the same in every palette. A new colour token is added to
 every palette (`tests/palettes.test.ts`), and a token that nothing uses is
@@ -282,6 +285,24 @@ are in the component's own comment.
   hardest day. "Your most" says in how many weeks. The title of
   Your week names the week ("Your week, 14–20 December"). A pace goal leads with the pace
   now, and the goal stands at the right, smaller.
+- **You and its pages:** You leads with the days to the next goal, and its pages with a
+  number or a sentence, never only a name. A form for the whole page (profile, gym)
+  has its main button last, and a list has "Add a gym", "Add an exercise" or "Make
+  your own form" last. A page that turns into its editor starts at the top, with the
+  focus on it (`lib/page-swap.ts`).
+- **A setting's row** (`setting-row.tsx`): the name, what it is now, and a chevron. It
+  leads to a page or opens its own part under it. You is only such rows: what ends a
+  session or deletes something is on Account, and light or dark is on Colours.
+- **A gym's colours** (`gyms-view.tsx`): bands in the holds' real colours, from edge to
+  edge on a phone, easiest first and taller the harder they are, so the order shows
+  without colour. A tap changes a band's grade.
+- **Plan rules** (`rules-view.tsx`): each rule has its number at the left and the
+  server's own words beside it. The number is read from those words, so it can't say
+  something else; a rule without one shows only the words.
+- **The intro** (`intro.tsx`): three steps over Today, once on a device, for someone who
+  has logged nothing. Skip and Escape end it too. It waits until everything has
+  loaded, so it never flashes and never covers an error, and it says only what the
+  app does today.
 - **Dark moments** (`moment.tsx`): Live, Effort and Summary are dark in both
   modes, with a level in the palette's running colour. The level only repeats
   what a number on the page says, so with nothing planned there is no level. The
@@ -329,6 +350,8 @@ move:
   slide back (400ms). The line at the end of the messages says what letting go
   does, also with reduced motion, where nothing else shows the pull. The pencil in
   the header does the same with a tap;
+- the cards of an intro step, which come in one after the other (500ms each, 160ms
+  apart) in the order things happen. It is the only place where cards do;
 - `animate-check` (280ms) on the tick of a session marked done;
 - Today's 150ms fade on first load.
 
@@ -389,7 +412,8 @@ removed set fades where the finger left it.
   `FIELD_BARE` for a field that holds a unit or buttons. 54px tall, a 1px control
   edge, no fill; focus draws a 2px accent ring. A field is named by its label
   (`LABEL`); help text (`HELP`) is one or two short sentences. No page sets its
-  own border colour on an input (`tests/style-guard.test.tsx`).
+  own border colour on an input (`tests/style-guard.test.tsx`). `FIELD_LEAD` is a
+  search that leads its page: title size, with a line under it.
 - **Buttons** (`Button` in `components/states.tsx`): one main action on a screen
   (filled, 56px, full width in a form), an outlined second one (48px), and the
   rest as underlined text. Deleting is a text button in red. A disabled main
@@ -398,6 +422,8 @@ removed set fades where the finger left it.
   chosen one filled, for an answer in a form. `look="tabs"` is words with a line
   under the chosen one, for which view of a page to show. The outlined options
   wrap when large text leaves a word too little room.
+- **Switch** (`components/switch.tsx`): a setting that is on or off and takes effect at
+  once. In a form that is saved with a button it is a checkbox.
 - **Filter chips** (`components/chip-row.tsx`): outlined, the chosen one filled, in
   a row that scrolls sideways.
 - **Slider** (`components/dot-slider.tsx`): 1 to 10 on ten dots for effort, 0 to 10
@@ -420,5 +446,5 @@ removed set fades where the finger left it.
   until the user accepts it.
 - Plan progress only counts up ("2 of 4 this week"), never what is missing.
 - A missing value says why in words, never a lone dash.
-- Deleting a session, and pausing, finishing or leaving a plan, always asks
+- Deleting a session, a note or all chats, and pausing, finishing or leaving a plan, always asks
   first.

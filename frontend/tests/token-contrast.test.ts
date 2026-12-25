@@ -10,10 +10,10 @@ import { css, ratio, MODES, tokens } from "./token-utils";
 const PAIRS: [string, string, number][] = [
   ["ink", "canvas", 7], ["ink", "surface", 7], ["ink", "sunken", 7],
   ["ink-muted", "canvas", 7], ["ink-muted", "surface", 7], ["ink-muted", "sunken", 4.5],
-  ["ink-muted", "run-soft", 4.5], ["ink-muted", "danger-soft", 4.5], ["ink-muted", "climb-soft", 4.5],
+  ["ink-muted", "run-soft", 4.5], ["ink-muted", "danger-soft", 4.5],
   ["accent", "canvas", 4.5], ["accent", "surface", 4.5], ["accent", "run-soft", 4.5],
   ["on-accent", "accent", 4.5],
-  ["climb", "surface", 4.5], ["climb", "climb-soft", 4.5],
+  ["climb", "surface", 4.5],
   ["danger", "surface", 4.5], ["danger", "danger-soft", 4.5],
   ["control", "canvas", 3], ["control", "surface", 3], ["control", "sunken", 3],
   ["grade-ring", "surface", 3],

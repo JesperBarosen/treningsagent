@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type Ref } from "react";
+import { BigTitle } from "@/components/big-number";
 import { FIELD, HELP, LABEL } from "@/components/field";
-import { ArrowDownIcon, ArrowUpIcon, ChevronIcon, CloseIcon, PinIcon, PlusIcon } from "@/components/icons";
+import { FormError } from "@/components/form-error";
+import { ArrowDownIcon, ArrowUpIcon, ChevronIcon, CloseIcon, PlusIcon, SportGlyph } from "@/components/icons";
+import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
 import { RowMenu } from "@/components/row-menu";
 import { Segmented } from "@/components/segmented";
+import { SettingRow } from "@/components/setting-row";
 import { Button, ErrorState, Skeleton } from "@/components/states";
 import {
   addStarters,
@@ -24,17 +28,17 @@ import {
   type TemplateInput,
 } from "@/lib/api";
 import { sportName } from "@/lib/format";
+import { usePageSwap } from "@/lib/page-swap";
 import { SPORT_COLOUR } from "@/lib/today";
 
 // Log forms (#101, docs/custom-log-forms.md 6.1-6.2, mockups 1 and 2): the
-// built-in forms with the user's templates by sport (T1 variant A), starters
-// on first use (Q3), and the editor with up and down buttons (T2 variant A).
+// built-in forms with the user's own by sport (T1 variant A), the starters the
+// user doesn't have (Q3), and the editor with up and down buttons (T2 variant A).
 // Keys, types and units are fixed once saved (the backend enforces it); used
 // fields and templates are archived, never deleted.
 
 /** Matches forms.TEMPLATE_NAME_MAX: one line in the Log form's picker. */
 const TEMPLATE_NAME_MAX = 24;
-const SPORT_LABEL: Record<Sport, string> = { running: "Running", climbing: "Climbing", strength: "Strength", other: "Other" };
 /** The sport segments in the editor: short, so four fit at 375 px. */
 const SEGMENT_LABEL: Record<Sport, string> = { running: "Run", climbing: "Climbing", strength: "Strength", other: "Other" };
 const BUILT_IN: Record<Sport, string> = {
@@ -59,9 +63,6 @@ type Draft = { id: number | null; name: string; sport: Sport; core_fields: Templ
 let uidCount = 0;
 const uid = () => `f${++uidCount}`;
 
-// The shared field look (components/field.ts): borderless, 48 px, on elevated.
-const input = FIELD;
-const small = LABEL;
 const iconButton = "grid size-11 shrink-0 place-items-center rounded-md text-ink-muted disabled:text-faint";
 
 function summary(fields: TemplateField[]): string {
@@ -93,8 +94,9 @@ function builtInDraft(sport: Sport): Draft {
 
 export function TemplatesView() {
   const [data, setData] = useState<{ templates: Template[]; starters: { name: string; sport: Sport }[] } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; offline: boolean } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const page = usePageSwap<HTMLDivElement & HTMLFormElement>(draft !== null);
 
   const load = useCallback((signal?: AbortSignal) => {
     getTemplates(signal)
@@ -103,7 +105,7 @@ export function TemplatesView() {
         setError(null);
       })
       .catch((e) => {
-        if (!signal?.aborted) setError(e instanceof ApiError ? e.message : "Couldn't load your log forms.");
+        if (!signal?.aborted) setError({ offline: e instanceof ApiError && e.status === null, message: e instanceof ApiError ? e.message : "Couldn't load your log forms." });
       });
   }, []);
 
@@ -116,6 +118,7 @@ export function TemplatesView() {
   if (draft) {
     return (
       <TemplateEditor
+        ref={page}
         start={draft}
         onCancel={() => setDraft(null)}
         onSaved={() => {
@@ -128,159 +131,154 @@ export function TemplatesView() {
 
   const live = data?.templates.filter((t) => !t.archived) ?? [];
   const archived = data?.templates.filter((t) => t.archived) ?? [];
+  const owned = new Set(data?.templates.map((t) => t.name.trim().toLowerCase()));
+  const starters = data?.starters.filter((s) => !owned.has(s.name.toLowerCase())) ?? [];
   return (
-    <div className="mx-auto max-w-content pb-12">
-      <PageHeader
-        title="Log forms"
-        back="/you"
-        actions={
-          <button
-            type="button"
-            aria-label="New template"
-            onClick={() => setDraft(builtInDraft("other"))}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md bg-elevated px-3 text-sm font-semibold text-accent"
-          >
-            <PlusIcon size={18} /> New
-          </button>
-        }
-      />
-      <p className="mt-2 text-ink-muted">
-        Your own fields for a kind of session. Date, duration, effort, notes and tags are always there, so load stays
-        minutes × effort.
-      </p>
-      {error && <ErrorState offline={false} message={error} onRetry={() => load()} />}
+    <div ref={page} tabIndex={-1} className="mx-auto flex max-w-content flex-col gap-6 pb-12 outline-none">
+      <div>
+        <PageHeader title="Log forms" back="/you" />
+        <div className="mt-3">
+          <BigTitle as="p">What you fill in after a session</BigTitle>
+        </div>
+      </div>
+      {error && <ErrorState offline={error.offline} message={error.message} onRetry={() => load()} />}
       {!data && !error && (
-        <div className="mt-8 space-y-3" aria-label="Loading your log forms">
+        <div className="divide-y divide-line border-t border-line-strong" aria-label="Loading your log forms">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="flex gap-3 py-2">
-              <Skeleton className="w-1 self-stretch" />
-              <div className="flex-1 space-y-2 py-1">
-                <Skeleton className="h-4 w-1/3" />
-                <Skeleton className="h-3 w-2/3" />
+            <div key={i} className="flex items-center gap-4 py-5">
+              <Skeleton className="size-7" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-5 w-1/3" />
+                <Skeleton className="h-4 w-2/3" />
               </div>
             </div>
           ))}
         </div>
       )}
-      {data && live.length === 0 && archived.length === 0 && <Starters starters={data.starters} onAdded={() => load()} />}
-      {data &&
-        SPORTS.map((sport) => (
-          <section key={sport} className="mt-8" aria-labelledby={`sport-${sport}`}>
-            <h2 id={`sport-${sport}`} className="section-label">
-              {SPORT_LABEL[sport]}
-            </h2>
-            <ul className="mt-2 divide-y divide-line border-b border-line">
-              <li className="flex min-h-16 items-center gap-3 py-2">
-                <SportBar sport={sport} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">
-                    {sportName({ sport })} <span className="ml-1 text-meta font-normal text-ink-muted">Built-in</span>
-                  </span>
-                  <span className="block truncate text-sm text-ink-muted">{BUILT_IN[sport]}</span>
-                </span>
+      {data && (
+        <LineSection label="Yours">
+          <ul className="-mt-2 divide-y divide-line">
+            {SPORTS.flatMap((sport) => [
+              <li key={sport} className={ROW}>
+                <FormName sport={sport} name={sportName({ sport })} tag="Built-in" about={BUILT_IN[sport]} />
                 <RowMenu
                   label={`More: ${sportName({ sport })}`}
                   items={[{ label: "Duplicate", onSelect: () => setDraft({ ...builtInDraft(sport), name: `${sportName({ sport })} copy` }) }]}
                 />
-              </li>
-              {live
+              </li>,
+              ...live
                 .filter((t) => t.sport === sport)
                 .map((t) => (
-                  <li key={t.id} className="flex min-h-16 items-center gap-3">
-                    <button type="button" onClick={() => setDraft(toDraft(t))} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 text-left">
-                      <SportBar sport={sport} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{t.name}</span>
-                        <span className="block truncate text-sm text-ink-muted">{summary(t.fields)}</span>
-                      </span>
+                  <li key={t.id} className={ROW}>
+                    <button type="button" onClick={() => setDraft(toDraft(t))} className="flex min-h-19 min-w-0 flex-1 items-center gap-2 text-left">
+                      <FormName sport={sport} name={t.name} about={summary(t.fields)} />
+                      <ChevronIcon size={18} className="shrink-0 text-ink-muted" />
                     </button>
                     <RowMenu label={`More: ${t.name}`} items={[{ label: "Duplicate", onSelect: () => setDraft(toDraft(t, true)) }]} />
                   </li>
-                ))}
-            </ul>
-          </section>
-        ))}
-      <ul className="mt-8 border-y border-line">
-        <li>
-          <Link href="/gyms" className="flex min-h-14 items-center gap-4">
-            <PinIcon size={20} className="shrink-0 text-ink-muted" />
-            <span className="flex-1 font-medium">Gyms</span>
-            <ChevronIcon size={18} className="text-ink-muted" />
-          </Link>
-        </li>
-      </ul>
+                )),
+            ])}
+          </ul>
+        </LineSection>
+      )}
+      {starters.length > 0 && <Starters starters={starters} onAdded={() => load()} />}
+      {data && (
+        <LineSection label="Also on a form" side>
+          <p>Date, duration, effort, notes and tags are always there, so load stays minutes × effort.</p>
+          <SettingRow href="/gyms" label="Gyms" />
+        </LineSection>
+      )}
       {archived.length > 0 && (
-        <details className="mt-8">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-muted">Archived ({archived.length})</summary>
-          <ul className="divide-y divide-line border-y border-line">
+        <details className="border-t border-line-strong pt-1">
+          <summary className="flex min-h-11 cursor-pointer items-center text-ink-muted">Archived ({archived.length})</summary>
+          <ul className="divide-y divide-line">
             {archived.map((t) => (
               <li key={t.id}>
-                <button type="button" onClick={() => setDraft(toDraft(t))} className="flex min-h-14 w-full items-center gap-3 text-left">
-                  <SportBar sport={t.sport} />
-                  <span className="min-w-0 flex-1 truncate font-medium">{t.name}</span>
-                  <ChevronIcon size={18} className="text-ink-muted" />
+                <button type="button" onClick={() => setDraft(toDraft(t))} className="flex min-h-19 w-full items-center gap-2 text-left">
+                  <FormName sport={t.sport} name={t.name} about={summary(t.fields)} />
+                  <ChevronIcon size={18} className="shrink-0 text-ink-muted" />
                 </button>
               </li>
             ))}
           </ul>
         </details>
       )}
+      {data && (
+        <Button className="w-full" onClick={() => setDraft(builtInDraft("other"))}>
+          Make your own form
+        </Button>
+      )}
     </div>
   );
 }
 
-/** The 4 px bar in the sport's colour at the start of a row, as on Sessions. */
-function SportBar({ sport }: { sport: Sport }) {
-  return <span aria-hidden="true" data-sport-bar="" className="w-1 self-stretch rounded-sm" style={{ backgroundColor: SPORT_COLOUR[sport] }} />;
+const ROW = "flex min-h-22 items-center gap-2";
+const SPORT_INK: Record<Sport, string> = { running: "text-run", climbing: "text-climb", strength: "text-ink-muted", other: "text-ink-muted" };
+
+/** A form in a list: its sport's icon, its name and what it asks for. */
+function FormName({ sport, name, tag, about }: { sport: Sport; name: string; tag?: string; about: string }) {
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-4 py-3">
+      <span className={`shrink-0 ${SPORT_INK[sport]}`}>
+        <SportGlyph sport={sport} size={28} />
+      </span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        <span className="line-clamp-3 text-xl">
+          {name}
+          {tag && (
+            <>
+              {" "}
+              <span className="text-meta text-ink-muted">{tag}</span>
+            </>
+          )}
+        </span>{" "}
+        <span className="line-clamp-2 text-meta text-ink-muted">{about}</span>
+      </span>
+    </span>
+  );
 }
 
-/** First use (Q3): pick starters to add, each a template the user then owns. */
+/** Ready forms the user doesn't have (Q3): pick some, and each becomes their own. */
 function Starters({ starters, onAdded }: { starters: { name: string; sport: Sport }[]; onAdded: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function add() {
+    setBusy(true);
+    setError(null);
+    try {
+      await addStarters(picked);
+      setPicked([]);
+      onAdded();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "The forms were not added. Try again.");
+    }
+    setBusy(false);
+  }
+
   return (
-    <section className="mt-8 border-y border-line py-4" aria-labelledby="starters-title">
-      <h2 id="starters-title" className="section-label">
-        Start from a template
-      </h2>
-      <p className="mt-2 text-sm text-ink-muted">Add any of these and change them as you like.</p>
-      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Starters">
+    <LineSection label="Ready to add">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
         {starters.map((s) => (
-          <button
+          <Button
             key={s.name}
-            type="button"
+            variant="outline"
             aria-pressed={picked.includes(s.name)}
             onClick={() => setPicked((p) => (p.includes(s.name) ? p.filter((x) => x !== s.name) : [...p, s.name]))}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-elevated px-3 text-sm font-medium aria-pressed:bg-accent-soft aria-pressed:font-semibold"
+            className="aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:hover:bg-accent"
           >
             {s.name}
-          </button>
+          </Button>
         ))}
       </div>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-danger">
-          {error}
-        </p>
+      {error && <FormError className="mt-3">{error}</FormError>}
+      {picked.length > 0 && (
+        <Button variant="outline" className="mt-3 w-full" disabled={busy} onClick={add}>
+          {busy ? "Adding" : `Add ${picked.length}`}
+        </Button>
       )}
-      <Button
-        className="mt-3"
-        disabled={!picked.length || busy}
-        onClick={async () => {
-          setBusy(true);
-          setError(null);
-          try {
-            await addStarters(picked);
-            onAdded();
-          } catch (e) {
-            setError(e instanceof ApiError ? e.message : "Couldn't add the templates.");
-            setBusy(false);
-          }
-        }}
-      >
-        {busy ? "Adding" : picked.length ? `Add ${picked.length}` : "Add"}
-      </Button>
-    </section>
+    </LineSection>
   );
 }
 
@@ -329,7 +327,7 @@ function toInput(d: Draft): TemplateInput {
   };
 }
 
-function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: () => void; onSaved: () => void }) {
+function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCancel: () => void; onSaved: () => void; ref: Ref<HTMLFormElement> }) {
   const [draft, setDraft] = useState<Draft>(start);
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -363,7 +361,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
       else await updateTemplate(draft.id, { ...toInput(draft), ...extra });
       onSaved();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Couldn't save the template.");
+      setError(e instanceof ApiError ? e.message : "The log form was not saved. Try again.");
       setBusy(false);
     }
   }
@@ -388,7 +386,10 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
   return (
     <form
       id="template-form"
-      className="mx-auto flex max-w-content flex-col gap-4 pb-12"
+      ref={ref}
+      tabIndex={-1}
+      // What the keyboard reaches going up stops under the header, not behind it.
+      className="@container mx-auto flex max-w-content flex-col gap-4 pb-12 outline-none [&>:not(header)_:is(a,button,input,select)]:scroll-mt-24"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -396,19 +397,20 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
       }}
     >
       <div ref={sentinel} aria-hidden="true" className="h-px" />
-      {/* Sticky, so Cancel, the title and Save stay readable while the page scrolls. */}
+      {/* Sticky, so Cancel, the title and Save stay readable while the page scrolls. Text so
+          large that they need two rows would cover a low screen: then it scrolls away. */}
       <header
         data-testid="editor-header"
         data-scrolled={scrolled ? "" : undefined}
-        className={`sticky top-0 z-20 -mx-5 -mt-4 flex items-center gap-2 border-b bg-canvas px-5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:-mx-6 sm:px-6 ${
+        className={`top-0 z-20 @min-[12rem]:sticky -mx-5 -mt-4 flex flex-wrap items-center gap-2 border-b bg-canvas px-5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:-mx-6 sm:px-6 ${
           scrolled ? "border-line" : "border-transparent"
         }`}
       >
         <Button variant="text" onClick={onCancel} className="-ml-3 px-3">
           Cancel
         </Button>
-        <h1 className="min-w-0 flex-1 truncate text-center text-lg font-semibold">{title}</h1>
-        <Button type="submit" aria-label="Save template" disabled={!valid || busy} className="-mr-1 px-4">
+        <h1 className="min-w-min flex-1 text-center text-lg leading-6 font-semibold">{title}</h1>
+        <Button type="submit" aria-label="Save template" disabled={!valid || busy} className="-mr-1 ml-auto px-4 py-3">
           {busy ? "Saving" : "Save"}
         </Button>
       </header>
@@ -469,7 +471,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, core_fields: e.target.checked ? [...d.core_fields, k] : d.core_fields.filter((x) => x !== k) }))
                 }
-                className="size-5 accent-accent"
+                className="size-5 shrink-0 accent-accent"
               />
               {text}
             </label>
@@ -477,12 +479,12 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
         </fieldset>
       )}
 
-      <section aria-labelledby="fields-title" className="mt-4">
+      <section aria-labelledby="fields-title" className="mt-2 border-t border-line-strong pt-3">
         <h2 id="fields-title" className="section-label">
           Fields
         </h2>
         {live.length > 0 && (
-          <ul className="mt-2 divide-y divide-line border-y border-line">
+          <ul className="mt-2 divide-y divide-line border-b border-line">
             {live.map((f, i) => (
               <FieldCard
                 key={f.uid}
@@ -498,14 +500,9 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
             ))}
           </ul>
         )}
-        <button
-          type="button"
-          onClick={() => sheet.current?.showModal()}
-          disabled={live.length >= 20}
-          className="mt-1 -ml-1 inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-sm font-semibold text-accent disabled:text-faint"
-        >
-          <PlusIcon size={16} /> Add field
-        </button>
+        <Button variant="outline" onClick={() => sheet.current?.showModal()} disabled={live.length >= 20} className="mt-3 w-full">
+          <PlusIcon size={18} /> Add field
+        </Button>
         {draft.fields.some((f) => f.archived && f.saved) && (
           <p className={HELP}>
             Archived fields keep the values you logged:{" "}
@@ -522,7 +519,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
         ref={sheet}
         aria-labelledby="add-field-title"
         onClick={(e) => e.target === sheet.current && sheet.current?.close()}
-        className="m-0 mt-auto w-full max-w-none rounded-t-bubble border-t border-line-strong bg-elevated px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-canvas/60 sm:m-auto sm:max-w-md sm:rounded-lg"
+        className="m-0 mt-auto w-full max-w-none rounded-t-bubble border-t border-line-strong bg-elevated px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-canvas/40 sm:m-auto sm:max-w-md sm:rounded-lg"
       >
         <div className="mb-2 flex items-center justify-between">
           <h2 id="add-field-title" className="text-lg font-semibold">
@@ -544,10 +541,10 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
                   setOpen(f.uid);
                   sheet.current?.close();
                 }}
-                className="flex min-h-14 w-full flex-col justify-center text-left disabled:text-faint"
+                className="flex min-h-14 w-full flex-col justify-center py-2 text-left disabled:text-faint [&:enabled>span+span]:text-ink-muted"
               >
-                <span className="block text-sm font-semibold">{TYPE_INFO[t].name}</span>
-                <span className="block text-meta text-ink-muted">{TYPE_INFO[t].about}</span>
+                <span className="block text-lg">{TYPE_INFO[t].name}</span>
+                <span className="block text-meta">{TYPE_INFO[t].about}</span>
               </button>
             </li>
           ))}
@@ -555,9 +552,7 @@ function TemplateEditor({ start, onCancel, onSaved }: { start: Draft; onCancel: 
       </dialog>
 
       {error && (
-        <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
-          {error}
-        </p>
+        <FormError>{error}</FormError>
       )}
       {draft.id !== null && (
         <Button variant="text" disabled={busy} onClick={() => save({ archived: !start.archived })} className="self-start -ml-3">
@@ -594,9 +589,9 @@ function FieldCard({
   return (
     <li>
       <div className="flex items-center gap-1">
-        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 min-w-0 flex-1 flex-col justify-center text-left">
-          <span className="block truncate font-semibold">{name}</span>
-          <span className="block truncate text-meta text-ink-muted">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-16 min-w-0 flex-1 flex-col justify-center py-2 text-left">
+          <span className="line-clamp-2 text-lg [overflow-wrap:anywhere]">{name}</span>
+          <span className="line-clamp-2 text-meta text-ink-muted">
             {info.name}
             {f.unit ? ` · ${f.unit}` : ""}
             {f.required ? " · required" : ""}
@@ -627,9 +622,9 @@ function FieldCard({
           </div>
           <FieldSettings f={f} onChange={onChange} />
           {f.type !== "climbs" && (
-            <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+            <label className="flex min-h-11 items-center justify-between gap-3">
               Required
-              <input type="checkbox" checked={Boolean(f.required)} onChange={(e) => onChange({ required: e.target.checked })} className="size-5 accent-accent" />
+              <input type="checkbox" checked={Boolean(f.required)} onChange={(e) => onChange({ required: e.target.checked })} className="size-5 shrink-0 accent-accent" />
             </label>
           )}
           <Button variant="danger" onClick={onRemove} className="-ml-3 self-start">
@@ -693,9 +688,9 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className={small}>Measures (up to 4). Step 1 takes whole numbers, 0.1 and 0.01 take decimals.</legend>
+      <legend className={LABEL}>Measures (up to 4). Step 1 takes whole numbers, 0.1 and 0.01 take decimals.</legend>
       {list.map((m, i) => (
-        <div key={m.uid} className="flex min-w-0 items-center gap-1">
+        <div key={m.uid} className="flex min-w-0 flex-wrap items-center gap-1">
           <input
             aria-label={`Measure ${i + 1} name or unit`}
             value={m.label}
@@ -703,13 +698,13 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
             placeholder="kg, reps, s…"
             disabled={m.saved}
             onChange={(e) => edit(i, { label: e.target.value })}
-            className={`${input} flex-1`}
+            className={`${FIELD} flex-1 basis-28`}
           />
           <select
             aria-label={`Measure ${i + 1} decimals`}
             value={m.decimals ?? 0}
             onChange={(e) => edit(i, { decimals: Number(e.target.value) })}
-            className="min-h-12 w-14 shrink-0 rounded-md bg-elevated px-1 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className={`${FIELD} max-w-28 shrink-0 basis-24`}
           >
             {[0, 1, 2].map((d) => (
               <option key={d} value={d}>
@@ -718,7 +713,7 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
             ))}
           </select>
           {list.length > 1 && (
-            <>
+            <span className="ml-auto flex">
               <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${m.label || "measure"} up`} className={iconButton}>
                 <ArrowUpIcon size={18} />
               </button>
@@ -728,7 +723,7 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
               <button type="button" onClick={() => set(list.filter((_, j) => j !== i))} aria-label={`Remove ${m.label || "measure"}`} className={iconButton}>
                 <CloseIcon size={16} />
               </button>
-            </>
+            </span>
           )}
         </div>
       ))}
@@ -740,7 +735,7 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
               type="button"
               disabled={taken.has(p.label)}
               onClick={() => add(p.label, p.decimals)}
-              className="inline-flex min-h-11 items-center gap-1 rounded-md border border-control px-3 text-sm font-medium disabled:opacity-40"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md border border-control px-3 text-meta font-medium disabled:border-line disabled:text-faint"
             >
               <PlusIcon size={14} /> {p.name}
             </button>
@@ -748,7 +743,7 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
           <button
             type="button"
             onClick={() => add("", 1)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-dashed border-control px-3 text-sm font-medium text-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-control px-3 text-meta font-medium"
           >
             <PlusIcon size={14} /> Custom
           </button>
@@ -758,10 +753,29 @@ function MeasuresSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Pa
   );
 }
 
+/** kg, lb or no load. Fixed once the field is saved. */
+function LoadUnit({ f, onChange }: { f: FieldDraft; onChange: (patch: Partial<FieldDraft>) => void }) {
+  return (
+    <div>
+      <span className={LABEL}>Load</span>
+      <Segmented
+        label="Load"
+        value={f.load_unit ?? "none"}
+        disabled={f.saved}
+        onChange={(u) => onChange({ load_unit: u === "none" ? null : u })}
+        options={[
+          { value: "kg", label: "kg" },
+          { value: "lb", label: "lb" },
+          { value: "none", label: "None" },
+        ]}
+      />
+    </div>
+  );
+}
+
 /** The type's own settings. Units and the kind of reps are fixed once saved. */
 function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Partial<FieldDraft>) => void }) {
   const num = (v: string) => (v.trim() === "" ? undefined : Number(v.replace(",", ".")));
-  const seg = "min-h-9 flex-1 rounded-sm px-3 text-sm font-medium text-ink-muted aria-checked:bg-accent-soft aria-checked:text-accent disabled:opacity-50";
   switch (f.type) {
     case "number":
       return (
@@ -769,14 +783,14 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
           <MeasuresSettings f={f} onChange={onChange} />
           {!f.measures && (
             // Limits belong to a field with one unit; with measures each value only has decimals.
-            <div className="grid grid-cols-2 gap-2">
-              <label className="text-sm font-medium">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-3">
+              <label className="section-label min-w-0">
                 Lowest
-                <input inputMode="decimal" defaultValue={f.min ?? ""} onChange={(e) => onChange({ min: num(e.target.value) })} className={`${input} mt-1`} />
+                <input inputMode="decimal" defaultValue={f.min ?? ""} onChange={(e) => onChange({ min: num(e.target.value) })} className={`${FIELD} mt-1`} />
               </label>
-              <label className="text-sm font-medium">
+              <label className="section-label min-w-0">
                 Highest
-                <input inputMode="decimal" defaultValue={f.max ?? ""} onChange={(e) => onChange({ max: num(e.target.value) })} className={`${input} mt-1`} />
+                <input inputMode="decimal" defaultValue={f.max ?? ""} onChange={(e) => onChange({ max: num(e.target.value) })} className={`${FIELD} mt-1`} />
               </label>
             </div>
           )}
@@ -785,7 +799,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
     case "select":
       return (
         <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className={small}>Options</legend>
+          <legend className={LABEL}>Options</legend>
           {(f.options ?? []).map((o, i) =>
             o.archived ? null : (
               <div key={i} className="flex items-center gap-1">
@@ -794,7 +808,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
                   value={o.label}
                   maxLength={40}
                   onChange={(e) => onChange({ options: f.options!.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })}
-                  className={input}
+                  className={FIELD}
                 />
                 <button
                   type="button"
@@ -815,57 +829,51 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
             type="button"
             disabled={(f.options ?? []).filter((x) => !x.archived).length >= 12}
             onClick={() => onChange({ options: [...(f.options ?? []), { value: "", label: "" }] })}
-            className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1 self-start font-medium text-ink disabled:text-faint"
           >
             <PlusIcon size={16} /> Add option
           </button>
-          <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+          <label className="flex min-h-11 items-center justify-between gap-3">
             Pick more than one
-            <input type="checkbox" checked={Boolean(f.multiple)} disabled={f.saved} onChange={(e) => onChange({ multiple: e.target.checked })} className="size-5 accent-accent" />
+            <input type="checkbox" checked={Boolean(f.multiple)} disabled={f.saved} onChange={(e) => onChange({ multiple: e.target.checked })} className="size-5 shrink-0 accent-accent" />
           </label>
         </fieldset>
       );
     case "text":
       return (
-        <label className="text-sm font-medium">
+        <label className="section-label min-w-0">
           Longest answer (characters)
-          <input inputMode="numeric" defaultValue={f.max_length ?? 200} onChange={(e) => onChange({ max_length: num(e.target.value) })} className={`${input} mt-1`} />
+          <input inputMode="numeric" defaultValue={f.max_length ?? 200} onChange={(e) => onChange({ max_length: num(e.target.value) })} className={`${FIELD} mt-1`} />
         </label>
       );
     case "sets":
       return (
         <div className="flex flex-col gap-3">
           <div>
-            <span className={small}>Each rep is</span>
-            <div role="radiogroup" aria-label="Each rep is" className="flex rounded-full border border-control bg-surface p-1">
-              {(["reps", "s"] as const).map((u) => (
-                <button key={u} type="button" role="radio" aria-checked={f.reps_unit === u} disabled={f.saved} onClick={() => onChange({ reps_unit: u })} className={seg}>
-                  {u === "reps" ? "Reps" : "Seconds"}
-                </button>
-              ))}
-            </div>
+            <span className={LABEL}>Each rep is</span>
+            <Segmented
+              label="Each rep is"
+              value={f.reps_unit ?? null}
+              disabled={f.saved}
+              onChange={(reps_unit) => onChange({ reps_unit })}
+              options={[
+                { value: "reps", label: "Reps" },
+                { value: "s", label: "Seconds" },
+              ]}
+            />
           </div>
-          <div>
-            <span className={small}>Load</span>
-            <div role="radiogroup" aria-label="Load" className="flex rounded-full border border-control bg-surface p-1">
-              {(["kg", "lb", null] as const).map((u) => (
-                <button key={String(u)} type="button" role="radio" aria-checked={f.load_unit === u} disabled={f.saved} onClick={() => onChange({ load_unit: u })} className={seg}>
-                  {u ?? "None"}
-                </button>
-              ))}
-            </div>
-          </div>
+          <LoadUnit f={f} onChange={onChange} />
           {f.load_unit && (
-            <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+            <label className="flex min-h-11 items-center justify-between gap-3">
               Allow negative load (assisted)
-              <input type="checkbox" checked={Boolean(f.load_signed)} onChange={(e) => onChange({ load_signed: e.target.checked })} className="size-5 accent-accent" />
+              <input type="checkbox" checked={Boolean(f.load_signed)} onChange={(e) => onChange({ load_signed: e.target.checked })} className="size-5 shrink-0 accent-accent" />
             </label>
           )}
           <fieldset className="flex min-w-0 flex-col gap-2">
-            <legend className={small}>Extra columns (up to 2)</legend>
+            <legend className={LABEL}>Extra columns (up to 2)</legend>
             {(f.extras ?? []).map((c, i) => (
               <div key={i} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-center gap-1">
-                <input aria-label={`Column ${i + 1} name`} value={c.label} placeholder="Edge" onChange={(e) => onChange({ extras: f.extras!.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} className={input} />
+                <input aria-label={`Column ${i + 1} name`} value={c.label} placeholder="Edge" onChange={(e) => onChange({ extras: f.extras!.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} className={FIELD} />
                 <input
                   aria-label={`Column ${i + 1} unit`}
                   value={c.unit ?? ""}
@@ -873,7 +881,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
                   disabled={Boolean(c.key)}
                   maxLength={8}
                   onChange={(e) => onChange({ extras: f.extras!.map((x, j) => (j === i ? { ...x, unit: e.target.value || undefined } : x)) })}
-                  className={input}
+                  className={FIELD}
                 />
                 <button
                   type="button"
@@ -890,7 +898,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
               <button
                 type="button"
                 onClick={() => onChange({ extras: [...(f.extras ?? []), { key: "", label: "" }] })}
-                className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent"
+                className="inline-flex min-h-11 items-center gap-1 self-start font-medium text-ink"
               >
                 <PlusIcon size={16} /> Add column
               </button>
@@ -905,7 +913,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
       return (
         <div className="flex flex-col gap-3">
           <fieldset className="flex min-w-0 flex-col gap-2">
-            <legend className={small}>Exercises, in the order you do them</legend>
+            <legend className={LABEL}>Exercises, in the order you do them</legend>
             <p className="text-meta text-ink-muted">
               A new name here goes into your{" "}
               <Link href="/exercises" className="font-medium text-accent underline">
@@ -918,7 +926,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
                 <div key={i} className="flex items-center gap-1">
                   {o.value ? (
                     // From the library: renamed under Exercises, so every form shows the new name.
-                    <span aria-label={`Exercise ${i + 1}`} className={`${input} flex items-center`}>
+                    <span aria-label={`Exercise ${i + 1}`} className={`${FIELD} flex items-center`}>
                       {o.label}
                     </span>
                   ) : (
@@ -928,7 +936,7 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
                       maxLength={40}
                       placeholder={i === 0 ? "Bench press" : ""}
                       onChange={(e) => onChange({ options: f.options!.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })}
-                      className={input}
+                      className={FIELD}
                     />
                   )}
                   <button
@@ -949,24 +957,15 @@ function FieldSettings({ f, onChange }: { f: FieldDraft; onChange: (patch: Parti
               type="button"
               disabled={shown >= 40}
               onClick={() => onChange({ options: [...(f.options ?? []), { value: "", label: "" }] })}
-              className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent disabled:opacity-40"
+              className="inline-flex min-h-11 items-center gap-1 self-start font-medium text-ink disabled:text-faint"
             >
               <PlusIcon size={16} /> Add exercise
             </button>
           </fieldset>
-          <div>
-            <span className={small}>Load</span>
-            <div role="radiogroup" aria-label="Load" className="flex rounded-full border border-control bg-surface p-1">
-              {(["kg", "lb", null] as const).map((u) => (
-                <button key={String(u)} type="button" role="radio" aria-checked={f.load_unit === u} disabled={f.saved} onClick={() => onChange({ load_unit: u })} className={seg}>
-                  {u ?? "None"}
-                </button>
-              ))}
-            </div>
-          </div>
-          <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+          <LoadUnit f={f} onChange={onChange} />
+          <label className="flex min-h-11 items-center justify-between gap-3">
             Log RPE for each set
-            <input type="checkbox" checked={Boolean(f.rpe)} onChange={(e) => onChange({ rpe: e.target.checked })} className="size-5 accent-accent" />
+            <input type="checkbox" checked={Boolean(f.rpe)} onChange={(e) => onChange({ rpe: e.target.checked })} className="size-5 shrink-0 accent-accent" />
           </label>
         </div>
       );

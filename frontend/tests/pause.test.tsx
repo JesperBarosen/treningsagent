@@ -13,7 +13,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   getPlans: api.getPlans,
 }));
 
-const { PauseControl, PauseBanner, PHYSIO_HINT } = await import("@/components/pause-panel");
+const { PauseBanner, PHYSIO_HINT } = await import("@/components/pause-panel");
 const { BreakView } = await import("@/app/you/break/break-view");
 const { Dashboard } = await import("@/app/dashboard/dashboard-view");
 const pain = (value: number) => fireEvent.change(screen.getByRole("slider", { name: "Pain from 0 to 10" }), { target: { value: String(value) } });
@@ -136,19 +136,10 @@ describe("taking a break (N5)", () => {
     expect((await screen.findByRole("heading", { name: "The break is over" })).parentElement).toHaveFocus();
   });
 
-  it("goes to Take a break on You when the break there has ended", async () => {
-    api.getPause.mockResolvedValueOnce({ active: INJURY, recent: null });
-    const user = userEvent.setup();
-    render(<PauseControl />);
-    await user.click(await screen.findByRole("button", { name: "End break" }));
-    await user.click(screen.getByRole("button", { name: "Start fresh" }));
-    expect(await screen.findByRole("link", { name: "Take a break" })).toHaveFocus();
-  });
-
   it("leaves the focus alone when the page opens", async () => {
     api.getPause.mockResolvedValue({ active: INJURY, recent: null });
-    render(<><BreakView /><PauseControl /></>);
-    await screen.findAllByRole("button", { name: "End break" });
+    render(<BreakView />);
+    await screen.findByRole("button", { name: "End break" });
     expect(document.body).toHaveFocus();
   });
 
@@ -169,18 +160,6 @@ describe("taking a break (N5)", () => {
     render(<BreakView />);
     await user.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "Rest without losing your place" })).toBeInTheDocument();
-  });
-
-  it("is a link on You while no break is on", async () => {
-    render(<PauseControl />);
-    expect(await screen.findByRole("link", { name: "Take a break" })).toHaveAttribute("href", "/you/break");
-  });
-
-  it("shows the break that is on instead of the link", async () => {
-    api.getPause.mockResolvedValue({ active: INJURY, recent: null });
-    render(<PauseControl />);
-    expect(await screen.findByText("since 2 Nov · injury · until 23 Nov")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Take a break" })).not.toBeInTheDocument();
   });
 });
 
@@ -269,10 +248,10 @@ describe("editing a break that is on (#82)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("before the start of the break");
   });
 
-  it("updates the You tab's banner after an edit", async () => {
+  it("updates the page's banner after an edit", async () => {
     api.getPause.mockResolvedValue({ active: INJURY, recent: null });
     const user = userEvent.setup();
-    render(<PauseControl />);
+    render(<BreakView />);
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     await user.click(screen.getByRole("radio", { name: "Travel" }));
     await user.click(screen.getByRole("button", { name: "Clear date" }));

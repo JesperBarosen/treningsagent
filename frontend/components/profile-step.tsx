@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getProfile, saveProfile, type TrainingProfile } from "@/lib/api";
 import { UserIcon } from "./icons";
 import { ProfileForm } from "./profile-form";
+import { Button } from "./states";
 
 /** The optional first-login step (#137): shown on Today until the user saves
  *  or skips it once, then never again (it stays editable in You). A failed
@@ -50,13 +51,9 @@ export function ProfileStep() {
           setOpen(false);
         }}
         extra={
-          <button
-            type="button"
-            onClick={skip}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-control px-5 text-sm font-semibold text-ink"
-          >
+          <Button variant="outline" onClick={skip}>
             Skip
-          </button>
+          </Button>
         }
       />
     </section>

@@ -176,7 +176,7 @@ test("Gyms and the gym editor", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Edit gym" })).toBeVisible();
   await expectFits(page, "Gym editor");
   await page.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("button", { name: "Add gym" }).click();
+  await page.getByRole("button", { name: "Add a gym" }).click();
   await expectFits(page, "New gym");
 });
 
@@ -425,7 +425,7 @@ test("Sign in: the two tabs share the width, no sideways scroll, 44 px controls"
 
 // --- feat/palette-picker: You → Colours ---
 
-test("Colours: eight 64 px rows, no sideways scroll, and every palette applies", async ({ page }) => {
+test("Colours: eight tiles of 64 px or more, no sideways scroll, and every palette applies", async ({ page }) => {
   await open(page, "/you/colours");
   await expect(page.getByRole("heading", { level: 1, name: "Colours" })).toBeVisible();
   const radios = page.getByRole("radiogroup", { name: "Colour palette" }).getByRole("radio");

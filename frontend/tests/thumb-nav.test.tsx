@@ -24,6 +24,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 const { TabBar } = await import("@/components/nav");
 const { PageHeader } = await import("@/components/page-header");
 const { YouView } = await import("@/app/you/you-view");
+const { AccountView } = await import("@/app/account/account-view");
 const { LogShortcuts, takeRepeatIntent } = await import("@/components/log-shortcuts");
 const { LogView } = await import("@/app/log/log-view");
 
@@ -95,13 +96,15 @@ describe("no top bar (fix/you-subpages-style)", () => {
 });
 
 describe("the You page", () => {
-  it("has the theme switch, a way to Account, and Sign out in thumb reach", async () => {
+  it("leads to Colours, with light or dark, and to Account, with Sign out in thumb reach", async () => {
     const user = userEvent.setup();
-    render(<YouView />);
-    expect(screen.getByRole("button", { name: /^Switch/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Account/ })).toHaveAttribute("href", "/account");
+    const { unmount } = render(<YouView />);
+    expect(screen.getByRole("link", { name: /^Colours/ })).toHaveAttribute("href", "/you/colours");
+    expect(screen.getByRole("link", { name: /^Account/ })).toHaveAttribute("href", "/account");
+    unmount();
+    render(<AccountView />);
     const signOut = screen.getByRole("button", { name: "Sign out" });
-    expect(signOut).toHaveClass("min-h-11", "text-ink-muted"); // plain muted text, alone at the bottom
+    expect(signOut).toHaveClass("min-h-12", "w-full"); // outlined, last on the page
     await user.click(signOut);
     expect(auth.signOut).toHaveBeenCalled();
     expect(nav.replace).toHaveBeenCalledWith("/sign-in");

@@ -1,6 +1,6 @@
 // feat/palette-picker: You → Colours, a radio group of eight palettes saved per
 // device in localStorage and set as data-palette on <html> before the first paint.
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ColoursView } from "@/app/you/colours/colours-view";
@@ -61,22 +61,21 @@ describe("palette storage", () => {
 });
 
 describe("the Colours screen", () => {
-  it("is a radio group of eight 64 px rows, each with a swatch of its ground and three colours, the name and a check on the chosen one", () => {
+  it("is a radio group of eight tiles, each on its palette's own ground with its accent and its name, and a check on the chosen one", () => {
     render(<ColoursView />);
     expect(screen.getByRole("heading", { level: 1, name: "Colours" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/you");
     const group = screen.getByRole("radiogroup", { name: "Colour palette" });
-    const radios = screen.getAllByRole("radio");
+    const radios = within(group).getAllByRole("radio");
     expect(radios).toHaveLength(8);
     for (const r of radios) {
-      expect(group).toContainElement(r);
-      expect(r.className).toContain("min-h-16");
-      expect(r.querySelectorAll("[data-swatch-ground]")).toHaveLength(1);
-      expect(r.querySelectorAll("[data-swatch-dot]")).toHaveLength(3);
+      expect(r.querySelector("[data-swatch-ground]")!.className).toContain("min-h-19"); // 76 px
+      expect(r.querySelectorAll("[data-swatch-dot]")).toHaveLength(1);
+      expect(r.querySelectorAll("[data-swatch-dot] svg")).toHaveLength(r.getAttribute("aria-checked") === "true" ? 1 : 0);
       expect(r.innerHTML).not.toMatch(/#[0-9a-f]{6}/i); // tokens only
     }
     expect(screen.getByRole("radio", { name: "Mist" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getAllByRole("radio", { checked: true })).toHaveLength(1);
+    expect(within(group).getAllByRole("radio", { checked: true })).toHaveLength(1);
     expect(screen.getByRole("radio", { name: "Papir" })).toHaveAccessibleDescription("Light only. Dark mode shows Alpenglød.");
   });
 
@@ -92,7 +91,7 @@ describe("the Colours screen", () => {
   it("moves with the arrow keys, with one tab stop", async () => {
     saveAppPalette("papir");
     render(<ColoursView />);
-    const radios = screen.getAllByRole("radio");
+    const radios = within(screen.getByRole("radiogroup", { name: "Colour palette" })).getAllByRole("radio");
     expect(radios.filter((r) => r.tabIndex === 0)).toHaveLength(1);
     radios[7].focus();
     await userEvent.keyboard("{ArrowDown}");
@@ -102,11 +101,11 @@ describe("the Colours screen", () => {
     expect(root()).toHaveAttribute("data-palette", "alpenglod");
   });
 
-  it("is a row on You, in the Training list", async () => {
+  it("is a row on You, under App, with the name of the palette", async () => {
+    saveAppPalette("gran");
     const { YouView } = await import("@/app/you/you-view");
     render(<YouView />);
-    const training = screen.getByRole("region", { name: "Training" });
-    expect(training).toContainElement(screen.getByRole("link", { name: "Colours" }));
-    expect(screen.getByRole("link", { name: "Colours" })).toHaveAttribute("href", "/you/colours");
+    const link = within(screen.getByRole("region", { name: "App" })).getByRole("link", { name: "Colours Gran" });
+    expect(link).toHaveAttribute("href", "/you/colours");
   });
 });

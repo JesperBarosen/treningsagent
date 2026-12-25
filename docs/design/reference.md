@@ -40,7 +40,12 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | SummaryScene, SessionSummary | `components/session-summary.tsx` | the saved session, the week and the wins, after a run and after Log |
 | LeadField, SideField | `components/number-field.tsx` | the numbers in Log that are typed or changed with + and − |
 | WorkoutScreen | `components/workout-screen.tsx` | a strength session, set by set |
-| You | `app/you/you-view.tsx` | the You tab: links to training and account pages, a break, sign out |
+| You | `app/you/you-view.tsx` | the You tab: the days to the next goal, and a row for each page under Training, Logging and App |
+| SettingRow | `components/setting-row.tsx` | a row with a name, its value and a chevron: a link, or a button that opens its part |
+| Switch | `components/switch.tsx` | a setting that is on or off at once |
+| Intro | `components/intro.tsx`, `lib/intro.ts` | the first visit's three steps over Today, and the mark that they were seen |
+| Notes | `app/you/notes/notes-view.tsx` | what the coach remembers: how many, add, edit, still true and delete |
+| Plan rules | `app/you/rules/rules-view.tsx`, `ruleNumber` in `lib/rule-words.ts` | each rule's number, words and studies, and the sources that wait for an answer |
 | GradeDot | `components/grade.tsx` | a ringed dot in a grade colour |
 | ClimbChip | `components/grade.tsx` | a climb: grade dot, name and outcome icon |
 | SportIcon | `components/icons.tsx` | a sport's icon |
@@ -60,22 +65,24 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | Dashboard's lead | `app/dashboard/dashboard-view.tsx`, `leadWeeks` in `lib/dashboard.ts` | the chosen week's number and its bars: kilometres, climbs sent or load |
 | Dashboard summary | `app/dashboard/dashboard-view.tsx` | the phone's three numbers and summary sentence |
 | Dashboard | `app/dashboard/dashboard-view.tsx` | the filter, the lead, goals and charts, in one column (goals: `components/goals-panel.tsx`) |
-| Account | `app/account/page.tsx` | password, coach, chart and dashboard settings |
-| Log forms | `app/templates/templates-view.tsx` | the list of log forms and their editor |
-| Gyms | `app/gyms/gyms-view.tsx` | the list of gyms and their editor |
+| Account | `app/account/account-view.tsx` | the coach's auto-save, chart and dashboard settings, password, delete all chats, sign out |
+| Log forms | `app/templates/templates-view.tsx` | the log forms (built-in and own), the ready ones, and the editor |
+| Exercises | `app/exercises/exercises-view.tsx` | the search, the exercises with the best set of the last time, and their sheet |
+| Gyms | `app/gyms/gyms-view.tsx` | the last gym's colours as bands, the other gyms, a colour's grade and the editor |
 | Sign in | `app/sign-in/sign-in-form.tsx` | sign in by email link or password |
 | Review | `app/review` | last week's number, how hard each day was, what it means, highlights and the note |
 | Log | `app/log` | the page around SessionForm |
 | Past chats | `app/coach/chats` | the list of earlier chats |
 | Plan proposal | `app/plan/proposal` | a proposed plan before it is accepted |
-| Colours | `app/you/colours/colours-view.tsx` | the palette picker |
+| Colours | `app/you/colours/colours-view.tsx` | the palettes as tiles under a preview, and Auto, Light or Dark |
 
 ## Theme
 
 An explicit choice is saved in localStorage and set as `data-theme` on `<html>`
 by an inline script before the first paint (`lib/theme.ts`). `data-theme` sets
 `color-scheme`, and every token is a `light-dark()` pair. The browser's
-`theme-color` takes the palette's `--top` (`PALETTE_TOP` in `lib/palettes.ts`).
+`theme-color` takes the palette's `--top` (`PALETTE_TOP` in `lib/palettes.ts`). Auto, on You → Colours,
+removes the choice, and the system decides again.
 
 ## Colour tokens
 
@@ -98,7 +105,6 @@ Mist's values. What each token is for is in `DESIGN.md`, "Colour".
 | `--run` | `#2f5fb3` | `#8db4f5` |
 | `--run-soft` | `#d3e0f7` | `#24395c` |
 | `--climb` | `#0b7285` | `#6fd0d8` |
-| `--climb-soft` | `#d6ecf0` | `#173f49` |
 | `--danger` | `#a3133f` | `#ff7a9a` |
 | `--danger-soft` | `#fde8ee` | `#3a1a22` |
 | `--grade-ring` | `#707b95` | `#8592a8` |
@@ -112,8 +118,8 @@ Mist's values. What each token is for is in `DESIGN.md`, "Colour".
 | `--focus` | = run | = run |
 
 The values are the approved design's, except where they were stepped to pass the
-minimums: light `--control` (3:1 on the top of the gradient), light
-`--climb-soft` (4.5:1 for climb text on it), and the calendar's two day numbers.
+minimums: light `--control` (3:1 on the top of the gradient) and the calendar's
+two day numbers.
 
 ## Palettes
 

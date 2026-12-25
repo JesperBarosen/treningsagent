@@ -84,7 +84,7 @@ describe.each(CASES)("palette %s, %s", (id, mode) => {
     }
     expect(ratio(t["on-accent"], t.accent), "text on the accent").toBeGreaterThanOrEqual(4.5);
     expect(ratio(t.accent, t["run-soft"]), "accent on the selected tint").toBeGreaterThanOrEqual(4.5);
-    for (const [text, soft] of [["ink", "run-soft"], ["ink-muted", "run-soft"], ["run", "run-soft"], ["ink-muted", "climb-soft"], ["climb", "climb-soft"], ["ink-muted", "danger-soft"], ["danger", "danger-soft"]]) {
+    for (const [text, soft] of [["ink", "run-soft"], ["ink-muted", "run-soft"], ["run", "run-soft"], ["ink-muted", "danger-soft"], ["danger", "danger-soft"]]) {
       expect(ratio(t[text], t[soft]), `${text} on ${soft}`).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -134,7 +134,7 @@ describe.each(PALETTE_IDS)("the dark moments in %s", (id) => {
   };
 
   it.each(["ink", "ink-muted", "accent", "run", "climb", "danger", "faint"])("keep text in --%s at 4.5:1 on the ground, on the level and on every surface", (text) => {
-    for (const g of [...grounds, "surface", "elevated", "sunken", "run-soft", "climb-soft", "danger-soft"]) {
+    for (const g of [...grounds, "surface", "elevated", "sunken", "run-soft", "danger-soft"]) {
       const ground = g === "run-soft" ? inMoment(g, t.canvas) : t[g];
       expect(ratio(inMoment(text, ground), ground), g).toBeGreaterThanOrEqual(4.5);
     }

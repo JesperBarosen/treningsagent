@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 import Link from "@/components/app-link";
 import { API_URL } from "@/lib/api";
 import { OfflineIcon, RefreshIcon } from "./icons";
@@ -103,6 +103,7 @@ export function Button({
   /** `danger` is a text button in red. A text colour in `className` would compete
    *  with the variant's own, and may lose. */
   variant?: keyof typeof LOOK;
+  ref?: Ref<HTMLButtonElement>;
 }) {
   return (
     <button

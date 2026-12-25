@@ -200,7 +200,7 @@ describe("the auto-save setting", () => {
   it("is off by default and remembered per device", async () => {
     const user = userEvent.setup();
     render(<AutoSaveSetting />);
-    const box = screen.getByRole("checkbox", { name: /Save chat sessions without asking/ });
+    const box = screen.getByRole("switch", { name: "Save chat sessions without asking" });
     expect(box).not.toBeChecked();
     await user.click(box);
     expect(box).toBeChecked();

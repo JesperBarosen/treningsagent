@@ -52,7 +52,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
         <MoreIcon size={20} />
       </button>
       {open && (
-        <div id={id} role="menu" aria-label={label} className="absolute top-11 right-0 z-20 min-w-44 rounded-md border border-control bg-elevated py-1 shadow-sheet">
+        <div id={id} role="menu" aria-label={label} className="absolute top-11 right-0 z-20 min-w-[min(11rem,100vw-4rem)] rounded-md border border-control bg-elevated py-1 shadow-sheet">
           {items.map((item) => (
             <button
               key={item.label}

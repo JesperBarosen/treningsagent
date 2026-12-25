@@ -26,6 +26,24 @@ export function ruleName(code: string): string {
   return NAME[code]?.replace(/^The (.)/, (_, c: string) => c.toUpperCase()) ?? "Plan rule";
 }
 
+/** Where each rule's own number stands in the server's text. */
+const NUMBER: Record<string, RegExp> = {
+  L1a: /\bmore than (\d+)(%)/,
+  L1b: /\bat most (\d+)(%)/,
+  L2: /\bevery (\d+)(st|nd|rd|th) week/,
+  L2b: /\bat most (\d+)(%)/,
+  L3: /\bat most (\d+) (weeks?)\b/,
+  L8: /\babout (\d+)(%)/,
+};
+
+/** The number that leads a rule ("10%", "4th", "2 weeks"), read from the server's
+ *  text, so a source the user approves changes it too. Null when the text has none
+ *  where it should be: then the words say it all. */
+export function ruleNumber(code: string, text: string): { value: string; unit: string; joined: boolean } | null {
+  const m = NUMBER[code]?.exec(text);
+  return m ? { value: m[1], unit: m[2], joined: !m[2].startsWith("week") } : null;
+}
+
 /** "weekly running", "the taper": what the rule is about, inside a sentence. */
 const topic = (code: string) => NAME[code] && NAME[code].charAt(0).toLowerCase() + NAME[code].slice(1);
 /** "the rule for weekly running". */

@@ -41,59 +41,36 @@ beforeEach(() => {
 });
 
 describe("You", () => {
-  it("has a small title with the first name under it, and leaves the name out when unknown", async () => {
+  it("has the first name as its small title, or You when there is none", async () => {
     meta.value = { full_name: "Ada Lovelace" };
     const { unmount } = render(<YouView />);
-    expect(screen.getByRole("heading", { level: 1, name: "You" })).toHaveClass("text-[1.0625rem]", "font-medium");
-    expect(await screen.findByText("Ada")).toHaveClass("text-ink-muted");
+    expect(await screen.findByRole("heading", { level: 1, name: "You, Ada" })).toHaveClass("text-[1.0625rem]", "font-medium");
     unmount();
     meta.value = {};
     render(<YouView />);
     await act(async () => {});
-    expect(screen.getByRole("heading", { level: 1, name: "You" }).parentElement!.querySelector("p")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "You" })).toBeInTheDocument();
   });
 
-  it("lists settings as plain 56 px rows under two labels: muted line icons, no tinted squares, no card", () => {
+  it("lists what the user sets as plain 54 px rows in three sections, with no card", () => {
     render(<YouView />);
-    const training = screen.getByRole("region", { name: "Training" });
-    const account = screen.getByRole("region", { name: "Account" });
-    expect(within(training).getAllByRole("link").map((l) => l.textContent)).toEqual([
-      "Training profile",
-      "Dashboard",
-      "Log forms",
-      "Exercises",
-      "Gyms",
-      "Plan rules",
-      "What the coach remembers",
-      "Colours", // feat/palette-picker
-    ]);
-    expect(within(account).getByRole("link", { name: "Account" })).toHaveAttribute("href", "/account");
-    for (const link of [...within(training).getAllByRole("link"), ...within(account).getAllByRole("link")]) {
-      expect(link).toHaveClass("min-h-14");
-      const icon = link.querySelector("svg")!;
-      expect(icon).toHaveClass("text-ink-muted");
-      expect(icon.parentElement).toBe(link); // straight in the row, not in a tinted square
-    }
-    const list = within(training).getByRole("list");
+    const rows = (name: string) => within(screen.getByRole("region", { name })).getAllByRole("link");
+    expect(rows("Training").map((l) => l.textContent!.trim())).toEqual(["Dashboard", "Your week", "Training profile", "Plan rules", "What the coach remembers"]);
+    expect(rows("Logging").map((l) => l.textContent!.trim())).toEqual(["Gyms", "Exercises", "Log forms"]);
+    expect(rows("App").map((l) => l.textContent!.trim())).toEqual(["Colours Mist", "Account", "Take a break"]);
+    for (const link of ["Training", "Logging", "App"].flatMap(rows)) expect(link).toHaveClass("min-h-13.5");
+    const list = within(screen.getByRole("region", { name: "Training" })).getByRole("list");
     expect(list).toHaveClass("divide-y");
     expect(list.className).not.toMatch(/rounded|bg-/);
   });
 
-  it("puts Sign out alone at the bottom as plain muted text, not pink", () => {
-    render(<YouView />);
+  it("has Sign out last on Account, outlined and not red", async () => {
+    const { AccountView } = await import("@/app/account/account-view");
+    render(<AccountView />);
     const signOut = screen.getByRole("button", { name: "Sign out" });
-    expect(signOut).toHaveClass("text-ink-muted", "min-h-11");
-    expect(signOut.className).not.toMatch(/danger/);
-    expect(signOut.closest("ul")).toBeNull();
-  });
-
-  it("explains a break in plain words, with a full-width outlined link", async () => {
-    render(<YouView />);
-    const button = await screen.findByRole("link", { name: "Take a break" });
-    expect(button).toHaveClass("w-full", "min-h-12", "rounded-md", "border-control");
-    const section = screen.getByRole("region", { name: "A break from training" });
-    expect(section).toHaveTextContent("For injury, illness or travel.");
-    expect(section.textContent).not.toMatch(/\?/);
+    expect(signOut).toHaveClass("border-control", "min-h-12");
+    expect(signOut.className).not.toMatch(/danger|bg-accent/);
+    expect(screen.getAllByRole("button").at(-1)).toBe(signOut);
   });
 });
 

@@ -90,7 +90,7 @@ describe("phone app shell", () => {
       "app/dashboard/dashboard-view.tsx",
       "app/you/you-view.tsx",
       "app/review/review-view.tsx",
-      "app/account/page.tsx",
+      "app/account/account-view.tsx",
       "app/chat.tsx",
     ]) {
       expect(src(page), page).not.toMatch(/\bpb-24\b|\bpb-64\b|\bbottom-14\b/);

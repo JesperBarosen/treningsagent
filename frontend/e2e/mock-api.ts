@@ -198,6 +198,9 @@ export async function mockApi(page: Page) {
       "/gyms": DATA.gyms,
       "/templates": DATA.templates,
       "/exercises": DATA.exercises,
+      // Nothing filled in, as the server says it.
+      "/profile": { onboarding: "done", preferred_days: [], injuries: [] },
+      "/notes": [],
       "/plans": { current: PLAN, plans: [] },
       "/chat": chatBody,
       "/rule-proposals": { pending: [RULE_PROPOSAL], approved: [RULE_APPROVED], decided: [] },

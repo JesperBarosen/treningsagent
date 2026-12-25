@@ -35,7 +35,7 @@ const empty = {
   progression: { ...DAY3.progression, running: { ...DAY3.progression.running, sessions: 0, weekly: [] }, climbing: { ...DAY3.progression.climbing, sessions: 0, weekly: [] } },
 };
 /** Held once the page has opened: a request without an answer keeps it from going idle. */
-const loading = (route: string, label: string) => async (page: Page) => {
+export const loading = (route: string, label: string) => async (page: Page) => {
   await page.route(`${API}${route}`, () => {});
   await page.reload();
   await expect(page.getByLabel(label)).toBeVisible();

@@ -7,7 +7,6 @@ import {
   ApiError,
   editPause,
   endPause,
-  getPause,
   PAUSE_REASONS,
   startPause,
   type Pause,
@@ -19,7 +18,7 @@ import { DotSlider } from "./dot-slider";
 import { FIELD, LABEL, TEXTAREA } from "./field";
 import { LineSection } from "./line-section";
 import { Segmented } from "./segmented";
-import { Button, ButtonLink } from "./states";
+import { Button } from "./states";
 
 // Pausing tracking on purpose (N5, docs/design-proposals-2.md). Wording stays
 // neutral: the app records what the user notes and never diagnoses.
@@ -155,47 +154,6 @@ export function PauseBanner({
         </div>
       )}
     </section>
-  );
-}
-
-/** On the You page: the way to start a break, or the one that is on, to edit or end. */
-export function PauseControl() {
-  const [state, setState] = useState<{ loaded: boolean; active: Pause | null }>({ loaded: false, active: null });
-
-  const link = useRef<HTMLDivElement>(null);
-  const ended = useRef(false);
-
-  function load() {
-    getPause()
-      .then((p) => setState({ loaded: true, active: p.active }))
-      .catch(() => setState({ loaded: true, active: null }));
-  }
-  useEffect(load, []);
-  // The banner with its buttons is gone after the last answer.
-  useEffect(() => {
-    if (ended.current && !state.active) link.current?.querySelector("a")?.focus();
-    ended.current = false;
-  }, [state]);
-
-  if (!state.loaded) return null;
-  if (state.active) {
-    return (
-      <PauseBanner
-        pause={state.active}
-        onEnded={() => {
-          ended.current = true;
-          load();
-        }}
-        onEdited={(p) => setState({ loaded: true, active: p })}
-      />
-    );
-  }
-  return (
-    <div ref={link}>
-      <ButtonLink variant="outline" href="/you/break" className="w-full">
-        Take a break
-      </ButtonLink>
-    </div>
   );
 }
 

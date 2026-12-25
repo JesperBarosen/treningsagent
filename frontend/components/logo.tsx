@@ -23,10 +23,11 @@ export function Logo({ size = 32, className }: { size?: number; className?: stri
   );
 }
 
-/** The logo with the app's name: the menu on a wide screen, and sign-in. */
+/** The logo with the app's name: the menu on a wide screen, sign-in and the intro.
+ *  The name is one word, so with large text it stops growing where a phone ends. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-3 text-xl font-semibold ${className}`}>
+    <span className={`inline-flex items-center gap-3 text-[min(1.25rem,7.5vw)] font-semibold ${className}`}>
       <Logo size={32} className="shrink-0" />
       treningsagent
     </span>

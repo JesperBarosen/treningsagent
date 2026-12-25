@@ -153,7 +153,7 @@ describe("Log forms page", () => {
     expect(await screen.findByRole("button", { name: /^Fingerboard/ })).toBeInTheDocument();
     expect(screen.getAllByText("Built-in")).toHaveLength(4);
 
-    click("button", "New template");
+    click("button", "Make your own form");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Yoga" } });
     click("button", "Add field");
     // Climbs is only for climbing templates.

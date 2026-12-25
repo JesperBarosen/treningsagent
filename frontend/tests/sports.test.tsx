@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { loadRows, loadSports } from "@/app/dashboard/charts";
-import { SportBadge } from "@/components/icons";
 import { SessionForm } from "@/components/session-form";
 import type { TrainingLoad } from "@/lib/api";
 import { sportName } from "@/lib/format";
@@ -42,11 +41,9 @@ describe("Strength and Other", () => {
     localStorage.removeItem(SPORT_FILTER_KEY);
   });
 
-  it("have names, badges and a Log form with the core fields only", () => {
+  it("have names and a Log form with the core fields only", () => {
     expect(sportName({ sport: "strength" })).toBe("Strength");
     expect(sportName({ sport: "other" })).toBe("Other");
-    const { container } = render(<SportBadge sport="strength" />);
-    expect(container.firstChild).toHaveClass("text-chart-strength");
 
     render(<SessionForm onSubmit={async () => {}} />);
     fireEvent.click(screen.getByRole("radio", { name: "Strength" }));
