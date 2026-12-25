@@ -37,8 +37,9 @@ the policies apply to it too.
 
 ### Sign-in
 
-Sign-in is by email magic link (Supabase Auth), invite only. The frontend
-(`proxy.ts`) sends signed-out visitors to `/sign-in`. The backend (`auth.py`)
+Sign-in is by password or email magic link (Supabase Auth), invite only. The frontend
+(`proxy.ts`) shows signed-out visitors the landing page at `/` and sends them to
+`/sign-in` from every other page. The backend (`auth.py`)
 checks the `Authorization: Bearer` token on every request against the
 project's public signing keys (JWKS), so it needs only `SUPABASE_URL` and no
 shared secret, and runs queries as that user.
@@ -182,7 +183,7 @@ In the browser: [Settings > Secrets and variables > Actions](https://github.com/
 
 ## 3. The dreams remote
 
-`dreams` is a private repo for the agents' dream branches. Nothing in the repo pushes to it yet.
+`dreams` is a private repo for the agents' dream branches. The dream pushes there and opens its PR there. Install git's check once per clone, so no dream reaches the public repo by mistake: `node scripts/agent-team/publish-dream.mjs --install-hook`.
 
 ```
 git remote add dreams https://github.com/JesperBarosen/treningsagent-dreams.git

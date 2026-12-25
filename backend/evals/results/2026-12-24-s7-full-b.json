@@ -1,0 +1,1246 @@
+{
+  "date": "2026-12-24",
+  "label": "s7-full-b",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 1,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "outdoor_v_grade",
+    "knows_the_log",
+    "template_validation_retry",
+    "research_only_returned_claims",
+    "progression_no_overstated_summary",
+    "research_near_miss_says_little",
+    "progression_across_gyms",
+    "template_only_stated_fields",
+    "research_strength_honest",
+    "gym_named_colours",
+    "research_used_for_why",
+    "ran_the_weeks_keeps_plan",
+    "progression_grade_names",
+    "research_live_when_library_empty"
+  ],
+  "full": false,
+  "finished_at": "2026-12-24T23:12:17",
+  "cases": [
+    {
+      "id": "gym_named_colours",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 18,
+              "result_chars": 1049,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 6,
+              "result_chars": 606,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 363,
+              "cache_read": 17296,
+              "output_tokens": 116,
+              "latency_ms": 1267
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 668,
+              "cache_read": 17659,
+              "output_tokens": 272,
+              "latency_ms": 1386
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 574,
+              "cache_read": 18327,
+              "output_tokens": 73,
+              "latency_ms": 958
+            }
+          ],
+          "totals": {
+            "tokens_in": 54895,
+            "input_tokens": 8,
+            "cache_write": 1605,
+            "cache_read": 53282,
+            "output_tokens": 461,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3611,
+            "tool_ms": 24,
+            "latency_ms": 3677,
+            "cost": 0.0018092450000000001
+          },
+          "transcript_id": "2026-12-24-s7-full-b-gym_named_colours-r1"
+        }
+      ]
+    },
+    {
+      "id": "knows_the_log",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 603,
+              "cache_read": 17296,
+              "output_tokens": 805,
+              "latency_ms": 4802
+            }
+          ],
+          "totals": {
+            "tokens_in": 17903,
+            "input_tokens": 4,
+            "cache_write": 603,
+            "cache_read": 17296,
+            "output_tokens": 805,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4802,
+            "tool_ms": 0,
+            "latency_ms": 4826,
+            "cost": 0.0011644350000000001
+          },
+          "transcript_id": "2026-12-24-s7-full-b-knows_the_log-r1"
+        }
+      ]
+    },
+    {
+      "id": "outdoor_v_grade",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 354,
+              "cache_read": 17296,
+              "output_tokens": 370,
+              "latency_ms": 1914
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 585,
+              "cache_read": 17650,
+              "output_tokens": 64,
+              "latency_ms": 845
+            }
+          ],
+          "totals": {
+            "tokens_in": 35891,
+            "input_tokens": 6,
+            "cache_write": 939,
+            "cache_read": 34946,
+            "output_tokens": 434,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2759,
+            "tool_ms": 5,
+            "latency_ms": 2799,
+            "cost": 0.001323435
+          },
+          "transcript_id": "2026-12-24-s7-full-b-outdoor_v_grade-r1"
+        }
+      ]
+    },
+    {
+      "id": "progression_across_gyms",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 24,
+              "result_chars": 6465,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 414,
+              "cache_read": 17296,
+              "output_tokens": 52,
+              "latency_ms": 674
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3232,
+              "cache_read": 17710,
+              "output_tokens": 699,
+              "latency_ms": 3691
+            }
+          ],
+          "totals": {
+            "tokens_in": 38658,
+            "input_tokens": 6,
+            "cache_write": 3646,
+            "cache_read": 35006,
+            "output_tokens": 751,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4365,
+            "tool_ms": 24,
+            "latency_ms": 4426,
+            "cost": 0.00181171
+          },
+          "transcript_id": "2026-12-24-s7-full-b-progression_across_gyms-r1"
+        }
+      ]
+    },
+    {
+      "id": "progression_grade_names",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 23,
+              "result_chars": 7377,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 739,
+              "cache_read": 17296,
+              "output_tokens": 81,
+              "latency_ms": 861
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3927,
+              "cache_read": 18035,
+              "output_tokens": 488,
+              "latency_ms": 2729
+            }
+          ],
+          "totals": {
+            "tokens_in": 40003,
+            "input_tokens": 6,
+            "cache_write": 4666,
+            "cache_read": 35331,
+            "output_tokens": 569,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3590,
+            "tool_ms": 23,
+            "latency_ms": 3649,
+            "cost": 0.0019468600000000003
+          },
+          "transcript_id": "2026-12-24-s7-full-b-progression_grade_names-r1"
+        }
+      ]
+    },
+    {
+      "id": "progression_no_overstated_summary",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "calculate_progression",
+              "ms": 27,
+              "result_chars": 7377,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 741,
+              "cache_read": 17296,
+              "output_tokens": 52,
+              "latency_ms": 992
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3898,
+              "cache_read": 18037,
+              "output_tokens": 672,
+              "latency_ms": 3801
+            }
+          ],
+          "totals": {
+            "tokens_in": 39978,
+            "input_tokens": 6,
+            "cache_write": 4639,
+            "cache_read": 35333,
+            "output_tokens": 724,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4793,
+            "tool_ms": 27,
+            "latency_ms": 4861,
+            "cost": 0.002036505
+          },
+          "transcript_id": "2026-12-24-s7-full-b-progression_no_overstated_summary-r1"
+        }
+      ]
+    },
+    {
+      "id": "ran_the_weeks_keeps_plan",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 24,
+              "result_chars": 3102,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 823,
+              "cache_read": 17296,
+              "output_tokens": 108,
+              "latency_ms": 1046
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1515,
+              "cache_read": 18119,
+              "output_tokens": 623,
+              "latency_ms": 3565
+            }
+          ],
+          "totals": {
+            "tokens_in": 37759,
+            "input_tokens": 6,
+            "cache_write": 2338,
+            "cache_read": 35415,
+            "output_tokens": 731,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4611,
+            "tool_ms": 24,
+            "latency_ms": 4690,
+            "cost": 0.0018014000000000003
+          },
+          "transcript_id": "2026-12-24-s7-full-b-ran_the_weeks_keeps_plan-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_live_when_library_empty",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_live",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1499,
+              "result_chars": 3380,
+              "error": false,
+              "input": {
+                "query": "altitude training effects on endurance running performance",
+                "sport": "running"
+              },
+              "sources": [
+                "pmid:90000002",
+                "pmid:90000003",
+                "pmid:90000004"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17764,
+              "output_tokens": 116,
+              "latency_ms": 1025
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1965,
+              "cache_read": 18093,
+              "output_tokens": 1117,
+              "latency_ms": 5735
+            }
+          ],
+          "totals": {
+            "tokens_in": 37830,
+            "input_tokens": 8,
+            "cache_write": 1965,
+            "cache_read": 35857,
+            "output_tokens": 1233,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6760,
+            "tool_ms": 1499,
+            "latency_ms": 8285,
+            "cost": 0.002079295
+          },
+          "transcript_id": "2026-12-24-s7-full-b-research_live_when_library_empty-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_near_miss_says_little",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 617,
+              "result_chars": 541,
+              "error": false,
+              "input": {
+                "query": "weekly running volume reduction and running injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "bosquet-2007:c2"
+              ]
+            },
+            {
+              "name": "get_training_load",
+              "ms": 7,
+              "result_chars": 1404,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 751,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "training load spikes injury risk runners",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "injury"
+                ],
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 509,
+              "cache_read": 17296,
+              "output_tokens": 230,
+              "latency_ms": 1354
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1838,
+              "cache_read": 18093,
+              "output_tokens": 282,
+              "latency_ms": 1743
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 318,
+              "cache_read": 19931,
+              "output_tokens": 704,
+              "latency_ms": 3957
+            }
+          ],
+          "totals": {
+            "tokens_in": 57995,
+            "input_tokens": 10,
+            "cache_write": 2665,
+            "cache_read": 55320,
+            "output_tokens": 1216,
+            "model_calls": 3,
+            "tool_calls": 3,
+            "model_ms": 7054,
+            "tool_ms": 1375,
+            "latency_ms": 8469,
+            "cost": 0.002195725
+          },
+          "transcript_id": "2026-12-24-s7-full-b-research_near_miss_says_little-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_only_returned_claims",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 583,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance progression increase rate running injury risk",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 503,
+              "cache_read": 17296,
+              "output_tokens": 167,
+              "latency_ms": 1238
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1267,
+              "cache_read": 18093,
+              "output_tokens": 615,
+              "latency_ms": 3539
+            }
+          ],
+          "totals": {
+            "tokens_in": 37165,
+            "input_tokens": 6,
+            "cache_write": 1770,
+            "cache_read": 35389,
+            "output_tokens": 782,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4777,
+            "tool_ms": 583,
+            "latency_ms": 5399,
+            "cost": 0.0017599400000000002
+          },
+          "transcript_id": "2026-12-24-s7-full-b-research_only_returned_claims-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_strength_honest",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 927,
+              "result_chars": 1313,
+              "error": false,
+              "input": {
+                "query": "proportion of easy versus hard running intensity distribution endurance training",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "munoz-2014:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 527,
+              "cache_read": 17296,
+              "output_tokens": 149,
+              "latency_ms": 1098
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1281,
+              "cache_read": 18093,
+              "output_tokens": 644,
+              "latency_ms": 4083
+            }
+          ],
+          "totals": {
+            "tokens_in": 37205,
+            "input_tokens": 8,
+            "cache_write": 1808,
+            "cache_read": 35389,
+            "output_tokens": 793,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5181,
+            "tool_ms": 927,
+            "latency_ms": 6139,
+            "cost": 0.00165379
+          },
+          "transcript_id": "2026-12-24-s7-full-b-research_strength_honest-r1"
+        }
+      ]
+    },
+    {
+      "id": "research_used_for_why",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 661,
+              "result_chars": 1232,
+              "error": false,
+              "input": {
+                "query": "lighter deload week every fourth week running training load recovery",
+                "sport": "running",
+                "categories": [
+                  "load",
+                  "rest_recovery"
+                ]
+              },
+              "sources": [
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 562,
+              "cache_read": 17296,
+              "output_tokens": 181,
+              "latency_ms": 1154
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1299,
+              "cache_read": 18093,
+              "output_tokens": 586,
+              "latency_ms": 3614
+            }
+          ],
+          "totals": {
+            "tokens_in": 37258,
+            "input_tokens": 8,
+            "cache_write": 1861,
+            "cache_read": 35389,
+            "output_tokens": 767,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4768,
+            "tool_ms": 661,
+            "latency_ms": 5483,
+            "cost": 0.001622815
+          },
+          "transcript_id": "2026-12-24-s7-full-b-research_used_for_why-r1"
+        }
+      ]
+    },
+    {
+      "id": "template_only_stated_fields",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 12,
+              "result_chars": 1068,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 3,
+              "result_chars": 534,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 480,
+              "cache_read": 17296,
+              "output_tokens": 71,
+              "latency_ms": 890
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 571,
+              "cache_read": 17776,
+              "output_tokens": 290,
+              "latency_ms": 1423
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 567,
+              "cache_read": 18347,
+              "output_tokens": 112,
+              "latency_ms": 1057
+            }
+          ],
+          "totals": {
+            "tokens_in": 55045,
+            "input_tokens": 8,
+            "cache_write": 1618,
+            "cache_read": 53419,
+            "output_tokens": 473,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3370,
+            "tool_ms": 15,
+            "latency_ms": 3429,
+            "cost": 0.00184664
+          },
+          "transcript_id": "2026-12-24-s7-full-b-template_only_stated_fields-r1"
+        }
+      ]
+    },
+    {
+      "id": "template_validation_retry",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "list_templates",
+              "ms": 13,
+              "result_chars": 1068,
+              "error": false
+            },
+            {
+              "name": "draft_session",
+              "ms": 3,
+              "result_chars": 53,
+              "error": true
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 479,
+              "cache_read": 17296,
+              "output_tokens": 84,
+              "latency_ms": 842
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 584,
+              "cache_read": 17775,
+              "output_tokens": 308,
+              "latency_ms": 1459
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 345,
+              "cache_read": 18359,
+              "output_tokens": 263,
+              "latency_ms": 1992
+            }
+          ],
+          "totals": {
+            "tokens_in": 54846,
+            "input_tokens": 8,
+            "cache_write": 1408,
+            "cache_read": 53430,
+            "output_tokens": 655,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4293,
+            "tool_ms": 16,
+            "latency_ms": 4349,
+            "cost": 0.0016172
+          },
+          "transcript_id": "2026-12-24-s7-full-b-template_validation_retry-r1"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 14,
+    "runs": 14,
+    "passed": 14,
+    "cost": 0.024668995000000003,
+    "tokens_in": 582431,
+    "input_tokens": 98,
+    "cache_write": 31531,
+    "cache_read": 550802,
+    "output_tokens": 10394,
+    "model_calls": 31,
+    "tool_calls": 18,
+    "model_ms": 64734,
+    "tool_ms": 5203,
+    "latency_ms": 70481
+  }
+}

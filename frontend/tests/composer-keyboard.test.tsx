@@ -92,21 +92,30 @@ describe("Coach as a fixed-height column", () => {
     return { input, column: screen.getByTestId("coach"), messages: screen.getByTestId("messages"), composer: screen.getByTestId("composer") };
   }
 
-  it("is the full screen tall (there is no top bar), with the messages area as the only scroller and the composer last", async () => {
+  it("is the full screen tall on a phone and starts under a wide screen's menu, with the messages area as the only scroller and the composer last", async () => {
     const { column, messages, composer } = await coach();
-    expect(column).toHaveClass("fixed", "top-0", "h-dvh", "flex", "flex-col", "pb-tab-bar");
+    expect(column).toHaveClass("fixed", "top-(--top-menu-h)", "h-[calc(100dvh-var(--top-menu-h))]", "flex", "flex-col", "pb-tab-bar");
     expect(column.style.height).toBe("");
     expect(messages).toHaveClass("min-h-0", "flex-1", "overflow-y-auto", "overscroll-contain");
     // The composer is in the column's flow, its last child, not fixed on its own.
     expect(composer).not.toHaveClass("fixed");
     expect(composer.parentElement!.lastElementChild).toBe(composer);
-    // One glass bar (fix/redesign-polish): it ends the column, so nothing scrolls
+    // One outlined bar: it ends the column, so nothing scrolls
     // behind it; the send button sits inside it.
     expect(composer).toHaveClass("flex-none");
     const bar = composer.querySelector("form")!;
-    expect(bar).toHaveClass("glass", "min-h-14", "rounded-lg");
+    expect(bar).toHaveClass("border-control", "min-h-14", "rounded-md");
     expect(within(bar).getByRole("button", { name: "Send" })).toHaveClass("bg-accent", "rounded-md");
     expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(false);
+  });
+
+  it("a tapped quick reply takes no focus, so nothing moves before the first tap lands", async () => {
+    await coach();
+    const chip = screen.getByRole("button", { name: /Log a session/ });
+    expect(fireEvent.mouseDown(chip)).toBe(false); // prevented: the chip gets no focus
+    expect(document.documentElement.hasAttribute(KEYBOARD_ATTR)).toBe(false);
+    fireEvent.click(chip);
+    expect(screen.getByLabelText("Message")).toHaveValue("Ran  km in  min today, effort ");
   });
 
   it("ends at the keyboard while typing, hides the tab bar and resets the document's scroll", async () => {
@@ -163,6 +172,14 @@ describe("Coach as a fixed-height column", () => {
     act(() => viewport.keyboard(300));
     await nextFrame();
     expect(top).toBe(1200);
+
+    // The user scrolled up to a card and presses its button: the keyboard goes away, and nothing jumps.
+    top = 300;
+    act(() => input.blur());
+    act(() => viewport.keyboard(0));
+    await nextFrame();
+    await wait(BLUR_GRACE_MS + 50);
+    expect(top).toBe(300);
   });
 
   it("keeps its place while focus moves inside the composer, e.g. to Send", async () => {

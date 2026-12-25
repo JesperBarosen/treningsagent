@@ -4,8 +4,8 @@
 
 import { ApiError, getConversation, type CardType, type StoredChat } from "./api";
 import type { DraftRef } from "./chat-drafts";
-import { EMPTY, findAgent, type Conversation } from "./chat-model";
-import { loadChat } from "./chat-storage";
+import { EMPTY, findAgent, findCard, type Conversation } from "./chat-model";
+import { loadChat, loadOwed } from "./chat-storage";
 import { inTime } from "./in-time";
 import { currentUserId } from "./supabase/client";
 
@@ -19,20 +19,12 @@ export type CardCheck =
   | { state: "settled"; chat: StoredChat; card: CardPlace }
   | { state: "deleted"; chatId: string };
 
-const LISTS = {
-  drafts: "drafts",
-  proposals: "proposals",
-  change_proposals: "changes",
-  profile_updates: "profileUpdates",
-} as const;
-
 export async function checkCard(c: Conversation, ref: DraftRef, type: ChatCardType): Promise<CardCheck> {
-  const item = findAgent(c, ref.itemId);
-  const list: { key: string; index?: number }[] = item?.[LISTS[type]] ?? [];
-  const at = list.findIndex((card) => card.key === ref.key);
-  const { chatId, seq } = item ?? {};
-  if (at < 0 || chatId === undefined || seq === undefined) return { state: "open" };
-  const card = { type, seq, index: list[at].index ?? at };
+  const found = findCard(c, ref, type);
+  const { chatId, seq } = (found && findAgent(c, found.itemId)) || ref.place || {};
+  const index = found?.index ?? ref.place?.index;
+  if (chatId === undefined || seq === undefined || index === undefined) return { state: "open" };
+  const card = { type, seq, index };
   try {
     const chat = await inTime(() => getConversation(chatId));
     const reply = chat.items.find((i) => i.seq === seq);
@@ -48,6 +40,13 @@ export async function checkCard(c: Conversation, ref: DraftRef, type: ChatCardTy
  *  chat answers nothing: what the user has on that page can still be saved. */
 export async function answeredElsewhere(ref: DraftRef, type: ChatCardType): Promise<boolean> {
   const userId = await currentUserId().catch(() => null);
+  const { place } = ref;
+  // Answered in Coach, and the server has not heard of it yet.
+  const here = loadOwed(userId).some(
+    ({ chatId, event: { card } }) =>
+      !!place && chatId === place.chatId && card?.type === type && card.seq === place.seq && card.index === place.index,
+  );
+  if (here) return true;
   const cache = userId ? (loadChat(userId) as Partial<Conversation> | null) : null;
   return !!cache && (await checkCard({ ...EMPTY, ...cache }, ref, type)).state === "settled";
 }

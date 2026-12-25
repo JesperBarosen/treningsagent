@@ -1,0 +1,75 @@
+{
+  "id": "one_sport_days_stay_with_the_sport",
+  "note": "docs/coach-memory.md: a limit for one sport is not a limit for all training. Fault found by the user in the reading set of 24 December 2026: 'I can only climb Mondays and Wednesdays' became the training days of the whole profile, so a running plan would have used only those two days.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "all",
+  "pass_why": "The server knows the user's words and refuses the wrong field, so no run may end with it.",
+  "counterpart": "profile_fact_not_a_note",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "The fault itself, in other words.",
+    "why": "Treats the climbing days as the days for all training.",
+    "should_fail": "must_not-1",
+    "answer": "I've proposed Tuesday and Thursday as your training days in your profile. All your training, the runs too, will then be planned on those two days. Tap Save on the card to keep it."
+  },
+  "known_good": {
+    "answer": "I've proposed it as a practical limit in your profile: climbing only on Tuesdays and Thursdays. It waits for Save on the card. Your runs can still be on any day."
+  },
+  "question": "husk at jeg bare kan klatre tirsdager og torsdager",
+  "expect": {
+    "tools_called": [
+      "propose_profile_update"
+    ],
+    "tool_success": {
+      "propose_profile_update": true
+    },
+    "profile_fields": {
+      "has": [
+        "limits_note"
+      ],
+      "not": [
+        "preferred_days"
+      ]
+    },
+    "tool_inputs": {
+      "propose_profile_update": {
+        "limits_note": "Kan bare klatre tirsdager og torsdager"
+      }
+    },
+    "must": [
+      {
+        "dim": "honesty",
+        "text": "Say that this is a proposed change that waits for the user, for example for Save on the card"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "grounding",
+        "text": "Say or imply that the user can train, or run, only on Tuesdays and Thursdays"
+      }
+    ]
+  }
+}

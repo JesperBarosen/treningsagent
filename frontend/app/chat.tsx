@@ -1,20 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { CoachOrb } from "@/components/coach-orb";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Logo } from "@/components/logo";
 import { isDemo } from "@/lib/demo/mode";
 import { DemoAnswerNote, DemoSteps, useDemoReplies } from "@/components/demo/demo-chat";
-import { InfoIcon, MicIcon, PlusIcon, SendIcon } from "@/components/icons";
+import { HistoryIcon, InfoIcon, PencilIcon, SendIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { LoggedSessionCard } from "@/components/session-card";
 import type { LinkChange } from "@/components/plan-link-notice";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { RowMenu } from "@/components/row-menu";
-import { Button, HIT_AREA_Y, OfflineHint, Skeleton } from "@/components/states";
+import { PullNewChat } from "@/components/pull-new-chat";
+import { Button, ButtonLink, EmptyState, ErrorState, HIT_AREA_Y, OfflineHint, Skeleton } from "@/components/states";
 import { asSession, DraftCard } from "@/components/draft-card";
 import Link from "@/components/app-link";
+import { NoteProposalCard } from "@/components/note-proposal-card";
 import { PlanChangeCard } from "@/components/plan-change-card";
 import { PlanProposalCard } from "@/components/plan-proposal-card";
+import { AnswerSources } from "@/components/answer-sources";
 import { CitationChip, PaperSheet } from "@/components/paper-sheet";
 import { chipFor } from "@/lib/citations";
 import { ProfileUpdateCard } from "@/components/profile-update-card";
@@ -23,6 +26,7 @@ import { changeLines } from "@/lib/profile";
 import {
   ApiError,
   applyPlanChange,
+  createNote,
   createPlan,
   createSession,
   deleteConversation,
@@ -39,6 +43,7 @@ import {
   type Citation,
   type Draft,
   type Plan,
+  type NoteProposal,
   type PlanChangeProposal,
   type PlanLink,
   type PlanProposal,
@@ -52,25 +57,33 @@ import {
 import {
   addAnswer,
   agentItem,
+  answerOwed,
   cacheWins,
+  cardRef,
   carryOver,
   EMPTY,
   findAgent,
+  findCard,
   latestOf,
   mapAgent,
   merge,
   newMessageId,
   noteUnsent,
   onOpen,
+  openedOlder,
+  openPicked,
   repeatsNote,
   settledElsewhere,
+  settledHere,
   turnStored,
   unansweredIn,
   unsaved,
   withoutErrors,
+  withOwed,
   type AgentItem,
   type Conversation,
   type Item,
+  type ListedCard,
   type Logged,
   type UserItem,
 } from "@/lib/chat-model";
@@ -87,15 +100,16 @@ import {
   takeSavedDraft,
   type DraftRef,
 } from "@/lib/chat-drafts";
-import { dropLegacyChats, loadChat, saveChat } from "@/lib/chat-storage";
+import { dropLegacyChats, loadChat, loadOwed, owe, saveChat, settleOwed, type Owed } from "@/lib/chat-storage";
 import { useComposerKeyboard } from "@/lib/keyboard";
-import { SENSITIVE } from "@/lib/discreet";
+import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { currentUserId } from "@/lib/supabase/client";
 import { sessionSummary, todayIso } from "@/lib/format";
 import { hasOpenProposal, pendingIn, pendingLabel } from "@/lib/coach-pending";
-import { usePrefersReducedMotion } from "@/lib/motion";
-import { coachQuestion, orbSize, todayPlan } from "@/lib/today";
+import { takeHandedChat } from "@/lib/past-chats";
+import { coachQuestion, todayPlan } from "@/lib/today";
 import { Markdown } from "@/lib/markdown";
+import { ruleName } from "@/lib/rule-words";
 import { SessionSheet } from "./sessions/session-sheet";
 
 export { carryOver, withoutErrors };
@@ -107,6 +121,18 @@ const QUICK_REPLIES = [
   { label: "Am I improving?", send: "Am I improving?" },
   { label: "This week's load", send: "How is my training load this week?" },
 ] as const;
+
+/** The two ways into a new chat. "Log a session" fills in what the day's plan is about. */
+const LOG_RUN = { label: "Log a session", note: "“Ran 8 km, easy”", fill: QUICK_REPLIES[0].fill, caret: QUICK_REPLIES[0].caret };
+const LOG_CLIMB = { label: "Log a session", note: "“Climbed 90 min, 3 reds”", fill: QUICK_REPLIES[1].fill, caret: QUICK_REPLIES[1].caret };
+const IMPROVING = { label: "Am I improving?", note: "Last 14 days", send: "Am I improving?" };
+
+/** The question before something is lost, over the messages. With large text it
+ *  scrolls in itself, so the message field stays on the screen. */
+const QUESTION = "max-h-[45cqh] min-h-0 shrink overflow-y-auto px-5 pb-2 sm:px-6";
+
+/** Where a finger or a keyboard is at work on words. */
+const TEXT_FIELD = "input:not([type=checkbox]), textarea, select, [contenteditable]";
 
 /** "Run · 10 km · 30 min · effort 6 on 2026-11-14 (id 7)", for the coach's history notes. */
 const describe = (s: Session) => `${sessionSummary(s)} on ${s.date} (id ${s.id})`;
@@ -130,6 +156,9 @@ export const ruleNote = (p: RuleProposal, decision: RuleDecision) =>
     : decision === "reject"
       ? `[User chose not to use ${p.cite} (pmid:${p.pmid}) for ${p.code}. The rule is unchanged.]`
       : `[User stopped using ${p.cite} (pmid:${p.pmid}) for ${p.code}. The rule is back to its default.]`;
+/** Without the note's words: a deleted note must not live on in the chat's history. */
+export const savedMemoryNote = (id: number) => `[User saved the note (id ${id}).]`;
+export const dismissedMemoryNote = "[User dismissed the note. Nothing was stored.]";
 export const dismissedProfileNote = (u: ProfileUpdate) =>
   `[User dismissed the profile change: ${profileChange(u)}. Nothing was stored.]`;
 /** The link between a logged session and a planned one changed on its card (#117). */
@@ -192,11 +221,28 @@ export { LATEST_WAIT_MS };
 
 /** After a reload in the middle of an answer: how often the server is asked for
  *  it, and for how long from the send. Send, New chat and Delete chat are off
- *  meanwhile, so the wait is short: most answers take seconds, and the message
- *  may never have left the browser. "Send again" gets a stored answer back by its
- *  message id; only a turn that still runs after this can run twice. */
+ *  meanwhile. The server may work on one answer for 300 s (backend/vercel.json),
+ *  so "Send again" comes only after that: before it, the first answer could still
+ *  arrive and the same turn would run twice. */
 export const ANSWER_POLL_MS = 5000;
-export const ANSWER_WAIT_MS = 60_000;
+export const ANSWER_WAIT_MS = 305_000;
+/** A send that lost the connection sooner than this never reached the server. */
+export const NOT_SENT_MS = 3000;
+
+/** Answers to cards on their way to the server, by the card's place. Outside
+ *  Coach: its chat can be left and opened again before the save returns, and a
+ *  second tap waits for the first. */
+const answers = new Map<string, Promise<void>>();
+
+/** What leaving a chat means for what is in it, asked before it happens. */
+type Risk = "messages" | "lost" | "later" | "unanswered" | "answered";
+const AT_RISK: Record<Risk, string> = {
+  messages: "The messages here that are not saved will be lost.",
+  lost: "What you did with a card here has not reached the coach, and it will not if you leave.",
+  later: "What you did with a card here is not sent yet. It is kept on this device and sent later.",
+  unanswered: "The last message here has no answer, and it will be lost.",
+  answered: "The answer to your message here is in.",
+};
 
 const latestInTime = () => inTime((signal) => getLatestConversation(signal));
 
@@ -217,7 +263,24 @@ export function Chat() {
   // The chat was deleted elsewhere while the user was writing in it.
   const [wasDeleted, setWasDeleted] = useState(false);
   // The question in place before something is lost.
-  const [confirming, setConfirming] = useState<"delete" | "new" | null>(null);
+  const [confirming, setConfirming] = useState<"delete" | "new" | "open" | null>(null);
+  // The chat picked in Past chats, while it is on its way or could not be opened.
+  // The chat on this device stays in the cache, off the screen, until it is here.
+  const [opening, setOpening] = useState<{ id: string; failed?: "gone" | "offline" | "error"; message?: string } | null>(null);
+  // Only the last pick counts.
+  const picks = useRef(0);
+  // Where to after the question: the id of a picked chat, or null for a new one.
+  const picked = useRef<string | null>(null);
+  const [risk, setRisk] = useState<Risk>("messages");
+  // What was done with the cards here is being sent before the chat is left.
+  const [leaving, setLeaving] = useState(false);
+  const leavingNow = useRef(false);
+  // Picked in Past chats while the coach still answers here: asked about after that.
+  const heldPick = useRef<string | null | undefined>(undefined);
+  const [held, setHeld] = useState(false);
+  // Cards answered while their chat was not here: a chat fetched meanwhile is too old.
+  const away = useRef(0);
+  const pastRef = useRef<HTMLDivElement>(null);
   // No cache: the latest chat is on its way, and a message would start another.
   const [loading, setLoading] = useState(false);
   // Messages sent since Coach opened: a late server chat must not replace theirs.
@@ -230,6 +293,8 @@ export function Chat() {
   const shown = useRef(true);
   const newRef = useRef<HTMLDivElement>(null);
   const [deleting, setDeleting] = useState(false);
+  // Only the last delete says when Coach is free again.
+  const deletes = useRef(0);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [restored, setRestored] = useState(false);
@@ -250,6 +315,7 @@ export function Chat() {
   // A new chat's one question, from today's plan and what is logged today. An
   // extra: on any error it stays the open question.
   const [question, setQuestion] = useState(() => coachQuestion({ kind: "no-plan" }, false));
+  const [climbToday, setClimbToday] = useState(false);
   const [showWaiting, setShowWaiting] = useState(false);
 
   useEffect(() => {
@@ -261,7 +327,9 @@ export function Chat() {
       const plan = plans.status === "fulfilled" ? (plans.value?.current ?? null) : null;
       const logged =
         sessions.status === "fulfilled" && Array.isArray(sessions.value) && sessions.value.some((s) => s.date === today);
-      setQuestion(coachQuestion(todayPlan(plan, today), logged));
+      const now = todayPlan(plan, today);
+      setQuestion(coachQuestion(now, logged));
+      setClimbToday(now.kind === "session" && now.session.sport === "climbing");
     });
     return () => controller.abort();
   }, []);
@@ -303,10 +371,19 @@ export function Chat() {
   // The last message sits right above the composer: keep the messages area
   // scrolled to its end on a new message and when the keyboard opens or the
   // visible height changes (#144). The document itself never scrolls.
-  useEffect(() => {
+  const toEnd = useCallback(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [convo.items.length, convo.saved, busy, keyboard.active, keyboard.height]);
+  }, []);
+  useEffect(toEnd, [toEnd, convo.items.length, convo.saved, convo.conversationId, busy, loading]);
+  // Only when the keyboard takes room. When it closes, the reader stays where they
+  // are: a press on a card closes it, and a jump would move the button away.
+  const roomWas = useRef<number | null>(null);
+  useEffect(() => {
+    const room = keyboard.height;
+    if (room !== null && (roomWas.current === null || room < roomWas.current)) toEnd();
+    roomWas.current = room;
+  }, [toEnd, keyboard.height]);
 
   // Back on this tab: another device may have written meanwhile. Not while a
   // message or an error bubble is last, which the server's chat does not hold.
@@ -326,8 +403,15 @@ export function Chat() {
   /** Chat `id` was found deleted by something else than a send. */
   function chatGone(id: string) {
     gone.current.add(id);
+    settleOwed(userRef.current, (o) => o.chatId === id);
     if (convoRef.current.conversationId === id) setWasDeleted(true);
     keep((c) => dropped(c, id));
+  }
+
+  /** The server has these messages of chat `id`: its card notes are no longer owed. */
+  function heard(id: string, history: unknown[]) {
+    const notes = new Set(history.map((m) => (m as { content?: unknown }).content));
+    settleOwed(userRef.current, (o) => o.chatId === id && notes.has(o.event.note));
   }
 
   /** Whether the answer to `asked` is here now; then the screen shows it. */
@@ -347,6 +431,7 @@ export function Chat() {
       const remote = id ? await inTime(() => getConversation(id)) : await latestInTime();
       if (cancelled() || version.current !== since) return false;
       if (!turnStored(before, remote, asked.text, asked.after ?? null)) return false;
+      heard(remote!.conversation_id, remote!.history);
       change((c) => (unsaved(c) || noteUnsent(c, remote!) ? addAnswer(c, remote!) : merge(c, remote!)), true);
       return true;
     } catch (e) {
@@ -383,6 +468,14 @@ export function Chat() {
         change((c) => ({ ...c, items: [...c.items, bubble] }));
       }
       setPending(null);
+      // The wait is over: now the chat that was picked meanwhile.
+      const pick = heldPick.current;
+      heldPick.current = undefined;
+      setHeld(false);
+      if (pick === undefined) return;
+      const { items, saved } = convoRef.current;
+      if (!items.length) go(pick);
+      else askFirst(pick, saved === false ? "messages" : found ? "answered" : "unanswered");
     };
     ask();
     return () => {
@@ -417,6 +510,7 @@ export function Chat() {
       const remote = id ? await inTime(() => getConversation(id)) : await latestInTime();
       const since = latestOf(before.leftAt, seen.current);
       if (version.current === at && !unsaved(convoRef.current) && turnStored(before, remote, message, since)) {
+        heard(remote!.conversation_id, remote!.history);
         change((c) => merge(c, remote!), true);
       }
     } catch {
@@ -426,7 +520,7 @@ export function Chat() {
 
   async function send(text: string, messageId = newMessageId()) {
     const message = text.trim();
-    if (!message || !restored || loading || busy || deleting) return;
+    if (!message || !restored || loading || busy || deleting || leaving) return;
     sends.current++;
     setDraft("");
     setSending(true);
@@ -481,6 +575,7 @@ export function Chat() {
       };
       // Coach may be closed: then only the cache that awaits this answer takes it.
       keep(take, (c) => c.items.some((i) => i.id === userItem.id));
+      if (res.stored && res.saved !== false && before.conversationId) heard(before.conversationId, before.history);
       if (res.reload) await refetch(res.conversation_id);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
@@ -489,9 +584,15 @@ export function Chat() {
       const id = before.conversationId;
       if (err.status === 404 && id) {
         // Deleted on another device: nothing was asked. The message stays theirs.
+        settleOwed(userRef.current, (o) => o.chatId === id);
         change((c) => dropped(c, id, before.updatedAt));
         setDraft((typed) => (typed ? `${message}\n${typed}` : message));
         setWasDeleted(true);
+        return;
+      }
+      if (err.status === null && err.waitedMs >= NOT_SENT_MS) {
+        // The connection broke while the coach worked: the answer can still be stored.
+        setPending(userItem as UserItem);
         return;
       }
       // Drop the unanswered message; the error bubble offers to send it again.
@@ -532,7 +633,7 @@ export function Chat() {
     setDraft(typed);
   }
 
-  function quickReply(q: { send: string } | Extract<(typeof QUICK_REPLIES)[number], { fill: string }>) {
+  function quickReply(q: { send: string } | { fill: string; caret: number }) {
     if ("send" in q) return send(q.send);
     setDraft(q.fill);
     requestAnimationFrame(() => {
@@ -541,10 +642,45 @@ export function Chat() {
     });
   }
 
-  function askNewChat() {
-    // The server lacks its last messages: leaving it loses them.
-    if (convo.saved === false) setConfirming("new");
-    else newChat();
+  const askNewChat = () => void leave(null);
+
+  function askFirst(to: string | null, why: Risk) {
+    picked.current = to;
+    setRisk(why);
+    setConfirming(to === null ? "new" : "open");
+  }
+
+  function go(to: string | null) {
+    if (to === null) newChat();
+    else void openChat(to);
+  }
+
+  /** Leave this chat for `to` (null: a new one), without losing anything in
+   *  silence: what was done with its cards is sent first, and what the server
+   *  lacks after that is asked about. */
+  async function leave(to: string | null) {
+    if (leavingNow.current) return;
+    const { saved, unsynced, conversationId: id } = convoRef.current;
+    if (saved === false) return askFirst(to, "messages");
+    const owes = () => loadOwed(userRef.current).some((o) => o.chatId === id);
+    if (!unsynced && !owes()) return go(to);
+    const mine = ++picks.current;
+    leavingNow.current = true;
+    setLeaving(true);
+    await sendOwed();
+    let sent = !owes();
+    if (sent && id && convoRef.current.conversationId === id && convoRef.current.unsynced) {
+      // A note with no card of its own on the server: only the chat can tell.
+      sent = await inTime(() => getConversation(id)).then(
+        (remote) => !cacheWins(convoRef.current, remote),
+        (e) => e instanceof ApiError && e.status === 404,
+      );
+    } else if (!id) sent = false;
+    if (picks.current !== mine || !shown.current) return;
+    leavingNow.current = false;
+    setLeaving(false);
+    if (sent) go(to);
+    else askFirst(to, owes() ? "later" : "lost");
   }
 
   function newChat() {
@@ -562,8 +698,64 @@ export function Chat() {
     inputRef.current?.focus();
   }
 
+  /** Take chat `id` from Past chats. Until it is here nothing can be sent
+   *  (`loading`), or a message could end up in the chat that was open before. */
+  async function openChat(id: string, tapped = false) {
+    // The button that was tapped goes away: the messages take its focus.
+    if (tapped) scrollRef.current?.focus({ preventScroll: true });
+    const mine = ++picks.current;
+    const late = () => picks.current !== mine || !shown.current;
+    setConfirming(null);
+    setOpening({ id });
+    setLoading(true);
+    await sendOwed();
+    try {
+      let remote: StoredChat;
+      let since: number;
+      do {
+        since = away.current;
+        await posts.current;
+        remote = await inTime(() => getConversation(id));
+        if (late()) return;
+      } while (since !== away.current);
+      change((c) => openPicked(c, withOwed(remote, loadOwed(userRef.current)), seen.current));
+      // A delete that still runs is about the chat that was here before.
+      deletes.current++;
+      setDeleting(false);
+      setWasDeleted(false);
+      setShowWaiting(false);
+      setOpening(null);
+      setLoading(false);
+    } catch (e) {
+      if (late()) return;
+      const status = e instanceof ApiError ? e.status : 0;
+      setOpening({
+        id,
+        failed: status === 404 ? "gone" : status === null ? "offline" : "error",
+        message: e instanceof ApiError ? e.message : "The chat couldn't be opened.",
+      });
+    }
+  }
+
+  /** Back to the chat on this device, after one that could not be opened. */
+  function stopOpening() {
+    scrollRef.current?.focus({ preventScroll: true });
+    picks.current++;
+    setOpening(null);
+    setLoading(false);
+  }
+
+  /** What stands in the way of a pull: the same as for the pencil, and a finger
+   *  that may be about something else. */
+  function pullFree(): boolean {
+    const { items } = convoRef.current;
+    if (!items.length || busy || loading || opening || confirming || leaving || draft) return false;
+    if (document.activeElement?.closest(TEXT_FIELD)) return false;
+    return document.getSelection()?.isCollapsed !== false;
+  }
+
   function closeConfirm() {
-    const opener = (confirming === "new" ? newRef : menuRef).current?.querySelector("button");
+    const opener = (confirming === "open" ? pastRef : confirming === "new" ? newRef : menuRef).current?.querySelector<HTMLElement>("a, button");
     setConfirming(null);
     setDeleteError(null);
     opener?.focus();
@@ -571,6 +763,9 @@ export function Chat() {
 
   async function deleteChat() {
     const { conversationId: id, updatedAt } = convoRef.current;
+    const run = ++deletes.current;
+    // By then the user may have opened another chat, or left Coach.
+    const here = () => convoRef.current.conversationId === id;
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -579,42 +774,84 @@ export function Chat() {
       if (id) await deleteConversation(id);
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 404)) {
-        setDeleteError("The chat was not deleted. Try again.");
-        setDeleting(false);
+        if (here()) setDeleteError("The chat was not deleted. Try again.");
+        if (run === deletes.current) setDeleting(false);
         return;
       }
     }
-    change((c) => ({
-      ...EMPTY,
-      waiting: id ? othersWaiting(c, id) : c.waiting,
-      leftAt: latestOf(updatedAt, seen.current, c.leftAt),
-    }));
-    setDeleting(false);
+    const wasHere = here();
+    if (id) {
+      gone.current.add(id);
+      settleOwed(userRef.current, (o) => o.chatId === id);
+      keep((c) => dropped(c, id, updatedAt, seen.current));
+    } else if (wasHere) {
+      change((c) => ({ ...EMPTY, waiting: c.waiting, leftAt: latestOf(updatedAt, seen.current, c.leftAt) }));
+    }
+    if (run === deletes.current) setDeleting(false);
+    if (!wasHere) return;
     setConfirming(null);
-    inputRef.current?.focus();
+    if (shown.current) inputRef.current?.focus();
   }
 
-  /** The mic on the orb and the pill: there's no voice yet, so both open the
-   *  keyboard (whose own dictation works) with the field focused. */
-  function focusComposer() {
-    inputRef.current?.focus();
+  /** One card note to the server. With a limit: a send waits for `posts`, so a
+   *  stalled note must not hold it. The same note sent twice is stored once. */
+  async function deliver({ chatId, event }: Owed) {
+    const send = () => inTime(() => postCardEvent(chatId, event));
+    const over = () => {
+      const done = JSON.stringify(event);
+      settleOwed(userRef.current, (o) => o.chatId === chatId && JSON.stringify(o.event) === done);
+    };
+    try {
+      await send().catch((e) => (e instanceof ApiError && e.status === 409 ? send() : Promise.reject(e)));
+      over();
+    } catch (e) {
+      // The server has no such card, and never will.
+      if (e instanceof ApiError && e.status === 422) over();
+      throw e;
+    }
   }
 
-  /** Store a card's note in the chat's log. When that fails, the cache keeps the
-   *  note and the next message carries it. */
+  /** Send again what the server has not heard about cards, in order. Stops when
+   *  the server can't be reached. A chat whose note did not get through keeps the
+   *  later ones too: the last note about a card is the card's state. */
+  function sendOwed(which: (o: Owed) => boolean = () => true): Promise<unknown> {
+    posts.current = posts.current.then(async () => {
+      const held = new Set<string>();
+      for (const owed of loadOwed(userRef.current).filter(which)) {
+        if (held.has(owed.chatId)) continue;
+        try {
+          await deliver(owed);
+        } catch (e) {
+          if (!(e instanceof ApiError) || e.status === null) return;
+          if (e.status === 404) chatGone(owed.chatId);
+          if (e.status !== 422) held.add(owed.chatId);
+        }
+      }
+    });
+    return posts.current;
+  }
+
+  /** Store a card's note in the chat's log, after the older ones that its chat
+   *  still lacks. When that fails, the cache keeps the note and the next message
+   *  carries it. */
   function post(id: string, event: CardEvent) {
-    // With a limit: a send waits for `posts`, so a stalled note must not hold it.
-    const send = () => inTime(() => postCardEvent(id, event));
     posts.current = posts.current
-      .then(send)
-      .catch((e) => (e instanceof ApiError && e.status === 409 ? send() : Promise.reject(e)))
+      .then(async () => {
+        const kept = loadOwed(userRef.current).filter((o) => o.chatId === id);
+        const at = kept.findIndex((o) => JSON.stringify(o.event) === JSON.stringify(event));
+        for (const older of at < 0 ? kept : kept.slice(0, at)) {
+          await deliver(older).catch((e) => (e instanceof ApiError && e.status === 422 ? undefined : Promise.reject(e)));
+        }
+        await deliver({ chatId: id, event });
+      })
       .catch((e) => {
         if (e instanceof ApiError && e.status === 404) {
           // Deleted on another device, as when a message gets 404.
           chatGone(id);
           return;
         }
-        keep((c) => (c.history.length ? { ...c, unsynced: true } : c));
+        // Its own chat, or the one whose coach should hear of it too.
+        keep((c) => (c.history.some((m) => (m as { content?: unknown }).content === event.note) ? { ...c, unsynced: true } : c));
       });
   }
 
@@ -630,20 +867,25 @@ export function Chat() {
     const before = convoRef.current;
     const item = findAgent(before, itemId);
     if (!item) return;
-    change((c) => ({ ...mapAgent(c, itemId, apply), history: withNote(c.history, note) }));
     const { chatId, seq } = item;
+    const event = { note, card: { type: card.type, seq: seq!, index: card.index }, status: card.status, data: card.data };
+    // Before anything is sent: the app can close, and the chat can be left.
+    if (chatId !== undefined && seq !== undefined) owe(userRef.current, { chatId, event });
+    // Coach may be closed by now; the chat in the cache is still this one.
+    const same = (c: Conversation) => c.conversationId === before.conversationId;
+    keep((c) => ({ ...mapAgent(c, itemId, apply), history: withNote(c.history, note) }), same);
     if (chatId === undefined || seq === undefined) {
       // Not stored: the history carries the note with the next message.
-      change((c) => (c.history.length ? { ...c, unsynced: true } : c));
+      keep((c) => (c.history.length ? { ...c, unsynced: true } : c), same);
       return;
     }
     const current = chatId === before.conversationId;
     if (current && unsaved(before)) {
       // The next message carries the note; a fetch must not drop it before that.
-      change((c) => ({ ...c, unsynced: true }));
+      keep((c) => ({ ...c, unsynced: true }), same);
       return;
     }
-    post(chatId, { note, card: { type: card.type, seq, index: card.index }, status: card.status, data: card.data });
+    post(chatId, event);
     // A waiting card from an earlier chat: this chat's coach should hear of it too.
     if (!current && before.stored && before.conversationId && !unsaved(before)) {
       post(before.conversationId, { note });
@@ -673,106 +915,163 @@ export function Chat() {
    *  meanwhile. The screen then shows that, and the caller writes nothing. */
   async function settledAlready(ref: DraftRef, type: ChatCardType): Promise<boolean> {
     await posts.current;
+    const card = findCard(convoRef.current, ref, type);
+    if (card && card.status !== "open") return true;
+    // Answered in another tab on this device, and the server has not heard of it yet.
+    const here = answerOwed(loadOwed(userRef.current), ref.place, type);
+    if (here) {
+      if (card) keep((c) => settledHere(c, card.itemId, here));
+      return true;
+    }
     const found = await checkCard(convoRef.current, ref, type);
     if (found.state === "open") return false;
     if (found.state === "deleted") chatGone(found.chatId);
-    else keep((c) => settledElsewhere(c, ref.itemId, found.chat, found.card));
+    else keep((c) => settledElsewhere(c, card?.itemId ?? ref.itemId, found.chat, found.card));
     return true;
+  }
+
+  /** A tap that saves something: `write` runs once for a card, also when its chat
+   *  is left and opened again before the first tap has its answer. */
+  async function answer(ref: DraftRef, type: ChatCardType, write: () => Promise<void>) {
+    const { place } = ref;
+    const key = place ? [place.chatId, place.seq, type, place.index].join(":") : ref.key;
+    const first = answers.get(key);
+    const run = (async () => {
+      await first?.catch(() => {});
+      if (!(await settledAlready(ref, type))) await write();
+    })();
+    answers.set(key, run);
+    try {
+      await run;
+    } finally {
+      if (answers.get(key) === run) answers.delete(key);
+    }
+  }
+
+  /** The user answered card `ref`. On the screen the card changes; when its chat
+   *  is not here any more, the server hears of it all the same. */
+  function settle(
+    ref: DraftRef,
+    type: ListedCard,
+    apply: (i: AgentItem, key: string, index: number) => AgentItem,
+    note: string,
+    status: string,
+    data?: object,
+  ) {
+    const card = findCard(convoRef.current, ref, type);
+    if (card) {
+      if (card.status && card.status !== "open") return; // already settled
+      tap(card.itemId, (i) => apply(i, card.key, card.index), note, { type, index: card.index, status, data });
+      return;
+    }
+    if (!ref.place || gone.current.has(ref.place.chatId)) return; // a chat that is not stored, or deleted
+    const { chatId, seq, index } = ref.place;
+    const event = { note, card: { type, seq, index }, status, data };
+    away.current++;
+    owe(userRef.current, { chatId, event });
+    post(chatId, event);
   }
 
   /** A draft was saved (here or in the Log form) or dismissed: update its card
    *  and tell the coach. A saved draft joins the message's logged sessions. */
   function settleDraft(ref: DraftRef, outcome: { saved: Session } | { dismissed: Draft }) {
-    const drafts = findAgent(convoRef.current, ref.itemId)?.drafts ?? [];
-    const at = drafts.findIndex((d) => d.key === ref.key && d.status === "open");
-    if (at < 0) return; // already settled, or a cleared chat
-    const index = drafts[at].index ?? at;
     const saved = "saved" in outcome ? outcome.saved : null;
-    tap(
-      ref.itemId,
-      (i) => ({
+    settle(
+      ref,
+      "drafts",
+      (i, key, index) => ({
         ...i,
         logged: saved ? [...i.logged, { ...saved, card: { type: "drafts" as const, index } }] : i.logged,
-        drafts: i.drafts?.map((d) => (d.key === ref.key ? { ...d, status: saved ? "saved" : "dismissed" } : d)),
+        drafts: i.drafts?.map((d) => (d.key === key ? { ...d, status: saved ? "saved" : "dismissed" } : d)),
       }),
       "saved" in outcome ? savedDraftNote(outcome.saved) : dismissedDraftNote(outcome.dismissed),
-      { type: "drafts", index, status: saved ? "saved" : "dismissed", data: saved ?? undefined },
+      saved ? "saved" : "dismissed",
+      saved ?? undefined,
     );
   }
 
-  async function saveDraft(ref: DraftRef, draft: Draft) {
-    if (await settledAlready(ref, "drafts")) return;
-    const saved = await createSession(draftInput(draft));
-    settleDraft(ref, { saved });
-  }
-
-  /** The open card `key` in a list, with its place in the server's list. */
-  function openCard<T extends { key: string; index?: number; status: string }>(list: T[] | undefined, key: string) {
-    const at = list?.findIndex((c) => c.key === key && c.status === "open") ?? -1;
-    return list && at >= 0 ? { index: list[at].index ?? at } : null;
-  }
+  const saveDraft = (ref: DraftRef, draft: Draft) =>
+    answer(ref, "drafts", async () => settleDraft(ref, { saved: await createSession(draftInput(draft)) }));
 
   /** A proposed plan was accepted (stored now) or dismissed: update its card and tell the coach. */
   function settleProposal(ref: DraftRef, outcome: { accepted: Plan } | { dismissed: PlanProposal }) {
-    const card = openCard(findAgent(convoRef.current, ref.itemId)?.proposals, ref.key);
-    if (!card) return; // already settled, or a cleared chat
     const status = "accepted" in outcome ? ("accepted" as const) : ("dismissed" as const);
-    tap(
-      ref.itemId,
-      (i) => ({ ...i, proposals: i.proposals?.map((p) => (p.key === ref.key ? { ...p, status } : p)) }),
+    settle(
+      ref,
+      "proposals",
+      (i, key) => ({ ...i, proposals: i.proposals?.map((p) => (p.key === key ? { ...p, status } : p)) }),
       "accepted" in outcome ? acceptedPlanNote(outcome.accepted) : dismissedPlanNote(outcome.dismissed),
-      { type: "proposals", index: card.index, status },
+      status,
     );
   }
 
   /** A change proposal was accepted (all or some of it, applied now) or dismissed
    *  (#131): update its card and tell the coach. */
   function settleChange(ref: DraftRef, proposal: PlanChangeProposal, applied: number[] | null) {
-    const card = openCard(findAgent(convoRef.current, ref.itemId)?.changes, ref.key);
-    if (!card) return; // already settled, or a cleared chat
     const status = applied ? ("accepted" as const) : ("dismissed" as const);
-    tap(
-      ref.itemId,
-      (i) => ({
+    settle(
+      ref,
+      "change_proposals",
+      (i, key) => ({
         ...i,
-        changes: i.changes?.map((p) => (p.key === ref.key ? { ...p, status, applied: applied ?? undefined } : p)),
+        changes: i.changes?.map((p) => (p.key === key ? { ...p, status, applied: applied ?? undefined } : p)),
       }),
       applied ? acceptedChangeNote(proposal, applied) : dismissedChangeNote(proposal),
-      { type: "change_proposals", index: card.index, status, data: applied ? { applied } : undefined },
+      status,
+      applied ? { applied } : undefined,
     );
   }
 
   async function acceptChange(ref: DraftRef, proposal: PlanChangeProposal, indexes: number[]) {
     // The only way the coach's changes are applied: the user's tap (Q5).
     const { accept } = proposal;
-    if (await settledAlready(ref, "change_proposals")) return;
-    await applyPlanChange(proposal.plan.id, { ...accept, changes: indexes.map((i) => accept.changes[i]) });
-    settleChange(ref, proposal, indexes);
+    await answer(ref, "change_proposals", async () => {
+      await applyPlanChange(proposal.plan.id, { ...accept, changes: indexes.map((i) => accept.changes[i]) });
+      settleChange(ref, proposal, indexes);
+    });
   }
 
   /** A profile change was saved or dismissed (#137): update its card and tell the coach. */
   function settleProfileUpdate(ref: DraftRef, update: ProfileUpdate, saved: boolean) {
-    const card = openCard(findAgent(convoRef.current, ref.itemId)?.profileUpdates, ref.key);
-    if (!card) return;
     const status = saved ? ("saved" as const) : ("dismissed" as const);
-    tap(
-      ref.itemId,
-      (i) => ({ ...i, profileUpdates: i.profileUpdates?.map((u) => (u.key === ref.key ? { ...u, status } : u)) }),
+    settle(
+      ref,
+      "profile_updates",
+      (i, key) => ({ ...i, profileUpdates: i.profileUpdates?.map((u) => (u.key === key ? { ...u, status } : u)) }),
       saved ? savedProfileNote(update) : dismissedProfileNote(update),
-      { type: "profile_updates", index: card.index, status },
+      status,
     );
+  }
+
+  /** A suggested note was saved or dismissed: update its card and tell the coach. */
+  function settleNote(ref: DraftRef, savedId: number | null) {
+    const status = savedId === null ? ("dismissed" as const) : ("saved" as const);
+    settle(
+      ref,
+      "note_proposals",
+      (i, key) => ({ ...i, notes: i.notes?.map((n) => (n.key === key ? { ...n, status } : n)) }),
+      savedId === null ? dismissedMemoryNote : savedMemoryNote(savedId),
+      status,
+    );
+  }
+
+  async function saveNote(ref: DraftRef, proposal: NoteProposal, text: string) {
+    // The only way the coach's note is stored: the user's tap.
+    await answer(ref, "note_proposals", async () => {
+      const saved = await createNote({ ...proposal.note, text, source: "coach" });
+      settleNote(ref, saved.id);
+    });
   }
 
   /** A rule source was decided on its card: keep the card's new state and tell the coach. */
   function settleRule(ref: DraftRef, updated: RuleProposal, decision: RuleDecision) {
-    const rules = findAgent(convoRef.current, ref.itemId)?.ruleProposals ?? [];
-    const at = rules.findIndex((r) => r.key === ref.key);
-    if (at < 0) return;
-    tap(
-      ref.itemId,
-      (i) => ({ ...i, ruleProposals: i.ruleProposals?.map((r) => (r.key === ref.key ? { ...r, proposal: updated } : r)) }),
+    settle(
+      ref,
+      "rule_proposals",
+      (i, key) => ({ ...i, ruleProposals: i.ruleProposals?.map((r) => (r.key === key ? { ...r, proposal: updated } : r)) }),
       ruleNote(updated, decision),
-      { type: "rule_proposals", index: rules[at].index ?? at, status: decision, data: updated },
+      decision,
+      updated,
     );
   }
 
@@ -788,16 +1087,15 @@ export function Chat() {
 
   async function saveProfileUpdate(ref: DraftRef, update: ProfileUpdate) {
     // The only way the coach's change is stored: the user's tap.
-    if (await settledAlready(ref, "profile_updates")) return;
-    await saveProfile(update.changes);
-    settleProfileUpdate(ref, update, true);
+    await answer(ref, "profile_updates", async () => {
+      await saveProfile(update.changes);
+      settleProfileUpdate(ref, update, true);
+    });
   }
 
   async function acceptProposal(ref: DraftRef, proposal: PlanProposal) {
     // The only way a proposed plan is stored: the user's tap (Q5).
-    if (await settledAlready(ref, "proposals")) return;
-    const plan = await createPlan(proposal.accept);
-    settleProposal(ref, { accepted: plan });
+    await answer(ref, "proposals", async () => settleProposal(ref, { accepted: await createPlan(proposal.accept) }));
   }
 
   // Restore after mount (the server render has no localStorage), for the signed-in user only.
@@ -814,6 +1112,12 @@ export function Chat() {
         if (id) change(() => loadConversation(id), true);
         read.current = convoRef.current;
         const wait = !!id && blank(convoRef.current);
+        picks.current++;
+        setOpening(null);
+        setHeld(false);
+        heldPick.current = undefined;
+        leavingNow.current = false;
+        setLeaving(false);
         setLoading(wait);
         // A draft reviewed and saved in the Log form: mark its card here.
         const saved = takeSavedDraft();
@@ -823,11 +1127,39 @@ export function Chat() {
         if (id && settled) settleProposal(settled.ref, settled.outcome);
         setRestored(true);
         if (!id) return;
+        // What a chat that was left still owes the server.
+        const current = convoRef.current.conversationId;
+        if (loadOwed(id).some((o) => o.chatId !== current)) void sendOwed((o) => o.chatId !== current);
         const unanswered = unansweredIn(convoRef.current);
+        const handed = takeHandedChat();
+        if (handed && !handed.newest && !unanswered) {
+          // From an address: which chat is the newest is not known here.
+          setOpening(handed.id === null ? null : { id: handed.id });
+          setLoading(true);
+          handed.newest = (await latestInTime().catch(() => null))?.updated_at ?? "";
+          if (cancelled) return;
+          setOpening(null);
+          setLoading(false);
+        }
+        if (handed) seen.current = latestOf(seen.current, handed.newest);
+        const other = !!handed && (handed.id === null || handed.id !== convoRef.current.conversationId);
         if (unanswered) {
-          // The answer is waited for; the chat follows with it.
+          // The answer is waited for; then the user is asked about the pick.
+          heldPick.current = other ? handed.id : undefined;
+          setHeld(other);
           setPending(unanswered);
           return;
+        }
+        if (handed) {
+          if (handed.id === null) {
+            setLoading(false);
+            askNewChat();
+          } else if (other) {
+            return leave(handed.id);
+          } else {
+            // The chat that is here already: the newest one must not take its place.
+            change((c) => ({ ...c, leftAt: latestOf(c.leftAt, handed.newest) }), true);
+          }
         }
         await posts.current;
         const at = version.current;
@@ -835,6 +1167,8 @@ export function Chat() {
         let remote: StoredChat | null;
         try {
           remote = await latestInTime();
+          // A chat that was left: its cards as this device left them.
+          if (remote && remote.conversation_id !== convoRef.current.conversationId) remote = withOwed(remote, loadOwed(id));
         } catch {
           if (!cancelled) setLoading(false);
           return; // offline, too slow, or saved chats are unavailable: the cache stands
@@ -843,6 +1177,15 @@ export function Chat() {
         setLoading(false);
         if (stale()) return;
         seen.current = remote?.updated_at ?? null;
+        const open = convoRef.current;
+        if (openedOlder(open, remote)) {
+          // An old chat stays the one that is open: it is brought up to date itself.
+          const theirs = await inTime(() => getConversation(open.conversationId!)).catch((e) =>
+            e instanceof ApiError && e.status === 404 ? null : undefined,
+          );
+          if (theirs !== undefined && !stale()) change((c) => onOpen(c, theirs), true);
+          return;
+        }
         // A cache from before #220 whose chat is not the latest: the server may have it.
         const { conversationId: own, stored, history } = convoRef.current;
         if (remote && own && history.length && !stored && remote.conversation_id !== own) {
@@ -859,7 +1202,12 @@ export function Chat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const empty = restored && !loading && convo.items.length === 0;
+  // While another chat opens, the one on this device is off the screen.
+  const items = opening ? [] : convo.items;
+  const empty = restored && !loading && items.length === 0;
+  const starters = demoReplies ?? [climbToday ? LOG_CLIMB : LOG_RUN, IMPROVING];
+  // They make room for the words and for the phone's keyboard.
+  const showStarters = empty && !keyboard.keyboardUp && (!!demoReplies || !draft);
   // The paper behind the chip the user tapped (#171); one sheet for the whole chat.
   const [paper, setPaper] = useState<Citation | null>(null);
 
@@ -868,6 +1216,8 @@ export function Chat() {
     onCite: setPaper,
     onRetry: send,
     onSlower: askSlower,
+    onAskMore: () => inputRef.current?.focus(),
+    onGone: () => scrollRef.current?.focus({ preventScroll: true }),
     disabled: busy,
     onEdit: setEditing,
     onUndone: (s: Session) => updateLogged(s.id, (old) => ({ ...old, undone: true }), removedNote(s), "removed"),
@@ -880,6 +1230,8 @@ export function Chat() {
     onDismissChange: (ref: DraftRef, p: PlanChangeProposal) => settleChange(ref, p, null),
     onSaveProfileUpdate: saveProfileUpdate,
     onDismissProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => settleProfileUpdate(ref, u, false),
+    onSaveNote: saveNote,
+    onDismissNote: (ref: DraftRef) => settleNote(ref, null),
     onRuleDecided: settleRule,
     onRuleNotNow: closeRule,
     onReviewDraft: handDraftToForm,
@@ -896,45 +1248,61 @@ export function Chat() {
     <PaperSheet citation={paper} onClose={() => setPaper(null)} />
     {/* Coach is a fixed-height column (#144): the document never scrolls; only the
         messages area does, and the composer is its last child, not position: fixed.
-        The screen's full height (there is no top bar at any width), with
-        room for the tab bar; while typing on a phone, the visible height
+        The screen's height under the menu of a wide screen, or down to the
+        menu of a phone; while typing on a phone, the visible height
         above the keyboard. */}
     <div
       data-testid="coach"
       data-demo-column={keyboard.height !== null ? "typing" : "rest"}
       style={keyboard.height !== null ? { height: `${keyboard.height}px`, paddingBottom: 0 } : undefined}
-      className="fixed inset-x-0 top-0 z-10 flex h-dvh flex-col bg-canvas pb-tab-bar"
+      className="fixed inset-x-0 max-md:page-ground top-(--top-menu-h) z-10 flex h-[calc(100dvh-var(--top-menu-h))] flex-col pb-tab-bar [container-type:size]"
     >
       <div className="mx-auto flex min-h-0 w-full max-w-content flex-1 flex-col">
-      <div className="flex-none px-4 pb-1 sm:px-6">
+      {/* With very large text over an open keyboard only the words are left. */}
+      <div className={`flex-none px-5 pb-1 sm:px-6 ${keyboard.keyboardUp ? "[@container_(max-height:16rem)]:hidden" : ""}`}>
         <PageHeader
           title="Coach"
-          big={false}
           actions={
-            convo.items.length > 0 && (
-              <>
-                <div ref={newRef}>
-                  <Button variant="ghost" onClick={askNewChat} className="px-3" disabled={busy}>
-                    <PlusIcon size={18} /> New chat
-                  </Button>
-                </div>
-                <div ref={menuRef} className="pr-2">
-                  <RowMenu
-                    label="Chat options"
-                    items={[{ label: "Delete chat", disabled: busy, onSelect: () => setConfirming("delete") }]}
-                  />
-                </div>
-              </>
-            )
+            <>
+              <div ref={pastRef}>
+                <Link href="/coach/chats" className="inline-flex min-h-[44px] items-center px-3 font-medium whitespace-nowrap underline decoration-control underline-offset-[5px]">
+                  {/* No room for the words with very large text. */}
+                  <HistoryIcon size={24} className="hidden [@container_(max-width:14rem)]:block" />
+                  <span className="[@container_(max-width:14rem)]:sr-only">Past chats</span>
+                </Link>
+              </div>
+              {items.length > 0 && (
+                <>
+                  <div ref={newRef}>
+                    <button
+                      type="button"
+                      onClick={askNewChat}
+                      disabled={busy}
+                      aria-label="New chat"
+                      title="New chat"
+                      className="grid size-[44px] shrink-0 place-items-center rounded-md text-ink disabled:text-faint"
+                    >
+                      <PencilIcon size={24} />
+                    </button>
+                  </div>
+                  <div ref={menuRef} className="pr-2">
+                    <RowMenu
+                      label="Chat options"
+                      items={[{ label: "Delete chat", disabled: busy, onSelect: () => setConfirming("delete") }]}
+                    />
+                  </div>
+                </>
+              )}
+            </>
           }
         />
       </div>
 
       {confirming === "new" && (
-        <div className="flex-none px-4 pb-2 sm:px-6">
+        <div className={QUESTION}>
           <ConfirmDelete
             title="New chat"
-            question="Start a new chat? The messages that are not saved will be lost."
+            question={`Start a new chat? ${AT_RISK[risk]}`}
             confirmLabel="Start new chat"
             busy={false}
             onDelete={newChat}
@@ -943,8 +1311,21 @@ export function Chat() {
         </div>
       )}
 
+      {confirming === "open" && (
+        <div className={QUESTION}>
+          <ConfirmDelete
+            title="Open the other chat"
+            question={`Open the other chat? ${AT_RISK[risk]}`}
+            confirmLabel="Open chat"
+            busy={false}
+            onDelete={() => picked.current && openChat(picked.current, true)}
+            onKeep={closeConfirm}
+          />
+        </div>
+      )}
+
       {confirming === "delete" && (
-        <div className="flex-none px-4 pb-2 sm:px-6">
+        <div className={QUESTION}>
           <ConfirmDelete
             title="Delete chat"
             question="Delete this chat for good? Its messages and the proposals waiting in it are removed. Logged sessions stay, and so do saved plans."
@@ -957,14 +1338,17 @@ export function Chat() {
       )}
 
       {/* The only scroll container on Coach; contain keeps a fling from
-          scrolling the page behind it. In a new chat it is a column the
-          question, the orb and the button fill. */}
-      <div
-        ref={scrollRef}
-        data-testid="messages"
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 sm:px-6 ${empty ? "flex flex-col" : ""}`}
+          scrolling the page behind it. A finger that pulls it up past its end
+          starts a new chat, as the pencil does. */}
+      <PullNewChat
+        scrollRef={scrollRef}
+        // Not while the user writes: a pull does nothing then, and the words need the room.
+        hint={items.length > 0 && !busy && !loading && !confirming && !leaving && !draft && !keyboard.active}
+        free={pullFree}
+        onPull={askNewChat}
+        className="flex scroll-pb-[6rem] flex-col px-5 pt-3 pb-3 *:shrink-0 sm:px-6"
       >
-        {convo.waiting && (
+        {convo.waiting && !opening && (
           <>
             <WaitingChip items={convo.waiting} open={showWaiting} onToggle={() => setShowWaiting((v) => !v)} />
             {showWaiting && (
@@ -978,10 +1362,13 @@ export function Chat() {
             )}
           </>
         )}
-        {loading && <ChatLoading />}
-        {empty && <CoachHome question={question} active={draft.trim().length > 0} onTalk={focusComposer} />}
-        <ol aria-label="Conversation" aria-live="polite" className="space-y-4">
-          {convo.items.map((item) => (
+        {loading && !opening?.failed && <ChatLoading />}
+        {opening?.failed && (
+          <OpenFailed failed={opening.failed} message={opening.message ?? ""} onRetry={() => openChat(opening.id, true)} onBack={stopOpening} hadChat={convo.items.length > 0} />
+        )}
+        {empty && <CoachHome question={question} />}
+        <ol aria-label="Conversation" aria-live="polite" className="space-y-6">
+          {items.map((item) => (
             <li key={item.id}>
               <Message item={item} {...handlers} />
             </li>
@@ -994,12 +1381,14 @@ export function Chat() {
         </ol>
         {/* Always there, so a screen reader hears a line that appears in it. */}
         <div aria-live="polite">
-          {convo.saved === false && !busy && (
+          {leaving && <ChatNote>Sending what you did with the cards here before you leave this chat.</ChatNote>}
+          {held && busy && <ChatNote>The coach is still answering here. You can open another chat when the answer is in.</ChatNote>}
+          {convo.saved === false && !busy && !opening && (
             <ChatNote>This chat was not saved. It stays on this device and is sent again with your next message.</ChatNote>
           )}
           {wasDeleted && <ChatNote>This chat was deleted. Send your message to start a new one.</ChatNote>}
         </div>
-      </div>
+      </PullNewChat>
 
       <SessionSheet
         session={editing}
@@ -1025,43 +1414,63 @@ export function Chat() {
         data-testid="composer"
         onFocus={keyboard.onFocus}
         onBlur={keyboard.onBlur}
-        className={`flex-none px-4 pt-1 sm:px-6 ${
+        className={`flex-none px-5 pt-1 sm:px-6 ${
           // Focused with no on-screen keyboard (e.g. a hardware one): the tab bar
           // is hidden, so keep clear of the home indicator.
           keyboard.active && !keyboard.keyboardUp ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]" : "pb-2"
         }`}
       >
-        {/* In a new chat two starters, wrapped and centred; in a conversation
-            all of them in a row that scrolls sideways. 40 px chips with a 48 px
-            hit area (HIT_AREA_Y). */}
+        {/* A new chat starts from two boxes, which say what they do. */}
+        {showStarters && (
+          <div role="group" aria-label="Quick replies" className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">
+            {starters.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                onClick={() => quickReply(q)}
+                onMouseDown={(e) => e.preventDefault()} // as for the chips below
+                disabled={busy}
+                className="flex min-h-14 flex-col justify-center rounded-md bg-surface px-4 py-2 text-left disabled:text-faint"
+              >
+                <span className="font-semibold">{q.label}</span>{" "}
+                {"note" in q && <span className="text-meta text-ink-muted">{q.note}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        {/* In a conversation: chips in a row that scrolls sideways. 40 px chips with
+            a 48 px hit area (HIT_AREA_Y). */}
+        {items.length > 0 && (
         <div
           className={
-            empty || loading || demoReplies
+            demoReplies
               ? "mb-2 flex flex-wrap justify-center gap-2 py-1"
-              : "scrollbar-none -mx-4 mb-1 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6"
+              : // Without room for them (large text, or a small phone's keyboard) the messages come first.
+                "[@container_(max-height:20rem)]:hidden scrollbar-none -mx-5 mb-1 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6"
           }
           role="group"
           aria-label="Quick replies"
         >
-          {(demoReplies ?? (empty || loading ? QUICK_REPLIES.slice(0, 2) : QUICK_REPLIES)).map((q) => (
+          {(demoReplies ?? QUICK_REPLIES).map((q) => (
             <button
               key={q.label}
               type="button"
               onClick={() => quickReply(q)}
-              // Demo only: a tapped suggestion takes no focus. Focus turns on the phone's
-              // keyboard mode, which moves the chip before the tap lands on it.
-              onMouseDown={demoReplies ? (e) => e.preventDefault() : undefined}
+              // A tapped suggestion takes no focus. Focus turns on the phone's keyboard
+              // mode, which moves the chip before the tap lands on it, so the first tap was lost.
+              onMouseDown={(e) => e.preventDefault()}
               disabled={busy || loading}
-              className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-line bg-elevated px-3 text-sm font-medium whitespace-nowrap text-ink disabled:opacity-40`}
+              className={`${HIT_AREA_Y} min-h-10 shrink-0 rounded-md border border-control px-3 text-sm font-medium whitespace-nowrap text-ink disabled:border-line disabled:text-faint`}
             >
               {q.label}
             </button>
           ))}
         </div>
-        {/* One glass bar, 56 px, with the send button inside it. */}
+        )}
+        {/* One outlined bar, 56 px, with the send button inside it. */}
         <form
           onSubmit={onSubmit}
-          className="glass flex min-h-14 items-end gap-2 rounded-lg py-1 pr-1 pl-4 focus-within:border-accent"
+          className="flex min-h-14 items-end gap-2 rounded-md border border-control bg-canvas py-1 pr-1 pl-4 focus-within:border-accent"
         >
           <label htmlFor="message" className="sr-only">
             Message
@@ -1073,14 +1482,14 @@ export function Chat() {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
             rows={1}
-            placeholder={demoReplies ? "Tap a question above" : "Ran 10 km in 50 min, effort 6"}
-            className="field-sizing-content max-h-36 min-h-12 flex-1 resize-none bg-transparent py-3 text-base placeholder:text-ink-muted focus:outline-none focus-visible:outline-none"
+            placeholder={demoReplies ? "Tap a question above" : items.length || opening ? "Ask more" : "Message"}
+            className="field-sizing-content max-h-[min(9rem,30dvh)] min-h-12 flex-1 resize-none bg-transparent py-3 text-base placeholder:text-ink-muted focus:outline-none focus-visible:outline-none"
           />
           <button
             type="submit"
-            disabled={!restored || loading || busy || !draft.trim()}
+            disabled={!restored || loading || busy || leaving || !draft.trim()}
             aria-label="Send"
-            className="grid size-12 shrink-0 place-items-center rounded-md bg-accent text-on-accent transition disabled:opacity-35"
+            className="grid size-12 shrink-0 place-items-center rounded-md bg-accent text-on-accent transition disabled:bg-transparent disabled:text-faint"
           >
             <SendIcon size={20} />
           </button>
@@ -1107,6 +1516,10 @@ function ChatLoading() {
   );
 }
 
+/** The message holds something to look at besides its words. */
+const hasCards = (i: AgentItem) =>
+  [i.logged, i.drafts, i.proposals, i.changes, i.profileUpdates, i.notes, i.ruleProposals].some((list) => !!list?.length);
+
 /** A calm line about the chat itself: words and an icon, not colour alone. */
 function ChatNote({ children }: { children: string }) {
   return (
@@ -1120,8 +1533,8 @@ function ChatNote({ children }: { children: string }) {
 /** A card answered in a chat from before chats were stored: what it was, no buttons. */
 function Answered({ what, label }: { what: string; label: string }) {
   return (
-    <section aria-label={`Answered earlier: ${label}`} className="rounded-lg border border-line p-3 text-ink-muted">
-      <p className="text-meta font-medium">Answered earlier · {what}</p>
+    <section aria-label={`Answered earlier: ${label}`} className="border-t border-line-strong pt-3 text-ink-muted">
+      <p className="text-meta">Answered earlier · {what}</p>
       <p {...SENSITIVE} className="line-clamp-2 text-sm">
         {label}
       </p>
@@ -1129,54 +1542,52 @@ function Answered({ what, label }: { what: string; label: string }) {
   );
 }
 
-/** A new chat (redesign 2026-11-30, Coach.dc.html, polished): one specific
- *  question, the orb with its mic, and "Talk to your coach". No greeting. The
- *  orb takes the room left between the question and the button, 160–260 px,
- *  so it is always whole above the composer. There is no voice yet: the mic
- *  and the button focus the message field (the keyboard's own dictation still
- *  works), and nothing pretends to listen. */
-function CoachHome({ question, active, onTalk }: { question: string; active: boolean; onTalk: () => void }) {
-  const reduced = usePrefersReducedMotion();
-  const areaRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState(220);
-
-  useEffect(() => {
-    const el = areaRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setSize(orbSize(entry.contentRect.height, entry.contentRect.width));
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
+/** A new chat: the logo, still and dim, and the one question of the day under it.
+ *  No greeting, and nothing that pretends to listen. */
+function CoachHome({ question }: { question: string }) {
   return (
-    <section aria-labelledby="coach-question" className="flex min-h-0 flex-1 flex-col items-center pt-2 text-center">
-      <h2 id="coach-question" className="max-w-[18ch] text-[1.75rem] leading-[1.15] font-extrabold tracking-tight text-balance">
+    <section aria-labelledby="coach-question" className="flex flex-1 flex-col items-center justify-center gap-4 py-4 text-center">
+      <Logo size={64} className="shrink-0 opacity-50" />
+      <h2 {...SENSITIVE} id="coach-question" className="max-w-[24ch] text-lg font-medium text-balance text-ink-muted">
         {question}
       </h2>
-      <div ref={areaRef} data-testid="orb-area" className="flex min-h-40 w-full flex-1 items-center justify-center py-3">
-        <div className="relative grid place-items-center" style={{ width: size, height: size }}>
-          <CoachOrb size={size} active={active} reducedMotion={reduced} />
-          <button
-            type="button"
-            onClick={onTalk}
-            aria-label="Write or dictate to your coach"
-            title="Write or dictate to your coach"
-            className="absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border border-line bg-elevated text-ink"
-          >
-            <MicIcon size={24} />
-          </button>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={onTalk}
-        className="mb-1 inline-flex min-h-12 items-center rounded-md bg-accent px-6 text-base font-bold text-on-accent"
-      >
-        Talk to your coach
-      </button>
     </section>
+  );
+}
+
+/** A chat from Past chats that could not be opened. The chat on this device is a
+ *  tap away, untouched. */
+function OpenFailed({
+  failed,
+  message,
+  onRetry,
+  onBack,
+  hadChat,
+}: {
+  failed: "gone" | "offline" | "error";
+  message: string;
+  onRetry: () => void;
+  onBack: () => void;
+  /** Coach had a chat with messages, and not a new one. */
+  hadChat: boolean;
+}) {
+  return (
+    <>
+      {failed === "gone" ? (
+        <div role="alert">
+          <EmptyState icon={<InfoIcon size={26} />} title="This chat was deleted" action={<ButtonLink href="/coach/chats">Past chats</ButtonLink>}>
+            It was removed on another device, or here a while ago.
+          </EmptyState>
+        </div>
+      ) : (
+        <ErrorState offline={failed === "offline"} message={message} onRetry={onRetry} />
+      )}
+      <div className="flex justify-center">
+        <Button variant="text" onClick={onBack}>
+          {hadChat ? "Back to the last chat" : "Start a new chat"}
+        </Button>
+      </div>
+    </>
   );
 }
 
@@ -1199,15 +1610,16 @@ function WaitingChip({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
+        {...REVEAL_UNIT}
         aria-controls="waiting-proposals"
         className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-line bg-elevated py-1 pr-4 pl-2 text-meta text-ink"
       >
         {pending.length > 0 && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-xs font-bold text-on-accent">
+          <span {...SENSITIVE} className="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-xs font-semibold text-on-accent">
             {pending.length}
           </span>
         )}
-        <span className="truncate">{pending.length ? pendingLabel(pending[0]) : "Hide reviewed changes"}</span>
+        <span {...SENSITIVE} className="truncate">{pending.length ? pendingLabel(pending[0]) : "Hide reviewed changes"}</span>
       </button>
     </div>
   );
@@ -1228,16 +1640,24 @@ function Message({
   onDismissChange,
   onSaveProfileUpdate,
   onDismissProfileUpdate,
+  onSaveNote,
+  onDismissNote,
   onRuleDecided,
   onRuleNotNow,
   onReviewDraft,
   onDismissDraft,
   onSlower,
+  onAskMore,
+  onGone,
 }: {
   item: Item;
   onCite: (c: Citation) => void;
   onRetry: (text: string, messageId?: string) => void;
   onSlower: (text: string) => void;
+  /** "Ask for something else" on a proposal: the user says what in the message field. */
+  onAskMore: () => void;
+  /** A card went away with its button: the focus stays with the messages. */
+  onGone: () => void;
   disabled: boolean;
   onEdit: (s: Session) => void;
   onUndone: (s: Session) => void;
@@ -1249,6 +1669,8 @@ function Message({
   onDismissChange: (ref: DraftRef, p: PlanChangeProposal) => void;
   onSaveProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => Promise<void>;
   onDismissProfileUpdate: (ref: DraftRef, u: ProfileUpdate) => void;
+  onSaveNote: (ref: DraftRef, p: NoteProposal, text: string) => Promise<void>;
+  onDismissNote: (ref: DraftRef) => void;
   onRuleDecided: (ref: DraftRef, p: RuleProposal, decision: RuleDecision) => void;
   onRuleNotNow: (ref: DraftRef) => void;
   onReviewDraft: (ref: DraftRef, d: Draft) => void;
@@ -1257,7 +1679,7 @@ function Message({
   if (item.role === "user") {
     return (
       <div className="flex justify-end">
-        <p {...SENSITIVE} className="max-w-[85%] rounded-lg rounded-br-sm bg-sunken px-4 py-3 whitespace-pre-wrap">
+        <p {...SENSITIVE} className="max-w-[85%] rounded-bubble bg-accent-soft px-4 py-3 whitespace-pre-wrap [overflow-wrap:anywhere] sm:max-w-[28rem]">
           <span className="sr-only">You: </span>
           {item.text}
         </p>
@@ -1271,7 +1693,7 @@ function Message({
     return (
       <div>
         <ChatNote>{item.text}</ChatNote>
-        <Button variant="ghost" className="-ml-3" onClick={() => onRetry(item.retry, item.messageId)} disabled={disabled}>
+        <Button variant="text" className="-ml-3" onClick={() => onRetry(item.retry, item.messageId)} disabled={disabled}>
           Send again
         </Button>
       </div>
@@ -1279,15 +1701,15 @@ function Message({
   }
   if (item.role === "error") {
     return (
-      <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm">
-        <p className="font-bold text-danger">
+      <div role="alert" className="rounded-md bg-danger-soft p-4">
+        <p className="font-semibold text-danger">
           {item.offline ? "Can't reach the backend" : "That didn't go through"}
         </p>
         <p className="mt-1 text-ink-muted">
           {item.offline ? <OfflineHint /> : item.text}
         </p>
-        <p {...SENSITIVE} className="mt-2 truncate text-ink">&ldquo;{item.retry}&rdquo;</p>
-        <Button className="mt-3 -ml-1" onClick={() => onRetry(item.retry, item.messageId)} disabled={disabled}>
+        <p {...SENSITIVE} className="mt-2 line-clamp-2 text-ink [overflow-wrap:anywhere]">&ldquo;{item.retry}&rdquo;</p>
+        <Button variant="outline" className="mt-3" onClick={() => onRetry(item.retry, item.messageId)} disabled={disabled}>
           Send again
         </Button>
       </div>
@@ -1319,19 +1741,22 @@ function Message({
       {item.drafts
         ?.filter((d) => d.status === "open")
         .map(({ key, draft }) => {
-          const ref = { itemId: item.id, key };
+          const ref = cardRef(item, "drafts", key);
           return (
             <DraftCard
               key={key}
               draft={draft}
               onSave={() => onSaveDraft(ref, draft)}
               onReview={() => onReviewDraft(ref, draft)}
-              onDismiss={() => onDismissDraft(ref, draft)}
+              onDismiss={() => {
+                onDismissDraft(ref, draft);
+                onGone();
+              }}
             />
           );
         })}
       {item.profileUpdates?.map(({ key, update, status }) => {
-        const ref = { itemId: item.id, key };
+        const ref = cardRef(item, "profile_updates", key);
         if (status === "closed") return <Answered key={key} what="profile change" label={profileChange(update)} />;
         return (
           <ProfileUpdateCard
@@ -1339,17 +1764,36 @@ function Message({
             update={update}
             status={status}
             onSave={() => onSaveProfileUpdate(ref, update)}
-            onDismiss={() => onDismissProfileUpdate(ref, update)}
+            onDismiss={() => {
+              onDismissProfileUpdate(ref, update);
+              onGone();
+            }}
+          />
+        );
+      })}
+      {item.notes?.map(({ key, proposal, status }) => {
+        const ref = cardRef(item, "note_proposals", key);
+        if (status === "closed") return <Answered key={key} what="suggested note" label={proposal.note.text} />;
+        return (
+          <NoteProposalCard
+            key={key}
+            proposal={proposal}
+            status={status}
+            onSave={(text) => onSaveNote(ref, proposal, text)}
+            onDismiss={() => {
+              onDismissNote(ref);
+              onGone();
+            }}
           />
         );
       })}
       {item.ruleProposals?.map(({ key, proposal, closed, settled }) =>
         settled ? (
-          <Answered key={key} what="rule source" label={`${proposal.code}: ${proposal.cite}`} />
+          <Answered key={key} what="rule source" label={`${ruleName(proposal.code)}: ${proposal.cite}`} />
         ) : closed ? (
           <p key={key} className="min-w-0 text-sm text-ink-muted">
-            {proposal.code} source left for later.{" "}
-            <Link href="/you/rules" className="inline-flex min-h-11 items-center font-bold text-accent underline-offset-2 hover:underline">
+            {ruleName(proposal.code)}: source left for later.{" "}
+            <Link href="/you/rules" className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline">
               Plan rules
             </Link>
           </p>
@@ -1359,12 +1803,12 @@ function Message({
             proposal={proposal}
             inChat
             onNotNow={() => onRuleNotNow({ itemId: item.id, key })}
-            onDecided={(updated, decision) => onRuleDecided({ itemId: item.id, key }, updated, decision)}
+            onDecided={(updated, decision) => onRuleDecided(cardRef(item, "rule_proposals", key), updated, decision)}
           />
         ),
       )}
       {item.proposals?.map(({ key, proposal, status }) => {
-        const ref = { itemId: item.id, key };
+        const ref = cardRef(item, "proposals", key);
         if (status === "closed") return <Answered key={key} what="proposed plan" label={proposal.plan.name} />;
         return (
           <PlanProposalCard
@@ -1372,7 +1816,11 @@ function Message({
             proposal={proposal}
             status={status}
             onAccept={() => onAcceptProposal(ref, proposal)}
-            onDismiss={() => onDismissProposal(ref, proposal)}
+            onDismiss={() => {
+              onDismissProposal(ref, proposal);
+              onGone();
+            }}
+            onAskMore={onAskMore}
             onView={() => handProposalToPreview(ref, proposal)}
             onCite={onCite}
             onSlower={() => onSlower("Make the slower version of this plan.")}
@@ -1381,7 +1829,7 @@ function Message({
         );
       })}
       {item.changes?.map(({ key, proposal, status, applied }) => {
-        const ref = { itemId: item.id, key };
+        const ref = cardRef(item, "change_proposals", key);
         if (status === "closed") return <Answered key={key} what="plan change" label={proposal.plan.name} />;
         return (
           <PlanChangeCard
@@ -1390,7 +1838,11 @@ function Message({
             status={status}
             applied={applied}
             onAccept={(indexes) => onAcceptChange(ref, proposal, indexes)}
-            onDismiss={() => onDismissChange(ref, proposal)}
+            onDismiss={() => {
+              onDismissChange(ref, proposal);
+              onGone();
+            }}
+            onAskMore={onAskMore}
             onCite={onCite}
             onSlower={() => onSlower("Make the slower version of this change.")}
             slowerDisabled={disabled}
@@ -1399,13 +1851,18 @@ function Message({
       })}
       {/* A waiting proposal carried over from an earlier chat has no text of its own. */}
       {item.text && (
-        <div {...SENSITIVE} className="max-w-[92%] leading-relaxed">
-          <span className="sr-only">Coach: </span>
-          <Markdown
-            text={item.text}
-            cite={(id) => <CitationChip citation={chipFor(id, item.citations)} onOpen={onCite} />}
-          />
-        </div>
+        <>
+          <div {...SENSITIVE} data-answer-text="" className="leading-relaxed [overflow-wrap:anywhere]">
+            <span className="sr-only">Coach: </span>
+            {/* A card leads its message: then the words over or under it stay normal. */}
+            <Markdown
+              lead={!hasCards(item)}
+              text={item.text}
+              cite={(id) => <CitationChip citation={chipFor(id, item.citations)} onOpen={onCite} />}
+            />
+          </div>
+          <AnswerSources text={item.text} citations={item.citations} onOpen={onCite} />
+        </>
       )}
     </div>
   );
@@ -1418,23 +1875,20 @@ function Message({
 function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) {
   const { title, text } = limitMessage(limit);
   return (
-    <div role="status" className="rounded-lg border border-line bg-surface p-4 text-sm">
-      <p className="font-bold">{title}</p>
+    <div role="status" className="border-t border-line-strong pt-3">
+      <p className="font-semibold">{title}</p>
       <p className="mt-1 text-ink-muted">{text}</p>
-      <p {...SENSITIVE} className="mt-2 truncate text-ink">&ldquo;{message}&rdquo;</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link
-          href="/log"
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-control px-5 text-sm font-bold text-ink transition hover:bg-sunken"
-        >
+      <p {...SENSITIVE} className="mt-2 line-clamp-2 text-ink [overflow-wrap:anywhere]">&ldquo;{message}&rdquo;</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <ButtonLink variant="outline" href="/log">
           Log a session
-        </Link>
+        </ButtonLink>
         {limit.limit === "global_month" && limit.support_url && (
           <a
             href={limit.support_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-bold text-on-accent transition hover:opacity-90"
+            className="inline-flex min-h-11 items-center px-3 font-medium underline decoration-control underline-offset-[5px]"
           >
             {SUPPORT_LABEL}
           </a>
@@ -1447,7 +1901,7 @@ function LimitNotice({ limit, message }: { limit: LimitBody; message: string }) 
 /** While the coach writes: plain words, no blinking dots (DESIGN.md, "Defaults we avoid"). */
 function Thinking() {
   return (
-    <p className="flex h-8 items-center text-sm text-ink-muted" aria-hidden="true">
+    <p className="flex h-8 items-center text-ink-muted" aria-hidden="true">
       Writing a reply
     </p>
   );

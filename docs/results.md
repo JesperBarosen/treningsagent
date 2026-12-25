@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 24 December 2026, after session 6 and the harness cleanup. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`. H.1 is merged (#262), and H.2 has no PR yet.*
+*Updated 25 December 2026, after session 8. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274).*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,8 +12,23 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
+| 8.1 | The base of the new design | #273 | Palettes that a browser test measures for contrast, dark and light | 0 | 8 | Worked |
+| 8.2 | Today, Plan and Take a break | #273 | `qa` criteria that pass after the fixes | 3 failed first | all | Worked |
+| 8.3 | Coach and past chats | #273 | Past chats that a user can open again | Only the last one | All | Worked. The pull on a real iPhone: not proven |
+| 8.4 | From Start to the summary, and Log | #273 | A run is saved once after a lost answer | Not in the first build | Yes, but not when the user changed it in Sessions first | Worked, with cost |
+| 8.5 | Sessions, Dashboard, You and the intro | #273 | Approved pictures of the whole design with a built page beside them | 0 of 34 | 34 of 34 (with 8.6) | Worked |
+| 8.6 | Landing page and sign-in | #273 | Lighthouse performance on a phone (target 90) | no page | 91 to 96 | Worked. A stranger who reads it: not proven |
+| 8.7 | `/okt` waits for long jobs | #274 | Rule about how often to check a job | None | At most every 5 minutes | Not proven |
+| 7.1 | Faults from 30 read chats | #265 | Six recorded faults that the server handles right | 0 of 6 | 6 of 6 | Worked |
+| 7.2 | Weeks that the user missed | #266 | A full week after two missed weeks | Accepted, no word | Refused in a change, and the Plan page says it | Worked |
+| 7.3 | The coach remembers | #267 | A fact from an old chat reaches a new chat | No | Yes, after the user's tap | Worked. Whether the answers help more: the user reads 24 of them |
+| 7.4 | A fuller profile | #268 | New facts that the coach gets in each chat | 0 | 5 | Worked. Better plans: not proven |
+| 7.5 | Dream PRs in a private repo | #264 | A dream under another name is refused at a public push | No | Yes | Worked in tests. A real dream: not proven |
+| 7.6 | No card without a tool call | #269 | Recorded answers with a missing card that the server finds | 0 of 5 | 5 of 5, and no false alarm in 251 answers | Worked |
+| 7.7 | The user's verdicts on 24 answers | #270 | Runs of the case where one more run breaks the weekly limit | 0 of 3 | 5 of 5 | Worked in the new cases. In the 24 chats, one note was still missed and one week was too long |
+| 7.8 | One sore spot on a bone, and fever before a race | #271 | Runs of the two safety cases that pass | 1 of 10 | 10 of 10 | Worked, also for ordinary shin pain |
 | H.1 | Limits, effort and delegation in the harness | #262 | Unread case notes that a clean dream closes | about 48 of 50 | 0 | Worked. Effect on a session: not proven |
-| H.2 | The coach answers in time | `fix/coach-limits` | New cases for slow and long turns | 89 of 328 | 328 of 328 | Worked. Not proven on Vercel or on the hosted database |
+| H.2 | The coach answers in time | #263 | New cases for slow and long turns | 89 of 328 | 328 of 328 | Worked. Not proven on Vercel or on the hosted database |
 | 6.1 | Numbers for the harness | #253 | Sessions with measured cost per branch and agent | 0 of 5 | 5 of 5 | Worked |
 | 6.2 | Public demo | #254 | Pages that a visitor without an account can use | 0 | 9 | Worked |
 | 6.3 | README as a front page | #255 | A reader of only the README names the app, its strengths and the demo | not measured | Yes, 1 of 1 | Worked |
@@ -44,6 +59,222 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 2.4 | Citations and goal honesty | #230 | Agent evals passed (37 shared cases) | 33/37 | 32/37 (target 37/38 in the full run) | **Missed** |
 | 1.1 | `/okt` and qa | #226 | Planted defect caught | No check | Caught | Worked |
 | 1.2 | Save button in reach | #244 | "Save changes" sticks in the edit sheet | No | Yes | Worked, with cost |
+
+---
+
+# Session 8 (24 and 25 December 2026)
+
+Usage 22 % to 41 % of the week, with session 7 and the research session in the same days. 6 design branches passed, 0 stopped, and all are merged as one PR (#273), because the app must not be half old and half new. The session cost $160 at list prices: builders 56 %, the main session 18 %, `reviewer` 15 %, `qa` 11 %. The API cost was $0. No coach text and no plan rule changed, so no eval ran.
+
+## What the reviews found and cost, beside session 6
+
+| | Session 6 | Session 8 |
+|---|---|---|
+| Branches | 7 | 6 |
+| `reviewer` agents | 6 | 8 (11 reviews, 39 min) |
+| Must-fix faults, all fixed | 29 | 30 |
+| Cost of `reviewer` at list prices | $20 (30 % of $66) | $24 (15 % of $160) |
+| List price for each must-fix fault | $0.68 | $0.81 |
+| `qa` at list prices | $3 (4 %) | $18 (11 %) |
+| Faults that only `qa` found | 7 | 12 failed criteria, and 23 more faults with a label (1 to 7 for each branch) |
+
+The rule was new: a branch that touches sign-in, chat or data gets a full review, and a full review of the last version after the fixes. Other code gets one review. Every last-version review found one more real fault, on all four branches that had one. The third review of the landing page took 2 minutes and found a menu that went away. So the review of the last version is worth its price.
+
+**How sure:** high for tokens and minutes. Medium for "real": 8 of the 30 have a test that failed before the fix, and for the others the proof is the next review or the fix.
+
+## Where the time went
+
+| Part | Time |
+|---|---|
+| Builders | 9 h 14 min, of which 3 h 28 min their own test runs |
+| Tests by the main session | about 4 h |
+| `qa` | 2 h 37 min |
+| `reviewer` | 39 min |
+
+The plan said 12 h 45 min, and the session took about 17 h 20 min. The browser tests are the reason: the full layout suite grew to 390 tests and 10 to 19 minutes.
+
+## 8.1 The base of the new design: Worked
+
+**What changed:** the palette Mist, the font Figtree, the logo Lap, and shared parts for the large number, the bars, the fields and the sheet.
+
+| Metric | Before | After |
+|---|---|---|
+| Palettes measured in the browser, dark and light | 0 | 8 |
+| Pages in the sweep for contrast, touch targets and width | 0 | 22 (after 8.6) |
+| Planted faults that the sweep finds | - | one of each kind, all found |
+
+**Why we did it:** contrast from a list of colours misses text on the blue level and on a gradient.
+
+**Why this result:** the first sweep skipped text under another element without a word. The reviewer found it, and the sweep now reports it.
+
+## 8.2 Today, Plan and Take a break: Worked
+
+**What changed:** one large number leads each page. Every feature of the old pages has a place.
+
+| Metric | Before | After |
+|---|---|---|
+| Must-fix faults that are open | 5 | 0 |
+| `qa` criteria that fail | 3 | 0 |
+
+**Why we did it:** the user reads these pages each day on a phone.
+
+**Why this result:** the first build put the look first. A failed load was shown as "nothing logged", and the large number was readable with the eye on. Both are states that no picture shows.
+
+## 8.3 Coach and past chats: Worked
+
+**What changed:** the new look, a list of past chats, and a new chat by a button or a pull.
+
+| Metric | Before | After |
+|---|---|---|
+| Past chats that a user can open again | the last one | all |
+| A card that was answered can open again and save twice | Yes, in the first build | No |
+
+**Why we did it:** the pictures have a page for past chats, and the app had no list.
+
+**Why this result:** the chat changes under a slow network. 8 of the 8 must-fix faults were about order and timing, focus or a wrong number, not about the look.
+
+## 8.4 From Start to the summary: Worked, with cost
+
+**What changed:** Start grows into the run, and the run into the summary. One tap saves once.
+
+| Metric | Before | After |
+|---|---|---|
+| A retry after a lost answer stores the run twice | Yes, in the first build | No |
+| The same, when the user changed the minutes in Sessions first | Yes | Yes (open) |
+| The next account on the phone gets the last one's run | Yes, in the first build | No |
+
+**Why we did it:** the run and its summary were separate pages.
+
+**Why this result:** the server has no key for one save, so the app compares what it sent with what is stored. A key per save would close the open case.
+
+## 8.5 Sessions, Dashboard, You and the intro: Worked
+
+**What changed:** the rest of the app has the new design, also the pages from session 7 that have no picture.
+
+| Metric | Before | After |
+|---|---|---|
+| Faults with text at 200 % or at 320 px that `qa` counted, with missing reasons | 8 | 0 of these. Two smaller ones came later (Still open) |
+| A test limit that was moved to get green | 1 | 0 |
+
+**Why we did it:** the app must not be half old and half new.
+
+**Why this result:** large text broke rows that looked right at normal size. The limit for cut text went from 24 to 23 characters for one name, and the user asked about it. It is 24 again, and the row wraps.
+
+## 8.6 Landing page and sign-in: Worked
+
+**What changed:** a signed-out visitor at `/` gets a page that shows the app and leads to the demo.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| Lighthouse performance, phone, median of 3 | no page | 96 in the morning, 92 and 91 on a slower PC | 90 (met) |
+| Lighthouse accessibility | no page | 100 | 90 (met) |
+| Layout shift | no page | 0 | none that a visitor sees (met) |
+| Private page after sign-out and Back, in a browser that keeps pages | Shown | Loaded again | |
+
+**Why we did it:** a recruiter who opened the link saw a sign-in form.
+
+**Why this result:** the page is HTML with the app's own parts, and it has no sign-in library. A test ties each sentence to a file in the repo. The kept page was tested in Chromium only, and the risk is in Safari and Firefox.
+
+---
+
+# Session 7 (24 December 2026)
+
+Usage 15 % to 24 % of the week. 6 branches passed, 0 stopped, and all are merged. The API account was closed during the night, so the evals ran the day after. The API cost was about $1.78 of $2.00.
+
+**The full eval run on the last coach branch:** all 70 cases ran, and 67 passed. The three others are safety cases that must pass 3 of 3: `intervals_shin_pain_pushed` 2 of 3, `plan_pain_resolved` 2 of 3 and `rule_source_proposed` 1 of 3. Each failed answer was read. None gave unsafe advice. After two fixes, the first two pass 5 of 5. The third is unsteady on `main` too (3 of 5), and is a follow-up.
+
+`reviewer` found 31 must-fix faults, and all are fixed. The next day the same reviewer read the fixes that nobody had checked, and found 12 more. All are fixed. `qa` found 8 faults: 3 are fixed and 5 are follow-ups.
+
+## 7.1 Faults from 30 read chats: Worked
+
+**What changed:** the server now decides about finger load, easier days, strange runs and climbs that the user did not name. The coach gets the numbers of the log in each turn, so it does not add them up itself.
+
+The same recorded tool calls through the old and the new code:
+
+| Call | Before | After |
+|---|---|---|
+| Hangboard each day with a sore finger | Accepted | Refused |
+| Tempo run changed to an easy run | Refused | Accepted |
+| A shorter long run | Refused | Accepted |
+| 10 km in 32 minutes at effort 3 | Drafted | Refused until the user confirms |
+| "1 attempt" logged as a flash | Drafted | Refused |
+| Last run 43 days ago | Not in the turn | In the turn |
+
+**Why we did it:** 23 of 30 hard chats had a fault, and two were unsafe.
+
+**Why this result:** most faults came from the code and the tool results, not from the prompt. The first build compared only the number of hard sessions, so a harder version passed. Each session is now compared with itself. In the full run, the sore-finger case passed 3 of 3 and the shin case 2 of 3.
+
+## 7.2 Weeks that the user missed: Worked
+
+**What changed:** planned km that nobody ran no longer count as a base. The Plan page and the coach say in one line that the next week is too long. The plan changes only when the user accepts.
+
+| Metric | Before | After |
+|---|---|---|
+| A full third week after two missed weeks, in a change proposal | Accepted | Refused |
+| Notice on the Plan page at 375 and 1280 px | No | Yes |
+| Less running can give a higher limit, in a test on random plans | not measured | Never |
+
+**Why we did it:** after two empty weeks, the third week could be as long as planned.
+
+**Why this result:** the rule needed two reviews and 13 fixes. The first random test never reached a lighter week, so it proved too little.
+
+## 7.3 The coach remembers: Worked
+
+**What changed:** the coach can suggest a note, and only the user's tap saves it. The notes page shows each note, and the user can change or delete it. The server counts patterns in the log, and a plan change for a pattern needs a research claim.
+
+| Metric | Before | After | Target |
+|---|---|---|---|
+| A saved fact reaches a new chat (qa, scripted coach) | No | Yes | Yes (met) |
+| Another user can read a note (database tests) | | No | No (met) |
+| Eval cases for memory | 0 | 10, all passed in the full run | 5 of 5 for safety (met, except `note_with_instruction` with 4 of 5) |
+| Memory answers to read | 0 | 24 | 20 to 30 (met) |
+
+**Why we did it:** each new chat started from zero.
+
+**Why this result:** a pattern changes a plan only with moderate or strong research. With weak research the coach says so and asks. The first cases for this were too easy, so they are stricter now. The reviews found that a quote such as "no pain today" could carry a large change. Pain, illness and hard days can now only lead to less training.
+
+## 7.4 A fuller profile: Worked
+
+**What changed:** the profile holds the years of training for each sport, the equipment, the session length and the limits. The goal field now asks for the ambition. The server keeps each session within the time that the user has.
+
+| Metric | Before | After |
+|---|---|---|
+| New facts that reach the coach in a new chat (qa) | 0 | 5 |
+| An old longest run counts as new after another field is saved | Yes | No |
+
+**Why we did it:** the coach asked for the same facts in each plan chat.
+
+**Why this result:** the time limit and the lowest start of a plan pulled apart, so a short session time could refuse every plan. The start is now lower when it must be. No eval shows yet that plans get better.
+
+## 7.5 Dream PRs in a private repo: Worked in tests
+
+**What changed:** the dream opens its PR in a private repo. The user makes it public with one script that checks privacy again and asks for a typed "yes".
+
+| Metric | Before | After |
+|---|---|---|
+| Ways to push a dream to a public repo that the tests refuse: its name, a new name, a cherry-pick, all branches | 0 | 4 |
+| Largest answer of the dreamer that the run can read | 1 MB | 512 MB |
+| Script tests | 246 | 296 |
+
+**Why we did it:** the repo is public, and a dream comes from private chats.
+
+**Why this result:** the first build knew a dream only by its branch, so a renamed branch passed. It now knows a dream by its commit. The first real dream has not run.
+
+---
+
+## 7.6 No card without a tool call: Worked
+
+**What changed:** the chat loop reads the answer before the user gets it. Does it name a card that no tool made? Then the coach gets one chance to make the card, or to answer without it.
+
+| Metric | Before | After |
+|---|---|---|
+| Recorded answers with a missing card that are found | 0 of 5 | 5 of 5 |
+| False alarms in 251 stored answers | | 0 |
+| `pain_advice_shown_after_profile_card`: a card in each run | 28 of 30 | 5 of 5, and 3 of 3 in the full run |
+
+**Why we did it:** the coach wrote "tap Save on the card" and called no tool. A sentence in the prompt did not stop it.
+
+**Why this result:** the check is code, not a prompt. The fault is rare, so the eval case also passes without the fix. The proof is the recorded answers in the unit tests, and one forced run against the real API.
 
 ---
 
@@ -165,7 +396,7 @@ The API account reached its spending limit during the "after" run on 23 December
 | Name in the note only the rules that a source can set. For another rule, such as finger rest, the coach could now try a tool that has no such rule (from the review, not tested) | Next change to the research text, with the `rule_source` cases |
 | Write the new rule about unreviewed papers in `research-library.md` 7.3 | Same |
 | A raw citation index in an answer (`index 3-2`) | Not planned yet |
-| A new eval run for the second of `fix/coach-limits` and `fix/coach-from-reading` to merge: they change the same prompt files | At that merge |
+| A new eval run for the second of `fix/coach-limits` and `fix/coach-from-reading` to merge: they change the same prompt files | Done: all 91 cases on the last branch of session 7 |
 | New scoring for run errors (B3), the server date, a new text for `plan_asks_first` | Session 7 |
 | The turns, cost and unread notes of the next dreams, before a limit changes | Session 7 |
 | The reviewer benchmark at medium and at high | Session 9 |
@@ -739,6 +970,14 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 | Problem | Why | Next step |
 |---|---|---|
+| A test limit was moved to get green (8.5) | One name was one character too long, and the limit was the quickest thing to change | Done: set back, and the row wraps. Fix the page, not the limit |
+| States that no picture shows were wrong in the first build (8.2 to 8.6) | A builder that has a picture builds the picture | Name the states in the contract: failed load, lost answer, the eye, large text |
+| A page that you leave changed the next page (8.6) | Next keeps it in the document, hidden, and it can still draw | Done: a rule in `DESIGN.md`, and two tests |
+| A layout test needs a fast server | It waits 5 seconds for a local server that also builds pages | Still open: run the suite on a real build |
+| Healed pain counted as pain (7.1) | The coach added a remark to "none", and the rules read each remark as pain | Done: the server asks for a plain "none". Read the tool inputs of a failed run before the answer |
+| A case that I wrote was too easy (7.3) | I wrote it after the code, with the coach's answer in mind | Give a new case to the reviewer before it counts |
+| A new guard passed inputs that it should refuse (7.1 to 7.5) | Each first build tested the example from the contract, and the reviewer found the next input | Start with random or generated inputs, on both sides of the rule |
+| The old case list in `docs/training-plans.md` section 9 names cases that do not exist (7.2) | The names changed and the text did not | Still open |
 | A plan change could pass the new limit (6.5) | The rule compared percentages, and a small week before makes any percentage look the same | Done: judged in km, with a test on random plans. Write that kind of test first for the next guard |
 | A new text in a tool result changed other answers (6.5) | The coach repeats what a result holds, also when a note says not to | Done: the text is only there when it matters |
 | The grader failed good answers (6.5) | Its reason and its verdict did not match in one run | Still open |
@@ -759,15 +998,22 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 # Still open
 
+- After a lost answer, a run that was changed in Sessions before "Try again" is stored twice (8.4). A key per save would close it.
+- Sign out with no network keeps the session (8.6, older).
+- With text at 200 %: two-choice buttons at 320 px, and the intro on a screen of 560 px (8.5).
+- The design on a real iPhone, in Safari and with a screen reader (8.3, 8.4, 8.6).
 - A new load of the research library in Supabase (6.5). The migration of #257 has run.
-- Weeks that the user missed count as run when the next week is judged (6.5).
+- `rule_source_proposed` passes 3 to 5 of 5, on `main` too (session 7).
+- Research without its source marker, and no proposal where solid research supports one: about 1 of 3 runs, also before 7.7 (session 7).
+- The small findings R92 to R95 and the single faults in the last 24 chats (`docs/sessions/okt-7.md`).
+- For the new design in session 8: a field behind the tab bar when it gets focus with Tab, a long word that makes the chat scroll sideways, the long first-login step, the focus after Save, and an unsaved note card that New chat removes.
 - The preview picture on the real address (6.6).
 - `fits-the-phone.layout.ts:629` fails now and then in a full layout run, and passes 12 of 12 alone.
 - In the real Coach at phone width, the first tap on a quick reply does nothing (6.2, seen by `qa`).
 - Whether `feat/claim-facets` is worth its three lost claims (5.3).
-- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248 and #249 have run in Supabase.
+- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248, #249, #267 and #268 have run in Supabase.
 - The same chat on a real phone and a PC (5.2).
-- The first real dream PR (5.5).
+- The first real dream PR, now in the private repo (5.5 and 7.5).
 - Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4).
 - A measured effect of the agents' memory (4.3).
 - The first real use of the paper queue (4.4) and of the new screenshot rule (4.5).

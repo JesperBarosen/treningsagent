@@ -24,6 +24,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 const { TabBar } = await import("@/components/nav");
 const { PageHeader } = await import("@/components/page-header");
 const { YouView } = await import("@/app/you/you-view");
+const { AccountView } = await import("@/app/account/account-view");
 const { LogShortcuts, takeRepeatIntent } = await import("@/components/log-shortcuts");
 const { LogView } = await import("@/app/log/log-view");
 
@@ -40,11 +41,11 @@ beforeEach(() => {
 describe("the tab bar (N3)", () => {
   it("has five tabs: Today first (the start page), Plan, Coach, Sessions and You (#183)", () => {
     render(<TabBar />);
-    const tabs = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
+    const tabs = within(within(screen.getByRole("navigation", { name: "Main" })).getByRole("list")).getAllByRole("link");
     expect(tabs.map((t) => t.textContent)).toEqual(["Today", "Plan", "Coach", "Sessions", "You"]);
     expect(tabs.map((t) => t.getAttribute("href"))).toEqual(["/", "/plan", "/coach", "/sessions", "/you"]);
-    for (const t of tabs) expect(t).toHaveClass("h-(--tab-bar-h)"); // 3.5rem = 56 px tall, above 44 (tests/iphone-css.test.ts)
-    expect(within(tabs[2]).getByTestId("coach-orb-mark")).toBeInTheDocument();
+    for (const t of tabs) expect(t).toHaveClass("h-(--tab-bar-h)"); // 60 px tall, above 44 (tests/iphone-css.test.ts)
+    for (const t of tabs) expect(t.querySelector("svg")).toBeNull(); // words only
     expect(tabs[0]).toHaveAttribute("aria-current", "page");
   });
 
@@ -55,18 +56,30 @@ describe("the tab bar (N3)", () => {
     expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current");
   });
 
-  it("floats on glass, with no tinted capsule behind the current tab, and replays nothing on a re-tap", () => {
+  it("marks You on the pages that open from it and go back to it", () => {
+    for (const path of ["/dashboard", "/account", "/gyms", "/templates", "/exercises"]) {
+      nav.pathname = path;
+      const { unmount } = render(<TabBar />);
+      expect(screen.getByRole("link", { name: "You" }), path).toHaveAttribute("aria-current", "page");
+      unmount();
+    }
+  });
+
+  it("is solid, with a line over the current page and no tinted capsule behind it", () => {
     render(<TabBar />);
     const bar = screen.getByRole("navigation", { name: "Main" });
-    expect(bar).toHaveClass("glass");
+    expect(bar).toHaveClass("bg-canvas");
+    expect(screen.getByRole("link", { name: "Today" })).toHaveClass("aria-[current=page]:border-ink");
     expect(bar.innerHTML).not.toContain("bg-accent-soft");
     expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("onclick");
   });
 
-  it("shows at every width: there is no top bar, so it is the navigation on a desktop too", () => {
+  it("is one menu at every width: at the bottom of a phone, at the top of a wide screen beside the logo", () => {
     render(<TabBar />);
     const bar = screen.getByRole("navigation", { name: "Main" });
-    expect(bar.className).not.toMatch(/md:hidden/);
+    expect(bar.className).not.toMatch(/(^|\s)md:hidden/);
+    expect(bar).toHaveClass("fixed", "bottom-0", "md:static");
+    expect(within(bar).getByText("treningsagent")).toHaveClass("max-md:hidden");
   });
 
   it("is not shown on the sign-in page", () => {
@@ -92,16 +105,21 @@ describe("no top bar (fix/you-subpages-style)", () => {
 });
 
 describe("the You page", () => {
-  it("has the theme switch, a way to Account, and Sign out in thumb reach", async () => {
+  it("leads to Colours, with light or dark, and to Account, with Sign out in thumb reach", async () => {
     const user = userEvent.setup();
-    render(<YouView />);
-    expect(screen.getByRole("button", { name: /^Switch/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Account/ })).toHaveAttribute("href", "/account");
+    const { unmount } = render(<YouView />);
+    expect(screen.getByRole("link", { name: /^Colours/ })).toHaveAttribute("href", "/you/colours");
+    expect(screen.getByRole("link", { name: /^Account/ })).toHaveAttribute("href", "/account");
+    unmount();
+    render(<AccountView />);
     const signOut = screen.getByRole("button", { name: "Sign out" });
-    expect(signOut).toHaveClass("min-h-11", "text-ink-muted"); // plain muted text, alone at the bottom
+    expect(signOut).toHaveClass("min-h-12", "w-full"); // outlined, last on the page
+    const replace = vi.fn();
+    vi.stubGlobal("location", { ...window.location, origin: "http://localhost:3000", replace });
     await user.click(signOut);
     expect(auth.signOut).toHaveBeenCalled();
-    expect(nav.replace).toHaveBeenCalledWith("/sign-in");
+    expect(replace).toHaveBeenCalledWith("http://localhost:3000/sign-in");
+    vi.unstubAllGlobals();
   });
 });
 
@@ -131,7 +149,7 @@ describe("the Coach log shortcuts", () => {
     document.body.innerHTML = "";
 
     render(<LogView />);
-    expect(await screen.findByLabelText(/duration/i)).toHaveValue(31);
+    expect(await screen.findByLabelText("Time (min)")).toHaveValue("31");
     expect(takeRepeatIntent()).toBe(false); // used once
   });
 });

@@ -3,18 +3,15 @@
 // globals.css uses to pick the light or dark tokens. System stores nothing
 // and sets no attribute, so the prefers-color-scheme media query decides.
 
-// The switch in the top bar only toggles Light and Dark. Until it is first
-// tapped nothing is stored ("system"), and the OS setting decides.
+import { DEFAULT_PALETTE, PALETTE_TOP, paintBrowserBar } from "./palettes";
 
 export type Theme = "system" | "light" | "dark";
-export type Appearance = "light" | "dark";
 
 export const THEME_KEY = "treningsagent.theme";
-const DARK_QUERY = "(prefers-color-scheme: dark)";
 const CHANGE_EVENT = "treningsagent:theme";
 
-/** The --canvas colour of each theme, used for the browser's theme-color. */
-export const THEME_COLORS = { light: "#f6f3ef", dark: "#121010" } as const;
+/** The browser's theme-color with the default palette; lib/palettes.ts has the others. */
+export const THEME_COLORS = PALETTE_TOP[DEFAULT_PALETTE];
 
 const isExplicit = (t: unknown): t is "light" | "dark" => t === "light" || t === "dark";
 
@@ -29,20 +26,16 @@ export function readTheme(): Theme {
 }
 
 /** Sets data-theme on <html> and keeps the theme-color metas in step: an
- *  explicit theme gives every meta that theme's colour; System restores each
- *  meta to the colour for its own (prefers-color-scheme) media query. */
+ *  explicit theme gives every meta that theme's colour; System gives each meta
+ *  the colour for its own (prefers-color-scheme) media query. */
 export function applyTheme(theme: Theme, doc: Document = document): void {
   const root = doc.documentElement;
   if (isExplicit(theme)) root.setAttribute("data-theme", theme);
   else root.removeAttribute("data-theme");
-
-  doc.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
-    const forDark = (meta.getAttribute("media") ?? "").includes("dark");
-    meta.content = isExplicit(theme) ? THEME_COLORS[theme] : THEME_COLORS[forDark ? "dark" : "light"];
-  });
+  paintBrowserBar(doc);
 }
 
-/** Saves and applies a choice, and tells the switch (and other tabs) about it. */
+/** Saves and applies a choice, and tells the choice on You → Colours (and other tabs) about it. */
 export function saveTheme(theme: Theme): void {
   try {
     if (isExplicit(theme)) localStorage.setItem(THEME_KEY, theme);
@@ -52,40 +45,18 @@ export function saveTheme(theme: Theme): void {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-function osPrefersDark(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches;
-}
-
-/** What the page shows now: the saved choice, else the OS setting. */
-export function currentAppearance(): Appearance {
-  const saved = readTheme();
-  if (isExplicit(saved)) return saved;
-  return osPrefersDark() ? "dark" : "light";
-}
-
-/** One tap on the switch: save the opposite of what is shown now. */
-export function toggleTheme(): Appearance {
-  const next: Appearance = currentAppearance() === "dark" ? "light" : "dark";
-  saveTheme(next);
-  return next;
-}
-
-/** For useSyncExternalStore: a change here, in another tab, or in the OS setting
- *  (which only matters while nothing is saved). */
+/** For useSyncExternalStore: a change here or in another tab. */
 export function subscribeTheme(onChange: () => void): () => void {
   const onStorage = (e: StorageEvent) => {
     if (e.key !== THEME_KEY && e.key !== null) return;
     applyTheme(readTheme());
     onChange();
   };
-  const media = typeof window.matchMedia === "function" ? window.matchMedia(DARK_QUERY) : null;
   window.addEventListener(CHANGE_EVENT, onChange);
   window.addEventListener("storage", onStorage);
-  media?.addEventListener?.("change", onChange);
   return () => {
     window.removeEventListener(CHANGE_EVENT, onChange);
     window.removeEventListener("storage", onStorage);
-    media?.removeEventListener?.("change", onChange);
   };
 }
 

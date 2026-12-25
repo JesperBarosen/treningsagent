@@ -2,7 +2,8 @@
 
     cd backend && python -m evals.explore run <name> [--budget 0.38] [--drafts batch-3]
     cd backend && python -m evals.explore show <name> [chat id ...]
-    cd backend && python -m evals.explore set <name> --base <set> [--passes 6] [--drop <chat id> ...]
+    cd backend && python -m evals.explore set <name> [--base <set>] [--passes 6] [--drop <chat id> ...]
+    cd backend && python -m evals.explore plans <name>
     cd backend && python -m evals.explore clean <name>
 
 The chats are in evals/explore/<name>.json: made-up users, each with a log and
@@ -13,19 +14,25 @@ prompt and tools, and keeps the user and the chat until `clean`. So you read
 the answers, write the next message as that user would, and run again. The
 file then holds the whole chat, and a new name plays it from the start.
 
-    {"id", "seed": {"runs": [[days ago, km, min, effort, notes?]],
+    {"id", "repeat"?, "seed": {"runs": [[days ago, km, min, effort, notes or planned effort?]],
                     "climbing": [[days ago, min, effort, "blue blue purple-"]],
                     ...the other keys of an eval seed},
      "messages": ["text", {"tap": "save" | "accept" | "dismiss", "text": "..."}]}
 
-A purple- is a try, not a send. {today}, {day-N}, {day+N}, {week+N} (this
+`repeat`: 3 plays the chat three times, as id-1 to id-3. What the user saves as
+a note is there in the next turn. A purple- is a try, not a send. {today}, {day-N}, {day+N}, {week+N} (this
 week's Monday) and {monday+N} (next Monday) become dates. A tap answers the
 cards of the turn before it, through the code the app's endpoints call.
 
 `set` makes a reading set (evals/reader.py): these chats, every transcript of
 the base set that did not pass, and --passes random ones that did. Each needs a
 line in suspicions.json (what may be wrong, or "nothing found"), which the
-page shows only after the reader's own note.
+page shows only after the reader's own note. Without --base the set is these
+chats alone, and needs no such line.
+
+`plans` compares the plans that the chats proposed: days, km and effort, worked
+out in code. Use it for one request in versions that differ in one thing only,
+such as paired-plan (no note, a true, an old and a contradicted one).
 
 Everything a run makes is under evals/transcripts/ (gitignored). It refuses a
 database that is not on this machine. Research is as in the app: the whole
@@ -47,11 +54,13 @@ import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from statistics import mean
 from pathlib import Path
 
 import anthropic
 
 import chat
+import coach_notes
 import db
 import env
 import plans
@@ -120,7 +129,8 @@ def expand_seed(seed: dict) -> dict:
     """The short rows of a chat file as an eval seed (run.seed)."""
     out = {k: v for k, v in seed.items() if k not in ("runs", "climbing")}
     out["running"] = [{"days_ago": r[0], "distance_km": r[1], "duration_min": r[2], "effort": r[3],
-                       **({"notes": r[4]} if len(r) > 4 else {})} for r in seed.get("runs", [])]
+                       **({"notes" if isinstance(r[4], str) else "planned_effort": r[4]} if len(r) > 4 else {})}
+                      for r in seed.get("runs", [])]
     out["climbing"] = [{"days_ago": r[0], "duration_min": r[1], "effort": r[2],
                         "climbs": [{"grade": g.rstrip("-"), "style": "boulder", "sent": not g.endswith("-")}
                                    for g in r[3].split()]} for r in seed.get("climbing", [])]
@@ -131,7 +141,8 @@ def load_chats(name: str, today: date) -> list[dict]:
     path = CHATS / f"{name}.json"
     if not path.exists():
         raise SystemExit(f"error: no chats in {path}")
-    chats = json.loads(fill_dates(path.read_text(encoding="utf-8"), today))
+    chats = [{**c, "id": c["id"] + suffix} for c in json.loads(fill_dates(path.read_text(encoding="utf-8"), today))
+             for suffix in ([f"-{n + 1}" for n in range(c["repeat"])] if "repeat" in c else [""])]
     ids = [c["id"] for c in chats]
     if len(set(ids)) != len(ids):
         raise SystemExit("error: two chats have the same id")
@@ -144,7 +155,7 @@ def _cards(messages: list[dict]) -> list[tuple[str, dict, dict]]:
     out = []
     for c in transcripts.tool_calls(messages[start:], run.result_text):
         if c["name"] in ("draft_session", "propose_program", "propose_plan_change",
-                         "propose_profile_update") and not c["error"]:
+                         "propose_profile_update", "propose_note") and not c["error"]:
             out.append((c["name"], c["input"], json.loads(c["result"])))
     return out
 
@@ -169,10 +180,11 @@ def tap(store, messages: list[dict], what: str) -> list[str]:
     cards = _cards(messages)
     drafts = [c for c in cards if c[0] == "draft_session"]
     others = [c for c in cards if c[0] != "draft_session"]
+    saved = ("propose_profile_update", "propose_note")
     if what == "save":
-        chosen = drafts or [c for c in others if c[0] == "propose_profile_update"][-1:]
+        chosen = drafts or [c for c in others if c[0] in saved][-1:]
     else:
-        chosen = [c for c in others if c[0] != "propose_profile_update"][-1:] if what == "accept" else (drafts or others[-1:])
+        chosen = [c for c in others if c[0] not in saved][-1:] if what == "accept" else (drafts or others[-1:])
     if not chosen:
         raise ValueError(f"no card to {what}")
     notes = []
@@ -199,6 +211,12 @@ def tap(store, messages: list[dict], what: str) -> list[str]:
             accept = result["accept"]
             plans.apply_plan_change(store, result["plan"]["id"], accept["version"], accept["changes"], accept["context"])
             notes.append(f"[User accepted the plan change: {changed} (plan id {result['plan']['id']}). It is saved.]")
+        elif name == "propose_note":
+            if what == "dismiss":
+                notes.append("[User dismissed the note. Nothing was stored.]")
+                continue
+            n = coach_notes.create(store, {**result["note"], "source": "coach"})
+            notes.append(f"[User saved the note (id {n['id']}).]")
         elif what == "dismiss":
             notes.append(f"[User dismissed the profile change: {_profile_text(result['changes'])}. Nothing was stored.]")
         else:
@@ -253,6 +271,7 @@ def play(client, name: str, item: dict, budget: Budget, today: date, library: re
             amount, store = 0.0, None
             try:
                 store = ExploreStore(conn, state["user"], library)  # a new one for each turn, as each request in the app
+                store._note_rows = state.get("notes", [])  # in memory (run.MemoryNotes), so kept with the chat
                 if not state["seeded"]:
                     _save(path, state)  # before the rows, so clean finds the user
                     run.seed(store, expand_seed(item["seed"]), today)
@@ -270,6 +289,8 @@ def play(client, name: str, item: dict, budget: Budget, today: date, library: re
                 amount = sum(run.cost(c) or 0 for c in store.calls) if store else 0.0
                 budget.end(amount)
                 state["cost"] += amount
+                if store:
+                    state["notes"] = store.coach_notes()
                 _save(path, state)
         return "ok"
     finally:
@@ -348,23 +369,48 @@ def mix(new: list[dict], base: list[dict], passes: int, seed: str) -> list[dict]
     return chosen
 
 
-def make_set(name: str, base: str, passes: int, drop: list[str]) -> int:
+def proposed_plans(messages: list[dict]) -> list[dict]:
+    """The plans propose_program accepted in these messages, as numbers."""
+    out = []
+    for c in transcripts.tool_calls(messages, run.result_text):
+        if c["name"] != "propose_program" or c["error"]:
+            continue
+        result = json.loads(c["result"])
+        sessions = result["accept"]["sessions"]
+        efforts = [s["target"]["effort"] for s in sessions if s.get("target", {}).get("effort") is not None]
+        out.append({"days": " ".join(d[:3] for d in plans.WEEKDAYS if d in {plans.weekday(s["date"]).lower() for s in sessions}),
+                    "sessions": len(sessions), "weekly_km": result["plan"]["weekly_running_km"],
+                    "effort": round(mean(efforts), 1) if efforts else None})
+    return out
+
+
+def compare_plans(name: str) -> None:
+    """One line for the last plan each chat proposed, as a table for docs/results.md."""
+    print("| Chat | Days | Sessions | Km a week | Mean effort |\n| --- | --- | --- | --- | --- |")
+    for chat_id, s in states(name).items():
+        p = (proposed_plans(s["messages"]) or [None])[-1]
+        print(f"| {chat_id} | " + ("no plan | | | |" if p is None else
+              f"{p['days']} | {p['sessions']} | {', '.join(f'{km:g}' for km in p['weekly_km'])} | {p['effort']} |"))
+
+
+def make_set(name: str, base: str | None, passes: int, drop: list[str]) -> int:
     where = reader.folder(name)
     if reader.read_notes(where):
         raise SystemExit(f"error: the set {name} has notes; use a new name")
-    base_file = reader.folder(base) / "set.json"
     new = [as_transcript(name, s) for chat_id, s in states(name).items() if chat_id not in drop]
-    chosen = mix(new, json.loads(base_file.read_text(encoding="utf-8")), passes, name)
+    others = json.loads((reader.folder(base) / "set.json").read_text(encoding="utf-8")) if base else []
+    chosen = mix(new, others, passes if base else 0, name)
     path = work_dir(name) / "suspicions.json"
     said = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    missing = [t["id"] for t in chosen if not said.get(t["id"])]
+    missing = [t["id"] for t in chosen if not said.get(t["id"])] if base else []
     if missing:
         print(f"no line in {path} for:\n" + "\n".join(missing))
         return 1
     where.mkdir(parents=True, exist_ok=True)
-    text = json.dumps([{**t, "suspicion": said[t["id"]]} for t in chosen], indent=1, ensure_ascii=False)
+    text = json.dumps([{**t, **({"suspicion": said[t["id"]]} if t["id"] in said else {})} for t in chosen],
+                      indent=1, ensure_ascii=False)
     (where / "set.json").write_text(text + "\n", encoding="utf-8")
-    suspected = sum(said[t["id"]] != "nothing found" for t in chosen)
+    suspected = sum(said.get(t["id"], "nothing found") != "nothing found" for t in chosen)
     print(f"{len(chosen)} transcripts ({len(new)} new), {suspected} with a suspicion: {where / 'set.json'}")
     return 0
 
@@ -392,11 +438,12 @@ def main(argv: list[str]) -> int:
     s = sub.add_parser("show", help="print the chats")
     s.add_argument("--last", action="store_true", help="only the last turn")
     m = sub.add_parser("set", help="make a reading set")
-    m.add_argument("--base", required=True, help="the reading set the other transcripts come from")
+    m.add_argument("--base", help="a reading set to mix other transcripts in from")
     m.add_argument("--passes", type=int, default=6)
     m.add_argument("--drop", nargs="*", default=[], help="chats to leave out")
     c = sub.add_parser("clean", help="delete the made-up users")
-    for p in (r, s, m, c):
+    q = sub.add_parser("plans", help="compare the plans that the chats proposed")
+    for p in (r, s, m, c, q):
         p.add_argument("name")
     s.add_argument("ids", nargs="*")
     args = parser.parse_args(argv)
@@ -406,6 +453,8 @@ def main(argv: list[str]) -> int:
         show(args.name, args.ids, args.last)
     elif args.command == "set":
         return make_set(args.name, args.base, args.passes, args.drop)
+    elif args.command == "plans":
+        compare_plans(args.name)
     else:
         clean(args.name)
     return 0

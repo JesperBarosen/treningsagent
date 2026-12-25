@@ -198,7 +198,8 @@ def test_there_are_four_answers_from_the_apps_own_model():
     for a in found.values():
         assert a["question"] and a["model"].startswith("claude-") and ISO.fullmatch(a["recorded_on"])
         for r in a["responses"]:
-            assert set(r) == set(api.ChatResponse.model_fields)
+            # Recorded before the coach could suggest a note; the next recording has the list.
+            assert set(r) | {"note_proposals"} == set(api.ChatResponse.model_fields)
             assert r["reply"] and r["history"][0]["role"] == "user"
 
 

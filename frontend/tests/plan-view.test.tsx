@@ -1,9 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal, Plan, PlannedSession } from "@/lib/api";
 
-// The Plan view (#118, mockup 2, Q2 variant A and Q7).
+// The Plan view (docs/sessions/okt-8.md, decision 10; #118 and Q7). Its weeks and
+// the actions on a day: plan-weeks.test.tsx.
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/you",
@@ -61,34 +63,54 @@ beforeEach(() => {
 
 const week = () => screen.getByRole("list", { name: /^Week \d/ });
 
-/** Days is the default since #184; these tests are about the Weeks view. */
-async function showWeeks() {
-  await userEvent.click(await screen.findByRole("radio", { name: "Weeks" }));
+/** A day's line opens its session in a sheet; this is one of its buttons or links. */
+async function openDay(title: string) {
+  await userEvent.click(await screen.findByRole("button", { name: new RegExp(title) }));
+  return screen.getByRole("dialog", { name: title });
+}
+async function openWhy(title: string) {
+  await userEvent.click(within(await openDay(title)).getByRole("button", { name: "Why this session?" }));
 }
 
 describe("the Plan view", () => {
-  it("opens Why this session? from a session's title (#171)", async () => {
+  it("opens Why this session? from a day's session (#171)", async () => {
     const user = userEvent.setup();
     render(<PlanView />);
-    await showWeeks();
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("dialog")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Why this session? Easy run" }));
+    await openWhy("Easy run");
     const sheet = screen.getByRole("dialog", { name: "Why this session?" });
     expect(within(sheet).getByText("A run in this week's plan.")).toBeInTheDocument();
     await user.click(within(sheet).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("an open sheet drops a note that was deleted since the page was drawn", async () => {
+    const why = { notes: [{ id: 9, text: "Sleeps badly before night shifts", observed_on: "2026-11-20" }], claims: [] };
+    const page = (mode: "visible" | "hidden") => <Activity mode={mode}><PlanView /></Activity>;
+    api.getPlans.mockResolvedValueOnce({ current: { ...PLAN, sessions: PLAN.sessions.map((s) => ({ ...s, why })) }, plans: [] });
+    const { rerender } = render(page("visible"));
+    await screen.findByRole("heading", { level: 1 });
+    rerender(page("hidden")); // away, where the user deletes the note
+    let answer: (plans: unknown) => void = () => {};
+    api.getPlans.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    rerender(page("visible")); // back, on the old page until the answer comes
+    await openWhy("Easy run");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Sleeps badly");
+    await act(async () => answer({ current: PLAN, plans: [] }));
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Sleeps badly");
+  });
+
   it("shows the plan, its goal and this week, with today highlighted", async () => {
     render(<PlanView />);
     expect(await screen.findByRole("heading", { name: "6 weeks to a red" })).toBeInTheDocument();
-    await showWeeks();
     expect(screen.getByText(/Goal: send a red/)).toBeInTheDocument();
     expect(screen.getByText("5 weeks left")).toBeInTheDocument();
     // Counts up only: done of this week's sessions.
     expect(screen.getByText("1 of 4 this week")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /W1/ })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "W4 · lighter" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Week 1 of 6" })).toBeInTheDocument();
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", expect.stringContaining("this week"));
+    expect(screen.getByRole("rowheader", { name: "week 4, lighter" })).toBeInTheDocument();
     const days = within(week()).getAllByRole("listitem");
     expect(days).toHaveLength(7); // Monday to Sunday, rest days included
     const today = days.find((d) => d.getAttribute("aria-current") === "date")!;
@@ -100,34 +122,22 @@ describe("the Plan view", () => {
   it("links a done session to what was logged, and keeps not done grey, never red (Q7)", async () => {
     render(<PlanView />);
     await screen.findByRole("heading", { name: "6 weeks to a red" });
-    await showWeeks();
-    expect(screen.getByText("Done")).toHaveClass("text-accent");
-    expect(screen.getByRole("link", { name: "Logged: 85 min · effort 8" })).toHaveAttribute("href", "/sessions");
-    const notDone = screen.getByText("Not done");
+    const notDone = screen.getByText(/^Not done/);
     expect(notDone).toHaveClass("text-ink-muted");
-    expect(notDone.className).not.toMatch(/danger|red/);
+    expect(notDone.closest("li")!.innerHTML).not.toMatch(/danger|text-red/);
+    expect(within(week()).getByRole("button", { name: /Limit bouldering, done/ }).querySelector("[data-done]")).not.toBeNull();
+    expect(within(await openDay("Limit bouldering")).getByRole("link", { name: "Logged: 85 min · effort 8" })).toHaveAttribute("href", "/sessions");
     expect(document.body.textContent).not.toMatch(/missed|failed|behind/i);
   });
 
   it("blurs targets in discreet mode but keeps titles and days", async () => {
     render(<PlanView />);
     await screen.findByRole("heading", { name: "6 weeks to a red" });
-    await showWeeks();
-    expect(screen.getByText("90 min · effort 8 · 3 × red")).toHaveAttribute("data-sensitive");
-    expect(screen.getByText("5 kg · 10 s · 6 sets")).toHaveAttribute("data-sensitive");
-    expect(screen.getByText("Limit bouldering")).not.toHaveAttribute("data-sensitive");
-  });
-
-  it("shows another week from its chip, inside a row that scrolls on its own", async () => {
-    const user = userEvent.setup();
-    render(<PlanView />);
-    await screen.findByRole("heading", { name: "6 weeks to a red" });
-    await showWeeks();
-    const chips = screen.getByRole("radiogroup", { name: "Week" });
-    expect(chips).toHaveClass("overflow-x-auto", "min-w-0"); // no page overflow at 375 px
-    await user.click(screen.getByRole("radio", { name: /W2/ }));
-    expect(within(week()).getByText("Tempo run")).toBeInTheDocument();
-    expect(within(week()).queryByText("Hangboard")).toBeNull();
+    expect(screen.getByText("Limit bouldering").closest("[data-sensitive]")).toBeNull();
+    for (const n of within(week()).getAllByText(/^\d+$/).filter((e) => e.className.includes("font-light"))) {
+      expect(n.closest("[data-sensitive]")).not.toBeNull();
+    }
+    expect(within(await openDay("Hangboard")).getByText("5 kg · 10 s · 6 sets")).toHaveAttribute("data-sensitive");
   });
 
   it("leaves the plan only after a confirm, and deletes nothing", async () => {

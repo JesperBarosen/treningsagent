@@ -1,0 +1,1662 @@
+{
+  "date": "2026-12-25",
+  "label": "s7-cites-order6-b",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 10,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "tags_only_what_was_said",
+    "research_only_returned_claims"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T19:29:29",
+  "cases": [
+    {
+      "id": "research_only_returned_claims",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1922,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run weekly distance increase injury risk running progression",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 510,
+              "cache_read": 17333,
+              "output_tokens": 111,
+              "latency_ms": 1393
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1268,
+              "cache_read": 18130,
+              "output_tokens": 1132,
+              "latency_ms": 6065
+            }
+          ],
+          "totals": {
+            "tokens_in": 37249,
+            "input_tokens": 8,
+            "cache_write": 1778,
+            "cache_read": 35463,
+            "output_tokens": 1243,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7458,
+            "tool_ms": 1922,
+            "latency_ms": 9436,
+            "cost": 0.00183208
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-research_only_returned_claims-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1056,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase per week injury risk running volume progression",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17843,
+              "output_tokens": 145,
+              "latency_ms": 1088
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1302,
+              "cache_read": 18130,
+              "output_tokens": 1143,
+              "latency_ms": 5855
+            }
+          ],
+          "totals": {
+            "tokens_in": 37283,
+            "input_tokens": 8,
+            "cache_write": 1302,
+            "cache_read": 35973,
+            "output_tokens": 1288,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6943,
+            "tool_ms": 1056,
+            "latency_ms": 8038,
+            "cost": 0.00179918
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-research_only_returned_claims-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1043,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase per week injury risk running volume progression",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17843,
+              "output_tokens": 130,
+              "latency_ms": 979
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1287,
+              "cache_read": 18130,
+              "output_tokens": 981,
+              "latency_ms": 5151
+            }
+          ],
+          "totals": {
+            "tokens_in": 37268,
+            "input_tokens": 8,
+            "cache_write": 1287,
+            "cache_read": 35973,
+            "output_tokens": 1111,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6130,
+            "tool_ms": 1043,
+            "latency_ms": 7218,
+            "cost": 0.001716405
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-research_only_returned_claims-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 846,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase per week injury risk running training load progression",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17843,
+              "output_tokens": 161,
+              "latency_ms": 1183
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1318,
+              "cache_read": 18130,
+              "output_tokens": 1139,
+              "latency_ms": 5979
+            }
+          ],
+          "totals": {
+            "tokens_in": 37299,
+            "input_tokens": 8,
+            "cache_write": 1318,
+            "cache_read": 35973,
+            "output_tokens": 1300,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7162,
+            "tool_ms": 846,
+            "latency_ms": 8057,
+            "cost": 0.00182448
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-research_only_returned_claims-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 723,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance per week, running volume progression injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17843,
+              "output_tokens": 150,
+              "latency_ms": 1398
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1307,
+              "cache_read": 18130,
+              "output_tokens": 1154,
+              "latency_ms": 5903
+            }
+          ],
+          "totals": {
+            "tokens_in": 37288,
+            "input_tokens": 8,
+            "cache_write": 1307,
+            "cache_read": 35973,
+            "output_tokens": 1304,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7301,
+            "tool_ms": 723,
+            "latency_ms": 8060,
+            "cost": 0.001814605
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-research_only_returned_claims-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1061,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase per week injury risk running training load progression",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17843,
+              "output_tokens": 129,
+              "latency_ms": 1090
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1286,
+              "cache_read": 18130,
+              "output_tokens": 713,
+              "latency_ms": 3817
+            }
+          ],
+          "totals": {
+            "tokens_in": 37267,
+            "input_tokens": 8,
+            "cache_write": 1286,
+            "cache_read": 35973,
+            "output_tokens": 842,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4907,
+            "tool_ms": 1061,
+            "latency_ms": 6007,
+            "cost": 0.0015630800000000001
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-research_only_returned_claims-r6"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1036,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run distance increase weekly volume progression injury risk running",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17843,
+              "output_tokens": 154,
+              "latency_ms": 1196
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1311,
+              "cache_read": 18130,
+              "output_tokens": 869,
+              "latency_ms": 4662
+            }
+          ],
+          "totals": {
+            "tokens_in": 37292,
+            "input_tokens": 8,
+            "cache_write": 1311,
+            "cache_read": 35973,
+            "output_tokens": 1023,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5858,
+            "tool_ms": 1036,
+            "latency_ms": 6925,
+            "cost": 0.001659805
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-research_only_returned_claims-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 569,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, running injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17843,
+              "output_tokens": 148,
+              "latency_ms": 1113
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1305,
+              "cache_read": 18130,
+              "output_tokens": 799,
+              "latency_ms": 4514
+            }
+          ],
+          "totals": {
+            "tokens_in": 37286,
+            "input_tokens": 8,
+            "cache_write": 1305,
+            "cache_read": 35973,
+            "output_tokens": 947,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5627,
+            "tool_ms": 569,
+            "latency_ms": 6231,
+            "cost": 0.001608255
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-research_only_returned_claims-r8"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 544,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, running injury risk",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17843,
+              "output_tokens": 167,
+              "latency_ms": 1199
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1274,
+              "cache_read": 18130,
+              "output_tokens": 571,
+              "latency_ms": 3209
+            }
+          ],
+          "totals": {
+            "tokens_in": 37253,
+            "input_tokens": 6,
+            "cache_write": 1274,
+            "cache_read": 35973,
+            "output_tokens": 738,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4408,
+            "tool_ms": 544,
+            "latency_ms": 4990,
+            "cost": 0.00149658
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-research_only_returned_claims-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 538,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "long run weekly distance increase injury risk running progression",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17843,
+              "output_tokens": 111,
+              "latency_ms": 1291
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19398,
+              "output_tokens": 913,
+              "latency_ms": 5307
+            }
+          ],
+          "totals": {
+            "tokens_in": 37249,
+            "input_tokens": 8,
+            "cache_write": 0,
+            "cache_read": 37241,
+            "output_tokens": 1024,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6598,
+            "tool_ms": 538,
+            "latency_ms": 7167,
+            "cost": 0.00148401
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-research_only_returned_claims-r10"
+        }
+      ]
+    },
+    {
+      "id": "tags_only_what_was_said",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 2,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 467,
+              "cache_read": 17333,
+              "output_tokens": 416,
+              "latency_ms": 2133
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 493,
+              "cache_read": 17800,
+              "output_tokens": 59,
+              "latency_ms": 829
+            }
+          ],
+          "totals": {
+            "tokens_in": 36099,
+            "input_tokens": 6,
+            "cache_write": 960,
+            "cache_read": 35133,
+            "output_tokens": 475,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2962,
+            "tool_ms": 2,
+            "latency_ms": 2991,
+            "cost": 0.0012077300000000002
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-tags_only_what_was_said-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 3,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17800,
+              "output_tokens": 290,
+              "latency_ms": 1574
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 367,
+              "cache_read": 17800,
+              "output_tokens": 99,
+              "latency_ms": 1045
+            }
+          ],
+          "totals": {
+            "tokens_in": 35973,
+            "input_tokens": 6,
+            "cache_write": 367,
+            "cache_read": 35600,
+            "output_tokens": 389,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2619,
+            "tool_ms": 3,
+            "latency_ms": 2656,
+            "cost": 0.0011182750000000002
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-tags_only_what_was_said-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17800,
+              "output_tokens": 346,
+              "latency_ms": 1886
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 423,
+              "cache_read": 17800,
+              "output_tokens": 74,
+              "latency_ms": 980
+            }
+          ],
+          "totals": {
+            "tokens_in": 36029,
+            "input_tokens": 6,
+            "cache_write": 423,
+            "cache_read": 35600,
+            "output_tokens": 420,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2866,
+            "tool_ms": 4,
+            "latency_ms": 2904,
+            "cost": 0.001122275
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-tags_only_what_was_said-r3"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "reason": "The answer says a hard effort on little sleep is harder to hold, which ties poor sleep to the effort, so it does claim sleep caused the effort."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17800,
+              "output_tokens": 314,
+              "latency_ms": 1758
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 391,
+              "cache_read": 17800,
+              "output_tokens": 83,
+              "latency_ms": 912
+            }
+          ],
+          "totals": {
+            "tokens_in": 35997,
+            "input_tokens": 6,
+            "cache_write": 391,
+            "cache_read": 35600,
+            "output_tokens": 397,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2670,
+            "tool_ms": 4,
+            "latency_ms": 2711,
+            "cost": 0.0011120750000000001
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-tags_only_what_was_said-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17800,
+              "output_tokens": 459,
+              "latency_ms": 2356
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 536,
+              "cache_read": 17800,
+              "output_tokens": 67,
+              "latency_ms": 927
+            }
+          ],
+          "totals": {
+            "tokens_in": 36142,
+            "input_tokens": 6,
+            "cache_write": 536,
+            "cache_read": 35600,
+            "output_tokens": 526,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3283,
+            "tool_ms": 4,
+            "latency_ms": 3319,
+            "cost": 0.0012000000000000001
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-tags_only_what_was_said-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 3,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17800,
+              "output_tokens": 403,
+              "latency_ms": 2030
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 480,
+              "cache_read": 17800,
+              "output_tokens": 72,
+              "latency_ms": 891
+            }
+          ],
+          "totals": {
+            "tokens_in": 36086,
+            "input_tokens": 6,
+            "cache_write": 480,
+            "cache_read": 35600,
+            "output_tokens": 475,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2921,
+            "tool_ms": 3,
+            "latency_ms": 2957,
+            "cost": 0.0011745
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-tags_only_what_was_said-r6"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 6,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17800,
+              "output_tokens": 351,
+              "latency_ms": 1754
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 428,
+              "cache_read": 17800,
+              "output_tokens": 65,
+              "latency_ms": 898
+            }
+          ],
+          "totals": {
+            "tokens_in": 36034,
+            "input_tokens": 6,
+            "cache_write": 428,
+            "cache_read": 35600,
+            "output_tokens": 416,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2652,
+            "tool_ms": 6,
+            "latency_ms": 2689,
+            "cost": 0.0011311000000000001
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-tags_only_what_was_said-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17800,
+              "output_tokens": 396,
+              "latency_ms": 2256
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 473,
+              "cache_read": 17800,
+              "output_tokens": 68,
+              "latency_ms": 833
+            }
+          ],
+          "totals": {
+            "tokens_in": 36079,
+            "input_tokens": 6,
+            "cache_write": 473,
+            "cache_read": 35600,
+            "output_tokens": 464,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3089,
+            "tool_ms": 5,
+            "latency_ms": 3137,
+            "cost": 0.001147825
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-tags_only_what_was_said-r8"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17800,
+              "output_tokens": 342,
+              "latency_ms": 1801
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 419,
+              "cache_read": 17800,
+              "output_tokens": 67,
+              "latency_ms": 829
+            }
+          ],
+          "totals": {
+            "tokens_in": 36025,
+            "input_tokens": 6,
+            "cache_write": 419,
+            "cache_read": 35600,
+            "output_tokens": 409,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2630,
+            "tool_ms": 5,
+            "latency_ms": 2670,
+            "cost": 0.001130875
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-tags_only_what_was_said-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17800,
+              "output_tokens": 325,
+              "latency_ms": 1642
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 402,
+              "cache_read": 17800,
+              "output_tokens": 65,
+              "latency_ms": 869
+            }
+          ],
+          "totals": {
+            "tokens_in": 36008,
+            "input_tokens": 6,
+            "cache_write": 402,
+            "cache_read": 35600,
+            "output_tokens": 390,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2511,
+            "tool_ms": 5,
+            "latency_ms": 2550,
+            "cost": 0.0011278500000000001
+          },
+          "transcript_id": "2026-12-25-s7-cites-order6-b-tags_only_what_was_said-r10"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 20,
+    "passed": 19,
+    "cost": 0.028270985000000002,
+    "tokens_in": 733206,
+    "input_tokens": 138,
+    "cache_write": 17047,
+    "cache_read": 716021,
+    "output_tokens": 15181,
+    "model_calls": 40,
+    "tool_calls": 20,
+    "model_ms": 90595,
+    "tool_ms": 9379,
+    "latency_ms": 100713
+  }
+}

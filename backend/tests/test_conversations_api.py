@@ -446,6 +446,28 @@ def test_new_chat_then_latest(app, store):
     assert http.get("/conversations/latest").json()["conversation_id"] == new["conversation_id"]
 
 
+def test_the_list_of_chats(app, store):
+    """The user's first message, newest written in first, and nothing internal."""
+    http, _ = app()
+    assert http.get("/conversations").json() == []
+    old = turn(app, "Ran 10 km\n\n" + "easy " * 60, *DRAFT_TURN())
+    new = turn(app, "How much should I run?")
+    # A tap on a card in the old chat doesn't move it up, and its note is no title.
+    http.post(f"/conversations/{old['conversation_id']}/events", json={
+        "note": DISMISSED_NOTE, "status": "dismissed", "card": {"type": "drafts", "seq": 3, "index": 0}})
+    chats = http.get("/conversations").json()
+    assert [c["conversation_id"] for c in chats] == [new["conversation_id"], old["conversation_id"]]
+    assert chats[0] == {"conversation_id": new["conversation_id"], "title": "How much should I run?",
+                        "updated_at": new["updated_at"]}
+    assert chats[1]["title"].startswith("Ran 10 km easy easy") and len(chats[1]["title"]) <= conversations.TITLE_CHARS
+    # A new message in the old chat moves it up, with the same title.
+    turn(app, "And today?", conversation_id=old["conversation_id"], history=old["history"], stored=True)
+    again = http.get("/conversations").json()
+    assert [c["title"] for c in again] == [chats[1]["title"], "How much should I run?"]
+    http.delete(f"/conversations/{old['conversation_id']}")
+    assert [c["conversation_id"] for c in http.get("/conversations").json()] == [new["conversation_id"]]
+
+
 def test_delete_one_and_delete_all(app, store):
     one, two = turn(app, "One"), turn(app, "Two")
     http, _ = app()
@@ -466,7 +488,7 @@ def test_routes_say_503_when_chats_cannot_be_read_or_saved(app, store):
     store.save_error = DB_DOWN
     assert http.post(f"{url}/events", json=note).status_code == 503
     store.load_error = DB_DOWN
-    for res in (http.get(url), http.get("/conversations/latest"), http.post(f"{url}/events", json=note)):
+    for res in (http.get(url), http.get("/conversations"), http.get("/conversations/latest"), http.post(f"{url}/events", json=note)):
         assert res.status_code == 503 and "secret" not in res.text
 
 

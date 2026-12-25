@@ -1,6 +1,9 @@
 """Unreviewed papers: the evals can use them, the app and the loader can't. No API, no database."""
 
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -46,6 +49,17 @@ def test_every_batch_in_the_repo_is_valid_and_unreviewed():
 def test_the_drafts_folder_is_not_where_the_app_and_the_loader_read():
     assert rl.PAPERS_DIR != drafts.DRAFTS_DIR and rl.PAPERS_DIR not in drafts.DRAFTS_DIR.parents
     assert not {p.stem for p in drafts.DRAFTS_DIR.glob("*/*.yaml")} & {p["key"] for p in research_load.read_all()[0]}
+
+
+def test_the_api_loads_nothing_that_can_read_a_draft():
+    """In a new process, because the tests themselves have imported the evals."""
+    code = "import sys, api; print(*sorted(m for m in sys.modules if m.split('.')[0] == 'evals'))"
+    backend = Path(__file__).resolve().parent.parent
+    out = subprocess.run([sys.executable, "-c", code], cwd=backend, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-500:]
+    assert out.stdout.strip() == ""
+    readers = [p.name for p in backend.glob("*.py") if "research_drafts" in p.read_text(encoding="utf-8")]
+    assert set(readers) <= {"research_intake.py"}  # it writes new drafts, by hand only
 
 
 def test_a_draft_that_claims_a_review_is_refused(batch):

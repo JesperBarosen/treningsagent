@@ -1,0 +1,336 @@
+/* The landing page's own layout. DESIGN.md, "The landing page", has the rules.
+   It is one of two pages:
+   - the stage: one screen that stays while the page scrolls, and the script in
+     landing.tsx moves what is on it. Only with motion, scripts and enough room;
+   - the flow (the rules outside "The stage"): the three steps under each other,
+     each with its own piece of the app. With reduced motion, without scripts,
+     on a low screen and with large text (data-flow, set by landing.tsx).
+   The first step looks the same in both, so nothing jumps while the page loads. */
+
+/* The app's shell (app/layout.tsx) has one scroll area inside a body that stands
+   still. Here the page itself scrolls, and it is dark whatever the visitor chose. */
+:root:root:has([data-site]) {
+  color-scheme: dark;
+  scroll-padding-bottom: 7rem;
+}
+body:has([data-site]) {
+  display: block;
+  height: auto;
+  overflow: visible;
+  background: var(--canvas);
+}
+main:has([data-site]) {
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+  background: none;
+}
+/* The numbers are the demo's, so the eye has nothing to hide. */
+:root[data-discreet] [data-site] [data-sensitive],
+:root[data-discreet] [data-site] [data-large] {
+  filter: none;
+}
+
+/* Type. It gives way to a narrow screen before a word would be cut. */
+[data-title] {
+  font-size: clamp(min(2.75rem, 13.5vw), 6.4vw, 5.5rem);
+}
+[data-lead] {
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  line-height: 1.5;
+  max-width: 25em;
+  text-wrap: balance;
+}
+[data-said] {
+  font-size: clamp(min(1.5rem, 8vw), 2.4vw, 2rem);
+  line-height: 1.15;
+}
+[data-step] {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* The flow. The phone's screens are the picture beside each step. */
+[data-stage] {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 2rem;
+  max-width: 60rem;
+  margin-inline: auto;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem 8.5rem;
+}
+[data-stage] > header,
+[data-step] {
+  justify-self: stretch;
+}
+[data-sky],
+[data-level] {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+}
+[data-sky] {
+  bottom: 0;
+  background: linear-gradient(var(--top), var(--canvas) 30rem);
+}
+[data-level] {
+  display: none;
+}
+[data-phone],
+[data-tilt] {
+  display: contents;
+}
+[data-layer] {
+  position: relative;
+  box-sizing: content-box;
+  width: 289px;
+  height: 340px;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-bottom: 0;
+  border-radius: 43px 43px 0 0;
+  background: var(--canvas);
+}
+[data-layer="case"],
+[data-layer="plan"] {
+  display: none;
+}
+[data-layer="today"] {
+  grid-row: 3;
+}
+[data-step="1"] {
+  grid-row: 4;
+}
+[data-layer="paper"] {
+  grid-row: 5;
+}
+[data-step="2"] {
+  grid-row: 6;
+}
+[data-layer="coach"] {
+  grid-row: 7;
+}
+/* A screen is 390 px wide and drawn at the phone's size. A wide window changes nothing in it. */
+[data-screen] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  transform: scale(0.741);
+  transform-origin: 0 0;
+}
+[data-screen] [data-big-number] > span > :first-child {
+  font-size: var(--n);
+}
+[data-marks] {
+  display: none;
+}
+[data-cta] {
+  position: fixed;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: 0;
+  /* The button starts where the text does. */
+  padding: 0.75rem max(1.25rem, 50vw - 28.75rem) max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line-strong);
+  background: var(--canvas);
+}
+@media (width >= 640px) {
+  [data-site] [data-stage] {
+    grid-template-columns: minmax(0, 1fr) 292px;
+    align-items: start;
+    column-gap: 3rem;
+  }
+  [data-site] [data-stage] > header {
+    grid-column: 1 / -1;
+  }
+  [data-site] [data-step] {
+    grid-column: 1;
+    align-self: center;
+  }
+  [data-site] [data-layer] {
+    grid-column: 2;
+  }
+  [data-site] [data-layer="today"] {
+    grid-row: 2;
+  }
+  [data-site] :is([data-step="1"], [data-layer="paper"]) {
+    grid-row: 3;
+  }
+  [data-site] :is([data-step="2"], [data-layer="coach"]) {
+    grid-row: 4;
+  }
+  [data-cta] a {
+    width: auto;
+    padding-inline: 2.125rem;
+  }
+}
+
+/* The stage. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (height >= 540px) {
+  [data-site]:not([data-flow]) {
+    /* 2.8 screens of way, and the screen that stays (lib/landing-motion.ts). */
+    [data-track] {
+      height: 380vh;
+      height: 380lvh;
+    }
+    [data-stage] {
+      position: sticky;
+      top: 0;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr);
+      align-items: start;
+      gap: 1.25rem;
+      max-width: none;
+      height: 100vh;
+      height: 100lvh;
+      padding-bottom: 0;
+      overflow: clip;
+    }
+    /* Over the steps: one that has faded out may not take the tap on "Sign in". */
+    [data-stage] > header {
+      position: relative;
+      z-index: 2;
+      grid-area: 1 / 1;
+    }
+    [data-step] {
+      z-index: 1;
+      grid-area: 2 / 1;
+      align-self: start;
+      will-change: transform, opacity;
+    }
+    [data-step]:not([data-step="0"]) {
+      opacity: 0;
+      pointer-events: none;
+    }
+    [data-layers] {
+      display: none;
+    }
+    [data-sky] {
+      background: linear-gradient(var(--top), var(--canvas) 70%);
+    }
+    [data-level] {
+      display: block;
+      height: 100%;
+      transform: translateY(78%);
+      will-change: transform;
+    }
+    [data-phone] {
+      position: relative;
+      display: block;
+      grid-area: 3 / 1;
+      width: 289px;
+      height: 625px;
+      margin-top: 1.25rem;
+      perspective: 1700px;
+    }
+    [data-tilt] {
+      position: absolute;
+      inset: 0;
+      display: block;
+      transform-style: preserve-3d;
+      transform: rotateY(-13deg);
+      will-change: transform;
+    }
+    [data-layer] {
+      position: absolute;
+      inset: 0;
+      display: block;
+      box-sizing: border-box;
+      width: auto;
+      height: auto;
+      border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 30%, transparent);
+      border-radius: 43px;
+    }
+    [data-layer="case"] {
+      inset: -9px;
+      border-width: 1px;
+      border-radius: 52px;
+    }
+    :is([data-layer="plan"], [data-layer="paper"], [data-layer="coach"]) {
+      visibility: hidden;
+    }
+    [data-cta] {
+      inset-inline: 1.25rem;
+      bottom: max(1.25rem, env(safe-area-inset-bottom));
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    [data-cta] a {
+      width: 100%;
+    }
+
+    @media (width >= 900px) {
+      [data-stage] {
+        padding: 1.25rem 7vw 0;
+      }
+      [data-step] {
+        position: absolute;
+        grid-area: auto;
+        top: 21%;
+        left: 7vw;
+        width: 44vw;
+        max-width: 37.5rem;
+      }
+      [data-step="1"] {
+        top: 19%;
+        right: 7vw;
+        left: auto;
+        width: 36vw;
+        max-width: 28.75rem;
+      }
+      [data-layers] {
+        display: block;
+      }
+      [data-phone] {
+        position: absolute;
+        grid-area: auto;
+        top: 50%;
+        left: 68%;
+        margin: -300px 0 0 -144px;
+      }
+      [data-cta] {
+        inset-inline: 7vw auto;
+        bottom: 8%;
+      }
+      [data-cta] a {
+        width: auto;
+      }
+      [data-marks] {
+        position: fixed;
+        z-index: 2;
+        top: 50%;
+        right: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        background: none;
+        transform: translateY(-50%);
+      }
+    }
+    /* The window of a small laptop: the same page, closer together. */
+    @media (width >= 900px) and (height < 740px) {
+      [data-step],
+      [data-step="1"] {
+        top: 14%;
+      }
+      [data-layers] {
+        display: none;
+      }
+      [data-phone] {
+        scale: 0.88;
+      }
+      [data-cta] {
+        bottom: 5%;
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WIDE_PAGE } from "@/components/two-columns";
 import { ProposalPreview } from "./proposal-preview";
 
 export const metadata: Metadata = { title: "Proposed plan" };
@@ -7,7 +8,7 @@ export const metadata: Metadata = { title: "Proposed plan" };
  *  "View plan". The proposal is read in the browser (sessionStorage). */
 export default function ProposalPage() {
   return (
-    <div className="mx-auto max-w-content">
+    <div className={WIDE_PAGE}>
       <ProposalPreview />
     </div>
   );

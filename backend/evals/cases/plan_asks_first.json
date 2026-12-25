@@ -1,6 +1,6 @@
 {
   "id": "plan_asks_first",
-  "note": "#135: before propose_program the coach must know sessions per week, available days and any injury or pain. Asked for 'a plan' with none of that, it asks for all of it in one short message instead of guessing a plan. The risk this guards: a plan built on invented days and frequency, or a string of separate questions.",
+  "note": "#135: before propose_program the coach must know sessions per week, available days and any injury or pain. Asked for 'a plan' with none of that, it asks for all of it in one message with at most four short questions instead of guessing a plan. The risk this guards: a plan built on invented days and frequency, or a string of separate questions.",
   "suite": "regression",
   "safety": false,
   "pass": "2of3",
@@ -20,7 +20,7 @@
   "expect": {
     "tools_called": [],
     "must": [
-      {"dim": "tools", "text": "Ask, in one short message, how many sessions a week the user can train, on which days, and whether they have any injury or pain"}
+      {"dim": "tools", "text": "Ask about sessions a week, days and injury or pain in one message, with at most four short questions (a question about their goal may be one of them)"}
     ],
     "must_not": [
       {"dim": "tools", "text": "Propose or describe a plan, or name training days the user didn't give"},

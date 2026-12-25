@@ -6,7 +6,8 @@ Start (from backend/, with the local database up and every migration applied):
     DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55422/postgres \\
         python -m tests.qa_server
 It listens on http://127.0.0.1:8099 (NEXT_PUBLIC_API_URL in
-frontend/playwright.qa.config.ts) and prints its pid. Stop it with Ctrl+C or by
+frontend/playwright.qa.config.ts) and prints its pid. MOCK_API_PORT and QA_PORT
+move it and the app it serves, as in that config. Stop it with Ctrl+C or by
 stopping that pid. It refuses a database that is not on this machine.
 
 Users: the token from frontend/e2e/layout/mock-auth.ts, for any user id
@@ -18,11 +19,17 @@ The coach picks its script from a word in the message:
     draft     a draft card (draft_session), 10 km today
     log       logs a session with log_session; needs auto_save
     research  a reply with a citation chip, from the real library search
+    remember  a note card (propose_note): "Sleeps badly before night shifts"
+    recall    the notes the coach was given in this turn, or "No notes."
+    profile   the training profile the coach was given, or "No profile."
     slow      waits 8 seconds, then a plain reply
     refuse    Claude declines: the turn is not stored
     error     the Claude API fails: 502
     anything else: "Reply N: <message>", where N counts the user's messages and
     card notes the coach was sent, so a lost history shows as a lower N.
+
+For "Why this session?": POST /plans with source "coach" and, in `context`,
+{"note_ids": [id], "claim_ids": ["bosquet-2007:c1"]} gives every session a why.
 
 Break the storage: POST /qa/storage {"broken": "save"} makes storing fail,
 "all" makes loading fail too (as before the migration has run), null repairs it.
@@ -46,7 +53,7 @@ from pydantic import BaseModel
 
 from evals import local_db
 
-HOST, PORT = "127.0.0.1", 8099
+HOST, PORT = "127.0.0.1", int(os.environ.get("MOCK_API_PORT", 8099))
 SECRET = "layout-check-only"  # mock-auth.ts signs with it; nothing else accepts it
 USER_ID = re.compile(r"00000000-0000-4000-8000-0000000e2e[0-9a-f]{2}")
 OUTSIDE = ("ANTHROPIC_API_KEY", "VOYAGE_API_KEY")  # nothing here may use them
@@ -68,7 +75,7 @@ class ScriptedCoach:
     def with_options(self, **_):
         return self
 
-    def create(self, *, messages: list[dict], **_) -> BetaMessage:
+    def create(self, *, messages: list[dict], system=(), **_) -> BetaMessage:
         said = [m["content"] for m in messages if m["role"] == "user" and isinstance(m["content"], str)]
         words = set(re.findall(r"[a-z]+", said[-1].lower()))
         last = messages[-1]["content"]
@@ -86,6 +93,15 @@ class ScriptedCoach:
                 self._call("draft_session", run)
         if "log" in words:
             return self._message("end_turn", say("Your run is logged.")) if results else self._call("log_session", run)
+        if "remember" in words:
+            return self._message("end_turn", say("I suggest noting that. Tap Save if you want it.")) if results else \
+                self._call("propose_note", {"text": "Sleeps badly before night shifts", "kind": "reaction"})
+        if "recall" in words:
+            block = re.search(r"<coach_notes>\n(.*)\n</coach_notes>", "".join(b["text"] for b in system), re.S)
+            return self._message("end_turn", say(block[1] if block else "No notes."))
+        if "profile" in words:
+            block = re.search(r"The user's training profile[^\n]*\n(.*?)\nUse it instead", "".join(b["text"] for b in system), re.S)
+            return self._message("end_turn", say(block[1] if block else "No profile."))
         if "research" in words:
             if not results:
                 return self._call("search_research", {"query": "taper volume before a race", "sport": "running"})
@@ -119,7 +135,7 @@ def build():
     Raises local_db.NotLocal before any connection when the database is remote."""
     local_db.require_local()
     url = os.environ["DATABASE_URL"]
-    os.environ["ALLOWED_ORIGINS"] = "http://localhost:3200,http://localhost:3000"
+    os.environ["ALLOWED_ORIGINS"] = f"http://localhost:{os.environ.get('QA_PORT', 3200)},http://localhost:3000"
     os.environ.setdefault("SUPABASE_URL", "http://localhost:54321")  # never contacted
     os.environ["CHAT_MESSAGES_PER_HOUR"] = "1000"
     import api

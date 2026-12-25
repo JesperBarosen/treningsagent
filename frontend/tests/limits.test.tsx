@@ -125,7 +125,8 @@ describe("in the chat", () => {
 describe("the closed-beta page", () => {
   it("explains and lets the user sign out", () => {
     render(<ClosedBetaView />);
-    expect(screen.getByRole("heading", { name: "The app is in closed beta" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "By invitation for now" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/demo");
     expect(screen.getByRole("button", { name: /Sign out/ })).toBeInTheDocument();
   });
 });

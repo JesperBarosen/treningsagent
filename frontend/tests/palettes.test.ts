@@ -1,35 +1,26 @@
-// feat/palette-picker: every palette in globals.css, in both themes, passes the
-// same colour checks as the default (Alpenglød): every token set, text and
-// control contrast, sport colours apart for colour-blind viewers, no purple.
+// Every palette in globals.css, in light and in dark: every token set, text and
+// control contrast (also on the top gradient and on the dark full-screen
+// moments), sport colours apart for colour-blind viewers, no purple.
 import { describe, expect, it } from "vitest";
-import { PALETTE_IDS, PALETTES } from "@/lib/palettes";
+import { PALETTE_IDS, PALETTES, PALETTE_TOP } from "@/lib/palettes";
 import { deltaE } from "./colour-check";
-import { css, ratio, THEMES, tokens } from "./token-utils";
+import { block, css, mix, MODES, ratio, tokens } from "./token-utils";
 
-const NO_CVD = ':not([data-chart-palette="cvd"])';
-const OTHERS = PALETTE_IDS.filter((p) => p !== "alpenglod" && p !== "papir");
-
-/** A palette block and its chart block, merged. */
-const merged = (selector: string) => ({ ...tokens(selector), ...tokens(`${selector}${NO_CVD}`) });
-
-/** Every palette and theme: [label, tokens]. Alpenglød is the default blocks. */
-const CASES: [string, Record<string, string>][] = [
-  ["alpenglod light", tokens(THEMES.light)],
-  ["alpenglod dark", tokens(THEMES.dark)],
-  ...OTHERS.flatMap((p): [string, Record<string, string>][] => [
-    [`${p} light`, { ...tokens(THEMES.light), ...merged(`:root[data-palette="${p}"]`) }],
-    [`${p} dark`, { ...tokens(THEMES.dark), ...merged(`:root[data-palette="${p}"][data-theme="dark"]`) }],
-  ]),
-  ["papir light", { ...tokens(THEMES.light), ...merged(':root[data-palette="papir"][data-theme="light"]') }],
-];
-
-const REQUIRED = [
-  "canvas", "surface", "elevated", "sunken", "line", "control", "ink", "ink-muted", "faint", "accent", "on-accent",
-  "accent-soft", "climb", "climb-soft", "danger", "danger-soft", "grade-ring", "day-run", "day-climb",
-  "chart-run", "chart-climb", "chart-strength", "chart-other",
-];
+const CASES = PALETTE_IDS.flatMap((id) => MODES.map((mode) => [id, mode] as const));
+const REQUIRED = Object.keys(tokens("light", "mist"));
 const SPORTS = ["chart-run", "chart-climb", "chart-strength", "chart-other"];
 const PAIRS = SPORTS.flatMap((a, i) => SPORTS.slice(i + 1).map((b) => [a, b] as const));
+
+/** The accents people have saved, before the new design: they must not change. */
+const SAVED: Record<string, [string, string]> = {
+  alpenglod: ["#9a4d14", "#ff9b7a"],
+  fjord: ["#005cec", "#5b9bff"],
+  gran: ["#1f7748", "#4fd18b"],
+  myr: ["#856313", "#e3b23c"],
+  tjaere: ["#cc1835", "#f39aa8"],
+  kobber: ["#1e708c", "#b9e2f0"],
+  papir: ["#b5381a", "#ff9b7a"], // light only: dark is Alpenglød's
+};
 
 function hsl(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -42,64 +33,72 @@ function hsl(hex: string) {
   const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return { h: (h * 60 + 360) % 360, s, l };
 }
-const mix = (a: string, b: string, share: number) =>
-  "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("");
 
 describe("palettes: the blocks", () => {
-  it("are seven, with Alpenglød first and the names from the table", () => {
-    expect(PALETTES.map((p) => p.name)).toEqual(["Alpenglød", "Fjord", "Gran", "Myr", "Tjære og rosa", "Is og kobber", "Papir"]);
+  it("are eight, with Mist first", () => {
+    expect(PALETTES.map((p) => p.name)).toEqual(["Mist", "Alpenglød", "Fjord", "Gran", "Myr", "Tjære og rosa", "Is og kobber", "Papir"]);
+    expect(PALETTES.map((p) => p.id)).toEqual([...PALETTE_IDS]);
   });
 
-  it.each(OTHERS)("%s has a light block, a dark block and an OS-dark block, and the two dark ones match", (p) => {
-    const dark = merged(`:root[data-palette="${p}"][data-theme="dark"]`);
-    const os = merged(`:root[data-palette="${p}"]:not([data-theme="light"])`);
-    expect(os).toEqual(dark);
-    expect(merged(`:root[data-palette="${p}"]`)).not.toEqual(dark);
+  it("give Mist without an attribute, in both modes", () => {
+    const [light, dark] = [tokens("light", "mist"), tokens("dark", "mist")];
+    expect([light.canvas, light.top, light.ink, light.accent, light.run, light.climb]).toEqual(["#eceff4", "#d5dbe5", "#1f2633", "#2b3a55", "#2f5fb3", "#0b7285"]);
+    expect([dark.canvas, dark.top, dark.ink, dark.accent, dark.run, dark.climb]).toEqual(["#12161e", "#222a37", "#eef2f8", "#dbe5f5", "#8db4f5", "#6fd0d8"]);
   });
 
-  it("Papir is light only: with Light or a light phone, and no dark block (dark shows Alpenglød dark)", () => {
-    expect(merged(':root[data-palette="papir"]:not([data-theme="dark"])')).toEqual(merged(':root[data-palette="papir"][data-theme="light"]'));
-    expect(css).not.toContain(':root[data-palette="papir"][data-theme="dark"]');
-    expect(css).toMatch(/@media \(prefers-color-scheme: light\) \{\s*:root\[data-palette="papir"\]:not\(\[data-theme="dark"\]\)/);
+  it.each(Object.entries(SAVED))("keep %s as it was when someone has saved it", (id, accents) => {
+    const both = MODES.map((m) => tokens(m, id as keyof typeof PALETTE_TOP));
+    expect(both.map((t) => t.accent)).toEqual(accents);
+    expect(both.map((t) => t.run)).toEqual(accents); // running always was the accent
   });
 
-  it("set the chart colours only without the colour-blind chart palette, so that choice still wins", () => {
-    const chartSets = [...css.matchAll(/^\s*(:root\[data-palette[^{]*)\{([^}]*)\}/gm)].filter(([, , body]) => body.includes("--chart-"));
-    expect(chartSets.length).toBeGreaterThan(0);
-    for (const [, selector] of chartSets) expect(selector).toContain(NO_CVD);
+  it("show Alpenglød's dark in Papir, which is light only", () => {
+    expect(tokens("dark", "papir")).toEqual(tokens("dark", "alpenglod"));
   });
 
-  it("give the orb its colours from tokens, and every palette a preview swatch", () => {
-    for (const p of PALETTE_IDS) {
-      const sw = tokens(`[data-palette-swatch="${p}"]`);
-      for (const k of ["orb", "orb-hi", "orb-ember", "accent", "climb", "chart-strength"]) expect(sw[k], `${p} --${k}`).toMatch(/^#[0-9a-f]{6}$/);
+  it("also reach the dark moments and the picker's swatches", () => {
+    for (const id of PALETTE_IDS) {
+      expect(css, id).toContain(`[data-palette-swatch="${id}"]`);
+      expect(css, id).toContain(id === "mist" ? ":root [data-moment]" : `:root[data-palette="${id}"] [data-moment]`);
     }
-    for (const p of OTHERS) expect(tokens(`:root[data-palette="${p}"][data-theme="dark"]`)["orb-ember"]).toBeDefined();
+  });
+
+  it("give the browser's own bar the colour the page starts with", () => {
+    for (const [id, mode] of CASES) expect(PALETTE_TOP[id][mode], `${id} ${mode}`).toBe(tokens(mode, id).top);
   });
 });
 
-describe.each(CASES)("palette %s", (_, t) => {
+describe.each(CASES)("palette %s, %s", (id, mode) => {
+  const t = tokens(mode, id);
+
   it("sets every colour token", () => {
     for (const k of REQUIRED) expect(t[k], `--${k}`).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("keeps text readable: ink and muted 7:1, accent 4.5:1, on-accent 4.5:1, controls 3:1", () => {
-    for (const ground of ["canvas", "surface", "elevated"]) {
+  it("keeps text at 4.5:1 or more on every ground, also at the top of the gradient", () => {
+    for (const ground of ["canvas", "top", "surface", "elevated", "sunken"]) {
       expect(ratio(t.ink, t[ground]), `ink on ${ground}`).toBeGreaterThanOrEqual(7);
-      expect(ratio(t["ink-muted"], t[ground]), `muted on ${ground}`).toBeGreaterThanOrEqual(7);
+      expect(ratio(t["ink-muted"], t[ground]), `muted on ${ground}`).toBeGreaterThanOrEqual(4.5);
       expect(ratio(t.accent, t[ground]), `accent on ${ground}`).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(t.control, t[ground]), `control on ${ground}`).toBeGreaterThanOrEqual(3);
+      expect(ratio(t.danger, t[ground]), `danger on ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
     expect(ratio(t["on-accent"], t.accent), "text on the accent").toBeGreaterThanOrEqual(4.5);
-    expect(ratio(t.accent, t["accent-soft"]), "accent on its tint").toBeGreaterThanOrEqual(4.5);
-    expect(ratio(t.climb, t.surface), "climb on surface").toBeGreaterThanOrEqual(4.5);
+    expect(ratio(t.accent, t["run-soft"]), "accent on the selected tint").toBeGreaterThanOrEqual(4.5);
+    for (const [text, soft] of [["ink", "run-soft"], ["ink-muted", "run-soft"], ["run", "run-soft"], ["ink-muted", "danger-soft"], ["danger", "danger-soft"]]) {
+      expect(ratio(t[text], t[soft]), `${text} on ${soft}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps controls and sport marks at 3:1 or more on every ground, also at the top of the gradient", () => {
+    for (const ground of ["canvas", "top", "surface", "elevated", "sunken"]) {
+      for (const k of ["control", "run", "climb"]) expect(ratio(t[k], t[ground]), `${k} on ${ground}`).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("keeps the calendar's day numbers 4.5:1 on every 22 % sport tint", () => {
     for (const s of SPORTS) {
       const tint = mix(t[s], t.canvas, 0.22);
-      expect(ratio(t["day-run"], tint), `day-run on ${s}`).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(t["day-climb"], tint), `day-climb on ${s}`).toBeGreaterThanOrEqual(4.5);
+      for (const k of ["day-run", "day-climb", "ink"]) expect(ratio(t[k], tint), `${k} on ${s}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -113,8 +112,39 @@ describe.each(CASES)("palette %s", (_, t) => {
   it("has no purple or violet", () => {
     for (const [k, v] of Object.entries(t)) {
       const { h, s, l } = hsl(v);
-      const purple = h >= 240 && h <= 320 && s >= 0.2 && l >= 0.1 && l <= 0.95;
-      expect(purple, `--${k} ${v}`).toBe(false);
+      expect(h >= 240 && h <= 320 && s >= 0.2 && l >= 0.1 && l <= 0.95, `--${k} ${v}`).toBe(false);
     }
+  });
+});
+
+// Live, Effort and Summary: always the dark colours, with a level that rises.
+describe.each(PALETTE_IDS)("the dark moments in %s", (id) => {
+  const t = tokens("dark", id);
+  const grounds = ["canvas", "level", "level-deep"];
+
+  const moment = block(":root:root [data-moment]");
+  /** A token's colour inside a moment, over `ground`: its own value there, or the palette's. */
+  const inMoment = (name: string, ground: string): string => {
+    const own = moment.match(new RegExp(`--${name}: ([^;]+);`))?.[1];
+    if (!own) return t[name];
+    const same = own.match(/^var\(--([\w-]+)\)$/)?.[1];
+    if (same) return t[same];
+    const share = Number(own.match(/^color-mix\(in srgb, var\(--ink\) (\d+)%, transparent\)$/)?.[1]) / 100;
+    return mix(t.ink, ground, share);
+  };
+
+  it.each(["ink", "ink-muted", "accent", "run", "climb", "danger", "faint"])("keep text in --%s at 4.5:1 on the ground, on the level and on every surface", (text) => {
+    for (const g of [...grounds, "surface", "elevated", "sunken", "run-soft", "danger-soft"]) {
+      const ground = g === "run-soft" ? inMoment(g, t.canvas) : t[g];
+      expect(ratio(inMoment(text, ground), ground), g).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keep the words on the main button at 4.5:1", () => {
+    expect(ratio(inMoment("on-accent", t.canvas), inMoment("accent", t.canvas))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keep control edges at 3:1", () => {
+    for (const g of grounds) expect(ratio(inMoment("control", t[g]), t[g]), g).toBeGreaterThanOrEqual(3);
   });
 });

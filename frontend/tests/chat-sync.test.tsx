@@ -36,7 +36,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 }));
 
 const { Chat, LATEST_WAIT_MS } = await import("@/app/chat");
-const { YouView } = await import("@/app/you/you-view");
+const { AccountView } = await import("@/app/account/account-view");
 const { ApiError } = await import("@/lib/api");
 const { loadChat, saveChat } = await import("@/lib/chat-storage");
 
@@ -340,7 +340,7 @@ describe("cards (D5)", () => {
     for (const [n, km] of [[1, "12"], [2, "14"]] as const) {
       await user.click(await screen.findByRole("button", { name: "Edit" }));
       const sheet = screen.getByRole("dialog", { hidden: true });
-      const field = within(sheet).getByLabelText(/distance/i);
+      const field = within(sheet).getByLabelText("Distance (km)");
       await user.clear(field);
       await user.type(field, km);
       await user.click(within(sheet).getByRole("button", { name: "Save changes", hidden: true }));
@@ -418,9 +418,9 @@ describe("deleting chats (D7)", () => {
     expect(screen.getByText("Cached reply")).toBeInTheDocument();
   });
 
-  it("deletes all chats from You after a confirm", async () => {
+  it("deletes all chats from Account after a confirm", async () => {
     saveChat("user-1", cached());
-    render(<YouView />);
+    render(<AccountView />);
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Delete all chats" }));
     const box = screen.getByRole("alertdialog", { name: "Delete all chats" });
@@ -719,8 +719,8 @@ describe("live regions", () => {
     expect(line.closest("[role=status]")).toBeNull();
   });
 
-  it("has one for the line on You", async () => {
-    render(<YouView />);
+  it("has one for the line on Account", async () => {
+    render(<AccountView />);
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Delete all chats" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
@@ -739,9 +739,8 @@ describe("opening Coach without a cache", () => {
     api.sendChat.mockResolvedValue(answer("Reply 2", [], { seq: 3 }));
     render(<Chat />);
     await waitFor(() => expect(loading()).not.toBeNull());
-    expect(screen.queryByRole("button", { name: "Talk to your coach" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Log a session/ })).toBeNull(); // no new chat yet
     await send("Early");
-    expect(screen.getByRole("button", { name: "Log a run" })).toBeDisabled();
     expect(api.sendChat).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Message")).toHaveValue("Early");
     latest.resolve(server("c1", [["Ran 10 km", "Nice run"]]));
@@ -756,7 +755,7 @@ describe("opening Coach without a cache", () => {
     api.getLatestConversation.mockRejectedValue(offline());
     api.sendChat.mockResolvedValue(answer("Reply 1", turn("Hello", "Reply 1")));
     render(<Chat />);
-    expect(await screen.findByRole("button", { name: "Talk to your coach" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Log a session/ })).toBeInTheDocument();
     expect(loading()).toBeNull();
     await send("Hello");
     expect(await screen.findByText("Reply 1")).toBeInTheDocument();
@@ -772,7 +771,7 @@ describe("opening Coach without a cache", () => {
       expect(loading()).not.toBeNull();
       await vi.advanceTimersByTimeAsync(2000);
       await waitFor(() => expect(loading()).toBeNull());
-      expect(screen.getByRole("button", { name: "Talk to your coach" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Log a session/ })).toBeInTheDocument();
       expect(api.getLatestConversation.mock.calls[0][0].aborted).toBe(true);
     } finally {
       vi.useRealTimers();

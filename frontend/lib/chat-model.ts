@@ -8,6 +8,7 @@ import type {
   ChatResponse,
   Citation,
   Draft,
+  NoteProposal,
   PlanChangeProposal,
   PlanProposal,
   ProfileUpdate,
@@ -15,6 +16,8 @@ import type {
   Session,
   StoredChat,
 } from "./api";
+import type { DraftRef } from "./chat-drafts";
+import type { Owed } from "./chat-storage";
 import { hasOpenProposal } from "./coach-pending";
 import type { LimitBody } from "./limits";
 import type { ChangeStatus } from "@/components/plan-change-card";
@@ -62,6 +65,14 @@ export type ProfileUpdateItem = {
   status: "open" | "saved" | "dismissed" | "closed";
 };
 
+/** A note the coach suggested and what the user did with it. Only Save stores it. */
+export type NoteItem = {
+  key: string;
+  index?: number;
+  proposal: NoteProposal;
+  status: "open" | "saved" | "dismissed" | "closed";
+};
+
 /** A source for a plan rule the coach proposed: stored as waiting; its card
  *  holds the latest decision. `closed`: the user chose Not now, and the
  *  proposal stays pending under You → Plan rules. `settled`: answered earlier. */
@@ -88,6 +99,7 @@ export type Item =
       changes?: ChangeItem[];
       profileUpdates?: ProfileUpdateItem[];
       ruleProposals?: RuleItem[];
+      notes?: NoteItem[];
       /** The claims the reply cites (#171); its [[claim id]] markers show as chips. */
       citations?: Citation[];
       /** The stored chat and the reply's place in it; absent when not stored. */
@@ -162,6 +174,7 @@ type Lists = Pick<
   | "change_proposals"
   | "profile_updates"
   | "rule_proposals"
+  | "note_proposals"
 >;
 
 /** One coach reply as the screen shows it, from a /chat answer or the stored
@@ -231,6 +244,11 @@ export function agentItem(id: string, lists: Lists, cards: CardState[] = [], at?
         settled: c?.status === "closed" || undefined,
       };
     }),
+    notes: (lists.note_proposals ?? []).map((proposal, i) => ({
+      ...place("note_proposals", i),
+      proposal,
+      status: settled<NoteItem["status"]>("note_proposals", i),
+    })),
   };
 }
 
@@ -251,6 +269,7 @@ function keepNames(theirs: AgentItem, mine: Item | undefined): AgentItem {
     changes: names(theirs.changes, mine.changes),
     profileUpdates: names(theirs.profileUpdates, mine.profileUpdates),
     ruleProposals: names(theirs.ruleProposals, mine.ruleProposals),
+    notes: names(theirs.notes, mine.notes),
   };
 }
 
@@ -268,6 +287,7 @@ function keepLocal(theirs: AgentItem, mine: Item | undefined): AgentItem {
     proposals: pick(theirs.proposals, mine.proposals),
     changes: pick(theirs.changes, mine.changes),
     profileUpdates: pick(theirs.profileUpdates, mine.profileUpdates),
+    notes: pick(theirs.notes, mine.notes),
     ruleProposals: theirs.ruleProposals?.map((rule, i) => {
       const local = mine.ruleProposals?.[i];
       if (rule.settled && local) return local;
@@ -284,7 +304,13 @@ export function repeatsNote(history: unknown[], note: string): boolean {
   if (!session) return false;
   const about = history.filter((m) => {
     const { content } = m as { content?: unknown };
-    return typeof content === "string" && content.startsWith("[User ") && content.includes(session);
+    // A saved note has an id of its own, which can equal a session's.
+    return (
+      typeof content === "string" &&
+      content.startsWith("[User ") &&
+      !content.startsWith("[User saved the note") &&
+      content.includes(session)
+    );
   });
   return (about.at(-1) as { content?: unknown } | undefined)?.content === note;
 }
@@ -369,6 +395,28 @@ function adopt(cache: Conversation, remote: StoredChat): Conversation {
     : { ...cache, stored: true, unsynced: true };
 }
 
+/** The cache holds an old chat that was opened from Past chats, and nothing newer
+ *  than what was there then has come: `latest` must not take its place. */
+export const openedOlder = (cache: Conversation, latest: StoredChat | null): boolean =>
+  !!cache.stored &&
+  !!cache.conversationId &&
+  !!cache.updatedAt &&
+  !!cache.leftAt &&
+  cache.leftAt > cache.updatedAt &&
+  latest?.conversation_id !== cache.conversationId &&
+  (!latest || (latest.updated_at ?? "") <= cache.leftAt);
+
+/** Chat `remote` was picked in Past chats. The chat it replaces is left as New
+ *  chat leaves it: its open proposals wait, and it does not come back by itself.
+ *  `newest`: when the server's newest chat was written in. */
+export function openPicked(c: Conversation, remote: StoredChat, newest: string | null | undefined): Conversation {
+  const waiting = carryOver(c).filter((w) => w.chatId !== remote.conversation_id);
+  return merge(
+    { ...EMPTY, waiting: waiting.length ? waiting : undefined, leftAt: latestOf(c.updatedAt, newest, c.leftAt) },
+    remote,
+  );
+}
+
 /** What Coach shows once the server's latest chat (or null) has arrived, or the
  *  cache's own chat, asked for by id. */
 export function onOpen(cache: Conversation, remote: StoredChat | null): Conversation {
@@ -378,9 +426,10 @@ export function onOpen(cache: Conversation, remote: StoredChat | null): Conversa
     const same = !!remote && remote.conversation_id === cache.conversationId;
     // From before #220: unless the server has it, the next message imports it.
     if (!cache.stored) return same ? adopt(cache, remote!) : cache;
+    if (remote && openedOlder(cache, remote)) return cache;
     if (remote && (same || newer(cache.updatedAt))) return merge(cache, remote);
     // Deleted on another device.
-    return { ...EMPTY, waiting: cache.waiting, leftAt: cache.updatedAt ?? cache.leftAt };
+    return { ...EMPTY, waiting: cache.waiting, leftAt: latestOf(cache.updatedAt, cache.leftAt) };
   }
   return remote && newer(cache.leftAt) ? merge(cache, remote) : cache;
 }
@@ -426,24 +475,107 @@ export function mapAgent(c: Conversation, itemId: string, change: (i: AgentItem)
 export const findAgent = (c: Conversation, itemId: string) =>
   [...c.items, ...(c.waiting ?? [])].find((i): i is AgentItem => i.id === itemId && i.role === "agent");
 
+/** The list of a coach message that holds each kind of card. */
+export const CARD_LISTS = {
+  drafts: "drafts",
+  proposals: "proposals",
+  change_proposals: "changes",
+  profile_updates: "profileUpdates",
+  note_proposals: "notes",
+  rule_proposals: "ruleProposals",
+} as const;
+export type ListedCard = keyof typeof CARD_LISTS;
+
+type AnyCard = { key: string; index?: number; status?: string };
+
+/** What a card's buttons act on. */
+export function cardRef(item: AgentItem, type: ListedCard, key: string): DraftRef {
+  const list: AnyCard[] = item[CARD_LISTS[type]] ?? [];
+  const at = list.findIndex((c) => c.key === key);
+  const { chatId, seq } = item;
+  const place = at >= 0 && chatId !== undefined && seq !== undefined ? { chatId, seq, index: list[at].index ?? at } : undefined;
+  return { itemId: item.id, key, ...(place && { place }) };
+}
+
+/** The card `ref` names, on the screen: by its key, or by its place when the chat
+ *  was opened again meanwhile. Null when its chat is not here. */
+export function findCard(c: Conversation, ref: DraftRef, type: ListedCard): { itemId: string; key: string; index: number; status?: string } | null {
+  const { place } = ref;
+  const item =
+    findAgent(c, ref.itemId) ??
+    [...c.items, ...(c.waiting ?? [])].find(
+      (i): i is AgentItem => i.role === "agent" && !!place && i.chatId === place.chatId && i.seq === place.seq,
+    );
+  const list: AnyCard[] = item?.[CARD_LISTS[type]] ?? [];
+  let at = list.findIndex((x) => x.key === ref.key);
+  if (at < 0 && place && item?.chatId === place.chatId) at = list.findIndex((x, i) => (x.index ?? i) === place.index);
+  return item && at >= 0 ? { itemId: item.id, key: list[at].key, index: list[at].index ?? at, status: list[at].status } : null;
+}
+
+/** The server's chat with what it has not heard yet: a card that was answered
+ *  here is answered, whatever the server says. */
+export function withOwed(remote: StoredChat, owed: Owed[]): StoredChat {
+  return owed
+    .filter((o) => o.chatId === remote.conversation_id && o.event.card)
+    .reduce((chat, { event }) => {
+      const { type, seq, index } = event.card!;
+      const items = chat.items.map((i) => {
+        if (i.kind !== "agent" || i.seq !== seq) return i;
+        const was = i.cards.find((s) => s.type === type && s.index === index);
+        const state = { type, index, status: event.status!, data: event.data ?? was?.data ?? null } as CardState;
+        return { ...i, cards: [...i.cards.filter((s) => s !== was), state] };
+      });
+      const heard = chat.history.some((m) => (m as { content?: unknown }).content === event.note);
+      return { ...chat, items, history: heard ? chat.history : [...chat.history, { role: "user", content: event.note }] };
+    }, remote);
+}
+
 /** The card at `card` as another device left it (lib/card-check.ts): the whole
  *  chat when the cache holds nothing the server lacks, else that card alone. */
 export function settledElsewhere(
   c: Conversation,
   itemId: string,
   remote: StoredChat,
-  card: { type: "drafts" | "proposals" | "change_proposals" | "profile_updates"; seq: number; index: number },
+  card: {
+    type: Exclude<ListedCard, "rule_proposals">;
+    seq: number;
+    index: number;
+  },
 ): Conversation {
   const theirs = remote.items.find((i) => i.seq === card.seq);
   if (theirs?.kind !== "agent") return c;
   const server = agentItem(itemId, theirs, theirs.cards, { chatId: remote.conversation_id, seq: card.seq });
-  const list = ({ drafts: "drafts", proposals: "proposals", change_proposals: "changes", profile_updates: "profileUpdates" } as const)[
-    card.type
-  ];
+  if (!server[CARD_LISTS[card.type]]?.[card.index]) return c;
+  const base = !unsaved(c) && c.conversationId === remote.conversation_id ? merge(c, remote) : c;
+  return withCardOf(base, itemId, server, card);
+}
+
+type PlacedCard = { type: Exclude<ListedCard, "rule_proposals">; index: number };
+
+/** The last answer to the card at `place` that the server has not heard yet. */
+export function answerOwed(owed: Owed[], place: DraftRef["place"], type: PlacedCard["type"]): CardState | null {
+  const at = owed.findLast(
+    ({ chatId, event: { card } }) =>
+      !!place && chatId === place.chatId && card?.type === type && card.seq === place.seq && card.index === place.index,
+  );
+  return at ? { type, index: at.event.card!.index, status: at.event.status!, data: at.event.data ?? null } : null;
+}
+
+/** The card of `state` as another tab on this device left it: that card alone. */
+export function settledHere(c: Conversation, itemId: string, state: CardState): Conversation {
+  const card = { type: state.type as PlacedCard["type"], index: state.index };
+  const mine = findAgent(c, itemId);
+  const what = (mine?.[CARD_LISTS[card.type]] ?? []) as { draft?: unknown; proposal?: unknown; update?: unknown }[];
+  const lists = { reply: "", [card.type]: what.map((x) => x.draft ?? x.proposal ?? x.update) } as unknown as Lists;
+  return withCardOf(c, itemId, agentItem(itemId, lists, [state]), card);
+}
+
+/** Reply `itemId` with the state that `server` gives one card, and the session it saved. */
+function withCardOf(c: Conversation, itemId: string, server: AgentItem, card: PlacedCard): Conversation {
+  const list = CARD_LISTS[card.type];
   const state = server[list]?.[card.index] as { status: string; applied?: number[] } | undefined;
   if (!state) return c;
-  const base = !unsaved(c) && c.conversationId === remote.conversation_id ? merge(c, remote) : c;
-  return mapAgent(base, itemId, (mine) => {
+  return mapAgent(c, itemId, (mine) => {
     const saved =
       card.type === "drafts"
         ? server.logged.filter(

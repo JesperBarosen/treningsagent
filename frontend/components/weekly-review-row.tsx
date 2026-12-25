@@ -41,7 +41,7 @@ export function WeeklyReviewRow({ load }: { load: TrainingLoad | null }) {
   return (
     <section aria-labelledby="your-week-title" className="flex items-center gap-2 py-3">
       <div className="min-w-0 flex-1">
-        <h2 id="your-week-title" className="font-bold">
+        <h2 id="your-week-title" className="font-semibold">
           Your week, {weekRange(lastWeek)}
         </h2>
         <p {...SENSITIVE} className="text-sm text-ink-muted">
@@ -50,7 +50,7 @@ export function WeeklyReviewRow({ load }: { load: TrainingLoad | null }) {
       </div>
       <Link
         href="/review"
-        className="inline-flex min-h-11 shrink-0 items-center rounded-md bg-elevated px-3 text-sm font-bold text-accent"
+        className="inline-flex min-h-11 shrink-0 items-center rounded-md bg-elevated px-3 text-sm font-semibold text-accent"
       >
         Look back
       </Link>

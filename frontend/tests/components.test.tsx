@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { ClimbChips } from "@/components/grade";
 import type { Climb } from "@/lib/api";
 import { Markdown } from "@/lib/markdown";
+import { Button } from "@/components/states";
+import { sources } from "./source-text";
 
 const climb = (grade: Climb["grade"], ordinal: number, sent: boolean, attempts?: number): Climb => ({
   grade, grade_ordinal: ordinal, sent, attempts, style: "boulder",
@@ -37,5 +39,22 @@ describe("Markdown", () => {
     expect(screen.getByText("Running: improving.").tagName).toBe("STRONG");
     expect(container.querySelectorAll("li")).toHaveLength(2);
     expect(container.querySelector("b")).toBeNull();
+  });
+});
+
+describe("Button", () => {
+  it("gives a coloured text button one text colour only", () => {
+    render(<Button variant="danger">Leave plan</Button>);
+    const button = screen.getByRole("button", { name: "Leave plan" });
+    expect(button).toHaveClass("text-danger", "min-h-11");
+    expect(button).not.toHaveClass("text-ink");
+  });
+
+  it("no ghost button sets an accent or danger colour beside the variant's own", () => {
+    const wrong = sources.flatMap(({ file, text }) =>
+      [...text.matchAll(/<Button\b(?:=>|[^>])*>/g)]
+        .filter(([tag]) => tag.includes('variant="ghost"') && /className="[^"]*\btext-(?:accent|danger)\b/.test(tag))
+        .map(() => file));
+    expect(wrong).toEqual([]);
   });
 });

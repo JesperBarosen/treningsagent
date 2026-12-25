@@ -16,13 +16,9 @@ import {
 } from "@/lib/chart-prefs";
 import { PALETTE_IDS, saveAppPalette } from "@/lib/palettes";
 import { deltaE } from "./colour-check";
-import { ratio, THEMES, tokens } from "./token-utils";
+import { block, colours, MODES, ratio, tokens, type Mode } from "./token-utils";
 
-const CVD = {
-  light: ':root[data-chart-palette="cvd"]',
-  dark: ':root[data-chart-palette="cvd"][data-theme="dark"]',
-  "dark (OS)": ':root[data-chart-palette="cvd"]:not([data-theme="light"])',
-} as const;
+const cvd = (mode: Mode) => colours(block(':root:root[data-chart-palette="cvd"]'), mode);
 const SERIES = ["chart-run", "chart-climb", "chart-strength"];
 const PAIRS = [[0, 1], [1, 2], [0, 2]].map(([a, b]) => [SERIES[a], SERIES[b]]);
 const VISIONS = ["protan", "deutan", "tritan"] as const;
@@ -30,9 +26,9 @@ const worstCvd = (t: Record<string, string>) =>
   Math.min(...PAIRS.flatMap(([a, b]) => VISIONS.map((v) => deltaE(t[a], t[b], v))));
 
 describe("colour-blind friendly palette in globals.css", () => {
-  for (const theme of Object.keys(THEMES) as (keyof typeof THEMES)[]) {
-    const base = tokens(THEMES[theme]);
-    const t = { ...base, ...tokens(CVD[theme]) };
+  for (const theme of MODES) {
+    const base = tokens(theme);
+    const t = { ...base, ...cvd(theme) };
 
     it(`${theme}: every pair is apart for normal vision and all three deficiencies`, () => {
       for (const [a, b] of PAIRS) {
@@ -50,21 +46,11 @@ describe("colour-blind friendly palette in globals.css", () => {
     });
   }
 
-  it("uses the same values for explicit dark and OS dark", () => {
-    expect(tokens(CVD["dark (OS)"])).toEqual(tokens(CVD.dark));
-  });
-
   it("keeps the Account page previews equal to the tokens", () => {
     const pick = (t: Record<string, string>) => [t["chart-run"], t["chart-climb"]];
-    const standard = { light: pick(tokens(THEMES.light)), dark: pick(tokens(THEMES.dark)) };
-    expect(palettePreview("standard")).toEqual(standard);
     for (const id of PALETTE_IDS) {
-      expect(palettePreview("cvd", id)).toEqual({ light: pick(tokens(CVD.light)), dark: pick(tokens(CVD.dark)) });
-      if (id === "alpenglod") continue;
-      const chart = (theme: string) => pick(tokens(`:root[data-palette="${id}"]${theme}:not([data-chart-palette="cvd"])`));
-      // Papir is light only: dark shows Alpenglød's.
-      const expected = id === "papir" ? { light: chart('[data-theme="light"]'), dark: standard.dark } : { light: chart(""), dark: chart('[data-theme="dark"]') };
-      expect(palettePreview("standard", id), id).toEqual(expected);
+      expect(palettePreview("cvd", id)).toEqual({ light: pick(cvd("light")), dark: pick(cvd("dark")) });
+      expect(palettePreview("standard", id), id).toEqual({ light: pick(tokens("light", id)), dark: pick(tokens("dark", id)) });
     }
   });
 });
@@ -108,12 +94,12 @@ describe("chart preferences", () => {
     render(<ChartSettings />);
     const swatch = (name: RegExp) =>
       screen.getByRole("radio", { name }).closest("label")!.querySelector<HTMLElement>("span[style]")!.style.background;
-    const cvd = swatch(/^Colour-blind friendly/);
-    expect(swatch(/^Standard/)).toBe("rgb(184, 88, 28)"); // Alpenglød's copper
+    const friendly = swatch(/^Colour-blind friendly/);
+    expect(swatch(/^Standard/)).toBe("rgb(45, 94, 180)"); // Mist's blue
     act(() => saveAppPalette("fjord"));
     expect(swatch(/^Standard/)).toBe("rgb(0, 92, 236)"); // Fjord's blue
-    expect(swatch(/^Colour-blind friendly/)).toBe(cvd);
-    act(() => saveAppPalette("alpenglod"));
+    expect(swatch(/^Colour-blind friendly/)).toBe(friendly);
+    act(() => saveAppPalette("mist"));
   });
 
   it("lets people pick both on the Account page", async () => {

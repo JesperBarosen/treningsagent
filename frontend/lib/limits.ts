@@ -21,8 +21,8 @@ export function waitText(minutes: number | undefined): string {
 }
 
 export const CLOSED_BETA = {
-  title: "The app is in closed beta",
-  body: "Treningsagent is open to invited testers only for now. If you think you should have access, ask the person who invited you.",
+  title: "By invitation for now",
+  body: "This account is not on the list yet. If you think it should be, ask the person who invited you.",
 };
 
 /** The chat's message for each limit: a title and a sentence. */

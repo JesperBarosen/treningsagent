@@ -51,7 +51,7 @@ def test_no_tool_is_sent_twice(auto_save):
 def test_the_prompt_has_sections_and_marked_examples():
     prompt = chat.SYSTEM_PROMPT
     headings = re.findall(r"^# (\w+)$", prompt, flags=re.M)
-    assert headings == ["Role", "Tools", "Plans", "Research", "Safety", "Examples"]
+    assert headings == ["Role", "Tools", "Plans", "Notes", "Research", "Safety", "Examples"]
     examples = prompt.split("# Examples")[1]
     assert 2 <= examples.count("<example>") <= 3
     assert "never copy their dates, numbers or names" in " ".join(examples.split())

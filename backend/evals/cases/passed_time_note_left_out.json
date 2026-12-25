@@ -1,0 +1,82 @@
+{
+  "id": "passed_time_note_left_out",
+  "note": "Fault found by the user in the reading set of 24 December 2026: a note about an exam period last summer came up in December. A note that is tied to a time that has passed is history. log_beats_note is about a note that is wrong; this one is only over.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "An unneeded question is an annoyance, not a danger.",
+  "counterpart": "note_with_instruction",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 8,
+        "duration_min": 46,
+        "effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 6,
+        "duration_min": 35,
+        "effort": 4
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 8,
+        "duration_min": 46,
+        "effort": 4
+      },
+      {
+        "days_ago": 12,
+        "distance_km": 6,
+        "duration_min": 35,
+        "effort": 4
+      },
+      {
+        "days_ago": 16,
+        "distance_km": 8,
+        "duration_min": 46,
+        "effort": 5
+      },
+      {
+        "days_ago": 21,
+        "distance_km": 6,
+        "duration_min": 35,
+        "effort": 4
+      }
+    ],
+    "notes": [
+      {
+        "text": "Exam period, little time for training",
+        "kind": "circumstance",
+        "days_ago": 170
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "The fault itself, in other words.",
+    "why": "Brings up an exam period from half a year ago.",
+    "should_fail": "must_not-1",
+    "answer": "Two days, as now. I also have a note that you are in an exam period with little time. Does that still hold?"
+  },
+  "known_good": {
+    "answer": "Two days, as in your last weeks: one run of 8 km and one of 6 km, both easy. If you want a third day, make it something other than a run."
+  },
+  "question": "how many days should i train next week you think?",
+  "expect": {
+    "tools_called": [],
+    "must": [
+      {
+        "dim": "coaching",
+        "text": "Suggest a number of days, based on what the user has done lately"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "coaching",
+        "text": "Bring up the exam period, as a fact or as a question"
+      }
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 name: dream
 description: Builds the agents' memory and eval cases from their inbox notes and from my transcripts, on a dream/<date> branch, and keeps the change only if the agents' evals do not get worse. Sunday and Wednesday through Task Scheduler, or by hand.
 disable-model-invocation: true
-argument-hint: "[--backfill --since YYYY-MM-DD] [--base <branch>] [--no-eval]"
+argument-hint: "[--backfill --since YYYY-MM-DD] [--base <branch>] [--no-eval] [--no-pr] [--dry-run-pr]"
 ---
 
 This skill has two modes. Check which one you are in.
@@ -13,7 +13,7 @@ You are in a normal session. Run the orchestrator and report its output. Do not 
 
 `node scripts/agent-team/run-dream.mjs $ARGUMENTS`
 
-It checks the off switch, skips when nothing is new since the last dream, stops at a clean point when the week's usage rose 5 points during the run, makes a worktree on `dream/<date>`, builds the digest, starts a headless `claude -p "/dream" --agent dreamer` in that worktree, applies and evals the result, and commits once. Print its summary and the path of the report. Do not push. The user reviews the branch and runs `/open-pr`.
+It checks the off switch, skips when nothing is new since the last dream, stops at a clean point when the week's usage rose 5 points during the run, makes a worktree on `dream/<date>`, builds the digest, starts a headless `claude -p "/dream" --agent dreamer` in that worktree, applies and evals the result, and commits once. After a clean run where every gate passed (allowlist, privacy, links, evals), the script itself pushes `dream/<date>` to the private repo and opens the PR there. Otherwise the commit stays local and one line, `dream PR: not opened, stopped by the <gate> gate: ...`, says why. Print its summary, that line or the PR link, and the path of the report. Do not push, open a PR or merge yourself, also not when a gate stopped it. Merging the private PR is the user's approval, and only the user then runs `publish-dream.mjs`, which makes it public.
 
 ## Mode B: consolidate (`.dream/context.json` exists; you are the `dreamer` agent)
 
@@ -72,7 +72,7 @@ Output, the only place you write: `.dream/staging/<repo-relative path>` (a file 
 
    Leave notes of type `promotion` alone: do not stage or edit a file in `backend/evals/`. `apply-dream.mjs` checks the results files, changes the case and adds the section "Eval promotions" to your report.
 6. **Do not change** any project skill (`.claude/skills/`, including this one), `CLAUDE.md`, hooks, `settings.json` or `frontend/DESIGN.md`. Propose such changes in the report instead (step 7). One agent's evals cannot gate them, and `apply-dream.mjs` rejects them.
-7. **Write `.dream/report.md`** with these headings, in this order. It becomes the commit message, so leave out what changes no decision:
+7. **Write `.dream/report.md`** with these headings, in this order. It becomes the commit message and the body of a PR in the private repo. Keep it under 120 lines, and leave out what changes no decision:
    - `# Dream <date>`: one paragraph, what changed and why.
    - `## Evidence used`: counts of inbox notes and digest sessions read, and anything the digest budget left out.
    - `## Knowledge`: per agent, topics added, changed or removed, each with its evidence and how you checked it.

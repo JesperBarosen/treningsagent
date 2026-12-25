@@ -10,11 +10,14 @@ import json
 from datetime import date, timedelta
 from typing import Protocol
 
+import clock
+import coach_notes
 import exercises
 import forms
 import goals
 import grades
 import gyms
+import log_facts
 import pauses
 import plans
 import progression
@@ -68,6 +71,11 @@ class Store(Protocol):
     def rule_proposals(self) -> list[dict]: ...
     def insert_rule_proposal(self, row: dict) -> dict: ...
     def decide_rule_proposal(self, proposal_id: int, status: str, when, replaced: list[int], was: str) -> dict: ...
+    # What the coach remembers, written only by the user's tap (coach_notes.py).
+    def coach_notes(self) -> list[dict]: ...
+    def insert_note(self, row: dict, limit: int) -> dict: ...
+    def update_note(self, note_id: int, changes: dict) -> dict | None: ...
+    def delete_note(self, note_id: int) -> bool: ...
 
 
 SESSION_FIELDS = ("sport", "date", "duration_min", "effort", "notes")
@@ -242,7 +250,8 @@ def templates_for_coach(store: Store) -> dict:
                  for t in (store.templates() if hasattr(store, "templates") else [])
                  if not t.get("archived_at")]
     gym_list = [{"id": g["id"], "name": g["name"],
-                 "colours": [{"name": c["name"], "range": grades.range_text(c, "v")}
+                 "colours": [{"name": c["name"], "range": grades.range_text(c, "v"),
+                              "font": grades.range_text(c, "font")}
                              for c in grades.active_grades(g)]}
                 for g in (store.gyms() if hasattr(store, "gyms") else []) if not g.get("archived_at")]
     return {"templates": templates, "gyms": gym_list,
@@ -431,7 +440,7 @@ def get_history(store: Store, days: int, today: date | None = None) -> list[dict
     with derived metrics computed on the fly."""
     if days < 1:
         raise ValueError("days must be at least 1")
-    today = today or date.today()
+    today = today or clock.today()
     since = (today - timedelta(days=days - 1)).isoformat()
     climbs = annotated_climbs(store, since)
     climbs_by_session: dict[int, list[dict]] = {}
@@ -515,7 +524,7 @@ def get_training_load(store: Store, weeks: int = 4, today: date | None = None,
         raise ValueError("weeks must be between 1 and 12")
     if sport is not None and sport not in SPORTS:
         raise ValueError(f"sport must be one of {SPORTS}, got {sport!r}")
-    today = today or date.today()
+    today = today or clock.today()
     start = today - timedelta(days=today.weekday() + 7 * (weeks - 1))
     chronic_start = today - timedelta(days=27)
     sessions = store.sessions_since(min(start, chronic_start).isoformat())
@@ -580,7 +589,7 @@ def tag_patterns(store: Store, days: int = 56, today: date | None = None) -> dic
     of the weakest sessions had the tag against how many of the others."""
     if not 7 <= days <= 365:
         raise ValueError("days must be between 7 and 365")
-    today = today or date.today()
+    today = today or clock.today()
     since = (today - timedelta(days=days - 1)).isoformat()
     sessions = [s for s in store.sessions_since(since) if _parse_date(s["date"]) <= today]
     hardest: dict[int, float] = {}
@@ -621,7 +630,7 @@ def tag_patterns(store: Store, days: int = 56, today: date | None = None) -> dic
 def list_goals(store: Store, today: date | None = None) -> list[dict]:
     """Every goal with its progress (goals.py). An active goal that has been
     reached is marked achieved, with the day it was reached."""
-    today = today or date.today()
+    today = today or clock.today()
     rows = store.goals()
     if not rows:
         return []
@@ -647,7 +656,7 @@ def set_goal(store: Store, kind: str, grade: str | None = None, climb_mode: str 
     """Add a goal the user chose. A pace goal starts from the user's recent pace
     in that band, so progress shows how far they have come. A gym-colour goal
     is for `gym_id`, or the default gym (the last one used)."""
-    today = today or date.today()
+    today = today or clock.today()
     gym = None
     if kind == "climb_grade" and (grade_system or "gym") == "gym":
         gym_list = store.gyms()
@@ -683,7 +692,7 @@ def calculate_progression(store: Store, weeks: int = 8, today: date | None = Non
     progression.py for the metrics and the trend rule."""
     if not 1 <= weeks <= 26:
         raise ValueError("weeks must be between 1 and 26")
-    today = today or date.today()
+    today = today or clock.today()
     start = today - timedelta(days=today.weekday() + 7 * (weeks - 1))
     windows = progression.Windows(today)
     since = min(start, windows.baseline_start).isoformat()
@@ -770,6 +779,9 @@ TOOLS = [
                 "effort": {"type": "integer", "minimum": 1, "maximum": 10,
                            "description": "Perceived effort (RPE), 1 = very easy, 10 = max"},
                 "notes": {"type": "string"},
+                "confirmed": {"type": "boolean",
+                              "description": "true only after the user answered that an unusual time and "
+                                             "distance are right"},
                 "distance_km": {"type": "number", "description": "Running only"},
                 "elevation_m": {"type": "integer", "description": "Running only: elevation gain"},
                 "tags": {
@@ -806,7 +818,10 @@ TOOLS = [
                             "sent": {"type": "boolean",
                                      "description": "true if topped, false if not (yet)"},
                             "attempts": {"type": "integer", "minimum": 1,
-                                         "description": "Only if the user said; a flash is 1"},
+                                         "description": "Only if the user said how many; \"sent\" or "
+                                                        "\"did\" alone says nothing about attempts"},
+                            "flash": {"type": "boolean",
+                                      "description": "true only when the user said flash or first try"},
                             "notes": {"type": "string"},
                         },
                         "required": ["grade", "style", "sent"],
@@ -883,7 +898,7 @@ TOOLS = [
         "name": "calculate_progression",
         "description": (
             "Measure whether the user is improving, per sport, from logged data. Running "
-            "per calendar week: runs, distance, duration, pace (min/km) overall and per "
+            "per calendar week: runs, distance, duration, pace (min:sec per km) overall and per "
             "distance band (under_7km, 7_to_15km, over_15km). Climbing per week: climbs, "
             "hardest sent grade, flash grade (sent with attempts = 1), send rate per "
             "grade. Each sport has `last_session` and `days_since_last_session`: use "
@@ -984,7 +999,8 @@ LIST_TEMPLATES = {
     "description": (
         "Get the user's log templates (custom forms per kind of session, with each field's "
         "key, label, type, unit and options) and gyms (each with its colours easiest first "
-        "and their approximate V range), and the gym used last. Call it before logging or "
+        "and their approximate V and Font range), and the gym used last. The app's own table from Font to V, "
+        "never another one: " + grades.FONT_TABLE + ". Call it before logging or "
         "drafting anything that isn't a plain run or climb (fingerboard, strength, intervals, "
         "mobility...), or when the user names a gym, a colour you don't know, or a V or Font "
         "grade. If one "
@@ -1019,6 +1035,13 @@ _TARGET = {
     "additionalProperties": False,
 }
 
+_NOTE_IDS = {"type": "array", "items": {"type": "integer"}, "maxItems": coach_notes.MAX_USED_NOTES,
+             "description": "Ids of the notes about the user that you used, if any"}
+
+_SESSION_MAX = {"type": "integer", "minimum": plans.SESSION_MINUTES[0], "maximum": plans.SESSION_MINUTES[1],
+                "description": "The most minutes for one session, only when the user gave another time than their profile "
+                               "in this chat. For longer sessions, put their words in user_said"}
+
 PROPOSE_PROGRAM = {
     "name": "propose_program",
     "description": (
@@ -1038,7 +1061,7 @@ PROPOSE_PROGRAM = {
         "sentence, that it doesn't set the start. A running plan of 3+ "
         "runs a week mixes most volume easy, one long run and one or two quality sessions (strides, "
         "tempo or intervals) with a concrete workout; without pain, every build week with 3+ runs "
-        "needs one. With pain or injury: no hard sessions in week 1, none at all above 2/10, and "
+        "needs one. No plan with runs for the two signs under Safety. With pain or injury: no hard sessions in week 1, none at all above 2/10, and "
         "later ones only while pain stays at or below 2/10; set pain_level only if the user "
         "gave a number (never ask for one), and say this in the reason. No quality session in the last "
         "days before a goal date. Most running is easy (L8, P36: "
@@ -1070,7 +1093,9 @@ PROPOSE_PROGRAM = {
         "reaches (e.g. the last long run) and that more weeks are needed. Put the key reasons in `rationale` "
         "(max 300 characters), and name them in your reply too, citing "
         "the rule and principle, e.g. 'runs grow at most 10% (L1a, P31)'. Rules marked needs "
-        "source (combining sports, finger load) have no number: don't invent one. Call "
+        "source (combining sports) have no number: don't invent one. Hangboard and finger training: none while a finger, "
+        "hand, elbow or shoulder hurts, also a light version; else at most 3 days a week with a rest day between "
+        "(app defaults, not research). Call "
         "list_templates first for templated sessions such as hangboard."
     ),
     "input_schema": {
@@ -1094,7 +1119,7 @@ PROPOSE_PROGRAM = {
                                "description": "Weekday names the user can train, e.g. ['tuesday', 'thursday', 'saturday']"},
             "injury_or_pain": {"type": "string",
                                "description": "What the user said about injury or pain, or 'none' (also "
-                                              "when they say it is gone); an active injury pause is "
+                                              "when they say it is gone), with nothing added; an active injury pause is "
                                               "checked automatically"},
             "user_said": {"type": "array", "items": {"type": "string"}, "maxItems": 5,
                           "description": "Short quotes from the user that shaped the plan"},
@@ -1103,6 +1128,11 @@ PROPOSE_PROGRAM = {
             "faster_than_default": {"type": "boolean",
                                     "description": "True only when the user asked, in this chat, to build up faster than usual"},
             "goal_weekly_km": {"type": "number", "description": "The weekly running km they want to reach, if they named one"},
+            "session_max_min": _SESSION_MAX,
+            "note_ids": _NOTE_IDS,
+            "claim_ids": {"type": "array", "items": {"type": "string"}, "maxItems": coach_notes.MAX_USED_CLAIMS,
+                          "description": "Library claims from search_research in this turn that shaped the plan; the "
+                                         "user sees them under 'Why this session?'"},
             "recent_runs": {"type": "array", "maxItems": 10, "items": {
                 "type": "object",
                 "properties": {"km": {"type": "number"},
@@ -1170,12 +1200,21 @@ PROPOSE_PLAN_CHANGE = {
         "guardrails (L1a, L1b, L2, days, sessions a week) on "
         "the plan after the changes and refuses a change that adds a rule break: then tell the user "
         "plainly what can't be done, or propose a smaller change, never change the rules. The rule numbers here are "
-        "the defaults: `rules_applied` or the refusal gives the number that holds. A week's running may "
+        "the defaults: `rules_applied` or the refusal gives the number that holds. A change that only makes sessions shorter, easier or skips "
+        "them is never refused (with sore fingers, a hangboard session can only get shorter, not other hangs, and other workout words for a hard run need a clearly shorter run), and needs no change to any other session or week. A week's running may "
         "grow by more than 10%, up to 30% (also over the full week two before it), only with faster_than_default; "
         "with pain, an injury in the profile or a recent injury break it stays at 10%. For a faster week say that it is faster than the "
         "cautious default and that they can ask for the slower version, and never call 30% safe or proven. If the user "
         "names a day that isn't in their usual days, pass available_days including it. Put a calm "
-        "one-line reason in `reason` (it is shown on the card)."
+        "one-line reason in `reason` (it is shown on the card). Say in `because` what the change rests on; the server "
+        "checks it. user_asked: the user asked for this very change, with their words in user_said (a question such as "
+        "'is my plan too hard?' does not ask for one). pain_or_illness: say what hurts in injury_or_pain, or quote them. "
+        "week_too_long: only when the context says that a planned week is too long now. one_session: one good or bad day "
+        "can change the next session only. pattern: the same signal in 3 sessions or more, listed under Patterns in the "
+        "context; it also needs a claim from search_research in this turn that supports the change, with moderate or strong evidence. Pain, illness and a pattern "
+        "of hard, tired, sore, hot, stressed or badly slept days can only give less: easier, shorter, skipped, or an easier "
+        "session in the place of one that goes. Only easier_than_planned can give more. An effort pattern changes only its "
+        "own sport. When it is refused, or nothing here fits, propose nothing and ask one short question."
     ),
     "input_schema": {
         "type": "object",
@@ -1186,13 +1225,21 @@ PROPOSE_PLAN_CHANGE = {
             "available_days": {"type": "array", "items": {"type": "string"},
                                "description": "The user's training days, if they said; the profile's otherwise"},
             "sessions_per_week": {"type": "integer", "minimum": 1, "maximum": 14},
-            "injury_or_pain": {"type": "string", "description": "What the user said about pain, or 'none'"},
+            "injury_or_pain": {"type": "string", "description": "What the user said about pain, or exactly 'none' with nothing added"},
             "pain_level": {"type": "integer", "minimum": 0, "maximum": 10},
             "faster_than_default": {"type": "boolean",
                                     "description": "True only when the user asked, in this chat, to build up faster than usual"},
-            "user_said": {"type": "array", "items": {"type": "string"}, "maxItems": 5},
+            "user_said": {"type": "array", "items": {"type": "string"}, "maxItems": 5,
+                          "description": "The user's own words, copied exactly from their messages, at most 80 characters each; "
+                                         "required for user_asked"},
+            "because": {"type": "string", "enum": list(plans.BECAUSE)},
+            "pattern": {"type": "string", "enum": [*log_facts.EFFORT_SIGNALS, *TAGS],
+                        "description": "For because pattern: the repeated signal"},
+            "claim_id": {"type": "string", "description": "The library claim that supports the change; required for pattern"},
+            "session_max_min": _SESSION_MAX,
+            "note_ids": _NOTE_IDS,
         },
-        "required": ["changes", "reason"],
+        "required": ["changes", "reason", "because"],
         "additionalProperties": False,
     },
 }
@@ -1217,7 +1264,7 @@ PROPOSE_PROFILE_UPDATE = {
         "The app shows the change with Save and Dismiss. Include only the fields that change, "
         "with what the user said; never guess. injuries replaces the whole list, so include the "
         "ones that stay. For an injury, record the body part, pain 0-10 and their own words. "
-        "Call it once per turn. Nothing changes until the user taps Save. Afterwards say the "
+        "Call it once per turn. Only this call makes the card: never write that you proposed a change, or that one waits for Save, before you have called it in this turn. Nothing changes until the user taps Save. Afterwards say the "
         "change is proposed and waits for Save; never say you removed, added, updated or changed it."
     ),
     "input_schema": {
@@ -1227,7 +1274,9 @@ PROPOSE_PROFILE_UPDATE = {
             "weekly_run_km": {"type": "number"},
             "climbing_level": {"type": "string", "description": "In their words, e.g. 'projecting V5'"},
             "sessions_per_week": {"type": "integer", "minimum": 1, "maximum": 14},
-            "preferred_days": {"type": "array", "items": {"type": "string"}},
+            "preferred_days": {"type": "array", "items": {"type": "string"},
+                               "description": "The days they can train at all, for every sport. Days for one sport ('I can only "
+                                              "climb on Mondays') go to limits_note"},
             "injuries": {"type": "array", "items": {
                 "type": "object",
                 "properties": {"body_part": {"type": "string"},
@@ -1235,8 +1284,47 @@ PROPOSE_PROFILE_UPDATE = {
                                "note": {"type": "string"}},
                 "required": ["body_part"]}},
             "other_sports": {"type": "string"},
-            "goals_note": {"type": "string"},
+            "goals_note": {"type": "string", "description": "What they want to reach, in their words"},
+            "years_training": {"type": "object", "additionalProperties": False,
+                               "description": "Years of regular training for each sport; it replaces the old value, so "
+                                              "include the sports that stay",
+                               "properties": {sport: {"type": "number", "minimum": 0, "maximum": 80} for sport in SPORTS}},
+            "equipment": {"type": "string", "description": "What they have to train with, e.g. 'hangboard, treadmill at work'"},
+            "session_max_min": {"type": "integer", "minimum": plans.SESSION_MINUTES[0], "maximum": plans.SESSION_MINUTES[1],
+                                "description": "The most minutes they have for one session"},
+            "limits_note": {"type": "string", "description": "Practical limits that stay: times, places, work, family, and days for "
+                                                             "one sport. It replaces the old text, so include what stays. Never injuries, which have their own field"},
         },
+        "additionalProperties": False,
+    },
+}
+
+PROPOSE_NOTE = {
+    "name": "propose_note",
+    "description": (
+        "Suggest one thing to remember about the user in later chats: something lasting that they told you ('I sleep badly "
+        "before night shifts', 'heat makes easy runs hard'), a pattern the app counted, or research that helped. When they ask "
+        "you to remember something, that holds for each thing, also when the next message goes on with 'and that I ...'. One dated "
+        "observation in a short sentence, in the user's language and close to their words, never a guess or an "
+        "order. Facts with a profile field go to propose_profile_update instead: injury or pain, longest run, weekly km, "
+        "climbing level, sessions a week, training days, other sports, goals, years of training, equipment, time for one "
+        "session, and practical limits such as 'can't train before 9'. Not for one single day, nor for what the log, "
+        "the plan or a note already says. The app shows a card with Save, Edit and Dismiss. Only this call makes "
+        "the card: never write that you suggest a note, or that one waits for Save, before you have called it in this turn. Nothing is remembered until the "
+        "user taps Save, so say that you suggest noting it and that it waits for Save."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "text": {"type": "string", "description": f"At most {coach_notes.TEXT_MAX} characters"},
+            "sport": {"type": "string", "enum": list(SPORTS), "description": "Only when it is about one sport"},
+            "kind": {"type": "string", "enum": list(coach_notes.KINDS),
+                     "description": "preference: what they like. reaction: how they respond to training, heat or sleep. "
+                                    "circumstance: work, family, season. research: a claim that helped them"},
+            "observed_on": {"type": "string", "description": "YYYY-MM-DD, the day it was seen or said (default today)"},
+            "claim_id": {"type": "string", "description": "For research, and required there: the claim's id"},
+        },
+        "required": ["text", "kind"],
         "additionalProperties": False,
     },
 }
@@ -1268,7 +1356,8 @@ SEARCH_RESEARCH = {
         "Search the app's research library: reviewed papers, as short claims in our own words. Use "
         "it for 'why?' questions, 'what does research say about...', 'is it bad to...', and to "
         "explain advice, also a rule of the user's plan. Not needed for a plan you propose or "
-        "change in this turn: its result carries `rule_sources`. Each result is one claim: its "
+        "change in this turn: its result carries `rule_sources`. The exception is a change because "
+        "of a pattern, which needs a claim from here first. Each result is one claim: its "
         "title gives the paper, the study type and how strong the evidence is; its first text "
         "says who was studied, what and in which sport; then the claim. Fewer, not more: only "
         "claims that fit the question well come back. Use only results that answer this "
@@ -1295,7 +1384,8 @@ SEARCH_RESEARCH = {
     "input_schema": {
         "type": "object",
         "properties": {
-            "query": {"type": "string", "description": "The question in a few words, with its key terms"},
+            "query": {"type": "string", "description": "The question in a few general words, with its key terms. It leaves the "
+                                                          "app: nothing about this user, and no words from their notes"},
             "sport": {"type": "string", "enum": list(research_library.SPORTS),
                       "description": "The sport it is about; general claims are always included"},
             "categories": {"type": "array", "items": {"type": "string",
@@ -1359,7 +1449,8 @@ PROPOSE_RULE_SOURCE = {
 }
 
 TOOLS += [SET_GOAL, GET_GOALS, GET_TAG_PATTERNS, LIST_TEMPLATES, PROPOSE_PROGRAM, PROPOSE_PLAN_CHANGE,
-          GET_PLAN, PROPOSE_PROFILE_UPDATE, LINK_PLANNED_SESSION, SEARCH_RESEARCH, PROPOSE_RULE_SOURCE]
+          GET_PLAN, PROPOSE_PROFILE_UPDATE, PROPOSE_NOTE, LINK_PLANNED_SESSION, SEARCH_RESEARCH,
+          PROPOSE_RULE_SOURCE]
 
 DRAFT_SESSION = {
     "name": "draft_session",
@@ -1384,36 +1475,121 @@ def tools_for(auto_save: bool) -> list[dict]:
     return [DRAFT_SESSION, *TOOLS[1:]]
 
 
+# When a run the coach is about to write down looks wrong. App defaults, no source.
+STRANGE_FASTER = 0.20      # this much faster than the best logged pace for a run at least half as long
+STRANGE_DAYS = 90
+FASTEST_PACE = 2 + 50 / 60  # min/km, close to the world records: a slip, whoever runs it
+EASY_FAST_PACE = 3.5        # min/km at EASY_EFFORT or below doesn't fit together
+EASY_EFFORT = 4
+
+
+def _pace_text(pace: float) -> str:
+    minutes, seconds = divmod(round(pace * 60), 60)
+    return f"{minutes}:{seconds:02d} per km"
+
+
+def strange_run(store: Store, session: dict, today: date | None = None) -> str | None:
+    """Why a run's time and distance don't look right next to the log, or None."""
+    km, minutes = session.get("distance_km"), session.get("duration_min")
+    if session.get("sport") != "running" or not km or not minutes:
+        return None
+    pace = minutes / km
+    if pace < FASTEST_PACE:
+        return f"{_pace_text(pace)} is as fast as the world's best runners"
+    since = ((today or clock.today()) - timedelta(days=STRANGE_DAYS)).isoformat()
+    logged = store.sessions_since(since) if hasattr(store, "sessions_since") else []
+    paces = [s["duration_min"] / float(s["distance_km"]) for s in logged
+             if s["sport"] == "running" and s.get("distance_km") and float(s["distance_km"]) >= km / 2]
+    if paces and pace < min(paces) * (1 - STRANGE_FASTER):
+        return (f"{_pace_text(pace)} is much faster than the fastest logged run of that kind in the last "
+                f"{STRANGE_DAYS} days ({_pace_text(min(paces))})")
+    if pace < EASY_FAST_PACE and (session.get("effort") or 10) <= EASY_EFFORT:
+        return f"{_pace_text(pace)} at effort {session['effort']} doesn't fit together"
+    return None
+
+
+def _from_coach(store: Store, tool_input: dict) -> dict:
+    """What only the coach's session tools ask: `confirmed` for a run that looks
+    wrong, and `flash`, so a send is stored as a flash only when the user said so."""
+    out = dict(tool_input)
+    confirmed = out.pop("confirmed", False)
+    if out.get("climbs"):
+        out["climbs"] = [_said_flash(c) if isinstance(c, dict) else c for c in out["climbs"]]
+    why = None if confirmed is True else strange_run(store, out)
+    if why:
+        raise ValueError(f"check this run with the user first: {why}. Ask in one short, friendly sentence whether the "
+                         "time and the distance are right, and draft nothing yet. If they say it is right, be glad with "
+                         "them and call this again with confirmed true")
+    return out
+
+
+def _said_flash(climb: dict) -> dict:
+    climb = dict(climb)
+    flash = climb.pop("flash", None)
+    if flash is True:
+        if climb.get("sent") is not True or climb.get("attempts") not in (None, 1):
+            raise ValueError("a flash is a climb sent on the first attempt")
+        climb["attempts"] = 1
+    elif climb.get("attempts") == 1 and climb.get("sent") is True:
+        raise ValueError("a climb sent in 1 attempt is a flash: set flash true if the user said flash or first try, "
+                         "otherwise leave attempts out")
+    return climb
+
+
+PACES = ("pace_min_per_km", "target_pace", "start_pace", "now_pace")
+
+
+def paces_as_time(value):
+    """A tool result for the coach with each pace as min:sec. It read 5.38 min/km
+    as 5:38; the app's own screens keep the number."""
+    def text(pace):
+        return _pace_text(pace).split()[0] if isinstance(pace, (int, float)) else pace
+
+    if isinstance(value, list):
+        return [paces_as_time(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {k: text(v) if k in PACES and not isinstance(v, dict) else paces_as_time(v) for k, v in value.items()}
+    trends = [out.get("pace_min_per_km"), *(out["pace_by_distance"].values() if "pace_by_distance" in out else ())]
+    for trend in trends:  # the progression's trends: the pace now and before
+        if isinstance(trend, dict):
+            trend.update({k: text(trend[k]) for k in ("recent", "baseline") if k in trend})
+    return out
+
+
 def run_tool(store: Store, name: str, tool_input: dict) -> str | list[dict]:
     """Dispatch a tool call from Claude and return the result: JSON text, or
     for search_research a list of content blocks (research.to_content)."""
     if name == "log_session":
-        result = log_session(store, **tool_input)
+        result = log_session(store, **_from_coach(store, tool_input))
         # A single same-day planned match is linked; several come back to ask about (#117).
         link = plans.link_after_logging(store, result)
         if link:
             result["plan_link"] = link
+            if link.get("linked"):
+                coach_notes.why_for_coach(link["linked"])
     elif name == "link_planned_session":
         session_id = tool_input.get("session_id")
         try:
             result = (plans.unlink_planned(store, tool_input["planned_id"]) if session_id is None
                       else plans.link_planned(store, tool_input["planned_id"], session_id))
+            coach_notes.why_for_coach(result)
         except LookupError as e:  # shown to the coach as a tool error, like a ValueError
             raise ValueError(str(e)) from None
     elif name == "draft_session":
-        result = draft_session(store, **tool_input)
+        result = draft_session(store, **_from_coach(store, tool_input))
     elif name == "get_history":
         # Compact JSON: this is the largest result, and the coach reads it, not a person.
-        return json.dumps(coach_history(store, **tool_input), separators=(",", ":"),
+        return json.dumps(paces_as_time(coach_history(store, **tool_input)), separators=(",", ":"),
                           ensure_ascii=False)
     elif name == "get_training_load":
         result = get_training_load(store, **tool_input)
     elif name == "calculate_progression":
-        result = calculate_progression(store, **tool_input)
+        result = paces_as_time(calculate_progression(store, **tool_input))
     elif name == "set_goal":
-        result = set_goal(store, **tool_input)
+        result = paces_as_time(set_goal(store, **tool_input))
     elif name == "get_goals":
-        result = list_goals(store, **tool_input)
+        result = paces_as_time(list_goals(store, **tool_input))
     elif name == "get_tag_patterns":
         result = tag_patterns(store, **tool_input)
     elif name == "list_templates":
@@ -1421,11 +1597,15 @@ def run_tool(store: Store, name: str, tool_input: dict) -> str | list[dict]:
     elif name == "propose_program":
         result = plans.propose_program(store, **tool_input)
     elif name == "propose_plan_change":
+        if not tool_input.get("because"):  # the schema asks for it, but a model can leave it out
+            raise ValueError(f"because is required: what the change rests on, one of {plans.BECAUSE}")
         result = plans.propose_plan_change(store, **tool_input)
     elif name == "get_plan":
         result = plans.plan_for_coach(store, **tool_input)
     elif name == "propose_profile_update":
         result = training_profile.propose_update(store, **tool_input)
+    elif name == "propose_note":
+        result = coach_notes.propose(store, **tool_input)
     elif name == "search_research":
         # search_result blocks with citations on (or text when nothing was found).
         result = research.search(store, **tool_input)
