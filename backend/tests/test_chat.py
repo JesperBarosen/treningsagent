@@ -243,7 +243,7 @@ def test_by_default_the_agent_drafts_and_nothing_is_stored(store):
 def test_in_draft_mode_log_session_is_refused_and_stores_nothing(store):
     client = FakeClient(
         make_message("tool_use", [LOG_RUN]),
-        make_message("end_turn", [{"type": "text", "text": "Ready to save."}]),
+        make_message("end_turn", [{"type": "text", "text": "How far did you run?"}]),
     )
     messages = [{"role": "user", "content": "Ran 30 min, effort 5"}]
 

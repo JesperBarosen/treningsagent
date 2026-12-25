@@ -339,8 +339,10 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             # its card, and a resend gets this answer instead of a second save.
             return _stop(messages, turn_start, "(Claude declined to answer that.)")
         content = _ended(response)
-        if no_card(response) - {"any"}:  # it names a button that is not there
-            content = [*content, {"type": "text", "text": f"\n\n{NO_CARD_LINE}"}]
+        lacks = {button: old for button, old in no_card(response).items() if button != "any"}
+        if lacks:  # it names a button that is not there, or only on an older card
+            line = OLD_CARD_LINE if any(lacks.values()) else NO_CARD_LINE
+            content = [*content, {"type": "text", "text": f"\n\n{line}"}]
         messages.append({"role": "assistant", "content": content})
         turn = _with_citations(store, messages, turn_start)
         if not logged:
@@ -349,7 +351,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             turn.reply += "\n(reply cut off: hit max_tokens)"
         return turn
 
-    def no_card(response) -> set[str]:
+    def no_card(response) -> dict[str, bool]:
         """The buttons the answer names that are not there (card_claims.py)."""
         reply = "".join(b.text for b in response.content if b.type == "text")
         return card_claims.missing(reply, messages[turn_start:], messages[:turn_start])
@@ -451,13 +453,21 @@ LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "you already have. Say plainly what you could not check or do. Call something saved only when a "
     "tool result above shows it.]")}]}
 NO_CARD_LINE = "(No card was made for this, so there is nothing to tap. Ask me again if you want it.)"
+OLD_CARD_LINE = "(No new card was made in this answer. An earlier one is still open.)"
 NO_TEXT = "(The coach stopped before it wrote an answer.)"
 
 
-def no_card_note(lacks: set[str]) -> dict:
+def no_card_note(lacks: dict[str, bool]) -> dict:
     """The app's note to Claude about an answer that names a card that is not there."""
-    card = " or ".join(sorted(b.capitalize() for b in lacks - {"any"}))
+    card = " or ".join(sorted(b.capitalize() for b in lacks if b != "any"))
     card = f"a card with {card}" if card else "a proposal"
+    if old := " and ".join(sorted(b.capitalize() for b, is_open in lacks.items() if is_open)):
+        return {"role": "user", "content": [{"type": "text", "text": (
+            "[From the app, not the user: your answer says that you proposed something, but no tool made a new card in "
+            f"this turn, and they did not get that answer. An earlier card with {old} is still open. If you mean that "
+            "one, say so, and do not propose it again. If you mean something new that they asked for or need, call the "
+            "tool that makes it now. Never make a call again that worked. Then write the whole answer again, with all "
+            "its advice, and do not mention this message.]")}]}
     return {"role": "user", "content": [{"type": "text", "text": (
         f"[From the app, not the user: your answer names {card}, but no tool made that card, so the user "
         "sees none, and they did not get that answer. If they asked for it or need it, call the tool that "

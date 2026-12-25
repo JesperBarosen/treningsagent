@@ -27,6 +27,9 @@ MISSING = [
     "Jeg har laget et forslag til en lettere uke.",
     "Here's a plan proposal for four weeks.",
     "Use the Save button on the card.",
+    "The session is ready to save or review.",
+    "Your run is ready as a draft, so you can save it or review it.",
+    "If you're happy with it, tap Accept.",
 ]
 FINE = [
     "Rest today, and see a physiotherapist if it stays.",
@@ -38,6 +41,7 @@ FINE = [
     "You hit 20 km last week, so save the hard run for Sunday.",
     "Open your profile, change the days and tap Save.",
     "I could make a note of it, and you would tap Save on the card.",
+    "The proposal still waits for you: tap Approve under You, then Plan rules.",
 ]
 SHIN_INPUT = {"injuries": [{"body_part": "shin", "pain": 3}]}
 
@@ -90,6 +94,25 @@ def test_an_old_open_card_does_not_stand_in_for_a_new_one():
     # A new card, and a word about the old one.
     now = card("propose_plan_change", {"changes": []})[1:3]
     assert not card_claims.missing("I've proposed a shorter run: tap Accept. The note still waits for Save.", now, note)
+
+
+def test_a_draft_that_is_ready_counts_as_a_save_button():
+    says = "I've drafted your session: 6 km in 36 minutes. It's ready to save or review, not saved yet."
+    assert card_claims.missing(says, [], []) == {"save": False}
+    drafted = card("draft_session", {"sport": "running"})[1:3]
+    assert not card_claims.missing(says, drafted, [])
+    plan = card("propose_program", {"proposal": True})[1:3]
+    assert not card_claims.missing("I've drafted a 4-week plan. It's ready to save: tap Accept.", plan, [])
+
+
+def test_the_app_never_denies_a_card_that_is_still_open(store):
+    before = card("propose_program", {"proposal": True})
+    says = "I've proposed the plan, but it isn't saved yet: tap Accept on the plan card."
+    assert card_claims.missing(says, [], before) == {"accept": True}
+    turn, messages, client = run(store, say(says), say(says), history=before)
+    note = client.requests[1][-1]["content"][0]["text"]
+    assert "Accept is still open" in note and "do not propose it again" in note
+    assert turn.reply.endswith(chat.OLD_CARD_LINE) and chat.NO_CARD_LINE not in turn.reply
 
 
 def test_the_coach_gets_one_chance_to_make_the_card(store):

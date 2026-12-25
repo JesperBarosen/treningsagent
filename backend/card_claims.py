@@ -20,27 +20,32 @@ _WAITS = re.compile(r"\b(?i:wait\w*|venter)\b[^\n]{0,40}?" + _BUTTON)
 _MADE = re.compile(r"\bI(?:'ve| have)(?: also| now)? (?:proposed|drafted|(?:suggested|put)(?= (?:a|the|this) (?:note|card)))\b|"
                    r"\bhere(?:'s| is) (?:a|the|your) (?:\w+ ){0,3}(?:proposal|draft)\b|"
                    r"\bjeg har (?:også |nå )?(?:foreslått|laget (?:et|en) (?:forslag|utkast))\b", re.I)
+# A session draft is often announced without its button.
+_DRAFT = re.compile(r"\bready (?:to save|as a draft)\b|\bI(?:'ve| have)(?: also| now)? drafted (?:your|the|a|this)\b(?!.*\bplan\b)|"
+                    r"\bklar (?:til (?:å )?lagr\w+|som utkast)\b", re.I)
 _CARD = re.compile(r"\b(?:card|kort(?:et)?)\b", re.I)
 _MAYBE = re.compile(r"\b(?:would|could|once i|when i|ville|kunne)\b", re.I)  # what could be
-_ELSEWHERE = re.compile(r"^\W*(?:if you|hvis du)\b|\b(?:page|form|siden|skjema\w*)\b|"
+_ELSEWHERE = re.compile(r"^\W*(?:if you|hvis du)\b.*\b(?:I can|I'll|let me|jeg kan)\b|\b(?:page|form|siden|skjema\w*|plan rules)\b|"
                         r"\b(?:open|go to|edit|åpne|gå til)\b.*\bprofil", re.I)  # an offer, or a button on a page
 _SAME = {"lagre": "save", "godta": "accept", "godkjenn": "approve"}
 _SETTLED = re.compile(r"\[User (?:(saved|dismissed) the (?:draft|profile change|note)|(accepted|dismissed) the plan|"
                       r"(approved|chose not))")
 
 
-def _named(reply: str) -> tuple[set[str], bool]:
-    """The buttons the answer points to, and whether it says that it proposed something now."""
-    buttons, made = set(), False
+def _named(reply: str) -> tuple[set[str], bool, bool]:
+    """The buttons the answer points to, whether it says that it proposed something now,
+    and whether it says that a session draft is ready."""
+    buttons, made, draft = set(), False, False
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", reply.replace("’", "'").replace("*", "")):
         made = made or bool(_MADE.search(sentence))
+        draft = draft or bool(_DRAFT.search(sentence))
         if _MAYBE.search(sentence) or (_ELSEWHERE.search(sentence) and not _CARD.search(sentence)):
             continue
         for found in (_TAP.search(sentence), _WAITS.search(sentence)):
             if found:
                 button = found["button"].lower()
                 buttons.add(_SAME.get(button, button))
-    return buttons, made
+    return buttons, made, draft
 
 
 def _open_before(earlier: list[dict]) -> set[str]:
@@ -65,16 +70,22 @@ def _open_before(earlier: list[dict]) -> set[str]:
     return {button for button, n in left.items() if n}
 
 
-def missing(reply: str, turn: list[dict], earlier: list[dict]) -> set[str]:
-    """The buttons `reply` names with no card for them, or {"any"} when it only says
-    that it proposed something and this turn's tools made no card. A card that an
-    earlier turn left open counts, but not for something proposed now."""
-    buttons, made = _named(reply)
-    if not buttons and not made:
-        return set()
+def missing(reply: str, turn: list[dict], earlier: list[dict]) -> dict[str, bool]:
+    """The buttons `reply` names with no card for them from this turn, and for each
+    whether an earlier turn left such a card open; "any" when it names no button and
+    only says that it proposed something. An open card from before is enough, but not
+    for something the answer says it proposed now: then the coach has to say which."""
+    buttons, made, draft = _named(reply)
+    if not (buttons or made or draft):
+        return {}
     here = {BUTTONS[kind] for kind, found in conversations.cards(turn).items() if found and kind in BUTTONS}
+    before = _open_before(earlier)
     if not buttons:
-        return set() if here else {"any"}
-    if made and not buttons & here:
-        return buttons
-    return buttons - here - _open_before(earlier)
+        if here:
+            return {}
+        if not draft:
+            return {"any": False}
+        buttons = {"save"}
+    if not made or buttons & here:
+        buttons -= here | before
+    return {button: button in before for button in buttons}
