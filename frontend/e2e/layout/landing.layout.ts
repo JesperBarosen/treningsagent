@@ -180,6 +180,35 @@ for (const [width, height] of [[375, 667], [390, 844], [768, 1024], [1280, 800],
   });
 }
 
+for (const [width, height] of [[320, 700], [375, 667], [390, 698], [430, 780], [768, 1024]]) {
+  test(`${width}x${height}: the whole open phone shows between the text and the button`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await scrollTo(page, STEP);
+    const at = await page.evaluate(() => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const layers = [...document.querySelectorAll("[data-layer]")].filter((el) => el.checkVisibility({ visibilityProperty: true })).map(box);
+      return {
+        layers: layers.length,
+        left: Math.min(...layers.map((r) => r.left)),
+        right: Math.max(...layers.map((r) => r.right)),
+        top: Math.min(...layers.map((r) => r.top)),
+        bottom: Math.max(...layers.map((r) => r.bottom)),
+        text: box(document.querySelector('[data-step="1"]')!).bottom,
+        button: box(document.querySelector("[data-cta] a")!).top,
+      };
+    });
+    expect(at.layers).toBe(4); // the case, the plan, the paper and Today
+    expect(at.left).toBeGreaterThanOrEqual(0);
+    expect(at.right).toBeLessThanOrEqual(width);
+    expect(at.top).toBeGreaterThanOrEqual(at.text);
+    expect(at.bottom).toBeLessThanOrEqual(at.button);
+    // Large enough to read as a phone, not only small enough to fit.
+    expect(at.right - at.left).toBeGreaterThan(width * 0.5);
+  });
+}
+
 test("the keys and the three marks lead through the steps, and the focus shows", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
