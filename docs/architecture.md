@@ -120,7 +120,7 @@ Design: `docs/research-library.md`.
 
 - **Its own address is closed.** `/welcome` redirects to `/` for everyone, so nobody lands on the wrong page.
 - **When the check fails or takes more than 3 seconds**, `/` gives Today. It is an empty shell until the API has checked the token itself, so it shows no data, and a signed-in user never gets stuck on the landing page. A visitor without a session is sent on to `/sign-in` by the API's 401.
-- **The back button.** Both answers on `/` have `cache-control: private, no-store`, so the browser asks again. Signing in and out are full page loads, and a page the browser kept whole (bfcache) reloads when it is shown again.
+- **The back button.** Both answers on `/` have `cache-control: private, no-store`, so the browser asks again. Signing in and out are full page loads. A page of the app that the browser kept whole (bfcache) reloads when it is shown again and its visit has ended: nobody is signed in now, or a sign-out or a 401 came after it was loaded (`lib/session-end.ts`, listened for in `components/nav.tsx`). A kept landing page reloads when someone is signed in.
 - **What it loads.** Neither the menu, the sign-in library, the charts nor the chat (`components/menu.tsx`). The phone on it is built from the app's parts and the demo's data when the page is built.
 
 ## The demo

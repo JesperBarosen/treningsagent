@@ -72,15 +72,50 @@ describe("the numbers on the landing page", () => {
 });
 
 describe("the sentences on the landing page", () => {
+  it("are the ones with a test here, and no other", () => {
+    const { container } = render(<Welcome />);
+    container.querySelectorAll("[aria-hidden=true]").forEach((el) => el.remove());
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const said: string[] = [];
+    while (walker.nextNode()) said.push(walker.currentNode.textContent!);
+    const known = [
+      "treningsagent", "Sign in", "Try the demo", "How it is built", // the ways on
+      TITLE,
+      ...STEPS.flatMap((s) => ["label" in s ? s.label : "", "number" in s ? s.number : "", "unit" in s ? s.unit : "", "title" in s ? s.title : "", "text" in s ? s.text : "", ..."layers" in s ? s.layers.flat() : []]),
+    ].filter(Boolean).sort((a, b) => b.length - a.length);
+    const rest = known.reduce((text, words) => text.replaceAll(words, ""), said.join(" ").replace(/\s+/g, " "));
+    expect(rest.trim()).toBe("");
+  });
+
+  it("the three layers are what the phone shows: today's session, the limit with its study, and the week", () => {
+    expect(STEPS[1].layers).toEqual([
+      ["Your session", "What to do today"],
+      ["The research", "The limit, and the study behind it"],
+      ["Your plan", "The week it all has to fit into"],
+    ]);
+    const { container } = render(<Welcome />);
+    const layer = (name: string) => container.querySelector(`[data-layer=${name}]`)!.textContent!;
+    // The app's own Today has the day's planned session as its first thing, with a way to start it.
+    expect(plan.sessions.find((s) => s.date === "2026-12-24")?.title).toBe("Easy run");
+    expect(layer("today")).toMatch(/Easy run.*Start session/);
+    expect(file("frontend/app/today/today-view.tsx")).toContain("Start session");
+    // The app shows a run's limits with their studies under "Why this session?".
+    expect(layer("paper")).toMatch(/At most 10% longer than your longest run in the last 30 days.*Frandsen 2025/);
+    expect(whySession({ sport: "running", target: { session_type: "long" } }, "build").rules).toContain("L1a");
+    expect(file("backend/plans.py")).toMatch(/"rule": "L1a"[\s\S]*?"sources": \["frandsen-2025:c1"\]/);
+    // Plan opens on the week, with each of its sessions.
+    for (const { title } of plan.sessions.filter((s) => s.date >= "2026-12-21" && s.date <= "2026-12-24")) expect(layer("plan")).toContain(title);
+  });
+
   it("running and climbing are in one plan", () => {
-    expect(STEPS[0].text).toMatch(/^Running and climbing in one plan\./);
+    expect(STEPS[0].text).toBe("Running and climbing in one plan. Every run comes with the why.");
     const sports = new Set(plan.sessions.map((s) => s.sport));
     expect(sports).toContain("running");
     expect(sports).toContain("climbing");
   });
 
   it("every run comes with the why, also one without a type, from the plan and from Today", () => {
-    expect(STEPS[0].text).toMatch(/Every run comes with the why\.$/);
+    expect(STEPS[0].text).toContain("Every run comes with the why.");
     const types: (RunType | undefined)[] = ["easy", "long", "strides", "intervals", "tempo", "recovery", undefined];
     for (const session_type of types) {
       const why = whySession({ sport: "running", target: { session_type } }, "build");

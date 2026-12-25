@@ -22,7 +22,7 @@ export function waitText(minutes: number | undefined): string {
 
 export const CLOSED_BETA = {
   title: "By invitation for now",
-  body: "You are signed in, but this account is not on the list yet. If you think it should be, ask the person who invited you.",
+  body: "This account is not on the list yet. If you think it should be, ask the person who invited you.",
 };
 
 /** The chat's message for each limit: a title and a sentence. */

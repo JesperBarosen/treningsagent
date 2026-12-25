@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => rou
 const { chatKey, clearSavedChats, loadChat, saveChat } = await import("@/lib/chat-storage");
 const { Chat } = await import("@/app/chat");
 const { AccountView } = await import("@/app/account/account-view");
+const { TabBar } = await import("@/components/nav");
 const { getSessions } = await import("@/lib/api");
 
 const chatWith = (text: string) => ({
@@ -92,7 +93,7 @@ describe("signing out", () => {
     const replace = vi.fn();
     const reload = vi.fn();
     vi.stubGlobal("location", { ...window.location, origin: "http://localhost:3000", replace, reload });
-    render(<AccountView />); // Sign out lives on You → Account (there is no top bar)
+    render(<><TabBar /><AccountView /></>); // Sign out lives on You → Account (there is no top bar)
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(loadChat("alice")).toBeNull();
     expect(auth.signOut).toHaveBeenCalled();
@@ -110,5 +111,51 @@ describe("signing out", () => {
     vi.stubGlobal("location", { ...window.location, origin: "http://localhost:3000", replace: vi.fn() });
     await expect(getSessions(7)).rejects.toMatchObject({ status: 401 });
     expect(loadChat("alice")).toBeNull();
+  });
+});
+
+// The browser may keep a page whole and show it again on Back (pageshow, persisted).
+describe("a page the browser kept", () => {
+  const COOKIE = "sb-localhost-auth-token.0";
+  const reload = vi.fn();
+  const comesBack = (persisted = true) => window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+  const open = (pathname: string) => vi.stubGlobal("location", { ...window.location, origin: "http://localhost:3000", pathname, replace: vi.fn(), reload });
+  beforeEach(() => {
+    document.cookie = `${COOKIE}=x`;
+    open("/plan");
+    render(<TabBar />);
+  });
+  afterEach(() => {
+    document.cookie = `${COOKIE}=; max-age=0`;
+  });
+
+  it("stays as it is while the same visit lasts", () => {
+    comesBack();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("loads anew when nobody is signed in any more, and a page that was just loaded does not", () => {
+    document.cookie = `${COOKIE}=; max-age=0`;
+    comesBack(false);
+    expect(reload).not.toHaveBeenCalled();
+    comesBack();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads anew after a 401, also when someone else has signed in since", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
+    await expect(getSessions(7)).rejects.toMatchObject({ status: 401 });
+    expect(document.cookie).toContain(COOKIE);
+    comesBack();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("is left alone in the demo and on a page that anyone may open", () => {
+    document.cookie = `${COOKIE}=; max-age=0`;
+    for (const path of ["/demo/plan", "/sign-in"]) {
+      open(path);
+      comesBack();
+    }
+    expect(reload).not.toHaveBeenCalled();
   });
 });

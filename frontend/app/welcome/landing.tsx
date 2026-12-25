@@ -101,8 +101,9 @@ export function LandingMotion() {
     };
 
     const onResize = () => {
-      // A phone's own bars come and go while it scrolls. That is no new screen.
-      if (width === window.innerWidth && matchMedia("(pointer: coarse)").matches) return;
+      // A phone's own bars come and go while it scrolls. That is no new screen: the
+      // stage keeps its height (lvh). A split screen or a keyboard does change it.
+      if (width === window.innerWidth && matchMedia("(pointer: coarse)").matches && (!staged || stage.offsetHeight === screen)) return;
       width = window.innerWidth;
       setUp();
     };

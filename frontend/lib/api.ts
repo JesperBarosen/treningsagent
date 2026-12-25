@@ -4,6 +4,7 @@
 import { clearSavedChats } from "./chat-storage";
 import { isDemo } from "./demo/mode";
 import { LIMITS, limitMessage, type LimitBody } from "./limits";
+import { noteSessionEnd } from "./session-end";
 import { accessToken, supabaseBrowser } from "./supabase/client";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
@@ -896,6 +897,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     // would send us straight back), then reload on /sign-in so no state survives.
     clearSavedChats();
     await supabaseBrowser().auth.signOut({ scope: "local" });
+    noteSessionEnd();
     window.location.replace(`${window.location.origin}/sign-in`);
     throw new ApiError("Your session has ended. Sign in again.", 401);
   }

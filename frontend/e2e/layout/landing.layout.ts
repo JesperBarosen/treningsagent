@@ -107,11 +107,41 @@ test("the back button never shows the page of the other: after signing in, and a
     await page.goBack();
     await page.waitForLoadState("networkidle");
     expect(["/", "/sign-in"]).toContain(new URL(page.url()).pathname);
-    if (new URL(page.url()).pathname === "/sign-in") await page.evaluate(() => history.length);
   }
-  await page.goto("/");
+  // What Back itself gave. This browser keeps no whole pages: e2e/kept has that side.
+  await expect(page).toHaveURL(`${baseURL}/`);
   await expect(page.getByRole("heading", { name: H1 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+});
+
+test("a phone that goes into split screen after the page has loaded still shows each step", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await isStage(page)).toBe(true);
+  await scrollTo(page, STEP);
+  await page.setViewportSize({ width: 412, height: 450 });
+  await expect.poll(() => isStage(page)).toBe(false);
+  for (const [i, layer] of ["today", "paper", "coach"].entries()) {
+    await expect(page.locator(`[data-step="${i}"]`)).toHaveCSS("opacity", "1");
+    await expect(page.locator(`[data-layer="${layer}"]`)).toBeVisible();
+  }
+  expect(await overlaps(page)).toEqual([]);
+  // A lower screen that keeps the stage: the steps stand in their new places, and the
+  // end of the scroll is the third step.
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.reload();
+  for (const height of [780, 600]) {
+    await page.setViewportSize({ width: 412, height });
+    await page.waitForTimeout(300);
+    for (const i of [0, 1, 2]) {
+      await scrollTo(page, i * STEP);
+      const step = page.locator(`[data-step="${i}"]`);
+      await step.scrollIntoViewIfNeeded(); // on the plain page the steps are further apart
+      await expect.soft(step, `${height}: step ${i + 1}`).toHaveCSS("opacity", "1");
+      expect.soft(await overlaps(page), `${height}: step ${i + 1}`).toEqual([]);
+    }
+  }
 });
 
 test("loads neither the sign-in library, the charts nor the chat", async ({ page }) => {
