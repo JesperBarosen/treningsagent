@@ -201,11 +201,16 @@ const wt = process.argv[2];
 const put = (rel, text) => { const f = path.join(wt, ".dream", "staging", rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
 put("claude/agent-memory/reviewer/topics/token-list.md", "---\\nid: token-list\\ntype: mistake\\nconfidence: high\\nlast-used: 2026-12-15\\nevidence: a/b.ts:3\\nscope: general\\n---\\n# Token list\\n\\nCheck the token list first.\\n");
 fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nOne reviewer topic.\\n");
-fs.writeFileSync(path.join(process.env.AGENT_INBOX_DIR, "usage.json"), JSON.stringify({ at: new Date().toISOString(), seven_day_used_percentage: 45 }));
+// What headless Claude Code prints: more than 1 MB of events, the week's usage, and the result.
+const event = (e) => process.stdout.write(JSON.stringify(e) + "\\n");
+event({ type: "user", text: "x".repeat(2e6) });
+event({ type: "rate_limit_event", rate_limit_info: { unifiedWindows: { seven_day: { utilization: 0.45 } } } });
+event({ type: "result", subtype: "success", result: "done" });
 `);
   // No --no-eval. The throwaway repo has no eval cases, so an eval that ran would keep the topic (and call no model).
   const r = t.run([], { DREAM_FAKE_DREAMER: fake });
   assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(t.inbox, "usage.json"), "utf8")).seven_day_used_percentage, 45);
   assert.match(r.stdout, /usage rose 5 points/);
   assert.match(r.stdout, /reverted reviewer \(not evaluated/);
   const branch = t.git("branch", "--list", "dream/*", "--format=%(refname:short)").stdout.trim();
