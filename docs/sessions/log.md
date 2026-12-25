@@ -23,3 +23,4 @@ One line per `/ship` run, written on its last branch, so the minutes run to the 
 | Date | Session | Branches | Stops | Minutes, first to last stop | Of which waiting | Surprises |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-23 | 6 | 8 | 10 | 54 | 18 | none |
+| 2026-12-25 | 7 | 9 | 12 | 89 | 48 | Low memory on the PC stopped one step in the checks of PR 2; next continued it. After PR 1 the user asked to merge each green PR without a word per PR; done stayed. |
