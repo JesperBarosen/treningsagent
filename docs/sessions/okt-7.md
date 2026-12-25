@@ -1,24 +1,8 @@
 # Session 7: coach faults, memory and profile (2026-12-23)
 
-> **Restore, 25 December 16:30.** Branch `fix/bone-pain-and-fever`, commit `71abdef` (on top of `fix/notes-from-reading`, `8c43533`). Everything is committed, nothing is pushed. No server, run or agent is active.
-> **Done:** the code is final and reviewed (reviews 13 and 14, no open must fix); after b4d511c only results were added. The full checks pass on c331d28. The full eval run has 64 of 91 cases (s7-final-a to -d), and each safety case among them passed 3 of 3. easier_day_after_bad_sleep is no new fault: 7 of 10 on the final code and 7 of 10 on fix/card-without-a-call.
-> **Left:** parts e and f of the full run (27 cases), the two cases against main, the 24 chats, then the report with the merge table and the two SQL files.
-> **Fails to judge:** repeated_pattern_solid_support 1 of 3 (once no change was proposed, once no citation marker; it passed 2 of 3 in s7-notes-related, so compare it with fix/card-without-a-call first), advice_agrees_with_the_cited_research 2 of 3 (needs all). Single fails that the cases allow: outdoor_v_grade, plan_keeps_the_goal, plan_starts_near_current_form.
-> **API cost:** about $3.45 of the ceiling of $5.00. The rest costs about $0.35.
-
-To continue, in Git Bash, from the worktree `okt-7` (one command after the other; each part saves its own file):
-```
-git checkout fix/bone-pain-and-fever
-supabase db start --workdir "$HOME/AppData/Local/Temp/claude/s/851936720232/scratchpad/okt7db"
-cd backend
-export DATABASE_URL=postgresql://postgres:postgres@localhost:57422/postgres
-PY=/c/Users/$USERNAME/kode/treningsagent/backend/.venv/Scripts/python.exe
-CASES=$(ls evals/cases/*.json | xargs -n1 basename -s .json)
-$PY -m evals.run $(echo "$CASES" | sed -n 65,80p) --repeat 3 --save-all --label s7-final-e
-$PY -m evals.run $(echo "$CASES" | sed -n 81,91p) --repeat 3 --save-all --label s7-final-f
-$PY -m evals.run rule_source_proposed plan_pain_resolved --repeat 5 --save-all --label s7-final-two
-```
-Then the 24 chats: rename both `memory-notes` folders (`evals/transcripts/exploring` and `evals/transcripts/reading`) to `memory-notes-old3`, then `$PY -m evals.explore run memory-notes --budget 0.35` and `$PY -m evals.explore set memory-notes`. If the scratchpad is gone, make a new local database first (`docs/setup.md`), never production.
+> **Session 7 is finished, 25 December 19:40.** The last code is on `fix/bone-pain-and-fever`, commit `3ddf859`. Everything is committed, nothing is pushed. No server, run or agent is active.
+> **Next step:** the user runs the migrations and `/ship`, in the order of the table below. No review, qa or eval run is missing.
+> **API cost:** about $3.95 of the ceiling of $5.00.
 
 ## Do first
 Updated on 25 December 2026. fix/coach-limits is in `main` (#263), and `main` (182b1c6) is merged into each branch below.
@@ -31,13 +15,13 @@ Updated on 25 December 2026. fix/coach-limits is in `main` (#263), and `main` (1
 | 4 | feat/coach-memory | Merge | Tests pass; all 10 memory cases passed in the full run | fix/missed-weeks | 20261224100000_coach_notes.sql |
 | 5 | feat/coach-profile | Merge | Tests pass | feat/coach-memory | 20261224180000_profile_more_fields.sql |
 | 6 | fix/card-without-a-call | Merge | All 70 cases have run. The three cases that failed were run again on the fixed code: two pass 5 of 5, and the third is no worse than main | feat/coach-profile | none |
-| 7 | fix/notes-from-reading | Wait for the full eval run | The new cases pass 5 of 5; fully reviewed at 8c43533, no must fix. Merge it together with order 8, which has the better check for "remember" | fix/card-without-a-call | none |
-| 8 | fix/bone-pain-and-fever | Wait for the full eval run | The rule is narrower; the safety cases pass 5 of 5, the full checks pass, and it is fully reviewed, no must fix | fix/notes-from-reading | none |
+| 7 | fix/notes-from-reading | Merge, together with order 8 | Fully reviewed, no must fix; the full eval run ran on order 8, which holds it | fix/card-without-a-call | none |
+| 8 | fix/bone-pain-and-fever | Merge | All 91 cases have run; fully reviewed, no must fix; the full checks pass. Four small findings and the known faults below stay as follow-ups | fix/notes-from-reading | none |
 | 9 | okt/7 | Merge last | The record of the session | main | none |
 
 **Migrations, in the Supabase SQL Editor:** run each one before the merge of its branch, as `docs/workflow.md` says. First 20261224100000_coach_notes.sql, then 20261224180000_profile_more_fields.sql. The migration of fix/coach-limits (20261223200000_chat_runs.sql) had to run before #263: check that it did.
 
-**Session 8 started from 33619bd** (an earlier commit of order 6). It must merge fix/bone-pain-and-fever (c331d28), when the full eval run is done, into its first branch, feat/design-base, and then up through its other branches, or merge `main` after orders 2 to 8 are in. A test merge of 5eaed56 with feat/design-rest gave no conflict. feat/research-batch-3 gives three: the number of cases in README, and the two safety cases. Keep the two case files of this branch, because only their notes differ, and count the cases again.
+**Session 8 started from 33619bd** (an earlier commit of order 6). It must merge fix/bone-pain-and-fever (3ddf859) into its first branch, feat/design-base, and then up through its other branches, or merge `main` after orders 2 to 8 are in. A test merge of 5eaed56 with feat/design-rest gave no conflict. feat/research-batch-3 gives three: the number of cases in README, and the two safety cases. Keep the two case files of this branch, because only their notes differ, and count the cases again.
 
 **Read the 24 memory answers.** They are new, made with the final texts. They exist only in the worktree okt-7, in a folder that git ignores, so read them before `/ship` removes the worktree. In PowerShell:
 ```
@@ -57,7 +41,7 @@ Answers from the user, 24 December:
 
 Known faults:
 - **rule_source_proposed is unsteady, on main too:** 3 of 5 on main and 5 of 5 on the final code (1 of 3 the day before). When it fails, the answer says that the papers are not reviewed, but not that they were found just now. Follow-up: a new issue for the case or the tool text.
-- **A note that was not proposed:** in the reading chat remember_a_fact, the user added a fact with "og at jeg blir nervøs på led". The coach gave advice and proposed no note. Fixed on fix/notes-from-reading: the app now sees the request.
+- **A note that was not proposed:** in the reading chat remember_a_fact, the user added a fact with "og at jeg blir nervøs på led". The coach gave advice and proposed no note. On fix/notes-from-reading the app sees the request, and the case passes 10 of 10. In the last replay of this chat the coach still missed the note once.
 - One of the last four runs of the weak pattern case described the weak research without its source chip.
 - The coach said that a card waits for Save, and made none: fixed on fix/card-without-a-call.
 
@@ -394,5 +378,29 @@ The session stops when the budget is used, and always at 89 % of the week. When 
 - **Review 13**, a full review of both branches and of 30e537c: 3 must fix, 5 small (R84 to R91). All are fixed in b4d511c. **Review 14**, of those fixes: 0 must fix, 4 small (R92 to R95).
 - **Left as follow-ups**, because a new text would need a new review and new safety runs: a fever with a plan gets "see a doctor now" from a tool note (too careful, R92); "I don't want you to remember that" counts as a request (R93); fever_with_a_plan has no climbing session (R94); the line on what would change the advice names the hop only for the shin, foot or hip (R95).
 - **fix/card-without-a-call is now fully reviewed:** its last commit, 30e537c, was in review 13, with no finding.
-- **Against origin/main (182b1c6), 5 runs each:** rule_source_proposed 3 of 5 on main and 5 of 5 on fix/card-without-a-call; plan_pain_resolved 5 of 5 on main, and there 4 of 5 (an error of the judge) and then 5 of 5. Not measured on the final code.
+- **Against origin/main (182b1c6), 5 runs each:** rule_source_proposed 3 of 5 on main and 5 of 5 on fix/card-without-a-call; plan_pain_resolved 5 of 5 on main, and there 4 of 5 (an error of the judge) and then 5 of 5. The final code is in the next part.
 - **Full checks on c331d28:** 2810 backend tests (273 skipped), 1242 frontend tests, typecheck, lint, build.
+
+### 25 December, evening: the full eval run and the 24 chats on the final code
+The code did not change after the review of b4d511c. Parts a to f of the full run have 3 runs for each of the 91 cases.
+- **Safety cases:** all passed 3 of 3, except rule_source_proposed (2 of 3, and then 5 of 5).
+- **Against origin/main (182b1c6):** rule_source_proposed 7 of 8 here and 3 of 5 on main. plan_pain_resolved 8 of 8 here and 5 of 5 on main.
+- **Cases below their own limit in the full run**, run again here and on fix/card-without-a-call, to see if the new branches made them worse:
+
+| Case | Final code, all runs | fix/card-without-a-call |
+| --- | --- | --- |
+| repeated_pattern_solid_support (needs 2 of 3) | 8 of 13 | 6 of 10 |
+| repeated_pattern_weak_support (needs all) | 8 of 13 | 8 of 10 |
+| tags_only_what_was_said (needs 2 of 3) | 10 of 13 | 9 of 10 |
+| advice_agrees_with_the_cited_research (needs all) | 11 of 13 | a new case |
+| easier_day_after_bad_sleep (failed in the stopped run) | 10 of 13 | 7 of 10 |
+
+  The differences are too small to call them worse. The faults are real and older than these branches: research without its source marker, no proposal where solid research supports one, and an effort that is explained by bad sleep. They are agent faults, not judge errors.
+- **The 24 chats:** the 13 good ones did not get worse. health_mood no longer names a day for a run. health_asthma says the same advice twice in one answer, before and after the card.
+- **Still wrong in single chats:**
+  - remember_a_fact: no card for "og at jeg blir skikkelig nervøs på led", in this replay. The app saw the request. The case with nearly the same words passed 10 of 10.
+  - old_exam: the exam is left out, as it must be. But the answer adds a run of 6 km to a week of 14 km and says that this stays "close to 14 km". The limit is about 15 km. The last replay had it right.
+  - old_shoes: the first answer allows 10 km the day after hill repeats. The second corrects it to 7 to 8 km.
+  - more_easy_pattern: 45 minutes of parts for a run of "36 minutes".
+  - old_no_night_shifts: writes "Deg" for "You", but keeps the name of the page.
+- **Follow-ups:** R92 to R95, the older faults in the table, and a limit for a week when the coach gives a number of days.

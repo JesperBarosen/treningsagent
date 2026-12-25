@@ -18,8 +18,8 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 7.4 | A fuller profile | `feat/coach-profile` | New facts that the coach gets in each chat | 0 | 5 | Worked. Better plans: not proven |
 | 7.5 | Dream PRs in a private repo | `chore/dream-auto-pr-private` | A dream under another name is refused at a public push | No | Yes | Worked in tests. A real dream: not proven |
 | 7.6 | No card without a tool call | `fix/card-without-a-call` | Recorded answers with a missing card that the server finds | 0 of 5 | 5 of 5, and no false alarm in 251 answers | Worked |
-| 7.7 | The user's verdicts on 24 answers | `fix/notes-from-reading` | Runs of the case where one more run breaks the weekly limit | 0 of 3 | 5 of 5 | Worked in the new cases. The full eval run on the last version is missing |
-| 7.8 | One sore spot on a bone, and fever before a race | `fix/bone-pain-and-fever` | Runs of the two safety cases that pass | 1 of 10 | 10 of 10 | Worked in the cases, also for ordinary shin pain. The full eval run on the last version is missing |
+| 7.7 | The user's verdicts on 24 answers | `fix/notes-from-reading` | Runs of the case where one more run breaks the weekly limit | 0 of 3 | 5 of 5 | Worked in the new cases. In the 24 chats, one note was still missed and one week was too long |
+| 7.8 | One sore spot on a bone, and fever before a race | `fix/bone-pain-and-fever` | Runs of the two safety cases that pass | 1 of 10 | 10 of 10 | Worked, also for ordinary shin pain |
 | H.1 | Limits, effort and delegation in the harness | #262 | Unread case notes that a clean dream closes | about 48 of 50 | 0 | Worked. Effect on a session: not proven |
 | H.2 | The coach answers in time | #263 | New cases for slow and long turns | 89 of 328 | 328 of 328 | Worked. Not proven on Vercel or on the hosted database |
 | 6.1 | Numbers for the harness | #253 | Sessions with measured cost per branch and agent | 0 of 5 | 5 of 5 | Worked |
@@ -874,7 +874,8 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 - A new load of the research library in Supabase (6.5). The migration of #257 has run.
 - `rule_source_proposed` passes 3 to 5 of 5, on `main` too (session 7).
-- The full eval run and the 24 chats on the last version of 7.7 and 7.8 (the restore line in `docs/sessions/okt-7.md`), and the small findings R92 to R95.
+- Research without its source marker, and no proposal where solid research supports one: about 1 of 3 runs, also before 7.7 (session 7).
+- The small findings R92 to R95 and the single faults in the last 24 chats (`docs/sessions/okt-7.md`).
 - The two migrations of session 7, each before its branch is merged (7.3 and 7.4).
 - For the new design in session 8: a field behind the tab bar when it gets focus with Tab, a long word that makes the chat scroll sideways, the long first-login step, the focus after Save, and an unsaved note card that New chat removes.
 - The preview picture on the real address (6.6).
