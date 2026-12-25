@@ -135,9 +135,9 @@ In the Supabase dashboard: **Authentication > URL Configuration**.
 
 ## 5. Smoke test
 
-- [ ] `https://<frontend-domain>` redirects to the sign-in page.
+- [ ] `https://<frontend-domain>` shows the landing page, and **Sign in** opens the sign-in page.
 - [ ] A sign-in link arrives, opens `/auth/confirm`, and lands signed in on the chat.
-- [ ] Account > Set password works. After signing out, **Password** on the sign-in page signs you back in.
+- [ ] Account > Set password works. After signing out, the sign-in page takes that password.
 - [ ] "Ran 5 km in 30 min, effort 5" in the chat logs a session that shows up under Sessions.
 - [ ] Log, edit and delete a session from the Log tab and the session sheet.
 - [ ] The dashboard loads.
@@ -156,11 +156,11 @@ keeps its own sign-in, separate from Safari, and an emailed sign-in link
 always opens in Safari, so a link can't sign in the home-screen app. Set a
 password once, then use it in the app:
 
-1. In Safari, sign in with an email link.
+1. In Safari, sign in with an email link (**Use an email link** on the sign-in page).
 2. Open **Account** (the key icon in the top bar), enter a password of at
    least 8 characters twice, and tap **Set password**.
-3. Open the home-screen app, choose **Password** on the sign-in page, and sign
-   in with your email and that password.
+3. Open the home-screen app, tap **Sign in**, and sign in with your email and
+   that password.
 
 On Android, the installed app shares Chrome's sign-in, so an email link works
 there too.

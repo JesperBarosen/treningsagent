@@ -189,30 +189,6 @@ export function SportGlyph({ sport, ...p }: IconProps & { sport: Sport }) {
   return <Glyph {...p} />;
 }
 
-/** An envelope: the sign-in email. */
-export const MailIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="3" y="5" width="18" height="14" rx="2.5" />
-    <path d="m4 7 8 6 8-6" />
-  </Icon>
-);
-
-/** A key: the account page, where a password is set. */
-export const KeyIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="8" cy="15" r="4" />
-    <path d="m11 12 9-9M16 7l3 3M18 5l2 2" />
-  </Icon>
-);
-
-/** An arrow leaving a door: sign out. */
-export const SignOutIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14" />
-    <path d="M10 8l-4 4 4 4M6 12h10" />
-  </Icon>
-);
-
 /** An open eye: discreet mode is off, numbers are visible. */
 export const EyeIcon = (p: IconProps) => (
   <Icon {...p}>

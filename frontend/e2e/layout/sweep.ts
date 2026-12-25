@@ -20,13 +20,21 @@ export const MIN_TARGET = 44;
 type Rect = { x: number; y: number; width: number; height: number };
 type TextRun = { text: string; rect: Rect; rgba: [number, number, number, number] };
 
+/** The landing page's stage (app/welcome/landing.css) is one screen, and the scroll
+ *  says what is on it. So it is measured as it stands, one step at a time. The phone on
+ *  it is a picture, tilted and partly behind the button, so what lies behind a word there
+ *  can't be told: its screens are measured flat, whole and one by one (sweep.layout.ts). */
+const STAGE = "[data-site]:not([data-flow]) [data-stage]";
+
 /** Every fault on the page as it is now, one line each. Empty when it is fine. */
 export async function faults(page: Page): Promise<string[]> {
   await settle(page);
   const found = [...(await sideways(page)), ...(await underTheMenu(page))];
   // The rest is measured with the whole page in view, so one picture holds all of it.
   const phone = page.viewportSize()!;
-  const height = await page.evaluate((covers) => {
+  const height = await page.evaluate(([covers, stage]) => {
+    const stands = document.querySelector(stage);
+    if (stands && getComputedStyle(stands).position === "sticky") return window.innerHeight;
     const cover = [...document.querySelectorAll(covers)].at(-1);
     cover?.scrollTo(0, 0);
     if (cover) return window.innerHeight + cover.scrollHeight - cover.clientHeight;
@@ -37,7 +45,7 @@ export async function faults(page: Page): Promise<string[]> {
     const messages = document.querySelector('[data-testid="messages"]');
     const inner = [main, messages].reduce((sum, el) => sum + (el ? el.scrollHeight - el.clientHeight : 0), 0);
     return Math.max(document.documentElement.scrollHeight, window.innerHeight + inner);
-  }, COVERS);
+  }, [COVERS, STAGE]);
   try {
     if (height > phone.height) await page.setViewportSize({ width: phone.width, height });
     await settle(page);
@@ -113,6 +121,8 @@ async function smallTargets(page: Page): Promise<string[]> {
     const selector = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="radio"], [role="checkbox"], [role="tab"], [role="switch"], [role="menuitem"], [role="slider"]';
     for (const el of document.querySelectorAll<HTMLElement>(selector)) {
       if (!el.checkVisibility({ visibilityProperty: true }) || el.closest("[inert]") || (modal && !modal.contains(el)) || el.matches(":disabled")) continue;
+      // Neither seen nor tapped: a link in a step of the landing page that has faded out. It is measured on its own step.
+      if (!el.checkVisibility({ opacityProperty: true }) && getComputedStyle(el).pointerEvents === "none") continue;
       const label = (el as HTMLInputElement).labels?.[0];
       const unseen = (e: Element) => e.matches(".sr-only:not(:focus)") || e.getBoundingClientRect().width < 2 || e.getBoundingClientRect().height < 2;
       // A checkbox for screen readers only: its label is what a finger hits.
@@ -177,6 +187,8 @@ async function faintText(page: Page): Promise<string[]> {
     // Behind a modal dialog nothing is measured, as for the targets. A chart's text would
     // be, because what lies over an svg does not count below.
     const modal = document.querySelector("dialog:modal");
+    const stage = document.querySelector("[data-site]:not([data-flow]) [data-stage]");
+    const picture = stage && getComputedStyle(stage).position === "sticky" ? stage.querySelector("[data-phone]") : null;
     const add = (el: Element, text: string, rect: DOMRect, colour: string) => {
       if (modal && !modal.contains(el)) return;
       if (rect.width < 2 || rect.height < 2) return;
@@ -194,7 +206,7 @@ async function faintText(page: Page): Promise<string[]> {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const el = node.parentElement;
-      if (!node.textContent?.trim() || !el || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName)) continue;
+      if (!node.textContent?.trim() || !el || picture?.contains(el) || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName)) continue;
       if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('.sr-only, :disabled, [aria-disabled="true"]')) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
@@ -209,12 +221,16 @@ async function faintText(page: Page): Promise<string[]> {
         // Of a text that is cut after some lines, only those.
         const cut = el.closest('[class*="line-clamp"]')?.getBoundingClientRect();
         if (cut && r.top + over >= cut.bottom - 1) continue;
+        // Of a row that ends at the edge of its box, the part above it.
+        let [top, bottom] = [r.top + over, r.bottom - over];
         for (let p: Element | null = el; p; p = p.parentElement) {
-          if (getComputedStyle(p).overflowX === "visible") continue;
+          const { overflowX, overflowY } = getComputedStyle(p);
           const clip = p.getBoundingClientRect();
-          [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
+          if (overflowX !== "visible") [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
+          // Not of the page itself, and not of a line's own box, which is lower than its font.
+          if (overflowY === "hidden" && p !== el && p !== document.body) [top, bottom] = [Math.max(top, clip.top), Math.min(bottom, clip.bottom)];
         }
-        if (right > left) add(el, node.textContent, new DOMRect(left, r.y + over, right - left, r.height - 2 * over), colour);
+        if (right > left && bottom > top) add(el, node.textContent, new DOMRect(left, top, right - left, bottom - top), colour);
       }
     }
     for (const el of document.querySelectorAll<HTMLInputElement>("input, textarea, select")) {

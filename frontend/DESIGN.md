@@ -176,8 +176,8 @@ width. The body sets `font-synthesis: none`, so a missing weight is never faked.
 
 | Step | How | Size | Use |
 | --- | --- | --- | --- |
-| number | `BigNumber` | 176, 148, 72, 44 or 28px (on a wide screen 290, 148, 72, 48 or 34px) | the page's number, a section's number, a stat. It gets smaller only when the value would not fit |
-| title | `BigTitle`, `text-title` | 44px, less at 320px | a page's own sentence |
+| number | `BigNumber` | 176, 148, 72, 44 or 28px (on a wide screen 290, 148, 72, 48 or 34px); 112 to 250px on the landing page | the page's number, a section's number, a stat. It gets smaller only when the value would not fit |
+| title | `BigTitle`, `text-title` | 44px, less at 320px; up to 88px on the landing page | a page's own sentence |
 | page name | `PageHeader` | 17px, 500 | the small title in the header |
 | label | `section-label` | 14px, 600, ink | section, field and stat labels |
 | lead | `text-lg` | 18px | the caption under a number, the name on a day line, the main button |
@@ -229,6 +229,7 @@ text.
 8px (`rounded-md`, `rounded-lg`) for everything: buttons, fields, options, chips
 and boxes. 4px (`rounded-sm`) for the top of a bar and small badges, 16px
 (`rounded-bubble`) for a chat bubble and the top of a sheet, and round for dots.
+The phone on the landing page has a phone's corners.
 
 ## Elevation
 
@@ -323,12 +324,39 @@ are in the component's own comment.
   change have their answer in a bar that sticks to the end of the messages.
 - **Where it comes from** (`answer-sources.tsx`): under an answer with sources, one
   row a paper, which opens the same sheet as the chip in the text.
+- **A page for someone who is not in the app** (`entry-page.tsx`): sign-in and closed
+  beta. The logo, one sentence, and what to do at the bottom, near the thumb.
+  Sign-in opens on the password. The link by email has two ways in, "Use an email
+  link" and "Forgot password", because the app has no other reset. "Try the demo"
+  (`demo/try-demo.tsx`) is the main button only where nothing else leads on.
 - **Logo** (`logo.tsx`): Lap, in the text colour, thicker below 48px.
+
+## The landing page
+
+What a stranger gets at `/` (`app/welcome`). It is the one page that is not a
+screen of the app, so it has rules of its own.
+
+- Always dark, also in light mode, in each palette, and all its text is ink,
+  because the blue level can be behind any of it.
+- Three steps: what it is, one number behind a limit, one number behind an answer.
+  Each number and each sentence has a test that reads its source
+  (`tests/landing-claims.test.tsx`), and claims no more than the source does. The page
+  never shows what the app does not have, and never sounds like open sign-up.
+- The phone is the app's own parts with the demo's data, not a picture file, and it is
+  `aria-hidden`. It has a phone's corners (43px), which nothing else has. It has an ink
+  edge and no shadow.
+- "Try the demo" is the main button and is in view all the time. "Sign in" is quiet.
+- With reduced motion, without scripts, on a low screen or with text too large for one
+  screen, it is a plain page: the three steps under each other, each with its own
+  piece of the app. No text lies over other text, the phone or the button in either
+  (`e2e/layout/landing.layout.ts`).
+- It loads neither the menu, the sign-in library, the charts nor the chat, and its links
+  are plain anchors (`tests/landing-page.test.tsx`).
 
 ## Motion
 
 No staggered pop-ins, no replays on a tab re-tap, no hover growth, no
-scroll-triggered animation, no blinking dots or pulsing skeletons. Only these
+scroll-triggered animation (the landing page follows the scroll), no blinking dots or pulsing skeletons. Only these
 move:
 
 - the bottom sheet's slide, with transform only, and its backdrop and the
@@ -353,7 +381,11 @@ move:
 - the cards of an intro step, which come in one after the other (500ms each, 160ms
   apart) in the order things happen. It is the only place where cards do;
 - `animate-check` (280ms) on the tick of a session marked done;
-- Today's 150ms fade on first load.
+- Today's 150ms fade on first load;
+- the landing page's phone, level and text, which follow the scroll
+  (`lib/landing-motion.ts`): the phone turns, opens in its layers at the second step
+  and closes on an answer. The page's own scroll is never held or changed, and each
+  step stands still for a while, so a press on Page Down ends where it can be read.
 
 Only transform and opacity move, except the level's height and the swiped row's
 gap (grid rows 1fr to 0fr). With reduced motion nothing moves and every screen

@@ -408,19 +408,17 @@ test("Log forms: a long template name truncates; the editor's sticky header stay
   await expectTapTargets(page, "Template editor");
 });
 
-test("Sign in: the two tabs share the width, no sideways scroll, 44 px controls", async ({ page, context }) => {
+test("Sign in: no sideways scroll and 44 px controls, with a password and with a link", async ({ page, context }) => {
   await context.clearCookies(); // signed out
   await page.goto("/sign-in");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  const track = page.getByRole("radiogroup", { name: "Sign-in method" });
-  const width = (await track.boundingBox())!.width;
-  for (const tab of await track.getByRole("radio").all()) {
-    expect(Math.abs((await tab.boundingBox())!.width - width / 2)).toBeLessThanOrEqual(1);
-  }
+  await expect(page.getByRole("heading", { name: "Train with a coach that reads your log" })).toBeVisible();
   await expectFits(page, "Sign in");
   await expectTapTargets(page, "Sign in");
-  await track.getByRole("radio", { name: "Password" }).click();
-  await expectFits(page, "Sign in, password");
+  await page.addStyleTag({ content: "nextjs-portal { display: none }" }); // the dev server's own badge lies over the button
+  await page.getByRole("button", { name: "Forgot password" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in with a link" })).toBeVisible();
+  await expectFits(page, "Sign in, with a link");
+  await expectTapTargets(page, "Sign in, with a link");
 });
 
 // --- feat/palette-picker: You → Colours ---

@@ -24,7 +24,7 @@ flowchart LR
     api -->|"query embedding, rerank of 30 claims"| voyage
 ```
 
-Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAPI backend directly: `NEXT_PUBLIC_API_URL` in `frontend/lib/api.ts`. Next.js serves pages and refreshes the sign-in cookie in `frontend/proxy.ts`. It does not proxy API calls. Supabase Auth signs the user in. The backend verifies the token against the project's public keys, so it holds no shared secret (`backend/auth.py`).
+Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAPI backend directly: `NEXT_PUBLIC_API_URL` in `frontend/lib/api.ts`. Next.js serves pages and refreshes the sign-in cookie in `frontend/proxy.ts`, which also picks what `/` shows ("The landing page"). It does not proxy API calls. Supabase Auth signs the user in. The backend verifies the token against the project's public keys, so it holds no shared secret (`backend/auth.py`).
 
 ## One chat message
 
@@ -113,6 +113,15 @@ Design: `docs/research-library.md`.
 ## Limits and cost
 
 `backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (9 USD a month, 1 USD a day), 50,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it must fit in Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`): the loop ends itself by 285 s (The agent loop, above). A normal turn takes a few seconds (`docs/deploy.md`).
+
+## The landing page
+
+`/` has two pages. `frontend/proxy.ts` checks the session: signed in gives Today, signed out is rewritten to the static page in `frontend/app/welcome/`, and the address stays `/`. Every other page still sends a signed-out visitor to `/sign-in`.
+
+- **Its own address is closed.** `/welcome` redirects to `/` for everyone, so nobody lands on the wrong page.
+- **When the check fails or takes more than 3 seconds**, `/` gives Today. It is an empty shell until the API has checked the token itself, so it shows no data, and a signed-in user never gets stuck on the landing page. A visitor without a session is sent on to `/sign-in` by the API's 401.
+- **The back button.** Both answers on `/` have `cache-control: private, no-store`, so the browser asks again. Signing in and out are full page loads, and a page the browser kept whole (bfcache) reloads when it is shown again.
+- **What it loads.** Neither the menu, the sign-in library, the charts nor the chat (`components/menu.tsx`). The phone on it is built from the app's parts and the demo's data when the page is built.
 
 ## The demo
 

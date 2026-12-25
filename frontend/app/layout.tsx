@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
-import { TabBar } from "@/components/nav";
+import { Menu } from "@/components/menu";
 import { CHART_PREFS_SCRIPT } from "@/lib/chart-prefs";
 import { PALETTE_SCRIPT } from "@/lib/palettes";
 import { DISCREET_SCRIPT } from "@/lib/discreet";
@@ -70,7 +70,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         {/* Before <main>, so on a wide screen, where it is at the top, Tab reaches
             it first. On a phone it is fixed at the bottom of the screen. */}
-        <TabBar />
+        <Menu />
         {/* Below md the fixed menu covers the bottom of the screen; pb-tab-bar
             keeps every page's last row clear of it (and of the home indicator).
             There <main> is also the one scroll area (see <body>). */}

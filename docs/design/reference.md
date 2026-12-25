@@ -69,7 +69,12 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | Log forms | `app/templates/templates-view.tsx` | the log forms (built-in and own), the ready ones, and the editor |
 | Exercises | `app/exercises/exercises-view.tsx` | the search, the exercises with the best set of the last time, and their sheet |
 | Gyms | `app/gyms/gyms-view.tsx` | the last gym's colours as bands, the other gyms, a colour's grade and the editor |
-| Sign in | `app/sign-in/sign-in-form.tsx` | sign in by email link or password |
+| Sign in | `app/sign-in/sign-in-form.tsx` | sign in with a password, or with a link by email |
+| Closed beta | `app/closed-beta/closed-beta-view.tsx` | what an account that is not invited gets: the demo, and Sign out |
+| EntryPage | `components/entry-page.tsx` | the frame of the two above |
+| TryDemo | `components/demo/try-demo.tsx` | the way into the demo, as the main button or as text |
+| Landing page | `app/welcome` | what a signed-out visitor gets at `/`: the words (`words.ts`), the phone (`phone.tsx`, with the demo's Thursday from `sample.ts`), the layout (`landing.css`) and the script (`landing.tsx`) |
+| Menu | `components/menu.tsx` | loads the menu on every page but the landing page |
 | Review | `app/review` | last week's number, how hard each day was, what it means, highlights and the note |
 | Log | `app/log` | the page around SessionForm |
 | Past chats | `app/coach/chats` | the list of earlier chats |

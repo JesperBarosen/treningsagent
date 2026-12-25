@@ -1,6 +1,6 @@
 "use client";
 
-import Link, { useAppRouter } from "@/components/app-link";
+import Link from "@/components/app-link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { PUBLIC_PATHS } from "@/lib/supabase/config";
@@ -24,15 +24,18 @@ const isPublic = (pathname: string) => PUBLIC_PATHS.includes(pathname);
 
 /** Sign out and land on /sign-in (the You page). */
 export function useSignOut() {
-  const router = useAppRouter();
   const [busy, setBusy] = useState(false);
   async function signOut() {
     setBusy(true);
     clearSavedChats(); // the next person on this browser must not see this chat
     forgetLiveOwner(); // a run that is not saved stays, for its owner only
     await supabaseBrowser().auth.signOut();
-    router.replace("/sign-in");
-    router.refresh();
+    // A full page load, so nothing of this visit stays in memory. If the browser
+    // kept this page for its back button, it asks the server again when it is shown.
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) window.location.reload();
+    });
+    window.location.replace(`${window.location.origin}/sign-in`);
   }
   return { busy, signOut };
 }

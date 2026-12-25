@@ -30,7 +30,19 @@ test("coach", async ({ page }) => {
   await page.screenshot({ path: `${OUT}/coach.png` });
 });
 
-// The picture in a link preview (app/demo/layout.tsx): the two pictures above, on the app's own colours and font.
+// The picture in a link preview of the landing page (app/welcome): its first step, without what can be tapped.
+test("link preview, the landing page", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, colorScheme: "dark", isMobile: false, reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.addStyleTag({ content: "[data-marks], [data-cta], [data-stage] > header a { visibility: hidden; }" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: "app/welcome/opengraph-image.png" });
+  await page.close();
+});
+
+// The picture in a link preview of the demo (app/demo/layout.tsx): the two pictures above, on the app's own colours and font.
 test("link preview", async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, colorScheme: "dark", isMobile: false });
   await page.goto("/demo/coach");
@@ -45,7 +57,7 @@ test("link preview", async ({ browser, baseURL }) => {
         "position:fixed;inset:0;z-index:9999;display:flex;gap:28px;padding-left:64px;overflow:hidden;background:var(--canvas);color:var(--ink)";
       card.innerHTML = `
         <div style="width:460px;align-self:center;margin-right:16px">
-          <p style="font-size:30px;font-weight:600;color:var(--accent)">treningsagent</p>
+          <p style="font-size:30px;font-weight:600;color:var(--ink)">treningsagent</p>
           <p style="font-size:58px;line-height:1.08;font-weight:300;margin-top:20px">An AI coach for running and climbing</p>
           <p style="font-size:30px;line-height:1.3;margin-top:28px;color:var(--ink-muted)">Try the demo. No account needed.</p>
         </div>${phone(a, 56)}${phone(b, 112)}`;

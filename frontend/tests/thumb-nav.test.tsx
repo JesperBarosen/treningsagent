@@ -114,9 +114,12 @@ describe("the You page", () => {
     render(<AccountView />);
     const signOut = screen.getByRole("button", { name: "Sign out" });
     expect(signOut).toHaveClass("min-h-12", "w-full"); // outlined, last on the page
+    const replace = vi.fn();
+    vi.stubGlobal("location", { ...window.location, origin: "http://localhost:3000", replace });
     await user.click(signOut);
     expect(auth.signOut).toHaveBeenCalled();
-    expect(nav.replace).toHaveBeenCalledWith("/sign-in");
+    expect(replace).toHaveBeenCalledWith("http://localhost:3000/sign-in");
+    vi.unstubAllGlobals();
   });
 });
 

@@ -89,11 +89,19 @@ describe("Chat", () => {
 describe("signing out", () => {
   it("clears the saved chat before signing out", async () => {
     saveChat("alice", chatWith("private"));
+    const replace = vi.fn();
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, origin: "http://localhost:3000", replace, reload });
     render(<AccountView />); // Sign out lives on You → Account (there is no top bar)
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(loadChat("alice")).toBeNull();
     expect(auth.signOut).toHaveBeenCalled();
-    expect(router.replace).toHaveBeenCalledWith("/sign-in");
+    // A full page load: nothing of this visit stays in memory for the back button.
+    expect(replace).toHaveBeenCalledWith("http://localhost:3000/sign-in");
+    // The browser may keep this page whole, and show it again on Back.
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(reload).toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("clears the saved chat when the backend ends the session (401)", async () => {

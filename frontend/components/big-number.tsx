@@ -9,6 +9,8 @@ const SIZE = {
   hero: { rem: "11rem", wide: "18.125rem", look: "leading-[0.92] font-light tracking-[-0.055em]", unit: "text-2xl" },
   /** Leads any other page: 148 px. */
   page: { rem: "9.25rem", look: "leading-[0.92] font-light tracking-[-0.055em]", unit: "text-2xl" },
+  /** Leads a step of the landing page: 112 px, and up to 250 px on a wide screen. */
+  step: { rem: "7rem", wide: "min(19vw, 15.625rem, 30dvh)", look: "leading-[0.9] font-light tracking-[-0.06em]", unit: "text-2xl font-light md:text-[min(4.5vw,3.5rem)]" },
   /** Leads a section: 72 px. */
   section: { rem: "4.5rem", look: "leading-none font-light tracking-[-0.05em]", unit: "text-lg" },
   /** One of a few in a row: 44 px, and 48 px on a wide screen. */

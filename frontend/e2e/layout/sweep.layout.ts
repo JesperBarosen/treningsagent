@@ -7,19 +7,18 @@ import { EVERY_DAY_STATES, type PageState } from "./every-day-states";
 import { sessionCookie } from "./mock-auth";
 import { REST_STATES } from "./rest-states";
 import { LOG_STATES, SESSION_STATES } from "./session-states";
+import { ENTRY_STATES } from "./entry-states";
 import { faults } from "./sweep";
 import { YOU_STATES } from "./you-states";
 
-// The sweep over the pages (e2e/layout/sweep.ts says what it finds). A branch
-// that restyles a page moves it from LATER to PAGES. A limit is never lowered.
+// The sweep over the pages (e2e/layout/sweep.ts says what it finds). A new page
+// goes in PAGES. A limit is never lowered.
 
 const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break", "/coach", "/coach/chats", "/session", "/sessions", "/dashboard", "/review",
-  "/you/profile", "/you/rules", "/you/notes", "/you/colours", "/account", "/gyms", "/templates", "/exercises"];
+  "/you/profile", "/you/rules", "/you/notes", "/you/colours", "/account", "/gyms", "/templates", "/exercises", "/closed-beta"];
 
-/** Not in the new design yet, with the branch that moves each one up. */
-const LATER: Record<string, string> = {
-  "/closed-beta": "feat/landing-page",
-};
+/** What a signed-out visitor gets at "/" (proxy.ts). It has a test of its own below, for each of its steps. */
+const LANDING = "/welcome";
 
 /** The demo shows the same screens on sample data (demo.layout.ts opens them all). */
 const DEMO = ["", "/coach", "/coach/chats", "/dashboard", "/log", "/not-here", "/plan", "/plan/proposal", "/review", "/session", "/sessions"].map((p) => `/demo${p}`);
@@ -42,6 +41,7 @@ const STATES: Record<string, PageState[]> = {
   "/log": LOG_STATES,
   "/session": SESSION_STATES,
   ...REST_STATES,
+  ...ENTRY_STATES,
 };
 
 async function open(page: Page, path: string, baseURL: string, before?: PageState["before"]) {
@@ -68,6 +68,34 @@ for (const { path, state } of PAGES.flatMap((path) => [{ path, state: undefined 
         expect.soft(await faults(page), `${name} at ${width} px, ${colorScheme}`).toEqual([]);
       }
     }
+  });
+}
+
+// The landing page moves with the scroll, so each of its three steps is a page to
+// measure, and the phone's text in it. With reduced motion it is one plain page.
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`the landing page, ${reducedMotion === "reduce" ? "reduced motion" : "its three steps"}: contrast, targets and width, in each palette`, async ({ page }) => {
+    await mockApi(page);
+    await page.emulateMedia({ reducedMotion });
+    for (const [width, height] of [[320, 667], [375, 667], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("A coach that shows its reasons");
+      await page.waitForLoadState("networkidle");
+      // Each of the phone's four screens, flat and whole.
+      if (reducedMotion === "reduce") await page.addStyleTag({ content: "[data-site] [data-layer] { display: block; height: 625px; }" });
+      for (const colorScheme of THEMES) {
+        await page.emulateMedia({ colorScheme });
+        for (const step of reducedMotion === "reduce" ? [0] : [0, 1, 2]) {
+          await page.evaluate((s) => window.scrollTo(0, s * 1.4 * window.innerHeight), step);
+          await expect(page.locator(`[data-step="${step}"]`)).toHaveCSS("opacity", "1");
+          await page.waitForTimeout(500); // the phone follows the scroll
+          expect.soft(await faults(page), `step ${step + 1} at ${width} px, ${colorScheme}`).toEqual([]);
+        }
+      }
+    }
+    // The colours a visitor chose before signing out don't change it.
+    if (reducedMotion === "reduce") await inEachPalette(page);
   });
 }
 
@@ -107,13 +135,13 @@ for (const [path, name] of [["/sessions", "a full month"], ["/sessions", "a clim
   });
 }
 
-test("every page is in the sweep or waits for a named branch", async () => {
+test("every page is in the sweep", async () => {
   const routes = readdirSync("app", { recursive: true, encoding: "utf8" })
     .map((file) => file.replaceAll("\\", "/"))
     .filter((file) => /(^|\/)page\.tsx$/.test(file))
     .map((file) => `/${file.replace(/\/?page\.tsx$/, "")}`);
   // Each route once, and no name of a page that is gone.
-  expect([...PAGES, ...Object.keys(LATER), ...DEMO].sort()).toEqual(routes.sort());
+  expect([...PAGES, LANDING, ...DEMO].sort()).toEqual(routes.sort());
 });
 
 // The sweep must see each kind of fault, or a green run says nothing.
@@ -135,6 +163,8 @@ test("finds a planted fault of each kind", async ({ page, baseURL }) => {
   expect(await plant('<p style="color:#555b66">Too faint</p>')).toMatch(/contrast: "Too faint" is [\d.]+:1/);
   // Fine on the page's colour, but it sits on a level that is as light as the text.
   expect(await plant('<div style="background:linear-gradient(#000,#9aa4b5);height:120px;position:relative"><p style="position:absolute;bottom:0;color:#cfd6e2">On a level</p></div>')).toMatch(/contrast: "On a level"/);
+  // A line that its box cuts halfway: the half that shows still counts.
+  expect(await plant('<div style="height:14px;overflow:hidden"><p style="margin:0;color:#555b66">Half a line</p></div>')).toMatch(/contrast: "Half a line"/);
   expect(await plant('<p style="opacity:.4">Seen through</p>')).toMatch(/contrast: "Seen through"/);
   expect(await plant('<input placeholder="Hint" style="height:48px;width:200px;background:#445"><style>#planted input::placeholder{color:#778}</style>')).toMatch(/contrast: "Hint"/);
   expect(await plant('<button style="width:44px;height:30px">Low</button>')).toMatch(/target: "Low" takes a tap on 4\dx30 px/);
@@ -145,6 +175,8 @@ test("finds a planted fault of each kind", async ({ page, baseURL }) => {
   expect(await plant(`<div data-answer-text>${chip(18)}</div>${row}`)).toMatch(/target: "Chip" takes a tap on \d+x[12]\d px/);
   expect(await plant(`<div>${chip(26)}</div>${row}`)).toMatch(/target: "Chip" takes a tap on \d+x2[5-8] px/); // give or take a pixel on each side
   expect(await plant(`<div data-answer-text>${chip(26)}</div>`)).toMatch(/target: "Chip"/);
+  // Not seen, but it takes the tap: still a target.
+  expect(await plant('<button style="width:44px;height:30px;opacity:0">Unseen</button>')).toMatch(/target: "Unseen"/);
   // Big enough, but half of it is covered.
   expect(await plant('<div style="position:relative;height:60px"><button style="width:120px;height:48px">Covered</button><span style="position:absolute;left:0;top:26px;width:120px;height:30px"></span></div>')).toMatch(/target: "Covered"/);
   // The box in the label is only for screen readers: the label is what a finger hits.

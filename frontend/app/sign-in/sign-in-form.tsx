@@ -1,12 +1,9 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
-import { MailIcon } from "@/components/icons";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { TryDemo } from "@/components/demo/try-demo";
+import { EntryPage } from "@/components/entry-page";
 import { FIELD, LABEL } from "@/components/field";
-import { BigTitle } from "@/components/big-number";
-import { Wordmark } from "@/components/logo";
-import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/states";
 import { forgetLiveOwner } from "@/lib/live-session";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -14,24 +11,44 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 type Method = "link" | "password";
 type Status = { kind: "idle" | "sending" } | { kind: "sent"; email: string } | { kind: "error"; message: string };
 
-const METHODS: { value: Method; label: string }[] = [
-  { value: "link", label: "Email link" },
-  { value: "password", label: "Password" },
-];
+const never = () => () => {};
+const linkFailedInUrl = () => new URLSearchParams(window.location.search).get("error") === "link";
 
+/** The prerendered form stays in place when the script starts, so what someone (or
+ *  a password manager) filled in before that is kept. Only a failed link starts anew. */
 export function SignInFormFromUrl() {
-  return <SignInForm linkFailed={useSearchParams().get("error") === "link"} />;
+  const linkFailed = useSyncExternalStore(never, linkFailedInUrl, () => false);
+  return <SignInForm key={String(linkFailed)} linkFailed={linkFailed} />;
 }
 
+/** Sign in with a password, or with a link by email. The app has no other way to
+ *  reset a password: the link signs in, and a new one is set under Account. */
 export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
-  const [method, setMethod] = useState<Method>("link");
+  const [method, setMethod] = useState<Method>(linkFailed ? "link" : "password");
+  // The fields hold their own text, so they work before the script does. This is
+  // the last address that was sent, for the way back from "Check your email".
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const emailField = useRef<HTMLInputElement>(null);
+  const passwordField = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<Status>(
     linkFailed
       ? { kind: "error", message: "That sign-in link didn't work. It may have expired or been used, or been opened in another browser. Request a new one here, or sign in with your password." }
       : { kind: "idle" },
   );
+
+  // A tapped button that goes away takes the focus with it, so the title gets it.
+  const title = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  const sent = status.kind === "sent";
+  useEffect(() => {
+    if (moved.current) title.current?.focus({ preventScroll: true });
+  }, [method, sent]);
+
+  function change(to: Method) {
+    moved.current = true;
+    setMethod(to);
+    setStatus({ kind: "idle" });
+  }
 
   // Also after a session that ended by itself: the next one may be somebody else.
   useEffect(forgetLiveOwner, []);
@@ -50,11 +67,12 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
       setStatus({ kind: "error", message: "Couldn't send the link. Try again." });
     } else {
       // Unknown addresses get the same answer, so the form doesn't reveal who is invited.
+      moved.current = true;
       setStatus({ kind: "sent", email: address });
     }
   }
 
-  async function signInWithPassword(address: string) {
+  async function signInWithPassword(address: string, password: string) {
     // Signs in only an existing (invited) user; this never creates an account.
     const { error } = await supabaseBrowser().auth.signInWithPassword({ email: address, password });
     if (!error) {
@@ -62,7 +80,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
       window.location.replace(`${window.location.origin}/`);
       return;
     }
-    setPassword("");
+    if (passwordField.current) passwordField.current.value = "";
     if (error.status === 429) {
       setStatus({ kind: "error", message: "Too many attempts. Wait a few minutes and try again." });
     } else if (error.status === 400) {
@@ -75,105 +93,105 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const address = email.trim();
+    const address = emailField.current!.value.trim();
+    const password = passwordField.current?.value ?? "";
     if (!address || (method === "password" && !password)) return;
+    setEmail(address);
     setStatus({ kind: "sending" });
-    await (method === "link" ? sendLink(address) : signInWithPassword(address));
+    await (method === "link" ? sendLink(address) : signInWithPassword(address, password));
   }
 
   if (status.kind === "sent") {
     return (
-      <div role="status">
-        <Wordmark />
-        <MailIcon size={28} className="mt-6 text-ink-muted" />
-        <div className="mt-3">
-          <BigTitle>Check your email</BigTitle>
-        </div>
-        <p className="mt-2 text-ink-muted">
-          If <span className="font-medium text-ink">{status.email}</span> has access, a sign-in link is on its way.
-          Open it in this browser.
+      <EntryPage
+        title="Check your email"
+        titleRef={title}
+        actions={
+          <Button variant="outline" className="w-full" onClick={() => setStatus({ kind: "idle" })}>
+            Use another email
+          </Button>
+        }
+      >
+        <p role="status" className="text-lg text-ink-muted [overflow-wrap:anywhere]">
+          If <span className="font-medium text-ink">{status.email}</span> has access, a sign-in link is on its way. Open it in this
+          browser.
         </p>
-        <Button variant="text" className="mt-6 -ml-3" onClick={() => setStatus({ kind: "idle" })}>
-          Use another email
-        </Button>
-      </div>
+      </EntryPage>
     );
   }
 
+  const link = method === "link";
+  const sending = status.kind === "sending";
   const errorProps =
     status.kind === "error" ? { "aria-invalid": true, "aria-describedby": "sign-in-error" } : {};
 
   return (
-    <div>
-      <Wordmark />
-      <div className="mt-8">
-        <BigTitle>Sign in</BigTitle>
-      </div>
-      <p className="mt-2 text-ink-muted">
-        {method === "link" ? "We'll email you a link." : "Use the password you set under Account."} treningsagent
-        is invite only.
-      </p>
-
-      <Segmented
-        look="tabs"
-        label="Sign-in method"
-        className="mt-8"
-        options={METHODS}
-        value={method}
-        onChange={(m) => {
-          setMethod(m);
-          if (status.kind === "error") setStatus({ kind: "idle" });
-        }}
-      />
-
-      <form onSubmit={onSubmit} className="mt-4 flex flex-col">
-        <label htmlFor="email" className={LABEL}>
-          Email
-        </label>
-        <input
-          id="email"
-          type="email"
-          autoComplete={method === "password" ? "username" : "email"}
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          {...errorProps}
-          className={FIELD}
-          placeholder="you@example.com"
-        />
-        {method === "password" && (
-          <>
-            <label htmlFor="password" className={`${LABEL} mt-4`}>
-              Password
+    <EntryPage
+      title={link ? "Sign in with a link" : "Train with a coach that reads your log"}
+      titleRef={title}
+      actions={
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
+          <div>
+            <label htmlFor="email" className={LABEL}>
+              Email
             </label>
             <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
+              id="email"
+              type="email"
+              autoComplete={link ? "email" : "username"}
               required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              ref={emailField}
+              defaultValue={email}
               {...errorProps}
               className={FIELD}
+              placeholder="you@example.com"
             />
-          </>
-        )}
-        {status.kind === "error" && (
-          <p id="sign-in-error" role="alert" className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-            {status.message}
-          </p>
-        )}
-        <Button type="submit" className="mt-4 w-full" disabled={status.kind === "sending"}>
-          {method === "link"
-            ? status.kind === "sending"
-              ? "Sending"
-              : "Email me a sign-in link"
-            : status.kind === "sending"
-              ? "Signing in"
-              : "Sign in"}
+          </div>
+          {!link && (
+            <div>
+              <label htmlFor="password" className={LABEL}>
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                ref={passwordField}
+                {...errorProps}
+                className={FIELD}
+              />
+            </div>
+          )}
+          {status.kind === "error" && (
+            <p id="sign-in-error" role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-meta text-danger">
+              {status.message}
+            </p>
+          )}
+          <Button type="submit" className="w-full" disabled={sending}>
+            {link ? (sending ? "Sending" : "Email me a sign-in link") : sending ? "Signing in" : "Sign in"}
+          </Button>
+          <div className="flex flex-wrap justify-between border-t border-line-strong pt-1">
+            <Button variant="text" className="-ml-3" onClick={() => change(link ? "password" : "link")}>
+              {link ? "Use a password" : "Forgot password"}
+            </Button>
+            <div className="-mr-3">
+              <TryDemo variant="text" />
+            </div>
+          </div>
+        </form>
+      }
+    >
+      <p className="text-ink-muted">
+        {link
+          ? "We'll email you a link that signs you in. Then you can set a new password under Account. treningsagent is invite only."
+          : "treningsagent is invite only. No password yet? Sign in with a link by email instead."}
+      </p>
+      {!link && (
+        <Button variant="text" className="-my-2 -ml-3 self-start" onClick={() => change("link")}>
+          Use an email link
         </Button>
-      </form>
-    </div>
+      )}
+    </EntryPage>
   );
 }
-
