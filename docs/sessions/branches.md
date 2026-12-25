@@ -45,6 +45,14 @@ One line per branch of the `/okt` sessions. `python -m evals.trend` (from `backe
 | 6 | `feat/demo-preview` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | 9 % to 9 % | about 3 min |
 | 6 | `test/readme-numbers` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | 9 % to 9 % | about 16 min |
 | 6 | `okt/6` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | 9 % to 9 % | not recorded |
+| 8 | `feat/design-base` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | 23 % to 25 % | about 1 h 40 min |
+| 8 | `feat/design-every-day` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 2 h 30 min |
+| 8 | `feat/design-coach` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 2 h 5 min |
+| 8 | `feat/design-session` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 2 h 30 min |
+| 8 | `feat/design-rest` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 3 h 45 min |
+| 8 | `feat/landing-page` | no | 0 | 3 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | about 4 h 30 min |
+| 8 | `chore/okt-waiting` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 8 | `okt/8` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 
 Notes:
 
@@ -58,3 +66,4 @@ Notes:
 - `feat/search-result-citations`: the labels are from the triage of its full run (35/39) in `okt-3.md`.
 - `feat/rule-proposals`: the third round is the extra one that the user allowed. PR #240 labels one later fail as "grader", but not every fail of the branch has a label.
 - `fix/coach-honesty`: one existing case was corrected and measured before the code (1/3). It is not a new case, so it does not count.
+- Session 8 changed no coach text and no plan rule, so it has no coach case and no eval run. Its small fixes by the main session after a review are not counted as fix rounds.
