@@ -78,8 +78,8 @@ describe("a change proposal in Coach", () => {
       "LighterMake week 2 lighter: Tuesday's Easy run 40 → 30 min",
     ]);
     expect(within(card).getByText(PROPOSAL.reason)).toBeInTheDocument();
-    expect(within(card).getByText(/L2b, needs source/)).toBeInTheDocument();
-    for (const name of ["Accept", "Review", "Not now"]) {
+    expect(within(card).getByText(/no study gives the number yet/)).toBeInTheDocument(); // the server's "L2b, needs source"
+    for (const name of ["Accept", "Review", "Dismiss"]) {
       expect(within(card).getByRole("button", { name })).toHaveClass("min-h-11");
     }
     // An opaque card: the conversation never shows through behind it.
@@ -119,6 +119,12 @@ describe("a change proposal in Coach", () => {
     expect(lastHistory()).toContain("They left out: Skip Saturday's Hangboard.");
   });
 
+  it("Review goes away with its tap: the first change takes the focus", async () => {
+    const { user, card } = await chatWithChange();
+    await user.click(within(card).getByRole("button", { name: "Review" }));
+    expect(within(card).getAllByRole("checkbox")[0]).toHaveFocus();
+  });
+
   it("can't accept an empty selection in Review", async () => {
     const { user, card } = await chatWithChange();
     await user.click(within(card).getByRole("button", { name: "Review" }));
@@ -126,9 +132,9 @@ describe("a change proposal in Coach", () => {
     expect(within(card).getByRole("button", { name: "Accept 0 of 3" })).toBeDisabled();
   });
 
-  it("Not now leaves nothing behind and tells the coach", async () => {
+  it("Dismiss leaves nothing behind and tells the coach", async () => {
     const { user, card } = await chatWithChange();
-    await user.click(within(card).getByRole("button", { name: "Not now" }));
+    await user.click(within(card).getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByRole("region", { name: /Proposed change/ })).toBeNull();
     expect(api.applyPlanChange).not.toHaveBeenCalled();
     await user.type(screen.getByLabelText("Message"), "OK{Enter}");
@@ -154,6 +160,6 @@ describe("a change proposal in Coach", () => {
     });
     const { card } = await chatWithChange();
     expect(within(card).queryByRole("button", { name: "Review" })).toBeNull();
-    expect(within(card).getByRole("button", { name: "Not now" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
   });
 });

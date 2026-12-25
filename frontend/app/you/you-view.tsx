@@ -1,150 +1,174 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState, type ComponentType } from "react";
-import { ChartIcon, ChevronIcon, HistoryIcon, KeyIcon, ListIcon, PaletteIcon, PinIcon, PlanIcon, StrengthIcon, UserIcon } from "@/components/icons";
-import { useSignOut } from "@/components/nav";
-import { BreakSection } from "@/components/break-section";
-import { ConfirmDelete } from "@/components/confirm-delete";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { BigNumber, BigTitle } from "@/components/big-number";
+import { coachGoal, goalWhat } from "@/components/goals-panel";
+import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { deleteConversations } from "@/lib/api";
-import { clearSavedChats } from "@/lib/chat-storage";
+import { SettingRow } from "@/components/setting-row";
+import { Button, ButtonLink, Skeleton } from "@/components/states";
+import { getExercises, getGoals, getGyms, getPause, getProgression, getResearchRules, getTemplates, type Goal } from "@/lib/api";
+import { SENSITIVE } from "@/lib/discreet";
+import { formatPace, nf, todayIso } from "@/lib/format";
+import { DEFAULT_PALETTE, PALETTES, readAppPalette, subscribeAppPalette } from "@/lib/palettes";
+import { daysUntil } from "@/lib/today";
 import { currentUserName } from "@/lib/user-name";
+import { lastWeekStart } from "@/lib/week-review";
 
-type Row = { href: string; label: string; Icon: ComponentType<{ size?: number; className?: string }> };
+type Goals = { kind: "loading" } | { kind: "error" } | { kind: "ready"; goal: Goal | null };
+/** What a row holds now. An extra: a row whose number did not load is still a row. */
+type Values = { pace?: string; week?: string; rules?: string; gyms?: string; exercises?: string; forms?: string; onBreak?: boolean };
 
-const TRAINING: Row[] = [
-  { href: "/you/profile", label: "Training profile", Icon: UserIcon },
-  { href: "/dashboard", label: "Dashboard", Icon: ChartIcon },
-  { href: "/templates", label: "Log forms", Icon: ListIcon },
-  { href: "/exercises", label: "Exercises", Icon: StrengthIcon },
-  { href: "/gyms", label: "Gyms", Icon: PinIcon },
-  { href: "/you/rules", label: "Plan rules", Icon: PlanIcon },
-  { href: "/you/notes", label: "What the coach remembers", Icon: HistoryIcon },
-  { href: "/you/colours", label: "Colours", Icon: PaletteIcon },
-];
-
-const ACCOUNT: Row[] = [{ href: "/account", label: "Account", Icon: KeyIcon }];
-
-/** 56 px rows: a muted line icon (no tinted square), the label and a chevron. */
-const row = "flex min-h-14 w-full items-center gap-4 text-left";
-
-function Group({ title, rows, children }: { title: string; rows: Row[]; children?: React.ReactNode }) {
-  const id = `you-${title.toLowerCase()}`;
-  return (
-    <section aria-labelledby={id} className="mt-8">
-      <h2 id={id} className="label-caps">
-        {title}
-      </h2>
-      <ul className="mt-2 divide-y divide-line border-b border-line">
-        {rows.map(({ href, label, Icon }) => (
-          <li key={href}>
-            <Link href={href} className={row}>
-              <Icon size={20} className="shrink-0 text-ink-muted" />
-              <span className="flex-1 font-medium">{label}</span>
-              <ChevronIcon size={18} className="text-ink-muted" />
-            </Link>
-          </li>
-        ))}
-        {children}
-      </ul>
-    </section>
-  );
+/** The goal the days are counted to: the nearest date ahead, else one that has passed. */
+function datedGoal(goals: Goal[], today: string): Goal | null {
+  const dated = goals.filter((g) => g.target_date);
+  return coachGoal(dated.filter((g) => g.target_date! >= today)) ?? coachGoal(dated);
 }
 
-/** "Delete all chats": a row that asks first. The chats on the server and the
- *  one cached on this device go; logged sessions stay. */
-function DeleteChats() {
-  const [state, setState] = useState<"idle" | "asking" | "busy" | "done">("idle");
-  const [error, setError] = useState<string | null>(null);
-  const rowRef = useRef<HTMLButtonElement>(null);
+const live = (rows: { archived: boolean }[]) => String(rows.filter((r) => !r.archived).length);
 
-  function close() {
-    setState("idle");
-    setError(null);
-    rowRef.current?.focus();
-  }
-
-  async function deleteAll() {
-    setState("busy");
-    setError(null);
-    try {
-      await deleteConversations();
-    } catch {
-      setError("The chats were not deleted. Try again.");
-      setState("asking");
-      return;
-    }
-    clearSavedChats();
-    setState("done");
-    rowRef.current?.focus();
-  }
-
-  return (
-    <li>
-      <button ref={rowRef} type="button" onClick={() => setState("asking")} className={row}>
-        <span className="flex-1 font-medium">Delete all chats</span>
-      </button>
-      {(state === "asking" || state === "busy") && (
-        <div className="pb-3">
-          <ConfirmDelete
-            title="Delete all chats"
-            question="Delete every chat with the coach, on all your devices? This cannot be undone. Logged sessions stay, and so do saved plans and goals."
-            busy={state === "busy"}
-            error={error}
-            onDelete={deleteAll}
-            onKeep={close}
-          />
-        </div>
-      )}
-      {/* Always there, so a screen reader hears the line that appears in it. */}
-      <div aria-live="polite">
-        {state === "done" && (
-          <p className="pb-3 text-sm text-ink-muted">
-            All chats are deleted.
-          </p>
-        )}
-      </div>
-    </li>
-  );
-}
-
-/** The You tab (N3, restyled in fix/redesign-polish): a big title with the
- *  first name under it when the account has one, two plain lists of settings
- *  under small labels, the break section, and Sign out alone at the bottom.
- *  On desktop the top bar has theme, account and sign out too. */
+/** You: the days to the goal, and the way to everything the user sets. Each row
+ *  says what it holds now, so most visits need no tap at all. */
 export function YouView() {
-  const { busy, signOut } = useSignOut();
   const [name, setName] = useState<string | null>(null);
+  const [goals, setGoals] = useState<Goals>({ kind: "loading" });
+  const [values, setValues] = useState<Values>({});
+  const palette = useSyncExternalStore(subscribeAppPalette, readAppPalette, () => DEFAULT_PALETTE);
 
-  useEffect(() => {
-    currentUserName().then(setName);
+  const loadGoals = useCallback((signal?: AbortSignal) => {
+    getGoals(signal)
+      .then((g) => setGoals({ kind: "ready", goal: datedGoal(g, todayIso()) }))
+      .catch(() => {
+        if (!signal?.aborted) setGoals({ kind: "error" });
+      });
   }, []);
 
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const { signal } = ctrl;
+    loadGoals(signal);
+    void currentUserName().then(setName);
+    const fill = <T,>(from: Promise<T>, read: (r: T) => Values) => {
+      from
+        .then((r) => {
+          const some = read(r);
+          if (!signal.aborted) setValues((v) => ({ ...v, ...some }));
+        })
+        .catch(() => {});
+    };
+    fill(getProgression(8, signal), ({ running }) => {
+      const pace = running.trends.pace_min_per_km.recent;
+      const km = running.weekly.find((w) => w.week_start === lastWeekStart())?.distance_km;
+      return { pace: pace ? `${formatPace(pace)} per km` : undefined, week: km ? `${nf.format(km)} km` : undefined };
+    });
+    fill(getResearchRules(signal), (r) => ({ rules: String(Object.keys(r.rules).length) }));
+    fill(getGyms(signal), (r) => ({ gyms: live(r.gyms) }));
+    fill(getExercises(signal), (r) => ({ exercises: live(r.exercises) }));
+    fill(getTemplates(signal), (r) => ({ forms: live(r.templates) }));
+    fill(getPause(signal), (r) => ({ onBreak: r.active !== null }));
+    return () => ctrl.abort();
+  }, [loadGoals]);
+
   return (
-    <div className="pb-12">
-      <PageHeader title="You" below={name ?? undefined} />
+    <div className="flex flex-col gap-6 pb-12">
+      <div>
+        <PageHeader
+          title={
+            name ? (
+              <>
+                <span className="sr-only">You,</span> {name}
+              </>
+            ) : (
+              "You"
+            )
+          }
+        />
+        <div className="mt-3">
+          <Lead
+            goals={goals}
+            onRetry={() => {
+              setGoals({ kind: "loading" });
+              loadGoals();
+            }}
+          />
+        </div>
+      </div>
 
-      <Group title="Training" rows={TRAINING} />
-      <Group title="Account" rows={ACCOUNT}>
-        <li className={row}>
-          <span className="flex-1 font-medium">Light or dark</span>
-          <ThemeToggle />
-        </li>
-        <DeleteChats />
+      <Group label="Training">
+        <SettingRow href="/dashboard" label="Dashboard" value={values.pace} sensitive />
+        <SettingRow href="/review" label="Your week" value={values.week} sensitive />
+        <SettingRow href="/you/profile" label="Training profile" />
+        <SettingRow href="/you/rules" label="Plan rules" value={values.rules} />
+        <SettingRow href="/you/notes" label="What the coach remembers" />
       </Group>
-
-      <BreakSection className="mt-8" />
-
-      <button
-        type="button"
-        onClick={signOut}
-        disabled={busy}
-        className="mt-8 inline-flex min-h-11 items-center text-sm font-medium text-ink-muted disabled:opacity-40"
-      >
-        {busy ? "Signing out" : "Sign out"}
-      </button>
+      <Group label="Logging">
+        <SettingRow href="/gyms" label="Gyms" value={values.gyms} />
+        <SettingRow href="/exercises" label="Exercises" value={values.exercises} />
+        <SettingRow href="/templates" label="Log forms" value={values.forms} />
+      </Group>
+      <Group label="App">
+        <SettingRow href="/you/colours" label="Colours" value={PALETTES.find((p) => p.id === palette)?.name} />
+        <SettingRow href="/account" label="Account" />
+        <SettingRow href="/you/break" label={values.onBreak ? "Your break" : "Take a break"} value={values.onBreak && "On now"} />
+      </Group>
     </div>
+  );
+}
+
+function Group({ label, children }: { label: string; children: ReactNode[] }) {
+  return (
+    <LineSection label={label} side>
+      {/* The first row's name stands level with the label. */}
+      <ul className="-mt-3 divide-y divide-line">
+        {children.map((row, i) => (
+          <li key={i}>{row}</li>
+        ))}
+      </ul>
+    </LineSection>
+  );
+}
+
+/** The days to the goal, or what there is to say instead of a number. */
+function Lead({ goals, onRetry }: { goals: Goals; onRetry: () => void }) {
+  if (goals.kind === "loading") return <div aria-label="Loading your goal"><Skeleton className="h-36 w-2/3" /></div>;
+  if (goals.kind === "error") {
+    return (
+      <div role="alert">
+        <BigTitle as="p">Your goal did not load</BigTitle>
+        <Button variant="outline" className="mt-4" onClick={onRetry}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+  const { goal } = goals;
+  const days = goal?.target_date ? daysUntil(goal.target_date, todayIso()) : null;
+  if (!goal || days === null) {
+    return (
+      <>
+        <BigTitle as="p">No goal with a date yet</BigTitle>
+        <p className="mt-2 text-lg text-ink-muted">With one, the days to it stand here.</p>
+        <ButtonLink variant="text" href="/dashboard" className="-ml-3">
+          Set a goal on the Dashboard
+        </ButtonLink>
+      </>
+    );
+  }
+  const what = <span {...SENSITIVE}>{goalWhat(goal)}</span>;
+  if (days > 0) {
+    return (
+      <div className="-ml-1">
+        <BigNumber value={String(days)} caption={<span className="block pl-1">{days === 1 ? "day" : "days"} to your goal: {what}</span>} />
+      </div>
+    );
+  }
+  return (
+    <>
+      <BigTitle as="p">{days === 0 ? "Your goal is today" : "The date of your goal has passed"}</BigTitle>
+      <p className="mt-2 text-lg text-ink-muted">{what}</p>
+      <ButtonLink variant="text" href="/dashboard" className="-ml-3">
+        See it on the Dashboard
+      </ButtonLink>
+    </>
   );
 }

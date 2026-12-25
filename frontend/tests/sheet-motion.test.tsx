@@ -89,6 +89,49 @@ describe("the bottom sheet's motion", () => {
   });
 });
 
+describe("the bottom sheet's content and focus", () => {
+  it("keeps what it shows while it closes, so it does not shrink on its way out", () => {
+    const { rerender } = render(
+      <BottomSheet open onClose={() => {}} title="Easy run">
+        <p>Ten km</p>
+      </BottomSheet>,
+    );
+    rerender(
+      <BottomSheet open={false} onClose={() => {}} title="">
+        {null}
+      </BottomSheet>,
+    );
+    expect(screen.getByRole("dialog", { hidden: true })).toHaveTextContent("Easy runTen km");
+  });
+
+  it("returns focus to the page when one sheet opens another", () => {
+    // Opening the first sheet takes focus off the page (it is inert), and the second starts from no focus.
+    const both = (first: boolean, second: boolean) => (
+      <>
+        <button type="button">Details</button>
+        <BottomSheet open={first} onClose={() => {}} title="First">
+          <button type="button">Why</button>
+        </BottomSheet>
+        {second && (
+          <BottomSheet open onClose={() => {}} title="Second">
+            <p>Body</p>
+          </BottomSheet>
+        )}
+      </>
+    );
+    const { rerender } = render(both(false, false));
+    const details = screen.getByRole("button", { name: "Details" });
+    details.focus();
+    rerender(both(true, false));
+    // What a browser does when the page behind is inert: it takes no focus.
+    const focus = vi.spyOn(details, "focus").mockImplementation(() => (document.activeElement as HTMLElement).blur());
+    rerender(both(false, true));
+    focus.mockRestore();
+    rerender(both(false, false));
+    expect(details).toHaveFocus();
+  });
+});
+
 describe("the paper sheet", () => {
   it("stays mounted, closed, while it slides out, then unmounts", () => {
     vi.useFakeTimers();

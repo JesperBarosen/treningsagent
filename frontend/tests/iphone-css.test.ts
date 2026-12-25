@@ -30,7 +30,7 @@ function rule(selector: string, needle = "") {
 }
 
 describe("tab bar room", () => {
-  it("pads <main> by the tab bar's height plus the safe area, at every width (the bar shows on desktop too)", () => {
+  it("pads <main> by the tab bar's height plus the safe area (0 on a wide screen, where the menu is at the top)", () => {
     expect(rule(".pb-tab-bar").body).toMatch(
       /padding-bottom:\s*calc\(var\(--tab-bar-h\) \+ env\(safe-area-inset-bottom\)\)/,
     );
@@ -43,7 +43,7 @@ describe("tab bar room", () => {
   });
 
   it("sizes the tab bar's row from the same token", () => {
-    expect(rule(":root", "--tab-bar-h").body).toMatch(/--tab-bar-h:\s*3\.5rem/);
+    expect(rule(":root", "--tab-bar-h").body).toMatch(/--tab-bar-h:\s*60px/);
     expect(rule(String.raw`.h-\(--tab-bar-h\)`).body).toMatch(/height:\s*var\(--tab-bar-h\)/);
   });
 });

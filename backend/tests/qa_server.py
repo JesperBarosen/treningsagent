@@ -6,7 +6,8 @@ Start (from backend/, with the local database up and every migration applied):
     DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55422/postgres \\
         python -m tests.qa_server
 It listens on http://127.0.0.1:8099 (NEXT_PUBLIC_API_URL in
-frontend/playwright.qa.config.ts) and prints its pid. Stop it with Ctrl+C or by
+frontend/playwright.qa.config.ts) and prints its pid. MOCK_API_PORT and QA_PORT
+move it and the app it serves, as in that config. Stop it with Ctrl+C or by
 stopping that pid. It refuses a database that is not on this machine.
 
 Users: the token from frontend/e2e/layout/mock-auth.ts, for any user id
@@ -52,7 +53,7 @@ from pydantic import BaseModel
 
 from evals import local_db
 
-HOST, PORT = "127.0.0.1", 8099
+HOST, PORT = "127.0.0.1", int(os.environ.get("MOCK_API_PORT", 8099))
 SECRET = "layout-check-only"  # mock-auth.ts signs with it; nothing else accepts it
 USER_ID = re.compile(r"00000000-0000-4000-8000-0000000e2e[0-9a-f]{2}")
 OUTSIDE = ("ANTHROPIC_API_KEY", "VOYAGE_API_KEY")  # nothing here may use them
@@ -134,7 +135,7 @@ def build():
     Raises local_db.NotLocal before any connection when the database is remote."""
     local_db.require_local()
     url = os.environ["DATABASE_URL"]
-    os.environ["ALLOWED_ORIGINS"] = "http://localhost:3200,http://localhost:3000"
+    os.environ["ALLOWED_ORIGINS"] = f"http://localhost:{os.environ.get('QA_PORT', 3200)},http://localhost:3000"
     os.environ.setdefault("SUPABASE_URL", "http://localhost:54321")  # never contacted
     os.environ["CHAT_MESSAGES_PER_HOUR"] = "1000"
     import api

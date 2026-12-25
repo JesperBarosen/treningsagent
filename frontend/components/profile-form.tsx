@@ -5,7 +5,9 @@ import { ApiError, WEEKDAYS, type Injury, type ProfileChanges, type Sport, type 
 import { SENSITIVE } from "@/lib/discreet";
 import { YEARS_SPORTS } from "@/lib/profile";
 import { FIELD, HELP, LABEL, TEXTAREA } from "./field";
+import { FormError } from "./form-error";
 import { CloseIcon, PlusIcon } from "./icons";
+import { LineSection } from "./line-section";
 import { Button } from "./states";
 import { Stepper } from "./stepper";
 
@@ -23,20 +25,7 @@ const text = (n: number | null | undefined) => (n != null ? String(n) : "");
 /** "Monday", for screen readers; the button shows "M". */
 const dayName = (d: Weekday) => d.charAt(0).toUpperCase() + d.slice(1);
 
-/** A section under a small label, with a divider above it (no card). */
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = `pf-${title.toLowerCase().replace(/\W+/g, "-")}`;
-  return (
-    <section aria-labelledby={id} className="space-y-4 border-t border-line pt-4">
-      <h2 id={id} className="label-caps">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-/** The training profile's fields (#137, restyled in fix/you-subpages-style):
+/** The training profile's fields (#137):
  *  the first-login step and the You tab editor. Every field is optional.
  *  Values blur in discreet mode, labels stay. Saves the changed fields; the caller
  *  adds `onboarding`. */
@@ -133,8 +122,21 @@ export function ProfileForm({
   };
 
   return (
-    <form onSubmit={submit} className="min-w-0 space-y-4" aria-label="Training profile">
-      <Section title="Training">
+    <form onSubmit={submit} className="min-w-0 space-y-6" aria-label="Training profile">
+      <LineSection label="Goals">
+        <div className="space-y-4">
+        <div>
+          <label htmlFor="pf-goals" className={LABEL}>
+            Ambition and goals, in your words
+          </label>
+          <textarea id="pf-goals" value={goals} onChange={(e) => setGoals(e.target.value)} maxLength={500} rows={2}
+            placeholder="For example a half marathon in spring, send a red" className={TEXTAREA} {...SENSITIVE} />
+        </div>
+        </div>
+      </LineSection>
+
+      <LineSection label="Your week">
+        <div className="space-y-4">
         <div>
           <span className={LABEL}>
             Sessions a week
@@ -144,7 +146,7 @@ export function ProfileForm({
 
         <fieldset className="min-w-0">
           <legend className={LABEL}>Days you can train</legend>
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1 sm:gap-2">
             {WEEKDAYS.map((d) => (
               <button
                 key={d}
@@ -159,7 +161,7 @@ export function ProfileForm({
                     return next;
                   })
                 }
-                className="grid min-h-11 place-items-center rounded-md bg-elevated text-sm font-bold text-ink aria-pressed:bg-accent aria-pressed:text-on-accent"
+                className="grid min-h-12 place-items-center rounded-md border border-control text-base font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-on-accent"
               >
                 <span aria-hidden="true">{d.charAt(0).toUpperCase()}</span>
               </button>
@@ -191,22 +193,11 @@ export function ProfileForm({
           <input id="pf-equipment" value={equipment} onChange={(e) => setEquipment(e.target.value)} maxLength={300}
             placeholder="For example hangboard, dumbbells" className={FIELD} {...SENSITIVE} />
         </div>
-        <fieldset className="min-w-0">
-          <legend className={LABEL}>Years of training</legend>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {YEARS_SPORTS.map((s) => (
-              <div key={s} className="min-w-0">
-                <label htmlFor={`pf-years-${s}`} className={HELP}>
-                  {s.charAt(0).toUpperCase() + s.slice(1)} (years)
-                </label>
-                <input id={`pf-years-${s}`} inputMode="decimal" value={years[s]}
-                  onChange={(e) => setYears((y) => ({ ...y, [s]: e.target.value }))}
-                  aria-invalid={!inRange(years[s], 0, 80) || undefined} aria-describedby={badYears ? "pf-years-help" : undefined} className={FIELD} {...SENSITIVE} />
-              </div>
-            ))}
-          </div>
-          {badYears && <p id="pf-years-help" className={HELP}>Give a number of years, from 0 to 80.</p>}
-        </fieldset>
+        </div>
+      </LineSection>
+
+      <LineSection label="Your background">
+        <div className="space-y-4">
         <div>
           <label htmlFor="pf-climbing" className={LABEL}>
             Climbing level
@@ -214,24 +205,7 @@ export function ProfileForm({
           <input id="pf-climbing" value={climbing} onChange={(e) => setClimbing(e.target.value)} maxLength={60}
             placeholder="For example projecting V5" className={FIELD} {...SENSITIVE} />
         </div>
-        <div>
-          <label htmlFor="pf-other" className={LABEL}>
-            Other sports
-          </label>
-          <input id="pf-other" value={other} onChange={(e) => setOther(e.target.value)} maxLength={200}
-            placeholder="For example yoga, cycling to work" className={FIELD} {...SENSITIVE} />
-        </div>
-        <div>
-          <label htmlFor="pf-goals" className={LABEL}>
-            Ambition and goals, in your words
-          </label>
-          <textarea id="pf-goals" value={goals} onChange={(e) => setGoals(e.target.value)} maxLength={500} rows={2}
-            placeholder="For example a half marathon in spring, send a red" className={TEXTAREA} {...SENSITIVE} />
-        </div>
-      </Section>
-
-      <Section title="Running">
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] items-end gap-3">
           <div>
             <label htmlFor="pf-longest" className={LABEL}>
               Longest recent run (km)
@@ -251,14 +225,39 @@ export function ProfileForm({
               className={FIELD} {...SENSITIVE} />
           </div>
         </div>
-      </Section>
+        <fieldset className="min-w-0">
+          <legend className={LABEL}>Years of training</legend>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] items-end gap-3">
+            {YEARS_SPORTS.map((s) => (
+              <div key={s} className="min-w-0">
+                <label htmlFor={`pf-years-${s}`} className={HELP}>
+                  {s.charAt(0).toUpperCase() + s.slice(1)} (years)
+                </label>
+                <input id={`pf-years-${s}`} inputMode="decimal" value={years[s]}
+                  onChange={(e) => setYears((y) => ({ ...y, [s]: e.target.value }))}
+                  aria-invalid={!inRange(years[s], 0, 80) || undefined} aria-describedby={badYears ? "pf-years-help" : undefined} className={FIELD} {...SENSITIVE} />
+              </div>
+            ))}
+          </div>
+          {badYears && <p id="pf-years-help" className={HELP}>Give a number of years, from 0 to 80.</p>}
+        </fieldset>
+        <div>
+          <label htmlFor="pf-other" className={LABEL}>
+            Other sports
+          </label>
+          <input id="pf-other" value={other} onChange={(e) => setOther(e.target.value)} maxLength={200}
+            placeholder="For example yoga, cycling to work" className={FIELD} {...SENSITIVE} />
+        </div>
+        </div>
+      </LineSection>
 
-      <Section title="Injuries or pain">
-        <p className="-mt-2 text-sm text-ink-muted">
+      <LineSection label="Injuries or pain">
+        <div className="space-y-4">
+        <p className="text-meta text-ink-muted">
           The coach never diagnoses. It plans more gently around these. If pain persists, see a physiotherapist.
         </p>
         {injuries.length > 0 && (
-          <ul className="divide-y divide-line border-y border-line">
+          <ul className="divide-y divide-line">
             {injuries.map((inj, i) =>
               editing === i ? (
                 <li key={i} className="space-y-4 py-4">
@@ -281,31 +280,31 @@ export function ProfileForm({
                     <input id={`pf-note-${i}`} value={inj.note ?? ""} maxLength={200}
                       onChange={(e) => setInjury(i, { note: e.target.value })} className={FIELD} {...SENSITIVE} />
                   </div>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" className="border border-line bg-elevated" disabled={!inj.body_part.trim()}
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" disabled={!inj.body_part.trim()}
                       onClick={() => setEditing(null)}>
                       Done
                     </Button>
-                    <Button variant="ghost" className="text-ink-muted" onClick={() => removeInjury(i)}
+                    <Button variant="text" onClick={() => removeInjury(i)}
                       aria-label={`Remove ${inj.body_part || "injury"}`}>
                       Remove
                     </Button>
                   </div>
                 </li>
               ) : (
-                <li key={i} className="flex min-h-14 items-center gap-2 py-2">
-                  <button type="button" onClick={() => setEditing(i)} className="min-w-0 flex-1 text-left"
+                <li key={i} className="flex min-h-14 flex-wrap items-center justify-end gap-x-2 py-2">
+                  <button type="button" onClick={() => setEditing(i)} className="min-w-0 flex-1 basis-40 text-left"
                     aria-label={`Edit ${inj.body_part || "injury"}`}>
-                    <span {...SENSITIVE} className="flex items-baseline justify-between gap-3">
-                      <span className="truncate font-medium">{inj.body_part}</span>
+                    <span {...SENSITIVE} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="line-clamp-2 max-w-full min-w-0 text-lg [overflow-wrap:anywhere]">{inj.body_part}</span>
                       {inj.pain != null && (
-                        <span className="shrink-0 text-sm text-ink-muted">
-                          pain <span className="font-bold text-ink tabular-nums">{inj.pain}</span>/10
+                        <span className="shrink-0 text-meta text-ink-muted">
+                          pain <span className="font-semibold text-ink tabular-nums">{inj.pain}</span>/10
                         </span>
                       )}
                     </span>
                     {inj.note && (
-                      <span {...SENSITIVE} className="mt-1 line-clamp-2 text-sm text-ink-muted break-words">
+                      <span {...SENSITIVE} className="mt-1 line-clamp-2 text-meta text-ink-muted break-words">
                         {inj.note}
                       </span>
                     )}
@@ -325,7 +324,7 @@ export function ProfileForm({
         )}
         {injuries.length < 10 && editing === null && (
           <Button
-            variant="accent"
+            variant="text"
             className="-ml-3"
             onClick={() => {
               setInjuries((list) => [...list, { body_part: "", pain: null, note: null }]);
@@ -335,16 +334,15 @@ export function ProfileForm({
             <PlusIcon size={16} /> Add injury or pain
           </Button>
         )}
-      </Section>
+        </div>
+      </LineSection>
 
       {error && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
+        <FormError>{error}</FormError>
       )}
       <p className={HELP}>Everything here is optional.</p>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy || bad} className="min-h-13 flex-1 text-base">
+        <Button type="submit" disabled={busy || bad} className="flex-1">
           {busy ? "Saving" : saveLabel}
         </Button>
         {extra}

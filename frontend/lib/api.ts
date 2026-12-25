@@ -4,6 +4,7 @@
 import { clearSavedChats } from "./chat-storage";
 import { isDemo } from "./demo/mode";
 import { LIMITS, limitMessage, type LimitBody } from "./limits";
+import { noteSessionEnd } from "./session-end";
 import { accessToken, supabaseBrowser } from "./supabase/client";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
@@ -352,6 +353,17 @@ export type CardEvent = {
 
 export function getLatestConversation(signal?: AbortSignal): Promise<StoredChat | null> {
   return request("/conversations/latest", { signal });
+}
+
+/** A chat in the list of past chats. The title is the start of the user's first message. */
+export type PastChat = { conversation_id: string; title: string; updated_at: string };
+
+/** As many past chats as the server lists (LISTED_CHATS in backend/conversations.py). */
+export const PAST_CHATS_MAX = 50;
+
+/** The user's chats, the one written in last first. */
+export function getConversations(signal?: AbortSignal): Promise<PastChat[]> {
+  return request("/conversations", { signal });
 }
 
 export function getConversation(id: string): Promise<StoredChat> {
@@ -885,6 +897,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     // would send us straight back), then reload on /sign-in so no state survives.
     clearSavedChats();
     await supabaseBrowser().auth.signOut({ scope: "local" });
+    noteSessionEnd();
     window.location.replace(`${window.location.origin}/sign-in`);
     throw new ApiError("Your session has ended. Sign in again.", 401);
   }
@@ -949,7 +962,7 @@ export function createSession(input: SessionInput): Promise<Session> {
 }
 
 /** PATCH /sessions/{id}: `climbs`, when sent, replaces all the session's climbs. */
-export function updateSession(id: number, input: SessionInput): Promise<Session> {
+export function updateSession(id: number, input: Partial<SessionInput>): Promise<Session> {
   return request(`/sessions/${id}`, { method: "PATCH", body: JSON.stringify(input) });
 }
 

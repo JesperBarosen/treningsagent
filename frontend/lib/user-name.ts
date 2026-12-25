@@ -11,15 +11,24 @@ export function firstName(meta: Record<string, unknown> | null | undefined): str
   return null;
 }
 
-/** The signed-in user's first name when their account has one, else null.
- *  The app never asks for it and never guesses it from the email. Reads the
- *  local session (no network); any failure is just "no name". */
-export async function currentUserName(): Promise<string | null> {
+/** The signed-in user from the local session (no network); any failure is null. */
+async function sessionUser() {
   if (isDemo()) return null;
   try {
     const { data } = await supabaseBrowser().auth.getSession();
-    return firstName(data.session?.user.user_metadata);
+    return data.session?.user ?? null;
   } catch {
     return null;
   }
+}
+
+/** The signed-in user's first name when their account has one, else null.
+ *  The app never asks for it and never guesses it from the email. */
+export async function currentUserName(): Promise<string | null> {
+  return firstName((await sessionUser())?.user_metadata);
+}
+
+/** The address the user is signed in with. */
+export async function currentUserEmail(): Promise<string | null> {
+  return (await sessionUser())?.email ?? null;
 }

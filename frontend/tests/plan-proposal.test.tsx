@@ -72,6 +72,16 @@ async function chatWithProposal() {
   return { user, card };
 }
 
+it("leads with the minutes of a first week without running, as the page of the plan does", async () => {
+  const climb = { ...PROPOSAL.plan.sessions[0], sport: "climbing" as const, title: "Bouldering", target: { duration_min: 60, effort: 6 } };
+  const plan = { ...PROPOSAL.plan, sessions: [climb, { ...climb, date: "2026-11-26" }, { ...PROPOSAL.plan.sessions[2] }] };
+  api.sendChat.mockResolvedValue({ ...(await api.sendChat()), proposals: [{ ...PROPOSAL, plan }] });
+  const { card } = await chatWithProposal();
+  const number = card.querySelector("[data-big-number]")!;
+  expect(number).toHaveTextContent(/^120\s*min/);
+  expect(number).not.toHaveTextContent("km");
+});
+
 it("says why week 1 starts short", async () => {
   const reason = "Week 1 has a long run of 5 km, and your longest run is 15 km.";
   api.sendChat.mockResolvedValue({
@@ -102,8 +112,9 @@ describe("a plan proposal in Coach", () => {
     expect(within(card).getByText("Proposed plan · not saved yet")).toBeInTheDocument();
     expect(within(card).getByText(/4 weeks · 23 Nov – 20 Dec/)).toBeInTheDocument();
     expect(within(card).getByText("0.8 sessions a week")).toBeInTheDocument();
-    expect(within(card).getByText(/W4 · lighter, planned load 324/)).toBeInTheDocument();
-    expect(within(card).getByText(/L1a, P31/)).toBeInTheDocument();
+    expect(within(card).getByText("Week 4: lighter")).toBeInTheDocument();
+    expect(within(within(card).getByRole("row", { name: /week 4, lighter/ })).getByText("5 km")).toBeInTheDocument();
+    expect(within(card).getByText(/the rule for the longest run/)).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Accept" })).toHaveClass("min-h-11");
     expect(within(card).getByRole("button", { name: "Dismiss" })).toHaveClass("min-h-11");
     expect(api.createPlan).not.toHaveBeenCalled();

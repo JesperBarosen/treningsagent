@@ -2,903 +2,352 @@
 
 /* Design tokens. See DESIGN.md. Components use only these: the default
    Tailwind palette is switched off below, so stray colours fail to compile
-   into anything. */
+   into anything.
+
+   Each colour is written once, as light-dark(light, dark). color-scheme picks
+   the half: the OS decides, unless data-theme on <html> says Light or Dark
+   (lib/theme.ts). The build turns light-dark() into plain variables for the
+   browsers that lack it. */
 
 :root {
-  --canvas: #f6f3ef;
-  --surface: #ffffff;
-  --elevated: #ffffff; /* sheets, dialogs, composer (#57) */
-  --sunken: #ece7e1;
-  --line: #ddd5cc; /* decorative hairlines only */
-  --control: #847a71; /* edges of fields, chips, outlined buttons: 3.99:1 surface, 3.6:1 canvas */
-  --ink: #1c1714;
-  --ink-muted: #4d443d; /* 7:1 or more on surface, canvas and sunken (#54) */
-  --faint: #847a71; /* quiet numbers: future days in the calendar (3:1 or more) */
-  /* Day numbers on the calendar's 22 % sport tints (Sessions): darker steps of
-     copper and teal, 4.5:1 or more on every tint. Dark mode uses accent and climb. */
-  --day-run: #7d3d0f;
-  --day-climb: #005860;
-  --accent: #9a4d14;
-  --on-accent: #ffffff;
-  --accent-soft: #fbe7d9;
-  --climb: #006e78;
-  --climb-soft: #dcf1f1;
-  --danger: #a3133f;
-  --danger-soft: #fde8ee;
-  --grade-ring: #847a71;
-  /* Chart series: the sport colours, re-stepped to pass the chart palette checks. */
-  --chart-run: #b8581c;
-  --chart-climb: #00808a;
-  --chart-strength: #3c4d7c; /* the third sport, strength (#58, #100) */
-  --chart-other: #1b1918; /* a neutral fourth for Other training (#100) */
-  --sheet-shadow: 0 -8px 32px rgb(21 25 27 / 0.12);
-  /* Glass, only for things that float: the tab bar, the bottom sheet, the
-     composer and popovers (DESIGN.md, "Defaults we avoid"). */
-  --glass-fill: rgb(255 255 255 / 0.72);
-  --glass-line: rgb(28 23 20 / 0.12);
-  /* The coach orb (components/coach-orb.tsx), the same in both themes: it is a
-     lit object, like the grades are physical holds. Apricot with a deep ember
-     heart, a peach rim (apricot mixed 35 % with white), dark drifting patches.
-     Its soft glow is the only glow in the app. */
-  --orb: #ff8a5c;
-  --orb-hi: #ffd2bd;
-  --orb-ember: #3a1a10;
-  --orb-deep: #0e0a08;
-  /* Height of the phone tab bar's row (components/nav.tsx), without the safe area. */
-  --tab-bar-h: 3.5rem;
+  color-scheme: light dark;
+  /* Height of the phone menu's row (components/nav.tsx), without the safe area. */
+  --tab-bar-h: 60px;
+  /* Height of the menu at the top of a wide screen. */
+  --top-menu-h: 0px;
+  @media (width >= 48rem) {
+    --tab-bar-h: 0px;
+    --top-menu-h: 5.5rem;
+  }
+}
+:root[data-theme="light"] {
   color-scheme: light;
 }
-
-/* Dark tokens, twice with the same values (tests/theme.test.tsx checks they
-   match): once for an explicit Dark choice (data-theme="dark" on <html>, see
-   lib/theme.ts), and once for System when the OS is dark, unless the user
-   chose Light. */
-:root[data-theme="dark"] {
-  --canvas: #121010;
-  --surface: #1a1716;
-  --elevated: #231f1d;
-  --sunken: #231f1d;
-  --line: #332d2a;
-  --control: #857a72;
-  --ink: #f2ede7;
-  --ink-muted: #b3aaa2;
-  --faint: #7d746d;
-  --day-run: #ff9b7a;
-  --day-climb: #5fd4d6;
-  --accent: #ff9b7a;
-  --on-accent: #2a0d04;
-  --accent-soft: #3b241c;
-  --climb: #5fd4d6;
-  --climb-soft: #10302f;
-  --danger: #ff7a9a;
-  --danger-soft: #3a1a22;
-  --grade-ring: #857a72;
-  --chart-run: #f08060;
-  --chart-climb: #2fb3b6;
-  --chart-strength: #b8c3d6;
-  --chart-other: #6a6562;
-  --sheet-shadow: 0 -8px 32px rgb(0 0 0 / 0.5);
-  --glass-fill: rgb(255 255 255 / 0.07);
-  --glass-line: rgb(255 255 255 / 0.16);
+:root[data-theme="dark"],
+[data-moment] {
   color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --canvas: #121010;
-    --surface: #1a1716;
-    --elevated: #231f1d;
-    --sunken: #231f1d;
-    --line: #332d2a;
-    --control: #857a72;
-    --ink: #f2ede7;
-    --ink-muted: #b3aaa2;
-    --faint: #7d746d;
-    --day-run: #ff9b7a;
-    --day-climb: #5fd4d6;
-    --accent: #ff9b7a;
-    --on-accent: #2a0d04;
-    --accent-soft: #3b241c;
-    --climb: #5fd4d6;
-    --climb-soft: #10302f;
-    --danger: #ff7a9a;
-    --danger-soft: #3a1a22;
-    --grade-ring: #857a72;
-    --chart-run: #f08060;
-    --chart-climb: #2fb3b6;
-    --chart-strength: #b8c3d6;
-    --chart-other: #6a6562;
-    --sheet-shadow: 0 -8px 32px rgb(0 0 0 / 0.5);
-  --glass-fill: rgb(255 255 255 / 0.07);
-  --glass-line: rgb(255 255 255 / 0.16);
-    color-scheme: dark;
-  }
+/* The palettes. Mist is the default: no data-palette on <html>. The choice is
+   made on You → Colours (lib/palettes.ts). Each palette sets every colour, for
+   the page, for the dark moments inside it and for its swatch in the picker.
+   A new colour token goes into all eight; tests/palettes.test.ts checks them. */
+
+/* Mist, the default: a blue-grey sky. */
+:root,
+:root [data-moment],
+[data-palette-swatch="mist"] {
+  --canvas: light-dark(#eceff4, #12161e);
+  --top: light-dark(#d5dbe5, #222a37);
+  --surface: light-dark(#ffffff, #1d2430);
+  --elevated: light-dark(#ffffff, #2b3444);
+  --sunken: light-dark(#dfe4ec, #1d2430);
+  --line: light-dark(#b4bdcb, #3b4659);
+  --control: light-dark(#707b95, #8592a8);
+  --ink: light-dark(#1f2633, #eef2f8);
+  --ink-muted: light-dark(#475063, #a9b4c6);
+  --faint: light-dark(#707b95, #8592a8);
+  --accent: light-dark(#2b3a55, #dbe5f5);
+  --on-accent: light-dark(#f7f9fc, #12161e);
+  --run: light-dark(#2f5fb3, #8db4f5);
+  --run-soft: light-dark(#d3e0f7, #24395c);
+  --climb: light-dark(#0b7285, #6fd0d8);
+  --danger: light-dark(#a3133f, #ff7a9a);
+  --danger-soft: light-dark(#fde8ee, #3a1a22);
+  --grade-ring: light-dark(#707b95, #8592a8);
+  --bar: light-dark(#bcc5d2, #3b4659);
+  --level: #2f5fb3;
+  --level-deep: #1c3766;
+  --day-run: light-dark(#234887, #a9c7f8);
+  --day-climb: light-dark(#084f5c, #8adbe1);
+  --chart-run: light-dark(#2d5eb4, #8bacf9);
+  --chart-climb: light-dark(#15796f, #64d8cd);
+  --chart-strength: light-dark(#40464f, #848a90);
+  --chart-other: light-dark(#1a1a19, #ebebea);
 }
 
-/* Increase Contrast (#60, design-visual V-M4): with prefers-contrast: more,
-   hairlines and control edges become real outlines (5.7:1 or more) and
-   secondary text uses ink. After the dark blocks so it wins over them; the two
-   dark versions match (tests/contrast-more.test.ts). */
+/* Alpenglød. */
+:root[data-palette="alpenglod"],
+:root[data-palette="alpenglod"] [data-moment],
+[data-palette-swatch="alpenglod"] {
+  --canvas: light-dark(#f6f3ef, #121010);
+  --top: light-dark(#e3ddd5, #231f1d);
+  --surface: light-dark(#ffffff, #1a1716);
+  --elevated: light-dark(#ffffff, #231f1d);
+  --sunken: light-dark(#ece7e1, #231f1d);
+  --line: light-dark(#ddd5cc, #332d2a);
+  --control: light-dark(#847a71, #857a72);
+  --ink: light-dark(#1c1714, #f2ede7);
+  --ink-muted: light-dark(#4d443d, #b3aaa2);
+  --faint: light-dark(#847a71, #7d746d);
+  --accent: light-dark(#9a4d14, #ff9b7a);
+  --on-accent: light-dark(#ffffff, #2a0d04);
+  --run: light-dark(#9a4d14, #ff9b7a);
+  --run-soft: light-dark(#fbe7d9, #3b241c);
+  --climb: light-dark(#006e78, #5fd4d6);
+  --danger: light-dark(#a3133f, #ff7a9a);
+  --danger-soft: light-dark(#fde8ee, #3a1a22);
+  --grade-ring: light-dark(#847a71, #857a72);
+  --bar: light-dark(#c8c3bd, #46403c);
+  --level: light-dark(#9a4d14, #b5381a);
+  --level-deep: light-dark(#562f12, #642415);
+  --day-run: light-dark(#7d3d0f, #ff9b7a);
+  --day-climb: light-dark(#005860, #5fd4d6);
+  --chart-run: light-dark(#b8581c, #f08060);
+  --chart-climb: light-dark(#00808a, #2fb3b6);
+  --chart-strength: light-dark(#3c4d7c, #b8c3d6);
+  --chart-other: light-dark(#1b1918, #6a6562);
+}
+
+/* Fjord. */
+:root[data-palette="fjord"],
+:root[data-palette="fjord"] [data-moment],
+[data-palette-swatch="fjord"] {
+  --canvas: light-dark(#f6f3ef, #0a0e16);
+  --top: light-dark(#ebe6df, #192233);
+  --surface: light-dark(#ffffff, #111826);
+  --elevated: light-dark(#ffffff, #192233);
+  --sunken: light-dark(#ece7e1, #192233);
+  --line: light-dark(#ddd5cc, #253047);
+  --control: light-dark(#847a71, #6f7b91);
+  --ink: light-dark(#1c1714, #eef2f8);
+  --ink-muted: light-dark(#4d443d, #a6b0c3);
+  --faint: light-dark(#847a71, #6f7b91);
+  --accent: light-dark(#005cec, #5b9bff);
+  --on-accent: light-dark(#ffffff, #04112a);
+  --run: light-dark(#005cec, #5b9bff);
+  --run-soft: light-dark(#dbe8fc, #1e304d);
+  --climb: light-dark(#98590d, #f2b366);
+  --danger: light-dark(#a3133f, #ff7a9a);
+  --danger-soft: light-dark(#fde8ee, #3a1a22);
+  --grade-ring: light-dark(#847a71, #6f7b91);
+  --bar: light-dark(#c8c3bd, #373f4d);
+  --level: #0059e5;
+  --level-deep: #05347e;
+  --day-run: light-dark(#0048b9, #68a3ff);
+  --day-climb: light-dark(#75440a, #f2b366);
+  --chart-run: light-dark(#005cec, #5b9bff);
+  --chart-climb: light-dark(#98590d, #f2b366);
+  --chart-strength: light-dark(#7e96b8, #c6d1e0);
+  --chart-other: light-dark(#1b1918, #6a6562);
+}
+
+/* Gran. */
+:root[data-palette="gran"],
+:root[data-palette="gran"] [data-moment],
+[data-palette-swatch="gran"] {
+  --canvas: light-dark(#f6f3ef, #0a0f0c);
+  --top: light-dark(#ece7e1, #19241e);
+  --surface: light-dark(#ffffff, #111a15);
+  --elevated: light-dark(#ffffff, #19241e);
+  --sunken: light-dark(#ece7e1, #19241e);
+  --line: light-dark(#ddd5cc, #26342c);
+  --control: light-dark(#847a71, #6f7e74);
+  --ink: light-dark(#1c1714, #eef4ef);
+  --ink-muted: light-dark(#4d443d, #a9b6ad);
+  --faint: light-dark(#847a71, #6f7e74);
+  --accent: light-dark(#1f7748, #4fd18b);
+  --on-accent: light-dark(#ffffff, #04170c);
+  --run: light-dark(#1f7748, #4fd18b);
+  --run-soft: light-dark(#e0ece5, #1c3b2a);
+  --climb: light-dark(#72430a, #f0a74f);
+  --danger: light-dark(#a3133f, #ff7a9a);
+  --danger-soft: light-dark(#fde8ee, #3a1a22);
+  --grade-ring: light-dark(#847a71, #6f7e74);
+  --bar: light-dark(#c8c3bd, #37413b);
+  --level: #1e7346;
+  --level-deep: #144129;
+  --day-run: light-dark(#185b37, #4fd18b);
+  --day-climb: light-dark(#72430a, #f0a74f);
+  --chart-run: light-dark(#1f7748, #4fd18b);
+  --chart-climb: light-dark(#72430a, #f0a74f);
+  --chart-strength: light-dark(#7e96b8, #c3cede);
+  --chart-other: light-dark(#1b1918, #6a6562);
+}
+
+/* Myr. */
+:root[data-palette="myr"],
+:root[data-palette="myr"] [data-moment],
+[data-palette-swatch="myr"] {
+  --canvas: light-dark(#f6f3ef, #12130d);
+  --top: light-dark(#ece7e1, #24251b);
+  --surface: light-dark(#ffffff, #1a1b14);
+  --elevated: light-dark(#ffffff, #24251b);
+  --sunken: light-dark(#ece7e1, #24251b);
+  --line: light-dark(#ddd5cc, #353626);
+  --control: light-dark(#847a71, #7f7d6b);
+  --ink: light-dark(#1c1714, #f1efe2);
+  --ink-muted: light-dark(#4d443d, #b5b39f);
+  --faint: light-dark(#847a71, #7f7d6b);
+  --accent: light-dark(#856313, #e3b23c);
+  --on-accent: light-dark(#ffffff, #2a1d02);
+  --run: light-dark(#856313, #e3b23c);
+  --run-soft: light-dark(#eee9de, #3e361b);
+  --climb: light-dark(#296e98, #8cc0e0);
+  --danger: light-dark(#a3133f, #ff7a9a);
+  --danger-soft: light-dark(#fde8ee, #3a1a22);
+  --grade-ring: light-dark(#847a71, #7f7d6b);
+  --bar: light-dark(#c8c3bd, #434337);
+  --level: #816012;
+  --level-deep: #4a3a10;
+  --day-run: light-dark(#684d0f, #e3b23c);
+  --day-climb: light-dark(#205576, #8cc0e0);
+  --chart-run: light-dark(#856313, #e3b23c);
+  --chart-climb: light-dark(#296e98, #8cc0e0);
+  --chart-strength: light-dark(#cf7e7e, #d38b8b);
+  --chart-other: light-dark(#1b1918, #6a6562);
+}
+
+/* Tjære og rosa. */
+:root[data-palette="tjaere"],
+:root[data-palette="tjaere"] [data-moment],
+[data-palette-swatch="tjaere"] {
+  --canvas: light-dark(#f6f3ef, #15100f);
+  --top: light-dark(#ebe6df, #29201e);
+  --surface: light-dark(#ffffff, #1e1716);
+  --elevated: light-dark(#ffffff, #29201e);
+  --sunken: light-dark(#ece7e1, #29201e);
+  --line: light-dark(#ddd5cc, #3a2e2b);
+  --control: light-dark(#847a71, #86756f);
+  --ink: light-dark(#1c1714, #f5ecea);
+  --ink-muted: light-dark(#4d443d, #bfaeaa);
+  --faint: light-dark(#847a71, #86756f);
+  --accent: light-dark(#cc1835, #f39aa8);
+  --on-accent: light-dark(#ffffff, #300a12);
+  --run: light-dark(#cc1835, #f39aa8);
+  --run-soft: light-dark(#f8e1e5, #442f30);
+  --climb: light-dark(#377149, #baddc5);
+  --danger: light-dark(#a3133f, #ff7a9a);
+  --danger-soft: light-dark(#fde8ee, #3a1a22);
+  --grade-ring: light-dark(#847a71, #86756f);
+  --bar: light-dark(#c8c3bd, #483d3a);
+  --level: #c61733;
+  --level-deep: #6e1421;
+  --day-run: light-dark(#a1132a, #f39aa8);
+  --day-climb: light-dark(#2b5939, #baddc5);
+  --chart-run: light-dark(#cc1835, #f39aa8);
+  --chart-climb: light-dark(#377149, #baddc5);
+  --chart-strength: light-dark(#b39038, #c5a045);
+  --chart-other: light-dark(#1b1918, #6a6562);
+}
+
+/* Is og kobber. */
+:root[data-palette="kobber"],
+:root[data-palette="kobber"] [data-moment],
+[data-palette-swatch="kobber"] {
+  --canvas: light-dark(#f6f3ef, #111315);
+  --top: light-dark(#ebe6df, #212529);
+  --surface: light-dark(#ffffff, #181b1e);
+  --elevated: light-dark(#ffffff, #212529);
+  --sunken: light-dark(#ece7e1, #212529);
+  --line: light-dark(#ddd5cc, #30353a);
+  --control: light-dark(#847a71, #737c83);
+  --ink: light-dark(#1c1714, #eef2f4);
+  --ink-muted: light-dark(#4d443d, #a9b2b8);
+  --faint: light-dark(#847a71, #737c83);
+  --accent: light-dark(#1e708c, #b9e2f0);
+  --on-accent: light-dark(#ffffff, #0b2530);
+  --run: light-dark(#1e708c, #b9e2f0);
+  --run-soft: light-dark(#dfebef, #353f44);
+  --climb: light-dark(#9d5627, #d38450);
+  --danger: light-dark(#a3133f, #ff7a9a);
+  --danger-soft: light-dark(#fde8ee, #3a1a22);
+  --grade-ring: light-dark(#847a71, #737c83);
+  --bar: light-dark(#c8c3bd, #3d4247);
+  --level: #1d6d88;
+  --level-deep: #17404f;
+  --day-run: light-dark(#17576c, #b9e2f0);
+  --day-climb: light-dark(#7a431e, #dc9c73);
+  --chart-run: light-dark(#1e708c, #b9e2f0);
+  --chart-climb: light-dark(#9d5627, #d38450);
+  --chart-strength: light-dark(#9f953b, #ccc476);
+  --chart-other: light-dark(#1b1918, #6a6562);
+}
+
+/* Papir: a light palette, with Alpenglød's dark. */
+:root[data-palette="papir"],
+:root[data-palette="papir"] [data-moment],
+[data-palette-swatch="papir"] {
+  --canvas: light-dark(#f2eee5, #121010);
+  --top: light-dark(#e6e1d4, #231f1d);
+  --surface: light-dark(#fbf9f4, #1a1716);
+  --elevated: light-dark(#e8e2d5, #231f1d);
+  --sunken: light-dark(#e8e2d5, #231f1d);
+  --line: light-dark(#d8d0bf, #332d2a);
+  --control: light-dark(#857d6f, #857a72);
+  --ink: light-dark(#1c1a16, #f2ede7);
+  --ink-muted: light-dark(#4d483e, #b3aaa2);
+  --faint: light-dark(#857d6f, #7d746d);
+  --accent: light-dark(#b5381a, #ff9b7a);
+  --on-accent: light-dark(#ffffff, #2a0d04);
+  --run: light-dark(#b5381a, #ff9b7a);
+  --run-soft: light-dark(#f1ded5, #3b241c);
+  --climb: light-dark(#1d6b74, #5fd4d6);
+  --danger: light-dark(#a3133f, #ff7a9a);
+  --danger-soft: light-dark(#fde8ee, #3a1a22);
+  --grade-ring: light-dark(#857d6f, #857a72);
+  --bar: light-dark(#c6c1b6, #46403c);
+  --level: #b5381a;
+  --level-deep: #642415;
+  --day-run: light-dark(#8f2c15, #ff9b7a);
+  --day-climb: light-dark(#17565e, #5fd4d6);
+  --chart-run: light-dark(#b5381a, #f08060);
+  --chart-climb: light-dark(#1d6b74, #2fb3b6);
+  --chart-strength: light-dark(#868a37, #b8c3d6);
+  --chart-other: light-dark(#1b1918, #6a6562);
+}
+
+/* Colours that follow from the ones above, in every palette. */
+:root,
+:root [data-moment] {
+  --line-strong: var(--ink); /* the line that opens a section */
+  --accent-soft: var(--run-soft); /* what is selected */
+  --focus: var(--run);
+  --sheet-shadow: 0 -8px 32px light-dark(rgb(31 38 51 / 0.14), rgb(0 0 0 / 0.5));
+}
+
+/* The full-screen moments (components/moment.tsx): a dark ground in both modes,
+   with a level that rises. All text is ink, because the level can be behind any
+   of it, and edges are ink that lets the level through. */
+:root:root [data-moment] {
+  --ink-muted: var(--ink);
+  --accent: var(--ink);
+  --on-accent: var(--canvas);
+  --run: var(--ink);
+  --climb: var(--ink);
+  --danger: var(--ink); /* the words say what went wrong */
+  --faint: var(--ink);
+  --run-soft: color-mix(in srgb, var(--ink) 30%, transparent);
+  --bar: color-mix(in srgb, var(--ink) 40%, transparent);
+  --control: color-mix(in srgb, var(--ink) 75%, transparent);
+  --line: color-mix(in srgb, var(--ink) 50%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+
+/* Increase Contrast (#60): with prefers-contrast: more, hairlines and control
+   edges become ink and so does secondary text, in every palette. */
 @media (prefers-contrast: more) {
-  :root {
-    --line: #5e554e;
-    --control: #5e554e;
-    --ink-muted: #1c1714;
-  }
-  :root[data-theme="dark"] {
-    --line: #a89e95;
-    --control: #a89e95;
-    --ink-muted: #f2ede7;
-  }
-}
-
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --line: #a89e95;
-    --control: #a89e95;
-    --ink-muted: #f2ede7;
+  :root:root,
+  :root:root [data-moment] {
+    --line: var(--ink);
+    --control: var(--ink);
+    --ink-muted: var(--ink);
   }
 }
 
 /* Colour-blind friendly chart colours (#61, design-visual V-L1), chosen on the
    Account page (lib/chart-prefs.ts sets data-chart-palette on <html> before the
    first paint). Blue, orange and plum keep every pair apart for protan, deutan
-   and tritan vision (worst ΔE 22.3 light / 15.7 dark; the default palette's
-   worst is 8.4 / 10.0, for tritan). Running is orange in both palettes. Charts only: sport icons keep their colours.
-   tests/chart-prefs.test.ts checks the dataviz rules for both themes. */
-:root[data-chart-palette="cvd"] {
-  --chart-run: #e5753c;
-  --chart-climb: #0046ee;
-  --chart-strength: #96285a;
-  --chart-other: #36332e;
-}
-:root[data-chart-palette="cvd"][data-theme="dark"] {
-  --chart-run: #f25a00;
-  --chart-climb: #616eff;
-  --chart-strength: #924f70;
-  --chart-other: #cfc9bd;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-chart-palette="cvd"]:not([data-theme="light"]) {
-    --chart-run: #f25a00;
-    --chart-climb: #616eff;
-    --chart-strength: #924f70;
-    --chart-other: #cfc9bd;
-  }
+   and tritan vision (worst ΔE 22.3 light / 15.7 dark). It wins over the chosen
+   palette. Charts only: sport marks keep their colours.
+   tests/chart-prefs.test.tsx checks the dataviz rules for both modes. */
+:root:root[data-chart-palette="cvd"] {
+  --chart-run: light-dark(#e5753c, #f25a00);
+  --chart-climb: light-dark(#0046ee, #616eff);
+  --chart-strength: light-dark(#96285a, #985a80);
+  --chart-other: light-dark(#36332e, #cfc9bd);
 }
 
-/* Colour palettes (feat/palette-picker, DESIGN.md "Palettes"), generated.
-   Alpenglod is the default: the blocks above, with no data-palette (or
-   data-palette="alpenglod") on <html>. Each other palette sets every colour
-   token for dark and a light variant on its own colours stepped to pass; Papir
-   is light only, so with Dark (or System on a dark phone) it falls back to
-   Alpenglod dark. Chart colours sit in their own blocks that the colour-blind
-   chart palette (data-chart-palette="cvd") skips. A new colour token must be
-   added to every palette. tests/palettes.test.ts checks every palette and theme. */
-
-:root[data-palette="fjord"] {
-  --canvas: #f6f3ef;
-  --surface: #ffffff;
-  --elevated: #ffffff;
-  --sunken: #ece7e1;
-  --line: #ddd5cc;
-  --control: #847a71;
-  --ink: #1c1714;
-  --ink-muted: #4d443d;
-  --faint: #847a71;
-  --accent: #005cec;
-  --on-accent: #ffffff;
-  --accent-soft: #dbe8fc;
-  --climb: #98590d;
-  --climb-soft: #f3ece4;
-  --danger: #a3133f;
-  --danger-soft: #fde8ee;
-  --grade-ring: #847a71;
-  --day-run: #0048b9;
-  --day-climb: #75440a;
-  --orb: #3d7bff;
-  --orb-hi: #cfe0ff;
-  --orb-ember: #0a1a45;
-  color-scheme: light;
-}
-:root[data-palette="fjord"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #005cec;
-  --chart-climb: #98590d;
-  --chart-strength: #7e96b8;
-  --chart-other: #1b1918;
-}
-
-:root[data-palette="fjord"][data-theme="dark"] {
-  --canvas: #0a0e16;
-  --surface: #111826;
-  --elevated: #192233;
-  --sunken: #192233;
-  --line: #253047;
-  --control: #6f7b91;
-  --ink: #eef2f8;
-  --ink-muted: #a6b0c3;
-  --faint: #6f7b91;
-  --accent: #5b9bff;
-  --on-accent: #04112a;
-  --accent-soft: #1e304d;
-  --climb: #f2b366;
-  --climb-soft: #312e2f;
-  --danger: #ff7a9a;
-  --danger-soft: #3a1a22;
-  --grade-ring: #6f7b91;
-  --day-run: #68a3ff;
-  --day-climb: #f2b366;
-  --orb: #3d7bff;
-  --orb-hi: #cfe0ff;
-  --orb-ember: #0a1a45;
-  color-scheme: dark;
-}
-:root[data-palette="fjord"][data-theme="dark"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #5b9bff;
-  --chart-climb: #f2b366;
-  --chart-strength: #c6d1e0;
-  --chart-other: #6a6562;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root[data-palette="fjord"]:not([data-theme="light"]) {
-    --canvas: #0a0e16;
-    --surface: #111826;
-    --elevated: #192233;
-    --sunken: #192233;
-    --line: #253047;
-    --control: #6f7b91;
-    --ink: #eef2f8;
-    --ink-muted: #a6b0c3;
-    --faint: #6f7b91;
-    --accent: #5b9bff;
-    --on-accent: #04112a;
-    --accent-soft: #1e304d;
-    --climb: #f2b366;
-    --climb-soft: #312e2f;
-    --danger: #ff7a9a;
-    --danger-soft: #3a1a22;
-    --grade-ring: #6f7b91;
-    --day-run: #68a3ff;
-    --day-climb: #f2b366;
-    --orb: #3d7bff;
-    --orb-hi: #cfe0ff;
-    --orb-ember: #0a1a45;
-    color-scheme: dark;
-  }
-  :root[data-palette="fjord"]:not([data-theme="light"]):not([data-chart-palette="cvd"]) {
-    --chart-run: #5b9bff;
-    --chart-climb: #f2b366;
-    --chart-strength: #c6d1e0;
-    --chart-other: #6a6562;
-  }
-}
-
-:root[data-palette="gran"] {
-  --canvas: #f6f3ef;
-  --surface: #ffffff;
-  --elevated: #ffffff;
-  --sunken: #ece7e1;
-  --line: #ddd5cc;
-  --control: #847a71;
-  --ink: #1c1714;
-  --ink-muted: #4d443d;
-  --faint: #847a71;
-  --accent: #1f7748;
-  --on-accent: #ffffff;
-  --accent-soft: #e0ece5;
-  --climb: #72430a;
-  --climb-soft: #efeae4;
-  --danger: #a3133f;
-  --danger-soft: #fde8ee;
-  --grade-ring: #847a71;
-  --day-run: #185b37;
-  --day-climb: #72430a;
-  --orb: #2fbf74;
-  --orb-hi: #d2ffe6;
-  --orb-ember: #063a20;
-  color-scheme: light;
-}
-:root[data-palette="gran"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #1f7748;
-  --chart-climb: #72430a;
-  --chart-strength: #7e96b8;
-  --chart-other: #1b1918;
-}
-
-:root[data-palette="gran"][data-theme="dark"] {
-  --canvas: #0a0f0c;
-  --surface: #111a15;
-  --elevated: #19241e;
-  --sunken: #19241e;
-  --line: #26342c;
-  --control: #6f7e74;
-  --ink: #eef4ef;
-  --ink-muted: #a9b6ad;
-  --faint: #6f7e74;
-  --accent: #4fd18b;
-  --on-accent: #04170c;
-  --accent-soft: #1c3b2a;
-  --climb: #f0a74f;
-  --climb-soft: #312e1d;
-  --danger: #ff7a9a;
-  --danger-soft: #3a1a22;
-  --grade-ring: #6f7e74;
-  --day-run: #4fd18b;
-  --day-climb: #f0a74f;
-  --orb: #2fbf74;
-  --orb-hi: #d2ffe6;
-  --orb-ember: #063a20;
-  color-scheme: dark;
-}
-:root[data-palette="gran"][data-theme="dark"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #4fd18b;
-  --chart-climb: #f0a74f;
-  --chart-strength: #c3cede;
-  --chart-other: #6a6562;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root[data-palette="gran"]:not([data-theme="light"]) {
-    --canvas: #0a0f0c;
-    --surface: #111a15;
-    --elevated: #19241e;
-    --sunken: #19241e;
-    --line: #26342c;
-    --control: #6f7e74;
-    --ink: #eef4ef;
-    --ink-muted: #a9b6ad;
-    --faint: #6f7e74;
-    --accent: #4fd18b;
-    --on-accent: #04170c;
-    --accent-soft: #1c3b2a;
-    --climb: #f0a74f;
-    --climb-soft: #312e1d;
-    --danger: #ff7a9a;
-    --danger-soft: #3a1a22;
-    --grade-ring: #6f7e74;
-    --day-run: #4fd18b;
-    --day-climb: #f0a74f;
-    --orb: #2fbf74;
-    --orb-hi: #d2ffe6;
-    --orb-ember: #063a20;
-    color-scheme: dark;
-  }
-  :root[data-palette="gran"]:not([data-theme="light"]):not([data-chart-palette="cvd"]) {
-    --chart-run: #4fd18b;
-    --chart-climb: #f0a74f;
-    --chart-strength: #c3cede;
-    --chart-other: #6a6562;
-  }
-}
-
-:root[data-palette="myr"] {
-  --canvas: #f6f3ef;
-  --surface: #ffffff;
-  --elevated: #ffffff;
-  --sunken: #ece7e1;
-  --line: #ddd5cc;
-  --control: #847a71;
-  --ink: #1c1714;
-  --ink-muted: #4d443d;
-  --faint: #847a71;
-  --accent: #856313;
-  --on-accent: #ffffff;
-  --accent-soft: #eee9de;
-  --climb: #296e98;
-  --climb-soft: #e7eff3;
-  --danger: #a3133f;
-  --danger-soft: #fde8ee;
-  --grade-ring: #847a71;
-  --day-run: #684d0f;
-  --day-climb: #205576;
-  --orb: #d9a42c;
-  --orb-hi: #fff0c4;
-  --orb-ember: #3a2a06;
-  color-scheme: light;
-}
-:root[data-palette="myr"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #856313;
-  --chart-climb: #296e98;
-  --chart-strength: #cf7e7e;
-  --chart-other: #1b1918;
-}
-
-:root[data-palette="myr"][data-theme="dark"] {
-  --canvas: #12130d;
-  --surface: #1a1b14;
-  --elevated: #24251b;
-  --sunken: #24251b;
-  --line: #353626;
-  --control: #7f7d6b;
-  --ink: #f1efe2;
-  --ink-muted: #b5b39f;
-  --faint: #7f7d6b;
-  --accent: #e3b23c;
-  --on-accent: #2a1d02;
-  --accent-soft: #3e361b;
-  --climb: #8cc0e0;
-  --climb-soft: #2a3331;
-  --danger: #ff7a9a;
-  --danger-soft: #3a1a22;
-  --grade-ring: #7f7d6b;
-  --day-run: #e3b23c;
-  --day-climb: #8cc0e0;
-  --orb: #d9a42c;
-  --orb-hi: #fff0c4;
-  --orb-ember: #3a2a06;
-  color-scheme: dark;
-}
-:root[data-palette="myr"][data-theme="dark"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #e3b23c;
-  --chart-climb: #8cc0e0;
-  --chart-strength: #d38b8b;
-  --chart-other: #6a6562;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root[data-palette="myr"]:not([data-theme="light"]) {
-    --canvas: #12130d;
-    --surface: #1a1b14;
-    --elevated: #24251b;
-    --sunken: #24251b;
-    --line: #353626;
-    --control: #7f7d6b;
-    --ink: #f1efe2;
-    --ink-muted: #b5b39f;
-    --faint: #7f7d6b;
-    --accent: #e3b23c;
-    --on-accent: #2a1d02;
-    --accent-soft: #3e361b;
-    --climb: #8cc0e0;
-    --climb-soft: #2a3331;
-    --danger: #ff7a9a;
-    --danger-soft: #3a1a22;
-    --grade-ring: #7f7d6b;
-    --day-run: #e3b23c;
-    --day-climb: #8cc0e0;
-    --orb: #d9a42c;
-    --orb-hi: #fff0c4;
-    --orb-ember: #3a2a06;
-    color-scheme: dark;
-  }
-  :root[data-palette="myr"]:not([data-theme="light"]):not([data-chart-palette="cvd"]) {
-    --chart-run: #e3b23c;
-    --chart-climb: #8cc0e0;
-    --chart-strength: #d38b8b;
-    --chart-other: #6a6562;
-  }
-}
-
-:root[data-palette="tjaere"] {
-  --canvas: #f6f3ef;
-  --surface: #ffffff;
-  --elevated: #ffffff;
-  --sunken: #ece7e1;
-  --line: #ddd5cc;
-  --control: #847a71;
-  --ink: #1c1714;
-  --ink-muted: #4d443d;
-  --faint: #847a71;
-  --accent: #cc1835;
-  --on-accent: #ffffff;
-  --accent-soft: #f8e1e5;
-  --climb: #377149;
-  --climb-soft: #e9efeb;
-  --danger: #a3133f;
-  --danger-soft: #fde8ee;
-  --grade-ring: #847a71;
-  --day-run: #a1132a;
-  --day-climb: #2b5939;
-  --orb: #ec7f92;
-  --orb-hi: #ffe0e6;
-  --orb-ember: #3a0f18;
-  color-scheme: light;
-}
-:root[data-palette="tjaere"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #cc1835;
-  --chart-climb: #377149;
-  --chart-strength: #b39038;
-  --chart-other: #1b1918;
-}
-
-:root[data-palette="tjaere"][data-theme="dark"] {
-  --canvas: #15100f;
-  --surface: #1e1716;
-  --elevated: #29201e;
-  --sunken: #29201e;
-  --line: #3a2e2b;
-  --control: #86756f;
-  --ink: #f5ecea;
-  --ink-muted: #bfaeaa;
-  --faint: #86756f;
-  --accent: #f39aa8;
-  --on-accent: #300a12;
-  --accent-soft: #442f30;
-  --climb: #baddc5;
-  --climb-soft: #34342f;
-  --danger: #ff7a9a;
-  --danger-soft: #3a1a22;
-  --grade-ring: #86756f;
-  --day-run: #f39aa8;
-  --day-climb: #baddc5;
-  --orb: #ec7f92;
-  --orb-hi: #ffe0e6;
-  --orb-ember: #3a0f18;
-  color-scheme: dark;
-}
-:root[data-palette="tjaere"][data-theme="dark"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #f39aa8;
-  --chart-climb: #baddc5;
-  --chart-strength: #c5a045;
-  --chart-other: #6a6562;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root[data-palette="tjaere"]:not([data-theme="light"]) {
-    --canvas: #15100f;
-    --surface: #1e1716;
-    --elevated: #29201e;
-    --sunken: #29201e;
-    --line: #3a2e2b;
-    --control: #86756f;
-    --ink: #f5ecea;
-    --ink-muted: #bfaeaa;
-    --faint: #86756f;
-    --accent: #f39aa8;
-    --on-accent: #300a12;
-    --accent-soft: #442f30;
-    --climb: #baddc5;
-    --climb-soft: #34342f;
-    --danger: #ff7a9a;
-    --danger-soft: #3a1a22;
-    --grade-ring: #86756f;
-    --day-run: #f39aa8;
-    --day-climb: #baddc5;
-    --orb: #ec7f92;
-    --orb-hi: #ffe0e6;
-    --orb-ember: #3a0f18;
-    color-scheme: dark;
-  }
-  :root[data-palette="tjaere"]:not([data-theme="light"]):not([data-chart-palette="cvd"]) {
-    --chart-run: #f39aa8;
-    --chart-climb: #baddc5;
-    --chart-strength: #c5a045;
-    --chart-other: #6a6562;
-  }
-}
-
-:root[data-palette="kobber"] {
-  --canvas: #f6f3ef;
-  --surface: #ffffff;
-  --elevated: #ffffff;
-  --sunken: #ece7e1;
-  --line: #ddd5cc;
-  --control: #847a71;
-  --ink: #1c1714;
-  --ink-muted: #4d443d;
-  --faint: #847a71;
-  --accent: #1e708c;
-  --on-accent: #ffffff;
-  --accent-soft: #dfebef;
-  --climb: #9d5627;
-  --climb-soft: #f4ece7;
-  --danger: #a3133f;
-  --danger-soft: #fde8ee;
-  --grade-ring: #847a71;
-  --day-run: #17576c;
-  --day-climb: #7a431e;
-  --orb: #8fd0e8;
-  --orb-hi: #f0fbff;
-  --orb-ember: #0e3442;
-  color-scheme: light;
-}
-:root[data-palette="kobber"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #1e708c;
-  --chart-climb: #9d5627;
-  --chart-strength: #9f953b;
-  --chart-other: #1b1918;
-}
-
-:root[data-palette="kobber"][data-theme="dark"] {
-  --canvas: #111315;
-  --surface: #181b1e;
-  --elevated: #212529;
-  --sunken: #212529;
-  --line: #30353a;
-  --control: #737c83;
-  --ink: #eef2f4;
-  --ink-muted: #a9b2b8;
-  --faint: #737c83;
-  --accent: #b9e2f0;
-  --on-accent: #0b2530;
-  --accent-soft: #353f44;
-  --climb: #d38450;
-  --climb-soft: #332a25;
-  --danger: #ff7a9a;
-  --danger-soft: #3a1a22;
-  --grade-ring: #737c83;
-  --day-run: #b9e2f0;
-  --day-climb: #dc9c73;
-  --orb: #8fd0e8;
-  --orb-hi: #f0fbff;
-  --orb-ember: #0e3442;
-  color-scheme: dark;
-}
-:root[data-palette="kobber"][data-theme="dark"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #b9e2f0;
-  --chart-climb: #d38450;
-  --chart-strength: #ccc476;
-  --chart-other: #6a6562;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root[data-palette="kobber"]:not([data-theme="light"]) {
-    --canvas: #111315;
-    --surface: #181b1e;
-    --elevated: #212529;
-    --sunken: #212529;
-    --line: #30353a;
-    --control: #737c83;
-    --ink: #eef2f4;
-    --ink-muted: #a9b2b8;
-    --faint: #737c83;
-    --accent: #b9e2f0;
-    --on-accent: #0b2530;
-    --accent-soft: #353f44;
-    --climb: #d38450;
-    --climb-soft: #332a25;
-    --danger: #ff7a9a;
-    --danger-soft: #3a1a22;
-    --grade-ring: #737c83;
-    --day-run: #b9e2f0;
-    --day-climb: #dc9c73;
-    --orb: #8fd0e8;
-    --orb-hi: #f0fbff;
-    --orb-ember: #0e3442;
-    color-scheme: dark;
-  }
-  :root[data-palette="kobber"]:not([data-theme="light"]):not([data-chart-palette="cvd"]) {
-    --chart-run: #b9e2f0;
-    --chart-climb: #d38450;
-    --chart-strength: #ccc476;
-    --chart-other: #6a6562;
-  }
-}
-
-:root[data-palette="papir"][data-theme="light"] {
-  --canvas: #f2eee5;
-  --surface: #fbf9f4;
-  --elevated: #e8e2d5;
-  --sunken: #e8e2d5;
-  --line: #d8d0bf;
-  --control: #857d6f;
-  --ink: #1c1a16;
-  --ink-muted: #4d483e;
-  --faint: #857d6f;
-  --accent: #b5381a;
-  --on-accent: #ffffff;
-  --accent-soft: #f1ded5;
-  --climb: #1d6b74;
-  --climb-soft: #e2e9e6;
-  --danger: #a3133f;
-  --danger-soft: #fde8ee;
-  --grade-ring: #857d6f;
-  --day-run: #8f2c15;
-  --day-climb: #17565e;
-  --orb: #ff6a3d;
-  --orb-hi: #ffe3d6;
-  --orb-ember: #c2502a;
-  color-scheme: light;
-}
-:root[data-palette="papir"][data-theme="light"]:not([data-chart-palette="cvd"]) {
-  --chart-run: #b5381a;
-  --chart-climb: #1d6b74;
-  --chart-strength: #868a37;
-  --chart-other: #1b1918;
-}
-
-@media (prefers-color-scheme: light) {
-  :root[data-palette="papir"]:not([data-theme="dark"]) {
-    --canvas: #f2eee5;
-    --surface: #fbf9f4;
-    --elevated: #e8e2d5;
-    --sunken: #e8e2d5;
-    --line: #d8d0bf;
-    --control: #857d6f;
-    --ink: #1c1a16;
-    --ink-muted: #4d483e;
-    --faint: #857d6f;
-    --accent: #b5381a;
-    --on-accent: #ffffff;
-    --accent-soft: #f1ded5;
-    --climb: #1d6b74;
-    --climb-soft: #e2e9e6;
-    --danger: #a3133f;
-    --danger-soft: #fde8ee;
-    --grade-ring: #857d6f;
-    --day-run: #8f2c15;
-    --day-climb: #17565e;
-    --orb: #ff6a3d;
-    --orb-hi: #ffe3d6;
-    --orb-ember: #c2502a;
-    color-scheme: light;
-  }
-  :root[data-palette="papir"]:not([data-theme="dark"]):not([data-chart-palette="cvd"]) {
-    --chart-run: #b5381a;
-    --chart-climb: #1d6b74;
-    --chart-strength: #868a37;
-    --chart-other: #1b1918;
-  }
-}
-
-/* Increase Contrast inside a palette: real outlines, muted text takes ink. */
-@media (prefers-contrast: more) {
-  :root[data-palette="fjord"] {
-    --line: #4d443d;
-    --control: #4d443d;
-    --ink-muted: #1c1714;
-  }
-  :root[data-palette="fjord"][data-theme="dark"] {
-    --line: #a6b0c3;
-    --control: #a6b0c3;
-    --ink-muted: #eef2f8;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root[data-palette="fjord"]:not([data-theme="light"]) {
-      --line: #a6b0c3;
-      --control: #a6b0c3;
-      --ink-muted: #eef2f8;
-    }
-  }
-  :root[data-palette="gran"] {
-    --line: #4d443d;
-    --control: #4d443d;
-    --ink-muted: #1c1714;
-  }
-  :root[data-palette="gran"][data-theme="dark"] {
-    --line: #a9b6ad;
-    --control: #a9b6ad;
-    --ink-muted: #eef4ef;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root[data-palette="gran"]:not([data-theme="light"]) {
-      --line: #a9b6ad;
-      --control: #a9b6ad;
-      --ink-muted: #eef4ef;
-    }
-  }
-  :root[data-palette="myr"] {
-    --line: #4d443d;
-    --control: #4d443d;
-    --ink-muted: #1c1714;
-  }
-  :root[data-palette="myr"][data-theme="dark"] {
-    --line: #b5b39f;
-    --control: #b5b39f;
-    --ink-muted: #f1efe2;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root[data-palette="myr"]:not([data-theme="light"]) {
-      --line: #b5b39f;
-      --control: #b5b39f;
-      --ink-muted: #f1efe2;
-    }
-  }
-  :root[data-palette="tjaere"] {
-    --line: #4d443d;
-    --control: #4d443d;
-    --ink-muted: #1c1714;
-  }
-  :root[data-palette="tjaere"][data-theme="dark"] {
-    --line: #bfaeaa;
-    --control: #bfaeaa;
-    --ink-muted: #f5ecea;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root[data-palette="tjaere"]:not([data-theme="light"]) {
-      --line: #bfaeaa;
-      --control: #bfaeaa;
-      --ink-muted: #f5ecea;
-    }
-  }
-  :root[data-palette="kobber"] {
-    --line: #4d443d;
-    --control: #4d443d;
-    --ink-muted: #1c1714;
-  }
-  :root[data-palette="kobber"][data-theme="dark"] {
-    --line: #a9b2b8;
-    --control: #a9b2b8;
-    --ink-muted: #eef2f4;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root[data-palette="kobber"]:not([data-theme="light"]) {
-      --line: #a9b2b8;
-      --control: #a9b2b8;
-      --ink-muted: #eef2f4;
-    }
-  }
-  :root[data-palette="papir"][data-theme="light"] {
-    --line: #4d483e;
-    --control: #4d483e;
-    --ink-muted: #1c1a16;
-  }
-  @media (prefers-color-scheme: light) {
-    :root[data-palette="papir"]:not([data-theme="dark"]) {
-      --line: #4d483e;
-      --control: #4d483e;
-      --ink-muted: #1c1a16;
-    }
-  }
-}
-
-/* The picker's previews (app/you/colours): each row's swatch shows its own
-   palette's orb and three dots (accent, climb, strength), dark values,
-   whatever palette is active. */
-
-[data-palette-swatch="alpenglod"] {
-  --orb: #ff8a5c;
-  --orb-hi: #ffd2bd;
-  --orb-ember: #3a1a10;
-  --accent: #ff9b7a;
-  --climb: #5fd4d6;
-  --chart-strength: #b8c3d6;
-}
-
-[data-palette-swatch="fjord"] {
-  --orb: #3d7bff;
-  --orb-hi: #cfe0ff;
-  --orb-ember: #0a1a45;
-  --accent: #5b9bff;
-  --climb: #f2b366;
-  --chart-strength: #c6d1e0;
-}
-
-[data-palette-swatch="gran"] {
-  --orb: #2fbf74;
-  --orb-hi: #d2ffe6;
-  --orb-ember: #063a20;
-  --accent: #4fd18b;
-  --climb: #f0a74f;
-  --chart-strength: #c3cede;
-}
-
-[data-palette-swatch="myr"] {
-  --orb: #d9a42c;
-  --orb-hi: #fff0c4;
-  --orb-ember: #3a2a06;
-  --accent: #e3b23c;
-  --climb: #8cc0e0;
-  --chart-strength: #d38b8b;
-}
-
-[data-palette-swatch="tjaere"] {
-  --orb: #ec7f92;
-  --orb-hi: #ffe0e6;
-  --orb-ember: #3a0f18;
-  --accent: #f39aa8;
-  --climb: #baddc5;
-  --chart-strength: #c5a045;
-}
-
-[data-palette-swatch="kobber"] {
-  --orb: #8fd0e8;
-  --orb-hi: #f0fbff;
-  --orb-ember: #0e3442;
-  --accent: #b9e2f0;
-  --climb: #d38450;
-  --chart-strength: #ccc476;
-}
-
-[data-palette-swatch="papir"] {
-  --orb: #ff6a3d;
-  --orb-hi: #ffe3d6;
-  --orb-ember: #c2502a;
-  --accent: #b5381a;
-  --climb: #1d6b74;
-  --chart-strength: #868a37;
-}
 @theme static {
   --color-*: initial;
   --color-transparent: transparent;
@@ -918,10 +367,10 @@
 
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
-  /* 13 px for captions that carry information (dates, totals, trend lines);
-     12 px stays for ticks, chips and legends (#56, design-visual V-S4). */
-  --text-meta: 0.8125rem;
-  --text-meta--line-height: 1.125rem;
+  /* 15 px for captions that carry information (dates, units, trend lines);
+     12 px stays for ticks and legends. */
+  --text-meta: 0.9375rem;
+  --text-meta--line-height: 1.25rem;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
   --text-base: 1rem;
@@ -932,19 +381,24 @@
   --text-xl--line-height: 1.75rem;
   --text-2xl: 1.75rem;
   --text-2xl--line-height: 2.125rem;
+  /* A page's own sentence, thin and large (BigTitle). It gives way before a
+     long word is cut, at 320 px and with large text. */
+  --text-title: min(2.75rem, 12.5vw);
+  --text-title--line-height: 1.1;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  /* Containers: cards, bubbles, the composer, sheets and the hero card. Buttons
-     and inputs are rounded-md (12 px), never capsules (DESIGN.md). Tailwind's
-     own bigger steps (rounded-xl and up) are switched off. */
-  --radius-lg: 14px;
+  /* 8 px everywhere. 4 px is for bars; 16 px for the chat's bubbles and a sheet's
+     top. Tailwind's own bigger steps (rounded-xl and up) are switched off. */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-bubble: 16px;
   --radius-xl: initial;
   --radius-2xl: initial;
   --radius-3xl: initial;
   --radius-4xl: initial;
 
   --container-content: 42rem;
+  --container-wide: 80rem;
   /* The iOS-like drawer curve (`ease-drawer`): the bottom sheet, its backdrop
      and the page behind it share it (components/bottom-sheet.tsx). */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -964,7 +418,7 @@
   }
 
   /* The tick when a session is marked done: the one motion that tells you
-     something happened (DESIGN.md, "Defaults we avoid"). */
+     something happened (DESIGN.md, "Motion"). */
   --animate-check: check 280ms ease-out both;
   @keyframes check {
     from { opacity: 0; transform: scale(0.6); }
@@ -972,13 +426,15 @@
   }
 }
 
-/* Theme colours switch with the system, so they map to variables. */
+/* The colours switch with the theme and the palette, so they map to variables. */
 @theme inline {
   --color-canvas: var(--canvas);
+  --color-top: var(--top);
   --color-surface: var(--surface);
   --color-elevated: var(--elevated);
   --color-sunken: var(--sunken);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-control: var(--control);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
@@ -986,20 +442,24 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
+  --color-run: var(--run);
+  --color-run-soft: var(--run-soft);
   --color-climb: var(--climb);
-  --color-climb-soft: var(--climb-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-grade-ring: var(--grade-ring);
+  --color-bar: var(--bar);
+  --color-level: var(--level);
+  --color-level-deep: var(--level-deep);
   --color-chart-run: var(--chart-run);
   --color-chart-climb: var(--chart-climb);
   --color-chart-strength: var(--chart-strength);
   --color-chart-other: var(--chart-other);
-  --color-focus: var(--accent);
+  --color-focus: var(--focus);
   --shadow-sheet: var(--sheet-shadow);
-  /* Schibsted Grotesk for the whole app (fix/redesign-polish), with the system font as fallback. It has tabular figures (tnum), so numbers need no second font. */
-  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-schibsted), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Figtree for the whole app, with the system font until it is there. */
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 @layer base {
@@ -1013,7 +473,7 @@
     font-synthesis: none;
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
   /* Reduced motion: everything is instant, except what opts into `motion-fade`
@@ -1044,43 +504,27 @@
   }
 }
 
-/* The theme switch (components/theme-toggle.tsx) shows a sun in dark mode and a
-   moon in light mode. The choice follows the same rules as the colour tokens
-   above (an explicit data-theme, else the OS), so it is right before React runs. */
-@layer components {
-  .theme-icon-dark {
-    display: none;
-  }
-  .theme-icon-light {
-    display: inline-flex;
-  }
-  :root[data-theme="dark"] .theme-icon-dark {
-    display: inline-flex;
-  }
-  :root[data-theme="dark"] .theme-icon-light {
-    display: none;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .theme-icon-dark {
-      display: inline-flex;
-    }
-    :root:not([data-theme="light"]) .theme-icon-light {
-      display: none;
-    }
-  }
-}
-
 /* Discreet mode (lib/discreet.ts): data-discreet on <html> blurs everything
-   marked data-sensitive until it, or the reveal unit around it, is tapped.
+   marked data-sensitive until it, or the reveal unit around it, is tapped. The
+   blur follows the text's size, or a large number would still be read; a number
+   that is larger than the marked element around it says so itself (data-large).
    Charts keep their shape but lose their value labels and tooltips, which
    app/dashboard/charts.tsx marks data-discreet-hide (not Recharts' classes).
    tests/discreet-css.test.ts compiles this file and checks the blur survives. */
 @layer base {
   :root[data-discreet] [data-sensitive] {
-    filter: blur(6px);
+    filter: blur(max(6px, 0.4em));
     user-select: none;
     cursor: pointer;
     transition: filter 150ms ease-out;
+  }
+  :root[data-discreet] [data-sensitive] [data-large] {
+    filter: blur(max(6px, 0.4em));
+    transition: filter 150ms ease-out;
+  }
+  :root[data-discreet] [data-sensitive][data-revealed] [data-large],
+  :root[data-discreet] [data-revealed] [data-sensitive] [data-large] {
+    filter: none;
   }
   :root[data-discreet] [data-sensitive][data-revealed],
   :root[data-discreet] [data-revealed] [data-sensitive] {
@@ -1112,11 +556,28 @@
   }
 }
 
-/* Room for the fixed phone tab bar plus the home-indicator area, so the last
-   thing on a page (or the Coach composer) is never under it. The layout's
-   <main> uses pb-tab-bar below md; the composer sits at bottom-tab-bar. */
+/* Two fields share a phone's width (from 374 px, components/session-form.tsx),
+   and a date with its icon needs all of its half. Outside the layers, so it wins over the field's own padding. */
+input[type="date"] {
+  padding-inline: 0.75rem;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  margin-inline-start: 0;
+}
+
+/* The ground of a page: a light at the top that fades into the canvas over the
+   first 260 px. It belongs to the page, so it scrolls away with it (local). */
+@utility page-ground {
+  background: linear-gradient(var(--top), var(--canvas) 260px) no-repeat local var(--canvas);
+}
+
+/* Room for the phone menu plus the home-indicator area, so the last thing on a
+   page (or the Coach composer) is never under it. On a wide screen the menu is
+   at the top and --tab-bar-h is 0. */
 @utility pb-tab-bar {
   padding-bottom: calc(var(--tab-bar-h) + env(safe-area-inset-bottom));
+  /* Tab scrolls a field to here, not to the edge that the menu covers. */
+  scroll-padding-bottom: calc(var(--tab-bar-h) + env(safe-area-inset-bottom) + 0.75rem);
 }
 @utility bottom-tab-bar {
   bottom: calc(var(--tab-bar-h) + env(safe-area-inset-bottom));
@@ -1133,6 +594,14 @@
   }
 }
 
+/* A dark moment that fills the screen covers the menu, the skip link and the
+   demo's line, so Tab must not reach them. */
+@layer base {
+  :root:has([data-moment-full]) :is([data-tab-bar], [data-demo-bar], body > a[href="#main"]) {
+    visibility: hidden;
+  }
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -1140,47 +609,13 @@
   }
 }
 
-/* Glass: only for things that float over the page, the tab bar, the bottom
-   sheet, the composer and popovers. Cards, chips and rows are flat and solid
-   (DESIGN.md, "Defaults we avoid"). With Increase Contrast the edge becomes a
-   real control edge. tests/glow-glass.test.ts checks it. */
-@utility glass {
-  background-color: var(--glass-fill);
-  border: 1px solid var(--glass-line);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  @media (prefers-contrast: more) {
-    border-color: var(--control);
-  }
-}
-
-/* The bottom sheet and the row menu: the elevated colour, a
-   little see-through, with a glass edge and a strong blur. */
-@utility glass-sheet {
-  background-color: color-mix(in srgb, var(--elevated) 94%, transparent);
-  border: 1px solid var(--glass-line);
-  -webkit-backdrop-filter: blur(24px);
-  backdrop-filter: blur(24px);
-  @media (prefers-contrast: more) {
-    border-color: var(--control);
-  }
-}
-
-/* The one small label style for sections and stat names, shared by Today,
-   Plan and the Log form: 12 px, medium, uppercase, a little tracked, muted. */
-@utility label-caps {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-}
-
-/* A planned session's block on the plan timeline (#184): flat in the sport's
-   colour (set --sport to a chart token), no glow. */
-@utility sport-block {
-  background-color: var(--sport);
+/* The one small label style, for a section, a field and a stat: 14 px, 600, in
+   ink and in sentence case. */
+@utility section-label {
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 /* A sideways-scrolling row that fades its right edge while there is more to
@@ -1190,8 +625,8 @@
   mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
 }
 
-/* Inputs are borderless fills (components/field.ts). With Increase Contrast
-   every field gets a 1px control edge, so its shape never rests on the fill. */
+/* Fields have an edge (components/field.ts). The small inputs in the workout's
+   rows are fills, so Increase Contrast gives every input an edge. */
 @layer base {
   @media (prefers-contrast: more) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),

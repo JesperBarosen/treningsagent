@@ -1,21 +1,23 @@
 "use client";
 
-import Link, { useAppRouter } from "@/components/app-link";
+import Link from "@/components/app-link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PUBLIC_PATHS } from "@/lib/supabase/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { clearSavedChats } from "@/lib/chat-storage";
 import { isDemoPath } from "@/lib/demo/mode";
-import { CoachOrbMark } from "./coach-orb";
-import { ChartIcon, ListIcon, PlanIcon, SunIcon, UserIcon } from "./icons";
+import { forgetLiveOwner } from "@/lib/live-session";
+import { isFromEndedSession, noteSessionEnd } from "@/lib/session-end";
+import { Avatar } from "./avatar";
+import { Wordmark } from "./logo";
 
-/** The Coach tab's icon: the orb as a small still mark, a little larger than
- *  the line icons since it is a filled shape. Its lines follow the tab's colour. */
-const CoachTabIcon = () => <CoachOrbMark size={30} className="-my-px" />;
+/** The pages that open from You and go back to it, with an address of their own. */
+const FROM_YOU = ["/dashboard", "/account", "/gyms", "/templates", "/exercises"];
 
-/** A tab is current on its own page and the pages under it (/plan/proposal, /you/profile). */
+/** A tab is current on its own page and the pages under it (/plan/proposal, /you/profile, /gyms). */
 export function isCurrent(href: string, pathname: string): boolean {
+  if (href === "/you" && FROM_YOU.includes(pathname)) return true;
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -23,14 +25,15 @@ const isPublic = (pathname: string) => PUBLIC_PATHS.includes(pathname);
 
 /** Sign out and land on /sign-in (the You page). */
 export function useSignOut() {
-  const router = useAppRouter();
   const [busy, setBusy] = useState(false);
   async function signOut() {
     setBusy(true);
     clearSavedChats(); // the next person on this browser must not see this chat
+    forgetLiveOwner(); // a run that is not saved stays, for its owner only
     await supabaseBrowser().auth.signOut();
-    router.replace("/sign-in");
-    router.refresh();
+    noteSessionEnd();
+    // A full page load, so nothing of this visit stays in memory.
+    window.location.replace(`${window.location.origin}/sign-in`);
   }
   return { busy, signOut };
 }
@@ -39,22 +42,43 @@ export function useSignOut() {
  *  a tab of its own (this replaces Q2 in docs/training-plans.md). Log starts
  *  from Today, Sessions and the chat; the Dashboard, Account and the rest open
  *  from You. There is no top bar (fix/you-subpages-style): every page has its
- *  own header (components/page-header.tsx), and this bar is the navigation at
+ *  own header (components/page-header.tsx), and this menu is the navigation at
  *  every width. */
 export const TABS = [
-  { href: "/", label: "Today", Icon: SunIcon },
-  { href: "/plan", label: "Plan", Icon: PlanIcon },
-  { href: "/coach", label: "Coach", Icon: CoachTabIcon },
-  { href: "/sessions", label: "Sessions", Icon: ListIcon },
-  { href: "/you", label: "You", Icon: UserIcon },
+  { href: "/", label: "Today" },
+  { href: "/plan", label: "Plan" },
+  { href: "/coach", label: "Coach" },
+  { href: "/sessions", label: "Sessions" },
+  { href: "/you", label: "You" },
 ];
 
 /** The demo has no account, so no You tab; the Dashboard takes its place. */
-const DEMO_TABS = [...TABS.slice(0, 4), { href: "/dashboard", label: "Dashboard", Icon: ChartIcon }];
+const DEMO_TABS = [...TABS.slice(0, 4), { href: "/dashboard", label: "Dashboard" }];
 
-/** The tab bar, on glass: it floats over the page, on phones and desktops alike. */
+/** A page that the browser kept for its back button asks the server again when the
+ *  visit it is from has ended (signed out here or in another tab, or a 401). */
+function useNoKeptPage() {
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      const { pathname } = window.location;
+      if (e.persisted && !isPublic(pathname) && !isDemoPath(pathname) && isFromEndedSession()) {
+        document.documentElement.style.visibility = "hidden"; // the answer can take a while
+        window.location.reload();
+      }
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+}
+
+/** The menu: words, and a line over the page you are on. On a phone it is fixed at
+ *  the bottom, solid, where the thumb is. From 768 px it is the top of the page,
+ *  beside the logo. One list of links in both, so Tab and a screen reader meet it
+ *  once. The words take their size from the screen's
+ *  width before they would touch, so all five are there at 320 px and with large text. */
 export function TabBar() {
   const pathname = usePathname();
+  useNoKeptPage();
   if (isPublic(pathname)) return null;
   // In the demo the tabs are compared without "/demo"; the links get it back (app-link).
   const demo = isDemoPath(pathname);
@@ -63,24 +87,27 @@ export function TabBar() {
     <nav
       aria-label="Main"
       data-tab-bar
-      className="glass fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-canvas pb-[env(safe-area-inset-bottom)] md:static md:z-auto md:border-t-0 md:bg-transparent md:pb-0"
     >
-      <ul className="mx-auto flex max-w-md">
-        {(demo ? DEMO_TABS : TABS).map(({ href, label, Icon }) => (
-          <li key={href} className="flex-1">
-            <Link
-              href={href}
-              aria-current={isCurrent(href, path) ? "page" : undefined}
-              className="group flex h-(--tab-bar-h) flex-col items-center justify-center gap-1 text-xs font-medium text-ink-muted aria-[current=page]:text-accent"
-            >
-              <span className="grid h-7 w-12 place-items-center">
-                <Icon size={20} />
-              </span>
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="mx-auto flex w-full max-w-wide items-center md:min-h-(--top-menu-h) md:flex-wrap md:gap-x-12 md:px-6 lg:px-12">
+        {/* The logo stands with the menu on a wide screen; "Today" is the link home. */}
+        <Wordmark className="max-md:hidden" />
+        <ul className="-mt-px flex w-full md:mt-0 md:w-auto md:gap-6">
+          {(demo ? DEMO_TABS : TABS).map(({ href, label }) => (
+            <li key={href} className="min-w-0 flex-auto">
+              <Link
+                href={href}
+                aria-current={isCurrent(href, path) ? "page" : undefined}
+                className="flex h-(--tab-bar-h) min-w-[44px] items-center justify-center border-t-[3px] border-transparent text-[length:min(1rem,4.6vw)] text-ink-muted -outline-offset-3 aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink md:h-11 md:px-1 md:border-t-0 md:border-b-2 md:text-[1.0625rem] md:outline-offset-2"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {/* Today's way to You: in this row on a wide screen, in the page's header on a phone. */}
+        {!demo && path === "/" && <Avatar className="ml-auto max-md:hidden" />}
+      </div>
     </nav>
   );
 }

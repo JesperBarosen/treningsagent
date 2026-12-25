@@ -3,7 +3,7 @@
 // only, tabular figures sit on numbers and never on the body or inputs,
 // titles carry no shadow or glow, the calendar's day numbers keep their
 // contrast on the sport tints, and the shared segmented control's shape.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import tailwindcss from "@tailwindcss/postcss";
@@ -13,7 +13,7 @@ import { FIELD, FIELD_BARE, FIELD_BOX, TEXTAREA } from "@/components/field";
 import { Segmented } from "@/components/segmented";
 import { DAY_TINT, SPORT_TEXT } from "@/lib/calendar";
 import { SPORT_COLOUR } from "@/lib/today";
-import { css, ratio, THEMES, tokens } from "./token-utils";
+import { css, ratio, MODES, tokens } from "./token-utils";
 
 const root = join(__dirname, "..");
 function files(dir: string, ext = /\.(tsx?)$/): string[] {
@@ -54,12 +54,12 @@ describe("the old app bar", () => {
 });
 
 describe("inputs", () => {
-  it("are borderless 48 px fills on elevated with a 2 px accent ring on focus (components/field.ts)", () => {
+  it("are outlined, 54 px, with a 2 px accent ring on focus (components/field.ts)", () => {
     for (const cls of [FIELD, TEXTAREA, FIELD_BOX]) {
-      expect(cls).toMatch(/\bmin-h-12\b/);
-      expect(cls).toMatch(/\bbg-elevated\b/);
+      expect(cls).toMatch(/\bmin-h-13\.5\b/);
+      expect(cls).toMatch(/\bborder border-control\b/);
       expect(cls).toMatch(/ring-2\b[^"]*ring-accent|ring-accent[^"]*ring-2/);
-      expect(cls).not.toMatch(/\bborder\b|border-(control|line)/);
+      expect(cls).not.toMatch(/bg-(elevated|surface|sunken)/);
     }
     expect(FIELD).toMatch(/\brounded-md\b/);
   });
@@ -113,8 +113,8 @@ describe("the calendar's day numbers", () => {
   const sports = ["running", "climbing", "strength", "other"] as const;
 
   it("keep 4.5:1 on their own tint and on every other sport's tint (a two-sport split), in every theme", () => {
-    for (const selector of Object.values(THEMES)) {
-      const t = { ...tokens(":root"), ...tokens(selector) };
+    for (const selector of MODES) {
+      const t = tokens(selector);
       for (const a of sports) {
         for (const b of sports) {
           const ground = mix(hex(t, SPORT_COLOUR[b]), t.canvas, DAY_TINT / 100);
@@ -126,11 +126,12 @@ describe("the calendar's day numbers", () => {
 });
 
 describe("the segmented control", () => {
-  function setup() {
+  function setup(look?: "tabs") {
     const onChange = vi.fn();
-    const view = render(
+    render(
       <Segmented
         label="Sign-in method"
+        look={look}
         value="link"
         onChange={onChange}
         options={[
@@ -139,52 +140,35 @@ describe("the segmented control", () => {
         ]}
       />,
     );
-    return { onChange, view };
+    return onChange;
   }
 
-  it("matches its radii: a 12 px track with 4 px padding and an 8 px selected segment, overflow hidden", () => {
-    setup();
-    const track = screen.getByRole("radiogroup", { name: "Sign-in method" });
-    expect(track).toHaveClass("rounded-md", "p-1", "overflow-hidden", "bg-elevated");
-    expect(track.className).not.toMatch(/rounded-full|border/);
-    const fill = track.querySelector("[data-segment-fill]") as HTMLElement;
-    expect(fill).toHaveClass("rounded-sm", "top-1", "bottom-1", "left-1", "bg-accent-soft");
-    // Equal halves inside the padding, and a 150 ms slide that stops with reduced motion.
-    expect(fill.style.width).toBe("calc(50% - 0.25rem)"); // (100% - 0.5rem) / 2, as jsdom writes it
-    expect(fill).toHaveClass("duration-150", "motion-reduce:transition-none");
-  });
-
-  it("marks the selected segment with bold ink, the rest muted, every segment 44 px", () => {
+  it("is outlined, with the chosen one filled, every one 44 px", () => {
     setup();
     const [link, password] = screen.getAllByRole("radio");
-    expect(link).toHaveAttribute("aria-checked", "true");
-    for (const r of [link, password]) expect(r).toHaveClass("min-h-11", "aria-checked:font-bold", "aria-checked:text-ink", "text-ink-muted");
+    expect(link).toBeChecked();
+    expect(password).not.toBeChecked();
+    for (const r of [link, password]) expect(r).toHaveClass("min-h-11", "border-control", "aria-checked:bg-accent", "aria-checked:text-on-accent");
   });
 
-  it("moves the fill to the chosen segment, and the arrow keys choose", () => {
-    const { onChange, view } = setup();
-    const fill = () => screen.getByRole("radiogroup").querySelector("[data-segment-fill]") as HTMLElement;
-    expect(fill().style.transform).toBe("translateX(0%)");
-    act(() => {
-      fireEvent.keyDown(screen.getByRole("radio", { name: "Email link" }), { key: "ArrowRight" });
-    });
+  it("as tabs has a line under the chosen one and no box", () => {
+    setup("tabs");
+    for (const r of screen.getAllByRole("radio")) {
+      expect(r).toHaveClass("min-h-11", "aria-checked:border-ink", "text-ink-muted");
+      expect(r.className).not.toMatch(/\bbg-|border-control/);
+    }
+  });
+
+  it("has one tab stop, and the arrow keys choose", () => {
+    const onChange = setup();
+    expect(screen.getAllByRole("radio").map((r) => r.tabIndex)).toEqual([0, -1]);
+    fireEvent.keyDown(screen.getByRole("radio", { name: "Email link" }), { key: "ArrowRight" });
     expect(onChange).toHaveBeenCalledWith("password");
-    view.rerender(
-      <Segmented
-        label="Sign-in method"
-        value="password"
-        onChange={onChange}
-        options={[
-          { value: "link", label: "Email link" },
-          { value: "password", label: "Password" },
-        ]}
-      />,
-    );
-    expect(fill().style.transform).toBe("translateX(100%)");
+    expect(screen.getByRole("radio", { name: "Password" })).toHaveFocus();
   });
 
-  it("is the one used by sign in, the Plan's view switch and the template editor's sport", () => {
-    for (const file of ["app/sign-in/sign-in-form.tsx", "app/plan/plan-view.tsx", "app/templates/templates-view.tsx"]) {
+  it("is the one used by the reason for a break and the template editor's sport", () => {
+    for (const file of ["components/pause-panel.tsx", "app/templates/templates-view.tsx"]) {
       expect(readFileSync(join(root, file), "utf8"), file).toContain("<Segmented");
     }
   });

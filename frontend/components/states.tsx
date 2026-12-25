@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
+import Link from "@/components/app-link";
 import { API_URL } from "@/lib/api";
+import { BUTTON, BUTTON_LOOK } from "./button-look";
 import { OfflineIcon, RefreshIcon } from "./icons";
 
 const SKELETON_RADIUS = { md: "rounded-md", lg: "rounded-lg" };
@@ -11,7 +13,7 @@ export function Skeleton({
   radius?: keyof typeof SKELETON_RADIUS;
   className?: string;
 }) {
-  return <div aria-hidden="true" className={`${SKELETON_RADIUS[radius]} bg-sunken ${className}`} />;
+  return <div aria-hidden="true" className={`max-w-full ${SKELETON_RADIUS[radius]} bg-sunken ${className}`} />;
 }
 
 export function EmptyState({
@@ -30,8 +32,8 @@ export function EmptyState({
       <div className="mb-3 text-ink-muted">
         {icon}
       </div>
-      <h2 className="font-display text-lg font-bold">{title}</h2>
-      {children && <div className="mt-1 max-w-xs text-sm text-ink-muted">{children}</div>}
+      <h2 className="text-xl font-medium">{title}</h2>
+      {children && <div className="mt-1 max-w-xs text-meta text-ink-muted">{children}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -70,8 +72,8 @@ export function OfflineHint() {
   if (process.env.NODE_ENV !== "development") return <>Check your connection and try again.</>;
   return (
     <>
-      Is the API running at <code className="font-medium whitespace-nowrap text-ink">{API_URL}</code>? Start
-      it with <code className="font-medium whitespace-nowrap text-ink">uv run uvicorn api:app</code>.
+      Is the API running at <code className="font-medium [overflow-wrap:anywhere] text-ink">{API_URL}</code>? Start
+      it with <code className="font-medium [overflow-wrap:anywhere] text-ink">uv run uvicorn api:app</code>.
     </>
   );
 }
@@ -81,27 +83,32 @@ export function OfflineHint() {
  *  every tap target at least 44x44). Needs no `overflow-hidden` on the control. */
 export const HIT_AREA_Y = "relative before:absolute before:inset-x-0 before:-inset-y-1";
 
-const GHOST_INK = { ghost: "text-ink", accent: "text-accent", danger: "text-danger" };
-
+/** Three weights (DESIGN.md, "Inputs and controls"): one main action a screen (56 px, filled),
+ *  an outlined second one (48 px), and the rest as underlined text (44 px). */
 export function Button({
   variant = "primary",
   className = "",
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** `accent` and `danger` are ghost buttons with the colour of the word. A text
-   *  colour in `className` would compete with the variant's own, and may lose. */
-  variant?: "primary" | "ghost" | "accent" | "danger";
+  /** `danger` is a text button in red. A text colour in `className` would compete
+   *  with the variant's own, and may lose. */
+  variant?: keyof typeof BUTTON_LOOK;
+  ref?: Ref<HTMLButtonElement>;
 }) {
-  const look =
-    variant === "primary"
-      ? // Disabled: elevated with faint text, never a muddy half-transparent accent.
-        "bg-accent text-on-accent hover:opacity-90 disabled:bg-elevated disabled:text-faint disabled:hover:opacity-100"
-      : `${GHOST_INK[variant]} hover:bg-sunken disabled:opacity-40`;
   return (
     <button
       type="button"
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-bold transition ${look} ${className}`}
+      className={`${BUTTON} ${BUTTON_LOOK[variant]} ${className}`}
       {...props}
     />
   );
+}
+
+/** The same three weights on something that goes to another page. */
+export function ButtonLink({
+  variant = "primary",
+  className = "",
+  ...props
+}: ComponentProps<typeof Link> & { variant?: Exclude<keyof typeof BUTTON_LOOK, "danger"> }) {
+  return <Link className={`${BUTTON} text-center ${BUTTON_LOOK[variant]} ${className}`} {...props} />;
 }

@@ -5,8 +5,6 @@ import { sources } from "./source-text";
 
 /** Small text with a reason, per file. */
 const SMALL: Record<string, string[]> = {
-  // Twelve week labels share a phone's width under a proposed plan's bars.
-  "components/plan-proposal-card.tsx": ["text-[11px]"],
 };
 
 /** Size classes with a px or rem value; a colour (text-[var(--x)]) has neither. */

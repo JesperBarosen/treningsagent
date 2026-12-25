@@ -350,6 +350,13 @@ def _view(store, conversation_id: str) -> dict:
     return conversations.view(conversation_id, events)
 
 
+@app.get("/conversations")
+def get_conversations(store: db.PostgresStore = Depends(get_store)) -> list[dict]:
+    """The user's past chats, the one written in last first: id, title and time."""
+    with _stored_chats():
+        return conversations.listed(store)
+
+
 @app.get("/conversations/latest")
 def get_latest_conversation(store: db.PostgresStore = Depends(get_store)) -> dict | None:
     """The chat the user wrote in last, on any device, or null."""

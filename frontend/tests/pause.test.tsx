@@ -3,18 +3,20 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Pause, Progression, TrainingLoad, Trend } from "@/lib/api";
 
-const api = vi.hoisted(() => ({ getPause: vi.fn(), startPause: vi.fn(), endPause: vi.fn(), editPause: vi.fn() }));
+const api = vi.hoisted(() => ({ getPause: vi.fn(), startPause: vi.fn(), endPause: vi.fn(), editPause: vi.fn(), getPlans: vi.fn() }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   getPause: api.getPause,
   startPause: api.startPause,
   endPause: api.endPause,
   editPause: api.editPause,
+  getPlans: api.getPlans,
 }));
 
-const { PauseControl, PauseBanner, PHYSIO_HINT } = await import("@/components/pause-panel");
+const { PauseBanner, PHYSIO_HINT } = await import("@/components/pause-panel");
+const { BreakView } = await import("@/app/you/break/break-view");
 const { Dashboard } = await import("@/app/dashboard/dashboard-view");
-const { HIT_AREA_Y } = await import("@/components/states");
+const pain = (value: number) => fireEvent.change(screen.getByRole("slider", { name: "Pain from 0 to 10" }), { target: { value: String(value) } });
 
 const INJURY: Pause = {
   id: 1, start_date: "2026-11-02", planned_end: "2026-11-23", ended_on: null, reason: "injury",
@@ -32,6 +34,7 @@ beforeAll(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   api.getPause.mockResolvedValue({ active: null, recent: null });
+  api.getPlans.mockResolvedValue({ current: { id: 9, status: "active" }, plans: [] });
   api.startPause.mockImplementation(async (input) => ({ ...INJURY, ...input, id: 2 }));
   api.endPause.mockResolvedValue({ ...INJURY, ended_on: "2026-11-15", resume_choice: "fresh" });
   api.editPause.mockImplementation(async (input) => ({ ...INJURY, ...input }));
@@ -40,25 +43,24 @@ beforeEach(() => {
 describe("taking a break (N5)", () => {
   it("asks for a reason; an injury adds body part, pain 0-10 and a physio suggestion", async () => {
     const user = userEvent.setup();
-    render(<PauseControl />);
-    await user.click(await screen.findByRole("button", { name: "Take a break" }));
+    render(<BreakView />);
+    await screen.findByRole("heading", { name: "Rest without losing your place" });
 
     const reasons = screen.getByRole("radiogroup", { name: "Reason" });
     expect(within(reasons).getAllByRole("radio").map((r) => r.textContent)).toEqual([
       "Injury", "Illness", "Travel", "Other",
     ]);
-    expect(screen.getByRole("button", { name: "Start break" })).toBeDisabled(); // a reason first
+    expect(screen.getByRole("button", { name: "Start the break" })).toBeDisabled(); // a reason first
 
     await user.click(within(reasons).getByRole("radio", { name: "Injury" }));
     expect(screen.getByText(PHYSIO_HINT)).toBeInTheDocument();
-    const pains = within(screen.getByRole("radiogroup", { name: "Pain from 0 to 10" })).getAllByRole("radio");
-    expect(pains).toHaveLength(11);
-    for (const p of pains) expect(p.className).toContain(HIT_AREA_Y.split(" ")[0]); // 44 px hit area
+    expect(document.querySelectorAll("[data-dot]")).toHaveLength(11);
 
-    await user.type(screen.getByLabelText(/Where\?/), " left ankle ");
-    await user.click(screen.getByRole("radio", { name: "Pain 4" }));
+    await user.type(screen.getByLabelText("Where does it hurt?"), " left ankle ");
+    pain(4);
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "4 of 10, you notice it");
     await user.type(screen.getByLabelText(/Note/), "rolled it");
-    await user.click(screen.getByRole("button", { name: "Start break" }));
+    await user.click(screen.getByRole("button", { name: "Start the break" }));
 
     expect(api.startPause).toHaveBeenCalledWith({
       reason: "injury", body_part: "left ankle", pain: 4, note: "rolled it", planned_end: null,
@@ -68,21 +70,96 @@ describe("taking a break (N5)", () => {
 
   it("other reasons never send injury details", async () => {
     const user = userEvent.setup();
-    render(<PauseControl />);
-    await user.click(await screen.findByRole("button", { name: "Take a break" }));
+    render(<BreakView />);
+    await screen.findByRole("heading", { name: "Rest without losing your place" });
     await user.click(screen.getByRole("radio", { name: "Injury" }));
-    await user.click(screen.getByRole("radio", { name: "Pain 7" }));
+    pain(7);
     await user.click(screen.getByRole("radio", { name: "Travel" }));
     expect(screen.queryByText(PHYSIO_HINT)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Start break" }));
+    await user.click(screen.getByRole("button", { name: "Start the break" }));
     expect(api.startPause).toHaveBeenCalledWith(expect.objectContaining({ reason: "travel", body_part: null, pain: null }));
   });
 
-  it("shows the break that is on instead of the button", async () => {
+  it("sends no pain value when it was cleared or never given", async () => {
+    const user = userEvent.setup();
+    render(<BreakView />);
+    await user.click(await screen.findByRole("radio", { name: "Injury" }));
+    pain(5);
+    await user.click(screen.getByRole("button", { name: "Clear the pain value" }));
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "Not set");
+    await user.click(screen.getByRole("button", { name: "Start the break" }));
+    expect(api.startPause).toHaveBeenCalledWith(expect.objectContaining({ reason: "injury", pain: null }));
+  });
+
+  it("has a page that says it started, ends it, and says that the plan goes on", async () => {
+    const user = userEvent.setup();
+    render(<BreakView />);
+    await user.click(await screen.findByRole("radio", { name: "Travel" }));
+    await user.click(screen.getByRole("button", { name: "Start the break" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("The break has started. Your plan waits.");
+    await user.click(screen.getByRole("button", { name: "End break" }));
+    await user.click(screen.getByRole("button", { name: "Pick up where I left off" }));
+    expect(api.endPause).toHaveBeenCalledWith("continue");
+    expect(await screen.findByRole("heading", { name: "The break is over" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See the plan" })).toHaveAttribute("href", "/plan");
+  });
+
+  it.each([["no plan", null], ["a paused plan", { id: 9, status: "paused" }]])("says nothing about a plan to someone with %s", async (_, current) => {
+    api.getPlans.mockResolvedValue({ current, plans: [] });
+    const user = userEvent.setup();
+    render(<BreakView />);
+    await user.click(await screen.findByRole("radio", { name: "Travel" }));
+    expect(screen.getByRole("region", { name: "What happens" })).toHaveTextContent("Trends and the load ratio leave these days out");
+    expect(document.body).not.toHaveTextContent(/\bplan\b/i);
+    await user.click(screen.getByRole("button", { name: "Start the break" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("The break has started.");
+    expect(document.body).not.toHaveTextContent(/\bplan\b/i);
+    await user.click(screen.getByRole("button", { name: "End break" }));
+    await user.click(screen.getByRole("button", { name: "Pick up where I left off" }));
+    expect(await screen.findByRole("heading", { name: "The break is over" })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/\bplan\b/i);
+  });
+
+  it("keeps the focus with what happened, through Start, Edit, End and the last answer", async () => {
+    const user = userEvent.setup();
+    render(<BreakView />);
+    await user.click(await screen.findByRole("radio", { name: "Travel" }));
+    await user.click(screen.getByRole("button", { name: "Start the break" }));
+    expect(await screen.findByRole("status")).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("region", { name: "Edit break" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("region", { name: "On a break" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "End break" }));
+    expect(screen.getByRole("group", { name: "When the break ends" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Start fresh" }));
+    expect((await screen.findByRole("heading", { name: "The break is over" })).parentElement).toHaveFocus();
+  });
+
+  it("leaves the focus alone when the page opens", async () => {
     api.getPause.mockResolvedValue({ active: INJURY, recent: null });
-    render(<PauseControl />);
-    expect(await screen.findByText("since 2 Nov · injury · until 23 Nov")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Take a break" })).not.toBeInTheDocument();
+    render(<BreakView />);
+    await screen.findByRole("button", { name: "End break" });
+    expect(document.body).toHaveFocus();
+  });
+
+  it("Clear keeps the keyboard's place, on the slider", async () => {
+    const user = userEvent.setup();
+    render(<BreakView />);
+    await user.click(await screen.findByRole("radio", { name: "Injury" }));
+    pain(5);
+    screen.getByRole("button", { name: "Clear the pain value" }).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("button", { name: "Clear the pain value" })).toBeNull();
+    expect(screen.getByRole("slider")).toHaveFocus();
+  });
+
+  it("says so when the break can't be loaded, and tries again", async () => {
+    api.getPause.mockRejectedValueOnce(new Error("offline"));
+    const user = userEvent.setup();
+    render(<BreakView />);
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Rest without losing your place" })).toBeInTheDocument();
   });
 });
 
@@ -119,8 +196,8 @@ describe("editing a break that is on (#82)", () => {
 
     const form = screen.getByRole("region", { name: "Edit break" });
     expect(within(form).getByRole("radio", { name: "Injury" })).toHaveAttribute("aria-checked", "true");
-    expect(within(form).getByLabelText(/Where\?/)).toHaveValue("left ankle");
-    expect(within(form).getByRole("radio", { name: "Pain 4" })).toHaveAttribute("aria-checked", "true");
+    expect(within(form).getByLabelText("Where does it hurt?")).toHaveValue("left ankle");
+    expect(within(form).getByRole("slider")).toHaveValue("4");
     expect(within(form).getByLabelText(/Note/)).toHaveValue("rolled it");
     const backBy = within(form).getByLabelText(/Back by/);
     expect(backBy).toHaveValue("2026-11-23");
@@ -128,7 +205,7 @@ describe("editing a break that is on (#82)", () => {
 
     await user.clear(within(form).getByLabelText(/Note/));
     await user.type(within(form).getByLabelText(/Note/), "slower than hoped");
-    await user.click(within(form).getByRole("radio", { name: "Pain 2" }));
+    pain(2);
     fireEvent.change(backBy, { target: { value: "2026-12-07" } });
     await user.click(within(form).getByRole("button", { name: "Save break" }));
 
@@ -171,10 +248,10 @@ describe("editing a break that is on (#82)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("before the start of the break");
   });
 
-  it("updates the You tab's banner after an edit", async () => {
+  it("updates the page's banner after an edit", async () => {
     api.getPause.mockResolvedValue({ active: INJURY, recent: null });
     const user = userEvent.setup();
-    render(<PauseControl />);
+    render(<BreakView />);
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     await user.click(screen.getByRole("radio", { name: "Travel" }));
     await user.click(screen.getByRole("button", { name: "Clear date" }));

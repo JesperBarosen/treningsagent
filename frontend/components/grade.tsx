@@ -1,6 +1,6 @@
 import type { Climb, Grade, LegacyGrade } from "@/lib/api";
 import { climbOutcome } from "@/lib/format";
-import { climbRank, gradeWithGym } from "@/lib/grades";
+import { climbRank, gradeSwatch, gradeWithGym, inkOn } from "@/lib/grades";
 import { BoltIcon, CheckIcon } from "./icons";
 
 // Full class names so Tailwind finds them. Every dot has a ring so white and
@@ -88,20 +88,21 @@ export function ClimbChips({ climbs, max }: { climbs: Climb[]; max?: number }) {
   );
 }
 
-/** A small key explaining the chip markers. */
-export function ClimbLegend() {
+/** One climb in a session: a circle in the grade's colour with the number of tries
+ *  in it, or an open ring when it was not sent. V and Font grades have no colour of
+ *  their own, so they get the climbing colour. `label` says it all in words. */
+export function ClimbMark({ climb, label }: { climb: Climb; label: string }) {
+  const own = gradeSwatch(climb.grade, climb.colour);
+  const swatch = own ?? "var(--climb)";
   return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
-      <span className="inline-flex items-center gap-1">
-        <BoltIcon size={12} className="text-accent" /> flash
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <CheckIcon size={12} className="text-accent" /> sent
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <span className="inline-block h-3 w-5 rounded-full border border-dashed border-grade-ring" />
-        not sent
-      </span>
-    </p>
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={`grid size-[2.375rem] shrink-0 place-items-center rounded-full text-base font-semibold ring-1 ring-grade-ring ${climb.sent ? "" : "border-2 text-ink"}`}
+      style={climb.sent ? { background: swatch, color: own ? inkOn(own) : "var(--canvas)" } : { borderColor: swatch }}
+    >
+      {climb.attempts ?? (climb.sent && <CheckIcon size={18} />)}
+    </span>
   );
 }

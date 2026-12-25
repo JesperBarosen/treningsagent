@@ -43,10 +43,10 @@ describe("Markdown", () => {
 });
 
 describe("Button", () => {
-  it("gives a coloured ghost button one text colour only", () => {
-    render(<Button variant="accent">Leave plan</Button>);
+  it("gives a coloured text button one text colour only", () => {
+    render(<Button variant="danger">Leave plan</Button>);
     const button = screen.getByRole("button", { name: "Leave plan" });
-    expect(button).toHaveClass("text-accent", "min-h-11");
+    expect(button).toHaveClass("text-danger", "min-h-11");
     expect(button).not.toHaveClass("text-ink");
   });
 

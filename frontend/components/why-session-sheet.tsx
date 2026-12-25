@@ -6,9 +6,9 @@ import { approvedChip, chipFor, onePerPaper } from "@/lib/citations";
 import { isDemo } from "@/lib/demo/mode";
 import { SENSITIVE } from "@/lib/discreet";
 import { fullDate } from "@/lib/format";
+import { plainRules } from "@/lib/rule-words";
 import { ruleSentence, whySession } from "@/lib/why-session";
 import { BottomSheet } from "./bottom-sheet";
-import { InfoIcon } from "./icons";
 import { LivePaperDetails, PaperDetails, SourceChips } from "./paper-sheet";
 import { Button } from "./states";
 
@@ -77,7 +77,7 @@ export function WhySessionSheet({
     >
       {paper ? (
         <>
-          <Button variant="ghost" className="-ml-3 self-start" onClick={() => setPaper(null)}>
+          <Button variant="text" className="-ml-3 self-start" onClick={() => setPaper(null)}>
             Back
           </Button>
           {paper.live ? <LivePaperDetails citation={paper} /> : <PaperDetails claimId={paper.claim_id} />}
@@ -88,7 +88,7 @@ export function WhySessionSheet({
           {why.week && <p>{why.week}</p>}
           {!!session.why?.notes.length && (
             <section className="border-t border-line pt-4" data-testid="why-notes">
-              <h3 className="label-caps">Notes behind it</h3>
+              <h3 className="section-label">Notes behind it</h3>
               <ul className="mt-2 space-y-3 text-sm">
                 {session.why.notes.map((note) => (
                   <li key={note.id}>
@@ -103,17 +103,17 @@ export function WhySessionSheet({
           )}
           {!!session.why?.claims.length && (
             <section className="border-t border-line pt-4" data-testid="why-claims">
-              <h3 className="label-caps">Research behind it</h3>
+              <h3 className="section-label">Research behind it</h3>
               <SourceChips citations={session.why.claims} onOpen={setPaper} />
             </section>
           )}
           {shown.length > 0 && (
             <section className="border-t border-line pt-4">
-              <h3 className="label-caps">The rules behind it</h3>
+              <h3 className="section-label">The rules behind it</h3>
               <ul className="mt-2 space-y-3">
                 {shown.map((rule) => (
                   <li key={rule.code} className="text-sm">
-                    {ruleSentence(rule.text)}
+                    {ruleSentence(plainRules(rule.text))}
                     <SourceChips
                       citations={onePerPaper(rule.sources).map((id) => chipFor(id, (rule.live ?? []).map(approvedChip)))}
                       onOpen={setPaper}
@@ -127,21 +127,5 @@ export function WhySessionSheet({
         </div>
       )}
     </BottomSheet>
-  );
-}
-
-/** The session's title as a button that opens "Why this session?" (#171),
- *  with a small info mark so it reads as something to tap. */
-export function WhyTitle({ s, onWhy }: { s: PlannedSession; onWhy: (s: PlannedSession) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onWhy(s)}
-      aria-label={`Why this session? ${s.title}`}
-      className="relative text-left before:absolute before:inset-x-0 before:-inset-y-2.5"
-    >
-      {s.title}
-      <InfoIcon size={15} className="ml-1 inline align-[-0.125em] text-ink-muted" />
-    </button>
   );
 }

@@ -122,7 +122,7 @@ export function monthSummary(sessions: Session[]): string {
 export const SPORT_TEXT: Record<Sport, string> = {
   running: "var(--day-run)",
   climbing: "var(--day-climb)",
-  strength: "var(--chart-strength)",
+  strength: "var(--ink)",
   other: "var(--ink)",
 };
 

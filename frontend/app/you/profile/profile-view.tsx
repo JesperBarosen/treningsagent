@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BigTitle } from "@/components/big-number";
 import { ProfileForm } from "@/components/profile-form";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState, Skeleton } from "@/components/states";
@@ -15,6 +16,9 @@ function failed(e: unknown): Load {
   const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
   return { kind: "error", message: err.message, offline: err.status === null };
 }
+
+/** The line is new at the end of the page: clear of the menu, also on a low phone. */
+const intoView = (line: HTMLElement | null) => line?.scrollIntoView?.({ block: "nearest" });
 
 /** Edit the training profile (#137). Saving here also counts as the
  *  first-login step done, so it isn't shown again on Today. */
@@ -36,15 +40,16 @@ export function ProfileView() {
   return (
     <div className="mx-auto max-w-content pb-12">
       <PageHeader title="Training profile" back="/you" />
-      <p className="mt-2 mb-8 text-ink-muted">
-        What the coach knows about you. Everything is optional, and the coach asks less when it knows more.
-      </p>
+      <div className="mt-3 mb-6">
+        <BigTitle as="p">What the coach plans from</BigTitle>
+        <p className="mt-2 text-lg text-ink-muted">The coach asks less when it knows more.</p>
+      </div>
       {load.kind === "loading" && (
         <div className="space-y-4" aria-label="Loading your profile">
-          <Skeleton className="h-3 w-20" />
-          <Skeleton className="h-11 w-48" />
-          <Skeleton className="h-11" />
+          <Skeleton className="h-20" />
+          <Skeleton className="h-14 w-48" />
           <Skeleton className="h-12" />
+          <Skeleton className="h-14" />
         </div>
       )}
       {load.kind === "error" && (
@@ -62,7 +67,7 @@ export function ProfileView() {
             }}
           />
           {saved && (
-            <p role="status" className="mt-3 text-sm text-accent">
+            <p ref={intoView} role="status" className="mt-3 text-ink">
               Saved. The coach uses it from your next message.
             </p>
           )}

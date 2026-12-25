@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase/client", () => ({ accessToken: async () => "tok", curren
 vi.mock("next/navigation", () => ({ usePathname: () => "/log", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 const { winsFor } = await import("@/lib/wins");
-const { SessionSummary, summaryStats } = await import("@/components/session-summary");
+const { SessionSummary, summaryFacts, summaryLead } = await import("@/components/session-summary");
 const { LogView } = await import("@/app/log/log-view");
 
 let id = 100;
@@ -100,27 +100,45 @@ describe("the summary", () => {
     api.getSessions.mockResolvedValue(HISTORY);
   });
 
-  it("shows km, pace and time for a run, and time, sends and effort for climbing", () => {
-    expect(summaryStats(run(TODAY, 14.2, 78, 6))).toEqual([
-      { value: "14.2", unit: "km" },
-      { value: "5:30", unit: "/km" },
-      { value: "1:18", unit: "h:min" },
+  it("leads with km for a run and minutes for climbing, with only the facts the session has", () => {
+    const long = run(TODAY, 14.2, 78, 6);
+    expect(summaryLead(long)).toEqual({ value: "14.2", unit: "km" });
+    expect(summaryFacts(long)).toEqual([
+      { value: "1 h 18", label: "time" },
+      { value: "5:30", label: "per km" },
+      { value: "6", label: "effort" },
     ]);
-    expect(
-      summaryStats({ id: 1, sport: "climbing", date: TODAY, duration_min: 90, effort: 7, climbs: [
-        { grade: "blue", sent: true, style: "boulder" }, { grade: "red", sent: false, style: "boulder" }] }),
-    ).toEqual([
-      { value: "1:30", unit: "h:min" },
-      { value: "1/2", unit: "sent" },
-      { value: "7", unit: "effort" },
+    const climb: Session = { id: 1, sport: "climbing", date: TODAY, duration_min: 90, effort: 7, climbs: [
+      { grade: "blue", sent: true, style: "boulder" }, { grade: "red", sent: false, style: "boulder" }] };
+    expect(summaryLead(climb)).toEqual({ value: "90", unit: "minutes" });
+    expect(summaryFacts(climb)).toEqual([
+      { value: "1 of 2", label: "sent" },
+      { value: "7", label: "effort" },
     ]);
+  });
+
+  it("shows the week day by day and what comes next, and never the log as nothing when it can't load", async () => {
+    const next = planned({ id: 40, date: "2026-12-06", sport: "strength", title: "Strength", target: { duration_min: 40 }, state: "upcoming" });
+    const longRun = planned({ id: 41, date: "2026-12-06", slot: 1, title: "Long run", target: { distance_km: 19 }, state: "upcoming" });
+    api.getPlans.mockResolvedValue({ current: { ...plan(4), sessions: [next, longRun] }, plans: [] });
+    api.getSessions.mockRejectedValueOnce(new Error("offline"));
+    render(<SessionSummary session={run(TODAY, 10, 57, 4)} today={TODAY} onAnother={vi.fn()} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load your week.");
+    expect(screen.queryByText(/km this week/)).toBeNull();
+    api.getSessions.mockResolvedValue([...HISTORY, run("2026-12-01", 9, 51, 5)]);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    const week = await screen.findByRole("region", { name: "Kilometres this week" });
+    expect(week).toHaveTextContent("19 of 19 km this week"); // the plan's whole week, whatever was run
+    expect(within(week).getByRole("row", { name: "Tuesday 1 December 9 km" })).toBeInTheDocument();
+    expect(within(week).getByRole("row", { name: "Sunday 6 December 19 km, planned" })).toBeInTheDocument();
+    expect(screen.getByText("Tomorrow: strength, 40 minutes.")).toBeInTheDocument();
   });
 
   it("names a planned session by its title and lists the wins under it", async () => {
     const s = run(TODAY, 11, 61, 6, { plan_link: { linked: planned({ id: 23, week: 2, title: "Long run" }) } });
-    render(<SessionSummary session={s} history={HISTORY} today={TODAY} onAnother={vi.fn()} />);
-    expect(screen.getByRole("heading", { name: "Long run" })).toBeInTheDocument();
-    expect(screen.getByText("Sat 5 Dec · planned · done")).toBeInTheDocument();
+    render(<SessionSummary session={s} today={TODAY} onAnother={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "Long run, done" })).toBeInTheDocument();
+    expect(screen.getByText("Sat 5 Dec")).toBeInTheDocument();
     const wins = await screen.findByRole("region", { name: "Wins" });
     expect(await within(wins).findByText("Week 2 complete: 4 of 4 sessions, 2 weeks on plan")).toBeInTheDocument();
     expect(within(wins).getAllByRole("listitem")).toHaveLength(3);
@@ -132,9 +150,9 @@ describe("the summary", () => {
     api.createSession.mockResolvedValue(run(TODAY, 11, 61, 6, { plan_link: {} }));
     render(<LogView />);
     await user.click(await screen.findByRole("radio", { name: /run/i }));
-    await user.type(screen.getByLabelText("Duration (min)"), "61");
-    await user.click(screen.getByRole("button", { name: "Log session" }));
-    expect(await screen.findByRole("heading", { name: "Run" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Time (min)"), "61");
+    await user.click(screen.getByRole("button", { name: /^Save the/ }));
+    expect(await screen.findByRole("heading", { name: "Run, done" })).toBeInTheDocument();
     expect(screen.getByText(/Logged: Run/)).toBeInTheDocument();
     expect(await screen.findByText("Longest run in 8 weeks")).toBeInTheDocument();
     // The form waits, hidden, behind Log another.

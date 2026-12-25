@@ -41,59 +41,36 @@ beforeEach(() => {
 });
 
 describe("You", () => {
-  it("has a big title with the first name under it, and leaves the name out when unknown", async () => {
+  it("has the first name as its small title, or You when there is none", async () => {
     meta.value = { full_name: "Ada Lovelace" };
     const { unmount } = render(<YouView />);
-    expect(screen.getByRole("heading", { level: 1, name: "You" })).toHaveClass("text-[2rem]", "font-extrabold");
-    expect(await screen.findByText("Ada")).toHaveClass("text-ink-muted");
+    expect(await screen.findByRole("heading", { level: 1, name: "You, Ada" })).toHaveClass("text-[1.0625rem]", "font-medium");
     unmount();
     meta.value = {};
     render(<YouView />);
     await act(async () => {});
-    expect(screen.getByRole("heading", { level: 1, name: "You" }).parentElement!.querySelector("p")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "You" })).toBeInTheDocument();
   });
 
-  it("lists settings as plain 56 px rows under two labels: muted line icons, no tinted squares, no card", () => {
+  it("lists what the user sets as plain 54 px rows in three sections, with no card", () => {
     render(<YouView />);
-    const training = screen.getByRole("region", { name: "Training" });
-    const account = screen.getByRole("region", { name: "Account" });
-    expect(within(training).getAllByRole("link").map((l) => l.textContent)).toEqual([
-      "Training profile",
-      "Dashboard",
-      "Log forms",
-      "Exercises",
-      "Gyms",
-      "Plan rules",
-      "What the coach remembers",
-      "Colours", // feat/palette-picker
-    ]);
-    expect(within(account).getByRole("link", { name: "Account" })).toHaveAttribute("href", "/account");
-    for (const link of [...within(training).getAllByRole("link"), ...within(account).getAllByRole("link")]) {
-      expect(link).toHaveClass("min-h-14");
-      const icon = link.querySelector("svg")!;
-      expect(icon).toHaveClass("text-ink-muted");
-      expect(icon.parentElement).toBe(link); // straight in the row, not in a tinted square
-    }
-    const list = within(training).getByRole("list");
+    const rows = (name: string) => within(screen.getByRole("region", { name })).getAllByRole("link");
+    expect(rows("Training").map((l) => l.textContent!.trim())).toEqual(["Dashboard", "Your week", "Training profile", "Plan rules", "What the coach remembers"]);
+    expect(rows("Logging").map((l) => l.textContent!.trim())).toEqual(["Gyms", "Exercises", "Log forms"]);
+    expect(rows("App").map((l) => l.textContent!.trim())).toEqual(["Colours Mist", "Account", "Take a break"]);
+    for (const link of ["Training", "Logging", "App"].flatMap(rows)) expect(link).toHaveClass("min-h-13.5");
+    const list = within(screen.getByRole("region", { name: "Training" })).getByRole("list");
     expect(list).toHaveClass("divide-y");
     expect(list.className).not.toMatch(/rounded|bg-/);
   });
 
-  it("puts Sign out alone at the bottom as plain muted text, not pink", () => {
-    render(<YouView />);
+  it("has Sign out last on Account, outlined and not red", async () => {
+    const { AccountView } = await import("@/app/account/account-view");
+    render(<AccountView />);
     const signOut = screen.getByRole("button", { name: "Sign out" });
-    expect(signOut).toHaveClass("text-ink-muted", "min-h-11");
-    expect(signOut.className).not.toMatch(/danger/);
-    expect(signOut.closest("ul")).toBeNull();
-  });
-
-  it("explains a break in plain words, with a full-width 48 px secondary button", async () => {
-    render(<YouView />);
-    const button = await screen.findByRole("button", { name: "Take a break" });
-    expect(button).toHaveClass("w-full", "min-h-12", "rounded-md", "bg-elevated");
-    const section = screen.getByRole("region", { name: "A break from training" });
-    expect(section).toHaveTextContent("For injury, illness or travel.");
-    expect(section.textContent).not.toMatch(/\?/);
+    expect(signOut).toHaveClass("border-control", "min-h-12");
+    expect(signOut.className).not.toMatch(/danger|bg-accent/);
+    expect(screen.getAllByRole("button").at(-1)).toBe(signOut);
   });
 });
 
@@ -102,7 +79,7 @@ describe("the discreet eye in each tab screen's header", () => {
     for (const View of [YouView, PlanView]) {
       const { unmount } = render(<View />);
       const eye = await screen.findByRole("button", { name: /discreet mode/i });
-      expect(eye).toHaveClass("min-h-11", "min-w-11", "rounded-md");
+      expect(eye).toHaveClass("min-h-[44px]", "min-w-[44px]", "rounded-md");
       expect(eye.parentElement?.className ?? "").not.toMatch(/md:hidden/);
       expect(eye.closest("header")).not.toBeNull();
       unmount();
@@ -119,27 +96,24 @@ describe("the discreet eye in each tab screen's header", () => {
 describe("the Log form", () => {
   const pick = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
 
-  it("has 48 px inputs on elevated, one small uppercase label style, and the pace big in tabular figures", () => {
+  it("leads with the distance, large and thin on a line, then the time with the pace under it", () => {
     render(<SessionForm onSubmit={vi.fn()} stickySubmit />);
     pick("Run");
-    for (const label of ["Duration (min)", "Distance (km)"]) {
-      expect(screen.getByLabelText(label)).toHaveClass("min-h-12", "rounded-md", "bg-elevated");
-      expect(screen.getByText(label)).toHaveClass("label-caps");
+    for (const label of ["Time (min)", "Distance (km)"]) {
+      expect(screen.getByLabelText(label)).toHaveClass("border-b", "border-control", "font-light");
+      expect(screen.getByRole("button", { name: `More ${label.split(" ")[0].toLowerCase()}` })).toHaveClass("size-14");
     }
-    fireEvent.change(screen.getByLabelText("Duration (min)"), { target: { value: "50" } });
+    expect(screen.getByText("Time (min)")).toHaveClass("section-label");
+    fireEvent.change(screen.getByLabelText("Time (min)"), { target: { value: "50" } });
     fireEvent.change(screen.getByLabelText("Distance (km)"), { target: { value: "10" } });
-    const pace = screen.getByLabelText("Pace");
-    expect(pace).toHaveTextContent("5:00 /km");
-    expect(pace).toHaveClass("text-[1.75rem]", "font-bold", "tabular-nums");
-    // The colon at its own width, so "5:00" never reads "5 : 00".
-    expect(pace.querySelector("[data-separator]")).toHaveTextContent(":");
+    expect(screen.getByText("5:00 per km")).toHaveClass("text-meta");
   });
 
-  it("has solid feel chips that turn apricot-tinted with a check when picked", () => {
+  it("has outlined feel chips that are filled with a check when picked", () => {
     render(<SessionForm onSubmit={vi.fn()} />);
     pick("Run");
     const chip = screen.getByRole("button", { name: /Felt strong/ });
-    expect(chip).toHaveClass("rounded-md", "bg-elevated", "aria-pressed:bg-accent-soft");
+    expect(chip).toHaveClass("rounded-md", "border-control", "aria-pressed:bg-accent");
     expect(chip.querySelector("svg")).toBeNull();
     fireEvent.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
@@ -152,7 +126,7 @@ describe("the Log form", () => {
     const bar = screen.getByTestId("form-submit");
     // Below md <main> scrolls and its padding clears the tab bar, so bottom-0 there.
     expect(bar).toHaveClass("sticky", "bottom-0", "md:bottom-tab-bar");
-    expect(within(bar).getByRole("button", { name: "Log session" })).toHaveClass("min-h-14", "flex-1", "rounded-md");
+    expect(within(bar).getByRole("button", { name: /^Save the/ })).toHaveClass("min-h-14", "flex-1", "rounded-md");
     const win = { innerHeight: 844, visualViewport: { height: 508, offsetTop: 0 } } as unknown as Window;
     expect(keyboardInset(win)).toBe(336);
     expect(keyboardInset({ innerHeight: 844, visualViewport: { height: 844, offsetTop: 0 } } as unknown as Window)).toBe(0);
@@ -192,8 +166,8 @@ describe("the Log form", () => {
   it("keeps the Log page's error above the bar, not in it", async () => {
     render(<SessionForm onSubmit={vi.fn().mockRejectedValue(new Error("offline"))} stickySubmit />);
     pick("Run");
-    fireEvent.change(screen.getByLabelText("Duration (min)"), { target: { value: "50" } });
-    fireEvent.click(screen.getByRole("button", { name: "Log session" }));
+    fireEvent.change(screen.getByLabelText("Time (min)"), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Save the/ }));
     const alert = await screen.findByRole("alert");
     const bar = screen.getByTestId("form-submit");
     expect(bar).not.toContainElement(alert);
@@ -214,9 +188,9 @@ describe("the Log form", () => {
     const scroll = vi.fn();
     HTMLElement.prototype.scrollIntoView = scroll;
     editSheet();
-    fireEvent.focus(screen.getByLabelText("Duration (min)"));
+    fireEvent.focus(screen.getByLabelText("Time (min)"));
     expect(scroll).not.toHaveBeenCalled();
-    fireEvent.focus(screen.getByLabelText("Notes"));
+    fireEvent.focus(screen.getByLabelText("Anything to remember?"));
     expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
     delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
   });
@@ -234,7 +208,7 @@ describe("Defaults we avoid", () => {
   it("are written down in DESIGN.md", () => {
     const section = design.slice(design.indexOf("## Defaults we avoid"));
     expect(design).toContain("## Defaults we avoid");
-    for (const rule of ["Warm black, one accent", "Glass only on things that float", "Fewer cards", "rounded rectangles", "Schibsted Grotesk", "Motion only when it means something", "Edge cases"]) {
+    for (const rule of ["The number leads", "Lines, not boxes", "No glass, no glow", "Rounded rectangles", "Motion only when it means something", "Edge cases"]) {
       expect(section, rule).toContain(rule);
     }
   });

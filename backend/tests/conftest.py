@@ -502,6 +502,15 @@ class FakeStore:
                  if (e["ui"] or {}).get("kind") == "user"]
         return max(times)[1] if times else None
 
+    def conversation_list(self, limit: int) -> list[dict]:
+        if self.load_error:
+            raise self.load_error
+        mine = [(cid, [e for e in events if (e["ui"] or {}).get("kind") == "user"])
+                for cid, events in self.chats.items()]
+        rows = [{"id": cid, "updated_at": max(e["created_at"] for e in own), "text": own[0]["content"]}
+                for cid, own in mine if own]
+        return sorted(rows, key=lambda r: r["updated_at"], reverse=True)[:limit]
+
     def delete_conversation(self, conversation_id: str) -> bool:
         return self.chats.pop(str(conversation_id), None) is not None
 

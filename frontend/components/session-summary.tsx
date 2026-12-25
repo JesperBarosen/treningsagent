@@ -1,130 +1,185 @@
 "use client";
 
-import Link from "@/components/app-link";
 import { useEffect, useState } from "react";
-import { getPlans, type Plan, type Session } from "@/lib/api";
-import { SENSITIVE } from "@/lib/discreet";
-import { formatPace, sessionSummary, sportName } from "@/lib/format";
+import { getPlans, getSessions, type Plan, type Session } from "@/lib/api";
+import { SENSITIVE, REVEAL_UNIT } from "@/lib/discreet";
+import { formatPace, parseDay, sessionSummary, shortDate, sportName, weekStart } from "@/lib/format";
+import { longDay, oneDecimal, shortTime, weekByDay, type Unit } from "@/lib/plan-numbers";
+import { nextUp, shortDay } from "@/lib/today";
 import { winsFor } from "@/lib/wins";
+import { Bars } from "./bars";
+import { BigNumber } from "./big-number";
 import { CheckIcon } from "./icons";
-import { Figures } from "./figures";
+import { Moment, MomentFacts, Scene } from "./moment";
 import { PlanLinkNotice } from "./plan-link-notice";
-import { Button } from "./states";
+import { Button, ButtonLink, Skeleton } from "./states";
 
-// The summary after a session (redesign 2026-11-30, Summary.dc.html, without
-// photos): the day, what it was, its numbers, and the wins against earlier
-// sessions and for the plan. Shown on the Log page right after a save, where
-// the plan question ("Was this Thursday's Easy run?") also lives.
+// The summary after a session: what it was, the week it is part of, what it did
+// better than the ones before, and what comes next. It is the last scene after a
+// run (app/session/live-view.tsx) and what the Log page shows after a save.
 
-type Stat = { value: string; unit: string };
-
-function time(min: number): Stat {
-  if (min < 60) return { value: String(min), unit: "min" };
-  return { value: `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`, unit: "h:min" };
+/** The number that leads: a run's kilometres, else the minutes. */
+export function summaryLead(s: Session): { value: string; unit: Unit } {
+  return s.sport === "running" && s.distance_km
+    ? { value: String(Number(s.distance_km.toFixed(2))), unit: "km" }
+    : { value: String(s.duration_min), unit: "minutes" };
 }
 
-export function summaryStats(s: Session): Stat[] {
-  const out: Stat[] = [];
-  if (s.distance_km) out.push({ value: String(Number(s.distance_km.toFixed(2))), unit: "km" });
-  if (s.sport === "running" && s.distance_km) out.push({ value: formatPace(s.duration_min / s.distance_km), unit: "/km" });
-  out.push(time(s.duration_min));
+/** The numbers under it, only the ones the session has. */
+export function summaryFacts(s: Session): { value: string; label: string }[] {
+  const facts: { value: string; label: string }[] = [];
+  if (summaryLead(s).unit === "km") {
+    facts.push(
+      s.duration_min < 60 ? { value: String(s.duration_min), label: "minutes" } : { value: shortTime(s.duration_min), label: "time" },
+      { value: formatPace(s.duration_min / s.distance_km!), label: "per km" },
+    );
+  }
   const climbs = s.climbs ?? [];
-  if (climbs.length > 0) out.push({ value: `${climbs.filter((c) => c.sent).length}/${climbs.length}`, unit: "sent" });
-  if (out.length < 3) out.push({ value: String(s.effort), unit: "effort" });
-  return out.slice(0, 3);
+  if (climbs.length > 0) facts.push({ value: `${climbs.filter((c) => c.sent).length} of ${climbs.length}`, label: "sent" });
+  facts.push({ value: String(s.effort), label: "effort" });
+  return facts;
 }
 
-function dayLine(s: Session): string {
-  const d = new Date(`${s.date}T00:00:00Z`)
-    .toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
-    .replace(",", "");
-  return s.plan_link?.linked ? `${d} · planned · done` : `${d} · logged`;
-}
+type Loaded = { plan: Plan | null; sessions: Session[] };
 
-export function SessionSummary({
-  session,
-  history,
-  today,
-  onAnother,
-}: {
-  session: Session;
-  /** Earlier sessions to compare with (the last 8 weeks). */
-  history: Session[];
-  today: string;
-  onAnother: () => void;
-}) {
-  // The plan after the save, so this session counts in its week.
-  const [plan, setPlan] = useState<Plan | null>(null);
-  const [link, setLink] = useState(session.plan_link);
+/** The plan and the last 8 weeks after the save, so this session counts in its week. */
+function useWeek(session: Session, again: unknown) {
+  const [week, setWeek] = useState<Loaded | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
-    getPlans(ctrl.signal)
-      .then((r) => setPlan(r.current))
-      .catch(() => {}); // no plan wins, the rest still shows
+    Promise.all([getPlans(ctrl.signal), getSessions(56, ctrl.signal)])
+      .then(([{ current }, sessions]) => {
+        setWeek({ plan: current, sessions: [...sessions.filter((s) => s.id !== session.id), session] });
+        setFailed(false);
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setFailed(true);
+      });
     return () => ctrl.abort();
-  }, [link]);
+  }, [session, again, attempt]);
+  return { week, failed, retry: () => (setFailed(false), setAttempt((n) => n + 1)) };
+}
 
-  const shown = { ...session, plan_link: link };
-  const wins = winsFor(shown, history, plan, today);
-  const title = link?.linked?.title ?? sportName(session);
+export function SummaryScene({ session, today, replaces = true, onAnother }: { session: Session; today: string; replaces?: boolean; onAnother: () => void }) {
+  const [link, setLink] = useState(session.plan_link);
+  const { week, failed, retry } = useWeek(session, link);
+  const lead = summaryLead(session);
+  const wins = week ? winsFor({ ...session, plan_link: link }, week.sessions, week.plan, today) : [];
+  const following = week && nextUp(week.plan, today);
 
   return (
-    <section aria-labelledby="summary-title" className="mt-4 flex flex-col gap-4" data-testid="session-summary">
-      <div>
-        <p className="label-caps text-accent">{dayLine(shown)}</p>
-        <h2 id="summary-title" className="mt-1 text-[2rem] leading-tight font-extrabold tracking-tight text-balance">
-          {title}
-        </h2>
-        <p role="status" className="sr-only">
-          Logged: {sessionSummary(session)}.
-        </p>
+    <Scene title={`${link?.linked?.title ?? sportName(session)}, done`} aside={shortDay(session.date)} replaces={replaces} testId="session-summary">
+      <p role="status" className="sr-only">
+        Logged: {sessionSummary(session)}.
+      </p>
+      <div {...REVEAL_UNIT} className="pt-3">
+        <BigNumber size="full" value={lead.value} unit={lead.unit === "km" ? "km" : undefined} caption={lead.unit === "minutes" ? "minutes" : undefined} />
+      </div>
+      <div className="pt-3">
+        <MomentFacts facts={summaryFacts(session)} />
       </div>
 
-      <dl {...SENSITIVE} className="grid grid-cols-3 gap-2">
-        {summaryStats(session).map((st) => (
-          <div key={st.unit} className="flex flex-col-reverse">
-            <dt className="label-caps">{st.unit}</dt>
-            <dd className="text-[2rem] leading-tight font-bold tracking-tight tabular-nums">
-              <Figures>{st.value}</Figures>
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {week ? (
+        <Week session={session} week={week} today={today} unit={lead.unit} />
+      ) : failed ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-x-3 border-t border-line-strong pt-3">
+          <p className="text-[1.0625rem]">Couldn&apos;t load your week.</p>
+          <Button variant="text" className="-mr-3" onClick={retry}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <div role="status" aria-label="Loading your week" className="flex h-52 flex-col gap-3 border-t border-line-strong pt-4">
+          <Skeleton className="h-12 w-1/2 opacity-50" />
+          <Skeleton className="flex-1 opacity-50" />
+        </div>
+      )}
 
       {wins.length > 0 && (
-        <section aria-labelledby="wins-title" className="my-4">
-          <h3 id="wins-title" className="label-caps">
+        <section aria-labelledby="wins-title" className="border-t border-line-strong pt-3">
+          <h2 id="wins-title" className="section-label">
             Wins
-          </h3>
-          <ul className="mt-2 divide-y divide-line border-y border-line">
+          </h2>
+          <ul {...SENSITIVE} className="mt-1 divide-y divide-line">
             {wins.map((w) => (
-              <li key={w} className="flex min-h-12 items-center gap-3 py-2 text-[0.9375rem]">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
-                  <CheckIcon size={14} />
-                </span>
-                {w}
+              <li key={w} className="flex min-h-12 items-center gap-3 py-2 text-[1.0625rem]">
+                <CheckIcon size={18} className="shrink-0" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{w}</span>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <PlanLinkNotice key={session.id} sessionId={session.id} link={session.plan_link} onChange={(_, next) => setLink(next)} />
-
-      <div className="flex gap-2">
-        <Link
-          href="/"
-          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-md bg-accent px-5 text-[0.9375rem] font-bold text-on-accent"
-        >
-          Done
-        </Link>
-        <Button variant="ghost" onClick={onAnother} className="flex-1 border border-control">
-          Log another
-        </Button>
+      <div className="mt-auto flex flex-col gap-3 pt-3">
+        <PlanLinkNotice key={session.id} sessionId={session.id} link={session.plan_link} onChange={(_, next) => setLink(next)} />
+        {following && (
+          <p {...SENSITIVE} className="text-lg [overflow-wrap:anywhere]">
+            {following}
+          </p>
+        )}
+        <div className="-mx-3 flex flex-wrap justify-between">
+          <Button variant="text" onClick={onAnother}>
+            Log another
+          </Button>
+          <ButtonLink href="/sessions" variant="text">
+            See sessions
+          </ButtonLink>
+        </div>
       </div>
-      <Link href="/sessions" className="-mt-2 inline-flex min-h-11 items-center self-start text-sm font-bold text-accent">
-        See sessions
-      </Link>
+      {/* In view from the start, on the colour that the level has at the bottom. */}
+      <div className="sticky bottom-0 -mx-5 -mb-[max(1.5rem,env(safe-area-inset-bottom))] bg-level-deep px-5 pt-3 md:mask-x-from-[calc(100%-1.25rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <ButtonLink href="/" className="w-full">
+          Done
+        </ButtonLink>
+      </div>
+    </Scene>
+  );
+}
+
+function Week({ session, week, today, unit }: { session: Session; week: Loaded; today: string; unit: Unit }) {
+  const w = weekByDay(week.plan, week.sessions, session.date, today, unit);
+  const monday = weekStart(session.date);
+  const when = monday === weekStart(today) ? "this week" : `in the week of ${shortDate(monday)}`;
+  const rest = `${w.planned ? `of ${oneDecimal(w.planned)} ` : ""}${unit} ${when}`;
+  return (
+    <section aria-label={unit === "km" ? "Kilometres this week" : "Minutes this week"} {...REVEAL_UNIT} className="border-t border-line-strong pt-3">
+      <p {...SENSITIVE}>
+        <span data-large="" className="text-[3.5rem] leading-none font-light tracking-[-0.045em]">
+          {oneDecimal(w.done)}
+        </span>{" "}
+        <span className="text-lg">{rest}</span>
+      </p>
+      <div className="mt-3">
+        <Bars
+          label={unit === "km" ? "Kilometres a day" : "Minutes a day"}
+          unit={unit}
+          number={null}
+          height={104}
+          sport={session.sport === "climbing" ? "climbing" : "running"}
+          chosen={w.days.findIndex((d) => d.date === session.date)}
+          bars={w.days.map((d) => ({
+            key: d.date,
+            label: parseDay(d.date).toLocaleDateString("en-GB", { weekday: "narrow" }),
+            name: longDay(d.date),
+            value: d.done,
+            text: oneDecimal(d.done),
+            // A day that is trained and still has something planned: both together are its plan.
+            plan: d.ahead ? { value: d.done + d.ahead, text: oneDecimal(d.done + d.ahead) } : undefined,
+          }))}
+        />
+      </div>
     </section>
+  );
+}
+
+/** The same on its own, for the Log page. */
+export function SessionSummary(props: { session: Session; today: string; onAnother: () => void }) {
+  return (
+    <Moment full level={1}>
+      <SummaryScene {...props} />
+    </Moment>
   );
 }

@@ -391,6 +391,17 @@ _SETTLES = [("saved the draft", "drafts"), ("dismissed the draft", "drafts"),
 _CHANGES_SESSION = re.compile(r"\[User (?:removed the session|edited the session to): .*\(id (\d+)\)", re.DOTALL)
 
 
+LISTED_CHATS = 50
+TITLE_CHARS = 120
+
+
+def listed(store) -> list[dict]:
+    """The user's chats for the list of past chats, the one written in last
+    first. The title is the start of the user's first message, on one line."""
+    return [{"conversation_id": c["id"], "title": " ".join(c["text"].split())[:TITLE_CHARS].rstrip(),
+             "updated_at": c["updated_at"]} for c in store.conversation_list(LISTED_CHATS)]
+
+
 def view(conversation_id: str, events: list[dict]) -> dict:
     """The chat for the app: the history to send back, and the items to draw.
     Each reply has `cards`, the state of the cards the user did something with."""

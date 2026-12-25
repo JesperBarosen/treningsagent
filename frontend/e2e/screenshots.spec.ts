@@ -123,7 +123,8 @@ test("chat: backend down", async ({ page }, info) => {
 
 test("sessions: list and details", async ({ page }, info) => {
   await page.goto("/sessions");
-  await expect(page.getByText("This week")).toBeVisible();
+  await page.getByRole("radio", { name: "List" }).click();
+  await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
   await shot(page, "sessions", info.project.name);
   await page.getByRole("button", { name: /^Climbing on/ }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -141,7 +142,7 @@ test("sessions: loading, empty and error", async ({ page }, info) => {
   await expect(page.getByLabel("Loading sessions")).toBeVisible();
   await shot(page, "sessions-loading", info.project.name);
   release();
-  await expect(page.getByText("No sessions yet")).toBeVisible();
+  await expect(page.getByText("sessions so far")).toBeVisible();
   await shot(page, "sessions-empty", info.project.name);
 
   await page.unroute(`${API}/sessions*`);

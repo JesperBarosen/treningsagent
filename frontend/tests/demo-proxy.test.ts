@@ -9,7 +9,7 @@ const createServerClient = vi.fn(() => ({ auth: { getClaims: async () => ({ data
 vi.mock("@supabase/ssr", () => ({ createServerClient }));
 
 const { proxy } = await import("@/proxy");
-const { PUBLIC_PATHS } = await import("@/lib/supabase/config");
+const { LANDING_PATH, PUBLIC_PATHS } = await import("@/lib/supabase/config");
 
 const appDir = join(__dirname, "..", "app");
 
@@ -34,7 +34,9 @@ const visit = async (path: string) => {
 beforeEach(() => createServerClient.mockClear());
 
 describe("a signed-out visitor", () => {
-  it.each(all.filter((p) => !isDemo(p) && !isPublic(p)))("is sent from %s to /sign-in", async (path) => {
+  // "/" has the landing page, and its own address leads there (tests/landing-proxy.test.ts).
+  const landing = ["/", LANDING_PATH];
+  it.each(all.filter((p) => !isDemo(p) && !isPublic(p) && !landing.includes(p)))("is sent from %s to /sign-in", async (path) => {
     expect(await visit(path)).toBe("http://localhost:3000/sign-in");
   });
 

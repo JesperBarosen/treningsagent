@@ -5,3 +5,7 @@ export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISH
 
 /** Pages anyone may open. Everything else needs a signed-in user (proxy.ts). */
 export const PUBLIC_PATHS = ["/sign-in", "/auth/confirm", "/closed-beta"];
+
+/** The landing page's folder. proxy.ts shows it at "/" to a signed-out visitor,
+ *  and sends anyone who opens this address to "/". */
+export const LANDING_PATH = "/welcome";

@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BigNumber, BigTitle } from "@/components/big-number";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { FIELD, LABEL, TEXTAREA } from "@/components/field";
 import { FormError } from "@/components/form-error";
 import { PlusIcon } from "@/components/icons";
+import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
 import { RowMenu } from "@/components/row-menu";
 import { Button, ErrorState, Skeleton } from "@/components/states";
@@ -75,19 +77,30 @@ export function NotesView() {
   }
 
   return (
-    <div className="mx-auto max-w-content pb-12">
-      <PageHeader title="What the coach remembers" back="/you" />
-      <p className="mt-2 text-ink-muted">
-        Notes are dated observations that you approved. Your log and what you say now win over them, and they never
-        change the load rules.
-      </p>
-      <p className="mt-1 text-ink-muted">They can hold health details. No other user can read them. Claude gets them with your messages, and no other service does.</p>
-
+    <div className="mx-auto flex max-w-content flex-col gap-6 pb-12">
+      <div>
+        <PageHeader title="What the coach remembers" back="/you" />
+        {notes && (
+          <div className="mt-3">
+            {notes.length > 0 ? (
+              <div className="-ml-1">
+                <BigNumber value={String(notes.length)} sensitive={false} caption={<span className="pl-1">{notes.length === 1 ? "note" : "notes"} that you approved</span>} />
+              </div>
+            ) : (
+              <>
+                <BigTitle as="p">No notes yet</BigTitle>
+                <p className="mt-2 text-lg text-ink-muted">The coach asks before it saves one.</p>
+              </>
+            )}
+          </div>
+        )}
+      </div>
       {error && <ErrorState offline={error.offline} message={error.message} onRetry={() => load()} />}
       {!notes && !error && (
-        <div className="mt-8 divide-y divide-line border-y border-line" aria-label="Loading the notes">
+        <div aria-label="Loading the notes">
+          <Skeleton className="mb-6 h-36 w-1/2" />
           {[0, 1, 2].map((i) => (
-            <div key={i} className="space-y-2 py-4">
+            <div key={i} className="space-y-2 border-t border-line py-4">
               <Skeleton className="h-5 w-full" />
               <Skeleton className="h-4 w-1/3" />
               <Skeleton className="h-4 w-2/3" />
@@ -96,10 +109,10 @@ export function NotesView() {
         </div>
       )}
       {/* Always there, so a screen reader hears the line that appears in it. */}
-      <div aria-live="polite">{notice && <p className="mt-4 text-sm text-ink-muted">{notice}</p>}</div>
+      <div aria-live="polite">{notice && <p>{notice}</p>}</div>
 
       {notes && (
-        <div className="mt-4">
+        <>
           {adding ? (
             <NoteForm
               label="New note"
@@ -114,29 +127,34 @@ export function NotesView() {
               }}
             />
           ) : (
-            <button
+            <Button
               ref={addRef}
-              type="button"
+              variant="outline"
+              className="w-full"
               onClick={() => {
                 setNotice("");
                 setAdding(true);
               }}
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent"
             >
               <PlusIcon size={18} /> Add a note
-            </button>
+            </Button>
           )}
-          {notes.length === 0 ? (
-            !adding && <p className="mt-4 text-sm text-ink-muted">No notes yet. The coach asks before it saves one.</p>
-          ) : (
-            <ul className="mt-4 divide-y divide-line border-y border-line" aria-label="Notes">
+          {notes.length > 0 && (
+            <ul className="divide-y divide-line border-t border-line-strong" aria-label="Notes">
               {notes.map((n) => (
                 <NoteRow key={n.id} note={n} onChanged={replace} onRemoved={removed} onNotice={setNotice} />
               ))}
             </ul>
           )}
-        </div>
+        </>
       )}
+      <LineSection label="How notes work">
+        <p>
+          Notes are dated observations that you approved. Your log and what you say now win over them, and they never
+          change the load rules.
+        </p>
+        <p className="mt-2">They can hold health details. No other user can read them. Claude gets them with your messages, and no other service does.</p>
+      </LineSection>
     </div>
   );
 }
@@ -217,7 +235,7 @@ function NoteRow({
   }
 
   return (
-    <li ref={rowRef} className="py-3" data-testid="note-row">
+    <li ref={rowRef} className="py-4" data-testid="note-row">
       {mode === "edit" ? (
         <NoteForm
           label="Edit note"
@@ -230,7 +248,7 @@ function NoteRow({
         <>
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
-              <p {...SENSITIVE} className="break-words whitespace-pre-wrap">
+              <p {...SENSITIVE} className="text-lg break-words whitespace-pre-wrap">
                 {note.text}
               </p>
               <p className="mt-1 text-meta text-ink-muted">
@@ -249,8 +267,8 @@ function NoteRow({
           </div>
           {note.old && (
             <div className="mt-2">
-              <p className="text-sm font-medium">Old note. The coach asks if it still holds before it uses it.</p>
-              <Button variant="ghost" onClick={confirm} disabled={busy} className="mt-2 border border-control">
+              <p className="font-medium">Old note. The coach asks if it still holds before it uses it.</p>
+              <Button variant="outline" onClick={confirm} disabled={busy} className="mt-2">
                 {busy ? "Saving…" : "Still true"}
               </Button>
             </div>
@@ -324,8 +342,8 @@ function NoteForm({
           {...(sensitive ? SENSITIVE : {})}
         />
       </label>
-      <div className="flex gap-2">
-        <label className="block min-w-0 flex-1">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3">
+        <label className="block min-w-0">
           <span className={LABEL}>Kind</span>
           <select value={values.kind} onChange={(e) => setValues({ ...values, kind: e.target.value as NoteKind })} className={FIELD}>
             {kinds.map((k) => (
@@ -335,7 +353,7 @@ function NoteForm({
             ))}
           </select>
         </label>
-        <label className="block min-w-0 flex-1">
+        <label className="block min-w-0">
           <span className={LABEL}>Sport</span>
           <select
             value={values.sport ?? ""}
@@ -354,11 +372,11 @@ function NoteForm({
       {error && (
         <FormError>{error}</FormError>
       )}
-      <div className="flex gap-2">
-        <Button variant="ghost" onClick={onCancel} disabled={busy} className="flex-1 border border-control">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={onCancel} disabled={busy} className="flex-1">
           Cancel
         </Button>
-        <Button type="submit" disabled={busy} className="min-h-13 flex-1">
+        <Button type="submit" disabled={busy} className="flex-1">
           {busy ? "Saving…" : "Save note"}
         </Button>
       </div>
