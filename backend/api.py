@@ -813,6 +813,8 @@ def patch_profile(body: dict, store: db.PostgresStore = Depends(get_store)) -> d
         return {**training_profile.EMPTY, **store.save_profile(changes)}
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
+    except RuntimeError as e:  # a field whose migration has not run
+        raise HTTPException(503, str(e)) from None
 
 
 # --- What the coach remembers (docs/coach-memory.md) -----------------------------------

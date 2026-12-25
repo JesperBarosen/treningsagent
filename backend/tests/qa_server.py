@@ -20,6 +20,7 @@ The coach picks its script from a word in the message:
     research  a reply with a citation chip, from the real library search
     remember  a note card (propose_note): "Sleeps badly before night shifts"
     recall    the notes the coach was given in this turn, or "No notes."
+    profile   the training profile the coach was given, or "No profile."
     slow      waits 8 seconds, then a plain reply
     refuse    Claude declines: the turn is not stored
     error     the Claude API fails: 502
@@ -97,6 +98,9 @@ class ScriptedCoach:
         if "recall" in words:
             block = re.search(r"<coach_notes>\n(.*)\n</coach_notes>", "".join(b["text"] for b in system), re.S)
             return self._message("end_turn", say(block[1] if block else "No notes."))
+        if "profile" in words:
+            block = re.search(r"The user's training profile[^\n]*\n(.*?)\nUse it instead", "".join(b["text"] for b in system), re.S)
+            return self._message("end_turn", say(block[1] if block else "No profile."))
         if "research" in words:
             if not results:
                 return self._call("search_research", {"query": "taper volume before a race", "sport": "running"})

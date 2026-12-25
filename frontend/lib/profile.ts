@@ -1,6 +1,6 @@
 // Display rules for the training profile (#137).
 
-import type { Injury, ProfileChanges, TrainingProfile, Weekday } from "./api";
+import type { Injury, ProfileChanges, Sport, TrainingProfile, Weekday } from "./api";
 
 export const FIELD_LABEL: Record<keyof Omit<TrainingProfile, "onboarding">, string> = {
   sessions_per_week: "Sessions a week",
@@ -10,8 +10,14 @@ export const FIELD_LABEL: Record<keyof Omit<TrainingProfile, "onboarding">, stri
   climbing_level: "Climbing level",
   injuries: "Injuries or pain",
   other_sports: "Other sports",
-  goals_note: "Goals",
+  goals_note: "Ambition and goals",
+  years_training: "Years of training",
+  equipment: "Equipment",
+  session_max_min: "Most time for one session",
+  limits_note: "Practical limits",
 };
+
+export const YEARS_SPORTS: Sport[] = ["running", "climbing", "strength", "other"];
 
 export const DAY_SHORT: Record<Weekday, string> = {
   monday: "Mon", tuesday: "Tue", wednesday: "Wed", thursday: "Thu", friday: "Fri", saturday: "Sat", sunday: "Sun",
@@ -32,6 +38,12 @@ export function valueText(key: keyof ProfileChanges, value: unknown): string {
     case "longest_run_km":
     case "weekly_run_km":
       return `${value} km`;
+    case "session_max_min":
+      return `${value} min`;
+    case "years_training": {
+      const years = value as Partial<Record<Sport, number>>;
+      return YEARS_SPORTS.filter((s) => years[s] != null).map((s) => `${s} ${years[s]}`).join(", ") || "Not set";
+    }
     default:
       return String(value);
   }

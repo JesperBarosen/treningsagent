@@ -1119,7 +1119,8 @@ def _km(p: dict) -> float:
 
 def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, pain: bool = False, *,
                 reduced: dict[int, float] | None = None, l2_in_a_row: bool = False,
-                really: dict | None = None, rules: dict | None = None, faster: bool = False, strict: bool = False) -> dict:
+                really: dict | None = None, rules: dict | None = None, faster: bool = False, strict: bool = False,
+                most_min: int | None = None) -> dict:
     """Check a proposed plan against the sourced load rules and the starting
     floor. Returns the violations (the proposal is refused while there are
     any), notes, and what the rules allow (`capacity`), so the coach can say
@@ -1149,7 +1150,9 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     The weekly limit (L1b) comes before the long run's starting floor: when
     week 1 has no room for it, the floor comes down to what the week can hold,
     and `short_start` in the result says why. The floor never asks for a week
-    above the default; a week that is above it has the room it has.
+    above the default; a week that is above it has the room it has. `most_min`,
+    the time the user has for one session, lowers the floor the same way: to what
+    fits at the pace the plan itself gives the run.
 
     `rules`: RULES with the user's approved sources (rules_for); the defaults
     when left out. An approved deload_factor adds the L2b check."""
@@ -1224,6 +1227,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     floor = START_FLOOR_WITH_PAIN if pain else START_FLOOR
     week1 = [p for p in runs if week_index(plan, p["date"]) == 1]
     long_floor = long_min = longest_30 * floor["long_run"]
+    weekly_floor = avg_28 * floor["weekly"]
     no_room = short_start = None  # why week 1 can't hold that floor; the same when the plan starts shorter
     no_room_plain = short_start_plain = None  # both again for the plan card, without rule codes
     if week1 and kinds[0] == "build" and not lighter[0]:
@@ -1272,6 +1276,16 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
                 no_room_plain = (f"{whose} is {longest_30:g} km. {holds} {round(week_max, 1):g} km "
                                  f"in all{than}{too}.{known} If you ran more than this, tell the coach.")
         long1 = max(_km(p) for p in week1)
+        if most_min:
+            fits = [most_min * _km(p) / p["target"]["duration_min"] if (p.get("target") or {}).get("duration_min") else float("inf")
+                    for p in week1]
+            if max(fits) < long_min:
+                long_floor = min(long_floor, max(fits) * floor["long_run"])
+                no_room = (f"the user has at most {most_min} minutes for one session, and {long_min:.1f} km "
+                           f"({pct(floor['long_run'])} of the recent longest, {longest_30:g} km) takes more")
+                no_room_plain = (f"you have at most {most_min} minutes for one session. "
+                                 f"Your longest recent run is {longest_30:g} km.")
+            weekly_floor = min(weekly_floor, sum(fits) * floor["weekly"])
         if longest_30 and long1 + ROUNDING_KM < long_floor:
             low_start.append(
                 f"week 1's longest run ({long1:g} km) starts far below the recent longest ({longest_30:g} km): "
@@ -1280,10 +1294,10 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
         if no_room and long1 + ROUNDING_KM < long_min:
             short_start = f"week 1's long run starts at {long1:g} km: {no_room}"
             short_start_plain = f"Week 1 has a long run of {long1:g} km, and {no_room_plain}"
-        if avg_28 and weekly_km[0] + ROUNDING_KM < avg_28 * floor["weekly"]:
+        if avg_28 and weekly_km[0] + ROUNDING_KM < weekly_floor:
             low_start.append(
                 f"week 1 plans {weekly_km[0]:g} km of running, far below the recent weekly average "
-                f"({avg_28:.1f} km): start at least at {avg_28 * floor['weekly']:.1f} km")
+                f"({avg_28:.1f} km): start at least at {weekly_floor:.1f} km")
 
     violations += low_start
     for s in steps:
@@ -1341,7 +1355,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
         "running_last_7d_km": round(last_week, 1),
         "running_weekly_avg_28d_km": round(avg_28, 1),
         "start_long_run_km_at_least": round(long_floor, 1),
-        "start_weekly_km_at_least": round(avg_28 * floor["weekly"], 1),
+        "start_weekly_km_at_least": round(weekly_floor, 1),
         "max_long_run_by_end_km": round(longest * rule["value"] ** build_weeks, 1),
         "max_weekly_running_by_end_km": round(top, 1),
         "note": "start near the 'at least' values, then grow within the 'max' limits (L1a, L1b)",
@@ -1623,6 +1637,70 @@ def _weekdays(values: list) -> list[str]:
     return sorted(set(days), key=WEEKDAYS.index)
 
 
+SESSION_MINUTES = (10, 600)  # what a user can give as the most time for one session
+
+
+# English "time" is no unit ("my first time"), Norwegian "time" is: only after a number.
+_HOURS = {"a": 1, "an": 1, "one": 1, "en": 1, "én": 1, "two": 2, "to": 2, "three": 3, "tre": 3, "halvannen": 1.5}
+_GIVEN_TIME = re.compile(
+    r"\b(?:(?P<half>half an hour|en halv ?time)|(?P<h>\d+(?:[.,]\d+)?)\s?-?(?:h|hrs?|hours?|t|timer?)(?![a-zæøå])"
+    r"|(?P<word>an?|one|two|three)\s(?:hours?|hrs?)\b|(?P<ord>(?:en|én|halvannen)(?= time\b)|(?:to|tre)(?= timer\b))\stimer?)"
+    r"(?P<more>\s?(?:and a half|og en halv)|\s?(?:and|og)?\s?\d{1,2}\s?min\w*|\d{2}\b)?"
+    r"|\b(?P<min>\d+)\s?-?min\w*", re.I)
+_A_WEEK = re.compile(r"\s*(?:(?:a|per|each|every|in|i|pr\.?|hver)\s+(?:the\s+)?|/\s?)(?:week|uk[ae]n?)", re.I)
+_LONGER = re.compile(r"\b(?:longer|lengre|lenger|more time|(?:mer|bedre) tid)\b", re.I)
+_NOT_LONGER = re.compile(r"(?:\b(?:no|not|never|any|ikke|aldri|ingen)|n't)\s+(?:\w+\s+){0,2}?" + _LONGER.pattern, re.I)
+
+
+def _asks_for_minutes(quote: str, minutes: int) -> bool:
+    """Whether the words are about a session as long as this: a time that is long
+    enough, or longer or more time. "Make me a plan", "no longer than 45 min" and
+    "5 hours a week" are not."""
+    quote = quote.replace("’", "'")
+    for m in _GIVEN_TIME.finditer(quote):
+        if _A_WEEK.match(quote, m.end()):
+            continue
+        if m["min"]:
+            given = float(m["min"])
+        else:
+            hours = 0.5 if m["half"] else float(m["h"].replace(",", ".")) if m["h"] else _HOURS[(m["word"] or m["ord"]).lower()]
+            more = m["more"] or ""
+            digits = re.search(r"\d+", more)
+            given = 60 * hours + (int(digits[0]) if digits else 30 if more else 0)
+        if given >= minutes:
+            return True
+    return bool(_LONGER.search(_NOT_LONGER.sub(" ", quote)))
+
+
+def _session_max(store, stated, user_said: list[str]) -> int | None:
+    """The most minutes one session may take: the profile's, or what the user
+    said in this chat (`stated`). More than the profile's needs the user's own words."""
+    prof = (store.get_profile() if hasattr(store, "get_profile") else None) or {}
+    known = prof.get("session_max_min")
+    if stated is None:
+        return known
+    stated = _int(stated, "session_max_min", *SESSION_MINUTES)
+    if known and stated > known and not _own_words(store, [q for q in user_said if _asks_for_minutes(q, stated)]):
+        raise ValueError(f"the profile says at most {known} minutes for one session. For longer ones, user_said must hold "
+                         "the user's own words about the longer time, copied exactly from their messages")
+    return stated
+
+
+def _too_long(rows: list[dict], most: int | None, before: dict | None = None, said_now: bool = False) -> list[str]:
+    """Sessions over `most` minutes. `before` (minutes by planned id): one that
+    was as long already is not this change's fault. A time `said_now`, in this
+    chat, also binds a session that the change only makes shorter."""
+    out = []
+    for r in rows if most else []:
+        minutes = (r.get("target") or {}).get("duration_min") or 0
+        was = (before or {}).get(r.get("id"), 0)
+        if minutes > most and (minutes != was if said_now else minutes > was):
+            out.append(f"{r['date']} {r['title']} takes {minutes:g} minutes; the user has at most {most} for one session. "
+                       "Shorten it, or split the week's training over more sessions; only when they asked for longer in "
+                       "this chat, pass session_max_min with their words in user_said")
+    return out
+
+
 def _check_proposal(rows: list[dict], ctx: dict, plan: dict) -> list[str]:
     """Stricter than a plan the user edits (#135): every session has duration
     and effort, so planned load can be shown; every run has a type; a quality
@@ -1833,7 +1911,9 @@ def stated_runs(recent_runs, profile: dict, today: date, history: list[dict]) ->
         if has_weekly_km:
             break
     runs, said = [runs[i] for i in keep], [said[i] for i in keep]
-    longest, updated = profile.get("longest_run_km"), profile.get("updated_at")
+    # The day the longest run itself was given, not the last save of another field
+    # (a row from before the column has only that).
+    longest, updated = profile.get("longest_run_km"), profile.get("longest_run_on") or profile.get("updated_at")
     if longest and updated:
         # Saving a plan looks back to the day it was proposed: a profile saved since then still counts.
         when = min(_date(str(updated)[:10], "updated_at"), today)
@@ -1900,7 +1980,8 @@ def _faster_hint(checks: dict, rows: list[dict], goal: dict | None, goal_weekly_
 
 def propose_program(store, today: date | None = None, *, sessions_per_week=None, available_days=None,
                     injury_or_pain=None, user_said=None, pain_level=None, recent_runs=None,
-                    faster_than_default=None, goal_weekly_km=None, note_ids=None, claim_ids=None, **body) -> dict:
+                    faster_than_default=None, goal_weekly_km=None, note_ids=None, claim_ids=None,
+                    session_max_min=None, **body) -> dict:
     """A plan the coach proposes: validated and checked against the load rules,
     never stored. The app shows it as a card; only the user's Accept stores it
     (POST /plans), whatever the "Save without asking" setting (Q5).
@@ -1973,7 +2054,8 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if pain_level is not None:
         pain_level = _int(pain_level, "pain_level", 0, 10)
         ctx["pain_level"] = pain_level
-    problems = _check_proposal(rows, ctx, row)
+    most_min = _session_max(store, session_max_min, ctx["user_said"])
+    problems = _check_proposal(rows, ctx, row) + _too_long(rows, most_min)
     quality_problems, quality_notes = quality_check(rows, row, pain, pain_level)
     problems += quality_problems + finger_check(rows, ctx["injury_or_pain"], prof.get("injuries") or [],
                                                 store.templates() if hasattr(store, "templates") else [])
@@ -1987,7 +2069,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     history = logged + extra
     rules = rules_for(store)
     strict = strict_limit(store, pain, rules, today)
-    checks = check_rules(row, rows, history, today, pain=pain, rules=rules, faster=faster, strict=bool(strict))
+    checks = check_rules(row, rows, history, today, pain=pain, rules=rules, faster=faster, strict=bool(strict), most_min=most_min)
     if checks["violations"]:
         raise ValueError("the proposal breaks the load rules; change it or tell the user "
                          "plainly what can't be reached in time: " + "; ".join(checks["violations"])
@@ -2573,7 +2655,8 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
     rules = rules_for(store)
     strict = strict_limit(store, pain, rules, today)
     faster = bool(ctx.get("faster_than_default"))
-    injuries = ((store.get_profile() if hasattr(store, "get_profile") else None) or {}).get("injuries") or []
+    prof = (store.get_profile() if hasattr(store, "get_profile") else None) or {}
+    injuries = prof.get("injuries") or []
     templates = store.templates() if hasattr(store, "templates") else []
     # Finished weeks keep their number and what was run in them, whatever the change does.
     really = real_running(before_plan, all_before, history, today, hurts_now(store, strict, today))
@@ -2591,7 +2674,8 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
                  + quality_check(rows, plan, pain, ctx["pain_level"], set(reduced_km or {}))[0]
                  + finger_check(rows, ctx["injury_or_pain"], injuries, templates))
         checks = check_rules(plan, rows, history, today, pain=pain, reduced=reduced_km, l2_in_a_row=True,
-                             really=really, rules=rules, faster=faster, strict=bool(strict))
+                             really=really, rules=rules, faster=faster, strict=bool(strict),
+                             most_min=ctx.get("session_max_min") or prof.get("session_max_min"))
         weekly = {v for v in checks["violations"] if any(v.startswith(p) for p in _step_problems(checks))}
         return (found + [v for v in checks["violations"] if v not in weekly],
                 checks["notes"] + intensity(rows, plan)["notes"], checks)
@@ -2921,7 +3005,7 @@ def _check_fits(because, counted: list[dict], draft) -> dict | None:
 def propose_plan_change(store, today: date | None = None, *, changes=None, reason=None, plan_id=None,
                         available_days=None, sessions_per_week=None, injury_or_pain=None,
                         pain_level=None, user_said=None, faster_than_default=None, because=None, pattern=None,
-                        claim_id=None, note_ids=None) -> dict:
+                        claim_id=None, note_ids=None, session_max_min=None) -> dict:
     """Changes to the current plan, as the coach proposes them: validated and
     checked against the same guardrails as a new plan, never stored. The app
     shows only the changes, each with a one-line description; Accept applies
@@ -2943,11 +3027,19 @@ def propose_plan_change(store, today: date | None = None, *, changes=None, reaso
     counted = (_check_because(store, current, changes, because, pattern, claim_id, ctx, today)
                if because is not None else [])
     used = coach_notes.used(store, note_ids, [claim_id] if claim_id is not None else None)
+    most_min = _session_max(store, session_max_min, ctx["user_said"])
+    if session_max_min is not None:
+        ctx["session_max_min"] = most_min  # so Accept checks with the same time
     ev = _evaluate(store, current, changes, ctx, today)
     if because == "week_too_long" and not ev["draft"].only_less:
         raise ValueError("week_too_long only makes sessions shorter or easier, or skips them")
     draft, after = ev["draft"], ev["after_plan"]
     counted = _check_fits(because, counted, draft)
+    long = _too_long(draft.all(), most_min,
+                     {p["id"]: (p.get("target") or {}).get("duration_min") or 0 for p in draft.original},
+                     said_now=session_max_min is not None)
+    if long:
+        raise ValueError("; ".join(long))
     version = plan_version(current, draft.original)
     warnings = list(ev["notes"])
     if any(c["type"] == "lighter" for c, _ in ev["applied"]):
@@ -3008,12 +3100,13 @@ def apply_plan_change(store, plan_id: int, version: str, changes, context: dict 
     if plan_version(plan, store.planned_sessions(plan_id=plan_id)) != version:
         raise RuntimeError("the plan has changed since this proposal; ask the coach again")
     context = context or {}
-    if not isinstance(context, dict) or set(context) - {"available_days", "sessions_per_week", "injury_or_pain",
+    if not isinstance(context, dict) or set(context) - {"available_days", "sessions_per_week", "injury_or_pain", "session_max_min",
                                                          "pain_level", "user_said", "faster_than_default", "injuries_seen",
                                                          "note_ids", "claim_ids", "because"}:
         raise ValueError("context has unknown fields")
     context = dict(context)
     why = coach_notes.accepted_why(store, context.pop("note_ids", None), context.pop("claim_ids", None))
+    most_min = context.pop("session_max_min", None)
     because = context.pop("because", None)
     ctx = _change_context(store, **{k: v for k, v in context.items() if k != "injuries_seen"})
     if "injuries_seen" in context:  # one that is new or worse since the proposal counts as pain
@@ -3025,6 +3118,8 @@ def apply_plan_change(store, plan_id: int, version: str, changes, context: dict 
                 parts = f"{ctx['injury_or_pain']}; {parts}"
                 level = _worst([{"pain": level}, {"pain": ctx["pain_level"]}])
             ctx.update(injury_or_pain=parts, pain_level=level)
+    if most_min is not None:
+        ctx["session_max_min"] = _int(most_min, "session_max_min", *SESSION_MINUTES)
     ev = _evaluate(store, plan, changes, ctx, today)
     if because == "week_too_long" and not ev["draft"].only_less or because is not None and _adds_training(
             ev["draft"].original, ev["draft"].all(), ev["draft"].home, ev["draft"].templates):
