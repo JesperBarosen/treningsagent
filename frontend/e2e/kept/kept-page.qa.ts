@@ -20,12 +20,16 @@ for (const way of ["Sign out", "a 401 from the API"]) {
     try {
       const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } });
       const shows: boolean[] = [];
-      await page.exposeFunction("shown", (kept: boolean) => { shows.push(kept); });
+      let seen = "";
+      await page.exposeFunction("shown", (kept: boolean, visibility: string) => { shows.push(kept); seen = visibility; });
       await page.addInitScript(() => {
         // In Chromium a message on the sign-in library's channel throws a kept page away.
         // Another browser need not do that, so the app may not count on it.
         delete (window as Partial<typeof globalThis>).BroadcastChannel;
-        window.addEventListener("pageshow", (e) => { void (window as unknown as { shown(kept: boolean): void }).shown(e.persisted); });
+        window.addEventListener("pageshow", (e) => {
+          // After the app's own listener.
+          setTimeout(() => (window as unknown as { shown(kept: boolean, visibility: string): void }).shown(e.persisted, getComputedStyle(document.documentElement).visibility));
+        });
       });
       // page.goBack() waits for a load, and a kept page has none.
       const back = () => page.evaluate(() => { setTimeout(() => history.back()); });
@@ -40,6 +44,7 @@ for (const way of ["Sign out", "a 401 from the API"]) {
       await back();
       await expect(page).toHaveURL(/\/sessions$/);
       await expect.poll(() => shows.at(-1)).toBe(true);
+      expect(seen).toBe("visible");
       await expect(mine).toBeVisible();
 
       if (way === "Sign out") {
@@ -55,6 +60,7 @@ for (const way of ["Sign out", "a 401 from the API"]) {
       shows.length = 0;
       await back(); // to Sessions: /sign-in took the place of the page after it
       await expect.poll(() => shows[0]).toBe(true); // the browser did bring the old page back
+      expect(seen).toBe("hidden"); // and it was not to be seen while the answer was on its way
       await expect(page).toHaveURL(/\/sign-in$/);
       await expect(page.getByLabel("Password")).toBeVisible();
       await expect(mine).toHaveCount(0);

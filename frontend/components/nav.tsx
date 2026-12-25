@@ -61,7 +61,10 @@ function useNoKeptPage() {
   useEffect(() => {
     const onShow = (e: PageTransitionEvent) => {
       const { pathname } = window.location;
-      if (e.persisted && !isPublic(pathname) && !isDemoPath(pathname) && isFromEndedSession()) window.location.reload();
+      if (e.persisted && !isPublic(pathname) && !isDemoPath(pathname) && isFromEndedSession()) {
+        document.documentElement.style.visibility = "hidden"; // the answer can take a while
+        window.location.reload();
+      }
     };
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);

@@ -127,6 +127,27 @@ test("a double tap on the button for the next step takes one step", async ({ pag
   await expect(step).not.toHaveText(/^Rep 1/);
 });
 
+// Next keeps a page you leave in the document, hidden and with its state.
+test("after a session logged by hand and Done, the menu is back and Log is a new form", async ({ page }) => {
+  const sent = await takeSaves(page);
+  await open(page, "/log");
+  const save = page.getByRole("button", { name: /^Save/ });
+  for (const n of [1, 2]) {
+    await page.getByRole("radio", { name: "Run" }).click();
+    await page.getByLabel(/^Distance/).fill("5");
+    await page.getByLabel(/^Time/).fill("30");
+    await save.click();
+    await expect(page.locator("[data-moment-full]")).toBeVisible();
+    await expect(page.locator("[data-tab-bar]")).toBeHidden();
+    await page.getByRole("link", { name: "Done" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("[data-tab-bar]")).toBeVisible();
+    expect(sent).toHaveLength(n);
+    if (n === 1) await page.locator('a[href="/log"]:visible').first().click();
+    if (n === 1) await expect(page).toHaveURL(/\/log$/);
+  }
+});
+
 test("two touches on Save send one session", async ({ page }) => {
   await seedLive(page, { min: 41, live: over() });
   let answerNow = () => {};

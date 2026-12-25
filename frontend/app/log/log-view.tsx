@@ -71,6 +71,9 @@ export function LogView() {
     return () => controller.abort();
   }, []);
 
+  // Next keeps this page when you leave it, with its state: come back to a new form.
+  useEffect(() => () => setLogged(null), []);
+
   function restart(next?: Session) {
     clearDraftForForm(); // starting over drops a reviewed draft
     clearPlannedForForm(); // and a planned session's hand-off

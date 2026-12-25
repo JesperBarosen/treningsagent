@@ -11,4 +11,4 @@ export const BUTTON_LOOK = {
 };
 
 // A word on a button never breaks, also in a card where a long name may.
-export const BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 [overflow-wrap:normal] transition";
+export const BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 text-center [overflow-wrap:normal] transition";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { HIDE_IN_DISCREET, REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { BigNumber } from "./big-number";
 import { DiscreetToggle } from "./discreet-toggle";
@@ -26,8 +26,18 @@ export function Moment({
   className?: string;
 }) {
   const share = Math.min(1, Math.max(0, level ?? 0));
+  // The attribute hides the menu (globals.css). Next keeps a page you leave in the
+  // document, hidden, so it must go when the page goes: an effect's cleanup runs then.
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!full || !el) return;
+    el.setAttribute("data-moment-full", "");
+    return () => el.removeAttribute("data-moment-full");
+  }, [full]);
   return (
     <div
+      ref={box}
       data-moment=""
       data-moment-full={full ? "" : undefined}
       className={`isolate overflow-hidden bg-canvas text-ink ${full ? "fixed inset-0 z-40" : "relative"} ${className}`}

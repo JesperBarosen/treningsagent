@@ -42,7 +42,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
   const moved = useRef(false);
   const sent = status.kind === "sent";
   useEffect(() => {
-    if (moved.current) title.current?.focus({ preventScroll: true });
+    if (moved.current) title.current?.focus(); // with the scroll: on a low screen it can be above the view
   }, [method, sent]);
 
   function change(to: Method) {

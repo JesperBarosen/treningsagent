@@ -36,8 +36,9 @@ export function Segmented<T extends string>({
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const n = options.length;
-  // Four words with a mark need a phone of 375 px. With less, two rows of two.
-  const least = n === 4 && options.some((o) => o.mark) ? "clamp(0px, (20.5rem - 100%) * 999, 50% - 0.25rem - 1px)" : "min(100%, 3.5rem)";
+  // Four words with a mark need a phone of 375 px. With less, two rows of two, and
+  // with large text on a small phone one under the other.
+  const least = n === 4 && options.some((o) => o.mark) ? "max(clamp(0px, (20.5rem - 100%) * 999, 50% - 0.25rem - 1px), clamp(0px, (9rem - 100%) * 999, 100%))" : "min(100%, 3.5rem)";
   const index = options.findIndex((o) => o.value === value);
 
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, i: number) {
