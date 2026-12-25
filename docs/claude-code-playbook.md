@@ -248,6 +248,8 @@ Built in the `chore/agent-team` branch; see [agent team](agent-team.md). The des
 
 **A session measures itself (23 Dec 2026, `chore/session-data`):** the last step of `/okt` runs `session-data.mjs`, which reads the transcripts and writes tokens, list price, time and findings per branch to `docs/sessions/data/`. Only the label of a finding is written by hand. Why: `branches.md` mostly said "not recorded", so I could not see which part of `/okt` pays. The saved cost of Claude Code was wrong for session 4, so the script uses tokens and list prices. Reusable, when the price table is kept up to date.
 
+**Wait, do not poll (25 Dec 2026, `chore/okt-waiting`):** the `/okt` skill now waits for a long job to end; a check comes at most every 5 minutes and reads only the last lines. Why: in 24 hours, 17 % of my usage came with 74 polls of up to 40k tokens each. Reusable: any long session.
+
 **`CLAUDE_CODE_DISABLE_SHIP` in `settings.json` (22 Dec 2026, `chore/ship`):** Claude Code reserves the name `ship` for its own skill, which pushes and opens a PR, and does not load a project skill with that name. This setting turns it off, and `/steward` with it. Why: without it, `/ship` in this repo would do the wrong thing. Reusable with the skill.
 
 **Scripts use the local database (22 Dec 2026, `chore/ship`):** `backend/db_target.py`; production needs `--prod`, and an unknown flag is refused. Why: `research_load.py --help` once synced production. Reusable: any project whose `.env` is production.
