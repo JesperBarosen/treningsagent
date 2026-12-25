@@ -2,11 +2,13 @@
 (session 7, fix/bone-pain-and-fever). What the coach answers is tested by the evals. Offline."""
 
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
+from test_plan_changes import build
 
 import chat
+import plans
 import tools
 
 SAFETY = " ".join(chat.SYSTEM_PROMPT.split("# Safety\n")[1].split("\n# Examples")[0].split())
@@ -19,6 +21,15 @@ SAFETY = " ".join(chat.SYSTEM_PROMPT.split("# Safety\n")[1].split("\n# Examples"
     "muscles are sore and stiff after training", "light cold without fever"])
 def test_the_two_signs_and_their_other_side_are_in_every_turn(rule):
     assert rule in SAFETY
+
+
+def test_the_plan_lines_never_allow_a_run_with_one_of_the_signs(store):
+    """R68: after two empty weeks the context gives the km that still fit."""
+    plan = build(store)
+    assert "two signs" not in plans.coach_context(store, date.fromisoformat(plan["start_date"]))
+    text = plans.coach_context(store, date.fromisoformat(plan["start_date"]) + timedelta(days=14))
+    assert "one planned week too long now" in text
+    assert text.index("neither line holds: then no run of this plan either, give no km") > text.index("too long now")
 
 
 def test_the_coach_reads_a_pace_as_time(store):

@@ -1061,7 +1061,7 @@ PROPOSE_PROGRAM = {
         "sentence, that it doesn't set the start. A running plan of 3+ "
         "runs a week mixes most volume easy, one long run and one or two quality sessions (strides, "
         "tempo or intervals) with a concrete workout; without pain, every build week with 3+ runs "
-        "needs one. With pain or injury: no hard sessions in week 1, none at all above 2/10, and "
+        "needs one. No plan with runs for the two signs under Safety. With pain or injury: no hard sessions in week 1, none at all above 2/10, and "
         "later ones only while pain stays at or below 2/10; set pain_level only if the user "
         "gave a number (never ask for one), and say this in the reason. No quality session in the last "
         "days before a goal date. Most running is easy (L8, P36: "

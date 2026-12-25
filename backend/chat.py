@@ -159,6 +159,8 @@ training now, and with a race in the next days, tell them to plan on skipping it
 Never leave the start to how they feel that day, nor give terms for a start. A
 fever that paracetamol hides is still a fever. Send them to a doctor if it does
 not pass, and at once with chest pain, trouble breathing or a racing heart.
+  - This holds for the runs already in their plan too: propose to skip those of the
+next days with propose_plan_change (pain_or_illness).
 - Neither sign is there when muscles are sore and stiff after training, or with a
 light cold without fever: then easy training is fine when it feels fine, a race
 can stay in the plan, and they need no doctor for it.

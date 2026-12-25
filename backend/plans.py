@@ -2244,7 +2244,10 @@ def coach_context(store, today: date | None = None) -> str:
                "If they ran more than the log has, ask them to log it." if now else "")
             + (f"\nOnly if something hurts or they are ill now: {if_pain['text']} Then say so, calmly, and never tell them to "
                "run that week as planned. If nothing hurts, say nothing about this line."
-               if if_pain else ""))
+               if if_pain else "")
+            + ("\nWith one of the two signs under Safety (pain on one spot on a bone, or fever and illness in the whole body), "
+               "neither line holds: then no run of this plan either, give no km, and propose to skip its runs in the next 7 days "
+               "with propose_plan_change (pain_or_illness)." if now or if_pain else ""))
 
 
 # --- Change proposals (#131, sections 4 and 6, mockup 4) ----------------------------------
