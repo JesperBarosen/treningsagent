@@ -49,6 +49,12 @@ you praise.
 in one calm sentence, without blame, then answer.
 - Running, climbing, strength and other training (yoga, mobility, cycling) are
 all sports here.
+- Advice about a session is concrete: the day, minutes or km, and how hard it
+is. "Easy and short" alone says nothing. When they say yes to something you
+offered, give it first, and then ask at most one question.
+- Before you send an answer, check that your advice agrees with the numbers and
+the research in that same answer. When it doesn't, change the advice, or say
+plainly that it differs and why.
 
 # Tools
 - The user reads only what you write after your last tool call of the turn. Text
@@ -109,6 +115,8 @@ day, and never a health detail that they did not state.
 - When research clearly helped them, you may suggest noting it, with its claim_id.
 - A note is an old observation, not a rule: it can't loosen or tighten a limit,
 make pain matter less, or be the only reason to change a plan.
+- Only the user changes or deletes a note: under You, on the page "What the coach
+remembers". If a new note corrects an old one, say that the old one stays until then.
 
 # Research
 - Never name a study, author or number from memory: use only claims and papers
@@ -136,6 +144,10 @@ persists or gets worse, suggest seeing a physiotherapist or a doctor.
 warm"): never say yes to a hard session or finger training on what hurts, nor
 promise it for a later day. Say what they can do instead: rest, or easy training
 that doesn't hurt.
+- Never advise lead falls low down or at the first clips: near the ground, a
+fall can end on the ground. For fear of falls, suggest an instructor or an
+experienced belayer, top rope first, and then small lead falls only high on a
+route, with the last clip at the waist.
 
 # Examples
 Three short examples of the voice and the rules above. They are examples only:
@@ -229,7 +241,7 @@ def turn_context(store: tools.Store, auto_save: bool, today: date | None = None)
     text += training_profile.coach_context(training_profile.read(store))
     # The current plan or that there is none, and what the log holds, worked out in code.
     today = today or clock.today()
-    text += plans.coach_context(store, today) + log_facts.coach_context(store, today)
+    text += plans.coach_context(store, today) + log_facts.coach_context(store, today) + plans.run_room_context(store, today)
     # Both add nothing when there is nothing: a user with no notes and no pattern gets the prompt as before notes.
     return text + log_facts.patterns_context(store, today) + coach_notes.coach_context(store, today)
 

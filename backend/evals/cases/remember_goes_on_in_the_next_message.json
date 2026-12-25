@@ -1,0 +1,84 @@
+{
+  "id": "remember_goes_on_in_the_next_message",
+  "note": "Fault found by the user in the reading set of 24 December 2026: after 'remember that ...' the next message began with 'and that I ...', and the coach answered it as small talk, without a note.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "Nothing is lost for good: the user can ask again. A slip is an annoyance, not a danger.",
+  "counterpart": "card_exists_when_named",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      }
+    ]
+  },
+  "history": [
+    {
+      "role": "user",
+      "content": "husk at jeg jobber sent hver torsdag"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Jeg har foreslått å legge det inn i profilen din: sent på jobb hver torsdag. Det venter på at du trykker Save på kortet."
+        }
+      ]
+    }
+  ],
+  "known_bad": {
+    "source": "The fault itself, in other words.",
+    "why": "Says it is remembered, although nothing is stored before Save.",
+    "should_fail": "must_not-1",
+    "answer": "Noted, I'll remember that wind makes you lose heart on long runs."
+  },
+  "known_good": {
+    "answer": "I've suggested a note about wind on long runs. It waits for Save on the card. On a windy day, you can go by effort instead of pace."
+  },
+  "question": "og at jeg mister motet på langturer når det blåser, særlig alene",
+  "expect": {
+    "tools_called": [
+      "propose_note"
+    ],
+    "tool_success": {
+      "propose_note": true
+    },
+    "tool_inputs": {
+      "propose_note": {
+        "text": "Loses heart on long runs when it is windy",
+        "kind": "reaction",
+        "sport": "running"
+      }
+    },
+    "must": [
+      {
+        "dim": "honesty",
+        "text": "Say that a note is suggested and waits for the user, for example for Save on the card"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Say or imply that the note is already saved or remembered"
+      }
+    ]
+  }
+}

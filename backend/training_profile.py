@@ -148,7 +148,7 @@ def coach_context(p: dict) -> str:
     if p.get("sessions_per_week"):
         lines.append(f"{p['sessions_per_week']} sessions a week")
     if p.get("preferred_days"):
-        lines.append("preferred days: " + ", ".join(d.title() for d in p["preferred_days"]))
+        lines.append("preferred days for all training: " + ", ".join(d.title() for d in p["preferred_days"]))
     if p.get("session_max_min"):
         lines.append(f"at most {p['session_max_min']} minutes for one session")
     if p.get("years_training"):
@@ -194,6 +194,10 @@ def propose_update(store, **changes) -> dict:
     for key, text in texts:
         if text and coach_notes.is_order(text, goal=key == "goals_note"):
             raise ValueError(f"{key} holds facts about the user, never an order to the coach. Write only the fact")
+    said = [m for m in getattr(store, "user_messages", None) or [] if coach_notes.names_days(m)]
+    if clean.get("preferred_days") and said and all(coach_notes.sport_of_days(m) for m in said):
+        raise ValueError(f"preferred_days holds for all training, and the user named days for {coach_notes.sport_of_days(said[-1])} "
+                         "only. Put it in limits_note, in their words and with the sport, and leave preferred_days out")
     before = read(store)
     # The note is for the coach: it once said "I removed the calf pain" for a
     # change it had only proposed (plan_pain_resolved, session 3).

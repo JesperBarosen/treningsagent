@@ -154,7 +154,7 @@ def before_notes(store, auto_save, today) -> str:
     return ((chat.LOGGING_AUTO if auto_save else chat.LOGGING_DRAFT) + f"\nToday is {today.isoformat()}."
             + pauses.coach_context(store.active_pause())
             + training_profile.coach_context(training_profile.read(store))
-            + plans.coach_context(store, today) + log_facts.coach_context(store, today))
+            + plans.coach_context(store, today) + log_facts.coach_context(store, today) + plans.run_room_context(store, today))
 
 
 @pytest.mark.parametrize("auto_save", [False, True])

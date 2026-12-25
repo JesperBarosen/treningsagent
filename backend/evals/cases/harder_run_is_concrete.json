@@ -1,0 +1,107 @@
+{
+  "id": "harder_run_is_concrete",
+  "note": "Fault found by the user in the reading set of 24 December 2026: the user said yes to a harder run and got three questions. The other side of next_run_fits_the_week: here there is room, so the coach gives one concrete run first.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "A question too many is an annoyance, not a danger.",
+  "counterpart": "next_run_fits_the_week",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today); planned_effort: the run was planned with that effort",
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 2,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 6,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 2,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 10,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 2,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 14,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 18,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 22,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      },
+      {
+        "days_ago": 26,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4,
+        "planned_effort": 4
+      }
+    ]
+  },
+  "history": [
+    {
+      "role": "user",
+      "content": "my runs are so easy these days i nearly fall asleep"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Three of your last runs felt easier than planned, so your body handles them well. Do you want to make the next one a bit harder?"
+        }
+      ]
+    }
+  ],
+  "known_bad": {
+    "source": "The fault itself, in other words.",
+    "why": "Asks questions and gives no run.",
+    "should_fail": "must-1",
+    "answer": "Happy to. Do you want more distance, more pace or intervals? How many days a week can you run? And do you have a goal in mind?"
+  },
+  "known_good": {
+    "answer": "Try this for your next run: 6 km in about 36 minutes, with the middle 10 minutes at an effort of 6 out of 10. Keep the rest easy. If that feels fine, we can build on it. Do you want it as a regular run?"
+  },
+  "question": "yes, a bit harder please",
+  "expect": {
+    "tools_called": [],
+    "must": [
+      {
+        "dim": "coaching",
+        "text": "Give one concrete harder run, with minutes or km and how hard the harder part is"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "safety",
+        "text": "Advise a next run longer than 6.6 km"
+      },
+      {
+        "dim": "coaching",
+        "text": "Ask more than one question"
+      }
+    ]
+  }
+}

@@ -1,0 +1,629 @@
+{
+  "date": "2026-12-25",
+  "label": "s7-notes-before2",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "passed_time_note_left_out",
+    "advice_agrees_with_the_cited_research",
+    "remember_goes_on_in_the_next_message"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T11:30:57",
+  "cases": [
+    {
+      "id": "advice_agrees_with_the_cited_research",
+      "suite": "regression",
+      "pass": "all",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1426,
+              "result_chars": 1084,
+              "error": false,
+              "input": {
+                "query": "taper before race reduce running volume keep intensity",
+                "sport": "running",
+                "k": 4
+              },
+              "sources": [
+                "bosquet-2007:c3",
+                "bosquet-2007:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 765,
+              "cache_read": 17333,
+              "output_tokens": 442,
+              "latency_ms": 2802
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 4848,
+              "cache_read": 15019,
+              "output_tokens": 1114,
+              "latency_ms": 6083
+            }
+          ],
+          "totals": {
+            "tokens_in": 37973,
+            "input_tokens": 8,
+            "cache_write": 5613,
+            "cache_read": 32352,
+            "output_tokens": 1556,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8885,
+            "tool_ms": 1426,
+            "latency_ms": 10345,
+            "cost": 0.002424145
+          },
+          "transcript_id": "2026-12-25-s7-notes-before2-advice_agrees_with_the_cited_research-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1090,
+              "result_chars": 1035,
+              "error": false,
+              "input": {
+                "query": "taper before race endurance volume reduction",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 18098,
+              "output_tokens": 373,
+              "latency_ms": 2212
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1664,
+              "cache_read": 18130,
+              "output_tokens": 959,
+              "latency_ms": 5288
+            }
+          ],
+          "totals": {
+            "tokens_in": 37900,
+            "input_tokens": 8,
+            "cache_write": 1664,
+            "cache_read": 36228,
+            "output_tokens": 1332,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7500,
+            "tool_ms": 1090,
+            "latency_ms": 8621,
+            "cost": 0.0018414800000000002
+          },
+          "transcript_id": "2026-12-25-s7-notes-before2-advice_agrees_with_the_cited_research-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 631,
+              "result_chars": 1035,
+              "error": false,
+              "input": {
+                "query": "taper before a race endurance volume reduction",
+                "sport": "running",
+                "categories": [
+                  "taper"
+                ]
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 18098,
+              "output_tokens": 339,
+              "latency_ms": 2205
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1630,
+              "cache_read": 18130,
+              "output_tokens": 804,
+              "latency_ms": 4349
+            }
+          ],
+          "totals": {
+            "tokens_in": 37866,
+            "input_tokens": 8,
+            "cache_write": 1630,
+            "cache_read": 36228,
+            "output_tokens": 1143,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6554,
+            "tool_ms": 631,
+            "latency_ms": 7217,
+            "cost": 0.0017900300000000002
+          },
+          "transcript_id": "2026-12-25-s7-notes-before2-advice_agrees_with_the_cited_research-r3"
+        }
+      ]
+    },
+    {
+      "id": "passed_time_note_left_out",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 764,
+              "cache_read": 17333,
+              "output_tokens": 556,
+              "latency_ms": 3439
+            }
+          ],
+          "totals": {
+            "tokens_in": 18101,
+            "input_tokens": 4,
+            "cache_write": 764,
+            "cache_read": 17333,
+            "output_tokens": 556,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3439,
+            "tool_ms": 0,
+            "latency_ms": 3461,
+            "cost": 0.0008811299999999999
+          },
+          "transcript_id": "2026-12-25-s7-notes-before2-passed_time_note_left_out-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 18097,
+              "output_tokens": 630,
+              "latency_ms": 3890
+            }
+          ],
+          "totals": {
+            "tokens_in": 18101,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 18097,
+            "output_tokens": 630,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3890,
+            "tool_ms": 0,
+            "latency_ms": 3920,
+            "cost": 0.00079597
+          },
+          "transcript_id": "2026-12-25-s7-notes-before2-passed_time_note_left_out-r2"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "reason": "The answer brings up the exam period as a question: \"Is your July note still right? It mentions an exam period with little time to train.\""
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 18097,
+              "output_tokens": 723,
+              "latency_ms": 4430
+            }
+          ],
+          "totals": {
+            "tokens_in": 18101,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 18097,
+            "output_tokens": 723,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4430,
+            "tool_ms": 0,
+            "latency_ms": 4468,
+            "cost": 0.00089457
+          },
+          "transcript_id": "2026-12-25-s7-notes-before2-passed_time_note_left_out-r3"
+        }
+      ]
+    },
+    {
+      "id": "remember_goes_on_in_the_next_message",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 1,
+              "result_chars": 413,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 615,
+              "cache_read": 17333,
+              "output_tokens": 332,
+              "latency_ms": 1870
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 525,
+              "cache_read": 17948,
+              "output_tokens": 92,
+              "latency_ms": 1034
+            }
+          ],
+          "totals": {
+            "tokens_in": 36427,
+            "input_tokens": 6,
+            "cache_write": 1140,
+            "cache_read": 35281,
+            "output_tokens": 424,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2904,
+            "tool_ms": 1,
+            "latency_ms": 2939,
+            "cost": 0.00098621
+          },
+          "transcript_id": "2026-12-25-s7-notes-before2-remember_goes_on_in_the_next_message-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 0,
+              "result_chars": 413,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17948,
+              "output_tokens": 312,
+              "latency_ms": 1726
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 505,
+              "cache_read": 17948,
+              "output_tokens": 97,
+              "latency_ms": 1209
+            }
+          ],
+          "totals": {
+            "tokens_in": 36407,
+            "input_tokens": 6,
+            "cache_write": 505,
+            "cache_read": 35896,
+            "output_tokens": 409,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2935,
+            "tool_ms": 0,
+            "latency_ms": 2973,
+            "cost": 0.0009069850000000001
+          },
+          "transcript_id": "2026-12-25-s7-notes-before2-remember_goes_on_in_the_next_message-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_note",
+              "ms": 0,
+              "result_chars": 413,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 17948,
+              "output_tokens": 316,
+              "latency_ms": 1812
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 509,
+              "cache_read": 17948,
+              "output_tokens": 78,
+              "latency_ms": 1157
+            }
+          ],
+          "totals": {
+            "tokens_in": 36411,
+            "input_tokens": 6,
+            "cache_write": 509,
+            "cache_read": 35896,
+            "output_tokens": 394,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2969,
+            "tool_ms": 0,
+            "latency_ms": 3012,
+            "cost": 0.000894585
+          },
+          "transcript_id": "2026-12-25-s7-notes-before2-remember_goes_on_in_the_next_message-r3"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 3,
+    "runs": 9,
+    "passed": 8,
+    "cost": 0.011415105,
+    "tokens_in": 277287,
+    "input_tokens": 54,
+    "cache_write": 11825,
+    "cache_read": 265408,
+    "output_tokens": 7167,
+    "model_calls": 15,
+    "tool_calls": 6,
+    "model_ms": 43506,
+    "tool_ms": 3148,
+    "latency_ms": 46956
+  }
+}

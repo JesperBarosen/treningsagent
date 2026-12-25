@@ -56,6 +56,7 @@ STRICT_WEEKLY = 0.10
 RECENT_INJURY_DAYS = 28
 # After an illness break only what was really run counts for this long (hurts_now). An app default, not proven.
 RECENT_ILLNESS_DAYS = 14
+SHORTEST_RUN_KM = 1.5     # less room than this is no run (run_room). An app default with no source
 MAX_WEEKLY = 0.30         # the most a user can ask for: the app's own maximum
 
 
@@ -732,6 +733,68 @@ def _load_now(store, plan: dict, planned: list[dict], today: date, pain: bool = 
     strict = strict_limit(store, pain, rules, today)
     return too_long_now(plan, planned, store.sessions_since(since), pause_rows, today, rules,
                         bool(strict), hurts_now(store, strict, today))
+
+
+def run_room(store, today: date) -> dict | None:
+    """What one more run may hold on each of the next 7 days, from the limits a
+    plan has: the week that ends on that day at most the default increase (L1b)
+    above the 7 days before it (or up to 2 days earlier), or above the 28-day average when that is more,
+    and the run at most 10% longer than the longest in 30 days (L1a). Each day as
+    if no other run came first; open runs of the plan up to that day count as run.
+    None with no run in the last 30 days, or during a break. Without a run in the
+    three weeks before the last 7 days there is no week to compare with, so only L1a holds."""
+    if not hasattr(store, "sessions_since") or getattr(store, "active_pause", None) and store.active_pause():
+        return None
+    logged = [(_date(s["date"], "date"), float(s["distance_km"]), int(s["duration_min"]))
+              for s in store.sessions_since((today - timedelta(days=29)).isoformat())
+              if s["sport"] == "running" and s.get("distance_km") and _date(s["date"], "date") <= today]
+    if not logged:
+        return None
+    current = current_plan(store) if hasattr(store, "plans") else None
+    planned = [(_date(p["date"], "date"), _km(p)) for p in (store.planned_sessions(plan_id=current["id"]) if current else [])
+               if p["sport"] == "running" and _km(p) and _is_open(p, today)]
+    rules = rules_for(store)
+    step = min(rules["max_weekly_run_increase"]["value"], STRICT_WEEKLY)
+    longest = round(max(km for _, km, _ in logged) * rules["max_run_vs_longest_30d"]["value"], 1)
+
+    def ran(first: date, last: date) -> float:
+        return sum(km for day, km, _ in logged if first <= day <= last)
+
+    average = ran(today - timedelta(days=27), today) / 4
+    known = any(today - timedelta(days=27) <= day <= today - timedelta(days=7) for day, _, _ in logged)
+    days = []
+    for day in (today + timedelta(days=n) for n in range(7)):
+        room = longest
+        if known:
+            # The week before, on the best of three days: a run every other day is 3 runs in one week and 4 in the next.
+            base = max(average, *(ran(day - timedelta(days=13 + n), day - timedelta(days=7 + n)) for n in range(3)))
+            held = ran(day - timedelta(days=6), today) + sum(km for when, km in planned if when <= day)
+            room = min(longest, round(base * (1 + step) - held, 1))
+        days.append((day, room if room >= SHORTEST_RUN_KM else 0))
+    usual = sorted(logged, key=lambda r: r[1])[len(logged) // 2]
+    return {"days": days, "usual_km": usual[1], "usual_min": usual[2], "known": known, "planned": bool(planned)}
+
+
+def run_room_context(store, today: date | None = None) -> str:
+    """run_room as lines for the system prompt, so that advice about one run has
+    the same limits as a plan, and a number."""
+    today = today or clock.today()
+    found = run_room(store, today)
+    if not found:
+        return ""
+    names = {0: "today", 1: "tomorrow"}
+    days = ", ".join(f"{names.get(n) or ''}{' ' if n < 2 else ''}{day:%A} " + (f"{km:g} km" if km else "no run")
+                     for n, (day, km) in enumerate(found["days"]))
+    return ("\nOnly for when they ask about a run or you suggest one, else say nothing about it. Advice about one run has the "
+            "same limits as a plan. Worked out by the app:"
+            f"\n- the most km for one more run on each day, if no other run comes before it: {days}"
+            + ("" if found["known"] else " (from the longest run only: the log is too short for a weekly limit, so keep it easy)")
+            + f"\n- a usual run: {found['usual_km']:g} km in {found['usual_min']} min"
+            + ("\nIt is for a run on top of the plan's own; for those, go by the plan." if found["planned"] else "")
+            + "\nNever advise more than that, also when they ask for a run or a harder one. On a day with no run, say why "
+            "with the km of the last 7 days and of a usual week, never 'no room' or 'the app', offer rest or other easy "
+            "training, and name the first day that a run fits. Harder means a harder part inside a run of the usual length, not a longer run. "
+            "It is no permission to run when something hurts or they are ill.")
 
 
 def current_plan(store) -> dict | None:
