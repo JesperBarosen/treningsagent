@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { frame, LAYER_Z, progress, scrollFor, tilt } from "@/lib/landing-motion";
+import { frame, LAYER_Z, openPlace, progress, scrollFor, tilt } from "@/lib/landing-motion";
 import { hasSession } from "@/lib/supabase/session-cookie";
 import { STEPS } from "./words";
 
@@ -32,10 +32,11 @@ export function LandingMotion() {
     let staged = false;
     let screen = 1;
     let edge = 39;
+    let place: ReturnType<typeof openPlace> | undefined;
     let width = window.innerWidth;
 
     function draw() {
-      const f = frame(at, wide.matches, { edge, room: Math.min(1, width / 1280) });
+      const f = frame(at, wide.matches, { edge, room: Math.min(1, width / 1280), place });
       steps.forEach((el, i) => {
         el.style.opacity = f.steps[i].opacity.toFixed(3);
         el.style.transform = `translateY(${f.steps[i].y.toFixed(1)}px)`;
@@ -44,7 +45,7 @@ export function LandingMotion() {
       level.style.transform = `translateY(${f.level.toFixed(2)}%)`;
       phone.style.transform = `translate(${f.across.toFixed(2)}vw, ${(-f.up).toFixed(1)}px)`;
       turning.style.transform = tilt(f);
-      for (const [name, el] of Object.entries(layer)) el.style.transform = `translateZ(${(f.open * LAYER_Z[name as keyof typeof LAYER_Z]).toFixed(1)}px)`;
+      for (const [name, el] of Object.entries(layer)) el.style.transform = `translateZ(${(f.open * f.spread * LAYER_Z[name as keyof typeof LAYER_Z]).toFixed(1)}px)`;
       layer.coach.style.opacity = f.coach.toFixed(3);
       // What is wholly covered is not drawn at all.
       const show = (el: HTMLElement, on: boolean) => { el.style.visibility = on ? "visible" : "hidden"; };
@@ -68,9 +69,12 @@ export function LandingMotion() {
       if (staged && !next) next = requestAnimationFrame(follow);
     };
 
+    /** The top of the button, with a phone's own bars showing. */
+    const buttonTop = () => Math.min(window.innerHeight, document.documentElement.clientHeight) - (window.innerHeight - cta.getBoundingClientRect().top);
+
     /** Whether the text of every step has room beside the phone and the button. */
     function fits(): boolean {
-      const bottom = Math.min(window.innerHeight, document.documentElement.clientHeight) - (window.innerHeight - cta.getBoundingClientRect().top);
+      const bottom = buttonTop();
       const top = stage.getBoundingClientRect().top;
       return steps.every((el, i) => {
         const end = el.offsetTop + el.offsetHeight + top - Math.min(top, 0);
@@ -90,7 +94,10 @@ export function LandingMotion() {
       }
       screen = stage.offsetHeight;
       // The level stops under the text of the second step, not behind its last line.
-      edge = Math.max(39, ((steps[1].offsetTop + steps[1].offsetHeight + 16) / screen) * 100);
+      const under = steps[1].offsetTop + steps[1].offsetHeight + 16;
+      edge = Math.max(39, (under / screen) * 100);
+      // All the open layers have room between that text and the button.
+      place = openPlace({ width: window.innerWidth, top: under + 8, bottom: buttonTop() - 12, middle: phone.offsetTop + phone.offsetHeight / 2 });
       at = -1;
       follow();
     }
