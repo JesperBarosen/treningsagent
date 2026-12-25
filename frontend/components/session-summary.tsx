@@ -130,7 +130,7 @@ export function SummaryScene({ session, today, replaces = true, onAnother }: { s
         </div>
       </div>
       {/* In view from the start, on the colour that the level has at the bottom. */}
-      <div className="sticky bottom-0 -mx-5 -mb-[max(1.5rem,env(safe-area-inset-bottom))] bg-level-deep px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 -mx-5 -mb-[max(1.5rem,env(safe-area-inset-bottom))] bg-level-deep px-5 pt-3 md:mask-x-from-[calc(100%-1.25rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <ButtonLink href="/" className="w-full">
           Done
         </ButtonLink>

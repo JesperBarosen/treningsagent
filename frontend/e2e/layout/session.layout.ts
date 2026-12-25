@@ -338,6 +338,30 @@ test("Log, a run by finger and by keys: the first touch counts, and the focus st
   await expect.poll(() => focused(page)).not.toBe("the body");
 });
 
+for (const [width, height, zoom] of [[375, 667, 1], [320, 568, 1], [320, 300, 2]])
+  test(`Log at ${width}x${height}, text at ${zoom * 100} %: Save never covers what has the focus`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, "/log");
+    await page.addStyleTag({ content: `html { font-size: ${zoom * 100}% !important }` });
+    await page.getByRole("radio", { name: "Run", exact: true }).click();
+    await expect(page.getByLabel("Time (min)", { exact: true })).toBeAttached();
+    const covered: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press("Tab");
+      const at = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement;
+        const bar = document.querySelector('[data-testid="form-submit"]')!;
+        if (bar.contains(el)) return "end";
+        const [a, b] = [el.getBoundingClientRect(), bar.getBoundingClientRect()];
+        const name = el.getAttribute("aria-label") ?? el.id ?? el.textContent;
+        return el.closest("main") && getComputedStyle(bar).position === "sticky" && a.bottom > b.top + 1 && a.top < b.bottom ? `${name} (${Math.round(a.top)} to ${Math.round(a.bottom)}, bar at ${Math.round(b.top)})` : "";
+      });
+      if (at === "end") break;
+      if (at) covered.push(at);
+    }
+    expect(covered).toEqual([]);
+  });
+
 test("the workout: 44 px for the set's type, nothing behind it takes the focus, and it comes back to its button", async ({ page }) => {
   await open(page, "/log");
   await page.getByRole("radio", { name: "Strength" }).click();

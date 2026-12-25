@@ -32,6 +32,7 @@ import {
   type Sport,
   type Tag,
 } from "@/lib/api";
+import { keepClearOfBar } from "@/lib/keep-clear";
 import { SENSITIVE } from "@/lib/discreet";
 import { EFFORT_ENDS, effortWord } from "@/lib/effort";
 import { climbOutcome, dayLabel, formatPace, parseDay } from "@/lib/format";
@@ -117,7 +118,7 @@ const pair = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] max-[23.375rem]:grid-
 /** The session sheet's sticky bar covers the bottom of the sheet: tell the
  *  sheet, so a control that gets focus is scrolled clear of it. Measured, since
  *  the bar grows with an error and the safe area. */
-function keepClearOfBar(bar: HTMLDivElement) {
+function keepClearOfSheetBar(bar: HTMLDivElement) {
   const sheet = bar.closest("dialog");
   if (!sheet) return;
   const pad = () => {
@@ -600,7 +601,7 @@ export function SessionForm({
               the sheet's padding (session-sheet.tsx). There the error sits in the
               bar too: below the form's end it would be off screen. */}
           <div
-            ref={stickySubmit === "sheet" ? keepClearOfBar : undefined}
+            ref={stickySubmit === "sheet" ? keepClearOfSheetBar : stickySubmit ? keepClearOfBar : undefined}
             data-testid="form-submit"
             style={stickySubmit === true && keyboardInset > 0 ? ({ "--kb": `${keyboardInset}px` } as CSSProperties) : undefined}
             className={`flex gap-2 ${
@@ -608,7 +609,7 @@ export function SessionForm({
                 ? ""
                 : stickySubmit === "sheet"
                   ? "sticky bottom-0 z-10 flex-wrap -mx-4 -mb-[max(1rem,env(safe-area-inset-bottom))] bg-elevated px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6"
-                  : `sticky z-10 -mx-5 bg-canvas px-5 pt-3 pb-3 sm:-mx-6 sm:px-6 ${
+                  : `sticky z-10 data-tall:static -mx-5 bg-canvas px-5 pt-3 pb-3 sm:-mx-6 sm:px-6 ${
                       keyboardInset > 0
                         ? "bottom-[max(0px,calc(var(--kb)-var(--tab-bar-h)-env(safe-area-inset-bottom)))] md:bottom-(--kb)"
                         : "bottom-0 md:bottom-tab-bar"

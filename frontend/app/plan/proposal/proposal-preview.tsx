@@ -15,27 +15,12 @@ import { ApiError, createPlan, type PlannedSession } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
 import { todayIso } from "@/lib/format";
 import { focusMessageField } from "@/lib/message-field";
+import { keepClearOfBar } from "@/lib/keep-clear";
 import { planWeeks } from "@/lib/plan-numbers";
 import { dateRange, goalLine, weekContaining } from "@/lib/plans";
 import { parsePreview, peekPreview, reportProposalSettled, subscribePreview } from "@/lib/plan-preview";
 import { plainRules } from "@/lib/rule-words";
 import { WeekDays, WeekLead } from "../plan-weeks";
-
-/** The bar with the answers lies over the bottom of the page: a control that
- *  gets focus is scrolled clear of it. Measured, since it grows with an error. */
-function keepClearOfBar(bar: HTMLDivElement | null) {
-  const main = bar?.closest<HTMLElement>("main");
-  if (!bar || !main) return;
-  const scrollers = [main, document.documentElement];
-  const pad = () => scrollers.forEach((s) => (s.style.scrollPaddingBottom = `${bar.offsetHeight + 72}px`));
-  pad();
-  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(pad);
-  observer?.observe(bar);
-  return () => {
-    observer?.disconnect();
-    scrollers.forEach((s) => (s.style.scrollPaddingBottom = ""));
-  };
-}
 
 /** The whole proposed plan, week by week with every target (#135), before
  *  anything is saved. Accept stores it (POST /plans), Ask for something else goes
@@ -141,7 +126,7 @@ export function ProposalPreview() {
         <div
           ref={keepClearOfBar}
           data-testid="proposal-actions"
-          className="sticky bottom-0 z-10 -mx-5 mt-4 border-t border-line-strong bg-canvas px-5 py-3 sm:-mx-6 sm:px-6 md:mx-0 md:px-0"
+          className="sticky bottom-0 z-10 data-tall:static -mx-5 mt-4 border-t border-line-strong bg-canvas px-5 py-3 sm:-mx-6 sm:px-6 md:mx-0 md:px-0"
         >
           {error && (
             <p role="alert" className="mb-3 max-h-30 overflow-y-auto rounded-md bg-danger-soft px-3 py-2 text-danger">
