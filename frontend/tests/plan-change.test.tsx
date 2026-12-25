@@ -78,7 +78,7 @@ describe("a change proposal in Coach", () => {
       "LighterMake week 2 lighter: Tuesday's Easy run 40 → 30 min",
     ]);
     expect(within(card).getByText(PROPOSAL.reason)).toBeInTheDocument();
-    expect(within(card).getByText(/L2b, needs source/)).toBeInTheDocument();
+    expect(within(card).getByText(/no study gives the number yet/)).toBeInTheDocument(); // the server's "L2b, needs source"
     for (const name of ["Accept", "Review", "Not now"]) {
       expect(within(card).getByRole("button", { name })).toHaveClass("min-h-11");
     }

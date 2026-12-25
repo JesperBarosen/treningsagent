@@ -6,6 +6,7 @@ import { ApiError, type Citation, type PlanProposal } from "@/lib/api";
 import { chipFor, liveChips, onePerPaper, ruleCodes } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { dateRange, KIND_WORD, weekChip, weekVolume } from "@/lib/plans";
+import { plainRules } from "@/lib/rule-words";
 import { Logo } from "./logo";
 import { CheckIcon, PlanIcon } from "./icons";
 import { LoadNotes } from "./load-notes";
@@ -63,7 +64,7 @@ export function PlanProposalCard({
     try {
       await onAccept();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Couldn't save the plan. Try again.");
+      setError(e instanceof ApiError ? plainRules(e.message) : "Couldn't save the plan. Try again.");
       setBusy(false);
     }
   }
@@ -131,10 +132,10 @@ export function PlanProposalCard({
         </ol>
       </div>
 
-      {plan.rationale && <p className="mt-3 pl-11 text-sm">{plan.rationale}</p>}
+      {plan.rationale && <p className="mt-3 pl-11 text-sm">{plainRules(plan.rationale)}</p>}
       {proposal.short_start && (
         <p {...SENSITIVE} data-testid="short-start" className="mt-2 pl-11 text-sm text-ink-muted">
-          {proposal.short_start}
+          {plainRules(proposal.short_start)}
         </p>
       )}
       <LoadNotes

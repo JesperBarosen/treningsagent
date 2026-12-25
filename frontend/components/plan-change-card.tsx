@@ -6,6 +6,7 @@ import { ApiError, type Citation, type PlanChangeProposal } from "@/lib/api";
 import { chipFor, liveChips, sourcesFor } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { patternLine } from "@/lib/notes";
+import { plainRules } from "@/lib/rule-words";
 import { Logo } from "./logo";
 import { CheckIcon } from "./icons";
 import { LoadNotes } from "./load-notes";
@@ -61,7 +62,7 @@ export function PlanChangeCard({
         e instanceof ApiError && e.status === 409
           ? "Your plan has changed since this proposal. Ask the coach again."
           : e instanceof ApiError
-            ? e.message
+            ? plainRules(e.message)
             : "Couldn't change the plan. Try again.",
       );
       setBusy(false);
@@ -123,7 +124,7 @@ export function PlanChangeCard({
         </ul>
       )}
 
-      {proposal.reason && <p className="mt-3 pl-11 text-sm">{proposal.reason}</p>}
+      {proposal.reason && <p className="mt-3 pl-11 text-sm">{plainRules(proposal.reason)}</p>}
       {proposal.because === "pattern" && proposal.pattern && (
         <div className="mt-2 pl-11 text-sm text-ink-muted" data-testid="change-pattern">
           <p {...SENSITIVE}>{patternLine(proposal.pattern)}</p>
@@ -150,7 +151,7 @@ export function PlanChangeCard({
             const ids = sourcesFor(w, proposal.rule_sources);
             return (
               <li key={w}>
-                {w}
+                {plainRules(w)}
                 {onCite && ids.length > 0 && <SourceChips citations={ids.map((id) => chipFor(id, liveChips(proposal.rule_live)))} onOpen={onCite} />}
               </li>
             );
@@ -205,7 +206,7 @@ function ChangeLine({ change }: { change: PlanChangeProposal["changes"][number] 
       <span className="mr-2 inline-flex h-5 items-center rounded-full bg-sunken px-2 align-[1px] text-meta font-semibold text-ink-muted">
         {change.label}
       </span>
-      <span {...(HAS_NUMBERS.has(change.type) ? SENSITIVE : {})}>{change.description}</span>
+      <span {...(HAS_NUMBERS.has(change.type) ? SENSITIVE : {})}>{plainRules(change.description)}</span>
     </span>
   );
 }

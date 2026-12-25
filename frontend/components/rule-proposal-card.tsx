@@ -5,6 +5,7 @@ import Link from "@/components/app-link";
 import { ApiError, decideRuleProposal, type RuleDecision, type RuleProposal } from "@/lib/api";
 import { LIVE_GRADE_LABEL } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
+import { plainRules, ruleName } from "@/lib/rule-words";
 import { ruleSentence } from "@/lib/why-session";
 import { Button } from "./states";
 import { resetRulesCache } from "./why-session-sheet";
@@ -102,7 +103,7 @@ export function RuleProposalCard({
         e instanceof ApiError && e.status === 409
           ? "This proposal changed in the meantime. Open Plan rules to see where it stands."
           : e instanceof ApiError
-            ? e.message
+            ? plainRules(e.message)
             : "That didn't go through. Try again.",
       );
     } finally {
@@ -117,17 +118,17 @@ export function RuleProposalCard({
     : `rounded-lg border bg-surface p-4 ${open ? "border-dashed border-control" : "border-line"}`;
 
   return (
-    <section aria-label={`Plan rule ${p.code}: proposed source`} className={`min-w-0 ${box}`}>
+    <section aria-label={`${ruleName(p.code)}: proposed source`} className={`min-w-0 ${box}`}>
       <p className="text-meta font-medium text-ink-muted">
         {p.status === "approved" && p.in_use === false ? NOT_IN_USE : STATUS[p.status]}
       </p>
       <p className="mt-1 text-sm">
-        <span className="font-semibold">{p.code} </span>
-        {ruleSentence(p.text)}
+        <span className="block font-semibold">{ruleName(p.code)}</span>{" "}
+        {ruleSentence(plainRules(p.text))}
       </p>
       <p className="mt-1 text-sm text-ink-muted">
         {p.status === "approved" ? "Default: " : "Now: "}
-        {p.default_text ? ruleSentence(p.default_text) : "No number yet, so the app doesn't check this rule."}
+        {p.default_text ? ruleSentence(plainRules(p.default_text)) : "No number yet, so the app doesn't check this rule."}
       </p>
 
       <figure className="mt-3 rounded-md bg-sunken px-3 py-3">
@@ -144,7 +145,7 @@ export function RuleProposalCard({
 
       <p className="mt-3 text-sm" {...SENSITIVE}>
         <span className="font-semibold">Why: </span>
-        {p.reason}
+        {plainRules(p.reason)}
       </p>
 
       <div className="mt-1 flex flex-wrap items-center gap-x-4">

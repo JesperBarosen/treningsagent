@@ -40,7 +40,7 @@ beforeEach(() => {
 describe("the tab bar (N3)", () => {
   it("has five tabs: Today first (the start page), Plan, Coach, Sessions and You (#183)", () => {
     render(<TabBar />);
-    const tabs = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
+    const tabs = within(within(screen.getByRole("navigation", { name: "Main" })).getByRole("list")).getAllByRole("link");
     expect(tabs.map((t) => t.textContent)).toEqual(["Today", "Plan", "Coach", "Sessions", "You"]);
     expect(tabs.map((t) => t.getAttribute("href"))).toEqual(["/", "/plan", "/coach", "/sessions", "/you"]);
     for (const t of tabs) expect(t).toHaveClass("h-(--tab-bar-h)"); // 60 px tall, above 44 (tests/iphone-css.test.ts)

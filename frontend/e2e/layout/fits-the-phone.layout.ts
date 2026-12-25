@@ -153,12 +153,12 @@ test("Dashboard, every filter", async ({ page }) => {
 
 test("Plan, every week and the leave confirm", async ({ page }) => {
   await open(page, "/plan");
-  await expectFits(page, "Plan, days");
-  await page.getByRole("radio", { name: "Weeks" }).click(); // Days is the default since #184
-  await expect(page.getByRole("radiogroup", { name: "Week" })).toBeVisible();
-  await expectFits(page, "Plan");
-  await page.getByRole("radio", { name: "W12 · lighter" }).click();
-  await expectFits(page, "Plan, week 12");
+  await expect(page.getByRole("slider")).toBeVisible();
+  for (let week = 1; week <= 12; week++) {
+    await page.getByRole("slider").fill(String(week - 1));
+    await expect(page.getByRole("list", { name: `Week ${week}`, exact: true })).toBeVisible();
+    await expectFits(page, `Plan, week ${week}`);
+  }
   await page.getByRole("button", { name: "Leave plan" }).click();
   await expectFits(page, "Plan, leave confirm");
 });
@@ -544,7 +544,9 @@ test("Plan: Why this session? with its rules and a paper (#171)", async ({ page 
   await fulfil(page, "/research/rules", { rules: RULES });
   await fulfil(page, "/research/claims/*", PAPER);
   await open(page, "/plan");
-  await page.getByRole("button", { name: "Why this session? Strides" }).click();
+  await page.addStyleTag({ content: "nextjs-portal { display: none }" }); // the dev server's own badge lies over the row
+  await page.getByRole("button", { name: /Strides/ }).click();
+  await page.getByRole("dialog", { name: "Strides" }).getByRole("button", { name: "Why this session?" }).click();
   const sheet = page.getByRole("dialog", { name: "Why this session?" });
   await expect(sheet.getByText(/^Weekly running distance at most 10%/)).toBeVisible();
   await expectFits(page, "Plan, why this session");
@@ -559,7 +561,7 @@ test("Plan rules: a proposed source in the chat and in the inbox fits, 44 px but
   await open(page, "/coach");
   await page.getByLabel("Message").fill("Is 10% a week too much for me?");
   await page.getByLabel("Message").press("Enter");
-  const card = page.getByRole("region", { name: "Plan rule L1b: proposed source" });
+  const card = page.getByRole("region", { name: "Weekly running: proposed source" });
   await expect(card).toBeVisible();
   await expectFits(page, "Coach, rule proposal");
   for (const name of ["Approve", "Not now"]) {

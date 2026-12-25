@@ -103,7 +103,7 @@ describe("a plan proposal in Coach", () => {
     expect(within(card).getByText(/4 weeks · 23 Nov – 20 Dec/)).toBeInTheDocument();
     expect(within(card).getByText("0.8 sessions a week")).toBeInTheDocument();
     expect(within(card).getByText(/W4 · lighter, planned load 324/)).toBeInTheDocument();
-    expect(within(card).getByText(/L1a, P31/)).toBeInTheDocument();
+    expect(within(card).getByText(/the rule for the longest run/)).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Accept" })).toHaveClass("min-h-11");
     expect(within(card).getByRole("button", { name: "Dismiss" })).toHaveClass("min-h-11");
     expect(api.createPlan).not.toHaveBeenCalled();

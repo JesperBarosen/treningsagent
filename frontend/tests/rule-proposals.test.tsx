@@ -74,13 +74,13 @@ describe("the card in the chat", () => {
     const user = userEvent.setup();
     render(<Chat />);
     await user.type(await screen.findByLabelText("Message"), "Is 10% a week too much for me?{Enter}");
-    return { user, card: await screen.findByRole("region", { name: "Plan rule L1b: proposed source" }) };
+    return { user, card: await screen.findByRole("region", { name: "Weekly running: proposed source" }) };
   }
 
   it("shows the new rule, the rule now, the quote and the paper, and changes nothing until Approve", async () => {
     const { user, card } = await chatWithProposal();
     expect(card).toHaveTextContent("Plan rule · waiting for you");
-    expect(card).toHaveTextContent("L1b Weekly running distance at most 5% above");
+    expect(card).toHaveTextContent("Weekly running Weekly running distance at most 5% above");
     expect(card).toHaveTextContent("Now: Weekly running distance at most 10% above");
     expect(card).toHaveTextContent("“Runners who added 5% a week had fewer injuries”");
     expect(card).toHaveTextContent("Lee 2024 · Br J Sports Med · 2024 · A single trial");
@@ -107,8 +107,8 @@ describe("the card in the chat", () => {
     const { user, card } = await chatWithProposal();
     await user.click(within(card).getByRole("button", { name: "Not now" }));
     expect(api.decideRuleProposal).not.toHaveBeenCalled();
-    expect(screen.queryByRole("region", { name: "Plan rule L1b: proposed source" })).toBeNull();
-    expect(screen.getByText(/L1b source left for later/)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Weekly running: proposed source" })).toBeNull();
+    expect(screen.getByText(/Weekly running: source left for later/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Plan rules" })).toHaveAttribute("href", "/you/rules");
     api.sendChat.mockResolvedValue({ reply: "ok", history: [], conversation_id: "c1", logged_sessions: [] });
     const before = api.sendChat.mock.calls.length;
@@ -185,7 +185,7 @@ describe("the number in the quote (P20)", () => {
 
   function card(p: RuleProposal, row = false) {
     render(<RuleProposalCard proposal={p} onDecided={vi.fn()} row={row} />);
-    return screen.getByRole("region", { name: "Plan rule L1b: proposed source" });
+    return screen.getByRole("region", { name: "Weekly running: proposed source" });
   }
 
   it("marks the number with a bold mark and keeps the quote whole", () => {
@@ -213,7 +213,7 @@ describe("the number in the quote (P20)", () => {
       const { unmount } = render(
         <RuleProposalCard proposal={{ ...PROPOSAL, quote_match, quote_value: "5% increase" }} onDecided={vi.fn()} />,
       );
-      const c = screen.getByRole("region", { name: "Plan rule L1b: proposed source" });
+      const c = screen.getByRole("region", { name: "Weekly running: proposed source" });
       expect(c.querySelector("mark")).toBeNull();
       expect(c).toHaveTextContent("“Runners who added 5% a week had fewer injuries”");
       expect(c).toHaveTextContent("We did not check that.");
@@ -250,7 +250,7 @@ describe("the number in the quote (P20)", () => {
     api.getRuleProposals.mockResolvedValue({ pending: [MARKED], approved: [], decided: [] });
     api.getResearchRules.mockResolvedValue({ rules: {} });
     render(<RulesView />);
-    const c = await screen.findByRole("region", { name: "Plan rule L1b: proposed source" });
+    const c = await screen.findByRole("region", { name: "Weekly running: proposed source" });
     expect(within(c).getByText("5%").tagName).toBe("MARK");
     expect(c).toHaveTextContent("Check that the sentence says what the rule above says (5% increase)");
   });
@@ -335,7 +335,7 @@ describe("You → Plan rules", () => {
     api.getResearchRules.mockResolvedValue({ rules: {} });
     render(<RulesView />);
     const earlier = await screen.findByRole("region", { name: "Earlier" });
-    expect(earlier).toHaveTextContent("L1b Lee 2024");
+    expect(earlier).toHaveTextContent("Weekly running Lee 2024");
     expect(earlier).toHaveTextContent("Replaced");
   });
 

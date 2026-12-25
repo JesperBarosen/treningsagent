@@ -1,5 +1,6 @@
 import type { LoadAdvice, LoadLimit } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
+import { plainRules } from "@/lib/rule-words";
 
 /** What a proposed plan or change says about the weekly increase: that it is
  *  faster than the cautious default, or why it stays there. The words are the
@@ -23,12 +24,12 @@ export function LoadNotes({
     <div className={`text-sm text-ink-muted ${className}`}>
       {advice && (
         <p {...SENSITIVE} data-testid="load-advice">
-          {advice.text}
+          {plainRules(advice.text)}
         </p>
       )}
       {limit && (
         <p {...SENSITIVE} data-testid="load-limit">
-          {limit.text}
+          {plainRules(limit.text)}
         </p>
       )}
       {advice && onSlower && (

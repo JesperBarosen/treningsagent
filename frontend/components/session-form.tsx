@@ -199,11 +199,7 @@ export function SessionForm({
   // and the "Make a log form" hint waits, so it doesn't flash for users who have one.
   const [templatesLoaded, setTemplatesLoaded] = useState(false);
   const [templateId, setTemplateId] = useState<number | null>(session?.template_id ?? null);
-  const sportNow = useRef(sport);
   const isNew = session === undefined;
-  useEffect(() => {
-    sportNow.current = sport;
-  }, [sport]);
   const [values, setValues] = useState<FormValues>(session?.custom_values ?? {});
   // Workouts put aside with Save in the workout screen, offered at the top of Log.
   const [saved, setSaved] = useState<ReturnType<typeof savedWorkouts>>([]);
@@ -213,9 +209,6 @@ export function SessionForm({
       .then((r) => {
         setTemplates(r.templates);
         if (isNew) setSaved(savedWorkouts(Date.now()));
-        // Strength tapped before the log forms arrived: it becomes the workout form.
-        const form = strengthFormOf(r.templates);
-        if (form && isNew && sportNow.current === "strength") setTemplateId((id) => id ?? form.id);
       })
       .catch(() => {}) // without templates the form is the built-in one, as before
       .finally(() => {
@@ -227,6 +220,8 @@ export function SessionForm({
   const picker = templates.filter((t) => !t.archived || t.id === templateId);
   // The Strength tile: the first strength log form with exercises (the workout screen).
   const strengthForm = strengthFormOf(picker);
+  // Strength tapped before the log forms were drawn: it becomes the workout form.
+  if (isNew && strengthForm && sport === "strength" && templateId === null) setTemplateId(strengthForm.id);
   const forms = picker.filter((t) => t.id !== strengthForm?.id);
   // "Other" without a log form only for a session that already is one.
   const showOther = session?.sport === "other";

@@ -172,7 +172,7 @@ width. The body sets `font-synthesis: none`, so a missing weight is never faked.
 
 | Step | How | Size | Use |
 | --- | --- | --- | --- |
-| number | `BigNumber` | 176, 148, 72, 44 or 28px | the page's number, a section's number, a stat. It gets smaller only when the value would not fit |
+| number | `BigNumber` | 176, 148, 72, 44 or 28px (on a wide screen 290, 148, 72, 48 or 34px) | the page's number, a section's number, a stat. It gets smaller only when the value would not fit |
 | title | `BigTitle`, `text-title` | 44px, less at 320px | a page's own sentence |
 | page name | `PageHeader` | 17px, 500 | the small title in the header |
 | label | `section-label` | 14px, 600, ink | section, field and stat labels |
@@ -234,14 +234,26 @@ are in the component's own comment.
   name, the eye, and the page's own action right of the eye.
 - **Menu** (`components/nav.tsx`): five words with a line over the current one,
   fixed at the bottom of a phone, and at the top beside the logo from 768px.
-  Pages stay one column on a wide screen.
+  Pages stay one column on a wide screen, except the two below.
+- **Two columns** (`two-columns.tsx`): Today, Plan and a proposed plan, from 1024px.
+  What leads, and the actions, on the left; the list of days on the right.
+- **Avatar** (`avatar.tsx`): the way from Today to You, with the first letter of the
+  name, or a person when there is none. Not in the demo, which has no You.
 - **Big number and big title** (`components/big-number.tsx`), **section**
   (`line-section.tsx`: label left of short content, above wide content) and **day
-  line** (`day-line.tsx`).
+  line** (`day-line.tsx`). A day without a session is a line too, and says "Rest".
+  Only today's line is taller.
+- **A planned session's sheet** (`planned-sheet.tsx`): Start, Log this, Why this
+  session and Ask the coach. A day line and Coming up open it, so a line has no
+  buttons of its own.
+- **Words for the plan rules** (`lib/rule-words.ts`): all text from the server that
+  can name a rule goes through `plainRules` or `ruleName`
+  (`tests/rule-codes.test.tsx`).
 - **Sport marks** (`sport-mark.tsx`): circle run, square climb, diamond strength,
   small dot other. Filled is done, an outline is planned.
 - **Bars** (`bars.tsx`): only the chosen bar has a colour, with its number above.
-  A dashed outline is what the plan has.
+  A dashed outline is what the plan has. Without `onChoose` they are a picture
+  beside a number.
 - **Dark moments** (`moment.tsx`): Live, Effort and Summary are dark in both
   modes, with a level in the palette's running colour. The level only repeats
   what a number on the page says.
@@ -322,7 +334,8 @@ removed set fades where the finger left it.
   under the chosen one, for which view of a page to show.
 - **Filter chips** (`components/chip-row.tsx`): outlined, the chosen one filled, in
   a row that scrolls sideways.
-- **Slider** (`components/dot-slider.tsx`): 1 to 10 on ten dots, for effort.
+- **Slider** (`components/dot-slider.tsx`): 1 to 10 on ten dots for effort, 0 to 10
+  for pain. It has no knob until it is answered.
 - **Stepper** (`components/stepper.tsx`): 56px − and + around a number, for a small
   number, instead of a native select.
 - **Row menu** (`components/row-menu.tsx`): a row's "⋯" with its less frequent
@@ -331,6 +344,8 @@ removed set fades where the finger left it.
 
 ## Status and data
 
+- An answer to a proposal stays in view: Accept stands in a bar at the bottom of
+  the page while the plan scrolls (`e2e/layout/every-day.layout.ts`).
 - Missed, skipped or paused training, and climbs that were not sent, are grey,
   never red.
 - A dashed edge means not done or not decided yet: a planned session in the

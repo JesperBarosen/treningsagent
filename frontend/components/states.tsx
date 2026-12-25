@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import Link from "@/components/app-link";
 import { API_URL } from "@/lib/api";
 import { OfflineIcon, RefreshIcon } from "./icons";
 
@@ -89,6 +90,8 @@ const LOOK = {
   danger: "rounded-md px-3 text-base font-medium text-danger underline decoration-1 underline-offset-[5px] disabled:opacity-40",
 };
 
+const BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 transition";
+
 /** Three weights (DESIGN.md, "Inputs and controls"): one main action a screen (56 px, filled),
  *  an outlined second one (48 px), and the rest as underlined text (44 px). */
 export function Button({
@@ -103,8 +106,17 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex min-h-11 items-center justify-center gap-2 transition ${LOOK[variant]} ${className}`}
+      className={`${BUTTON} ${LOOK[variant]} ${className}`}
       {...props}
     />
   );
+}
+
+/** The same three weights on something that goes to another page. */
+export function ButtonLink({
+  variant = "primary",
+  className = "",
+  ...props
+}: ComponentProps<typeof Link> & { variant?: Exclude<keyof typeof LOOK, "danger"> }) {
+  return <Link className={`${BUTTON} text-center ${LOOK[variant]} ${className}`} {...props} />;
 }

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { NOT_IN_USE, RuleProposalCard } from "@/components/rule-proposal-card";
 import { ErrorState, Skeleton } from "@/components/states";
 import { ApiError, getResearchRules, getRuleProposals, type RuleProposal, type RuleSources } from "@/lib/api";
+import { plainRules, ruleName } from "@/lib/rule-words";
 import { ruleSentence } from "@/lib/why-session";
 
 type Inbox = { pending: RuleProposal[]; approved: RuleProposal[]; decided: RuleProposal[] };
@@ -124,8 +125,8 @@ export function RulesView() {
               <ul className="mt-2 divide-y divide-line border-y border-line">
                 {Object.entries(rules).map(([code, r]) => (
                   <li key={code} className="py-3 text-sm">
-                    <span className="font-semibold">{code} </span>
-                    {ruleSentence(r.text)}
+                    <span className="block font-semibold">{ruleName(code)}</span>{" "}
+                    {ruleSentence(plainRules(r.text))}
                     <span className="mt-1 block text-meta text-ink-muted">
                       {r.live?.length
                         ? `Source you approved: ${r.live.map((s) => s.cite).join(", ")}`
@@ -146,7 +147,7 @@ export function RulesView() {
                 {inbox.decided.map((p) => (
                   <li key={p.id} className="flex min-h-12 items-center gap-3 text-sm">
                     <span className="line-clamp-2 min-w-0 flex-1">
-                      <span className="font-semibold">{p.code}</span> {p.cite}
+                      <span className="font-semibold">{ruleName(p.code)}</span> {p.cite}
                     </span>
                     <span className="text-right text-ink-muted">
                       {p.status === "approved" ? NOT_IN_USE : DECIDED[p.status]}

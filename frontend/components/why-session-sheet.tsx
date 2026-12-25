@@ -6,9 +6,9 @@ import { approvedChip, chipFor, onePerPaper } from "@/lib/citations";
 import { isDemo } from "@/lib/demo/mode";
 import { SENSITIVE } from "@/lib/discreet";
 import { fullDate } from "@/lib/format";
+import { plainRules } from "@/lib/rule-words";
 import { ruleSentence, whySession } from "@/lib/why-session";
 import { BottomSheet } from "./bottom-sheet";
-import { InfoIcon } from "./icons";
 import { LivePaperDetails, PaperDetails, SourceChips } from "./paper-sheet";
 import { Button } from "./states";
 
@@ -113,7 +113,7 @@ export function WhySessionSheet({
               <ul className="mt-2 space-y-3">
                 {shown.map((rule) => (
                   <li key={rule.code} className="text-sm">
-                    {ruleSentence(rule.text)}
+                    {ruleSentence(plainRules(rule.text))}
                     <SourceChips
                       citations={onePerPaper(rule.sources).map((id) => chipFor(id, (rule.live ?? []).map(approvedChip)))}
                       onOpen={setPaper}
@@ -127,21 +127,5 @@ export function WhySessionSheet({
         </div>
       )}
     </BottomSheet>
-  );
-}
-
-/** The session's title as a button that opens "Why this session?" (#171),
- *  with a small info mark so it reads as something to tap. */
-export function WhyTitle({ s, onWhy }: { s: PlannedSession; onWhy: (s: PlannedSession) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onWhy(s)}
-      aria-label={`Why this session? ${s.title}`}
-      className="relative text-left before:absolute before:inset-x-0 before:-inset-y-2.5"
-    >
-      {s.title}
-      <InfoIcon size={15} className="ml-1 inline align-[-0.125em] text-ink-muted" />
-    </button>
   );
 }

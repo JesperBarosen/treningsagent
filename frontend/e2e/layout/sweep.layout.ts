@@ -2,18 +2,17 @@ import { readdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { PALETTE_IDS } from "@/lib/palettes";
 import { mockApi } from "../mock-api";
+import { EVERY_DAY_STATES, type PageState } from "./every-day-states";
 import { sessionCookie } from "./mock-auth";
 import { faults } from "./sweep";
 
 // The sweep over the pages (e2e/layout/sweep.ts says what it finds). A branch
 // that restyles a page moves it from LATER to PAGES. A limit is never lowered.
 
-const PAGES = ["/", "/sign-in", "/you", "/log"];
+const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break"];
 
 /** Not in the new design yet, with the branch that moves each one up. */
 const LATER: Record<string, string> = {
-  "/plan": "feat/design-every-day",
-  "/plan/proposal": "feat/design-every-day",
   "/coach": "feat/design-coach",
   "/session": "feat/design-session",
   "/sessions": "feat/design-rest",
@@ -43,7 +42,8 @@ test.beforeEach(({}, info) => {
 
 /** /log shows only its tiles until a sport is chosen: the fields, the effort slider and the button come then.
  *  Strength opens the workout screen over the page: it joins with feat/design-session. */
-const STATES: Record<string, { name: string; reach: (page: Page) => Promise<void> }[]> = {
+const STATES: Record<string, PageState[]> = {
+  ...Object.fromEntries(Object.entries(EVERY_DAY_STATES).map(([path, states]) => [path, states.filter((s) => !s.overlay)])),
   "/log": ["Run", "Climb"].map((sport) => ({
     name: sport,
     reach: async (page) => {
@@ -53,12 +53,13 @@ const STATES: Record<string, { name: string; reach: (page: Page) => Promise<void
   })),
 };
 
-async function open(page: Page, path: string, baseURL: string) {
+async function open(page: Page, path: string, baseURL: string, before?: PageState["before"]) {
   if (path !== "/sign-in") {
     const { name, value } = sessionCookie();
     await page.context().addCookies([{ name, value, url: baseURL }]);
   }
   await mockApi(page);
+  await before?.(page);
   await page.goto(path);
   await expect(page).toHaveURL(new RegExp(`${path}$`));
   await page.waitForLoadState("networkidle");
@@ -67,7 +68,7 @@ async function open(page: Page, path: string, baseURL: string) {
 for (const { path, state } of PAGES.flatMap((path) => [{ path, state: undefined }, ...(STATES[path] ?? []).map((state) => ({ path, state }))])) {
   const name = state ? `${path}, ${state.name}` : path;
   test(`${name}: contrast, targets, width and the menu`, async ({ page, baseURL }) => {
-    await open(page, path, baseURL!);
+    await open(page, path, baseURL!, state?.before);
     await state?.reach(page);
     for (const width of WIDTHS) {
       for (const colorScheme of THEMES) {

@@ -23,7 +23,9 @@ export type Bar = {
  *  colour. A tap or the arrow keys choose; under the bars lies one real range
  *  input, so a phone's finger and a screen reader get a control they know, and
  *  the target is the whole column, also with twelve bars. Grey bars are quiet on
- *  purpose: the number, the label and the line under it say the same. */
+ *  purpose: the number, the label and the line under it say the same.
+ *  Without `onChoose` they are a picture beside a number, with the same table for
+ *  a screen reader. */
 export function Bars({
   label,
   bars,
@@ -39,7 +41,8 @@ export function Bars({
   bars: Bar[];
   /** Index of the chosen bar. */
   chosen: number;
-  onChoose: (index: number) => void;
+  /** Left out: the bars only show, and nothing can be tapped. */
+  onChoose?: (index: number) => void;
   unit: string;
   sport?: "running" | "climbing";
   /** The size of the number above; null when the page shows it itself. */
@@ -56,6 +59,7 @@ export function Bars({
   const onlyPlanned = (b: Bar) => !b.value && !!b.plan;
   const amount = (b: Bar) =>
     onlyPlanned(b) ? `${b.plan!.text} ${unit}, planned` : `${b.text} ${unit}${b.plan ? `, of ${b.plan.text} planned` : ""}`;
+  const labels = Boolean(onChoose) || bars.some((b) => b.label);
   const [edge, fill] = sport === "running" ? ["border-run", "bg-run"] : ["border-climb", "bg-climb"];
   return (
     <div {...REVEAL_UNIT} className="relative">
@@ -75,14 +79,16 @@ export function Bars({
                   )}
                   <div className={`absolute inset-x-0 bottom-0 ${b.plan ? "" : "rounded-t-sm"} ${on ? fill : "bg-bar"}`} style={{ height: tall(b.value) }} />
                 </div>
-                <div className={`flex min-h-7 items-center justify-center border-t-[3px] text-sm whitespace-nowrap ${on ? "border-ink font-semibold text-ink" : "border-line text-ink-muted"}`}>
-                  {b.label}
-                </div>
+                {labels && (
+                  <div className={`flex min-h-7 items-center justify-center border-t-[3px] text-sm whitespace-nowrap ${on ? "border-ink font-semibold text-ink" : "border-line text-ink-muted"}`}>
+                    {b.label}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
-        <input
+        {onChoose && <input
           type="range"
           aria-label={label}
           aria-valuetext={`${now.name}: ${amount(now)}`}
@@ -104,7 +110,7 @@ export function Bars({
             if (i !== null && i !== at) onChoose(i);
           }}
           className="absolute inset-0 h-full min-h-11 w-full cursor-pointer touch-pan-y opacity-0"
-        />
+        />}
       </div>
       {/* In a box: a table itself ignores the 1 px of sr-only and makes the page longer. */}
       <div className="sr-only">

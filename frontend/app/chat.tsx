@@ -98,6 +98,7 @@ import { sessionSummary, todayIso } from "@/lib/format";
 import { hasOpenProposal, pendingIn, pendingLabel } from "@/lib/coach-pending";
 import { coachQuestion, logoSize, todayPlan } from "@/lib/today";
 import { Markdown } from "@/lib/markdown";
+import { ruleName } from "@/lib/rule-words";
 import { SessionSheet } from "./sessions/session-sheet";
 
 export { carryOver, withoutErrors };
@@ -1403,10 +1404,10 @@ function Message({
       })}
       {item.ruleProposals?.map(({ key, proposal, closed, settled }) =>
         settled ? (
-          <Answered key={key} what="rule source" label={`${proposal.code}: ${proposal.cite}`} />
+          <Answered key={key} what="rule source" label={`${ruleName(proposal.code)}: ${proposal.cite}`} />
         ) : closed ? (
           <p key={key} className="min-w-0 text-sm text-ink-muted">
-            {proposal.code} source left for later.{" "}
+            {ruleName(proposal.code)}: source left for later.{" "}
             <Link href="/you/rules" className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline">
               Plan rules
             </Link>

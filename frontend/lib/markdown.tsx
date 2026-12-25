@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { splitCitations, stripCitations } from "./citations";
+import { plainRules } from "./rule-words";
 
 // A tiny renderer for the subset of Markdown the agent writes: paragraphs,
 // "-"/"*"/"1." lists, "#" headings and **bold**. It builds React elements
@@ -62,9 +63,10 @@ export function parseBlocks(text: string): Block[] {
 }
 
 export function Markdown({ text, cite }: { text: string; cite?: Cite }) {
+  // The coach may name a plan rule by its code; on the screen it is in words.
   return (
     <div className="space-y-2">
-      {parseBlocks(text).map((b, i) => {
+      {parseBlocks(plainRules(text)).map((b, i) => {
         if (b.kind === "h") {
           return (
             <p key={i} className="font-display font-semibold">

@@ -5,7 +5,6 @@
 // responsive classes: nothing between the break control and the page is hidden
 // from md.
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Pause } from "@/lib/api";
 
@@ -72,10 +71,9 @@ describe("breaks at desktop width", () => {
   it("You renders the break control, not hidden from md", async () => {
     render(<YouView />);
     const section = screen.getByRole("region", { name: "A break from training" });
-    const start = await within(section).findByRole("button", { name: "Take a break" });
+    const start = await within(section).findByRole("link", { name: "Take a break" });
     expect(hiddenOnDesktop(start)).toBe(false);
-    await userEvent.setup().click(start); // opens the form to start one
-    expect(within(section).queryByRole("button", { name: "Take a break" })).toBeNull();
+    expect(start).toHaveAttribute("href", "/you/break");
   });
 
   it("shows an active break on You, so it can be ended at desktop width", async () => {
@@ -86,10 +84,10 @@ describe("breaks at desktop width", () => {
     expect(hiddenOnDesktop(end)).toBe(false);
   });
 
-  it("Account links to the break on You instead of showing the control twice", () => {
+  it("Account links to the break instead of showing the control twice", () => {
     render(<AccountPage />);
     const section = screen.getByRole("region", { name: "A break from training" });
-    expect(within(section).getByRole("link", { name: /break on You/ })).toHaveAttribute("href", "/you");
+    expect(within(section).getByRole("link", { name: /Start or end a break/ })).toHaveAttribute("href", "/you/break");
     expect(within(section).queryByRole("button", { name: "Take a break" })).toBeNull();
   });
 });

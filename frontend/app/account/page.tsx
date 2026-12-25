@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Account" };
 const section = "border-t border-line py-4";
 
 /** Account (restyled in fix/you-subpages-style): sections under small labels
- *  with dividers, no cards. The break lives on You only; here it is a link. */
+ *  with dividers, no cards. The break has a page of its own; here it is a link. */
 export default function AccountPage() {
   return (
     <div className="mx-auto max-w-content pb-12">
@@ -32,9 +32,9 @@ export default function AccountPage() {
         <h2 id="break-link-title" className="section-label">
           A break from training
         </h2>
-        <Link href="/you" className="mt-2 flex min-h-14 items-center gap-4">
+        <Link href="/you/break" className="mt-2 flex min-h-14 items-center gap-4">
           <PauseIcon size={20} className="shrink-0 text-ink-muted" />
-          <span className="flex-1 font-medium">Start or end a break on You</span>
+          <span className="flex-1 font-medium">Start or end a break</span>
           <ChevronIcon size={18} className="text-ink-muted" />
         </Link>
       </section>

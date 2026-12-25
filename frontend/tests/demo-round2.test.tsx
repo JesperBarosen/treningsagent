@@ -133,7 +133,7 @@ describe("D17: the coach questions a demo page suggests", () => {
 
 describe("D17: Today's sheets", () => {
   beforeEach(() => vi.resetModules()); // the tests above left the plan
-  it.each([/planned.*Details/i, /Week load/, /to go|goal/i])("%s offers no coach question that has no recorded answer", async (name) => {
+  it.each([/^Fri|^Sat|^Sun|^Mon|^Tue|^Wed|^Thu/, /Week load/, /days left/])("%s offers no coach question that has no recorded answer", async (name) => {
     const { default: TodayPage } = await import("@/app/demo/page");
     render(<TodayPage />);
     await userEvent.click((await screen.findAllByRole("button", { name }))[0]);

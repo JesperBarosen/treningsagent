@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Plan, PlanProposal } from "@/lib/api";
@@ -123,8 +123,10 @@ describe("the proposal preview (/plan/proposal)", () => {
     expect(screen.getByText(/Based on what you said/)).toHaveTextContent("I have sore calves");
     const week1 = screen.getByRole("list", { name: "Week 1" });
     expect(within(week1).getByText("Tempo run")).toBeInTheDocument();
-    expect(within(week1).getByText(/20 min at tempo effort between 10 min easy/)).toHaveAttribute("data-sensitive");
-    await userEvent.click(screen.getByRole("radio", { name: "W2" }));
+    await userEvent.click(within(week1).getByRole("button", { name: /Tempo run/ }));
+    expect(within(screen.getByRole("dialog", { name: "Tempo run" })).getByText(/20 min at tempo effort between 10 min easy/)).toHaveAttribute("data-sensitive");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "1" } });
     expect(within(screen.getByRole("list", { name: "Week 2" })).getByText("Easy run")).toBeInTheDocument();
     expect(api.createPlan).not.toHaveBeenCalled();
   });
@@ -134,7 +136,7 @@ describe("the proposal preview (/plan/proposal)", () => {
     preview.handProposalToPreview(REF, PROPOSAL);
     const { unmount } = render(<ProposalPreview />);
     expect(within(screen.getByRole("list", { name: "Week 1" })).getByText("Tempo run")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /W1/ })).toHaveAccessibleName(/this week/);
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", expect.stringContaining("week 1, this week"));
     unmount();
 
     setToday(2026, 12, 2); // in week 2

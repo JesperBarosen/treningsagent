@@ -9,7 +9,6 @@ import {
   dayMonth,
   daysUntil,
   doneInput,
-  heroStats,
   logoSize,
   sessionPhrase,
   todayPlan,
@@ -17,9 +16,10 @@ import {
   weekLoad,
   weekStrip,
 } from "@/lib/today";
-import { ratio, MODES, tokens } from "./token-utils";
+import { sessionFacts } from "@/lib/plan-numbers";
 
-// The Today screen (#183, docs/design/redesign-2026-11-30/Home.dc.html).
+// The Today screen (docs/sessions/okt-8.md, feat/design-every-day). What its number
+// is on each kind of day: today-number.test.tsx.
 
 const meta = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock("@/lib/supabase/client", () => ({
@@ -136,6 +136,8 @@ describe("Today's rules", () => {
     expect(strip[0].today).toBe(true);
     expect(strip[1].sport).toBe("climbing");
     expect(strip[4].look).toBe("rest"); // a skipped session doesn't count as planned
+    expect(strip[0].marks).toEqual([{ sport: "running", done: false }]);
+    expect(strip[2].marks).toEqual([{ sport: "climbing", done: true }]);
   });
 
   it("names what today holds: a session, rest, done, paused, not started, or no plan", () => {
@@ -149,9 +151,10 @@ describe("Today's rules", () => {
   });
 
   it("shows only the numbers the target has", () => {
-    expect(heroStats(EASY).map((s) => s.label)).toEqual(["distance", "minutes", "effort"]);
-    expect(heroStats(planned({ date: TODAY, title: "Bouldering", target: { duration_min: 90 } }))).toEqual([
-      { value: "90", label: "minutes" },
+    expect(sessionFacts(EASY).map((s) => s.label)).toEqual(["minutes", "per km", "effort"]);
+    expect(sessionFacts(planned({ date: TODAY, title: "Easy run", target: { distance_km: 6 } }))).toEqual([]);
+    expect(sessionFacts(planned({ date: TODAY, sport: "climbing", title: "Bouldering", target: { duration_min: 90, effort: 7 } }))).toEqual([
+      { value: "7", label: "effort" },
     ]);
   });
 
@@ -185,25 +188,7 @@ describe("Today's rules", () => {
   });
 });
 
-describe("the week strip's colours", () => {
-  /** `share` % of `a` mixed with `b` in sRGB, as CSS color-mix does. */
-  const mix = (a: string, b: string, share: number) =>
-    `#${[1, 3, 5]
-      .map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)))
-      .map((c) => c.toString(16).padStart(2, "0"))
-      .join("")}`;
-
-  it("keep the day number (ink) at 4.5:1 or more on planned and done chips, every sport and theme", () => {
-    for (const selector of MODES) {
-      const t = tokens(selector);
-      for (const sport of ["chart-run", "chart-climb", "chart-strength", "chart-other"]) {
-        for (const share of [0.18, 0.35]) {
-          expect(ratio(t.ink, mix(t[sport], t.surface, share)), `${sport} ${share} in ${selector}`).toBeGreaterThanOrEqual(4.5);
-        }
-      }
-    }
-  });
-
+describe("the colours", () => {
   it("put no colour values in the Today view: tokens only", () => {
     const source = readFileSync(join(__dirname, "..", "app", "today", "today-view.tsx"), "utf8");
     expect(source).not.toMatch(/["'`(\s]#[0-9a-f]{6}\b/i); // a six-digit hex; "#183" in a comment is an issue
@@ -241,43 +226,32 @@ describe("the Today screen", () => {
 
   it("shows no streak while no week has counted", async () => {
     render(<TodayView />);
-    await screen.findByRole("heading", { level: 1, name: "30 November" });
+    await screen.findByRole("heading", { level: 1, name: "Easy run" });
     expect(screen.queryByTestId("today-streak")).toBeNull();
   });
 
-  it("leads with the date, no greeting, and the hero as the one card", async () => {
+  it("leads with what the day is, no greeting and no card", async () => {
     render(<TodayView />);
-    expect(await screen.findByRole("heading", { level: 1, name: "30 November" })).toBeInTheDocument();
-    expect(screen.getByText("Monday")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Easy run" })).toBeInTheDocument();
+    expect(screen.getByText("km, Monday 30 November")).toBeInTheDocument();
     expect(screen.queryByText(/Morning|Afternoon|Evening|Ada/)).toBeNull();
-    const hero = screen.getByRole("region", { name: "Easy run" });
-    // The one card: the only rounded-lg block, on elevated, flat (no glow, no border).
-    const cards = [...document.querySelectorAll(".rounded-lg")].filter((e) => !e.closest("[role=dialog]"));
-    expect(cards).toHaveLength(1); // the sheet, closed but mounted, is not on the page
-    expect(hero).toHaveClass("rounded-lg", "bg-elevated");
-    expect(hero.className).not.toMatch(/border|shadow/);
+    expect([...document.querySelectorAll(".rounded-lg")].filter((e) => !e.closest("[role=dialog]"))).toHaveLength(0);
   });
 
-  it("shows today's session with its numbers, this week, and the goal and the load as one line of two stats", async () => {
+  it("shows today's session, this week, and the goal and the load under them", async () => {
     render(<TodayView />);
-    const hero = await screen.findByRole("region", { name: "Easy run" });
-    expect(within(hero).getByText("Conversational pace, keep it relaxed")).toBeInTheDocument();
-    expect(within(hero).getByText("6 km")).toBeInTheDocument();
-    expect(within(hero).getByText("35")).toBeInTheDocument();
+    const facts = await screen.findByRole("region", { name: "Today" });
+    expect(facts).toHaveTextContent("Conversational pace, keep it relaxed");
+    expect(facts).toHaveTextContent("35 minutes");
     const week = screen.getByRole("region", { name: "This week" });
     expect(within(week).getByRole("listitem", { current: "date" })).toHaveAccessibleName("Mon 30, today: running, planned");
-    const goal = screen.getByRole("button", { name: /7–15 km at 5:30 \/km/ });
-    expect(goal).toHaveTextContent("20 days");
-    const load = screen.getByRole("button", { name: /Week load/ });
-    expect(load).toHaveTextContent("210 / 1,450");
-    // Not two cards: two halves of one line with a divider between them.
-    expect(goal.parentElement).toBe(load.parentElement);
-    expect(goal.parentElement).toHaveClass("divide-x");
-    expect(goal.className).not.toMatch(/rounded|bg-/);
+    expect(within(week).getByRole("listitem", { current: "date" }).querySelector('[data-mark="circle"]')).not.toHaveAttribute("data-done");
+    expect(screen.getByRole("button", { name: /7–15 km at 5:30 \/km/ })).toHaveTextContent("20 days left, Sunday 20 December");
+    expect(screen.getByRole("button", { name: /Week load/ })).toHaveTextContent("210 of 1,450 planned");
     expect(screen.getByRole("link", { name: "Log a session" })).toHaveAttribute("href", "/log");
   });
 
-  it("has last week's review as a row under the hero, moved here from Coach", async () => {
+  it("has last week's review as a row, with Look back and Skip", async () => {
     render(<TodayView />);
     const row = await screen.findByRole("region", { name: /Your week, 23/ });
     expect(row).toHaveTextContent("3 sessions · load 900");
@@ -294,16 +268,16 @@ describe("the Today screen", () => {
     expect(parseHandedPlanned(peekPlannedForForm())).toBeNull();
   });
 
-  it("the done button logs it from the plan's target, linked to the planned session, with Undo", async () => {
+  it("Mark as done logs it from the plan's target, linked to the planned session, with Undo", async () => {
     const user = userEvent.setup({ advanceTimers: () => {} });
     api.createSession.mockResolvedValue({ id: 77 });
     render(<TodayView />);
-    const done = await screen.findByRole("button", { name: "Log Easy run as done" });
-    expect(done).toHaveClass("size-14"); // 56 px
+    const done = await screen.findByRole("button", { name: "Mark Easy run as done" });
+    expect(done).toHaveClass("min-h-11");
     api.getPlans.mockResolvedValue({ current: makePlan([{ ...EASY, state: "done" }]), plans: [] });
     await user.click(done);
     expect(api.createSession).toHaveBeenCalledWith(expect.objectContaining({ planned_id: 11, duration_min: 35, effort: 4 }));
-    expect(await screen.findByRole("heading", { name: "Done for today" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Easy run, done" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Logged Easy run as done.");
 
     api.getPlans.mockResolvedValue({ current: PLAN, plans: [] });
@@ -315,7 +289,7 @@ describe("the Today screen", () => {
   it("says a rest day kindly, and offers the coach when there is no plan", async () => {
     api.getPlans.mockResolvedValue({ current: makePlan([]), plans: [] });
     const { unmount } = render(<TodayView />);
-    expect(await screen.findByRole("heading", { name: "Rest day" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Monday 30 November, rest" })).toBeInTheDocument();
     expect(screen.getByText(/Recovery counts too/)).toBeInTheDocument();
     unmount();
 
@@ -350,38 +324,38 @@ describe("the Today screen", () => {
 
   it("fades in once (150 ms) on first load, with no staggered pop-in and no replay", async () => {
     render(<TodayView />);
-    const head = await screen.findByRole("heading", { level: 1, name: "30 November" });
+    const head = await screen.findByRole("heading", { level: 1, name: "Easy run" });
     const fading = document.querySelectorAll(".animate-fade");
     expect(fading).toHaveLength(1);
     expect(fading[0]).toHaveClass("motion-reduce:animate-none");
     expect(document.querySelector(".animate-pop, [style*='animation-delay']")).toBeNull();
     act(() => void window.dispatchEvent(new Event("treningsagent:today-replay")));
-    expect(screen.getByRole("heading", { level: 1, name: "30 November" })).toBe(head); // nothing remounts
+    expect(screen.getByRole("heading", { level: 1, name: "Easy run" })).toBe(head); // nothing remounts
   });
 
   it("ticks a done session with the one short check animation", async () => {
     api.getPlans.mockResolvedValue({ current: makePlan([{ ...EASY, state: "done" }]), plans: [] });
     render(<TodayView />);
-    const done = await screen.findByRole("region", { name: "Done for today" });
+    const done = await screen.findByRole("heading", { level: 1, name: "Easy run, done" });
     expect(done.querySelector(".animate-check")).toHaveClass("motion-reduce:animate-none");
   });
 
-  it("opens a sheet from the hero: page behind dimmed and inert, focus inside, Escape closes and returns focus", async () => {
+  it("opens a session from Coming up: page behind dimmed and inert, focus inside, Escape closes and returns focus", async () => {
     const user = userEvent.setup({ advanceTimers: () => {} });
     render(<TodayView />);
-    const opener = await screen.findByRole("button", { name: /Today · planned/ });
+    const opener = await screen.findByRole("button", { name: /Bouldering/ });
     await user.click(opener);
-    const sheet = screen.getByRole("dialog", { name: "Easy run" });
+    const sheet = screen.getByRole("dialog", { name: "Bouldering" });
     expect(sheet).toHaveAttribute("aria-modal", "true");
-    expect(within(sheet).getByText("Mon 30 Nov · planned")).toBeInTheDocument();
+    expect(within(sheet).getByText("Tue 1 Dec · planned")).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "Close" })).toHaveFocus();
-    expect(within(sheet).getByRole("button", { name: "Start session" })).toBeInTheDocument();
+    expect(within(sheet).queryByRole("button", { name: "Start session" })).toBeNull(); // only today's can start
     const behind = opener.closest("[inert]");
     expect(behind).toHaveClass("opacity-40", "scale-[0.96]");
     expect(behind?.className).not.toMatch(/blur/);
 
     // Tab stays inside: from the last item back to the first.
-    within(sheet).getByRole("button", { name: "Start session" }).focus();
+    within(sheet).getByRole("link", { name: "Ask the coach" }).focus();
     await user.tab();
     expect(within(sheet).getByRole("button", { name: "Close" })).toHaveFocus();
 
@@ -390,14 +364,17 @@ describe("the Today screen", () => {
     expect(opener).toHaveFocus();
   });
 
-  it("goes from the session sheet to Why this session?, which takes over the screen (#171)", async () => {
+  it("opens Why this session? for today's, and from a coming session's sheet (#171)", async () => {
     const user = userEvent.setup({ advanceTimers: () => {} });
     render(<TodayView />);
-    await user.click(await screen.findByRole("button", { name: /Today · planned/ }));
-    await user.click(within(screen.getByRole("dialog", { name: "Easy run" })).getByRole("button", { name: "Why this session?" }));
+    await user.click(await screen.findByRole("button", { name: "Why this session?" }));
+    expect(within(screen.getByRole("dialog", { name: "Why this session?" })).getByText("Easy run")).toBeInTheDocument();
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: /Bouldering/ }));
+    await user.click(within(screen.getByRole("dialog", { name: "Bouldering" })).getByRole("button", { name: "Why this session?" }));
     const why = screen.getByRole("dialog", { name: "Why this session?" });
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    expect(within(why).getByText("Easy run")).toBeInTheDocument();
+    expect(within(why).getByText("Bouldering")).toBeInTheDocument();
     await user.click(within(why).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -417,7 +394,7 @@ describe("the Today screen", () => {
     const load = screen.getByRole("dialog", { name: "Week load" });
     expect(load).toHaveTextContent("Done210");
     expect(load).toHaveTextContent("Planned1,450");
-    await user.click(screen.getByTestId("sheet-backdrop"));
+    await user.click(load.previousElementSibling!); // the dimmed page behind this sheet
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

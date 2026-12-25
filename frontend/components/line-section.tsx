@@ -20,7 +20,7 @@ export function LineSection({
 }) {
   const id = useId();
   const heading = (
-    <h2 id={id} className="section-label">
+    <h2 id={id} className="section-label min-w-0 [overflow-wrap:anywhere]">
       {label}
     </h2>
   );

@@ -4,7 +4,7 @@ import { stepAt } from "@/lib/pick";
 
 const FIRST_KEYS = ["Home", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp", "Enter", " "];
 
-/** A number from 1 to 10 on a line of dots (effort). A real range input lies on
+/** A number from 1 to 10, or 0 to 10, on a line of dots (effort, pain). A real range input lies on
  *  top, unseen: it takes the drag, the arrow keys and the screen reader. With no
  *  answer yet (`value` null) the line has no knob, and the first tap or key sets it. */
 export function DotSlider({
@@ -26,8 +26,8 @@ export function DotSlider({
   max?: number;
   /** The value in words, for a screen reader: "6 of 10, hard". */
   valueText?: string;
-  /** The words under the two ends: ["Very easy", "Max"]. */
-  ends?: [string, string];
+  /** The words under the two ends, or the ends and the middle: ["Very easy", "Max"]. */
+  ends?: [string, string] | [string, string, string];
 }) {
   const count = max - min + 1;
   const dots = Array.from({ length: count }, (_, i) => min + i);
@@ -78,9 +78,10 @@ export function DotSlider({
         />
       </div>
       {ends && (
-        <div className="flex justify-between gap-3 text-meta text-ink-muted" aria-hidden="true">
-          <span>{ends[0]}</span>
-          <span>{ends[1]}</span>
+        <div className="mt-2 flex justify-between gap-3 text-meta text-ink-muted" aria-hidden="true">
+          {ends.map((word) => (
+            <span key={word}>{word}</span>
+          ))}
         </div>
       )}
     </div>

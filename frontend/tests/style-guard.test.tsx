@@ -167,8 +167,8 @@ describe("the segmented control", () => {
     expect(screen.getByRole("radio", { name: "Password" })).toHaveFocus();
   });
 
-  it("is the one used by sign in, the Plan's view switch and the template editor's sport", () => {
-    for (const file of ["app/sign-in/sign-in-form.tsx", "app/plan/plan-view.tsx", "app/templates/templates-view.tsx"]) {
+  it("is the one used by sign in, the reason for a break and the template editor's sport", () => {
+    for (const file of ["app/sign-in/sign-in-form.tsx", "components/pause-panel.tsx", "app/templates/templates-view.tsx"]) {
       expect(readFileSync(join(root, file), "utf8"), file).toContain("<Segmented");
     }
   });

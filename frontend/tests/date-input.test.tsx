@@ -24,7 +24,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 const { DATE_FIELD, DateInput } = await import("@/components/date-input");
 const { SessionForm } = await import("@/components/session-form");
 const { GoalsSection } = await import("@/components/goals-panel");
-const { PauseControl } = await import("@/components/pause-panel");
+const { BreakView } = await import("@/app/you/break/break-view");
 
 const root = join(__dirname, "..");
 const CENTRING = DATE_FIELD.split(" "); // h-12 appearance-none text-left leading-[calc(3rem-2px)]
@@ -90,9 +90,8 @@ describe("every date field", () => {
 
   it("has them on the break form", async () => {
     const user = userEvent.setup();
-    render(<PauseControl />);
-    await user.click(await screen.findByRole("button", { name: "Take a break" }));
-    await user.click(screen.getByRole("radio", { name: "Travel" }));
+    render(<BreakView />);
+    await user.click(await screen.findByRole("radio", { name: "Travel" }));
     expect(screen.getByLabelText(/^Back by/)).toBeInTheDocument();
     expect(expectCentred()).toBe(1);
   });
@@ -180,14 +179,13 @@ describe("an optional date", () => {
 
   it("starts a break with no end date after Clear", async () => {
     const user = userEvent.setup();
-    render(<PauseControl />);
-    await user.click(await screen.findByRole("button", { name: "Take a break" }));
-    await user.click(screen.getByRole("radio", { name: "Travel" }));
+    render(<BreakView />);
+    await user.click(await screen.findByRole("radio", { name: "Travel" }));
     fireEvent.change(screen.getByLabelText(/^Back by/), { target: { value: "2026-11-30" } });
     await user.click(screen.getByRole("button", { name: "Clear date" }));
     expect(screen.getByLabelText(/^Back by/)).toHaveValue("");
     expect(screen.getByLabelText(/^Back by/)).not.toHaveFocus();
-    await user.click(screen.getByRole("button", { name: "Start break" }));
+    await user.click(screen.getByRole("button", { name: "Start the break" }));
     expect(api.startPause).toHaveBeenCalledWith(expect.objectContaining({ reason: "travel", planned_end: null }));
   });
 });

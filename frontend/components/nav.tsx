@@ -7,6 +7,7 @@ import { PUBLIC_PATHS } from "@/lib/supabase/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { clearSavedChats } from "@/lib/chat-storage";
 import { isDemoPath } from "@/lib/demo/mode";
+import { Avatar } from "./avatar";
 import { Wordmark } from "./logo";
 
 /** A tab is current on its own page and the pages under it (/plan/proposal, /you/profile). */
@@ -64,7 +65,7 @@ export function TabBar() {
       data-tab-bar
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-canvas pb-[env(safe-area-inset-bottom)] md:static md:z-auto md:border-t-0 md:bg-transparent md:pb-0"
     >
-      <div className="mx-auto flex w-full max-w-wide items-center md:h-(--top-menu-h) md:gap-12 md:px-6 lg:px-12">
+      <div className="mx-auto flex w-full max-w-wide items-center md:min-h-(--top-menu-h) md:flex-wrap md:gap-x-12 md:px-6 lg:px-12">
         {/* The logo stands with the menu on a wide screen; "Today" is the link home. */}
         <Wordmark className="max-md:hidden" />
         <ul className="-mt-px flex w-full md:mt-0 md:w-auto md:gap-6">
@@ -80,6 +81,8 @@ export function TabBar() {
             </li>
           ))}
         </ul>
+        {/* Today's way to You: in this row on a wide screen, in the page's header on a phone. */}
+        {!demo && path === "/" && <Avatar className="ml-auto max-md:hidden" />}
       </div>
     </nav>
   );

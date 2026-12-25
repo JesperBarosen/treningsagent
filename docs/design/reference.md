@@ -14,7 +14,10 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | --- | --- | --- |
 | AppShell / NavBar | `components/nav.tsx` | the menu on every page: Today, Plan, Coach, Sessions, You (in the demo Dashboard instead of You) |
 | PageHeader | `components/page-header.tsx` | every page's header: back button, small title, the discreet eye and the page's action |
-| Today | `app/today/today-view.tsx` | the start page: today's session, the week and what is waiting |
+| Today | `app/today/today-view.tsx` | the start page: today's number, Start, Coming up, the week, running this week and what is waiting |
+| Avatar | `components/avatar.tsx` | Today's link to You |
+| PlannedSheet | `components/planned-sheet.tsx` | a planned session and what can be done with it, from Today and Plan |
+| TwoColumns | `components/two-columns.tsx` | Today, Plan and a proposed plan from 1024px |
 | WeeklyReviewRow | `components/weekly-review-row.tsx` | last week's review on Today, until reviewed or skipped |
 | BottomSheet | `components/bottom-sheet.tsx` | the sheet that slides up |
 | CoachHome | `app/chat.tsx` | a new chat: one question, the logo (still and dim), quick replies and the composer |
@@ -36,8 +39,9 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | States | `components/states.tsx` | Skeleton, EmptyState, ErrorState and Button |
 | Dashboard charts | `app/dashboard/charts.tsx` | weekly load, pace and hardest climbs |
 | PlanProposalCard | `components/plan-proposal-card.tsx` | a plan the coach proposed, with Accept and Dismiss |
-| PlanView | `app/plan/plan-view.tsx` | the Plan tab, with the Days / Weeks switch |
-| PlanDays | `app/plan/plan-days.tsx` | the Days mode: a timeline of this week |
+| PlanView | `app/plan/plan-view.tsx` | the Plan tab: the week's number, the weeks as bars, one line per day and the plan's actions |
+| WeekLead, WeekDays | `app/plan/plan-weeks.tsx` | a week's number with the bars, and its days; Plan and the proposal share them |
+| Take a break | `app/you/break/break-view.tsx` | starts, changes and ends a break; the form is in `components/pause-panel.tsx` |
 | ProfileForm | `components/profile-form.tsx` | the training profile |
 | ProfileStep | `components/profile-step.tsx` | the optional first-login step on Today |
 | ProfileUpdateCard | `components/profile-update-card.tsx` | a profile change the coach proposed |
@@ -131,7 +135,7 @@ checks every palette and theme.
 
 Chart series use their own steps of the sport colours, so bars read as filled
 shapes rather than text colours. The same steps colour the sport bar on a
-Sessions row, the calendar's tints and the plan timeline's blocks. In Mist the
+Sessions row and the calendar's tints. In Mist the
 design's blue and teal are too alike for a colour-blind reader, so the chart
 steps are further apart than `--run` and `--climb`.
 

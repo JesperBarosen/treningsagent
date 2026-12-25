@@ -433,6 +433,18 @@ describe("a quick tap on Strength", () => {
     expect(await screen.findByTestId("workout-screen")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Strength" })).toHaveAttribute("aria-checked", "true");
   });
+
+  it("also when the tap lands between the answer and the redraw", async () => {
+    let arrive!: (v: unknown) => void;
+    api.getTemplates.mockReturnValue(new Promise((r) => (arrive = r)));
+    render(<SessionForm onSubmit={vi.fn()} startWorkout />);
+    await act(async () => {
+      arrive({ templates: [PUSH], starters: [] });
+      for (let i = 0; i < 5; i++) await Promise.resolve(); // the forms are stored, not drawn yet
+      fireEvent.click(screen.getByRole("radio", { name: "Strength" }));
+    });
+    expect(await screen.findByTestId("workout-screen")).toBeInTheDocument();
+  });
 });
 
 describe("removing a set added by mistake", () => {

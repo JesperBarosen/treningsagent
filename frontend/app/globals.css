@@ -633,12 +633,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   color: var(--ink);
 }
 
-/* A planned session's block on the plan timeline (#184): flat in the sport's
-   colour (set --sport to a chart token), no glow. */
-@utility sport-block {
-  background-color: var(--sport);
-}
-
 /* A sideways-scrolling row that fades its right edge while there is more to
    scroll (Sessions' filter). The fade is a mask, so it works on any colour. */
 @utility fade-right {

@@ -10,10 +10,10 @@ const SIZE = {
   page: { rem: "9.25rem", look: "leading-[0.92] font-light tracking-[-0.055em]", unit: "text-2xl" },
   /** Leads a section: 72 px. */
   section: { rem: "4.5rem", look: "leading-none font-light tracking-[-0.05em]", unit: "text-lg" },
-  /** One of a few in a row: 44 px. */
-  row: { rem: "2.75rem", look: "leading-[1.05] font-light tracking-[-0.04em]", unit: "text-meta" },
-  /** A fact beside others: 28 px. */
-  stat: { rem: "1.75rem", look: "leading-[1.2] font-normal tracking-[-0.01em]", unit: "text-meta" },
+  /** One of a few in a row: 44 px, and 48 px on a wide screen. */
+  row: { rem: "2.75rem", wide: "3rem", look: "leading-[1.05] font-light tracking-[-0.04em]", unit: "text-meta" },
+  /** A fact beside others: 28 px, and 34 px on a wide screen. */
+  stat: { rem: "1.75rem", wide: "2.125rem", look: "leading-[1.2] font-normal tracking-[-0.01em]", unit: "text-meta" },
 } as const;
 
 /** How wide a value is in Figtree 300, in em, a little on the safe side. */
@@ -45,7 +45,7 @@ export function BigNumber({
   caption?: ReactNode;
   size?: keyof typeof SIZE;
   /** "h1" when the number is the page's heading; the caption is then part of it. */
-  as?: "h1" | "h2" | "p" | "div";
+  as?: "h1" | "h2" | "p" | "div" | "span";
   /** Blurred in discreet mode. False only for a number that is not personal. */
   sensitive?: boolean;
   /** Digits of one width, for a number that counts on screen. */
