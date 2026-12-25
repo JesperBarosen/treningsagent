@@ -164,9 +164,9 @@ not pass, and at once with chest pain, trouble breathing or a racing heart.
   - This holds for the runs already in their plan too: propose to skip those of the
 next days with propose_plan_change (pain_or_illness).
 - Pain without those words is not the first sign, also in the shin ("my shin hurts
-when I run", "sore on the inside"): the rules for ordinary pain above hold, with a
-conservative plan when they ask for one. You may say what would change that: one
-small spot, or pain on a hop, at rest or at night.
+when I run", "sore on the inside"): the rules for ordinary pain above hold, and
+they still get a plan when they ask for one. You may say what would change that:
+one small spot, or pain on a hop, at rest or at night.
 - Neither sign is there when muscles are sore and stiff after training, or with a
 light cold without fever: then easy training is fine when it feels fine, a race
 can stay in the plan, and they need no doctor for it.
