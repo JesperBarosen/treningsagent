@@ -3,7 +3,7 @@
 // script is plain code that anyone can read, so the rules below are not up to a model.
 //
 //   node scripts/agent-team/apply-dream.mjs [--staging .dream/staging] [--input .dream/input]
-//        [--cases .dream/cases] [--today YYYY-MM-DD]
+//        [--cases .dream/cases] [--today YYYY-MM-DD] [--input-hash <hash>]
 //
 // Rules, in order:
 //  1. Only on a dream/* branch.
@@ -26,7 +26,7 @@
 // That is the only change to a coach case file that a dream can make, and no model makes it.
 import fs from "node:fs";
 import path from "node:path";
-import { AGENTS, DIMS, MAX_CASES, SCOPES, git, parseArgs, readJson, repoRoot } from "./lib.mjs";
+import { AGENTS, DIMS, MAX_CASES, SCOPES, git, inputProblem, parseArgs, readJson, repoRoot } from "./lib.mjs";
 import { checkText, shingles } from "./privacy-check.mjs";
 import { EVIDENCE, parseInbox } from "./inbox.mjs";
 import { checkAnswer } from "./eval.mjs";
@@ -67,6 +67,24 @@ export function outsideLearned(text) {
 
 export const isAllowedPath = (rel) => ALLOW.some((re) => re.test(rel));
 const CASE_FILE = new RegExp(`^evals/agent-team/cases/(${A})\\.json$`);
+// What a dream's commit may hold: the allowlist, the agents' eval cases and the eval history. A coach
+// case (a promotion) is not here: open-dream-pr.mjs checks that one by its content.
+export const isCommitPath = (rel) => isAllowedPath(rel) || CASE_FILE.test(rel) || rel === "evals/agent-team/history.jsonl";
+
+// The result of the three gates of this script, for open-dream-pr.mjs: "passed", "failed" or "skipped".
+// A rejected file is left out of the commit, but its gate still says "failed": the user looks first.
+// `hash` is the hash of the input folder from before the dreamer (inputHash). Without the digest, or
+// with one that changed since, the copy check says nothing, so the privacy gate did not pass.
+export function gateResults(report, { input, hash }) {
+  const failed = [...report.rejected.map((r) => ({ ...r, what: r.path })), ...report.cases.rejected.map((r) => ({ ...r, what: `case ${r.id}` }))];
+  const of = (gate) => {
+    const hits = failed.filter((r) => r.gate === gate);
+    // For privacy, the file only: the reason quotes what was found.
+    return hits.length ? { result: "failed", detail: hits.map((r) => (gate === "privacy" ? r.what : `${r.what}: ${r.reason}`)).join("; ") } : { result: "passed" };
+  };
+  const privacy = of("privacy");
+  return { allowlist: of("allowlist"), privacy: privacy.result === "passed" ? (inputProblem(input, hash) ?? privacy) : privacy, links: of("links") };
+}
 
 // Repo files a text links to or names. Links between memory notes do not count: a general note
 // may point at another note. `from` is the note's repo path, for resolving relative links.
@@ -148,7 +166,7 @@ export function mergeCases(existing, proposed, { today = new Date().toISOString(
     const problems = caseProblems(c);
     const findings = problems.length ? [] : checkText([c.prompt, c.known_good, c.source, c.from ?? "", c.added ?? "", ...(c.must ?? []), ...(c.must_not ?? [])].join("\n"), source);
     if (problems.length || findings.length) {
-      out.rejected.push({ id: c?.id ?? "?", reason: [...problems, ...findings.map((f) => `privacy: ${f}`)].join("; ") });
+      out.rejected.push({ id: c?.id ?? "?", reason: [...problems, ...findings.map((f) => `privacy: ${f}`)].join("; "), ...(findings.length ? { gate: "privacy" } : {}) });
       continue;
     }
     const twin = out.cases.find((o) => o.id === c.id || normPrompt(o.prompt) === normPrompt(c.prompt));
@@ -242,7 +260,7 @@ export function revertStray(root) {
     const m = /^([ MADRCU?!]{1,2})\s+(.*)$/.exec(line); // git() trims, so the first line may lack its leading space
     if (!m) continue;
     const rel = m[2].replace(/^"|"$/g, "");
-    if (rel.startsWith(".dream/") || isAllowedPath(rel) || CASE_FILE.test(rel) || rel === "evals/agent-team/history.jsonl") continue;
+    if (rel.startsWith(".dream/") || isCommitPath(rel)) continue;
     stray.push(rel);
     if (m[1].trim() === "??") fs.rmSync(path.join(root, rel), { recursive: true, force: true });
     else git(root, ["checkout", "--", rel]);
@@ -330,7 +348,7 @@ function walk(dir, base = dir) {
   });
 }
 
-const linksOf = (text) => [...text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^[a-z]+:/i.test(l));
+export const linksOf = (text) => [...text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((l) => !/^[a-z]+:/i.test(l));
 
 export function applyDream({ root, staging, input, branch, today, agentCalls = {}, cases = path.join(path.dirname(staging), "cases") }) {
   const report = { accepted: [], rejected: [], archived: [], touched: [], orphans: [], warnings: [], scopes: { general: [], project: [] }, unscoped: 0, cases: { added: [], rejected: [], duplicates: [], removed: [] } };
@@ -347,9 +365,10 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
   // ".claude/x" as "claude/x". Both spellings are accepted here.
   for (const stagedRel of walk(staging)) {
     const rel = stagedRel.replace(/^claude\//, ".claude/");
-    const reject = (reason) => report.rejected.push({ path: rel, reason });
+    // `gate`: which gate said no (gateResults). A wrong format has none.
+    const reject = (reason, gate) => report.rejected.push({ path: rel, reason, ...(gate ? { gate } : {}) });
     if (!ALLOW.some((re) => re.test(rel))) {
-      reject("path is not allowed");
+      reject("path is not allowed", "allowlist");
       continue;
     }
     const text = fs.readFileSync(path.join(staging, stagedRel), "utf8");
@@ -359,11 +378,11 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
       const before = outsideLearned(current.replace(/\r\n/g, "\n"));
       const after = outsideLearned(text.replace(/\r\n/g, "\n"));
       if (before === null || after === null) {
-        reject("agent file has no learned block");
+        reject("agent file has no learned block", "allowlist");
         continue;
       }
       if (before !== after) {
-        reject("agent file changed outside the learned block");
+        reject("agent file changed outside the learned block", "allowlist");
         continue;
       }
       // A new or changed rule needs a scope. An old rule line, unchanged, may still lack one.
@@ -393,7 +412,7 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
     const toCheck = /^\.claude\/agents\//.test(rel) ? text.slice(text.indexOf(LEARNED_START), text.indexOf(LEARNED_END)) : text;
     const findings = checkText(toCheck, source);
     if (findings.length) {
-      reject(`privacy: ${findings.join("; ")}`);
+      reject(`privacy: ${findings.join("; ")}`, "privacy");
       continue;
     }
     if (/\/topics\//.test(rel)) {
@@ -431,7 +450,7 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
     const broken = linksOf(text).filter((l) => !exists(path.posix.normalize(path.posix.join(path.posix.dirname(rel), l))));
     if (broken.length) {
       candidates.delete(rel);
-      report.rejected.push({ path: rel, reason: `broken link: ${broken.join(", ")}` });
+      report.rejected.push({ path: rel, reason: `broken link: ${broken.join(", ")}`, gate: "links" });
     }
   }
 
@@ -448,7 +467,7 @@ export function applyDream({ root, staging, input, branch, today, agentCalls = {
   for (const f of fs.existsSync(cases) ? fs.readdirSync(cases) : []) {
     const agent = f.replace(/\.json$/, "");
     if (!f.endsWith(".json") || !AGENTS.includes(agent)) {
-      report.cases.rejected.push({ id: f, reason: "not <agent>.json for a known agent" });
+      report.cases.rejected.push({ id: f, reason: "not <agent>.json for a known agent", gate: "allowlist" });
       continue;
     }
     let proposed;
@@ -611,8 +630,9 @@ function main() {
     agentCalls,
     cases: path.resolve(root, a.cases ?? ".dream/cases"),
   });
-  for (const rel of revertStray(root)) report.rejected.push({ path: rel, reason: "changed outside the allowlist: reverted" });
+  for (const rel of revertStray(root)) report.rejected.push({ path: rel, reason: "changed outside the allowlist: reverted", gate: "allowlist" });
   report.promotions = applyPromotions({ root, input }); // after the revert: see applyPromotions
+  report.gates = gateResults(report, { input, hash: typeof a["input-hash"] === "string" ? a["input-hash"] : null });
   fs.mkdirSync(path.join(root, ".dream"), { recursive: true });
   fs.writeFileSync(path.join(root, ".dream", "apply-report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(
