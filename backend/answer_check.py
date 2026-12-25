@@ -46,6 +46,7 @@ NOTE = (
     "searches, results or a library, or that you changed something.{numbers}]")
 UNCHECKED = (" A PubMed paper stays named as what it is, in words and not only with the link: found just now, and not reviewed by us "
              "yet.")
+ONE_STUDY = " {} are results of one and the same study."
 NUMBERS = (" These numbers stand beside research, and are in no result, log or message: {}. Take each one out, or say that it is "
            "your own.")
 
@@ -60,9 +61,23 @@ def _searched(messages: list[dict]) -> bool:
                for m in messages if isinstance(m["content"], list) for b in m["content"])
 
 
-def _has_live_paper(turn: list[dict]) -> bool:
-    return any(isinstance(b.get("content"), list) and any(str(r.get("source", "")).startswith("pmid:") for r in b["content"])
-               for m in turn if isinstance(m["content"], list) for b in m["content"] if isinstance(b, dict))
+def _sources(turn: list[dict]) -> list[str]:
+    """The ids of every claim and paper the searches in these messages returned."""
+    return [r["source"] for m in turn if isinstance(m["content"], list) for b in m["content"]
+            if isinstance(b, dict) and isinstance(b.get("content"), list) for r in b["content"] if r.get("source")]
+
+
+def lost_sources(first: list[dict], second: list[dict]) -> dict | None:
+    """A text block with the sources of the first answer, for a second answer
+    that still speaks of research and has lost every link to it. They stand
+    together at the end, because the app can't know which sentence each is for."""
+    links = [c for b in first for c in b.get("citations") or []]
+    if not links or any(b.get("citations") for b in second):
+        return None
+    if not _RESEARCH.search(" ".join(b["text"] for b in second if b.get("type") == "text")):
+        return None
+    once = list({c.get("source"): c for c in links}.values())
+    return {"type": "text", "text": "\n\nSources:", "citations": once}
 
 
 def is_about_research(reply: str, turn: list[dict]) -> bool:
@@ -91,5 +106,11 @@ def note(reply: str, turn: list[dict], everything: list[dict], system: str) -> s
     if not reply.strip() or not is_about_research(reply, turn):
         return None
     loose = loose_numbers(reply, system + json.dumps(everything, ensure_ascii=False, default=str))
-    return NOTE.format(numbers=(UNCHECKED if _has_live_paper(turn) else "")
+    papers: dict[str, list[str]] = {}
+    for source in _sources(turn):
+        ids = papers.setdefault(source.split(":")[0], [])
+        if source not in ids:
+            ids.append(source)
+    same = "".join(ONE_STUDY.format(" and ".join(ids)) for paper, ids in papers.items() if paper != "pmid" and len(ids) > 1)
+    return NOTE.format(numbers=same + (UNCHECKED if "pmid" in papers else "")
                        + (NUMBERS.format(", ".join(loose[:8])) if loose else ""))

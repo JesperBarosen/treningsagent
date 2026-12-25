@@ -191,6 +191,29 @@ def test_a_pubmed_paper_stays_named_as_unchecked():
     assert answer_check.UNCHECKED not in answer_check.note("It helps.", found("bosquet-2007:c1"), [], "")
 
 
+def test_an_answer_that_lost_its_links_gets_the_sources_at_the_end(store, looking):
+    search = make_message("tool_use", [{"type": "tool_use", "id": "t1", "name": "search_research", "input": {"query": "taper volume"}}])
+    link = {"type": "search_result_location", "source": "bosquet-2007:c2", "title": "Bosquet 2007", "cited_text": "x",
+            "search_result_index": 0, "start_block_index": 0, "end_block_index": 1}
+    first = say("One analysis found two weeks best.", citations=[link])
+    _, messages, out = turn(store, search, first, say("One meta-analysis points to two weeks."))
+    assert out.reply == "One meta-analysis points to two weeks.\n\nSources: [[bosquet-2007:c2]]"
+    assert [c["claim_id"] for c in out.citations] == ["bosquet-2007:c2"]
+    assert messages[-1]["content"][-1]["citations"][0]["source"] == "bosquet-2007:c2"
+    # No line when the second answer has its own link, or speaks of no research any more.
+    _, _, out = turn(store, search, first, say("One analysis found two weeks best.", citations=[link]))
+    assert "Sources" not in out.reply
+    _, _, out = turn(store, search, first, say("Run less for two weeks."))
+    assert out.reply == "Run less for two weeks."
+
+
+def test_the_note_names_the_results_of_one_study():
+    results = [{"type": "search_result", "source": s, "title": "x", "content": []} for s in ("a-2020:c1", "b-2021:c1", "a-2020:c2")]
+    found = [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t", "content": results}]}]
+    assert "a-2020:c1 and a-2020:c2 are results of one and the same study." in (n := answer_check.note("It helps.", found, [], ""))
+    assert "b-2021" not in n
+
+
 def test_numbers_that_no_source_has():
     known = "4% on average in 21 studies of 1,904 runners. Your run: 12.8 km"
     assert answer_check.loose_numbers("A study of 1904 runners found 4%. You ran 99 km.", known) == []

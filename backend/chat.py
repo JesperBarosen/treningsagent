@@ -391,6 +391,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             # its card, and a resend gets this answer instead of a second save.
             return _stop(messages, turn_start, "(Claude declined to answer that.)")
         content = _ended(response)
+        if first and response is not first and (sources := answer_check.lost_sources(_sendable(first), content)):
+            content = [*content, sources]
         lacks = {button: old for button, old in no_card(response).items() if button != "any"}
         if lacks:  # it names a button that is not there, or only on an older card
             content = [*content, {"type": "text", "text": f"\n\n{no_card_line(lacks)}"}]
