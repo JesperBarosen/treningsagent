@@ -123,6 +123,13 @@ test("finds a planted fault of each kind", async ({ page, baseURL }) => {
   expect(await plant('<p style="opacity:.4">Seen through</p>')).toMatch(/contrast: "Seen through"/);
   expect(await plant('<input placeholder="Hint" style="height:48px;width:200px;background:#445"><style>#planted input::placeholder{color:#778}</style>')).toMatch(/contrast: "Hint"/);
   expect(await plant('<button style="width:44px;height:30px">Low</button>')).toMatch(/target: "Low" takes a tap on 4\dx30 px/);
+  // A source chip: smaller only in the text of an answer, with a row for its paper, and never under 24 px.
+  const chip = (h: number) => `<button data-source="p-2020:c1" style="width:60px;height:${h}px">Chip</button>`;
+  const row = '<button data-source-row="p-2020" style="display:block;width:200px;height:48px">Row</button>';
+  expect(await plant(`<div data-answer-text>${chip(26)}</div>${row}`)).toBe("");
+  expect(await plant(`<div data-answer-text>${chip(18)}</div>${row}`)).toMatch(/target: "Chip" takes a tap on \d+x[12]\d px/);
+  expect(await plant(`<div>${chip(26)}</div>${row}`)).toMatch(/target: "Chip" takes a tap on \d+x2[5-8] px/); // give or take a pixel on each side
+  expect(await plant(`<div data-answer-text>${chip(26)}</div>`)).toMatch(/target: "Chip"/);
   // Big enough, but half of it is covered.
   expect(await plant('<div style="position:relative;height:60px"><button style="width:120px;height:48px">Covered</button><span style="position:absolute;left:0;top:26px;width:120px;height:30px"></span></div>')).toMatch(/target: "Covered"/);
   // The box in the label is only for screen readers: the label is what a finger hits.

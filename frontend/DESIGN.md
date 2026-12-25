@@ -192,7 +192,8 @@ An answer of the coach starts large when it can (`lib/answer-lead.ts`): a number
 that opens it, with the rest of its sentence as the caption, or else a first
 sentence of at most 60 characters. Only the size changes, never a word or the
 order, and a number from inside the text is never picked: it could be the wrong
-one. A message with a card starts in normal text, because the card leads it.
+one. Nor is a part of a number ("1 h 45 min", "9 in 10", "10 % more"), and an
+answer that opens with a number about pain or an injury stays normal text. A message with a card starts in normal text, because the card leads it.
 
 ## Spacing
 
@@ -306,9 +307,10 @@ removed set fades where the finger left it.
 - Every tap target is at least 44x44px (`min-h-11`). Chips that are 40px tall
   (Coach's quick replies, the filter chips) grow their hit area to 48px with
   `HIT_AREA_Y` (`components/states.tsx`). The icon buttons in a header are 44px at
-  every text size: a finger does not grow with the text. A source chip in running
-  text may share its room with the chip on the next line, because its paper has a
-  row of its own under the answer.
+  every text size: a finger does not grow with the text. A source chip in the
+  text of an answer may share its room with the chip on the next line, down to
+  24px, because its paper has a row of its own under the answer. A chip in a card
+  has no such exception.
 - Focus: a 3px `--focus` outline with 2px offset; a field shows a 2px accent ring.
   Never remove an outline without replacing it.
 - Text: information is at least 13px, because small characters lose the most

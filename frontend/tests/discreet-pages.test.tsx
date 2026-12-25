@@ -149,14 +149,16 @@ describe("with the eye on, no personal number can be read", () => {
         warnings: ["Your week goes from 30 to 41 km."], accept: { version: "v", changes: [{}], context: {} } } as unknown as PlanChangeProposal }],
     };
     const { items } = chat;
-    Object.assign(chat, { items: [{ id: "u", role: "user", text: "I ran 42 km" }, agent], history: [{ role: "user", content: "x" }], conversationId: "c1", stored: true, saved: false });
+    Object.assign(chat, { items: [{ id: "u", role: "user", text: "I ran 42 km" }, agent], history: [{ role: "user", content: "x" }], conversationId: "c1", stored: true, saved: false,
+      waiting: [{ ...agent, id: "w", text: "", logged: [], drafts: [], proposals: [], profileUpdates: [], notes: [], changes: [{ ...agent.changes[0], key: "cw", proposal: { ...agent.changes[0].proposal, changes: [{ index: 0, type: "lighter", label: "Lighter", description: "Make the long run 19 to 15 km" }] } }] }] });
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
     render(<Chat />);
     expect(await screen.findByRole("region", { name: "Where it comes from" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /Proposed plan/ })).toBeInTheDocument();
     expect(screen.getByText("Your week goes from 30 to 41 km.")).toBeInTheDocument();
+    expect(screen.getByText(/Change waiting: make the long run 19 to 15 km/)).toBeInTheDocument();
     expect(readable()).toEqual([]);
-    Object.assign(chat, { items, history: undefined, conversationId: undefined, stored: undefined, saved: undefined });
+    Object.assign(chat, { items, history: undefined, conversationId: undefined, stored: undefined, saved: undefined, waiting: undefined });
   });
 
   it("on the break page, with an answer for the pain and with a break on", async () => {

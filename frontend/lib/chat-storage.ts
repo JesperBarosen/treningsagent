@@ -2,6 +2,7 @@
 // stored per user and cleared on sign-out, so someone else signing in on the
 // same browser never sees it.
 
+import type { CardEvent } from "./api";
 import { localStore } from "./demo/storage";
 
 const PREFIX = "treningsagent.chat.";
@@ -27,6 +28,41 @@ export function saveChat(userId: string, chat: unknown): void {
   } catch {
     // private mode or full storage: the chat still works, it just won't survive a reload
   }
+}
+
+/** What the user did with a card, until the chat it is in has it on the server.
+ *  Kept beside the cached chat: the user can leave a chat, or close the app,
+ *  before the server has heard, and its card must not open again. */
+export type Owed = { chatId: string; event: CardEvent };
+
+const owedKey = (userId: string) => `${PREFIX}owed.${userId}`;
+
+export function loadOwed(userId: string | null): Owed[] {
+  if (!userId) return [];
+  try {
+    const list = JSON.parse(localStore().getItem(owedKey(userId)) ?? "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOwed(userId: string, list: Owed[]): void {
+  try {
+    if (list.length) localStore().setItem(owedKey(userId), JSON.stringify(list));
+    else localStore().removeItem(owedKey(userId));
+  } catch {}
+}
+
+export function owe(userId: string | null, owed: Owed): void {
+  if (userId) saveOwed(userId, [...loadOwed(userId), owed]);
+}
+
+/** Forget what `done` says is over: stored, or its chat is gone. */
+export function settleOwed(userId: string | null, done: (o: Owed) => boolean): void {
+  const list = loadOwed(userId);
+  const left = list.filter((o) => !done(o));
+  if (userId && left.length < list.length) saveOwed(userId, left);
 }
 
 /** Drops chats saved before they were keyed by user. */

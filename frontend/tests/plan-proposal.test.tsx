@@ -72,6 +72,16 @@ async function chatWithProposal() {
   return { user, card };
 }
 
+it("leads with the minutes of a first week without running, as the page of the plan does", async () => {
+  const climb = { ...PROPOSAL.plan.sessions[0], sport: "climbing" as const, title: "Bouldering", target: { duration_min: 60, effort: 6 } };
+  const plan = { ...PROPOSAL.plan, sessions: [climb, { ...climb, date: "2026-11-26" }, { ...PROPOSAL.plan.sessions[2] }] };
+  api.sendChat.mockResolvedValue({ ...(await api.sendChat()), proposals: [{ ...PROPOSAL, plan }] });
+  const { card } = await chatWithProposal();
+  const number = card.querySelector("[data-big-number]")!;
+  expect(number).toHaveTextContent(/^120\s*min/);
+  expect(number).not.toHaveTextContent("km");
+});
+
 it("says why week 1 starts short", async () => {
   const reason = "Week 1 has a long run of 5 km, and your longest run is 15 km.";
   api.sendChat.mockResolvedValue({

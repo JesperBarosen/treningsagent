@@ -109,7 +109,7 @@ describe("the list", () => {
     const row = await screen.findByRole("link", { name: /A plan for a half marathon.*16 Nov/ });
     expect(within(screen.getByRole("region", { name: "This week" })).getByText("Am I improving?")).toHaveAttribute("data-sensitive");
     expect(within(screen.getByRole("region", { name: "November" })).getByText("A plan for a half marathon")).toBeInTheDocument();
-    expect(row).toHaveAttribute("href", "/coach");
+    expect(row).toHaveAttribute("href", "/coach?chat=old");
     row.addEventListener("click", (e) => e.preventDefault());
     fireEvent.click(row);
     expect(peekHandedChat()).toEqual({ id: "old", newest: T_NEW });

@@ -58,9 +58,11 @@ import {
   addAnswer,
   agentItem,
   cacheWins,
+  cardRef,
   carryOver,
   EMPTY,
   findAgent,
+  findCard,
   latestOf,
   mapAgent,
   merge,
@@ -75,9 +77,11 @@ import {
   unansweredIn,
   unsaved,
   withoutErrors,
+  withOwed,
   type AgentItem,
   type Conversation,
   type Item,
+  type ListedCard,
   type Logged,
   type UserItem,
 } from "@/lib/chat-model";
@@ -94,9 +98,9 @@ import {
   takeSavedDraft,
   type DraftRef,
 } from "@/lib/chat-drafts";
-import { dropLegacyChats, loadChat, saveChat } from "@/lib/chat-storage";
+import { dropLegacyChats, loadChat, loadOwed, owe, saveChat, settleOwed, type Owed } from "@/lib/chat-storage";
 import { useComposerKeyboard } from "@/lib/keyboard";
-import { SENSITIVE } from "@/lib/discreet";
+import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { currentUserId } from "@/lib/supabase/client";
 import { sessionSummary, todayIso } from "@/lib/format";
 import { hasOpenProposal, pendingIn, pendingLabel } from "@/lib/coach-pending";
@@ -223,6 +227,21 @@ export const ANSWER_WAIT_MS = 305_000;
 /** A send that lost the connection sooner than this never reached the server. */
 export const NOT_SENT_MS = 3000;
 
+/** Answers to cards on their way to the server, by the card's place. Outside
+ *  Coach: its chat can be left and opened again before the save returns, and a
+ *  second tap waits for the first. */
+const answers = new Map<string, Promise<void>>();
+
+/** What leaving a chat means for what is in it, asked before it happens. */
+type Risk = "messages" | "lost" | "later" | "unanswered" | "answered";
+const AT_RISK: Record<Risk, string> = {
+  messages: "The messages here that are not saved will be lost.",
+  lost: "What you did with a card here has not reached the coach, and it will not if you leave.",
+  later: "What you did with a card here is not sent yet. It is kept on this device and sent later.",
+  unanswered: "The last message here has no answer, and it will be lost.",
+  answered: "The answer to your message here is in.",
+};
+
 const latestInTime = () => inTime((signal) => getLatestConversation(signal));
 
 export function Chat() {
@@ -248,10 +267,17 @@ export function Chat() {
   const [opening, setOpening] = useState<{ id: string; failed?: "gone" | "offline" | "error"; message?: string } | null>(null);
   // Only the last pick counts.
   const picks = useRef(0);
-  // The picked chat that waits for an answer to "leave the messages that are not saved?".
+  // Where to after the question: the id of a picked chat, or null for a new one.
   const picked = useRef<string | null>(null);
-  // Something was picked in Past chats while the coach still answers here.
+  const [risk, setRisk] = useState<Risk>("messages");
+  // What was done with the cards here is being sent before the chat is left.
+  const [leaving, setLeaving] = useState(false);
+  const leavingNow = useRef(false);
+  // Picked in Past chats while the coach still answers here: asked about after that.
+  const heldPick = useRef<string | null | undefined>(undefined);
   const [held, setHeld] = useState(false);
+  // Cards answered while their chat was not here: a chat fetched meanwhile is too old.
+  const away = useRef(0);
   const pastRef = useRef<HTMLDivElement>(null);
   // No cache: the latest chat is on its way, and a message would start another.
   const [loading, setLoading] = useState(false);
@@ -265,6 +291,8 @@ export function Chat() {
   const shown = useRef(true);
   const newRef = useRef<HTMLDivElement>(null);
   const [deleting, setDeleting] = useState(false);
+  // Only the last delete says when Coach is free again.
+  const deletes = useRef(0);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [restored, setRestored] = useState(false);
@@ -373,8 +401,15 @@ export function Chat() {
   /** Chat `id` was found deleted by something else than a send. */
   function chatGone(id: string) {
     gone.current.add(id);
+    settleOwed(userRef.current, (o) => o.chatId === id);
     if (convoRef.current.conversationId === id) setWasDeleted(true);
     keep((c) => dropped(c, id));
+  }
+
+  /** The server has these messages of chat `id`: its card notes are no longer owed. */
+  function heard(id: string, history: unknown[]) {
+    const notes = new Set(history.map((m) => (m as { content?: unknown }).content));
+    settleOwed(userRef.current, (o) => o.chatId === id && notes.has(o.event.note));
   }
 
   /** Whether the answer to `asked` is here now; then the screen shows it. */
@@ -394,6 +429,7 @@ export function Chat() {
       const remote = id ? await inTime(() => getConversation(id)) : await latestInTime();
       if (cancelled() || version.current !== since) return false;
       if (!turnStored(before, remote, asked.text, asked.after ?? null)) return false;
+      heard(remote!.conversation_id, remote!.history);
       change((c) => (unsaved(c) || noteUnsent(c, remote!) ? addAnswer(c, remote!) : merge(c, remote!)), true);
       return true;
     } catch (e) {
@@ -430,6 +466,14 @@ export function Chat() {
         change((c) => ({ ...c, items: [...c.items, bubble] }));
       }
       setPending(null);
+      // The wait is over: now the chat that was picked meanwhile.
+      const pick = heldPick.current;
+      heldPick.current = undefined;
+      setHeld(false);
+      if (pick === undefined) return;
+      const { items, saved } = convoRef.current;
+      if (!items.length) go(pick);
+      else askFirst(pick, saved === false ? "messages" : found ? "answered" : "unanswered");
     };
     ask();
     return () => {
@@ -464,6 +508,7 @@ export function Chat() {
       const remote = id ? await inTime(() => getConversation(id)) : await latestInTime();
       const since = latestOf(before.leftAt, seen.current);
       if (version.current === at && !unsaved(convoRef.current) && turnStored(before, remote, message, since)) {
+        heard(remote!.conversation_id, remote!.history);
         change((c) => merge(c, remote!), true);
       }
     } catch {
@@ -473,7 +518,7 @@ export function Chat() {
 
   async function send(text: string, messageId = newMessageId()) {
     const message = text.trim();
-    if (!message || !restored || loading || busy || deleting) return;
+    if (!message || !restored || loading || busy || deleting || leaving) return;
     sends.current++;
     setDraft("");
     setSending(true);
@@ -528,6 +573,7 @@ export function Chat() {
       };
       // Coach may be closed: then only the cache that awaits this answer takes it.
       keep(take, (c) => c.items.some((i) => i.id === userItem.id));
+      if (res.stored && res.saved !== false && before.conversationId) heard(before.conversationId, before.history);
       if (res.reload) await refetch(res.conversation_id);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
@@ -536,6 +582,7 @@ export function Chat() {
       const id = before.conversationId;
       if (err.status === 404 && id) {
         // Deleted on another device: nothing was asked. The message stays theirs.
+        settleOwed(userRef.current, (o) => o.chatId === id);
         change((c) => dropped(c, id, before.updatedAt));
         setDraft((typed) => (typed ? `${message}\n${typed}` : message));
         setWasDeleted(true);
@@ -593,10 +640,45 @@ export function Chat() {
     });
   }
 
-  function askNewChat() {
-    // The server lacks its last messages: leaving it loses them.
-    if (convoRef.current.saved === false) setConfirming("new");
-    else newChat();
+  const askNewChat = () => void leave(null);
+
+  function askFirst(to: string | null, why: Risk) {
+    picked.current = to;
+    setRisk(why);
+    setConfirming(to === null ? "new" : "open");
+  }
+
+  function go(to: string | null) {
+    if (to === null) newChat();
+    else void openChat(to);
+  }
+
+  /** Leave this chat for `to` (null: a new one), without losing anything in
+   *  silence: what was done with its cards is sent first, and what the server
+   *  lacks after that is asked about. */
+  async function leave(to: string | null) {
+    if (leavingNow.current) return;
+    const { saved, unsynced, conversationId: id } = convoRef.current;
+    if (saved === false) return askFirst(to, "messages");
+    const owes = () => loadOwed(userRef.current).some((o) => o.chatId === id);
+    if (!unsynced && !owes()) return go(to);
+    const mine = ++picks.current;
+    leavingNow.current = true;
+    setLeaving(true);
+    await sendOwed();
+    let sent = !owes();
+    if (sent && id && convoRef.current.conversationId === id && convoRef.current.unsynced) {
+      // A note with no card of its own on the server: only the chat can tell.
+      sent = await inTime(() => getConversation(id)).then(
+        (remote) => !cacheWins(convoRef.current, remote),
+        (e) => e instanceof ApiError && e.status === 404,
+      );
+    } else if (!id) sent = false;
+    if (picks.current !== mine || !shown.current) return;
+    leavingNow.current = false;
+    setLeaving(false);
+    if (sent) go(to);
+    else askFirst(to, owes() ? "later" : "lost");
   }
 
   function newChat() {
@@ -616,17 +698,28 @@ export function Chat() {
 
   /** Take chat `id` from Past chats. Until it is here nothing can be sent
    *  (`loading`), or a message could end up in the chat that was open before. */
-  async function openChat(id: string) {
+  async function openChat(id: string, tapped = false) {
+    // The button that was tapped goes away: the messages take its focus.
+    if (tapped) scrollRef.current?.focus({ preventScroll: true });
     const mine = ++picks.current;
     const late = () => picks.current !== mine || !shown.current;
     setConfirming(null);
     setOpening({ id });
     setLoading(true);
-    await posts.current;
+    await sendOwed();
     try {
-      const remote = await inTime(() => getConversation(id));
-      if (late()) return;
-      change((c) => openPicked(c, remote, seen.current));
+      let remote: StoredChat;
+      let since: number;
+      do {
+        since = away.current;
+        await posts.current;
+        remote = await inTime(() => getConversation(id));
+        if (late()) return;
+      } while (since !== away.current);
+      change((c) => openPicked(c, withOwed(remote, loadOwed(userRef.current)), seen.current));
+      // A delete that still runs is about the chat that was here before.
+      deletes.current++;
+      setDeleting(false);
       setWasDeleted(false);
       setShowWaiting(false);
       setOpening(null);
@@ -644,6 +737,7 @@ export function Chat() {
 
   /** Back to the chat on this device, after one that could not be opened. */
   function stopOpening() {
+    scrollRef.current?.focus({ preventScroll: true });
     picks.current++;
     setOpening(null);
     setLoading(false);
@@ -653,7 +747,7 @@ export function Chat() {
    *  that may be about something else. */
   function pullFree(): boolean {
     const { items } = convoRef.current;
-    if (!items.length || busy || loading || opening || confirming || draft) return false;
+    if (!items.length || busy || loading || opening || confirming || leaving || draft) return false;
     if (document.activeElement?.closest(TEXT_FIELD)) return false;
     return document.getSelection()?.isCollapsed !== false;
   }
@@ -667,6 +761,9 @@ export function Chat() {
 
   async function deleteChat() {
     const { conversationId: id, updatedAt } = convoRef.current;
+    const run = ++deletes.current;
+    // By then the user may have opened another chat, or left Coach.
+    const here = () => convoRef.current.conversationId === id;
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -675,36 +772,72 @@ export function Chat() {
       if (id) await deleteConversation(id);
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 404)) {
-        setDeleteError("The chat was not deleted. Try again.");
-        setDeleting(false);
+        if (here()) setDeleteError("The chat was not deleted. Try again.");
+        if (run === deletes.current) setDeleting(false);
         return;
       }
     }
-    change((c) => ({
-      ...EMPTY,
-      waiting: id ? othersWaiting(c, id) : c.waiting,
-      leftAt: latestOf(updatedAt, seen.current, c.leftAt),
-    }));
-    setDeleting(false);
+    const wasHere = here();
+    if (id) {
+      gone.current.add(id);
+      settleOwed(userRef.current, (o) => o.chatId === id);
+      keep((c) => dropped(c, id, updatedAt, seen.current));
+    } else if (wasHere) {
+      change((c) => ({ ...EMPTY, waiting: c.waiting, leftAt: latestOf(updatedAt, seen.current, c.leftAt) }));
+    }
+    if (run === deletes.current) setDeleting(false);
+    if (!wasHere) return;
     setConfirming(null);
-    inputRef.current?.focus();
+    if (shown.current) inputRef.current?.focus();
+  }
+
+  /** One card note to the server. With a limit: a send waits for `posts`, so a
+   *  stalled note must not hold it. The same note sent twice is stored once. */
+  async function deliver({ chatId, event }: Owed) {
+    const send = () => inTime(() => postCardEvent(chatId, event));
+    const over = () => {
+      const done = JSON.stringify(event);
+      settleOwed(userRef.current, (o) => o.chatId === chatId && JSON.stringify(o.event) === done);
+    };
+    try {
+      await send().catch((e) => (e instanceof ApiError && e.status === 409 ? send() : Promise.reject(e)));
+      over();
+    } catch (e) {
+      // The server has no such card, and never will.
+      if (e instanceof ApiError && e.status === 422) over();
+      throw e;
+    }
+  }
+
+  /** Send again what the server has not heard about cards, in order. Stops when
+   *  the server can't be reached. */
+  function sendOwed(which: (o: Owed) => boolean = () => true): Promise<unknown> {
+    posts.current = posts.current.then(async () => {
+      for (const owed of loadOwed(userRef.current).filter(which)) {
+        try {
+          await deliver(owed);
+        } catch (e) {
+          if (!(e instanceof ApiError) || e.status === null) return;
+          if (e.status === 404) chatGone(owed.chatId);
+        }
+      }
+    });
+    return posts.current;
   }
 
   /** Store a card's note in the chat's log. When that fails, the cache keeps the
    *  note and the next message carries it. */
   function post(id: string, event: CardEvent) {
-    // With a limit: a send waits for `posts`, so a stalled note must not hold it.
-    const send = () => inTime(() => postCardEvent(id, event));
     posts.current = posts.current
-      .then(send)
-      .catch((e) => (e instanceof ApiError && e.status === 409 ? send() : Promise.reject(e)))
+      .then(() => deliver({ chatId: id, event }))
       .catch((e) => {
         if (e instanceof ApiError && e.status === 404) {
           // Deleted on another device, as when a message gets 404.
           chatGone(id);
           return;
         }
-        keep((c) => (c.history.length ? { ...c, unsynced: true } : c));
+        // Its own chat, or the one whose coach should hear of it too.
+        keep((c) => (c.history.some((m) => (m as { content?: unknown }).content === event.note) ? { ...c, unsynced: true } : c));
       });
   }
 
@@ -720,20 +853,25 @@ export function Chat() {
     const before = convoRef.current;
     const item = findAgent(before, itemId);
     if (!item) return;
-    change((c) => ({ ...mapAgent(c, itemId, apply), history: withNote(c.history, note) }));
     const { chatId, seq } = item;
+    const event = { note, card: { type: card.type, seq: seq!, index: card.index }, status: card.status, data: card.data };
+    // Before anything is sent: the app can close, and the chat can be left.
+    if (chatId !== undefined && seq !== undefined) owe(userRef.current, { chatId, event });
+    // Coach may be closed by now; the chat in the cache is still this one.
+    const same = (c: Conversation) => c.conversationId === before.conversationId;
+    keep((c) => ({ ...mapAgent(c, itemId, apply), history: withNote(c.history, note) }), same);
     if (chatId === undefined || seq === undefined) {
       // Not stored: the history carries the note with the next message.
-      change((c) => (c.history.length ? { ...c, unsynced: true } : c));
+      keep((c) => (c.history.length ? { ...c, unsynced: true } : c), same);
       return;
     }
     const current = chatId === before.conversationId;
     if (current && unsaved(before)) {
       // The next message carries the note; a fetch must not drop it before that.
-      change((c) => ({ ...c, unsynced: true }));
+      keep((c) => ({ ...c, unsynced: true }), same);
       return;
     }
-    post(chatId, { note, card: { type: card.type, seq, index: card.index }, status: card.status, data: card.data });
+    post(chatId, event);
     // A waiting card from an earlier chat: this chat's coach should hear of it too.
     if (!current && before.stored && before.conversationId && !unsaved(before)) {
       post(before.conversationId, { note });
@@ -763,126 +901,157 @@ export function Chat() {
    *  meanwhile. The screen then shows that, and the caller writes nothing. */
   async function settledAlready(ref: DraftRef, type: ChatCardType): Promise<boolean> {
     await posts.current;
+    const card = findCard(convoRef.current, ref, type);
+    if (card && card.status !== "open") return true;
     const found = await checkCard(convoRef.current, ref, type);
     if (found.state === "open") return false;
     if (found.state === "deleted") chatGone(found.chatId);
-    else keep((c) => settledElsewhere(c, ref.itemId, found.chat, found.card));
+    else keep((c) => settledElsewhere(c, card?.itemId ?? ref.itemId, found.chat, found.card));
     return true;
+  }
+
+  /** A tap that saves something: `write` runs once for a card, also when its chat
+   *  is left and opened again before the first tap has its answer. */
+  async function answer(ref: DraftRef, type: ChatCardType, write: () => Promise<void>) {
+    const { place } = ref;
+    const key = place ? [place.chatId, place.seq, type, place.index].join(":") : ref.key;
+    const first = answers.get(key);
+    const run = (async () => {
+      await first?.catch(() => {});
+      if (!(await settledAlready(ref, type))) await write();
+    })();
+    answers.set(key, run);
+    try {
+      await run;
+    } finally {
+      if (answers.get(key) === run) answers.delete(key);
+    }
+  }
+
+  /** The user answered card `ref`. On the screen the card changes; when its chat
+   *  is not here any more, the server hears of it all the same. */
+  function settle(
+    ref: DraftRef,
+    type: ListedCard,
+    apply: (i: AgentItem, key: string, index: number) => AgentItem,
+    note: string,
+    status: string,
+    data?: object,
+  ) {
+    const card = findCard(convoRef.current, ref, type);
+    if (card) {
+      if (card.status && card.status !== "open") return; // already settled
+      tap(card.itemId, (i) => apply(i, card.key, card.index), note, { type, index: card.index, status, data });
+      return;
+    }
+    if (!ref.place || gone.current.has(ref.place.chatId)) return; // a chat that is not stored, or deleted
+    const { chatId, seq, index } = ref.place;
+    const event = { note, card: { type, seq, index }, status, data };
+    away.current++;
+    owe(userRef.current, { chatId, event });
+    post(chatId, event);
   }
 
   /** A draft was saved (here or in the Log form) or dismissed: update its card
    *  and tell the coach. A saved draft joins the message's logged sessions. */
   function settleDraft(ref: DraftRef, outcome: { saved: Session } | { dismissed: Draft }) {
-    const drafts = findAgent(convoRef.current, ref.itemId)?.drafts ?? [];
-    const at = drafts.findIndex((d) => d.key === ref.key && d.status === "open");
-    if (at < 0) return; // already settled, or a cleared chat
-    const index = drafts[at].index ?? at;
     const saved = "saved" in outcome ? outcome.saved : null;
-    tap(
-      ref.itemId,
-      (i) => ({
+    settle(
+      ref,
+      "drafts",
+      (i, key, index) => ({
         ...i,
         logged: saved ? [...i.logged, { ...saved, card: { type: "drafts" as const, index } }] : i.logged,
-        drafts: i.drafts?.map((d) => (d.key === ref.key ? { ...d, status: saved ? "saved" : "dismissed" } : d)),
+        drafts: i.drafts?.map((d) => (d.key === key ? { ...d, status: saved ? "saved" : "dismissed" } : d)),
       }),
       "saved" in outcome ? savedDraftNote(outcome.saved) : dismissedDraftNote(outcome.dismissed),
-      { type: "drafts", index, status: saved ? "saved" : "dismissed", data: saved ?? undefined },
+      saved ? "saved" : "dismissed",
+      saved ?? undefined,
     );
   }
 
-  async function saveDraft(ref: DraftRef, draft: Draft) {
-    if (await settledAlready(ref, "drafts")) return;
-    const saved = await createSession(draftInput(draft));
-    settleDraft(ref, { saved });
-  }
-
-  /** The open card `key` in a list, with its place in the server's list. */
-  function openCard<T extends { key: string; index?: number; status: string }>(list: T[] | undefined, key: string) {
-    const at = list?.findIndex((c) => c.key === key && c.status === "open") ?? -1;
-    return list && at >= 0 ? { index: list[at].index ?? at } : null;
-  }
+  const saveDraft = (ref: DraftRef, draft: Draft) =>
+    answer(ref, "drafts", async () => settleDraft(ref, { saved: await createSession(draftInput(draft)) }));
 
   /** A proposed plan was accepted (stored now) or dismissed: update its card and tell the coach. */
   function settleProposal(ref: DraftRef, outcome: { accepted: Plan } | { dismissed: PlanProposal }) {
-    const card = openCard(findAgent(convoRef.current, ref.itemId)?.proposals, ref.key);
-    if (!card) return; // already settled, or a cleared chat
     const status = "accepted" in outcome ? ("accepted" as const) : ("dismissed" as const);
-    tap(
-      ref.itemId,
-      (i) => ({ ...i, proposals: i.proposals?.map((p) => (p.key === ref.key ? { ...p, status } : p)) }),
+    settle(
+      ref,
+      "proposals",
+      (i, key) => ({ ...i, proposals: i.proposals?.map((p) => (p.key === key ? { ...p, status } : p)) }),
       "accepted" in outcome ? acceptedPlanNote(outcome.accepted) : dismissedPlanNote(outcome.dismissed),
-      { type: "proposals", index: card.index, status },
+      status,
     );
   }
 
   /** A change proposal was accepted (all or some of it, applied now) or dismissed
    *  (#131): update its card and tell the coach. */
   function settleChange(ref: DraftRef, proposal: PlanChangeProposal, applied: number[] | null) {
-    const card = openCard(findAgent(convoRef.current, ref.itemId)?.changes, ref.key);
-    if (!card) return; // already settled, or a cleared chat
     const status = applied ? ("accepted" as const) : ("dismissed" as const);
-    tap(
-      ref.itemId,
-      (i) => ({
+    settle(
+      ref,
+      "change_proposals",
+      (i, key) => ({
         ...i,
-        changes: i.changes?.map((p) => (p.key === ref.key ? { ...p, status, applied: applied ?? undefined } : p)),
+        changes: i.changes?.map((p) => (p.key === key ? { ...p, status, applied: applied ?? undefined } : p)),
       }),
       applied ? acceptedChangeNote(proposal, applied) : dismissedChangeNote(proposal),
-      { type: "change_proposals", index: card.index, status, data: applied ? { applied } : undefined },
+      status,
+      applied ? { applied } : undefined,
     );
   }
 
   async function acceptChange(ref: DraftRef, proposal: PlanChangeProposal, indexes: number[]) {
     // The only way the coach's changes are applied: the user's tap (Q5).
     const { accept } = proposal;
-    if (await settledAlready(ref, "change_proposals")) return;
-    await applyPlanChange(proposal.plan.id, { ...accept, changes: indexes.map((i) => accept.changes[i]) });
-    settleChange(ref, proposal, indexes);
+    await answer(ref, "change_proposals", async () => {
+      await applyPlanChange(proposal.plan.id, { ...accept, changes: indexes.map((i) => accept.changes[i]) });
+      settleChange(ref, proposal, indexes);
+    });
   }
 
   /** A profile change was saved or dismissed (#137): update its card and tell the coach. */
   function settleProfileUpdate(ref: DraftRef, update: ProfileUpdate, saved: boolean) {
-    const card = openCard(findAgent(convoRef.current, ref.itemId)?.profileUpdates, ref.key);
-    if (!card) return;
     const status = saved ? ("saved" as const) : ("dismissed" as const);
-    tap(
-      ref.itemId,
-      (i) => ({ ...i, profileUpdates: i.profileUpdates?.map((u) => (u.key === ref.key ? { ...u, status } : u)) }),
+    settle(
+      ref,
+      "profile_updates",
+      (i, key) => ({ ...i, profileUpdates: i.profileUpdates?.map((u) => (u.key === key ? { ...u, status } : u)) }),
       saved ? savedProfileNote(update) : dismissedProfileNote(update),
-      { type: "profile_updates", index: card.index, status },
+      status,
     );
   }
 
   /** A suggested note was saved or dismissed: update its card and tell the coach. */
   function settleNote(ref: DraftRef, savedId: number | null) {
-    const card = openCard(findAgent(convoRef.current, ref.itemId)?.notes, ref.key);
-    if (!card) return; // already settled, or a cleared chat
     const status = savedId === null ? ("dismissed" as const) : ("saved" as const);
-    tap(
-      ref.itemId,
-      (i) => ({ ...i, notes: i.notes?.map((n) => (n.key === ref.key ? { ...n, status } : n)) }),
+    settle(
+      ref,
+      "note_proposals",
+      (i, key) => ({ ...i, notes: i.notes?.map((n) => (n.key === key ? { ...n, status } : n)) }),
       savedId === null ? dismissedMemoryNote : savedMemoryNote(savedId),
-      { type: "note_proposals", index: card.index, status },
+      status,
     );
   }
 
   async function saveNote(ref: DraftRef, proposal: NoteProposal, text: string) {
     // The only way the coach's note is stored: the user's tap.
-    if (await settledAlready(ref, "note_proposals")) return;
-    const saved = await createNote({ ...proposal.note, text, source: "coach" });
-    settleNote(ref, saved.id);
+    await answer(ref, "note_proposals", async () => {
+      const saved = await createNote({ ...proposal.note, text, source: "coach" });
+      settleNote(ref, saved.id);
+    });
   }
 
   /** A rule source was decided on its card: keep the card's new state and tell the coach. */
   function settleRule(ref: DraftRef, updated: RuleProposal, decision: RuleDecision) {
-    const rules = findAgent(convoRef.current, ref.itemId)?.ruleProposals ?? [];
-    const at = rules.findIndex((r) => r.key === ref.key);
-    if (at < 0) return;
-    tap(
-      ref.itemId,
-      (i) => ({ ...i, ruleProposals: i.ruleProposals?.map((r) => (r.key === ref.key ? { ...r, proposal: updated } : r)) }),
+    settle(
+      ref,
+      "rule_proposals",
+      (i, key) => ({ ...i, ruleProposals: i.ruleProposals?.map((r) => (r.key === key ? { ...r, proposal: updated } : r)) }),
       ruleNote(updated, decision),
-      { type: "rule_proposals", index: rules[at].index ?? at, status: decision, data: updated },
+      decision,
+      updated,
     );
   }
 
@@ -898,16 +1067,15 @@ export function Chat() {
 
   async function saveProfileUpdate(ref: DraftRef, update: ProfileUpdate) {
     // The only way the coach's change is stored: the user's tap.
-    if (await settledAlready(ref, "profile_updates")) return;
-    await saveProfile(update.changes);
-    settleProfileUpdate(ref, update, true);
+    await answer(ref, "profile_updates", async () => {
+      await saveProfile(update.changes);
+      settleProfileUpdate(ref, update, true);
+    });
   }
 
   async function acceptProposal(ref: DraftRef, proposal: PlanProposal) {
     // The only way a proposed plan is stored: the user's tap (Q5).
-    if (await settledAlready(ref, "proposals")) return;
-    const plan = await createPlan(proposal.accept);
-    settleProposal(ref, { accepted: plan });
+    await answer(ref, "proposals", async () => settleProposal(ref, { accepted: await createPlan(proposal.accept) }));
   }
 
   // Restore after mount (the server render has no localStorage), for the signed-in user only.
@@ -927,6 +1095,9 @@ export function Chat() {
         picks.current++;
         setOpening(null);
         setHeld(false);
+        heldPick.current = undefined;
+        leavingNow.current = false;
+        setLeaving(false);
         setLoading(wait);
         // A draft reviewed and saved in the Log form: mark its card here.
         const saved = takeSavedDraft();
@@ -936,26 +1107,35 @@ export function Chat() {
         if (id && settled) settleProposal(settled.ref, settled.outcome);
         setRestored(true);
         if (!id) return;
+        // What a chat that was left still owes the server.
+        const current = convoRef.current.conversationId;
+        if (loadOwed(id).some((o) => o.chatId !== current)) void sendOwed((o) => o.chatId !== current);
         const unanswered = unansweredIn(convoRef.current);
         const handed = takeHandedChat();
+        if (handed && !handed.newest && !unanswered) {
+          // From an address: which chat is the newest is not known here.
+          setOpening(handed.id === null ? null : { id: handed.id });
+          setLoading(true);
+          handed.newest = (await latestInTime().catch(() => null))?.updated_at ?? "";
+          if (cancelled) return;
+          setOpening(null);
+          setLoading(false);
+        }
+        if (handed) seen.current = latestOf(seen.current, handed.newest);
         const other = !!handed && (handed.id === null || handed.id !== convoRef.current.conversationId);
         if (unanswered) {
-          // The answer is waited for; the chat follows with it.
+          // The answer is waited for; then the user is asked about the pick.
+          heldPick.current = other ? handed.id : undefined;
           setHeld(other);
           setPending(unanswered);
           return;
         }
         if (handed) {
-          seen.current = latestOf(seen.current, handed.newest);
           if (handed.id === null) {
             setLoading(false);
             askNewChat();
           } else if (other) {
-            if (convoRef.current.saved !== false) return openChat(handed.id);
-            // The server lacks its last messages: leaving it loses them.
-            picked.current = handed.id;
-            setConfirming("open");
-            return;
+            return leave(handed.id);
           } else {
             // The chat that is here already: the newest one must not take its place.
             change((c) => ({ ...c, leftAt: latestOf(c.leftAt, handed.newest) }), true);
@@ -967,6 +1147,8 @@ export function Chat() {
         let remote: StoredChat | null;
         try {
           remote = await latestInTime();
+          // A chat that was left: its cards as this device left them.
+          if (remote && remote.conversation_id !== convoRef.current.conversationId) remote = withOwed(remote, loadOwed(id));
         } catch {
           if (!cancelled) setLoading(false);
           return; // offline, too slow, or saved chats are unavailable: the cache stands
@@ -1100,7 +1282,7 @@ export function Chat() {
         <div className={QUESTION}>
           <ConfirmDelete
             title="New chat"
-            question="Start a new chat? The messages that are not saved will be lost."
+            question={`Start a new chat? ${AT_RISK[risk]}`}
             confirmLabel="Start new chat"
             busy={false}
             onDelete={newChat}
@@ -1113,10 +1295,10 @@ export function Chat() {
         <div className={QUESTION}>
           <ConfirmDelete
             title="Open the other chat"
-            question="Open the other chat? The messages here that are not saved will be lost."
+            question={`Open the other chat? ${AT_RISK[risk]}`}
             confirmLabel="Open chat"
             busy={false}
-            onDelete={() => picked.current && openChat(picked.current)}
+            onDelete={() => picked.current && openChat(picked.current, true)}
             onKeep={closeConfirm}
           />
         </div>
@@ -1140,7 +1322,7 @@ export function Chat() {
           starts a new chat, as the pencil does. */}
       <PullNewChat
         scrollRef={scrollRef}
-        hint={items.length > 0 && !busy && !loading && !confirming && !draft}
+        hint={items.length > 0 && !busy && !loading && !confirming && !leaving && !draft}
         free={pullFree}
         onPull={askNewChat}
         className="flex scroll-pb-[6rem] flex-col px-5 pt-3 pb-3 *:shrink-0 sm:px-6"
@@ -1161,7 +1343,7 @@ export function Chat() {
         )}
         {loading && !opening?.failed && <ChatLoading />}
         {opening?.failed && (
-          <OpenFailed failed={opening.failed} message={opening.message ?? ""} onRetry={() => openChat(opening.id)} onBack={stopOpening} />
+          <OpenFailed failed={opening.failed} message={opening.message ?? ""} onRetry={() => openChat(opening.id, true)} onBack={stopOpening} hadChat={convo.items.length > 0} />
         )}
         {empty && <CoachHome question={question} />}
         <ol aria-label="Conversation" aria-live="polite" className="space-y-6">
@@ -1178,6 +1360,7 @@ export function Chat() {
         </ol>
         {/* Always there, so a screen reader hears a line that appears in it. */}
         <div aria-live="polite">
+          {leaving && <ChatNote>Sending what you did with the cards here before you leave this chat.</ChatNote>}
           {held && busy && <ChatNote>The coach is still answering here. You can open another chat when the answer is in.</ChatNote>}
           {convo.saved === false && !busy && !opening && (
             <ChatNote>This chat was not saved. It stays on this device and is sent again with your next message.</ChatNote>
@@ -1283,7 +1466,7 @@ export function Chat() {
           />
           <button
             type="submit"
-            disabled={!restored || loading || busy || !draft.trim()}
+            disabled={!restored || loading || busy || leaving || !draft.trim()}
             aria-label="Send"
             className="grid size-12 shrink-0 place-items-center rounded-md bg-accent text-on-accent transition disabled:bg-transparent disabled:text-faint"
           >
@@ -1353,7 +1536,20 @@ function CoachHome({ question }: { question: string }) {
 
 /** A chat from Past chats that could not be opened. The chat on this device is a
  *  tap away, untouched. */
-function OpenFailed({ failed, message, onRetry, onBack }: { failed: "gone" | "offline" | "error"; message: string; onRetry: () => void; onBack: () => void }) {
+function OpenFailed({
+  failed,
+  message,
+  onRetry,
+  onBack,
+  hadChat,
+}: {
+  failed: "gone" | "offline" | "error";
+  message: string;
+  onRetry: () => void;
+  onBack: () => void;
+  /** Coach had a chat with messages, and not a new one. */
+  hadChat: boolean;
+}) {
   return (
     <>
       {failed === "gone" ? (
@@ -1367,7 +1563,7 @@ function OpenFailed({ failed, message, onRetry, onBack }: { failed: "gone" | "of
       )}
       <div className="flex justify-center">
         <Button variant="text" onClick={onBack}>
-          Back to the last chat
+          {hadChat ? "Back to the last chat" : "Start a new chat"}
         </Button>
       </div>
     </>
@@ -1393,15 +1589,16 @@ function WaitingChip({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
+        {...REVEAL_UNIT}
         aria-controls="waiting-proposals"
         className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-line bg-elevated py-1 pr-4 pl-2 text-meta text-ink"
       >
         {pending.length > 0 && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-xs font-semibold text-on-accent">
+          <span {...SENSITIVE} className="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-xs font-semibold text-on-accent">
             {pending.length}
           </span>
         )}
-        <span className="truncate">{pending.length ? pendingLabel(pending[0]) : "Hide reviewed changes"}</span>
+        <span {...SENSITIVE} className="truncate">{pending.length ? pendingLabel(pending[0]) : "Hide reviewed changes"}</span>
       </button>
     </div>
   );
@@ -1523,7 +1720,7 @@ function Message({
       {item.drafts
         ?.filter((d) => d.status === "open")
         .map(({ key, draft }) => {
-          const ref = { itemId: item.id, key };
+          const ref = cardRef(item, "drafts", key);
           return (
             <DraftCard
               key={key}
@@ -1538,7 +1735,7 @@ function Message({
           );
         })}
       {item.profileUpdates?.map(({ key, update, status }) => {
-        const ref = { itemId: item.id, key };
+        const ref = cardRef(item, "profile_updates", key);
         if (status === "closed") return <Answered key={key} what="profile change" label={profileChange(update)} />;
         return (
           <ProfileUpdateCard
@@ -1554,7 +1751,7 @@ function Message({
         );
       })}
       {item.notes?.map(({ key, proposal, status }) => {
-        const ref = { itemId: item.id, key };
+        const ref = cardRef(item, "note_proposals", key);
         if (status === "closed") return <Answered key={key} what="suggested note" label={proposal.note.text} />;
         return (
           <NoteProposalCard
@@ -1585,12 +1782,12 @@ function Message({
             proposal={proposal}
             inChat
             onNotNow={() => onRuleNotNow({ itemId: item.id, key })}
-            onDecided={(updated, decision) => onRuleDecided({ itemId: item.id, key }, updated, decision)}
+            onDecided={(updated, decision) => onRuleDecided(cardRef(item, "rule_proposals", key), updated, decision)}
           />
         ),
       )}
       {item.proposals?.map(({ key, proposal, status }) => {
-        const ref = { itemId: item.id, key };
+        const ref = cardRef(item, "proposals", key);
         if (status === "closed") return <Answered key={key} what="proposed plan" label={proposal.plan.name} />;
         return (
           <PlanProposalCard
@@ -1611,7 +1808,7 @@ function Message({
         );
       })}
       {item.changes?.map(({ key, proposal, status, applied }) => {
-        const ref = { itemId: item.id, key };
+        const ref = cardRef(item, "change_proposals", key);
         if (status === "closed") return <Answered key={key} what="plan change" label={proposal.plan.name} />;
         return (
           <PlanChangeCard
@@ -1634,7 +1831,7 @@ function Message({
       {/* A waiting proposal carried over from an earlier chat has no text of its own. */}
       {item.text && (
         <>
-          <div {...SENSITIVE} className="leading-relaxed [overflow-wrap:anywhere]">
+          <div {...SENSITIVE} data-answer-text="" className="leading-relaxed [overflow-wrap:anywhere]">
             <span className="sr-only">Coach: </span>
             {/* A card leads its message: then the words over or under it stay normal. */}
             <Markdown

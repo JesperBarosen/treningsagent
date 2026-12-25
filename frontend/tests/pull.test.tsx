@@ -167,6 +167,31 @@ describe("a finger on the messages", () => {
     expect(onPull).not.toHaveBeenCalled();
   });
 
+  it("still fills when the phone has taken the finger, as an iPhone does after a first tiny move", () => {
+    const el = list();
+    const taken = (y: number) => ({ ...finger(y), cancelable: false });
+    vi.advanceTimersByTime(1000);
+    fireEvent.touchStart(el, finger(400));
+    expect(fireEvent.touchMove(el, finger(398))).toBe(true); // let through: a tap may tremble
+    top = 640; // the list stretches past its end
+    fireEvent.touchMove(el, taken(300));
+    expect(screen.getByTestId("pull-hint")).toHaveTextContent("Keep pulling for a new chat");
+    fireEvent.touchMove(el, taken(200));
+    letGo(el);
+    expect(onPull).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up when the finger that the phone has taken moves the list away from its end", () => {
+    const el = list();
+    vi.advanceTimersByTime(1000);
+    fireEvent.touchStart(el, finger(400));
+    top = 500;
+    fireEvent.touchMove(el, { ...finger(200), cancelable: false });
+    top = 600;
+    letGo(el);
+    expect(onPull).not.toHaveBeenCalled();
+  });
+
   it("keeps the phone from scrolling only while it pulls", () => {
     const el = list();
     fireEvent.touchStart(el, finger(400));

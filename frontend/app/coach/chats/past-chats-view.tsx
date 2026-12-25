@@ -10,7 +10,7 @@ import { ButtonLink, EmptyState, ErrorState, Skeleton } from "@/components/state
 import { ApiError, getConversations, PAST_CHATS_MAX, type PastChat } from "@/lib/api";
 import { isDemo } from "@/lib/demo/mode";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
-import { groupChats, handChat } from "@/lib/past-chats";
+import { chatHref, groupChats, handChat, opensHere } from "@/lib/past-chats";
 
 /** The user's chats, the newest first, by week and month. A row hands its chat to
  *  Coach, which opens it by the rules of its own cache (lib/past-chats.ts). */
@@ -44,8 +44,8 @@ export function PastChatsView() {
         actions={
           chats && (
             <Link
-              href="/coach"
-              onClick={() => handChat({ id: null, newest })}
+              href={chatHref(null)}
+              onClick={(e) => opensHere(e) && handChat({ id: null, newest })}
               aria-label="New chat"
               title="New chat"
               className="grid size-[44px] shrink-0 place-items-center rounded-md text-ink"
@@ -67,8 +67,8 @@ export function PastChatsView() {
                   <li key={chat.conversation_id}>
                     <Link
                       {...REVEAL_UNIT}
-                      href="/coach"
-                      onClick={() => handChat({ id: chat.conversation_id, newest })}
+                      href={chatHref(chat.conversation_id)}
+                      onClick={(e) => opensHere(e) && handChat({ id: chat.conversation_id, newest })}
                       className="flex min-h-14 items-center gap-3 py-2"
                     >
                       {/* With large text the day goes under the title. */}

@@ -4,11 +4,12 @@ import Link from "@/components/app-link";
 import { useState } from "react";
 import { ApiError, type Citation, type PlannedSession, type PlanProposal } from "@/lib/api";
 import { chipFor, liveChips, onePerPaper, ruleCodes } from "@/lib/citations";
-import { SENSITIVE } from "@/lib/discreet";
-import { oneDecimal, planUnit, planWeeks, shortUnit } from "@/lib/plan-numbers";
+import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
+import { oneDecimal, planUnit, planWeeks, shortUnit, weekAmount } from "@/lib/plan-numbers";
 import { dateRange, KIND_WORD } from "@/lib/plans";
 import { plainRules } from "@/lib/rule-words";
 import { Bars } from "./bars";
+import { BigNumber } from "./big-number";
 import { AnswerBar, ChatCard, useFocusAfter } from "./chat-card";
 import { LoadNotes } from "./load-notes";
 import { SourceChips } from "./paper-sheet";
@@ -86,8 +87,9 @@ export function PlanProposalCard({
         {plan.weeks} weeks · {dateRange(plan.start_date, plan.end_date)}
       </p>
 
-      <div className="mt-3" data-testid="week-bars">
-        <Bars label={weeks.label} bars={weeks.bars} chosen={0} unit={weeks.unit} number="section" height={56} />
+      <div {...REVEAL_UNIT} className="mt-3 space-y-4" data-testid="week-bars">
+        <BigNumber size="section" {...weeks.lead} caption="week 1" />
+        <Bars label={weeks.label} bars={weeks.bars} chosen={0} unit={weeks.unit} number={null} height={56} />
       </div>
       {lighter.length > 0 && (
         <p className="mt-2 text-meta text-ink-muted">
@@ -174,7 +176,11 @@ function weekBars(plan: PlanProposal["plan"]) {
   const unit = planUnit(weeks);
   const counted = weeks.some((w) => w[unit] > 0);
   const value = (i: number) => (counted ? weeks[i][unit] : (plan.weekly[i]?.sessions ?? 0));
+  // As on the page of the plan: a week without kilometres says its minutes.
+  const first = weekAmount(weeks[0]);
+  const lead = Number(first.value) > 0 ? { value: first.value, unit: shortUnit(first.unit) } : { value: String(plan.weekly[0]?.sessions ?? 0), unit: "sessions" };
   return {
+    lead,
     label: !counted ? "Sessions a week" : unit === "km" ? "Kilometres a week" : "Minutes a week",
     unit: counted ? shortUnit(unit) : "sessions",
     bars: weeks.map((w, i) => ({

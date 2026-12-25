@@ -25,7 +25,13 @@ export function saveAutoSave(on: boolean): void {
 }
 
 /** Which draft in which chat message: so a save in the Log form finds its card. */
-export type DraftRef = { itemId: string; key: string };
+export type DraftRef = {
+  itemId: string;
+  key: string;
+  /** Where the server holds the card, when its chat is stored: it is found there
+   *  also when another chat is on the screen by now. */
+  place?: { chatId: string; seq: number; index: number };
+};
 
 const REVIEW_KEY = "treningsagent.reviewDraft";
 const SAVED_KEY = "treningsagent.savedDraft";

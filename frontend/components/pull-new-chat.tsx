@@ -54,9 +54,12 @@ export function PullNewChat({
     }
     const { clientX: x, clientY: y } = e.touches[0];
     const next = e.touches.length === 1 ? pullMove(pull.current, { x, y }) : null;
-    // Not cancelable: the phone already scrolls with this finger.
-    pull.current = next?.pulling && !e.cancelable ? null : next;
-    if (pull.current?.pulling) e.preventDefault();
+    // Not cancelable: the phone has the finger already. An iPhone does that when
+    // the first tiny move was let through, and it is let through so that a tap
+    // with a trembling finger stays a tap. The finger landed at the end, so going
+    // up can only stretch the list there: it still counts. Away from the end it is a scroll.
+    pull.current = next?.pulling && !e.cancelable && !atEnd(e.currentTarget as HTMLElement) ? null : next;
+    if (pull.current?.pulling && e.cancelable) e.preventDefault();
     setProgress(pull.current?.progress ?? 0);
   });
 

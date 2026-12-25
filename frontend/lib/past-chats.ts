@@ -32,6 +32,13 @@ export function groupChats(chats: PastChat[], now: Date = new Date()): ChatGroup
   return groups;
 }
 
+/** The chat's own address, for a new tab: a tap here hands it over instead. */
+export const chatHref = (id: string | null) => `/coach?chat=${encodeURIComponent(id ?? "new")}`;
+
+/** Whether this click opens the link here, and not in another tab or window. */
+export const opensHere = (e: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
+  !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+
 const KEY = "treningsagent.openChat";
 
 /** What the list hands to Coach: the chat to open, or null for a new one, and
@@ -54,11 +61,15 @@ export function peekHandedChat(): HandedChat | null {
   }
 }
 
-/** Read and remove: a hand-over is used once. */
+/** Read and remove: a hand-over is used once, and so is the address (or a reload
+ *  would open the same chat again). In a new tab `newest` is not known: "". */
 export function takeHandedChat(): HandedChat | null {
   const handed = peekHandedChat();
   try {
     sessionStore().removeItem(KEY);
   } catch {}
-  return handed;
+  const id = new URLSearchParams(window.location.search).get("chat");
+  if (id === null) return handed;
+  window.history.replaceState(null, "", window.location.pathname);
+  return handed ?? { id: id === "new" ? null : id, newest: "" };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/app-link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, type Citation, type PlanChangeProposal } from "@/lib/api";
 import { chipFor, liveChips, sourcesFor } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
@@ -74,6 +74,11 @@ export function PlanChangeCard({
 
   const done = status === "accepted";
   const planRef = useFocusAfter(done && busy);
+  // Review goes away with its own tap: the first change takes its focus.
+  const reviewRef = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (reviewing) reviewRef.current?.querySelector("input")?.focus();
+  }, [reviewing]);
   if (status === "dismissed") return null;
   const shown = done ? proposal.changes.filter((c) => (applied ?? all).includes(c.index)) : proposal.changes;
   const n = picked.length;
@@ -88,7 +93,7 @@ export function PlanChangeCard({
       <p className="mt-1 text-lg font-medium text-balance">{proposal.plan.name}</p>
 
       {reviewing && !done ? (
-        <fieldset className="mt-3 min-w-0">
+        <fieldset ref={reviewRef} className="mt-3 min-w-0">
           <legend className="sr-only">Changes to apply</legend>
           <ul className="space-y-1">
             {proposal.changes.map((c) => (

@@ -144,6 +144,23 @@ test("C7: a finger opens an old chat, and a message sent in it goes to that chat
   expect((await sent).postDataJSON()).toMatchObject({ message: "One more thing", conversation_id: old.conversation_id });
 });
 
+test("N1: a Ctrl click on a past chat opens that chat in the new tab, and leaves nothing behind here", async ({ page, context }) => {
+  await latest(page, LONG_ANSWER);
+  await page.goto("/coach/chats");
+  const old = PAST_CHATS[3];
+  const opened = context.waitForEvent("page");
+  await page.getByRole("link", { name: new RegExp(old.title.replace("?", "\\?")) }).click({ modifiers: ["ControlOrMeta"] });
+  const tab = await opened;
+  // The mock of the API is a page's own: load the address of the tab with it.
+  const address = tab.url();
+  await tab.close();
+  expect(address).toContain(`/coach?chat=${old.conversation_id}`);
+  expect(await page.evaluate(() => sessionStorage.getItem("treningsagent.openChat"))).toBeNull();
+  await page.goto(address);
+  await expect(page.getByText(`Sample answer to: ${old.title}`)).toBeVisible();
+  await expect(page).toHaveURL(/\/coach$/);
+});
+
 test("the pencil on Past chats starts a new chat", async ({ page }) => {
   await latest(page, LONG_ANSWER);
   await page.goto("/coach/chats");

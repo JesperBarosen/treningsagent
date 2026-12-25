@@ -119,6 +119,12 @@ describe("a change proposal in Coach", () => {
     expect(lastHistory()).toContain("They left out: Skip Saturday's Hangboard.");
   });
 
+  it("Review goes away with its tap: the first change takes the focus", async () => {
+    const { user, card } = await chatWithChange();
+    await user.click(within(card).getByRole("button", { name: "Review" }));
+    expect(within(card).getAllByRole("checkbox")[0]).toHaveFocus();
+  });
+
   it("can't accept an empty selection in Review", async () => {
     const { user, card } = await chatWithChange();
     await user.click(within(card).getByRole("button", { name: "Review" }));

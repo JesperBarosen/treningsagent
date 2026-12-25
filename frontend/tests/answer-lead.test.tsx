@@ -39,6 +39,9 @@ const ANSWERS = [
   "Week 2 follows the rule (L1b, P29). It is lighter.",
   "What **is*** this. Odd marks.",
   "8km is enough. Rest after.",
+  "1 h 45 min of training this week. Good.",
+  "1 000 m of climbing this week.",
+  "2 weeks of knee pain. See a physio.",
 ];
 
 describe("the words", () => {
@@ -53,6 +56,7 @@ describe("what leads", () => {
     expect(answerLead("13 s faster per km. Good.")).toEqual({ kind: "number", value: "13", unit: "s", caption: "faster per km.", rest: " Good." });
     expect(answerLead("75% were sent.")).toEqual({ kind: "number", value: "75%", caption: "were sent.", rest: "" });
     expect(answerLead("**5:48** per km. Good.")).toMatchObject({ value: "5:48", caption: "per km." });
+    expect(answerLead("5 km in 30 min. Good.")).toMatchObject({ value: "5", unit: "km", caption: "in 30 min." });
     expect(answerLead("30.5 km this week. Flat.")).toMatchObject({ value: "30.5", unit: "km", caption: "this week." });
   });
 
@@ -69,9 +73,21 @@ describe("what leads", () => {
     ["an ordinal", "4th week is lighter."],
     ["two amounts", "3 x 10 minutes at tempo."],
     ["a fraction", "2 of 4 sessions are done."],
+    ["a time in two units", "1 h 45 min of training this week."],
+    ["a time in two words", "2 hours 30 minutes of running this week."],
+    ["a number with a space in it", "1 000 m of climbing this week."],
+    ["a share", "9 in 10 of your runs were easy."],
+    ["a share in words", "1 in three of your runs was hard."],
+    ["a percentage with a space", "10 % more than last week."],
+    ["a percentage in words", "10 percent more than last week."],
   ])("is never a number that is only a part of %s", (_, text) => {
     expect(answerLead(text)?.kind).not.toBe("number");
   });
+
+  it.each(["2 weeks of knee pain is a reason to see a physio.", "3 days with a sore finger. Rest it.", "6 weeks after an injury. Start slow."])(
+    "is nothing large for a number about pain or an injury: %s",
+    (text) => expect(answerLead(text)).toBeNull(),
+  );
 
   it("never picks a number from inside the text", () => {
     expect(answerLead("You ran 30 km. That is 5 more.")).toMatchObject({ kind: "sentence", text: "You ran 30 km." });

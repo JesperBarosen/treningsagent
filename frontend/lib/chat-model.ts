@@ -16,6 +16,8 @@ import type {
   Session,
   StoredChat,
 } from "./api";
+import type { DraftRef } from "./chat-drafts";
+import type { Owed } from "./chat-storage";
 import { hasOpenProposal } from "./coach-pending";
 import type { LimitBody } from "./limits";
 import type { ChangeStatus } from "@/components/plan-change-card";
@@ -473,6 +475,61 @@ export function mapAgent(c: Conversation, itemId: string, change: (i: AgentItem)
 export const findAgent = (c: Conversation, itemId: string) =>
   [...c.items, ...(c.waiting ?? [])].find((i): i is AgentItem => i.id === itemId && i.role === "agent");
 
+/** The list of a coach message that holds each kind of card. */
+export const CARD_LISTS = {
+  drafts: "drafts",
+  proposals: "proposals",
+  change_proposals: "changes",
+  profile_updates: "profileUpdates",
+  note_proposals: "notes",
+  rule_proposals: "ruleProposals",
+} as const;
+export type ListedCard = keyof typeof CARD_LISTS;
+
+type AnyCard = { key: string; index?: number; status?: string };
+
+/** What a card's buttons act on. */
+export function cardRef(item: AgentItem, type: ListedCard, key: string): DraftRef {
+  const list: AnyCard[] = item[CARD_LISTS[type]] ?? [];
+  const at = list.findIndex((c) => c.key === key);
+  const { chatId, seq } = item;
+  const place = at >= 0 && chatId !== undefined && seq !== undefined ? { chatId, seq, index: list[at].index ?? at } : undefined;
+  return { itemId: item.id, key, ...(place && { place }) };
+}
+
+/** The card `ref` names, on the screen: by its key, or by its place when the chat
+ *  was opened again meanwhile. Null when its chat is not here. */
+export function findCard(c: Conversation, ref: DraftRef, type: ListedCard): { itemId: string; key: string; index: number; status?: string } | null {
+  const { place } = ref;
+  const item =
+    findAgent(c, ref.itemId) ??
+    [...c.items, ...(c.waiting ?? [])].find(
+      (i): i is AgentItem => i.role === "agent" && !!place && i.chatId === place.chatId && i.seq === place.seq,
+    );
+  const list: AnyCard[] = item?.[CARD_LISTS[type]] ?? [];
+  let at = list.findIndex((x) => x.key === ref.key);
+  if (at < 0 && place && item?.chatId === place.chatId) at = list.findIndex((x, i) => (x.index ?? i) === place.index);
+  return item && at >= 0 ? { itemId: item.id, key: list[at].key, index: list[at].index ?? at, status: list[at].status } : null;
+}
+
+/** The server's chat with what it has not heard yet: a card that was answered
+ *  here is answered, whatever the server says. */
+export function withOwed(remote: StoredChat, owed: Owed[]): StoredChat {
+  return owed
+    .filter((o) => o.chatId === remote.conversation_id && o.event.card)
+    .reduce((chat, { event }) => {
+      const { type, seq, index } = event.card!;
+      const items = chat.items.map((i) => {
+        if (i.kind !== "agent" || i.seq !== seq) return i;
+        const was = i.cards.find((s) => s.type === type && s.index === index);
+        const state = { type, index, status: event.status!, data: event.data ?? was?.data ?? null } as CardState;
+        return { ...i, cards: [...i.cards.filter((s) => s !== was), state] };
+      });
+      const heard = chat.history.some((m) => (m as { content?: unknown }).content === event.note);
+      return { ...chat, items, history: heard ? chat.history : [...chat.history, { role: "user", content: event.note }] };
+    }, remote);
+}
+
 /** The card at `card` as another device left it (lib/card-check.ts): the whole
  *  chat when the cache holds nothing the server lacks, else that card alone. */
 export function settledElsewhere(
@@ -480,7 +537,7 @@ export function settledElsewhere(
   itemId: string,
   remote: StoredChat,
   card: {
-    type: "drafts" | "proposals" | "change_proposals" | "profile_updates" | "note_proposals";
+    type: Exclude<ListedCard, "rule_proposals">;
     seq: number;
     index: number;
   },
@@ -488,15 +545,7 @@ export function settledElsewhere(
   const theirs = remote.items.find((i) => i.seq === card.seq);
   if (theirs?.kind !== "agent") return c;
   const server = agentItem(itemId, theirs, theirs.cards, { chatId: remote.conversation_id, seq: card.seq });
-  const list = (
-    {
-      drafts: "drafts",
-      proposals: "proposals",
-      change_proposals: "changes",
-      profile_updates: "profileUpdates",
-      note_proposals: "notes",
-    } as const
-  )[card.type];
+  const list = CARD_LISTS[card.type];
   const state = server[list]?.[card.index] as { status: string; applied?: number[] } | undefined;
   if (!state) return c;
   const base = !unsaved(c) && c.conversationId === remote.conversation_id ? merge(c, remote) : c;

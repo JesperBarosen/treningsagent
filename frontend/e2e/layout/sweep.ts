@@ -107,10 +107,12 @@ async function smallTargets(page: Page): Promise<string[]> {
       const r = target.getBoundingClientRect();
       // A link in running text is as tall as its line (WCAG 2.5.8, "Inline").
       if (el.tagName === "A" && getComputedStyle(el).display === "inline" && [...(el.parentElement?.childNodes ?? [])].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())) continue;
-      // A source chip in running text stands on a 26 px line, so two of them can share a finger's room.
-      // It passes only when the same paper has a row of its own under the answer, which is measured here too.
-      const paper = el.getAttribute("data-source")?.split(":c")[0];
-      if (paper && [...document.querySelectorAll("[data-source-row]")].some((row) => row.getAttribute("data-source-row") === paper)) continue;
+      // A source chip in the text of an answer stands on a 26 px line, so two of them can share a finger's
+      // room. There 24 px is enough (WCAG 2.5.8), and only when the same paper has a row of its own under
+      // the answer, which is measured here too. A chip in a card is a control like any other.
+      const paper = el.closest("[data-answer-text]") && el.getAttribute("data-source")?.split(":c")[0];
+      const hasRow = paper && [...document.querySelectorAll("[data-source-row]")].some((row) => row.getAttribute("data-source-row") === paper);
+      const need = hasRow ? 24 : min;
       const hits = (x: number, y: number) => {
         const at = document.elementFromPoint(x, y);
         return !!at && (el.contains(at) || !!label?.contains(at));
@@ -126,7 +128,7 @@ async function smallTargets(page: Page): Promise<string[]> {
       };
       // One pixel of slack: a box can start between two pixels.
       const [w, h] = [reach(1, 0) + reach(-1, 0), reach(0, 1) + reach(0, -1)];
-      if (w < min - 1 || h < min - 1) {
+      if (w < need - 1 || h < need - 1) {
         const name = el.getAttribute("aria-label") || label?.textContent || el.textContent || el.id;
         out.push(`target: "${name.trim().slice(0, 40)}" takes a tap on ${w}x${h} px`);
       }

@@ -20,6 +20,12 @@ const NEXT = /^\s+["“'(*_]*\p{Lu}/u;
 const MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
 /** "41 to 60%", "3 x 10", "2 of 4", "24 December": the number alone would say something else. */
 const PART_OF_MORE = new RegExp(`^(?:to|or|and|of|out|by|x|×|[–—/+-]|${MONTH}[a-z]*)(?![a-zæøå])`);
+/** The caption goes on with the number: "1 h 45 min", "1 000 m", "10 % more", "2 hours 30 minutes". */
+const GOES_ON = /^(?:\d|%|per ?cent\b|(?:hundred|thousand|million)s?\b|(?:h|hours?|min|minutes?|m|km) \d)/i;
+/** "9 in 10", "1 in three": without a unit, or "5 km in 30 min" would be one. */
+const SHARE = /^in (?:every )?(?:\d|(?:two|three|four|five|six|seven|eight|nine|ten)\b)/i;
+/** A number about pain is not one to show off. */
+const PAIN = /\b(?:pain\w*|ach(?:e|es|ed|ing)|sore\w*|hurt\w*|injur\w*|sprain\w*|strain\w*|torn|tears?|rupture\w*|swell\w*|swollen|tendin\w*|tendon\w*|fractur\w*|pulleys?|inflam\w*|rehab\w*|surgery|ill|illness|sick\w*)\b/i;
 const NUMBER = /^(\d+(?:[.,:]\d+)*%?) (?:(s|sec|min|h|km|m|kg|cm|mm) )?(\S.*)$/;
 
 /** Where the first sentence of the line ends, with the sources right after it. */
@@ -44,7 +50,8 @@ export function answerLead(answer: string): AnswerLead | null {
   if (plain.includes("*") || plain.endsWith(":")) return null;
   const rest = text.slice(said.length);
   const [, value, unit, caption] = NUMBER.exec(plain) ?? [];
-  if (value && !/^(?:19|20)\d\d$/.test(value) && !PART_OF_MORE.test(caption)) {
+  if (value && PAIN.test(plain)) return null;
+  if (value && !GOES_ON.test(caption) && (unit || !SHARE.test(caption)) && !/^(?:19|20)\d\d$/.test(value) && !PART_OF_MORE.test(caption)) {
     return { kind: "number", value, ...(unit ? { unit } : {}), caption, rest };
   }
   const length = plain.replace(/\s*\[\[[^[\]\s]+\]\]/g, "").length;
