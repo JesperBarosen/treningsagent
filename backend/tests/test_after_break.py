@@ -199,7 +199,10 @@ def one_run_a_week(store):
 def test_a_change_is_not_refused_for_a_run_that_keeps_its_length(store, change):
     one_run_a_week(store)
     out = plans.propose_plan_change(store, today=TODAY, changes=[change], reason="A week off.")
-    assert "without a run" in str(out)  # the card says it
+    # The card says which run is too long, and what the limit is.
+    [said] = [w for w in out["warnings"] if "without a run" in w]
+    late = (TODAY + timedelta(days=13 - TODAY.weekday())).isoformat()
+    assert said.startswith(f"the 8 km run on Sunday {late} is too long after ") and "the limit is 6.0 km (75% of the 8 km" in said
 
 
 def test_a_longer_run_after_the_gap_is_refused(store):

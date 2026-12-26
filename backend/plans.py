@@ -1320,9 +1320,10 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
                               f"(L1a, {_cite(rule, 'P31')})")
         elif km and (back := after_break(for_break + seen[len(past_runs):], day, rule["value"], told, today if start > today else None)) and km > back["km"] + ROUNDING_KM:
             after_a_break.append((p.get("id"), len(violations)))
-            violations.append(f"the {km:g} km run on {p['date']} comes after {back['days']} days without a run: at most "
-                              f"{back['km']:.1f} km ({pct(AFTER_BREAK)} of the {back['old_km']:g} km longest run from before "
-                              "the break; an app default, not proven by research)")
+            # The card shows this one too, for a run that a change leaves as it is: which run, and the limit.
+            violations.append(f"the {km:g} km run on {day:%A} {p['date']} is too long after {back['days']} days without a run: "
+                              f"the limit is {back['km']:.1f} km ({pct(AFTER_BREAK)} of the {back['old_km']:g} km longest run "
+                              "from before the break; an app default, not proven by research)")
         run_problems += [(p.get("id"), v) for v in violations[said:]]
         if km and not (really and p.get("id") in really["not_run"] and (
                 week_index(plan, day) <= really["week"] or day < today or p.get("session_id"))):  # a done one is in `history`
