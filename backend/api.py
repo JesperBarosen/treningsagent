@@ -143,15 +143,20 @@ def get_client() -> anthropic.Anthropic:
     return anthropic.Anthropic()  # one client (and connection pool) for the process
 
 
-def get_store(user: dict = Depends(auth.get_user)) -> Iterator[db.PostgresStore]:
+def get_store(request: Request, user: dict = Depends(auth.get_user)) -> Iterator[db.PostgresStore]:
     """A store for the signed-in user: RLS limits every query to their rows.
     Closed beta (#130): only invited emails get one, so an unlisted user can't
-    use any endpoint (403 {"limit": "closed_beta"})."""
+    use any endpoint (403 {"limit": "closed_beta"}). A GET reads everything in one
+    transaction, which saves most of its trips to the database."""
     conn = db.connect()
     try:
         store = db.PostgresStore(conn, user["id"])
         limits.check_invite(store, user.get("email"))
-        yield store
+        if request.method == "GET":
+            with store.one_transaction():
+                yield store
+        else:
+            yield store
     finally:
         conn.close()
 
