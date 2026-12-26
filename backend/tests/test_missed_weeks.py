@@ -37,7 +37,7 @@ def test_two_missed_weeks_make_week_3_too_long(store):
     found = now(store, plan)
     assert found["week"] == 3 and found["km"] == 21.3
     assert found["allowed_km"] < 14  # from the log, not from the 19.6 km planned for week 2
-    assert found["longest_run_km"] == 7.8 and found["allowed_run_km"] == 6.6  # 10% above the 6 km that was run
+    assert found["longest_run_km"] == 7.8 and found["allowed_run_km"] == 4.5  # 75% of the 6 km from before two weeks without a run
     for word in ("missed", "behind", "failed"):
         assert word not in found["text"]
     assert "Week 3 has 21.3 km of running." in found["text"]

@@ -48,7 +48,7 @@ def _named(reply: str) -> tuple[set[str], bool, bool]:
     return buttons, made, draft
 
 
-def _open_before(earlier: list[dict]) -> set[str]:
+def open_before(earlier: list[dict]) -> set[str]:
     """The buttons of the cards in earlier turns that the user has not settled."""
     left = dict.fromkeys(BUTTONS.values(), 0)
     turn: list[dict] = []
@@ -79,7 +79,7 @@ def missing(reply: str, turn: list[dict], earlier: list[dict]) -> dict[str, bool
     if not (buttons or made or draft):
         return {}
     here = {BUTTONS[kind] for kind, found in conversations.cards(turn).items() if found and kind in BUTTONS}
-    before = _open_before(earlier)
+    before = open_before(earlier)
     if not buttons:
         if here or (before and not made):
             return {}

@@ -6,6 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from conftest import FakeClient, make_message
 from test_plan_changes import TODAY, build
 
 import chat
@@ -211,3 +212,12 @@ def test_a_new_note_says_that_the_old_one_stays(store):
     coach_notes.create(store, {"text": "Likes to run in the morning", "kind": "preference"}, today=TODAY)
     told = coach_notes.propose(store, TODAY, **ask)["for_coach"]
     assert "the old one stays" in told and coach_notes.PAGE in told
+
+
+@pytest.mark.parametrize("text, shown", [
+    ("under Deg, på siden \"What the coach remembers\".", "under You, på siden"), ("sletter det under Du, på siden \"What the coach remembers\".", "under You, på siden"),
+    ("Du kan slette det under You, på siden \"What the coach remembers\".", "Du kan slette det under You"), ("Hvordan går det med deg? Du løp 6 km.", "med deg? Du løp")])
+def test_the_page_keeps_its_name_in_a_norwegian_answer(store, text, shown):
+    messages = [{"role": "user", "content": "hvor sletter jeg notatet?"}]
+    turn = chat.run_turn_full(FakeClient(make_message("end_turn", [{"type": "text", "text": text}])), store, messages, "c")
+    assert shown in turn.reply and shown in str(messages[-1])
