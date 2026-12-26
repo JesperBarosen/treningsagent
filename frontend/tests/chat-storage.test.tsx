@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => rou
 
 const { chatKey, clearSavedChats, loadChat, saveChat } = await import("@/lib/chat-storage");
 const { Chat } = await import("@/app/chat");
+const { noteSessionEnd } = await import("@/lib/session-end");
 const { AccountView } = await import("@/app/account/account-view");
 const { SignInForm } = await import("@/app/sign-in/sign-in-form");
 const { TabBar } = await import("@/components/nav");
@@ -133,6 +134,22 @@ describe("a page the browser kept", () => {
     document.cookie = `${COOKIE}=; max-age=0`;
   });
 
+  it("another open tab loads anew when the session ends, and not for the sign-in page alone", () => {
+    const wrote = (key: string) => window.dispatchEvent(new StorageEvent("storage", { key }));
+    wrote("treningsagent.signed-out");
+    expect(reload).not.toHaveBeenCalled(); // someone is signed in, and nothing ended since this page came
+    noteSessionEnd(); // the sign-in page, opened while the check of the session failed
+    wrote("treningsagent.session-ended");
+    expect(reload).not.toHaveBeenCalled();
+    sessionStorage.setItem("treningsagent.reviewDraft", "private");
+    wrote("treningsagent.signed-out");
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem("treningsagent.reviewDraft")).toBeNull();
+    open("/demo/plan");
+    wrote("treningsagent.signed-out");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it("stays as it is while the same visit lasts", () => {
     comesBack();
     expect(reload).not.toHaveBeenCalled();
@@ -149,7 +166,8 @@ describe("a page the browser kept", () => {
   it("loads anew after a 401, also when someone else has signed in since", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
     await expect(getSessions(7)).rejects.toMatchObject({ status: 401 });
-    expect(document.cookie).toContain(COOKIE);
+    expect(document.cookie).not.toContain(COOKIE);
+    document.cookie = `${COOKIE}=x`; // someone else signs in
     comesBack();
     expect(reload).toHaveBeenCalledTimes(1);
   });
