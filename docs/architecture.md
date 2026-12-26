@@ -121,6 +121,17 @@ Design: `docs/research-library.md`.
 
 `backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (9 USD a month, 1 USD a day), 50,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it must fit in Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`): the loop ends itself by 285 s (The agent loop, above). A normal turn takes a few seconds (`docs/deploy.md`).
 
+## What the device keeps
+
+The app shows what it showed last, at once, and new numbers replace it when they come. Only while the app is open: there is no service worker, so a cold start needs a network.
+
+- **One file.** `frontend/lib/saved-reads.ts` is the only code that reads or writes the copies. It holds the last answer of twelve reads (`READS`: plan, goals, sessions, load and the lists behind You), per user, in `localStorage`. An app with its own storage calls `setDevice`. Notes, chats and the training profile are not in it.
+- **Whose copy.** The user id comes from the session cookie (`sessionUserId`), because the sign-in library asks the network when the token has expired. It proves nothing: the API still checks the token of every request. The end of a visit (sign-out, a 401, the sign-in page with no session) removes every copy, and another user's copies go at the next start.
+- **After a write.** `request()` in `lib/api.ts` drops every copy when a write ends, and fetches the same reads again at once, in the background. An answer that was asked for before the write ended is never kept or shown. A chat turn counts as a write unless all its tools are in `TOOLS_WITHOUT_A_WRITE`; a test compares that list with `backend/tools.py`. A write with no answer may have happened, so the copies stay and the page says that they may be old.
+- **On the screen.** Today, Plan, Sessions, You and the Dashboard use `useReads` (`lib/use-reads.ts`). `lib/saved-dates.ts` moves a copy from another day to today: the state of each session, the week, overdue goals. `SavedNote` says how old the copy is when it is from another day, when the network fails, or after 4 s without an answer.
+- **"Mark as done" and plan changes** wait for the plan as it is now, so a session that was logged on another device is not logged twice.
+- **A token that could not be renewed** (no network) counts as no connection: the API is not called, and the user stays signed in. When the server refuses the session, the library removes the cookie, and the next call signs the user out.
+
 ## The landing page
 
 `/` has two pages. `frontend/proxy.ts` checks the session: signed in gives Today, signed out is rewritten to the static page in `frontend/app/welcome/`, and the address stays `/`. Every other page still sends a signed-out visitor to `/sign-in`.

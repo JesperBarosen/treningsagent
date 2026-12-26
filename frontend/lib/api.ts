@@ -4,7 +4,9 @@
 import { isDemo } from "./demo/mode";
 import { LIMITS, limitMessage, type LimitBody } from "./limits";
 import { endSession } from "./end-session";
+import { readAndKeep, writeAndDrop } from "./saved-reads";
 import { accessToken } from "./supabase/client";
+import { hasSession } from "./supabase/session-cookie";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
   /\/$/,
@@ -873,10 +875,23 @@ function asLimit(body: unknown): LimitBody | null {
   return typeof limit === "string" && (LIMITS as readonly string[]).includes(limit) ? (body as LimitBody) : null;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** Writes that change nothing the device keeps (lib/saved-reads.ts). */
+const APART = /^\/(conversations|research)\b/;
+
+/** `changed`: from the answer, whether a write changed anything. */
+async function request<T>(path: string, init?: RequestInit, changed?: (answer: T) => boolean): Promise<T> {
   // The demo answers from memory: no token, no network. Loaded only there.
   if (isDemo()) return (await import("./demo/backend")).demoRequest<T>(path, init);
+  if (!init?.method) return readAndKeep(path, init?.signal, (signal) => send<T>(path, { ...init, signal }));
+  if (APART.test(path)) return send(path, init);
+  return writeAndDrop(() => send<T>(path, init), (kept) => request(kept), changed);
+}
+
+async function send<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await accessToken();
+  // Still signed in, but the token has expired and the network gave no new one. Without a
+  // token the API answers 401, and that would sign the user out.
+  if (!token && hasSession()) throw new ApiError("Can't reach the backend.", null);
   let res: Response;
   const sent = Date.now(); // after the token, which can take a while on its own
   try {
@@ -989,6 +1004,21 @@ export function sendChat(
       auto_save: autoSave,
     }),
     signal,
+  }, (answer) => turnChanged(answer, history.length));
+}
+
+/** The coach's tools that only read or propose. */
+export const TOOLS_WITHOUT_A_WRITE = [
+  "get_history", "get_training_load", "calculate_progression", "get_goals", "get_tag_patterns", "list_templates",
+  "get_plan", "propose_program", "propose_plan_change", "propose_profile_update", "propose_note",
+  "propose_rule_source", "search_research", "draft_session",
+];
+
+/** Whether the coach saved something in this turn. A tool nobody listed counts as a write. */
+export function turnChanged(answer: Pick<ChatResponse, "history">, before: number): boolean {
+  return answer.history.slice(before).some((m) => {
+    const content = (m as { content?: unknown }).content;
+    return Array.isArray(content) && content.some((b) => b?.type === "tool_use" && !TOOLS_WITHOUT_A_WRITE.includes(b.name));
   });
 }
 

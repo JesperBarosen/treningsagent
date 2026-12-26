@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "@/components/app-link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from "react";
 import { BigNumber, BigTitle } from "@/components/big-number";
 import { ChipRow } from "@/components/chip-row";
 import { ChevronIcon, PlusIcon, SportGlyph } from "@/components/icons";
 import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
+import { SavedNote } from "@/components/saved-note";
 import { Segmented } from "@/components/segmented";
 import { SessionRow } from "@/components/session-card";
 import { Button, ButtonLink, ErrorState, Skeleton } from "@/components/states";
-import { ApiError, getPlans, getSessions, type PlannedSession, type Session, type Sport } from "@/lib/api";
+import { getPlans, getSessions, type Plan, type PlannedSession, type Session, type Sport } from "@/lib/api";
 import {
   addMonths,
   canGo,
@@ -29,16 +30,13 @@ import {
   type Month,
 } from "@/lib/calendar";
 import { SENSITIVE } from "@/lib/discreet";
-import { groupByWeek, nf, parseDay, toIso, todayIso, weekStart } from "@/lib/format";
+import { groupByWeek, nf, parseDay, toIso, weekStart } from "@/lib/format";
 import { longDay, longRange, sessionAmount, shortUnit } from "@/lib/plan-numbers";
+import { READS } from "@/lib/saved-reads";
 import { loggedAmount, weekSum } from "@/lib/session-numbers";
 import { SPORT_COLOUR } from "@/lib/today";
+import { useReads } from "@/lib/use-reads";
 import { SessionSheet } from "./session-sheet";
-
-type State =
-  | { status: "loading" }
-  | { status: "error"; error: ApiError }
-  | { status: "ready"; sessions: Session[] };
 
 type Filter = Sport | "all";
 type View = "calendar" | "list";
@@ -55,45 +53,31 @@ const VIEWS: { value: View; label: string }[] = [
   { value: "list", label: "List" },
 ];
 
-// Today comes from the browser, read after hydration so the server render never disagrees.
-const noSubscribe = () => () => {};
-const useToday = () => useSyncExternalStore(noSubscribe, todayIso, () => null);
+/** The plan gives the dashed "planned, not done" days. An extra: without it the calendar
+ *  shows what was logged. */
+const SESSIONS_READS = {
+  sessions: { path: READS.allSessions, get: (signal: AbortSignal) => getSessions(HISTORY_DAYS, signal) },
+  plans: { path: READS.plans, get: (signal: AbortSignal) => getPlans(signal) },
+};
+type Values = { sessions: Session[]; plans: { current: Plan | null } };
+const EACH = { each: true };
+const NONE: PlannedSession[] = [];
 
 /** Sessions: a month calendar with the chosen day under it, or every session in
  *  a list by week. It loads the year the sessions endpoint can return once
  *  (lib/calendar.ts HISTORY_DAYS) and stops at that month. */
 export function SessionsView() {
-  const today = useToday();
-  const [state, setState] = useState<State>({ status: "loading" });
+  const { values, failed, age, today, refetch, retry } = useReads<Values>(SESSIONS_READS, EACH);
+  const { sessions } = values;
+  const planned = values.plans?.current?.status === "active" ? values.plans.current.sessions : NONE;
   const [view, setView] = useState<View>("calendar");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<Session | null>(null);
   const [month, setMonth] = useState<Month | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [showWeek, setShowWeek] = useState(false);
-  // The active plan's sessions, for the dashed "planned, not done" days. An extra:
-  // without it the calendar shows what was logged.
-  const [planned, setPlanned] = useState<PlannedSession[]>([]);
   const page = useRef<HTMLDivElement>(null);
   const changed = useRef(false);
-
-  const load = useCallback((signal?: AbortSignal) => {
-    getSessions(HISTORY_DAYS, signal)
-      .then((sessions) => setState({ status: "ready", sessions }))
-      .catch((e) => {
-        if (signal?.aborted) return;
-        setState({ status: "error", error: e instanceof ApiError ? e : new ApiError(String(e), 0) });
-      });
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    load(controller.signal);
-    getPlans(controller.signal)
-      .then((r) => setPlanned(r.current?.status === "active" ? r.current.sessions : []))
-      .catch(() => {});
-    return () => controller.abort();
-  }, [load]);
 
   // A deleted session took its row, and the focus with it: go on from the list's
   // title, or from the page when there is no list left.
@@ -102,12 +86,7 @@ export function SessionsView() {
     changed.current = false;
     if (document.activeElement && document.activeElement !== document.body) return;
     (page.current?.querySelector<HTMLElement>("[data-list-title]") ?? page.current)?.focus();
-  }, [state]);
-
-  function retry() {
-    setState({ status: "loading" });
-    load();
-  }
+  }, [sessions]);
 
   const header = (tabs: boolean) => (
     <PageHeader
@@ -121,15 +100,15 @@ export function SessionsView() {
     />
   );
 
-  if (state.status === "error") {
+  if (!sessions && failed.sessions) {
     return (
       <div ref={page} tabIndex={-1} className="pb-12 outline-none">
         {header(false)}
-        <ErrorState offline={state.error.status === null} message={state.error.message} onRetry={retry} />
+        <ErrorState offline={failed.sessions.status === null} message={failed.sessions.message} onRetry={() => void retry()} />
       </div>
     );
   }
-  if (state.status === "loading" || !today) {
+  if (!sessions || !today) {
     return (
       <div className="pb-12">
         {header(true)}
@@ -137,11 +116,11 @@ export function SessionsView() {
       </div>
     );
   }
-  if (state.sessions.length === 0) return <NoSessions pageRef={page} />;
+  if (sessions.length === 0) return <NoSessions pageRef={page} />;
 
   const shown = month ?? monthOf(today);
   const day = selected ?? today;
-  const filtered = state.sessions.filter((s) => filter === "all" || s.sport === filter);
+  const filtered = sessions.filter((s) => filter === "all" || s.sport === filter);
   const byDay = sessionsByDay(filtered);
   // A planned session still open on a day with nothing logged, for a dashed outline.
   const plannedDays = new Map<string, PlannedSession>();
@@ -164,8 +143,9 @@ export function SessionsView() {
   const chips = <ChipRow label="Show" testId="sport-filter" options={FILTERS} value={filter} onChange={setFilter} />;
 
   return (
-    <div ref={page} tabIndex={-1} className="pb-12 outline-none">
+    <div ref={page} tabIndex={-1} aria-busy={age?.kind === "updating"} className="pb-12 outline-none">
       {header(true)}
+      <SavedNote age={age} />
 
       {view === "calendar" ? (
         <>
@@ -186,7 +166,7 @@ export function SessionsView() {
           <div className="mt-2 flex">{chips}</div>
           <div className="mt-4">
             <DayList
-              all={state.sessions}
+              all={sessions}
               filtered={filtered}
               filter={filter}
               month={shown}
@@ -225,7 +205,7 @@ export function SessionsView() {
         onChanged={() => {
           setOpen(null);
           changed.current = true;
-          load();
+          void refetch();
         }}
       />
     </div>

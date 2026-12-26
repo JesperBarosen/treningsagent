@@ -10,10 +10,14 @@ import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
 import { GoalsSection } from "@/components/goals-panel";
 import { PauseBanner } from "@/components/pause-panel";
+import { SavedNote } from "@/components/saved-note";
 import { ButtonLink, EmptyState, ErrorState, Skeleton } from "@/components/states";
 import {
   ApiError,
   DISTANCE_BANDS,
+  getGoals,
+  getProgression,
+  getTrainingLoadBySport,
   SPORTS,
   type Grade,
   type Progression,
@@ -22,7 +26,7 @@ import {
   type Trend,
   type TrendWord,
 } from "@/lib/api";
-import { fetchDashboard, fetchSportLoad, missingSports, shownFilter, type DashboardData } from "@/lib/dashboard-data";
+import { fetchSportLoad, missingSports, shownFilter, splitLoads, type Loads } from "@/lib/dashboard-data";
 import {
   BAND_LABELS,
   changeText,
@@ -51,6 +55,8 @@ import { readDensity, subscribeChartPrefs } from "@/lib/chart-prefs";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { formatPace, formatRate, nf, noneYetTitle, shortDate, sportNoun } from "@/lib/format";
 import { gradeSwatch } from "@/lib/grades";
+import { READS } from "@/lib/saved-reads";
+import { useReads } from "@/lib/use-reads";
 import {
   GradeChart,
   LegendSwatch,
@@ -92,55 +98,59 @@ export function LoadingIndicator() {
   );
 }
 
+/** A goals error shouldn't hide the training numbers. */
+const DASHBOARD_READS = {
+  load: { path: READS.loadBySport, get: (signal: AbortSignal) => getTrainingLoadBySport(WEEKS, signal) },
+  progression: { path: READS.progression, get: (signal: AbortSignal) => getProgression(WEEKS, signal) },
+  goals: { path: READS.goals, get: (signal: AbortSignal) => getGoals(signal) },
+};
+type Values = { [K in keyof typeof DASHBOARD_READS]: Awaited<ReturnType<(typeof DASHBOARD_READS)[K]["get"]>> };
+
 export function DashboardView() {
   const sport = useSportFilter();
-  // Every filter's load, from one request (lib/dashboard-data.ts): kept for the
-  // visit, so switching back and forth draws at once without a request.
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
+  // Every filter's load is in one answer (lib/dashboard-data.ts), so switching back and
+  // forth draws at once without a request.
+  const { values, failed: errors, age, changed } = useReads<Values>(DASHBOARD_READS);
+  const { load, progression } = values;
   // Per sport, only with a backend that can't send them all at once.
-  const [sportErrors, setSportErrors] = useState<Partial<Record<Sport, ApiError>>>({});
-  const [reload, setReload] = useState(0);
+  const [own, setOwn] = useState<{ of: TrainingLoad | undefined; loads: Loads; errors: Partial<Record<Sport, ApiError>> }>({ of: undefined, loads: {}, errors: {} });
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
+    if (!load) return;
     const controller = new AbortController();
     const { signal } = controller;
-    fetchDashboard(WEEKS, signal)
-      .then((d) => {
-        setData(d);
-        setError(null);
-        setSportErrors({});
-        setRefreshing(false);
-        // An older backend sent no per-sport numbers: prefetch them now, in the
-        // background, so a switch is usually instant anyway.
-        for (const s of missingSports(d.loads)) {
-          fetchSportLoad(WEEKS, s, signal)
-            .then((l) => setData((prev) => prev && { ...prev, loads: { ...prev.loads, [s]: l } }))
-            .catch((e) => {
-              if (!signal.aborted) setSportErrors((prev) => ({ ...prev, [s]: asApiError(e) }));
-            });
-        }
-      })
-      .catch((e) => {
-        if (signal.aborted) return;
-        setError(asApiError(e));
-        setRefreshing(false);
-      });
+    // An older backend sent no per-sport numbers: prefetch them now, in the
+    // background, so a switch is usually instant anyway.
+    for (const s of missingSports(splitLoads(load))) {
+      const add = (l: Loads, e: Partial<Record<Sport, ApiError>>) =>
+        setOwn((prev) => {
+          const last = prev.of === load ? prev : { loads: {}, errors: {} };
+          return { of: load, loads: { ...last.loads, ...l }, errors: { ...last.errors, ...e } };
+        });
+      fetchSportLoad(WEEKS, s, signal)
+        .then((l) => add({ [s]: l }, {}))
+        .catch((e) => {
+          if (!signal.aborted) add({}, { [s]: asApiError(e) });
+        });
+    }
     return () => controller.abort();
-  }, [reload]);
+  }, [load]);
 
   /** Fetch again (Try again, or after a break ends), keeping what is shown meanwhile. */
   function refetch() {
     setRefreshing(true);
-    setError(null);
-    setReload((n) => n + 1);
+    void changed().finally(() => setRefreshing(false));
   }
 
+  const settled = values.goals !== undefined || errors.goals !== undefined;
+  const data = load && progression && settled ? { loads: { ...splitLoads(load), ...(own.of === load ? own.loads : {}) }, progression, goals: values.goals ?? null } : null;
+  const error = data ? null : ((!load && errors.load) || (!progression && errors.progression) || null);
+  const sportErrors = own.of === load ? own.errors : {};
   const shown = data ? shownFilter(data.loads, sport) : null;
   const sportError = sport === "all" ? undefined : sportErrors[sport];
   // The chosen filter's numbers aren't here yet: keep the last ones, dimmed.
-  const pending = refreshing || (data !== null && shown !== sport && !sportError);
+  const pending = refreshing || age?.kind === "updating" || (data !== null && shown !== sport && !sportError);
   const firstLoad = data === null && error === null;
   const failed = error ?? sportError;
 
@@ -152,7 +162,7 @@ export function DashboardView() {
     if (!ended.current || refreshing) return;
     ended.current = false;
     page.current?.querySelector<HTMLElement>("[data-lead-title], [role=alert] button")?.focus();
-  }, [refreshing, data, error]);
+  });
 
   return (
     <div ref={page} className="mx-auto max-w-content pb-12">
@@ -160,6 +170,9 @@ export function DashboardView() {
       <div className="mt-2 flex min-h-11 items-center gap-3">
         <SportFilterControl value={sport} />
       </div>
+
+      {/* While it updates, the numbers are dim and the spinner says it. */}
+      <SavedNote age={age?.kind === "old" ? age : null} />
 
       <div className="relative mt-4">
         {/* In the gap under the filter: beside it, it would push a chip out of view. */}
