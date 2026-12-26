@@ -1,0 +1,22 @@
+{
+ "queries": [
+  {
+   "id": "women-concurrent-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "strength",
+   "tags": [
+    "distractor"
+   ],
+   "query": "får kvinner dårligere styrkeframgang av å løpe ved siden av",
+   "bait": [
+    "eddens-2018:c1"
+   ],
+   "gold": {
+    "huiberts-2024:c1": 2,
+    "huiberts-2024:c2": 2,
+    "schumann-2022:c1": 1
+   }
+  }
+ ]
+}

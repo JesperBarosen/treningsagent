@@ -4,11 +4,10 @@ import Link from "@/components/app-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PUBLIC_PATHS } from "@/lib/supabase/config";
-import { supabaseBrowser } from "@/lib/supabase/client";
-import { clearSavedChats } from "@/lib/chat-storage";
 import { isDemoPath } from "@/lib/demo/mode";
+import { endSession, forgetHandOffs } from "@/lib/end-session";
 import { forgetLiveOwner } from "@/lib/live-session";
-import { isFromEndedSession, noteSessionEnd } from "@/lib/session-end";
+import { isFromEndedSession, SIGNED_OUT_KEY } from "@/lib/session-end";
 import { Avatar } from "./avatar";
 import { Wordmark } from "./logo";
 
@@ -28,10 +27,8 @@ export function useSignOut() {
   const [busy, setBusy] = useState(false);
   async function signOut() {
     setBusy(true);
-    clearSavedChats(); // the next person on this browser must not see this chat
     forgetLiveOwner(); // a run that is not saved stays, for its owner only
-    await supabaseBrowser().auth.signOut();
-    noteSessionEnd();
+    await endSession("global");
     // A full page load, so nothing of this visit stays in memory.
     window.location.replace(`${window.location.origin}/sign-in`);
   }
@@ -59,15 +56,26 @@ const DEMO_TABS = [...TABS.slice(0, 4), { href: "/dashboard", label: "Dashboard"
  *  visit it is from has ended (signed out here or in another tab, or a 401). */
 function useNoKeptPage() {
   useEffect(() => {
+    const leave = () => {
+      document.documentElement.style.visibility = "hidden"; // the answer can take a while
+      forgetHandOffs(); // each tab has its own
+      window.location.reload();
+    };
     const onShow = (e: PageTransitionEvent) => {
       const { pathname } = window.location;
-      if (e.persisted && !isPublic(pathname) && !isDemoPath(pathname) && isFromEndedSession()) {
-        document.documentElement.style.visibility = "hidden"; // the answer can take a while
-        window.location.reload();
-      }
+      if (e.persisted && !isPublic(pathname) && !isDemoPath(pathname) && isFromEndedSession()) leave();
+    };
+    // Another tab that is open when the visit ends: it goes to the sign-in page too.
+    const onEnd = (e: StorageEvent) => {
+      const { pathname } = window.location;
+      if (e.key === SIGNED_OUT_KEY && !isPublic(pathname) && !isDemoPath(pathname) && isFromEndedSession()) leave();
     };
     window.addEventListener("pageshow", onShow);
-    return () => window.removeEventListener("pageshow", onShow);
+    window.addEventListener("storage", onEnd);
+    return () => {
+      window.removeEventListener("pageshow", onShow);
+      window.removeEventListener("storage", onEnd);
+    };
   }, []);
 }
 

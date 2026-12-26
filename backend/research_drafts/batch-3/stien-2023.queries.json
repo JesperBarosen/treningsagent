@@ -1,0 +1,23 @@
+{
+ "queries": [
+  {
+   "id": "climbers-strength-training-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "climbing",
+   "tags": [
+    "distractor"
+   ],
+   "query": "should climbers do strength training as well as climb",
+   "bait": [
+    "quarmby-2023:c4"
+   ],
+   "gold": {
+    "stien-2023:c1": 2,
+    "stien-2023:c2": 1,
+    "saeterbakken-2024:c1": 1,
+    "hermans-2022:c1": 1
+   }
+  }
+ ]
+}

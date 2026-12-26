@@ -1,6 +1,6 @@
 """Chats with the coach that no eval case covers, to find faults nobody thought of.
 
-    cd backend && python -m evals.explore run <name> [--budget 0.38]
+    cd backend && python -m evals.explore run <name> [--budget 0.38] [--drafts batch-3]
     cd backend && python -m evals.explore show <name> [chat id ...]
     cd backend && python -m evals.explore set <name> [--base <set>] [--passes 6] [--drop <chat id> ...]
     cd backend && python -m evals.explore plans <name>
@@ -36,9 +36,13 @@ such as paired-plan (no note, a true, an old and a contradicted one).
 
 Everything a run makes is under evals/transcripts/ (gitignored). It refuses a
 database that is not on this machine. Research is as in the app: the whole
-library, and live search at Europe PMC. Left out are the library's intake queue,
-the daily search limit and the stored embeddings (the library is searched by
-keywords, then reranked).
+library, searched by keywords and by embeddings and then reranked, and live
+search at Europe PMC. Left out are the library's intake queue and the daily
+search limit.
+
+`run --drafts <batch>` plays the same chats with the papers of that batch
+(evals/drafts.py) added to the library. It keeps them apart under
+<name>-with-<batch>, the name that show, set and clean take.
 """
 
 import argparse
@@ -61,10 +65,12 @@ import db
 import env
 import plans
 import research
+import research_embed
 import research_library
+import research_load
 import tools
 import training_profile
-from evals import local_db, reader, run, transcripts
+from evals import drafts, local_db, reader, run, transcripts
 
 CHATS = Path(__file__).with_name("explore")
 WORKERS = 10
@@ -78,16 +84,32 @@ class ExploreStore(run.EvalStore):
 
     live_search = None  # research.search then asks Europe PMC, as in the app
 
-    def __init__(self, conn, user_id: str):
+    def __init__(self, conn, user_id: str, library: research.MemoryLibrary | None = None):
         super().__init__(conn)
         db.delete_auth_user(conn, self.user_id)  # the one EvalStore made
         self.user_id = user_id
         db.ensure_auth_user(conn, user_id)
-        self.library = research.MemoryLibrary.from_keys(library_keys())
+        self.library = library or research.MemoryLibrary.from_keys(library_keys())  # without one: by keywords only
 
 
 def library_keys() -> list[str]:
     return sorted(p.stem for p in research_library.PAPERS_DIR.glob("*.yaml"))
+
+
+def make_library(batch: str | None) -> research.MemoryLibrary:
+    """The whole library, with a batch of drafts when asked, embedded once per run."""
+    library = drafts.library(library_keys(), drafts.papers(batch) if batch else None)
+    embedder = research_embed.from_env()
+    if embedder is None:
+        raise SystemExit("error: VOYAGE_API_KEY is not set, so the search would not be the app's")
+    texts = [research_load.embed_input(c["context"], c["text"]) for c in library.claims]
+    vectors = embedder.embed(texts, "document")
+    library.embeddings = {c["id"]: v for c, v in zip(library.claims, vectors)}
+    return library
+
+
+def played_name(name: str, batch: str | None) -> str:
+    return f"{name}-with-{batch}" if batch else name
 
 
 def work_dir(name: str) -> Path:
@@ -232,7 +254,7 @@ def states(name: str) -> dict[str, dict]:
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((work_dir(name) / "chats").glob("*.json"))}
 
 
-def play(client, name: str, item: dict, budget: Budget, today: date) -> str:
+def play(client, name: str, item: dict, budget: Budget, today: date, library: research.MemoryLibrary) -> str:
     """Plays the messages of one chat that have no answer yet."""
     path = work_dir(name) / "chats" / f"{item['id']}.json"
     state = (json.loads(path.read_text(encoding="utf-8")) if path.exists() else
@@ -248,7 +270,7 @@ def play(client, name: str, item: dict, budget: Budget, today: date) -> str:
                 return "stopped: budget"
             amount, store = 0.0, None
             try:
-                store = ExploreStore(conn, state["user"])  # a new one for each turn, as each request in the app
+                store = ExploreStore(conn, state["user"], library)  # a new one for each turn, as each request in the app
                 store._note_rows = state.get("notes", [])  # in memory (run.MemoryNotes), so kept with the chat
                 if not state["seeded"]:
                     _save(path, state)  # before the rows, so clean finds the user
@@ -275,23 +297,23 @@ def play(client, name: str, item: dict, budget: Budget, today: date) -> str:
         conn.close()
 
 
-def run_chats(name: str, limit: float) -> int:
+def run_chats(chats_name: str, limit: float, batch: str | None = None) -> int:
     env.load()
     try:
         local_db.require_local()
     except local_db.NotLocal as e:
         raise SystemExit(f"error: {e}") from None
-    today = date.today()
+    name, today = played_name(chats_name, batch), date.today()
     first = next(iter(states(name).values()), None)
     if first:  # the dates of the first run, so a played message never changes at midnight
         today = date.fromisoformat(first["date"])
-    chats = load_chats(name, today)
+    chats, library = load_chats(chats_name, today), make_library(batch)
     spent = sum(s["cost"] for s in states(name).values())
     budget, client, failed = Budget(limit, spent), anthropic.Anthropic(), 0
 
     def one(item):
         try:
-            return item["id"], play(client, name, item, budget, today)
+            return item["id"], play(client, name, item, budget, today, library)
         except Exception as e:  # the type only: a database error can hold the host
             return item["id"], f"error: {type(e).__name__}" + (f": {e}" if isinstance(e, ValueError) else "")
 
@@ -412,6 +434,7 @@ def main(argv: list[str]) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     r = sub.add_parser("run", help="play the messages that have no answer yet (costs money)")
     r.add_argument("--budget", type=float, default=0.38, help="USD for this name in all, earlier runs included")
+    r.add_argument("--drafts", metavar="BATCH", help="add a batch of backend/research_drafts/ to the library")
     s = sub.add_parser("show", help="print the chats")
     s.add_argument("--last", action="store_true", help="only the last turn")
     m = sub.add_parser("set", help="make a reading set")
@@ -425,7 +448,7 @@ def main(argv: list[str]) -> int:
     s.add_argument("ids", nargs="*")
     args = parser.parse_args(argv)
     if args.command == "run":
-        return run_chats(args.name, args.budget)
+        return run_chats(args.name, args.budget, args.drafts)
     if args.command == "show":
         show(args.name, args.ids, args.last)
     elif args.command == "set":

@@ -2,6 +2,7 @@
 four recorded answers, and the recorder. No API, no database."""
 
 import importlib
+import inspect
 import json
 import re
 from datetime import date, timedelta
@@ -289,10 +290,13 @@ class Users:
 
     def __init__(self, recorder, monkeypatch):
         self.made, self.deleted, self.stores = [], [], []
+        self.real = inspect.signature(recorder.explore.ExploreStore)
         monkeypatch.setattr(recorder.explore, "ExploreStore", self.store)
         monkeypatch.setattr(recorder.db, "delete_auth_user", lambda conn, user: self.deleted.append(user))
 
-    def store(self, conn, user):
+    def store(self, *args):
+        self.real.bind(*args)  # the recorder must call the real store the way it is
+        _, user = args
         self.made.append(user)
         s = FakeStore()
         s.calls = s.model_calls

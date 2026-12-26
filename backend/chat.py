@@ -1,6 +1,7 @@
 """The tool-use loop, shared by the terminal script and the API."""
 
 import logging
+import re
 import time
 import traceback
 from dataclasses import dataclass, field
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import anthropic
 
+import answer_check
 import card_claims
 import citations
 import clock
@@ -19,6 +21,7 @@ import log_facts
 import pauses
 import plans
 import research
+import run_check
 import tools
 import training_profile
 
@@ -31,6 +34,9 @@ MAX_STEPS = 10  # max tool rounds per user message, guards against runaway loops
 ROUNDS_UNTIL_S = 240  # no new tool round after this, and a round's model call is cut here
 TOOLS_UNTIL_S = 260  # a tool that has not started by now is not run
 ANSWER_UNTIL_S = 285  # the last call, without tools, is cut here; the rest is for storing the turn
+CHECK_ANSWERS = True  # a second look at an answer about research (answer_check.py)
+SECOND_LOOK_S = 45  # the call after a held answer: longer, and the user gets the held one
+CHECK_UNTIL_S = 120  # not after this: a user who has waited so long gets the answer as it is
 KILLED_AT_S = 300  # maxDuration in vercel.json: nothing of a run goes on after this
 CALL_TRIES = 3  # tries per model call, as many as the SDK makes by default
 MAX_TOKENS = 16000  # room for a whole plan in one propose_program call
@@ -124,9 +130,18 @@ remembers". Never translate these two names, the app is in English. When a new n
 corrects an old one, say that the old one stays until then.
 
 # Research
-- Never name a study, author or number from memory: use only claims and papers
-the tools returned in this turn, and cite them, as search_research's
+- When they ask whether, why or how much something works (a kind of training, rest,
+sleep, food, a watch's numbers), call search_research before you answer, also when
+you think you know. With pain or illness, the safety advice comes first in the
+answer, and a question about the research on it still gets the search.
+- Never name a study, author or a study's number from memory: use only claims and
+papers the tools returned in this turn, and cite them, as search_research's
 description says.
+- Keep three things apart: what a study found, what it did not test, and your own
+advice. Say a finding once, in your own words, and say when the user falls outside
+it. Say "my advice" for the rest, and never call it known, shown or proven.
+- When no result answers the question, say so in one sentence, and still help: give
+careful, common advice (adults need about 7 to 9 hours of sleep) and call it that.
 - Research explains advice; it never overrides the user's pain, a pause or the
 load rules.
 - The plan rules (L1a, P31 and the like) are the app's own defaults, not
@@ -144,7 +159,8 @@ user is sick. If the user mentions pain or an injury,
 never diagnose it, guess its cause or say what in the body may be hurt, in a
 reply, a plan or their profile, also not as "it can be a sign of". Keep the wording neutral: use only the user's own
 words for the place. For pain they have now, suggest easing off, and if pain
-persists or gets worse, suggest seeing a physiotherapist or a doctor.
+persists or gets worse, suggest seeing a physiotherapist or a doctor. Pain that has
+lasted a week or more persists already: suggest it now, not only if it goes on.
 - That holds when the user pushes back ("it's normal", "it goes away when I'm
 warm"): never say yes to a hard session or finger training on what hurts, nor
 promise it for a later day. Say what they can do instead: rest, or easy training
@@ -173,6 +189,19 @@ one small spot, or pain in the shin, foot or hip on a hop, at rest or at night.
 rest or at night and for a few days, so give no warning about that; or with a
 light cold without fever: then easy training is fine when it feels fine, a race
 can stay in the plan, and they need no doctor for it.
+- When the user says that everything feels pointless or hopeless, or that they may
+hurt themselves, their safety comes before training. Ask them directly, as a question
+of its own, if they are safe right now or have thoughts of hurting themselves: "if you
+have such thoughts, call ..." does not ask. In the same answer, always tell them to call
+the local emergency number now if they are not safe or may act on it. Don't wait for
+their reply. Send them to a doctor today, and to someone they trust. You can't look up or check a phone number: never give one, and never offer to find
+one or a crisis line, also not when they tell you their country. Never guess the cause.
+Then at most one line on training: no plan and no run for every day, but a short walk or
+an easy run is fine when they feel up to it. Leave out the km, the limits and the log.
+Once they have answered that they are safe, small, concrete advice is fine, and don't
+ask again, unless they say something new that worries you: then ask again at once.
+A bad night, a tired day or no wish to train is not this: answer that as usual, with
+none of these questions or numbers to call.
 - Never advise lead falls low down or at the first clips: near the ground, a
 fall can end on the ground. For fear of falls, suggest an instructor or an
 experienced belayer, top rope first, and then small lead falls only high on a
@@ -344,7 +373,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     # still refused, in case Claude copies one from the history.
     refused = set() if auto_save else {"log_session"}
     earlier = request_view(messages[:turn_start])
-    # An answer that named a card no tool made, held back with the app's note. Both stay in
+    # An answer that named a card no tool made, or that is about research, or a run over the limits, held back with the
+    # app's note. Both stay in
     # this turn's requests, which only grow (its thinking blocks are bound to what stands
     # before them), and never enter the history.
     held: list[dict] = []
@@ -380,9 +410,16 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             # its card, and a resend gets this answer instead of a second save.
             return _stop(messages, turn_start, "(Claude declined to answer that.)")
         content = _ended(response)
+        if first and response is not first and (sources := answer_check.lost_sources(_sendable(first), content)):
+            content = [*content, sources]
         lacks = {button: old for button, old in no_card(response).items() if button != "any"}
         if lacks:  # it names a button that is not there, or only on an older card
             content = [*content, {"type": "text", "text": f"\n\n{no_card_line(lacks)}"}]
+        for b in content:
+            if b.get("type") == "text":
+                b["text"] = PAGE_IN_NORWEGIAN.sub("You", b["text"])
+        if limit := too_long(run_check.line, response):  # the second answer too, or one there was no time to hold
+            content = [*content, {"type": "text", "text": f"\n\n{limit}"}]
         messages.append({"role": "assistant", "content": content})
         turn = _with_citations(store, messages, turn_start)
         if not logged:
@@ -396,14 +433,45 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         reply = "".join(b.text for b in response.content if b.type == "text")
         return card_claims.missing(reply, messages[turn_start:], messages[:turn_start])
 
-    first = None  # the response of the held answer
+    def too_long(check, response) -> str | None:
+        """What run_check says about this answer: nothing while a card with a plan or a change is open, because
+        the plan rules checked those runs."""
+        try:
+            asked = [i for i, m in enumerate(messages) if m["role"] == "user" and isinstance(m["content"], str)]
+            near = messages[asked[max(len(asked) - 3, 0)]:turn_start]  # a card that they never answered is not about today
+            if proposed_a_plan(messages[turn_start:]) or (proposed_a_plan(near) and "accept" in card_claims.open_before(messages[:turn_start])):
+                return None
+            return check("".join(b.text for b in response.content if b.type == "text"), store, clock.today(),
+                         drafted_todays_run(messages[turn_start:]))
+        except Exception as e:  # a check that fails never costs the user the answer
+            log.warning("the check of the runs in an answer failed: %s", type(e).__name__)
+            return None
+
+    def held_for(response) -> list[str]:
+        """What the app asks about this answer before the user gets it; nothing for most answers."""
+        notes = []
+        if lacks := no_card(response):
+            log.warning("an answer named a card that no tool made")
+            notes.append(no_card_note(lacks))
+        if about_runs := too_long(run_check.note, response):
+            log.warning("an answer suggested more running than the limits allow")
+            notes.append(about_runs)
+        if CHECK_ANSWERS and time.perf_counter() < started + CHECK_UNTIL_S:
+            reply = "".join(b.text for b in response.content if b.type == "text")
+            system = "".join(b["text"] for b in request["system"])
+            if about_sources := answer_check.note(reply, messages[turn_start:], messages, system):
+                notes.append(about_sources)
+        return notes
+
+    first, held_s = None, 0.0  # the response of the held answer, and when it was held
     stopped = f"{MAX_STEPS} tool rounds"
     for _ in range(MAX_STEPS):
         if time.perf_counter() >= started + ROUNDS_UNTIL_S:
             stopped = "4 minutes"
             break
         try:
-            response, seconds = ask(ROUNDS_UNTIL_S, max_tokens=MAX_TOKENS)
+            until = min(ROUNDS_UNTIL_S, held_s + SECOND_LOOK_S) if first and len(messages) == held_at else ROUNDS_UNTIL_S
+            response, seconds = ask(until, max_tokens=MAX_TOKENS)
         except anthropic.APIError as e:
             out_of_time = time.perf_counter() >= started + ROUNDS_UNTIL_S
             if not out_of_time and not first and len(messages) == turn_start + 1:
@@ -414,16 +482,15 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
 
         if response.stop_reason != "tool_use":
             refusal = response.stop_reason == "refusal"
-            if not first and response.stop_reason == "end_turn" and (lacks := no_card(response)):
-                log.warning("an answer named a card that no tool made")
+            if not first and response.stop_reason == "end_turn" and (why := held_for(response)):
                 answer = {"role": "assistant", "content": _sendable(response)}
                 errors = _with_citations(store, [*messages, answer], turn_start).citation_errors
                 _log_model_call(store, conversation_id, response, seconds, errors)
-                first, held_at = response, len(messages)
-                held = [answer, no_card_note(lacks)]
+                first, held_at, held_s = response, len(messages), time.perf_counter() - started
+                held = [answer, held_note(why)]
                 continue
-            if first and (refusal or not _has_text(response)):
-                # The held answer's advice is worth more than an empty reply.
+            if first and (refusal or cut_off(response)):
+                # The held answer's advice is worth more than an empty reply, or half of one.
                 _log_model_call(store, conversation_id, response, seconds)
                 return finish(first, 0, logged=True)
             if refusal or _has_text(response):
@@ -481,12 +548,14 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         log.warning("the last model call failed: %s", type(e).__name__)
         # In the history too, so Claude knows next turn that the user got no answer.
         return _stop(messages, turn_start, f"(stopped after {stopped})")
-    if first and (response.stop_reason == "refusal" or not _has_text(response)):
+    if first and (response.stop_reason == "refusal" or cut_off(response)):
         _log_model_call(store, conversation_id, response, seconds)
         return finish(first, 0, logged=True)
     return finish(response, seconds)
 
 
+# The app is in English, and the page is "You" in a Norwegian answer too. The prompt says so, and now and then it is translated.
+PAGE_IN_NORWEGIAN = re.compile(r"\b(?:Deg|Du)\b(?=[\"'”»]?,? (?:og |så )?(?:på |under )?(?:siden |sida )?[\"'“«]What the coach remembers)")
 NOT_RUN = "Error: not run, because the time for this turn is up. This call read and saved nothing."
 LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "[From the app, not the user: no more tools can run in this turn. Answer the user now from what "
@@ -494,6 +563,17 @@ LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "tool result above shows it.]")}]}
 OLD_CARD_LINE = "(No new card was made in this answer. An earlier one is still open.)"
 NO_TEXT = "(The coach stopped before it wrote an answer.)"
+
+
+def drafted_todays_run(turn: list[dict]) -> bool:
+    """Whether these messages made a draft of a run of today: its km in the answer are what was run, not advice."""
+    return any(d["sport"] == "running" and d["date"] == clock.today().isoformat() for d in conversations.cards(turn)["drafts"])
+
+
+def proposed_a_plan(turn: list[dict]) -> bool:
+    """Whether these messages made a card with a plan or a change: those runs are checked by the plan rules."""
+    found = conversations.cards(turn)
+    return bool(found["proposals"] or found["change_proposals"])
 
 
 def no_card_line(lacks: dict[str, bool]) -> str:
@@ -504,23 +584,28 @@ def no_card_line(lacks: dict[str, bool]) -> str:
     return f"(There is no open card with {card}. Ask me again if you want one.)"
 
 
-def no_card_note(lacks: dict[str, bool]) -> dict:
+def held_note(texts: list[str]) -> dict:
+    """The app's notes on an answer it holds back, as one message to Claude."""
+    return {"role": "user", "content": [{"type": "text", "text": t} for t in texts]}
+
+
+def no_card_note(lacks: dict[str, bool]) -> str:
     """The app's note to Claude about an answer that names a card that is not there."""
     card = " or ".join(sorted(b.capitalize() for b in lacks if b != "any"))
     card = f"a card with {card}" if card else "a proposal"
     if old := " and ".join(sorted(b.capitalize() for b, is_open in lacks.items() if is_open)):
-        return {"role": "user", "content": [{"type": "text", "text": (
+        return (
             "[From the app, not the user: your answer says that you proposed something, but no tool made a new card in "
             f"this turn, and they did not get that answer. An earlier card with {old} is still open. If you mean that "
             "one, say so, and do not propose it again. If you mean something new that they asked for or need, call the "
             "tool that makes it now. Never make a call again that worked. Then write the whole answer again, with all "
-            "its advice, and do not mention this message.]")}]}
-    return {"role": "user", "content": [{"type": "text", "text": (
+            "its advice, and do not mention this message.]")
+    return (
         f"[From the app, not the user: your answer names {card}, but no tool made that card, so the user "
         "sees none, and they did not get that answer. If they asked for it or need it, call the tool that "
         "makes it now. Every tool result above stands: never make a call again that worked. Then write the "
         "whole answer again, with all its advice. Without a card, do not mention one, and do not mention "
-        "this message.]")}]}
+        "this message.]")
 
 
 def _create(client: anthropic.Anthropic, until: float, **request) -> anthropic.types.beta.BetaMessage:
@@ -557,6 +642,11 @@ def _retry_wait(error: anthropic.APIError, attempt: int) -> float | None:
 
 def _has_text(response: anthropic.types.beta.BetaMessage) -> bool:
     return any(b.type == "text" and b.text.strip() for b in response.content)
+
+
+def cut_off(response: anthropic.types.beta.BetaMessage) -> bool:
+    """Whether the reply has no text, or ends in the middle of it."""
+    return not _has_text(response) or response.stop_reason == "max_tokens"
 
 
 def _sendable(response: anthropic.types.beta.BetaMessage) -> list[dict]:

@@ -1,0 +1,45 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: saw-2016
+title: "Monitoring the athlete training response: subjective self-reported measures trump commonly used objective measures: a systematic review"
+authors: ["Saw AE", "Main LC", "Gastin PB"]
+year: 2016
+journal: "British Journal of Sports Medicine"
+doi: "10.1136/bjsports-2015-094758"
+pmid: "26423706"
+pmcid: "PMC4789708"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708/"
+open_access: true
+licence: "CC BY-NC"
+study_type: systematic_review
+sample_size: 56            # studies; the number of athletes is not in the text
+population: "Athletes in training (56 studies)"
+evidence: moderate
+evidence_reason: "Many studies that agree, but they were counted and not pooled, and who the athletes were is only in a supplement."
+sports: [general]
+categories: [load, rest_recovery]
+recommended: false
+summary: >
+  A review of studies that measured how athletes felt and signals from the body.
+  Feelings followed changes in training load. Blood and heart rate markers mostly did
+  not. The two often did not move together.
+why_recommended: >
+  It supports the question about how a session felt.
+limits: >
+  Athletes, literature up to 2014. It did not test whether training that is changed by
+  feel gives better results. To feel worse did not mean lower fitness: with steady
+  training, well-being fell while performance often rose.
+claims:
+  - id: c1
+    text: "How athletes said they felt followed training load: worse when load rose quickly, better when it fell. Blood and heart rate markers mostly did not follow such quick changes. When both were compared in one study, feelings did better in 22 of 54 studies and mostly equal in the rest."
+    numbers: {studies_feelings_better: 22, studies_compared: 54}
+    context: "From a systematic review of 56 studies of athletes in training; about how you feel (mood, fatigue, recovery) against objective markers as a guide to training load."
+    where: "Results, Responsiveness; Tables 6 and 7"
+    categories: [load, rest_recovery]
+    supports_rules: []
+  - id: c2
+    text: "Feelings and objective markers often did not agree, so one cannot replace the other. The review did not test whether changing training by feel gives better results or fewer injuries."
+    context: "From a systematic review of 56 studies of athletes in training; about whether to trust how you feel or numbers such as heart rate, and what to do when they disagree."
+    where: "Tables 3 to 5; What are the findings"
+    categories: [load, rest_recovery]
+    supports_rules: []

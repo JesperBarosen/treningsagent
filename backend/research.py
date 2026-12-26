@@ -74,6 +74,10 @@ CANDIDATES = 30
 MAX_CLAIMS = 5
 PER_PAPER = 2
 RERANK_THRESHOLD = 0.5  # for rerank-3: scores of another model mean something else
+# The best claim scores less than this: the library is only near the question, so Europe PMC is asked too.
+# From the scores of 70 questions (24 December 2026): below it 2 of 13 had a claim that answers them fully, above it 50 of 57.
+WEAK_MATCH = 0.65
+NOTE_WEAK = "The library's claims are only near this question. Say what they do not answer before you use them."
 # All Voyage calls of one search (the query embedding, the rerank, the rerank
 # of live papers) share about this many seconds; when the first two have used
 # most of it, live papers are not reranked.
@@ -90,7 +94,7 @@ def search(store, query: str, sport: str | None = None, categories: list[str] | 
     general) and `categories`. ValueError for bad input, so the coach can fix
     its call. `embedder` and `reranker` default to Voyage from VOYAGE_API_KEY.
     With a reranker, claims under the threshold are dropped, and when none is
-    left Europe PMC is searched (`live`, #173). Without one (no key, a timeout
+    left, or the best is a weak match, Europe PMC is searched (`live`, #173). Without one (no key, a timeout
     or an error) it is today's RRF order filtered by good_match, and Europe
     PMC is searched with fewer than two good claims."""
     started = time.monotonic()
@@ -140,7 +144,10 @@ def search(store, query: str, sport: str | None = None, categories: list[str] | 
         result["cap"] = min(k, MAX_CLAIMS)  # what the over-cap note says
     if fallback:
         result["mode_note"] = NOTE_FULL_TEXT
-    if (not claims) if scores is not None else (len(kept) < LIVE_BELOW):
+    weak = bool(claims) and scores is not None and max(scores) < WEAK_MATCH
+    if weak:
+        result["weak"] = True
+    if (weak or not claims) if scores is not None else (len(kept) < LIVE_BELOW):
         result.update(_live(store, query, live, use_env))
         if result.get("live") and scores is not None:
             if voyage_s > VOYAGE_BUDGET_S - research_embed.RERANK_TIMEOUT_S:
@@ -158,20 +165,23 @@ def search(store, query: str, sport: str | None = None, categories: list[str] | 
 
 def select(rows: list[dict], scores: list[float], threshold: float, cap: int = MAX_CLAIMS,
            per_paper: int = PER_PAPER) -> tuple[list[dict], dict]:
-    """Claims scoring at least `threshold`, best first, at most `cap` and
-    `per_paper` from one paper, and how many were left out: `below_threshold`
-    and `over_cap` (good enough, but past a cap)."""
-    kept, below, over, count = [], 0, 0, {}
+    """Claims scoring at least `threshold`, best first, at most `cap`, and
+    `per_paper` from one paper while another paper has a claim for the place;
+    and how many were left out: `below_threshold` and `over_cap` (good enough, but past a cap)."""
+    kept, below, more, count = [], 0, [], {}
     for i in sorted(range(len(rows)), key=lambda i: -scores[i]):
         paper = rows[i].get("paper_key") or rows[i]["id"].split(":")[0]
         if scores[i] < threshold:
             below += 1
         elif len(kept) >= cap or count.get(paper, 0) >= per_paper:
-            over += 1
+            more.append(i)
         else:
-            kept.append(rows[i])
+            kept.append(i)
             count[paper] = count.get(paper, 0) + 1
-    return kept, {"below_threshold": below, "over_cap": over}
+    # Places that no other paper needs go to the rest of the same papers: with two of a paper's three
+    # claims, the coach has advised against the third.
+    fill = more[:cap - len(kept)]
+    return [rows[i] for i in kept + fill], {"below_threshold": below, "over_cap": len(more) - len(fill)}
 
 
 def claim_document(row: dict) -> str:
@@ -279,7 +289,7 @@ def _validate(query, sport, categories, k):
 def _claim(row: dict) -> dict:
     return {"id": row["id"], "cite": row["cite"], "evidence": row["evidence"],
             "study_type": row["study_type"], "population": row.get("population"),
-            "context": row.get("context", ""), "text": row["text"]}
+            "context": row.get("context", ""), "text": row["text"], "limits": row.get("limits") or ""}
 
 
 def _capped(result: dict) -> dict:
@@ -301,11 +311,16 @@ STUDY_TYPE_WORDS = {"meta_analysis": "meta-analysis", "systematic_review": "syst
                     "consensus": "expert consensus", "narrative_review": "narrative review"}
 NOT_REVIEWED = "not reviewed"
 NOTE_ONLY_LIVE = ("The research library has nothing on this: every result is a paper found in PubMed "
-                  "just now, not reviewed by us. When the user wants a study's number used for a rule of their "
-                  "plans, call propose_rule_source: it checks the number, and the user decides. For anything "
-                  "else, tell the user that you don't build a plan or set a number for them from papers that "
-                  "are not reviewed, and give a study's number only as what that study did, never as a guide "
-                  "for the user.")
+                  "just now, not reviewed by us.")
+# With each PubMed paper, also when library claims stand beside it (a weak match).
+NOTE_LIVE_RULES = ("About the PubMed papers: only seven rules of the plans can get their number from a study: the "
+                   "longest run against the last 30 days, the weekly increase in running, how often a lighter week "
+                   "comes, how light it is, how long a taper lasts, how much it cuts, and the share of easy running. "
+                   "When the user wants a study's number used for one of these, call propose_rule_source: it checks "
+                   "the number, and the user decides. No other number can be proposed, so don't offer it. For anything "
+                   "else, tell the user that you don't build a plan or set a number for them from papers that "
+                   "are not reviewed, and give a study's number only as what that study did, never as a guide "
+                   "for the user.")
 
 
 def to_content(result: dict) -> str | list[dict]:
@@ -317,7 +332,9 @@ def to_content(result: dict) -> str | list[dict]:
     which chat.run_turn_full moves after the tool results and numbers
     (notes_for). Nothing found: plain text, as the API wants for an empty
     search."""
-    blocks = [claim_block(c) for c in result["claims"]] + [live_block(p) for p in result.get("live") or []]
+    firsts: dict[str, str] = {}  # each paper's first claim here
+    blocks = [claim_block(c, firsts.setdefault(c["id"].split(":")[0], c["id"])) for c in result["claims"]]
+    blocks += [live_block(p) for p in result.get("live") or []]
     notes = search_notes(result)
     if not blocks:
         return " ".join([NOTE_EMPTY, *notes])
@@ -350,14 +367,19 @@ def _ordinal(n: int) -> str:
     return f"{n}{suffix}"
 
 
-def claim_block(claim: dict) -> dict:
+def claim_block(claim: dict, first: str | None = None) -> dict:
     """A library claim: its title says who wrote it, the study type and how strong
     the evidence is; its content is the claim's context (who was studied, what,
-    which sport) and the claim, as two blocks the coach can cite."""
+    which sport), the claim, and what the paper leaves open, as blocks the coach
+    can cite. `first` is the paper's first claim in this search: a later one says
+    that it is the same study, so one study never looks like two."""
     kind = STUDY_TYPE_WORDS.get(claim.get("study_type"), (claim.get("study_type") or "").replace("_", " "))
     evidence = f"{claim['evidence']} evidence" if claim.get("evidence") else ""
     title = " · ".join(x for x in (claim["cite"], kind, evidence) if x)
-    texts = [t for t in (claim.get("context"), claim["text"]) if t]
+    same = first is not None and first != claim["id"]
+    limits = " ".join((claim.get("limits") or "").split())
+    open_ = (f"The same study as {first}, not a second one." if same else f"What this study leaves open: {limits}" if limits else "")
+    texts = [t for t in (claim.get("context"), claim["text"], open_) if t]
     return _search_result(claim["id"], title, texts)
 
 
@@ -380,8 +402,10 @@ def _search_result(source: str, title: str, texts: list[str]) -> dict:
 def search_notes(result: dict) -> list[str]:
     """The facts about one search the coach should weigh, in plain words."""
     notes = []
-    if result.get("live") and not result["claims"]:
-        notes.append(NOTE_ONLY_LIVE)
+    if result.get("live"):
+        notes += [NOTE_LIVE_RULES] if result["claims"] else [NOTE_ONLY_LIVE, NOTE_LIVE_RULES]
+    if result.get("weak"):
+        notes.append(NOTE_WEAK)
     if result.get("mode_note"):
         notes.append(result["mode_note"])
     left = result.get("left_out") or {}
@@ -469,7 +493,7 @@ class MemoryLibrary:
                     "cite": short_cite(p["authors"], p["year"]),
                     "evidence": c.get("evidence") or p["evidence"], "study_type": p["study_type"],
                     "population": p.get("population"), "text": c["text"].strip(),
-                    "context": (c.get("context") or "").strip(),
+                    "context": (c.get("context") or "").strip(), "limits": p.get("limits") or "",
                     "sports": c.get("sports") or p["sports"],
                     "categories": c.get("categories") or p["categories"],
                 })

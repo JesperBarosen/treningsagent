@@ -66,8 +66,8 @@ describe("what the demo pages reach", () => {
   });
 
   it("calls supabaseBrowser() only where the demo is refused first", () => {
-    // Each of these returns early in the demo; nav.tsx's is Sign out, on You only.
-    const guarded = ["lib/supabase/client.ts", "lib/api.ts", "lib/events.ts", "lib/week-review.ts", "lib/user-name.ts", "components/nav.tsx"];
+    // Each of these returns early in the demo.
+    const guarded = ["lib/supabase/client.ts", "lib/end-session.ts", "lib/events.ts", "lib/week-review.ts", "lib/user-name.ts"];
     // A new caller on a screen the demo shows: give it an isDemo() answer first.
     const direct = modules.filter((f) => !guarded.includes(f) && /\bsupabaseBrowser\s*\(/.test(source(f)));
     expect(direct).toEqual([]);

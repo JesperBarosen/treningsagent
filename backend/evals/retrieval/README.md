@@ -4,7 +4,7 @@ No LLM. It sends 37 queries (English and Norwegian) through `research.search`
 against the database library, with a throwaway user as the identity RLS sees,
 and scores what comes back against graded gold labels.
 
-    cd backend && python -m evals.retrieval [label] [--allow-partial]
+    cd backend && python -m evals.retrieval [label] [--allow-partial] [--drafts <batch>]
 
   With a `VOYAGE_API_KEY` set, a query that still falls back to full text after
   the retries stops the run with exit 1 and writes no file (no mixed baseline).
@@ -35,7 +35,7 @@ and scores what comes back against graded gold labels.
 ## Rerank and the threshold
 
 With `VOYAGE_API_KEY`, `research.search` reranks 30 RRF candidates with Voyage and
-keeps claims at or over `research.RERANK_THRESHOLD`, at most 5, at most 2 per paper.
+keeps claims at or over `research.RERANK_THRESHOLD`, at most 5, at most 2 per paper while another paper has a claim for the place.
 The eval runs that path (a throwaway user has no profile, so no profile line) and
 writes the mode `rerank`. Each row records `candidates` (every candidate with its
 `rerank` score), `rerank_scores` for the returned claims, `left_out` and `rerank_ms`.
@@ -96,6 +96,25 @@ question on climbers).
 
 **Latency.** One rerank call per search takes about 0.3 s (37 queries: median 283 ms,
 p90 335 ms, max 454 ms); the timeout is 3 s, then the RRF order is used.
+
+## With the drafts of research batch 3 (December 2026)
+
+`--drafts batch-3` adds 26 unreviewed papers (55 claims) and 33 questions, and
+relabels 14 old questions whose best claims change (`relabel.json`). Rerank mode,
+threshold 0.5:
+
+| library | questions | precision@5 | recall@5 | nDCG@5 | empty: nothing | bait in top 5 |
+|---|---|---|---|---|---|---|
+| 13 papers | old (37) | 0.77 | 0.79 | 0.85 | 0.88 | 0.44 |
+| 13 + 26 | old (37) | 0.76 | 0.79 | 0.83 | 0.67 | 0.50 |
+| 13 + 26 | new (33) | 0.57 | 0.83 | 0.89 | 0.00 (one question) | 0.27 |
+| 13 + 26 | all (70) | 0.67 | 0.81 | 0.86 | 0.57 | 0.33 |
+
+Precision on the new questions is lower because many papers now cover one
+subject (four on hangboards, five on strength with running), and the labels count
+only claims that help with the exact question. The labels were written before the
+run. After it only one thing changed: a claim lost its sentence on the 10% rule,
+so it left the labels of the two questions about that rule.
 
 ## Gold labels the builder was least sure of
 

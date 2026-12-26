@@ -1,0 +1,21 @@
+{
+ "queries": [
+  {
+   "id": "sets-for-muscle-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "strength",
+   "tags": [
+    "distractor"
+   ],
+   "query": "hvor mange sett i uka trenger jeg for å bygge muskler",
+   "bait": [
+    "pancar-2026:c1"
+   ],
+   "gold": {
+    "currier-2026:c2": 2,
+    "currier-2023:c3": 1
+   }
+  }
+ ]
+}

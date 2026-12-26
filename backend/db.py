@@ -918,9 +918,10 @@ class PostgresStore:
         with self._as_user() as conn:
             conn.execute(f"set local statement_timeout = '{self.RESEARCH_TIMEOUT}'")
             return conn.execute(
-                "select claim_id as id, paper_key, cite, evidence, study_type, population,"
-                " claim_context as context, claim_text as text, score from public.search_research_claims("
-                "%s, %s::extensions.vector, %s, %s, %s)",
+                "select s.claim_id as id, s.paper_key, s.cite, s.evidence, s.study_type, s.population,"
+                " s.claim_context as context, s.claim_text as text, s.score, p.limits"
+                " from public.search_research_claims(%s, %s::extensions.vector, %s, %s, %s) with ordinality as s"
+                " join public.research_papers p on p.key = s.paper_key order by s.ordinality",
                 (query, vector, sports, categories, k)).fetchall()
 
     def research_claims(self, ids: list[str]) -> list[dict]:
