@@ -94,6 +94,7 @@ def suggested(reply: str, today: date, pace: float | None = None, usual: float |
     reply = reply.replace("’", "'").replace("*", "")
     if usual:  # "Monday and Thursday at your usual distance"
         reply = _USUAL.sub(f"{usual:g} km", reply)
+    reply = _SAME.sub(r"\1", reply)
     dated = {}  # "Sunday 3 January" once: every later "Sunday" is that one
     for m in _DAY.finditer(reply):
         after = reply[m.end():m.end() + 25]
@@ -108,6 +109,8 @@ def suggested(reply: str, today: date, pace: float | None = None, usual: float |
         if re.match(r"\W*(?:weeks?|uke(?:ne)?r?) \d", line, re.I):  # a week of a plan
             continue
         a_session = bool(re.match(r"\s*(?:[-•]|\d+[.)])?\s*\W{0,2}" + f"(?:{_DAY.pattern})", line, re.I))
+        # "Tuesday, hill repeats: up to 8 km" is a session, "Tuesday: at most 8 km" only says what fits.
+        a_run = a_session and bool(_RUN.search(line.split(":")[0]))
         here: date | None = None  # the day of a list line holds for all its sentences
         got = False
         for sentence in re.split(r"(?<=[.!?;])\s+|,? then (?:run )|,? deretter ", line):
@@ -143,7 +146,7 @@ def suggested(reply: str, today: date, pace: float | None = None, usual: float |
                 if day and km:
                     if next_week and not (day in dated.values() or re.search(r"\b(?:today|tonight|tomorrow|i dag|i kveld|i morgen|i overmorgen)\b", part, re.I)) and day < today + timedelta(days=7 - today.weekday()):
                         day += timedelta(days=7)
-                    out.append({"day": day, "km": km, "limit": bool(_LIMIT.search(part)), "either": bool(_OR.search(sentence)), "said": sentence.strip()})
+                    out.append({"day": day, "km": km, "limit": bool(_LIMIT.search(part)) and not a_run, "either": bool(_OR.search(sentence)), "said": sentence.strip()})
                     got = True
             here = days[-1][1] if days else here
     return out
@@ -200,6 +203,7 @@ def one_too_many(reply: str, store, today: date) -> dict | None:
 
 
 _USUAL = re.compile(r"\b(?:your|the|din|den) (?:usual|normal|vanlige?) (?:distance|length|run|løpetur\w*|lengde\w*|distanse\w*|tur\w*)\b(?! (?:is|was|of|on|er|var|på))", re.I)
+_SAME = re.compile(rf"({_NUMBER} ?km),? (?:or|eller) (?:about |around |roughly |ca\.? |rundt |omtrent )?{_NUMBER}(?: ?(?:-|–|to|til) ?{_NUMBER})? ?min\w*", re.I)  # "8 km or 46 minutes": one run
 _REPS = re.compile(rf"(\d{{1,2}}) ?(?:x|×|ganger|times) ?({_NUMBER})(?: ?(?:-|–|to|til) ?({_NUMBER}))? ?min\w*(?:(?:(?!\b(?:then|and|deretter|så|og)\b)[^.;]){{0,40}}?\b({_NUMBER})(?: ?(?:-|–) ?({_NUMBER}))? ?min\w* (?:\w+ ){{0,2}}?"
                    r"(?:jog\w*|rest|walk\w*|recover\w*|between|pause\w*|hvile?|gange|mellom))?", re.I)
 _PART = re.compile(r"\b(?:first|next|then|last|finish|warm|cool|start|end with|steady|første|neste|deretter|så|siste|avslutt\w*|"

@@ -124,6 +124,24 @@ def test_the_same_run_on_two_days():
     assert (long["day"], long["most"]) == (date(2026, 12, 28), 7.4)
 
 
+def test_the_weekly_number_does_not_refuse_a_faster_plan():
+    line = next(s for s in plans.run_room_context(with_runs(OLD_EXAM), SATURDAY).split("\n") if "next week together" in s)
+    assert "15.4 km" in line and "faster_than_default" in line
+
+
+def test_a_run_said_in_km_or_minutes_is_one_run_and_no_choice():
+    said = "- **Two runs:** keep your Monday and Thursday pattern, each about 8 km or 46 minutes at an easy effort (around 4 out of 10)."
+    assert [r["day"].isoformat() for r in run_check.too_long(said, with_runs(OLD_EXAM), SATURDAY)] == ["2026-12-28", "2026-12-31"]
+
+
+def test_up_to_on_a_line_with_a_session_is_a_run_that_takes_room():
+    hills = ("- **Tuesday, hill repeats:** up to 8 km in about 46 minutes.\n"
+             "- **Wednesday, hilly long run:** up to 11.8 km, keeping the total under 19.8 km.")
+    assert [(r["day"].isoformat(), r["km"]) for r in run_check.too_long(hills, with_runs(OLD_SHOES), SATURDAY)] == [("2026-12-30", 11.8)]
+    only_what_fits = "- **Tuesday:** at most 8 km.\n- **Wednesday:** at most 11.8 km."
+    assert run_check.too_long(only_what_fits, with_runs(OLD_SHOES), SATURDAY) == []
+
+
 def test_the_usual_distance_has_a_number():
     said = "For example Monday and Thursday at your usual distance, and a short easy run on Saturday."
     assert [r["day"].isoformat() for r in run_check.too_long(said, with_runs(OLD_EXAM), SATURDAY)] == ["2026-12-28", "2026-12-31"]

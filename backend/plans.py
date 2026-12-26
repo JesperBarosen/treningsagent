@@ -836,7 +836,8 @@ def run_room_context(store, today: date | None = None) -> str:
             "same limits as a plan. Worked out by the app:"
             f"\n- the most km for one more run on each day, if no other run comes before it: {days}"
             + ("" if found["known"] else " (from the longest run only: the log is too short for a weekly limit, so keep it easy)")
-            + (f"\n- all runs from Monday to Sunday next week together: at most {found['week']:g} km" if found["week"] else "")
+            + (f"\n- all runs from Monday to Sunday next week together: at most {found['week']:g} km. This is for advice without a plan. When they ask for a plan that builds "
+               "faster, make it with faster_than_default: propose_program has the limit for that, so never refuse it with this number" if found["week"] else "")
             + f"\n- a usual run: {found['usual_km']:g} km in {found['usual_min']} min"
             + (f"\n- after {BREAK_DAYS} days or more without a run (their last one before it: {found['break']['stop'].isoformat()}) the "
                f"numbers above hold a run at {pct(AFTER_BREAK)} of the {found['break']['old_km']:g} km from before: a cautious default "
