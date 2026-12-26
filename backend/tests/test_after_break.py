@@ -54,7 +54,9 @@ def test_a_runner_without_a_break_gets_the_same_numbers(store, monkeypatch):
 def test_the_runs_since_the_break_take_over():
     day = TODAY
     runs = [(day - timedelta(days=30), 18.0), (day - timedelta(days=9), 8.0)]
-    assert plans.after_break(runs, day) == {"km": 13.5, "old_km": 18.0, "days": 21, "stop": day - timedelta(days=30)}
+    found = plans.after_break(runs, day)
+    assert {k: found[k] for k in ("km", "old_km", "days", "stop", "share")} == {
+        "km": 13.5, "old_km": 18.0, "days": 21, "stop": day - timedelta(days=30), "share": True}
     assert plans.after_break([*runs, (day - timedelta(days=2), 13.5)], day)["km"] == pytest.approx(14.85)
     assert plans.after_break(runs, day - timedelta(days=9))["days"] == 21
     assert plans.after_break([], day) is None and plans.after_break(runs[1:], day) is None
@@ -138,6 +140,18 @@ def test_a_break_that_may_come_is_not_told_as_one_that_was(store):
     every(store, 8, 10, 12, 14, 16)
     text = plans.run_room_context(store, TODAY)
     assert "after 14 days or more without a run (their last one before it: " in text and "they had" not in text
+
+
+def test_the_reason_fits_the_limit(store):
+    """Once 10% above the last run is more than 75% of the old one, the text says that."""
+    log_run(store, 30, 18)
+    log_run(store, 9, 8)
+    log_run(store, 2, 13.5)
+    assert plans.run_room(store, TODAY)["break"] is None
+    found = plans.after_break([(TODAY - timedelta(days=n), km) for n, km in ((30, 8), (10, 6))], TODAY)
+    assert round(found["km"], 1) == 6.6 and found["why"] == "10% more than the 6 km you have run since the break"
+    found = plans.after_break([(TODAY - timedelta(days=n), km) for n, km in ((30, 8), (10, 3))], TODAY)
+    assert found["km"] == 6 and found["why"] == "75% of the 8 km longest run from before the break"
 
 
 def test_next_week_is_not_smaller_early_in_the_week(store):

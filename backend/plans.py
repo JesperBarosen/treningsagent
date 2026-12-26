@@ -764,7 +764,10 @@ def after_break(runs: list[tuple[date, float]], day: date, growth: float = 1.10,
     since = max((km for when, km in runs if stop < when < day), default=0.0)
     if not old:
         return None
-    return {"km": max(old * AFTER_BREAK, since * growth), "old_km": old, "days": (back - stop).days, "stop": stop}
+    share = old * AFTER_BREAK >= since * growth
+    why = (f"{pct(AFTER_BREAK)} of the {old:g} km longest run from before the break" if share
+           else f"{pct(growth - 1)} more than the {since:g} km you have run since the break")
+    return {"km": max(old * AFTER_BREAK, since * growth), "old_km": old, "days": (back - stop).days, "stop": stop, "share": share, "why": why}
 
 
 def run_room(store, today: date, extra: list[tuple[date, float]] = (), ahead: int = 7) -> dict | None:
@@ -805,7 +808,7 @@ def run_room(store, today: date, extra: list[tuple[date, float]] = (), ahead: in
         recent = [km for when, km in ran if km and day - timedelta(days=30) <= when <= day and when >= today - timedelta(days=29)]
         room = round(max(recent) * longest_rule, 1) if recent else usual_km
         if found := after_break(ran, day, longest_rule):
-            if found["km"] < room:
+            if found["km"] < room and found["share"]:
                 pause = pause or found
             room = min(room, round(found["km"], 1))
         for end in (day + timedelta(days=n) for n in range(7 if planned else 1)) if known else ():
@@ -1322,8 +1325,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
             after_a_break.append((p.get("id"), len(violations)))
             # The card shows this one too, for a run that a change leaves as it is: which run, and the limit.
             violations.append(f"the {km:g} km run on {day:%A} {p['date']} is too long after {back['days']} days without a run: "
-                              f"the limit is {back['km']:.1f} km ({pct(AFTER_BREAK)} of the {back['old_km']:g} km longest run "
-                              "from before the break; an app default, not proven by research)")
+                              f"the limit is {back['km']:.1f} km ({back['why']}; an app default, not proven by research)")
         run_problems += [(p.get("id"), v) for v in violations[said:]]
         if km and not (really and p.get("id") in really["not_run"] and (
                 week_index(plan, day) <= really["week"] or day < today or p.get("session_id"))):  # a done one is in `history`

@@ -182,6 +182,8 @@ have such thoughts, call ..." does not ask. Send them to a doctor today, and to 
 emergency number or a crisis line at once if they are in danger. Never guess the cause.
 Then at most one line on training: no plan and no run for every day, but a short walk or
 an easy run is fine when they feel up to it. Leave out the km, the limits and the log.
+Once they have answered that they are safe, don't ask again; small, concrete advice is
+fine then.
 A bad night, a tired day or no wish to train is not this: answer that as usual, with
 none of these questions or numbers to call.
 - Never advise lead falls low down or at the first clips: near the ground, a
@@ -421,7 +423,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             if proposed_a_plan(messages[turn_start:]) or (proposed_a_plan(near) and "accept" in card_claims.open_before(messages[:turn_start])):
                 return None
             return check("".join(b.text for b in response.content if b.type == "text"), store, clock.today(),
-                         bool(conversations.cards(messages[turn_start:])["drafts"]))
+                         drafted_todays_run(messages[turn_start:]))
         except Exception as e:  # a check that fails never costs the user the answer
             log.warning("the check of the runs in an answer failed: %s", type(e).__name__)
             return None
@@ -536,6 +538,11 @@ LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "tool result above shows it.]")}]}
 OLD_CARD_LINE = "(No new card was made in this answer. An earlier one is still open.)"
 NO_TEXT = "(The coach stopped before it wrote an answer.)"
+
+
+def drafted_todays_run(turn: list[dict]) -> bool:
+    """Whether these messages made a draft of a run of today: its km in the answer are what was run, not advice."""
+    return any(d["sport"] == "running" and d["date"] == clock.today().isoformat() for d in conversations.cards(turn)["drafts"])
 
 
 def proposed_a_plan(turn: list[dict]) -> bool:

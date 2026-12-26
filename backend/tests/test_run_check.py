@@ -1,6 +1,7 @@
 """Runs in an answer that are over the limits of a plan (run_check.py), and what the chat
 loop does with them. The sentences are from answers that the user read. Offline."""
 
+import json
 from datetime import date, timedelta
 
 import pytest
@@ -142,6 +143,23 @@ def test_up_to_on_a_line_with_a_session_is_a_run_that_takes_room():
     assert run_check.too_long(only_what_fits, with_runs(OLD_SHOES), SATURDAY) == []
 
 
+def test_less_than_the_usual_run_is_not_the_usual_run():
+    store = with_runs(OLD_SHOES)
+    for less in ("Keep Sunday easy, about half your usual distance.", "On Sunday, 20 minutes easy, shorter than your usual run.",
+                 "Hold søndag rolig, omtrent halvparten av din vanlige distanse.", "Run Sunday at 40% of your usual distance."):
+        assert run_check.note(less, store, SATURDAY) is None, less
+    assert run_check.note("On Sunday, run your usual distance.", store, SATURDAY)
+
+
+@pytest.mark.parametrize("said, km", [
+    ("- **Sunday:** 2 km easy, then 8 km steady.", 8), ("- **Sunday:** 2 km easy. Then 8 km steady.", 8), ("- **Sunday:** 2 km easy and 8 km steady.", 8),
+    ("- **Sunday:** 4 km easy, well under your longest run of 12 km.", 4), ("- **Sunday:** 4 km easy. That brings the week to 15 km.", 4),
+    ("- **Sunday:** 4 km easy, which leaves 8 km for the rest of next week.", 4), ("- **Sunday:** 4 km easy. Your usual run is 10 km.", 4),
+    ("- **Sunday:** 4 km easy. Then a 6 km walk.", 4), ("- **Sunday:** 4 km easy. Keep the pace of your usual run.", 4)])
+def test_a_line_holds_the_whole_run_and_not_only_its_warm_up(said, km):
+    assert [s["km"] for s in run_check.suggested(said, SATURDAY, 6, 10)] == [km]
+
+
 def test_the_usual_distance_has_a_number():
     said = "For example Monday and Thursday at your usual distance, and a short easy run on Saturday."
     assert [r["day"].isoformat() for r in run_check.too_long(said, with_runs(OLD_EXAM), SATURDAY)] == ["2026-12-28", "2026-12-31"]
@@ -236,6 +254,17 @@ def test_a_check_that_fails_never_costs_the_answer(runner, monkeypatch):
 def test_a_draft_of_todays_run_is_no_advice(runner):
     said = "Nice, 30 km today in 35 minutes. It is ready to save or review."
     assert run_check.note(said, runner, clock.today()) and run_check.note(said, runner, clock.today(), drafted=True) is None
+
+
+@pytest.mark.parametrize("sport, ago, calls", [("running", 0, 1), ("climbing", 0, 2), ("running", 1, 2)])
+def test_only_a_draft_of_todays_run_switches_the_check_off_for_today(runner, sport, ago, calls):
+    drafted = {"draft": True, "sport": sport, "date": (clock.today() - timedelta(days=ago)).isoformat(), "duration_min": 90, "effort": 6}
+    turn = [{"role": "user", "content": "logged it. how far can I run tonight?"},
+            {"role": "assistant", "content": [{"type": "tool_use", "id": "t", "name": "draft_session", "input": {}}]},
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t", "content": json.dumps(drafted)}]}]
+    assert chat.drafted_todays_run(turn[1:]) is (calls == 1)
+    said = "Run 30 km tonight."
+    assert (run_check.note(said, runner, clock.today(), chat.drafted_todays_run(turn[1:])) is None) is (calls == 1)
 
 
 def test_an_old_open_card_does_not_switch_the_check_off(runner):
