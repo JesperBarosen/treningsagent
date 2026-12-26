@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PUBLIC_PATHS } from "@/lib/supabase/config";
 import { isDemoPath } from "@/lib/demo/mode";
-import { endSession } from "@/lib/end-session";
+import { endSession, forgetHandOffs } from "@/lib/end-session";
 import { forgetLiveOwner } from "@/lib/live-session";
-import { isFromEndedSession, SESSION_ENDED_KEY } from "@/lib/session-end";
+import { isFromEndedSession, SIGNED_OUT_KEY } from "@/lib/session-end";
 import { Avatar } from "./avatar";
 import { Wordmark } from "./logo";
 
@@ -58,6 +58,7 @@ function useNoKeptPage() {
   useEffect(() => {
     const leave = () => {
       document.documentElement.style.visibility = "hidden"; // the answer can take a while
+      forgetHandOffs(); // each tab has its own
       window.location.reload();
     };
     const onShow = (e: PageTransitionEvent) => {
@@ -67,7 +68,7 @@ function useNoKeptPage() {
     // Another tab that is open when the visit ends: it goes to the sign-in page too.
     const onEnd = (e: StorageEvent) => {
       const { pathname } = window.location;
-      if (e.key === SESSION_ENDED_KEY && !isPublic(pathname) && !isDemoPath(pathname) && isFromEndedSession()) leave();
+      if (e.key === SIGNED_OUT_KEY && !isPublic(pathname) && !isDemoPath(pathname) && isFromEndedSession()) leave();
     };
     window.addEventListener("pageshow", onShow);
     window.addEventListener("storage", onEnd);

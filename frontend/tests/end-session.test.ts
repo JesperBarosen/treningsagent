@@ -14,6 +14,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.resetAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
   COOKIES.forEach((name) => (document.cookie = `${name}=x; path=/`));
   document.cookie = "theme=dark; path=/";
   saveChat("alice", { messages: [] });
@@ -28,6 +29,23 @@ function nothingLeft() {
 }
 
 describe("the end of a session", () => {
+  it("takes the hand-offs of this tab along, and leaves the rest", async () => {
+    auth.signOut.mockResolvedValue({ error: null });
+    for (const k of ["previewProposal", "reviewDraft", "logPlanned", "openChat"]) sessionStorage.setItem(`treningsagent.${k}`, "private");
+    sessionStorage.setItem("other", "x");
+    await endSession("global");
+    expect(sessionStorage.length).toBe(1);
+  });
+
+  it("clears again when the page goes, after Coach or a late answer saved something", async () => {
+    auth.signOut.mockResolvedValue({ error: null });
+    await endSession("local");
+    saveChat("alice", { messages: [] });
+    document.cookie = "sb-localhost-auth-token.0=x; path=/";
+    window.dispatchEvent(new Event("pagehide"));
+    nothingLeft();
+  });
+
   it("ends it on every device, and here, when the server answers", async () => {
     auth.signOut.mockResolvedValue({ error: null });
     await endSession("global");

@@ -6,6 +6,17 @@ import { hasSession } from "./supabase/session-cookie";
 
 export const SESSION_ENDED_KEY = "treningsagent.session-ended";
 
+/** Written only when a session really ended here. The other tabs listen for this one: the
+ *  sign-in page also opens when the check of a good session fails, and that must not
+ *  throw away what someone types in another tab. */
+export const SIGNED_OUT_KEY = "treningsagent.signed-out";
+
+export function tellOtherTabs(): void {
+  try {
+    localStore().setItem(SIGNED_OUT_KEY, String(Date.now()));
+  } catch {}
+}
+
 /** Someone signed out here, the API ended their session, or it ended by itself and
  *  they were sent to the sign-in page. */
 export function noteSessionEnd(): void {
