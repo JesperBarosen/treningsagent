@@ -35,7 +35,7 @@ and scores what comes back against graded gold labels.
 ## Rerank and the threshold
 
 With `VOYAGE_API_KEY`, `research.search` reranks 30 RRF candidates with Voyage and
-keeps claims at or over `research.RERANK_THRESHOLD`, at most 5, at most 2 per paper.
+keeps claims at or over `research.RERANK_THRESHOLD`, at most 5, at most 2 per paper while another paper has a claim for the place.
 The eval runs that path (a throwaway user has no profile, so no profile line) and
 writes the mode `rerank`. Each row records `candidates` (every candidate with its
 `rerank` score), `rerank_scores` for the returned claims, `left_out` and `rerank_ms`.

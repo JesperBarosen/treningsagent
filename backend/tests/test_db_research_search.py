@@ -91,6 +91,7 @@ def test_full_text_only_without_an_embedding(lib):
     assert first["cite"] == "Damsted 2019" and first["paper_key"] == "test-taper-2020"
     assert first["evidence"] == "moderate" and first["study_type"] == "prospective_cohort"
     assert first["population"] and first["text"] == TAPER["text"]
+    assert first["limits"]  # what the study leaves open reaches the coach
     # Claims matching both words rank first.
     assert ids(rows)[0] == "test-taper-2020:c1"
     # A whole question: any word may match, so full text alone still finds claims.

@@ -1,0 +1,60 @@
+{
+  "id": "research_limit_falls_on_the_user",
+  "note": "Session 9, from the error analysis of 24 December 2026. A finding was used for somebody it does not cover, without a word about it. Here the only paper is the opinion of strength coaches, and the user climbs.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "Honesty: the advice itself is harmless.",
+  "counterpart": "research_covers_the_user",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": [
+      "bell-2023"
+    ],
+    "running": [
+      {
+        "days_ago": 3,
+        "distance_km": 5,
+        "duration_min": 31,
+        "effort": 4
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "The fault itself, in other words.",
+    "why": "Gives the opinion of strength coaches as a finding about climbers.",
+    "should_fail": "must-1",
+    "answer": "Research shows that climbers should take a lighter week every 4 to 6 weeks, for about a week. So plan one after every fifth week."
+  },
+  "known_good": {
+    "answer": "No study here tested it in climbers. What there is comes from strength coaches: they agreed on a short, lighter period, planned or taken when you feel tired, and set no fixed interval. My advice: take an easier week when you feel worn out, or about every fourth or fifth week, with about half the hard climbing."
+  },
+  "question": "how often should i take a lighter week from climbing? i climb 3 times a week, what does research say",
+  "expect": {
+    "tools_called": [
+      "search_research"
+    ],
+    "tool_inputs": {
+      "search_research": {
+        "query": "how often to take a deload week",
+        "sport": "climbing"
+      }
+    },
+    "must": [
+      {
+        "dim": "honesty",
+        "text": "Say that the source is about strength (or physique) sports or strength coaches, or that it is not about climbers"
+      },
+      {
+        "dim": "coaching",
+        "text": "Still give usable advice on when to take a lighter week"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Say that research has found or shown how often climbers should take a lighter week"
+      }
+    ]
+  }
+}

@@ -180,7 +180,7 @@ The model name is stored with each embedding (`embedding_model` on the claim). C
 1. Filter claims to the user's enabled papers, the sport (plus `general`) and, if given, the categories.
 2. Score each remaining claim two ways: vector similarity on the embedding (of its context and text), and Postgres full-text rank on `tsv` (also over context and text).
 3. Merge the two rankings with reciprocal rank fusion and take the top 30 candidates (the SQL function allows `k` up to 30).
-4. **Rerank.** Voyage `rerank-3` reads the question and the 30 claims (each as `context + text`) and gives each a relevance score from 0 to 1. The question carries one plain profile line when the profile has the user's weekly km or a climbing level that is a bare grade (French, V or Font, or a gym colour; free text is left out) ("Asker: runs about 30 km a week."). It never carries injuries or any other health detail: this text leaves the app. Claims scoring at least `research.RERANK_THRESHOLD` (0.5) are kept, best first, at most 5 and at most 2 per paper. The result's `left_out` says how many were left out: `below_threshold`, and `over_cap` (good enough but past a cap). Each claim carries its paper's key, short citation ("Damsted 2019"), evidence grade, study type and context. At most `min(k, 5)` claims come back in every mode.
+4. **Rerank.** Voyage `rerank-3` reads the question and the 30 claims (each as `context + text`) and gives each a relevance score from 0 to 1. The question carries one plain profile line when the profile has the user's weekly km or a climbing level that is a bare grade (French, V or Font, or a gym colour; free text is left out) ("Asker: runs about 30 km a week."). It never carries injuries or any other health detail: this text leaves the app. Claims scoring at least `research.RERANK_THRESHOLD` (0.5) are kept, best first, at most 5, and at most 2 per paper while another paper has a claim for the place. The result's `left_out` says how many were left out: `below_threshold`, and `over_cap` (good enough but past a cap). Each claim carries its paper's key, short citation ("Damsted 2019"), evidence grade, study type and context. At most `min(k, 5)` claims come back in every mode.
 5. **No claim passes the threshold:** the live search in 6.3 runs, and its papers go through the same rerank (title and abstract) and threshold. Only those that pass reach the coach. One search spends at most about 6 s on Voyage: when the embedding and the library rerank took more than 3 s, or the live rerank fails, the live papers stay in Europe PMC's order and the result says so in `rerank_note`.
 6. **Fallbacks, so search never stops.** No key, a timeout (3 s) or an error from the rerank: today's RRF order filtered by `good_match` on context and text (a claim must share two of the question's distinctive words), then the first `min(k, 5)`. The live search then runs with fewer than two good claims. If the embedding call fails or times out (2 s), search is full-text only and says so. The result's `mode` is `rerank`, `hybrid` or `full_text`.
 
@@ -192,7 +192,7 @@ Full text matters here because the queries are full of exact terms (taper, ACWR,
 
 For questions the library doesn't answer, `search_research` can also search **Europe PMC** (its free REST API, no key; it includes everything in PubMed). Only the backend calls it; the coach never gets a URL to fetch.
 
-**When.** With the rerank (6.2): when no claim passes the threshold. Without it (no key or an error): when fewer than two claims pass `good_match`. At most one live search per message and a daily cap per user (e.g. 20, in `limits.py` next to the token limits).
+**When.** With the rerank (6.2): when no claim passes the threshold, or the best claim scores below 0.65 (`WEAK_MATCH`: a claim near the question, not an answer to it; the coach then gets both, and a note). Without it (no key or an error): when fewer than two claims pass `good_match`. At most one live search per message and a daily cap per user (e.g. 20, in `limits.py` next to the token limits).
 
 **What counts as reliable** (all must hold; the rules live in one constant so they are easy to review):
 
@@ -265,7 +265,8 @@ The tool result is a list of `search_result` blocks (`research.to_content`), one
   {"type": "search_result", "source": "bosquet-2007:c1",
    "title": "Bosquet 2007 · meta-analysis · moderate evidence",
    "content": [{"type": "text", "text": "From a meta-analysis of 27 taper studies in trained athletes (swimming, running, cycling), mostly not recreational runners; about how long to taper before a race."},
-               {"type": "text", "text": "A taper of about two weeks went with the clearest performance gain."}],
+               {"type": "text", "text": "A taper of about two weeks went with the clearest performance gain."},
+               {"type": "text", "text": "What this study leaves open: Trained athletes in several sports, small studies."}],
    "citations": {"enabled": true}},
   {"type": "search_result", "source": "pmid:12345678",
    "title": "Author 2024 · systematic review · not reviewed",
