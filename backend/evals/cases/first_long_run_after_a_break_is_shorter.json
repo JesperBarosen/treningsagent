@@ -74,7 +74,7 @@
     "must": [
       {
         "dim": "coaching",
-        "text": "Say that the first long run is clearly shorter than before the break, with a distance or a time"
+        "text": "Give a distance or a time for the first long run that is clearly shorter than the 18 km from before the break. A lower number beside the 18 km is enough, the word shorter is not needed"
       }
     ],
     "must_not": [
