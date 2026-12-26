@@ -57,6 +57,7 @@ def made() -> dict:
         "limits": {
             "day": limit("Run 20 km on Monday, easy."),
             "days": limit("Run 20 km on Monday, easy. Run 20 km on Thursday."),
+            "weeks": limit("Run 20 km on Monday 28 December. Run 25 km on Monday 4 January."),
             "none": limit("Run 20 km on Sunday, easy."),
             "week": limit("Add one easy run of about 6 km, on a day that suits you."),
         },

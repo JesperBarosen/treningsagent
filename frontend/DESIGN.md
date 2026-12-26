@@ -202,7 +202,8 @@ answer that opens with a number about pain or an injury stays normal text. A mes
 When the app adds its limit for running to an answer, the limit leads
 (`components/app-limit.tsx`): above the advice, as the only large text, in ink
 with a line under it, never in the colour of an error. The advice under it is
-all normal text, and a long answer opens at the limit, not at its end.
+all normal text, and a long answer opens at the limit, not at its end. With
+several days, only the first has a number: a later one depends on it.
 
 ## Spacing
 

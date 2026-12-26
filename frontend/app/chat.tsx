@@ -375,13 +375,16 @@ export function Chat() {
   // visible height changes (#144). The document itself never scrolls.
   const toEnd = useCallback(() => {
     const el = scrollRef.current;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
-    // A long answer under the app's limit: the limit is what the reader lands on.
-    const limit = el.querySelector("li:last-child [data-testid=app-limit]");
-    if (limit && limit.getBoundingClientRect().top < el.getBoundingClientRect().top) limit.scrollIntoView({ block: "start" });
+    if (el) el.scrollTop = el.scrollHeight;
   }, []);
-  useEffect(toEnd, [toEnd, convo.items.length, convo.saved, convo.conversationId, busy, loading]);
+  useEffect(() => {
+    toEnd();
+    // A long answer under the app's limit: a new or restored chat opens at the limit.
+    // Not when the keyboard opens (below), or it would jump away from what is read.
+    const el = scrollRef.current;
+    const limit = el?.querySelector("li:last-child [data-testid=app-limit]");
+    if (el && limit && limit.getBoundingClientRect().top < el.getBoundingClientRect().top) limit.scrollIntoView({ block: "start" });
+  }, [toEnd, convo.items.length, convo.saved, convo.conversationId, busy, loading]);
   // Only when the keyboard takes room. When it closes, the reader stays where they
   // are: a press on a card closes it, and a jump would move the button away.
   const roomWas = useRef<number | null>(null);

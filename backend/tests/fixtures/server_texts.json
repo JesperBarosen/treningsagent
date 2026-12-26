@@ -8,6 +8,10 @@
       "reply": "Run 20 km on Monday, easy. Run 20 km on Thursday.",
       "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Monday: at most 7.4 km; Thursday: no run.)"
     },
+    "weeks": {
+      "reply": "Run 20 km on Monday 28 December. Run 25 km on Monday 4 January.",
+      "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Monday: at most 7.4 km; Monday: at most 22 km.)"
+    },
     "none": {
       "reply": "Run 20 km on Sunday, easy.",
       "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Sunday: no run.)"

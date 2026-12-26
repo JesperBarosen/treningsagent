@@ -149,16 +149,24 @@ function bracket(inner: string): string {
 }
 
 const WEEKDAY = "(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day";
-const ISO_DAY = new RegExp(`\\b(?:${WEEKDAY} )?(\\d{4}-\\d{2}-\\d{2})\\b`, "g");
+/** "Sunday 2027-01-03", "Sunday, 2027-01-03", "Sunday (2027-01-03)" or the date alone. */
+const ISO_DAY = new RegExp(`\\b(?:${WEEKDAY} \\((\\d{4}-\\d{2}-\\d{2})\\)|(?:${WEEKDAY},? )?(\\d{4}-\\d{2}-\\d{2})\\b)`, "g");
+const HALF_A_YEAR = 183 * 24 * 60 * 60 * 1000;
+/** "Sunday 3 January", and "12 March 2025" for a day that is far from today. */
+function dayInWords(iso: string): string {
+  const day = parseDay(iso);
+  const far = Math.abs(day.getTime() - Date.now()) > HALF_A_YEAR;
+  return day.toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(far ? { year: "numeric" } : { weekday: "long" }) }).replace(",", "");
+}
 const MONTHS = { Jan: "January", Feb: "February", Mar: "March", Apr: "April", Jun: "June", Jul: "July", Aug: "August", Sep: "September", Oct: "October", Nov: "November", Dec: "December" };
-const SHORT_MONTH = new RegExp(`\\b(\\d{1,2}) (${Object.keys(MONTHS).join("|")})\\b( (?=\\d))?`, "g");
+const SHORT_MONTH = new RegExp(`\\b(\\d{1,2}) (${Object.keys(MONTHS).join("|")})\\b( (?=\\d[\\d.]* →|effort \\d))?`, "g");
 
 /** A line of the server's as people write it, for a card: no rule code, dates like
  *  "Sunday 3 January", and a capital first. "1 Dec 36 → 30 min" gets a comma, "6.0 km" is "6 km", and a number
  *  stays on the line of its month, unit or arrow. */
 export function plainLine(text: string): string {
   const out = plainRules(text)
-    .replace(ISO_DAY, (_, iso: string) => parseDay(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).replace(",", ""))
+    .replace(ISO_DAY, (_, inBrackets?: string, alone?: string) => dayInWords((inBrackets ?? alone)!))
     .replace(SHORT_MONTH, (_, day: string, month: keyof typeof MONTHS, more?: string) => `${day} ${MONTHS[month]}${more ? ", " : ""}`)
     .replace(/(\d)\.0 km\b/g, "$1 km")
     .replace(new RegExp(`(\\d) (km|min|${Object.values(MONTHS).join("|")}|May)\\b`, "g"), "$1\xa0$2")

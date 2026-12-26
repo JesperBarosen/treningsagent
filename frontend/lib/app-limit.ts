@@ -5,10 +5,12 @@
 // both forms, and a test on each side reads it.
 
 export type AppLimit = {
-  /** What fits, one large line each: "At most 4 km on Sunday". */
-  limits: string[];
+  /** What fits, the one large line: "At most 4 km on Sunday". */
+  limit: string;
   /** What the limit is about. */
   about: string;
+  /** The later days that are over the limit too, without a number. */
+  later?: string;
   /** The answer without the app's line. */
   answer: string;
 };
@@ -27,11 +29,22 @@ export function appLimit(text: string): AppLimit | null {
   const answer = (text.slice(0, found.index) + text.slice(found.index + found[0].length)).trim();
   const said = found[1];
   const week = WEEK.exec(said);
-  if (week) return { limits: [`${capital(week[1])} in all next week`], about: "This counts all your runs together, going by your log.", answer };
+  if (week) return { limit: `${capital(week[1])} in all next week`, about: "This counts all your runs together, going by your log.", answer };
   const days = DAYS.exec(said)?.[1].split("; ").map((d) => DAY.exec(d)) ?? [];
   if (days.length && days.every((d) => d !== null)) {
-    return { limits: days.map((d) => `${capital(d[2])} on ${d[1]}`), about: "This is what fits with your other runs, going by your log.", answer };
+    const [[, first, most], ...rest] = days;
+    // The server counts each later limit as if the user had run the answer's earlier
+    // runs, also one that is too long. So a later number is not safe to follow, and
+    // none is shown. The days are in order and at most two weeks ahead.
+    const names = rest.map(([, day], i) => ([first, ...rest.slice(0, i).map((d) => d[1])].includes(day) ? `${day} a week later` : day));
+    const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+    return {
+      limit: `${capital(most)} on ${first}`,
+      about: "This is what fits with your other runs, going by your log.",
+      ...(listed ? { later: `The answer is over the limit on ${listed} too. Ask the coach for a new number before you run then.` } : {}),
+      answer,
+    };
   }
   // A wording this file does not know: the server's own words, still first.
-  return { limits: [capital(said)], about: "This is the app's limit, going by your log.", answer };
+  return { limit: capital(said), about: "This is the app's limit, going by your log.", answer };
 }

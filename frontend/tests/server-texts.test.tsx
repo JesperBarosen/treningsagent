@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { plainLine } from "@/lib/rule-words";
 import { PlanChangeCard } from "@/components/plan-change-card";
 import type { PlanChangeProposal } from "@/lib/api";
 
@@ -23,11 +24,13 @@ const { Chat } = await import("@/app/chat");
 
 type Changes = PlanChangeProposal["changes"];
 const SERVER = JSON.parse(readFileSync(join(__dirname, "../../backend/tests/fixtures/server_texts.json"), "utf8")) as {
-  limits: Record<"day" | "days" | "none" | "week", { reply: string; line: string }>;
+  limits: Record<"day" | "days" | "weeks" | "none" | "week", { reply: string; line: string }>;
   proposals: Record<string, { changes: Omit<Changes[number], "index">[]; warnings: string[] }>;
 };
 
+// Dates are worded by how far they are from today.
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 26, 10) });
   vi.clearAllMocks();
   localStorage.clear();
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -43,10 +46,13 @@ async function answer(reply: string) {
 }
 const large = (el: HTMLElement) => [...el.querySelectorAll("[data-large]")].map((e) => e.textContent);
 
+afterEach(() => void vi.useRealTimers());
+
 describe("an answer over the limit for running", () => {
   it.each([
     ["day", ["At most 7.4 km on Monday"]],
-    ["days", ["At most 7.4 km on Monday", "No run on Thursday"]],
+    ["days", ["At most 7.4 km on Monday"]],
+    ["weeks", ["At most 7.4 km on Monday"]],
     ["none", ["No run on Sunday"]],
     ["week", ["At most 15.4 km in all next week"]],
   ] as const)("shows only the limit large, before the advice: %s", async (form, limits) => {
@@ -58,6 +64,19 @@ describe("an answer over the limit for running", () => {
     expect(el.textContent!.indexOf(limits[0])).toBeLessThan(el.textContent!.indexOf(reply));
     expect(el.textContent).toContain(reply);
     expect(el.textContent).not.toContain("(From the app");
+  });
+
+  // The server counts a later limit as if the user had run the 20 km before it.
+  it("gives no number for a later day, and says that it is over the limit too", async () => {
+    const days = await answer(`${SERVER.limits.days.reply}\n\n${SERVER.limits.days.line}`);
+    expect(days).toHaveTextContent("The answer is over the limit on Thursday too. Ask the coach for a new number before you run then.");
+    expect(days).not.toHaveTextContent(/no run/i);
+  });
+
+  it("tells two weeks apart, without the number that builds on the first run", async () => {
+    const weeks = await answer(`${SERVER.limits.weeks.reply}\n\n${SERVER.limits.weeks.line}`);
+    expect(weeks).toHaveTextContent("over the limit on Monday a week later too");
+    expect(weeks).not.toHaveTextContent("22 km");
   });
 
   it("is what the reader lands on when the answer is longer than the screen", async () => {
@@ -134,4 +153,15 @@ describe("the lines of a plan change card", () => {
       "The 6.5 km run on Saturday 28 November is too long after 15 days without a run: the limit is 4.5 km (75% of the 6 km longest run from before the break; an app default, not proven by research).",
     ]);
   });
+});
+
+describe("a line in plain words", () => {
+  it.each([
+    ["knee, surgery 12 Mar 2025", "Knee, surgery 12 March 2025"],
+    ["knee, surgery 2025-03-12", "Knee, surgery 12 March 2025"],
+    ["rest until Sunday, 2027-01-03", "Rest until Sunday 3 January"],
+    ["rest until Sunday (2027-01-03)", "Rest until Sunday 3 January"],
+    ["the Easy run on Tuesday 1 Dec effort 6 → 4", "The Easy run on Tuesday 1 December, effort 6 → 4"],
+    ["the Easy run on Tuesday 1 Dec 7.5 → 5 km", "The Easy run on Tuesday 1 December, 7.5 → 5 km"],
+  ])("%s", (text, words) => expect(plainLine(text).replaceAll("\xa0", " ")).toBe(words));
 });
