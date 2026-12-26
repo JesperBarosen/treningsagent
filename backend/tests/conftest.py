@@ -349,7 +349,31 @@ class FakeStore:
                 p["status"] in ("active", "paused") and p["id"] != plan_id for p in self.plan_rows):
             raise RuntimeError("there is already an active plan; leave or finish it first")
 
-    def insert_plan(self, row: dict, sessions: list[dict]) -> dict:
+    def _all_or_nothing(self, write):
+        saved = json.loads(json.dumps((self.plan_rows, self.planned_rows)))
+        try:
+            out = write()
+            if self.fail_next_change:  # tests: a write fails halfway
+                self.fail_next_change = False
+                raise ValueError("a write failed")
+            return out
+        except Exception:
+            self.plan_rows, self.planned_rows = saved
+            raise
+
+    def _end_plan(self, ends: dict | None) -> None:
+        if ends:
+            if not any(p["id"] == ends["id"] and p["status"] in ("active", "paused") for p in self.plan_rows):
+                raise RuntimeError("the current plan has changed since this card; reload and try again")
+            self.update_plan(ends["id"], {k: v for k, v in ends.items() if k != "id"})
+
+    def restore_plan(self, plan_id: int, ends: dict | None) -> dict:
+        return self._all_or_nothing(lambda: (self._end_plan(ends), self.update_plan(plan_id, {"status": "active", "ended_on": None}))[1])
+
+    def insert_plan(self, row: dict, sessions: list[dict], ends: dict | None = None) -> dict:
+        return self._all_or_nothing(lambda: (self._end_plan(ends), self._insert_plan(row, sessions))[1])
+
+    def _insert_plan(self, row: dict, sessions: list[dict]) -> dict:
         plan = {"id": len(self.plan_rows) + 1, "status": "active", "ended_on": None, "load_choice": None,
                 "created_at": "2026-11-18T00:00:00+00:00", **json.loads(json.dumps(row))}
         self._one_current(None, plan["status"])
@@ -404,7 +428,9 @@ class FakeStore:
     def insert_planned(self, row: dict) -> dict:
         p = {"id": len(self.planned_rows) + 1, "plan_id": None, "slot": 0, "status": "planned",
              "skip_reason": None, "session_id": None, "target": {}, **json.loads(json.dumps(row))}
-        if any(x["date"] == p["date"] and x["slot"] == p["slot"] for x in self.planned_rows):
+        ended = {x["id"] for x in self.plan_rows if x["status"] not in ("active", "paused")}
+        if p["plan_id"] not in ended and any(x["date"] == p["date"] and x["slot"] == p["slot"] and x["plan_id"] not in ended
+                                             for x in self.planned_rows):
             raise AssertionError("two planned sessions in one slot")  # plans.slots must prevent it
         self.planned_rows.append(p)
         return json.loads(json.dumps(p))
@@ -458,7 +484,8 @@ class FakeStore:
 
     def tokens_since(self, since) -> int:
         import limits
-        return round(sum(limits.quota_tokens(c) for c in self._calls_since(self.model_calls, since)))
+        return round(sum(limits.quota_tokens(c) for c in self._calls_since(self.model_calls, since)
+                         if c.get("purpose") != limits.PLAN_READING))
 
     def claim_chat_request(self, limit: int, since):
         recent = sorted(t for t in self.chat_requests if t > since)

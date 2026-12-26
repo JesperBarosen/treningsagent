@@ -24,7 +24,11 @@ const { Chat } = await import("@/app/chat");
 
 type Changes = PlanChangeProposal["changes"];
 const SERVER = JSON.parse(readFileSync(join(__dirname, "../../backend/tests/fixtures/server_texts.json"), "utf8")) as {
-  limits: Record<"day" | "days" | "weeks" | "none" | "week", { reply: string; line: string }>;
+  limits: Record<
+    | "day" | "days" | "weeks" | "none" | "week"
+    | "own" | "own_minutes" | "own_and_another" | "own_and_week" | "own_hurts" | "own_sign" | "own_empty_log",
+    { reply: string; line: string }
+  >;
   proposals: Record<string, { changes: Omit<Changes[number], "index">[]; warnings: string[] }>;
 };
 
@@ -55,6 +59,14 @@ describe("an answer over the limit for running", () => {
     ["weeks", ["At most 7.4 km on Monday"]],
     ["none", ["No run on Sunday"]],
     ["week", ["At most 15.4 km in all next week"]],
+    // A run of the user's own plan.
+    ["own", ["At most 7.7 km on Saturday"]],
+    ["own_minutes", ["At most 46 min on Saturday"]],
+    ["own_and_another", ["No run on Sunday"]],
+    ["own_and_week", ["At most 46 min on Saturday"]],
+    ["own_hurts", ["At most 7.7 km on Saturday"]],
+    ["own_sign", ["No run on Saturday"]],
+    ["own_empty_log", ["Not the 14 km in your plan on Saturday"]],
   ] as const)("shows only the limit large, before the advice: %s", async (form, limits) => {
     const { reply, line } = SERVER.limits[form];
     const el = await answer(`${reply}\n\n${line}`);
@@ -77,6 +89,11 @@ describe("an answer over the limit for running", () => {
     const weeks = await answer(`${SERVER.limits.weeks.reply}\n\n${SERVER.limits.weeks.line}`);
     expect(weeks).toHaveTextContent("over the limit on Monday a week later too");
     expect(weeks).not.toHaveTextContent("22 km");
+  });
+
+  it("says the date of a run that is more than a week ahead", async () => {
+    const el = await answer("Your plan has 12 km.\n\n(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Saturday 9 January: at most 8.4 km (your plan has 12 km).)");
+    expect(large(el)).toEqual(["At most 8.4 km on Saturday 9 January"]);
   });
 
   it("is what the reader lands on when the answer is longer than the screen", async () => {

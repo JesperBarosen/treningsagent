@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from conftest import FakeStore
+import test_own_plan_answers as own
 from test_plan_changes import build, propose, session
 from test_run_check import OLD_EXAM, SATURDAY, with_runs
 
@@ -19,6 +20,11 @@ FILE = Path(__file__).parent / "fixtures" / "server_texts.json"
 
 def limit(reply: str) -> dict:
     return {"reply": reply, "line": run_check.line(reply, with_runs(OLD_EXAM), SATURDAY)}
+
+
+def own_limit(reply: str, store) -> dict:
+    """A run in the user's own plan. That plan starts on 28 December, as "today" here is a Saturday."""
+    return {"reply": reply, "line": run_check.line(reply, store, own.SATURDAY)}
 
 
 def proposals() -> dict[str, dict]:
@@ -60,6 +66,13 @@ def made() -> dict:
             "weeks": limit("Run 20 km on Monday 28 December. Run 25 km on Monday 4 January."),
             "none": limit("Run 20 km on Sunday, easy."),
             "week": limit("Add one easy run of about 6 km, on a day that suits you."),
+            "own": own_limit("Run the 14 km on Saturday 2 January.", own.made()),
+            "own_minutes": own_limit("The long run on Saturday is 84 minutes.", own.in_minutes(own.made())),
+            "own_and_another": own_limit("Saturday 2 January: 14 km easy. Tomorrow, run 12 km.", own.made()),
+            "own_and_week": own_limit("The long run on Saturday is 84 minutes. Add one easy run of about 9 km, on a day that suits you.", own.in_minutes(own.made(), None)),
+            "own_hurts": own_limit("Run the 14 km on Saturday.", own.hurting(own.made())),
+            "own_sign": own_limit("Run the 14 km on Saturday.", own.hurting(own.made(), "i have a fever")),
+            "own_empty_log": own_limit("Run the 14 km on Saturday.", own.empty(own.hurting(own.made()))),
         },
         "proposals": proposals(),
     }

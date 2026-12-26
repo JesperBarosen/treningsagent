@@ -10,6 +10,7 @@ import { coachGoal, goalWhat } from "@/components/goals-panel";
 import { CheckIcon, ChevronIcon } from "@/components/icons";
 import { Intro } from "@/components/intro";
 import { LineSection } from "@/components/line-section";
+import { LongText } from "@/components/long-text";
 import { Logo } from "@/components/logo";
 import { PageHeader } from "@/components/page-header";
 import { PlannedSheet } from "@/components/planned-sheet";
@@ -432,9 +433,9 @@ function Lead({ hero, today, goalDays, next }: { hero: TodayPlan; today: string;
               </div>
             )}
             {detail && (
-              <p {...SENSITIVE} className="mt-2 [overflow-wrap:anywhere] text-ink-muted first:mt-0">
-                {detail}
-              </p>
+              <div className="mt-2 first:mt-0">
+                <LongText text={detail} className="text-ink-muted" />
+              </div>
             )}
             {others.length > 0 && (
               <ul className="mt-2 space-y-1">
@@ -599,7 +600,7 @@ function WeekStrip({ days, known, streak }: { days: StripDay[]; /** False: neith
           <li
             key={d.date}
             aria-current={d.today ? "date" : undefined}
-            aria-label={`${d.weekday} ${d.day}${d.today ? ", today" : ""}: ${d.sport && d.look !== "rest" ? `${d.sport}, ` : ""}${known || d.look !== "rest" ? DAY_LOOK[d.look] : "not loaded"}`}
+            aria-label={`${d.weekday} ${d.day}${d.today ? ", today" : ""}: ${d.sport && d.look !== "rest" ? `${[...new Set(d.marks.map((m) => m.sport))].join(" and ") || d.sport}, ` : ""}${known || d.look !== "rest" ? DAY_LOOK[d.look] : "not loaded"}`}
             data-look={d.look}
             className={`flex min-w-0 flex-col items-center gap-1 rounded-md py-2 ${d.today ? "bg-elevated" : ""}`}
           >
@@ -610,8 +611,8 @@ function WeekStrip({ days, known, streak }: { days: StripDay[]; /** False: neith
             <span aria-hidden="true" className={`text-[min(1.125rem,7.5cqi)] leading-6 ${d.today ? "font-semibold" : ""}`}>
               {d.day}
             </span>
-            <span className="flex h-3 items-center gap-1">
-              {d.marks.slice(0, 2).map((m, i) => (
+            <span className={`flex h-3 items-center ${d.marks.length > 2 ? "gap-px" : "gap-1"}`}>
+              {d.marks.slice(0, 3).map((m, i) => (
                 <SportMark key={i} sport={m.sport} done={m.done} />
               ))}
             </span>
