@@ -1,0 +1,41 @@
+{
+ "queries": [
+  {
+   "id": "strength-faster-runner-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "running",
+   "tags": [
+    "distractor"
+   ],
+   "query": "does strength training make you a faster runner",
+   "bait": [
+    "wu-2024:c1"
+   ],
+   "gold": {
+    "llanos-lagos-2024-performance:c1": 2,
+    "llanos-lagos-2024-performance:c2": 1,
+    "llanos-lagos-2024-performance:c3": 1,
+    "llanos-lagos-2024-economy:c1": 1
+   }
+  },
+  {
+   "id": "plyo-faster-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "running",
+   "tags": [
+    "distractor"
+   ],
+   "query": "blir jeg raskere til å løpe av hopptrening",
+   "bait": [
+    "schumann-2022:c2"
+   ],
+   "gold": {
+    "llanos-lagos-2024-performance:c3": 2,
+    "llanos-lagos-2024-economy:c2": 1,
+    "llanos-lagos-2024-performance:c2": 1
+   }
+  }
+ ]
+}

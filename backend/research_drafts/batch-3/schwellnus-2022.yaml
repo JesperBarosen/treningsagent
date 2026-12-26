@@ -1,0 +1,62 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: schwellnus-2022
+title: "International Olympic Committee (IOC) consensus statement on acute respiratory illness in athletes part 1: acute respiratory infections"
+authors: ["Schwellnus M", "Adami PE", "Bougault V", "Budgett R", "Clemm HH", "Derman W", "Erdener U", "Fitch K", "Hull JH", "McIntosh C", "Meyer T", "Pedersen L", "Pyne DB", "Reier-Nilsen T", "Schobersberger W", "Schumacher YO", "Sewry N", "Soligard T", "Valtonen M", "Webborn N", "Engebretsen L"]
+year: 2022
+journal: "British Journal of Sports Medicine"
+doi: "10.1136/bjsports-2022-105759"
+pmid: null
+url: "https://doi.org/10.1136/bjsports-2022-105759"
+open_access: false
+licence: null
+study_type: consensus
+sample_size: 54            # studies in the review behind the return-to-sport part
+population: "Written for sports doctors who care for athletes; 54 studies with about 31,000 athletes behind the return-to-sport part"
+evidence: weak
+evidence_reason: "The return steps are expert opinion. The authors say that little research stands behind them and that they are not validated."
+sports: [general]
+categories: [return_to_training, rest_recovery]
+recommended: false
+summary: >
+  An expert group of the International Olympic Committee on colds, flu and other airway
+  infections in athletes. It suggests a symptom check before training, then an easy test
+  session, then a step-by-step return with the same check. It gives no fixed number of
+  days off.
+why_recommended: >
+  The most used guideline on training after an airway infection. The library had nothing
+  on illness.
+limits: >
+  Airway infections only: it does not cover stomach illness or COVID-19. Written for
+  athletes with a medical team. The checklist and the test session have not been tested.
+  It names the old "neck check" only as history and does not recommend it. One table has
+  a misprint that turns the check around; the text shows the meaning.
+claims:
+  - id: c1
+    text: "After a cold or another mild airway infection, wait with training until symptoms are gone or very mild. With fever, chills, unusual tiredness, muscle aches, trouble breathing, chest pain, dizziness, a racing heart or a bad cough, or a chronic illness, talk to a health professional before training."
+    context: "From an expert consensus of the International Olympic Committee on colds, flu and other airway infections in athletes, any sport; about when it is safe to train again. Expert opinion, not tested. It does not cover stomach illness."
+    where: "Table 6, checklist 1; pages 13-15"
+    categories: [return_to_training, rest_recovery]
+    supports_rules: []
+  - id: c2
+    text: "Make the first session after an airway infection a test: something familiar at 60-70% of normal intensity. Check how you feel after 10-20 minutes, right after and 24 hours later. Without symptoms, add training step by step. With symptoms such as chest pain, breathlessness, dizziness or a racing heart, stop and see a doctor."
+    numbers: {intensity_low_pct: 60, intensity_high_pct: 70, minutes_low: 10, minutes_high: 20, hours_after: 24}
+    context: "From an expert consensus of the International Olympic Committee on airway infections in athletes, any sport; about the first training session after a cold or flu, once the symptoms are gone or very mild. Expert opinion, the steps are not validated."
+    where: "Box 1 and Table 7, pages 16-17"
+    categories: [return_to_training, rest_recovery]
+    supports_rules: []
+  - id: c3
+    text: "Symptoms of airway illness lasted 7 days on average in athletes, and about 20% of the illnesses cost more than one day of training. The expert group gives no fixed number of rest days: the return goes by symptoms, not by the calendar."
+    numbers: {mean_symptom_days: 7, share_over_one_day_pct: 20}
+    context: "From an expert consensus of the International Olympic Committee, with a review of 54 studies of airway illness in about 31,000 athletes, before COVID-19; about how long a cold or flu keeps athletes away from training."
+    where: "The scientific basis for return-to-sport decisions, page 14"
+    categories: [return_to_training, rest_recovery]
+    evidence: moderate
+    supports_rules: []
+  - id: c4
+    text: "After an airway infection with fever, body aches or chest symptoms, or one that lasts over 7 days or comes back worse, a doctor or another health professional should guide the return to training."
+    numbers: {days_over: 7}
+    context: "From an expert consensus of the International Olympic Committee on airway infections in athletes, any sport; about moderate and severe colds, flu and chest infections. Expert opinion; the limits between mild and severe are not validated."
+    where: "Table 4 (page 9) and step 2 (page 15)"
+    categories: [return_to_training, injury]
+    supports_rules: []

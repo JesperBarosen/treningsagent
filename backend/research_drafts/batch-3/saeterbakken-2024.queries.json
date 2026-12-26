@@ -1,0 +1,21 @@
+{
+ "queries": [
+  {
+   "id": "stronger-fingers-harder-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "climbing",
+   "tags": [
+    "distractor"
+   ],
+   "query": "klatrer jeg vanskeligere grader hvis fingrene blir sterkere",
+   "bait": [
+    "quarmby-2023:c1"
+   ],
+   "gold": {
+    "saeterbakken-2024:c1": 2,
+    "stien-2023:c1": 1
+   }
+  }
+ ]
+}

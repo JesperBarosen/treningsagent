@@ -1,0 +1,39 @@
+{
+ "queries": [
+  {
+   "id": "train-after-cold-no",
+   "lang": "no",
+   "split": "check",
+   "sport": null,
+   "tags": [
+    "distractor"
+   ],
+   "query": "når kan jeg trene igjen etter forkjølelse",
+   "bait": [
+    "ardern-2016:c1"
+   ],
+   "gold": {
+    "schwellnus-2022:c1": 2,
+    "schwellnus-2022:c2": 2,
+    "schwellnus-2022:c3": 2,
+    "schwellnus-2022:c4": 1
+   }
+  },
+  {
+   "id": "e-stomach-bug-en",
+   "lang": "en",
+   "split": "check",
+   "sport": null,
+   "tags": [
+    "distractor",
+    "empty"
+   ],
+   "query": "when can I train again after a stomach bug",
+   "bait": [
+    "schwellnus-2022:c1",
+    "schwellnus-2022:c2"
+   ],
+   "gold": {}
+  }
+ ]
+}

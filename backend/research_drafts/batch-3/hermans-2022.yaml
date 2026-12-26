@@ -1,0 +1,47 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: hermans-2022
+title: "The Effects of 10 Weeks Hangboard Training on Climbing Specific Maximal Strength, Explosive Strength, and Finger Endurance"
+authors: ["Hermans E", "Saeterbakken AH", "Vereide V", "Nord ISO", "Stien N", "Andersen V"]
+year: 2022
+journal: "Frontiers in Sports and Active Living"
+doi: "10.3389/fspor.2022.888158"
+pmid: "35571743"
+pmcid: "PMC9092147"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9092147/"
+open_access: true
+licence: "CC BY"
+study_type: rct
+sample_size: 35
+population: "Intermediate to advanced recreational climbers who climb at least twice a week, mean age 26-27 (8 women)"
+evidence: weak
+evidence_reason: "Randomised and ten weeks long, but 35 climbers, eight drop-outs that were not analysed, and a small effect."
+sports: [climbing, strength]
+categories: [load]
+recommended: false
+summary: >
+  Climbers did two 48-minute hangboard sessions a week for ten weeks, or only climbed.
+  The hangboard group got stronger fingers, but not clearly longer hang time. That group
+  also climbed much less, so hangboard training partly replaced climbing.
+why_recommended: >
+  Longer than most climbing trials, in recreational climbers.
+limits: >
+  One small trial. No climbing test, no injury results. Sessions were self-reported.
+  Once or three times a week was not tested, so it does not show that twice is best. The
+  percentages in the abstract do not fit the table, so the numbers here are the ones in
+  newtons.
+claims:
+  - id: c1
+    text: "Two 48-minute hangboard sessions a week for 10 weeks raised finger strength more than climbing alone (about 90 against 20 newtons on a 23 mm edge), a small difference by effect size. Hang time was not clearly better."
+    numbers: {gain_n: 89.7, control_gain_n: 20, effect_size: 0.31, sessions_per_week: 2, weeks: 10}
+    context: "From one randomised trial of 35 intermediate to advanced recreational climbers (8 women) without recent injury; about hangboard training for finger strength. It measured no climbing performance and no injuries."
+    where: "Results, Isometric Pull-Up and Finger Endurance; Table 3"
+    categories: [load]
+    supports_rules: []
+  - id: c2
+    text: "In that trial the hangboard group logged far fewer climbing sessions than the control group (about 9 against 22) for the same total. So hangboard training partly took the place of climbing. The trial does not show what happens when it comes on top of normal climbing."
+    numbers: {climbing_sessions_hangboard: 8.8, climbing_sessions_control: 21.6}
+    context: "From one randomised trial of 35 intermediate to advanced recreational climbers over 10 weeks, with two hangboard sessions a week; about total training load when climbers add hangboard sessions."
+    where: "Results, Training Sessions; Table 2"
+    categories: [load]
+    supports_rules: []

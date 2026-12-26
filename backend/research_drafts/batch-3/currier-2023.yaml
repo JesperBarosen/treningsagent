@@ -1,0 +1,52 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: currier-2023
+title: "Resistance training prescription for muscle strength and hypertrophy in healthy adults: a systematic review and Bayesian network meta-analysis"
+authors: ["Currier BS", "Mcleod JC", "Banfield L", "Beyene J", "Welton NJ", "D'Souza AC", "Keogh JAJ", "Lin L", "Coletta G", "Yang A", "Colenso-Semple L", "Lau KJ", "Verboom A", "Phillips SM"]
+year: 2023
+journal: "British Journal of Sports Medicine"
+doi: "10.1136/bjsports-2023-106807"
+pmid: "37414459"
+pmcid: "PMC10579494"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10579494/"
+open_access: true
+licence: "CC BY-NC"
+study_type: meta_analysis
+sample_size: 5097            # people in the strength analysis (178 trials)
+population: "Healthy adults, young and old, untrained and trained, 45% women; no athletes (178 randomised trials for strength)"
+evidence: moderate
+evidence_reason: "Very many randomised trials, but most have some or high risk of bias and few programmes were clearly different from each other."
+sports: [strength, general]
+categories: [load, intensity]
+recommended: false
+summary: >
+  A network meta-analysis that compares twelve ways to combine load, sets and weekly
+  sessions. Nearly all beat no training. Heavy loads with several sets gave the most
+  strength. For muscle size, load mattered little.
+why_recommended: >
+  The largest comparison found of how to set up strength training.
+limits: >
+  Healthy adults in supervised programmes, no athletes, and no results for running or
+  climbing. Sets were only counted as one or several. It is one of the reviews inside
+  currier-2026, by the same first author, so the two are not independent proof.
+claims:
+  - id: c1
+    text: "Nearly every combination of load, sets and weekly sessions built more strength than no lifting, and most programmes were not clearly different from each other. So doing it regularly matters more than the perfect programme."
+    numbers: {comparisons_not_clear_pct: 91, trials: 178, participants: 5097}
+    context: "From a network meta-analysis of 178 randomised trials with 5097 healthy adults, untrained and trained, no athletes; about how to set up strength training."
+    where: "Results, RTxs versus CTRL and Table 2; Discussion"
+    categories: [load, intensity]
+    supports_rules: []
+  - id: c2
+    text: "For strength, loads of 80% of one-rep max or more with several sets per exercise gave the largest gains. Three heavy sessions a week were not clearly better than two."
+    numbers: {load_min_pct_1rm: 80, heavy_vs_lighter_effect: 0.36, ci_low: 0.04, ci_high: 0.66}
+    context: "From a network meta-analysis of 178 randomised trials with 5097 healthy adults, untrained and trained, no athletes; about load, sets and weekly sessions for maximal strength."
+    where: "Results, Comparing RTxs, Table 2 and Figure 4"
+    categories: [load, intensity]
+    supports_rules: []
+  - id: c3
+    text: "For muscle size, light and heavy loads gave similar results when the sets and sessions were the same. Programmes with several sets per exercise tended to rank highest."
+    context: "From a network meta-analysis of randomised trials (119 trials with 3364 healthy adults for muscle size), untrained and trained, no athletes; about load and sets for muscle growth."
+    where: "Results, Comparing RTxs, Table 2 and Figure 4"
+    categories: [load, intensity]
+    supports_rules: []

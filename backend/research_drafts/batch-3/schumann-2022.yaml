@@ -1,0 +1,46 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: schumann-2022
+title: "Compatibility of Concurrent Aerobic and Strength Training for Skeletal Muscle Size and Function: An Updated Systematic Review and Meta-Analysis"
+authors: ["Schumann M", "Feuerbacher JF", "Sünkeler M", "Freitag N", "Rønnestad BR", "Doma K", "Lundberg TR"]
+year: 2022
+journal: "Sports Medicine"
+doi: "10.1007/s40279-021-01587-7"
+pmid: "34757594"
+pmcid: "PMC8891239"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8891239/"
+open_access: true
+licence: "CC BY"
+study_type: meta_analysis
+sample_size: 1090
+population: "Healthy adults, untrained to trained; the endurance work was cycling in 24 studies and running in 16"
+evidence: moderate
+evidence_reason: "43 studies that mostly agree, but of medium quality on average (4.3 of 10)."
+sports: [running, strength]
+categories: [concurrent]
+recommended: false
+summary: >
+  Pooled studies of strength training alone against strength with endurance training.
+  Maximal strength and muscle size were not clearly lower on average. Explosive strength
+  was a little lower, most clearly when both were done in one session.
+why_recommended: >
+  The broadest pooled answer on combining strength and endurance.
+limits: >
+  It does not split men and women: huiberts-2024 does, and finds a somewhat smaller gain
+  in leg strength in men. Mostly leg exercises. High volumes and well-trained lifters
+  are hardly tested. The 3-hour finding is a subgroup result.
+claims:
+  - id: c1
+    text: "Adding endurance training to strength training did not clearly reduce gains in maximal strength or muscle size on average. A newer review that splits by sex finds a somewhat smaller gain in leg strength in men."
+    numbers: {max_strength_effect: -0.06, low: -0.2, high: 0.09, studies: 43}
+    context: "From a meta-analysis of 43 studies with 1090 healthy adults, untrained to trained, cycling or running; about whether endurance training gets in the way of strength and muscle (interference). The newer review is huiberts-2024."
+    where: "Results, Maximal Strength and Muscle Hypertrophy"
+    categories: [concurrent]
+    supports_rules: []
+  - id: c2
+    text: "Gains in explosive strength, such as jumping, were a little smaller when endurance training was added. That was clear when both were in one session and not when they were at least 3 hours apart, but the two did not differ clearly from each other."
+    numbers: {explosive_effect: -0.28, low: -0.48, high: -0.08, hours_apart: 3}
+    context: "From a meta-analysis of healthy adults, untrained to trained, with 18 studies on explosive strength; about combining strength and endurance training, and the hours between the two sessions."
+    where: "Results, Explosive Strength"
+    categories: [concurrent]
+    supports_rules: []

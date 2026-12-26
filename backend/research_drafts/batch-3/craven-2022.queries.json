@@ -1,0 +1,21 @@
+{
+ "queries": [
+  {
+   "id": "bad-night-train-no",
+   "lang": "no",
+   "split": "check",
+   "sport": null,
+   "tags": [
+    "distractor"
+   ],
+   "query": "jeg sov dårlig i natt, bør jeg trene som planlagt",
+   "bait": [
+    "schwellnus-2022:c1"
+   ],
+   "gold": {
+    "craven-2022:c1": 2,
+    "craven-2022:c2": 2
+   }
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "queries": [
+  {
+   "id": "strength-prevents-injury-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "running",
+   "tags": [
+    "distractor"
+   ],
+   "query": "kan styrketrening forebygge løpeskader",
+   "bait": [
+    "quarmby-2023:c4"
+   ],
+   "gold": {
+    "wu-2024:c1": 2,
+    "wu-2024:c2": 1
+   }
+  },
+  {
+   "id": "foot-exercises-injury-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "running",
+   "tags": [
+    "distractor"
+   ],
+   "query": "do foot and balance exercises prevent running injuries",
+   "bait": [
+    "quarmby-2023:c4"
+   ],
+   "gold": {
+    "wu-2024:c1": 2,
+    "wu-2024:c2": 1
+   }
+  }
+ ]
+}
