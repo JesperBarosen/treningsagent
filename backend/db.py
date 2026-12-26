@@ -141,7 +141,8 @@ class PostgresStore:
         """Every call in this block shares one transaction, opened by the first.
         A screen reads many small things, and a transaction for each of them
         costs three more trips to the database. For requests that read (GET): an
-        error rolls back what the block wrote before it. Never around a call to
+        error rolls back what the block wrote before it. GET /goals writes (a goal
+        that was reached), and its next load does that again. Never around a call to
         Claude: the pooler lends out its connection for as long as this is open."""
         self._sharing = True
         try:

@@ -343,6 +343,16 @@ def test_one_transaction_goes_on_after_a_handled_error(conn):
         assert transaction_and_role(store)[1] == "authenticated"
 
 
+def test_one_transaction_undoes_a_write_when_a_later_call_fails(conn):
+    """GET /goals marks a reached goal as achieved. The next load does it again."""
+    store = make_store(conn)
+    with store.one_transaction():
+        store.insert_session(ROW)
+        with pytest.raises(psycopg.errors.UndefinedTable), store._as_user() as c:
+            c.execute("select 1 from public.no_such_table")
+    assert store.sessions_since("2000-01-01") == []
+
+
 def test_one_transaction_keeps_users_apart(conn):
     alice, bob = make_store(conn), make_store(conn)
     alice.insert_session(ROW)
