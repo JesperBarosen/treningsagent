@@ -19,7 +19,7 @@ _FACT = re.compile(r"\b(?:risk\w*|risiko\w*|skaderisiko\w*|recover(?:y|s)|restit
 _RESEARCH = re.compile(
     r"\b(?:research|stud(?:y|ies)|trials?|meta-?analys[ei]s|systematic review|evidence|proven|scien(?:ce|tific)\w*|"
     r"forskning\w*|studie\w*|metaanalyse\w*|oversikts\w*|bevis\w*|vitenskap\w*)\b", re.I)
-_DENIES = re.compile(r"\b(?:no|not|none|nothing|never|without|ingen|ikke|uten|aldri)\b|n't\b", re.I)
+_DENIES = re.compile(r"\b(?:no|not|none|nothing|never|without|little|ingen\w*|ikke|uten|aldri|lite)\b|n['’]t\b", re.I)
 _NUMBER = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)?(?![\w])")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 
@@ -52,7 +52,7 @@ NUMBERS = (" These numbers stand beside research, and are in no result, log or m
 
 
 def _values(text: str) -> set[float]:
-    return {float(n.replace(",", ".")) for n in _NUMBER.findall(re.sub(r"(?<=\d),(?=\d{3}\b)", "", text))}
+    return {float(n.replace(",", ".")) for n in re.findall(r"(?<![\w.,])\d+(?:[.,]\d+)?", re.sub(r"(?<=\d),(?=\d{3}\b)", "", text))}
 
 
 def _searched(messages: list[dict]) -> bool:

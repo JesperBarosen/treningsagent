@@ -209,7 +209,8 @@ def test_an_answer_that_lost_its_links_gets_the_sources_at_the_end(store, lookin
     # No line when the second answer has its own link, or speaks of no research any more.
     _, _, out = turn(store, search, first, say("One analysis found two weeks best.", citations=[link]))
     assert "Sources" not in out.reply
-    for none in ("Run less for two weeks.", "I found no study on this for climbers. My advice: rest.", "Forskningen svarer ikke på det. Hvil."):
+    for none in ("Run less for two weeks.", "I found no study on this for climbers. My advice: rest.", "Forskningen svarer ikke på det. Hvil.",
+                 "Jeg fant ingenting om dette i forskningen. Hvil.", "The research doesn’t say. Rest."):
         assert turn(store, search, first, say(none))[2].reply == none
 
 
@@ -227,7 +228,7 @@ def test_the_second_call_ends_soon_and_the_first_answer_stands(store, looking):
 
 
 def test_a_number_after_a_line_break_is_known():
-    turn_ = [{"role": "user", "content": "my weeks:\n40 km\n38 km"}, {"role": "user", "content": [
+    turn_ = [{"role": "user", "content": "my weeks:\n40 km\n38km"}, {"role": "user", "content": [
         {"type": "tool_result", "tool_use_id": "t", "content": '{"text": "km:\\n52"}'}]}]
     assert "are in no result" not in answer_check.note("Studies fit your 40, 38 and 52 km.", turn_, turn_, "")
 

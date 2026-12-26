@@ -293,12 +293,12 @@ PASTE = "In the first two days after a leg session, runners had sorer and weaker
 
 @pytest.mark.parametrize("blocks, reply", [
     # A whole sentence after a whole sentence, with the full stop after it, inside it, or in brackets.
-    ([plain("Beina er sårere i to dager "), cited(PASTE), plain(". Løp rolig.")], "Beina er sårere i to dager [[X]]. Løp rolig."),
-    ([plain("Beina er sårere i to dager "), cited(PASTE + "."), plain(" Løp rolig.")], "Beina er sårere i to dager [[X]]. Løp rolig."),
-    ([plain("Beina er sårere i to dager ("), cited(PASTE + "."), plain("). Løp rolig.")], "Beina er sårere i to dager [[X]]. Løp rolig."),
-    ([plain("Beina er sårere i to dager "), cited(PASTE)], "Beina er sårere i to dager [[X]]"),
-    ([plain("Løping blir tyngre etter styrke "), cited("runs felt harder. Easy running was barely affected."), plain(" Løp rolig.")],
-     "Løping blir tyngre etter styrke [[X]]. Løp rolig."),
+    ([plain("Beina er ofte sårere i to dager "), cited(PASTE), plain(". Løp rolig.")], "Beina er ofte sårere i to dager [[X]]. Løp rolig."),
+    ([plain("Beina er ofte sårere i to dager "), cited(PASTE + "."), plain(" Løp rolig.")], "Beina er ofte sårere i to dager [[X]]. Løp rolig."),
+    ([plain("Beina er ofte sårere i to dager ("), cited(PASTE + "."), plain("). Løp rolig.")], "Beina er ofte sårere i to dager [[X]]. Løp rolig."),
+    ([plain("Beina er ofte sårere i to dager "), cited(PASTE)], "Beina er ofte sårere i to dager [[X]]"),
+    ([plain("Løping blir ofte litt tyngre etter styrke "), cited("runs felt harder. Easy running was barely affected."), plain(" Løp rolig.")],
+     "Løping blir ofte litt tyngre etter styrke [[X]]. Løp rolig."),
     # Part of the coach's own sentence, the only sentence, or the coach's own words: nothing changes.
     ([plain("One review found that "), cited(PASTE[0].lower() + PASTE[1:]), plain(".")],
      "One review found that " + PASTE[0].lower() + PASTE[1:] + " [[X]]."),
@@ -311,6 +311,9 @@ PASTE = "In the first two days after a leg session, runners had sorer and weaker
     ([plain("One review of 19 small studies shows "), cited(PASTE), plain(".")], "One review of 19 small studies shows " + PASTE + " [[X]]."),
     ([plain("Forskningen på dette tyder på at "), cited(PASTE), plain(".")], "Forskningen på dette tyder på at " + PASTE + " [[X]]."),
     ([plain("Easy runs help. ("), cited(PASTE + "."), plain(") So run easy.")], "Easy runs help [[X]]. So run easy."),
+    ([plain("In male runners "), cited("runs felt harder. Easy running was barely affected."), plain(" Run easy.")],
+     "In male runners runs felt harder. Easy running was barely affected [[X]]. Run easy."),
+    ([cited("Beina er sårere i to dager"), plain(" ("), cited(PASTE + "."), plain(") Løp rolig.")], "Beina er sårere i to dager [[X]]. Løp rolig."),
     # The space that a cited block leaves out.
     ([cited(PASTE + "."), plain("Run easy.")], PASTE + " [[X]]. Run easy."),
 ])

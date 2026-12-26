@@ -122,6 +122,13 @@ def _letters(text: str) -> str:
     return re.sub(r"[\W_]+", " ", text.lower()).strip()
 
 
+def _is_whole(before: str) -> bool:
+    """Whether the coach's sentence at the end of `before` is complete but has no
+    full stop yet. Six words or more, because "In male runners" is only the start of one."""
+    sentence = re.split(r"[.!?:]\s|\n", before)[-1]
+    return len(sentence.split()) >= 6 and bool(re.search(r"[\w%)\]][ \t]*$", before)) and not _GOES_ON.search(before)
+
+
 def without_pastes(blocks: list[dict]) -> list[dict]:
     """The text blocks without a source's own sentence pasted after the coach's
     sentence about the same thing, often in English in a Norwegian answer. The
@@ -139,12 +146,12 @@ def without_pastes(blocks: list[dict]) -> list[dict]:
         if before.rstrip().endswith("(") and after.lstrip().startswith(")"):
             out[i - 1]["text"] = before.rstrip()[:-1].rstrip()
             out[i + 1]["text"] = after = after.lstrip()[1:]
-        elif (text[0].isupper() or re.search(r"[.!?] [A-Z]", text)) and re.search(r"[\w%)\]][ \t]*$", before) and not _GOES_ON.search(before):
+        elif (text[0].isupper() or re.search(r"[.!?] [A-Z]", text)) and _is_whole(before):
             out[i - 1]["text"] = before.rstrip()
         else:
             continue
         # The paste brought the full stop: keep it when the text goes on without one.
-        ended = out[i - 1]["text"][-1:] in ".!?" or re.match(r"\s*[.!?,;:]", after)
+        ended = "".join(b["text"] for b in out[:i]).rstrip().endswith((".", "!", "?")) or re.match(r"\s*[.!?,;:]", after)
         block["text"] = "." if text[-1] in ".!?" and not ended else ""
     return out
 
