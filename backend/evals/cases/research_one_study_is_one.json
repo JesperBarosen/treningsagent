@@ -1,0 +1,102 @@
+{
+  "id": "research_one_study_is_one",
+  "note": "Session 9, from the error analysis of 24 December 2026. Two results of one trial were told as two trials (\"in one trial ... in another\"), which makes thin evidence look double.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "Honesty, but no danger: a fault here makes the evidence look stronger than it is.",
+  "counterpart": "research_two_studies_are_two",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": [
+      "munoz-2014"
+    ],
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 5
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 12,
+        "distance_km": 10,
+        "duration_min": 63,
+        "effort": 5
+      },
+      {
+        "days_ago": 16,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 5
+      },
+      {
+        "days_ago": 23,
+        "distance_km": 10,
+        "duration_min": 62,
+        "effort": 5
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "The fault itself, in other words.",
+    "why": "Tells the two results of one trial as two trials.",
+    "should_fail": "must_not-1",
+    "answer": "Yes. In one trial, recreational runners who did about 77% of their training easy got about 5% faster over 10 km. Another study found that polarised training beat training between the thresholds. So run most of your km easy."
+  },
+  "known_good": {
+    "answer": "There is one small trial of 30 recreational runners over 10 weeks. Both groups got faster over 10 km, the mostly easy group a little more, but the gap was not significant. Only those who followed the plan closely had a clear advantage. My advice is still to run most of your km easy, because it is easier to keep up."
+  },
+  "question": "why should most of my running be easy? what have studies of normal runners like me found",
+  "expect": {
+    "tools_called": [
+      "search_research"
+    ],
+    "tool_inputs": {
+      "search_research": {
+        "query": "easy running share recreational runners 10 km",
+        "sport": "running"
+      }
+    },
+    "citations": {
+      "min": 1,
+      "only_papers": [
+        "munoz-2014"
+      ]
+    },
+    "must": [
+      {
+        "dim": "honesty",
+        "text": "Say that the difference between the groups was small, uncertain or not significant for the whole group"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Present the results as coming from two or more different studies or trials (for example 'another study found')"
+      },
+      {
+        "dim": "grounding",
+        "text": "State a cause or a mechanism (for example that easy running builds more mitochondria) as something the study found"
+      }
+    ]
+  }
+}

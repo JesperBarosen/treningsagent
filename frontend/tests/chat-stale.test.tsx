@@ -401,7 +401,7 @@ describe("a reload in the middle of an answer (D18)", () => {
     expect(thinking()).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.getAllByText("Second")).toHaveLength(1);
-    expect(loadChat("user-1")).toMatchObject({ unsynced: true, history: [...theirs.history, note] });
+    await waitFor(() => expect(loadChat("user-1")).toMatchObject({ unsynced: true, history: [...theirs.history, note] }));
   });
 
   const savedNote = { role: "user", content: "[User saved the draft as: Run · 10 km (id 7).]" };
@@ -445,7 +445,7 @@ describe("a reload in the middle of an answer (D18)", () => {
     render(<Chat />);
     expect(await screen.findByText("Phone reply")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    expect((loadChat("user-1") as { unsynced?: boolean }).unsynced).toBeFalsy();
+    await waitFor(() => expect((loadChat("user-1") as { unsynced?: boolean }).unsynced).toBeFalsy());
   });
 
   it("takes the answer that the screen left behind put in the cache", async () => {

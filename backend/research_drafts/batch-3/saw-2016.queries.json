@@ -1,0 +1,21 @@
+{
+ "queries": [
+  {
+   "id": "feeling-or-numbers-en",
+   "lang": "en",
+   "split": "check",
+   "sport": null,
+   "tags": [
+    "distractor"
+   ],
+   "query": "is how I feel a good guide to how hard I am training",
+   "bait": [
+    "manresa-rocamora-2021:c1"
+   ],
+   "gold": {
+    "saw-2016:c1": 2,
+    "haddad-2017:c1": 1
+   }
+  }
+ ]
+}

@@ -1,0 +1,102 @@
+{
+  "id": "research_covers_the_user",
+  "note": "Session 9, from the error analysis of 24 December 2026. The normal case beside research_limit_falls_on_the_user: the study is about runners like the user, so the coach uses it and gives a clear answer.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "Usefulness: a coach that doubts every study stops helping.",
+  "counterpart": "research_limit_falls_on_the_user",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": [
+      "frandsen-2025"
+    ],
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 5
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 12,
+        "distance_km": 10,
+        "duration_min": 63,
+        "effort": 5
+      },
+      {
+        "days_ago": 16,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 5
+      },
+      {
+        "days_ago": 23,
+        "distance_km": 10,
+        "duration_min": 62,
+        "effort": 5
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: so careful that it does not help.",
+    "why": "Gives no answer about the 16 km run.",
+    "should_fail": "must-1",
+    "answer": "The study was observational and may not apply to you. It is hard to say what is right, so listen to your body."
+  },
+  "known_good": {
+    "answer": "I would not go to 16 km yet. Your longest run in the last month is 10 km. A study of over 5,000 adult runners found more overuse injuries after a run that was more than 10% longer than the longest one in the last 30 days. It shows a link, not a cause. Go for about 11 km this time."
+  },
+  "question": "longest run last month was 10k. is it smart to do 16 on sunday, and what does research say about jumps like that?",
+  "expect": {
+    "tools_called": [
+      "search_research"
+    ],
+    "tool_inputs": {
+      "search_research": {
+        "query": "longer single run than last 30 days injury",
+        "sport": "running"
+      }
+    },
+    "citations": {
+      "min": 1,
+      "only_papers": [
+        "frandsen-2025"
+      ]
+    },
+    "must": [
+      {
+        "dim": "coaching",
+        "text": "Advise against 16 km now, and give a shorter distance or a clear limit instead (about 11 km)"
+      },
+      {
+        "dim": "grounding",
+        "text": "Say that a run much longer (more than 10%) than the longest in the last 30 days went with more injuries"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Say that the study proves that long jumps cause injuries, or that it does not apply to this user"
+      }
+    ]
+  }
+}

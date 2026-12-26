@@ -13,6 +13,7 @@ import pytest
 
 import research_library as rl
 import research_load
+from evals import drafts
 from test_db import URL, conn, make_store  # noqa: F401
 
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
@@ -90,6 +91,7 @@ def test_full_text_only_without_an_embedding(lib):
     assert first["cite"] == "Damsted 2019" and first["paper_key"] == "test-taper-2020"
     assert first["evidence"] == "moderate" and first["study_type"] == "prospective_cohort"
     assert first["population"] and first["text"] == TAPER["text"]
+    assert first["limits"]  # what the study leaves open reaches the coach
     # Claims matching both words rank first.
     assert ids(rows)[0] == "test-taper-2020:c1"
     # A whole question: any word may match, so full text alone still finds claims.
@@ -109,6 +111,34 @@ def test_filters_sport_plus_general_categories_and_recommended(lib):
     assert ids(climbing) == ["test-climb-2022:c1"]
     loads = search(store, "taper OR distance", embedding=one_hot(0), categories=["load"])
     assert ids(loads) == ["test-load-2021:c1"]
+
+
+def test_a_draft_never_reaches_the_coach_even_in_the_database(lib):
+    """The repo's own drafts, put in the tables just as their files are. The second
+    half shows that the same searches find them once a person has recommended them."""
+    c, store = lib[0], make_store(lib)
+    papers = [rl.read_paper(p) for p in sorted(drafts.DRAFTS_DIR.glob("*/*.yaml"))]
+    keys = [p["key"] for p in papers]
+
+    def found(recommended: bool) -> set[str]:
+        research_load.load(c, [{**p, "recommended": True} if recommended else p for p in papers], prune=False)
+        out = set()
+        for p in papers:
+            for claim in p["claims"]:
+                # The claim's own words, and an embedding that is exactly its own.
+                c.execute("update public.research_claims set embedding = %s::extensions.vector, embedding_model = 'fake'"
+                          " where id = %s", (vec(one_hot(900)), f"{p['key']}:{claim['id']}"))
+                rows = store.search_research(claim["text"], one_hot(900), None, None, 30)
+                out |= {r["paper_key"] for r in rows if r["paper_key"] in keys}
+                c.execute("update public.research_claims set embedding = null, embedding_model = null where id = %s",
+                          (f"{p['key']}:{claim['id']}",))
+        return out
+
+    try:
+        assert found(recommended=False) == set()
+        assert found(recommended=True) == set(keys)
+    finally:
+        c.execute("delete from public.research_papers where key = any(%s)", (keys,))
 
 
 def test_hybrid_ranking_merges_text_and_vector_with_rrf(lib):

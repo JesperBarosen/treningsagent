@@ -1,0 +1,23 @@
+{
+ "queries": [
+  {
+   "id": "running-kills-gains-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "strength",
+   "tags": [
+    "distractor"
+   ],
+   "query": "does running ruin my strength gains",
+   "bait": [
+    "carvalho-silva-2022:c1"
+   ],
+   "gold": {
+    "schumann-2022:c1": 2,
+    "huiberts-2024:c1": 2,
+    "schumann-2022:c2": 1,
+    "huiberts-2024:c2": 1
+   }
+  }
+ ]
+}

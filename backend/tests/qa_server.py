@@ -140,6 +140,7 @@ def build():
     os.environ["CHAT_MESSAGES_PER_HOUR"] = "1000"
     import api
     import auth
+    import chat
     import db
     import europepmc
     import research_library
@@ -147,6 +148,7 @@ def build():
     # api loads the .env, which never replaces a variable that is set. Check it anyway.
     if os.environ["DATABASE_URL"] != url:
         raise local_db.NotLocal(local_db.REFUSED)
+    chat.CHECK_ANSWERS = False  # the scripted coach answers by the last message, so a second look would confuse it
     for name in OUTSIDE:
         os.environ.pop(name, None)
 

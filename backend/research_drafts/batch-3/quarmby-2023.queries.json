@@ -1,0 +1,54 @@
+{
+ "queries": [
+  {
+   "id": "climbing-overuse-risk-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "climbing",
+   "tags": [
+    "distractor"
+   ],
+   "query": "what raises the risk of finger and elbow injuries in climbers",
+   "bait": [
+    "fredette-2022:c1"
+   ],
+   "gold": {
+    "quarmby-2023:c1": 2,
+    "quarmby-2023:c2": 1,
+    "quarmby-2023:c4": 1
+   }
+  },
+  {
+   "id": "warm-up-climbing-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "climbing",
+   "tags": [
+    "distractor"
+   ],
+   "query": "hjelper oppvarming og tøying mot skader når jeg buldrer",
+   "bait": [
+    "quarmby-2023:c4"
+   ],
+   "gold": {
+    "quarmby-2023:c3": 2
+   }
+  },
+  {
+   "id": "climbing-days-injury-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "climbing",
+   "tags": [
+    "distractor"
+   ],
+   "query": "how many days a week can I climb before the injury risk goes up",
+   "bait": [
+    "quarmby-2023:c1"
+   ],
+   "gold": {
+    "quarmby-2023:c2": 2
+   }
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "queries": [
+  {
+   "id": "running-economy-strength-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "running",
+   "tags": [
+    "distractor"
+   ],
+   "query": "which strength training improves running economy for a slow runner",
+   "bait": [
+    "carvalho-silva-2022:c1"
+   ],
+   "gold": {
+    "llanos-lagos-2024-economy:c2": 2,
+    "llanos-lagos-2024-economy:c1": 2,
+    "llanos-lagos-2024-performance:c1": 1
+   }
+  }
+ ]
+}

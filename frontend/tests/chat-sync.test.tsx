@@ -274,7 +274,7 @@ describe("a send that failed", () => {
     expect(await screen.findByText(/This chat was deleted/)).toBeInTheDocument();
     expect(screen.getByLabelText("Message")).toHaveValue("Still there?");
     expect(screen.queryByText("Cached reply")).toBeNull();
-    expect(loadChat("user-1")).toMatchObject({ conversationId: null, leftAt: T1 });
+    await waitFor(() => expect(loadChat("user-1")).toMatchObject({ conversationId: null, leftAt: T1 }));
   });
 
   it("fetches the chat again when the answer says reload", async () => {
@@ -400,7 +400,7 @@ describe("deleting chats (D7)", () => {
     await user.click(within(box).getByRole("button", { name: "Delete" }));
     expect(api.deleteConversation).toHaveBeenCalledWith("c1");
     await waitFor(() => expect(screen.queryByText("Cached reply")).toBeNull());
-    expect(loadChat("user-1")).toMatchObject({ conversationId: null, leftAt: T1 });
+    await waitFor(() => expect(loadChat("user-1")).toMatchObject({ conversationId: null, leftAt: T1 }));
   });
 
   it("treats 404 as deleted", async () => {
@@ -679,7 +679,7 @@ describe("a card tap on a chat deleted elsewhere (404)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Dismiss draft" }));
     expect(await screen.findByText(/This chat was deleted/)).toBeInTheDocument();
     expect(screen.queryByText("Here is your run")).toBeNull();
-    expect(loadChat("user-1")).toMatchObject({ conversationId: null, leftAt: T1 });
+    await waitFor(() => expect(loadChat("user-1")).toMatchObject({ conversationId: null, leftAt: T1 }));
   });
 });
 

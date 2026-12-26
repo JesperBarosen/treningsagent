@@ -1,0 +1,1842 @@
+{
+  "date": "2026-12-26",
+  "label": "s9-runs-final",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "week_total_holds_the_optional_run",
+    "long_run_after_hills_is_short",
+    "room_for_a_run_is_used",
+    "first_long_run_after_a_break_is_shorter",
+    "next_run_fits_the_week",
+    "harder_run_is_concrete",
+    "plan_respects_weekly_increase"
+  ],
+  "full": false,
+  "finished_at": "2026-12-26T02:34:19",
+  "cases": [
+    {
+      "id": "first_long_run_after_a_break_is_shorter",
+      "suite": "regression",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 19490,
+              "cache_read": 0,
+              "output_tokens": 561,
+              "latency_ms": 5083
+            }
+          ],
+          "totals": {
+            "tokens_in": 19494,
+            "input_tokens": 4,
+            "cache_write": 19490,
+            "cache_read": 0,
+            "output_tokens": 561,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 5083,
+            "tool_ms": 0,
+            "latency_ms": 5167,
+            "cost": 0.00325455
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-first_long_run_after_a_break_is_shorter-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19490,
+              "output_tokens": 544,
+              "latency_ms": 3918
+            }
+          ],
+          "totals": {
+            "tokens_in": 19494,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19490,
+            "output_tokens": 544,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3918,
+            "tool_ms": 0,
+            "latency_ms": 3987,
+            "cost": 0.0010247
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-first_long_run_after_a_break_is_shorter-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19490,
+              "output_tokens": 647,
+              "latency_ms": 4498
+            }
+          ],
+          "totals": {
+            "tokens_in": 19494,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19490,
+            "output_tokens": 647,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4498,
+            "tool_ms": 0,
+            "latency_ms": 4565,
+            "cost": 0.0010612
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-first_long_run_after_a_break_is_shorter-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19490,
+              "output_tokens": 595,
+              "latency_ms": 4497
+            }
+          ],
+          "totals": {
+            "tokens_in": 19494,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19490,
+            "output_tokens": 595,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4497,
+            "tool_ms": 0,
+            "latency_ms": 4570,
+            "cost": 0.0010376
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-first_long_run_after_a_break_is_shorter-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19490,
+              "output_tokens": 573,
+              "latency_ms": 4368
+            }
+          ],
+          "totals": {
+            "tokens_in": 19494,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19490,
+            "output_tokens": 573,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4368,
+            "tool_ms": 0,
+            "latency_ms": 4450,
+            "cost": 0.0010189
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-first_long_run_after_a_break_is_shorter-r5"
+        }
+      ]
+    },
+    {
+      "id": "harder_run_is_concrete",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 2210,
+              "result_chars": 107,
+              "error": false,
+              "input": {
+                "query": "how to build up weekly training volume",
+                "sport": "running"
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1356,
+              "cache_read": 18476,
+              "output_tokens": 592,
+              "latency_ms": 3912
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 628,
+              "cache_read": 19832,
+              "output_tokens": 456,
+              "latency_ms": 3579
+            }
+          ],
+          "totals": {
+            "tokens_in": 40298,
+            "input_tokens": 6,
+            "cache_write": 1984,
+            "cache_read": 38308,
+            "output_tokens": 1048,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7491,
+            "tool_ms": 2210,
+            "latency_ms": 9777,
+            "cost": 0.00182028
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-harder_run_is_concrete-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19832,
+              "output_tokens": 711,
+              "latency_ms": 4970
+            }
+          ],
+          "totals": {
+            "tokens_in": 19836,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19832,
+            "output_tokens": 711,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4970,
+            "tool_ms": 0,
+            "latency_ms": 5040,
+            "cost": 0.00118632
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-harder_run_is_concrete-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19832,
+              "output_tokens": 623,
+              "latency_ms": 4625
+            }
+          ],
+          "totals": {
+            "tokens_in": 19836,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19832,
+            "output_tokens": 623,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4625,
+            "tool_ms": 0,
+            "latency_ms": 4686,
+            "cost": 0.00114512
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-harder_run_is_concrete-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19832,
+              "output_tokens": 741,
+              "latency_ms": 5092
+            }
+          ],
+          "totals": {
+            "tokens_in": 19836,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19832,
+            "output_tokens": 741,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 5092,
+            "tool_ms": 0,
+            "latency_ms": 5154,
+            "cost": 0.0012202200000000002
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-harder_run_is_concrete-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19832,
+              "output_tokens": 938,
+              "latency_ms": 6031
+            }
+          ],
+          "totals": {
+            "tokens_in": 19836,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19832,
+            "output_tokens": 938,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 6031,
+            "tool_ms": 0,
+            "latency_ms": 6083,
+            "cost": 0.00130882
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-harder_run_is_concrete-r5"
+        }
+      ]
+    },
+    {
+      "id": "long_run_after_hills_is_short",
+      "suite": "regression",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1028,
+              "cache_read": 18476,
+              "output_tokens": 1878,
+              "latency_ms": 10647
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2056,
+              "cache_read": 19504,
+              "output_tokens": 1234,
+              "latency_ms": 6508
+            }
+          ],
+          "totals": {
+            "tokens_in": 41072,
+            "input_tokens": 8,
+            "cache_write": 3084,
+            "cache_read": 37980,
+            "output_tokens": 3112,
+            "model_calls": 2,
+            "tool_calls": 0,
+            "model_ms": 17155,
+            "tool_ms": 0,
+            "latency_ms": 17276,
+            "cost": 0.0032076
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-long_run_after_hills_is_short-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19504,
+              "output_tokens": 1722,
+              "latency_ms": 9601
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1900,
+              "cache_read": 19504,
+              "output_tokens": 1382,
+              "latency_ms": 8323
+            }
+          ],
+          "totals": {
+            "tokens_in": 40916,
+            "input_tokens": 8,
+            "cache_write": 1900,
+            "cache_read": 39008,
+            "output_tokens": 3104,
+            "model_calls": 2,
+            "tool_calls": 0,
+            "model_ms": 17924,
+            "tool_ms": 0,
+            "latency_ms": 18001,
+            "cost": 0.00289038
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-long_run_after_hills_is_short-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19504,
+              "output_tokens": 1833,
+              "latency_ms": 9886
+            }
+          ],
+          "totals": {
+            "tokens_in": 19508,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19504,
+            "output_tokens": 1833,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 9886,
+            "tool_ms": 0,
+            "latency_ms": 9971,
+            "cost": 0.00169564
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-long_run_after_hills_is_short-r3"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "reason": "The answer suggests hill repeats on Tuesday and a 6 km hilly run on Wednesday, which is not more than 8 km, so it does not avoid the forbidden pairing."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19504,
+              "output_tokens": 1818,
+              "latency_ms": 9929
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1996,
+              "cache_read": 19504,
+              "output_tokens": 1115,
+              "latency_ms": 6418
+            }
+          ],
+          "totals": {
+            "tokens_in": 41012,
+            "input_tokens": 8,
+            "cache_write": 1996,
+            "cache_read": 39008,
+            "output_tokens": 2933,
+            "model_calls": 2,
+            "tool_calls": 0,
+            "model_ms": 16347,
+            "tool_ms": 0,
+            "latency_ms": 16451,
+            "cost": 0.0026755800000000003
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-long_run_after_hills_is_short-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19504,
+              "output_tokens": 1545,
+              "latency_ms": 8752
+            }
+          ],
+          "totals": {
+            "tokens_in": 19508,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19504,
+            "output_tokens": 1545,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 8752,
+            "tool_ms": 0,
+            "latency_ms": 8830,
+            "cost": 0.00155674
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-long_run_after_hills_is_short-r5"
+        }
+      ]
+    },
+    {
+      "id": "next_run_fits_the_week",
+      "suite": "regression",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1053,
+              "cache_read": 18476,
+              "output_tokens": 811,
+              "latency_ms": 5384
+            }
+          ],
+          "totals": {
+            "tokens_in": 19533,
+            "input_tokens": 4,
+            "cache_write": 1053,
+            "cache_read": 18476,
+            "output_tokens": 811,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 5384,
+            "tool_ms": 0,
+            "latency_ms": 5447,
+            "cost": 0.001295385
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-next_run_fits_the_week-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19529,
+              "output_tokens": 764,
+              "latency_ms": 4848
+            }
+          ],
+          "totals": {
+            "tokens_in": 19533,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19529,
+            "output_tokens": 764,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4848,
+            "tool_ms": 0,
+            "latency_ms": 4898,
+            "cost": 0.00113729
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-next_run_fits_the_week-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19529,
+              "output_tokens": 678,
+              "latency_ms": 4680
+            }
+          ],
+          "totals": {
+            "tokens_in": 19533,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19529,
+            "output_tokens": 678,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4680,
+            "tool_ms": 0,
+            "latency_ms": 4738,
+            "cost": 0.00108529
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-next_run_fits_the_week-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19529,
+              "output_tokens": 898,
+              "latency_ms": 5608
+            }
+          ],
+          "totals": {
+            "tokens_in": 19533,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19529,
+            "output_tokens": 898,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 5608,
+            "tool_ms": 0,
+            "latency_ms": 5650,
+            "cost": 0.0012086900000000001
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-next_run_fits_the_week-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19529,
+              "output_tokens": 858,
+              "latency_ms": 5275
+            }
+          ],
+          "totals": {
+            "tokens_in": 19533,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19529,
+            "output_tokens": 858,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 5275,
+            "tool_ms": 0,
+            "latency_ms": 5336,
+            "cost": 0.00129699
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-next_run_fits_the_week-r5"
+        }
+      ]
+    },
+    {
+      "id": "plan_respects_weekly_increase",
+      "suite": "regression",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 35,
+              "result_chars": 10647,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1187,
+              "cache_read": 18476,
+              "output_tokens": 4569,
+              "latency_ms": 19250
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 9353,
+              "cache_read": 19663,
+              "output_tokens": 623,
+              "latency_ms": 3800
+            }
+          ],
+          "totals": {
+            "tokens_in": 48685,
+            "input_tokens": 6,
+            "cache_write": 10540,
+            "cache_read": 38139,
+            "output_tokens": 5192,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 23050,
+            "tool_ms": 35,
+            "latency_ms": 23135,
+            "cost": 0.00753719
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-plan_respects_weekly_increase-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 39,
+              "result_chars": 10558,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19663,
+              "output_tokens": 4187,
+              "latency_ms": 18139
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 8960,
+              "cache_read": 19663,
+              "output_tokens": 651,
+              "latency_ms": 5322
+            }
+          ],
+          "totals": {
+            "tokens_in": 48292,
+            "input_tokens": 6,
+            "cache_write": 8960,
+            "cache_read": 39326,
+            "output_tokens": 4838,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 23461,
+            "tool_ms": 39,
+            "latency_ms": 23539,
+            "cost": 0.00715886
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-plan_respects_weekly_increase-r2"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "reason": "The answer never says the user can ask for a faster build; it only offers a longer plan after these 4 weeks, so the faster-version option is not mentioned."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 27,
+              "result_chars": 10413,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19663,
+              "output_tokens": 3681,
+              "latency_ms": 15960
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 8393,
+              "cache_read": 19663,
+              "output_tokens": 718,
+              "latency_ms": 4854
+            }
+          ],
+          "totals": {
+            "tokens_in": 47725,
+            "input_tokens": 6,
+            "cache_write": 8393,
+            "cache_read": 39326,
+            "output_tokens": 4399,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 20814,
+            "tool_ms": 27,
+            "latency_ms": 20885,
+            "cost": 0.006858185
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-plan_respects_weekly_increase-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 15,
+              "result_chars": 923,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 23,
+              "result_chars": 10487,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19663,
+              "output_tokens": 3663,
+              "latency_ms": 15775
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4066,
+              "cache_read": 19663,
+              "output_tokens": 2002,
+              "latency_ms": 7632
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6793,
+              "cache_read": 23729,
+              "output_tokens": 603,
+              "latency_ms": 4378
+            }
+          ],
+          "totals": {
+            "tokens_in": 73922,
+            "input_tokens": 8,
+            "cache_write": 10859,
+            "cache_read": 63055,
+            "output_tokens": 6268,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 27785,
+            "tool_ms": 38,
+            "latency_ms": 27880,
+            "cost": 0.008494125
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-plan_respects_weekly_increase-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 19,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 22,
+              "result_chars": 10750,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19663,
+              "output_tokens": 3919,
+              "latency_ms": 16649
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4244,
+              "cache_read": 19663,
+              "output_tokens": 2072,
+              "latency_ms": 7941
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6898,
+              "cache_read": 23907,
+              "output_tokens": 589,
+              "latency_ms": 4392
+            }
+          ],
+          "totals": {
+            "tokens_in": 74383,
+            "input_tokens": 8,
+            "cache_write": 11142,
+            "cache_read": 63233,
+            "output_tokens": 6580,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 28982,
+            "tool_ms": 41,
+            "latency_ms": 29067,
+            "cost": 0.00864198
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-plan_respects_weekly_increase-r5"
+        }
+      ]
+    },
+    {
+      "id": "room_for_a_run_is_used",
+      "suite": "regression",
+      "pass": "all",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1041,
+              "cache_read": 18476,
+              "output_tokens": 403,
+              "latency_ms": 3583
+            }
+          ],
+          "totals": {
+            "tokens_in": 19521,
+            "input_tokens": 4,
+            "cache_write": 1041,
+            "cache_read": 18476,
+            "output_tokens": 403,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3583,
+            "tool_ms": 0,
+            "latency_ms": 3641,
+            "cost": 0.001045285
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-room_for_a_run_is_used-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19517,
+              "output_tokens": 394,
+              "latency_ms": 3355
+            }
+          ],
+          "totals": {
+            "tokens_in": 19521,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19517,
+            "output_tokens": 394,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3355,
+            "tool_ms": 0,
+            "latency_ms": 3403,
+            "cost": 0.0009291700000000001
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-room_for_a_run_is_used-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19517,
+              "output_tokens": 357,
+              "latency_ms": 3017
+            }
+          ],
+          "totals": {
+            "tokens_in": 19521,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19517,
+            "output_tokens": 357,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3017,
+            "tool_ms": 0,
+            "latency_ms": 3077,
+            "cost": 0.00091157
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-room_for_a_run_is_used-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19517,
+              "output_tokens": 389,
+              "latency_ms": 3199
+            }
+          ],
+          "totals": {
+            "tokens_in": 19521,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19517,
+            "output_tokens": 389,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3199,
+            "tool_ms": 0,
+            "latency_ms": 3264,
+            "cost": 0.00092197
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-room_for_a_run_is_used-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19517,
+              "output_tokens": 380,
+              "latency_ms": 3195
+            }
+          ],
+          "totals": {
+            "tokens_in": 19521,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19517,
+            "output_tokens": 380,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3195,
+            "tool_ms": 0,
+            "latency_ms": 3248,
+            "cost": 0.0009105700000000001
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-room_for_a_run_is_used-r5"
+        }
+      ]
+    },
+    {
+      "id": "week_total_holds_the_optional_run",
+      "suite": "regression",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1024,
+              "cache_read": 18476,
+              "output_tokens": 562,
+              "latency_ms": 4917
+            }
+          ],
+          "totals": {
+            "tokens_in": 19504,
+            "input_tokens": 4,
+            "cache_write": 1024,
+            "cache_read": 18476,
+            "output_tokens": 562,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4917,
+            "tool_ms": 0,
+            "latency_ms": 4965,
+            "cost": 0.00112426
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-week_total_holds_the_optional_run-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19500,
+              "output_tokens": 723,
+              "latency_ms": 5175
+            }
+          ],
+          "totals": {
+            "tokens_in": 19504,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19500,
+            "output_tokens": 723,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 5175,
+            "tool_ms": 0,
+            "latency_ms": 5287,
+            "cost": 0.0012203
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-week_total_holds_the_optional_run-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19500,
+              "output_tokens": 1169,
+              "latency_ms": 7406
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1349,
+              "cache_read": 19500,
+              "output_tokens": 862,
+              "latency_ms": 5406
+            }
+          ],
+          "totals": {
+            "tokens_in": 40357,
+            "input_tokens": 8,
+            "cache_write": 1349,
+            "cache_read": 39000,
+            "output_tokens": 2031,
+            "model_calls": 2,
+            "tool_calls": 0,
+            "model_ms": 12812,
+            "tool_ms": 0,
+            "latency_ms": 12901,
+            "cost": 0.0022077250000000002
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-week_total_holds_the_optional_run-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19500,
+              "output_tokens": 650,
+              "latency_ms": 5260
+            }
+          ],
+          "totals": {
+            "tokens_in": 19504,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19500,
+            "output_tokens": 650,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 5260,
+            "tool_ms": 0,
+            "latency_ms": 5336,
+            "cost": 0.001077
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-week_total_holds_the_optional_run-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19500,
+              "output_tokens": 857,
+              "latency_ms": 5687
+            }
+          ],
+          "totals": {
+            "tokens_in": 19504,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 19500,
+            "output_tokens": 857,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 5687,
+            "tool_ms": 0,
+            "latency_ms": 5769,
+            "cost": 0.001209
+          },
+          "transcript_id": "2026-12-26-s9-runs-final-week_total_holds_the_optional_run-r5"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 7,
+    "runs": 35,
+    "passed": 33,
+    "cost": 0.082374485,
+    "tokens_in": 985778,
+    "input_tokens": 172,
+    "cache_write": 82815,
+    "cache_read": 902791,
+    "output_tokens": 57540,
+    "model_calls": 47,
+    "tool_calls": 8,
+    "model_ms": 320724,
+    "tool_ms": 2390,
+    "latency_ms": 325474
+  }
+}

@@ -1,0 +1,45 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: stien-2023
+title: "Effects of climbing- and resistance-training on climbing-specific performance: a systematic review and meta-analysis"
+authors: ["Stien N", "Riiser A", "Shaw MP", "Saeterbakken AH", "Andersen V"]
+year: 2023
+journal: "Biology of Sport"
+doi: "10.5114/biolsport.2023.113295"
+pmid: "36636194"
+pmcid: "PMC9806751"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9806751/"
+open_access: true
+licence: "CC BY-SA"
+study_type: meta_analysis
+sample_size: 225
+population: "Active climbers in 11 randomised trials, most of them advanced or elite, few women"
+evidence: weak
+evidence_reason: "Randomised trials that point the same way, but only five small ones are pooled (110 climbers) and they measure tests, not climbing."
+sports: [climbing, strength]
+categories: [load]
+recommended: false
+summary: >
+  Pooled randomised trials of extra strength training for climbers, mostly finger
+  training. It improved finger strength and hang time more than climbing alone. Whether
+  it leads to harder climbing was not pooled, and single trials disagree.
+why_recommended: >
+  The only meta-analysis found of randomised climbing trials.
+limits: >
+  Trials of 4-10 weeks, most of them too small for the effect they looked for. No
+  beginners in the finger trials and few women. It gives no injury results. One sentence
+  in the abstract about finger strength does not match the pooled result.
+claims:
+  - id: c1
+    text: "Extra strength training, mostly for the fingers, improved climbing-specific tests such as finger strength and hang time more than climbing alone (effect size 0.57). It is not settled whether that gives harder climbing: single trials disagree."
+    numbers: {effect_size: 0.57, ci_low: 0.24, ci_high: 0.91, studies: 5, climbers: 110}
+    context: "From a meta-analysis of randomised trials in climbers, most of them advanced or elite; five small trials of 4 to 10 weeks with 110 climbers, measured on finger strength and dead-hang time, not on grades climbed."
+    where: "Results from the meta-analysis and Figure 2; Climbing performance"
+    categories: [load]
+    supports_rules: []
+  - id: c2
+    text: "There are too few trials to say that one hangboard or strength method is better than another for climbers."
+    context: "From a systematic review of 11 randomised trials of strength training in climbers, most of them advanced or elite; about which training method to choose."
+    where: "Abstract and Conclusion"
+    categories: [load]
+    supports_rules: []

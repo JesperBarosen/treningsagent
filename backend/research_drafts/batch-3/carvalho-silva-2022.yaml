@@ -1,0 +1,40 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: carvalho-silva-2022
+title: "Acute Neuromuscular, Physiological and Performance Responses After Strength Training in Runners: A Systematic Review and Meta-Analysis"
+authors: ["de Carvalho e Silva GI", "Brandão LHA", "dos Santos Silva D", "de Jesus Alves MD", "Aidar FJ", "de Sousa Fernandes MS", "Sampaio RAC", "Knechtle B", "de Souza RF"]
+year: 2022
+journal: "Sports Medicine - Open"
+doi: "10.1186/s40798-022-00497-w"
+pmid: "35976540"
+pmcid: "PMC9385928"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9385928/"
+open_access: true
+licence: "CC BY"
+study_type: meta_analysis
+sample_size: 19            # studies, with 8 to 24 runners each
+population: "Male runners, recreational and trained (19 small studies)"
+evidence: moderate
+evidence_reason: "Controlled comparisons that agree on sore and weak legs, but small studies; hard running was tested in only a few of them."
+sports: [running, strength]
+categories: [concurrent, rest_recovery]
+recommended: false
+summary: >
+  Pooled studies of runners in the first two days after strength training. Legs were
+  sorer and weaker and runs felt harder. The body worked about as hard as normal in easy
+  running. Hard running to exhaustion got worse in three of four studies.
+why_recommended: >
+  About runners, in the hours and days right after strength training.
+limits: >
+  Men only. The studies mix heavy lifting, jumps and warm-ups, and the gap goes from
+  none to 48 hours, so it gives no safe number of hours. Injuries and long-term progress
+  were not measured. The abstract says that hard running got worse in all four studies;
+  the results say three.
+claims:
+  - id: c1
+    text: "In the first two days after a leg strength session, runners had sorer and weaker legs and runs felt harder. Easy running was otherwise barely affected, but runners tired sooner in hard running in three of four small studies. No safe number of hours was found."
+    numbers: {hours_after_max: 48, hard_running_studies: 4, hard_running_studies_worse: 3}
+    context: "From a meta-analysis of 19 small studies of male runners, recreational and trained; about running in the hours and days after strength training for the legs. It did not measure injuries or long-term progress."
+    where: "Results, Meta-Analysis and Performance; Discussion"
+    categories: [concurrent, rest_recovery]
+    supports_rules: []

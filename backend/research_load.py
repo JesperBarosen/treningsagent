@@ -46,6 +46,9 @@ def read_all(papers_dir: Path = rl.PAPERS_DIR) -> tuple[list[dict], list[str]]:
     for path in sorted(papers_dir.glob("*.yaml")):
         paper = rl.read_paper(path)
         errors += [f"{path.name}: {e}" for e in rl.validate_paper(paper, filename=path.name)]
+        if paper.get("recommended") and not (paper.get("reviewed_by") and paper.get("reviewed_on")):
+            errors.append(f"{path.name}: recommended, but reviewed_by or reviewed_on is empty. The coach may "
+                          "use a paper only after a person has checked it")
         papers.append(paper)
     return papers, errors
 

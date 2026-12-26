@@ -1,0 +1,53 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: currier-2026
+title: "American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews"
+authors: ["Currier BS", "D'Souza AC", "Fiatarone Singh MA", "Lowisz CV", "Rawson ES", "Schoenfeld BJ", "Smith-Ryan AE", "Steen JP", "Thomas GA", "Triplett NT", "Washington TA", "Werner TJ", "Phillips SM"]
+year: 2026
+journal: "Medicine & Science in Sports & Exercise"
+doi: "10.1249/MSS.0000000000003897"
+pmid: null
+url: "https://journals.lww.com/acsm-msse/fulltext/2026/04000/american_college_of_sports_medicine_position.21.aspx"
+open_access: true
+licence: null
+study_type: systematic_review
+sample_size: 137            # systematic reviews, not participants
+population: "Healthy adults, mostly with little or no lifting experience (137 systematic reviews)"
+evidence: moderate
+evidence_reason: "A guideline built on many reviews, but they scored 1-9 of 11 for quality, some share trials, and it counts reviews instead of pooling results."
+sports: [strength, general]
+categories: [load, intensity]
+recommended: false
+summary: >
+  The guideline of the American College of Sports Medicine on strength training for
+  healthy adults. Train all major muscle groups at least twice a week. Heavy loads help
+  strength, weekly sets help muscle size, and training to failure is not needed.
+why_recommended: >
+  One official answer on load, sets, frequency and failure, from 137 reviews.
+limits: >
+  Mostly beginners, no clinical groups, no climbing, and too little data on running
+  performance. It cannot rank programmes against each other. It includes currier-2023,
+  by the same first author, so the two are not independent proof. The exact licence is
+  not in the text.
+claims:
+  - id: c1
+    text: "The guideline advises healthy adults to train all major muscle groups at least twice a week. For strength it points to loads of 80% of one-rep max or more, 2-3 sets per exercise, and lifting early in the session. More sessions help less when the total work is the same."
+    numbers: {sessions_per_week_min: 2, load_min_pct_1rm: 80, sets_low: 2, sets_high: 3}
+    context: "From the 2026 position stand of the American College of Sports Medicine, an overview of 137 systematic reviews of healthy adults, mostly with little lifting experience; about how often, how heavy and how many sets."
+    where: "Abstract; Tables 4 and 6; Discussion"
+    categories: [load, intensity]
+    supports_rules: []
+  - id: c2
+    text: "For muscle size, at least about 10 sets per muscle group a week helped, while loads from 30% to 100% of one-rep max gave similar growth."
+    numbers: {sets_per_muscle_per_week: 10, load_low_pct_1rm: 30, load_high_pct_1rm: 100}
+    context: "From the 2026 position stand of the American College of Sports Medicine, an overview of 137 systematic reviews of healthy adults, mostly with little lifting experience; about weekly volume and load for muscle growth."
+    where: "Results, Improving hypertrophy; Tables 4 and 6"
+    categories: [load, intensity]
+    supports_rules: []
+  - id: c3
+    text: "Lifting to failure did not consistently give more strength or muscle, so it is not needed. The authors suggest to stop about 2-3 reps before failure, but say that no exact number is established."
+    numbers: {reps_left_low: 2, reps_left_high: 3}
+    context: "From the 2026 position stand of the American College of Sports Medicine, an overview of 137 systematic reviews of healthy adults, mostly with little lifting experience; about training to failure and reps in reserve."
+    where: "Abstract; Table 4; Discussion"
+    categories: [load, intensity]
+    supports_rules: []

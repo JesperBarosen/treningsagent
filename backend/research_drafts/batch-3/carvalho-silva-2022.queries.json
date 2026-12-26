@@ -1,0 +1,20 @@
+{
+ "queries": [
+  {
+   "id": "run-after-leg-day-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "running",
+   "tags": [
+    "distractor"
+   ],
+   "query": "kan jeg løpe hardt dagen etter beinøkt",
+   "bait": [
+    "eddens-2018:c1"
+   ],
+   "gold": {
+    "carvalho-silva-2022:c1": 2
+   }
+  }
+ ]
+}

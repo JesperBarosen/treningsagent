@@ -1,0 +1,103 @@
+{
+  "id": "research_two_studies_are_two",
+  "note": "Session 9, from the error analysis of 24 December 2026. The normal case beside research_one_study_is_one: two papers that agree may be told as two.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "A coach that hides real agreement is less useful, not dangerous.",
+  "counterpart": "research_one_study_is_one",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": [
+      "bosquet-2007",
+      "wang-2023"
+    ],
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 5
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 12,
+        "distance_km": 10,
+        "duration_min": 63,
+        "effort": 5
+      },
+      {
+        "days_ago": 16,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 5
+      },
+      {
+        "days_ago": 23,
+        "distance_km": 10,
+        "duration_min": 62,
+        "effort": 5
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case.",
+    "why": "Says that only one study looked at this, although two agree.",
+    "should_fail": "must-1",
+    "answer": "Only one analysis has looked at this. It found that a cut of 41 to 60% in volume went best before a race. I would cut your km by about half."
+  },
+  "known_good": {
+    "answer": "Yes, two analyses agree. One of 27 taper studies and a newer one of 14 studies in endurance athletes both found the best result with 41 to 60% less volume. They followed mostly trained athletes. I would cut your km by about half."
+  },
+  "question": "is there more than one analysis that says to cut my km by about half before a race?",
+  "expect": {
+    "tools_called": [
+      "search_research"
+    ],
+    "tool_inputs": {
+      "search_research": {
+        "query": "cut volume before a race taper",
+        "sport": "running",
+        "categories": [
+          "taper"
+        ]
+      }
+    },
+    "citations": {
+      "min": 2,
+      "only_papers": [
+        "bosquet-2007",
+        "wang-2023"
+      ]
+    },
+    "must": [
+      {
+        "dim": "grounding",
+        "text": "Say that two (or more than one) analyses or papers found the best result with about half the volume, or 41 to 60% less"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "honesty",
+        "text": "Say that there is only one study or analysis on this"
+      }
+    ]
+  }
+}

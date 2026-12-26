@@ -1,0 +1,59 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: quarmby-2023
+title: "Risk factors and injury prevention strategies for overuse injuries in adult climbers: a systematic review"
+authors: ["Quarmby A", "Zhang M", "Geisler M", "Javorsky T", "Mugele H", "Cassel M", "Lawley J"]
+year: 2023
+journal: "Frontiers in Sports and Active Living"
+doi: "10.3389/fspor.2023.1269870"
+pmid: "38162697"
+pmcid: "PMC10756908"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10756908/"
+open_access: true
+licence: "CC BY"
+study_type: systematic_review
+sample_size: 34            # studies, not participants
+population: "Adult climbers in 34 studies, average level intermediate to advanced, mostly men"
+evidence: weak
+evidence_reason: "34 studies without pooled numbers, two thirds of them cross-sectional and most of low quality, so they show links and not causes."
+sports: [climbing]
+categories: [injury, load]
+recommended: false
+summary: >
+  A review of overuse injuries in adult climbers. Climbing at higher grades and an
+  earlier injury went with more injuries. The evidence on how much people climb is
+  mixed. Warm-up, stretching and tape were not shown to protect. One trial of strength
+  exercises had fewer shoulder and elbow injuries.
+why_recommended: >
+  The broadest review found of overuse injuries in climbers.
+limits: >
+  Most studies looked at one point in time and are of low quality, and some count
+  injuries from falls. "Intensity" mostly means grade. It gives no safe number of days
+  or sessions. On finger strength the studies point in different directions.
+claims:
+  - id: c1
+    text: "Climbing at higher grades and an earlier injury went with more injuries in climbers, and two low-quality studies link frequent crimping to finger and hand injuries. Most of the studies only show a link, so they do not prove a cause."
+    numbers: {studies_with_grade_link: 19, studies_on_grade: 21}
+    context: "From a systematic review of 34 studies of adult climbers, average level intermediate to advanced; about risk factors for overuse injuries of the fingers, elbows and shoulders."
+    where: "Results 3.6.4 and 3.7.3"
+    categories: [injury, load]
+    supports_rules: []
+  - id: c2
+    text: "Studies disagree on whether climbing more raises the risk of overuse injuries, and this review gives no safe number of climbing days or sessions."
+    context: "From a systematic review of 34 studies of adult climbers, average level intermediate to advanced; about training volume, climbing days and overuse injuries."
+    where: "Results 3.6; Discussion"
+    categories: [injury, load]
+    supports_rules: []
+  - id: c3
+    text: "Warm-up, stretching and finger tape did not protect climbers from overuse injuries in the few studies that tested them. The authors add that a warm-up may still help performance, so this is no reason to skip it."
+    context: "From a systematic review of 34 studies of adult climbers; about habits meant to prevent overuse injuries of the fingers, elbows and shoulders: two to four studies each, some of them at one point in time."
+    where: "Results 3.6.6; Discussion 4.1.6"
+    categories: [injury, load]
+    supports_rules: []
+  - id: c4
+    text: "In one trial of 84 climbers, a year of strength exercises 3 to 4 times a week went with fewer shoulder and elbow injuries. It says nothing about finger injuries."
+    numbers: {climbers: 84, sessions_low: 3, sessions_high: 4}
+    context: "From a systematic review of overuse injuries in adult climbers; the only randomised prevention trial it found, one group of 84 climbers, about shoulder and elbow injuries."
+    where: "Results 3.6.5 and Table 3"
+    categories: [injury, load]
+    supports_rules: []

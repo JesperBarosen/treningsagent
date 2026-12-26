@@ -80,15 +80,16 @@ def test_at_most_two_claims_from_one_paper():
     reranker = FakeReranker({"a claim 0": 0.9, "a claim 1": 0.8, "a claim 2": 0.7, "a claim 3": 0.6,
                              "b claim": 0.55})
     out = run(Store(rows), reranker, threshold=0.5)
-    assert [c["id"] for c in out["claims"]] == ["a-2020:c0", "a-2020:c1", "b-2020:c1"]
-    assert out["left_out"] == {"below_threshold": 0, "over_cap": 2}
+    # The other paper goes before the same paper's third claim, and the free places are filled.
+    assert [c["id"] for c in out["claims"]] == ["a-2020:c0", "a-2020:c1", "b-2020:c1", "a-2020:c2", "a-2020:c3"]
+    assert out["left_out"] == {"below_threshold": 0, "over_cap": 0}
 
 
 def test_select_counts_claims_under_the_threshold_apart_from_those_over_a_cap():
     rows = [row(f"a-2020:c{i}", "x") for i in range(3)] + [row("b-2020:c1", "x")]
     kept, left_out = research.select(rows, [0.9, 0.8, 0.7, 0.1], 0.5)
-    assert [r["id"] for r in kept] == ["a-2020:c0", "a-2020:c1"]
-    assert left_out == {"below_threshold": 1, "over_cap": 1}
+    assert [r["id"] for r in kept] == ["a-2020:c0", "a-2020:c1", "a-2020:c2"]
+    assert left_out == {"below_threshold": 1, "over_cap": 0}
     kept, left_out = research.select(rows, [0.9, 0.8, 0.7, 0.6], 0.5, cap=3)
     assert [r["id"] for r in kept] == ["a-2020:c0", "a-2020:c1", "b-2020:c1"]
     assert left_out == {"below_threshold": 0, "over_cap": 1}
