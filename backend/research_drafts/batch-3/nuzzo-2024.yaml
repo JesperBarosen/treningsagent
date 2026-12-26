@@ -1,0 +1,47 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: nuzzo-2024
+title: "Resistance Exercise Minimal Dose Strategies for Increasing Muscle Strength in the General Population: an Overview"
+authors: ["Nuzzo JL", "Pinto MD", "Kirk BJC", "Nosaka K"]
+year: 2024
+journal: "Sports Medicine"
+doi: "10.1007/s40279-024-02009-0"
+pmid: "38509414"
+pmcid: "PMC11127831"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11127831/"
+open_access: true
+licence: "CC BY"
+study_type: narrative_review
+sample_size: null
+population: "Mainly adults who do not lift, many of them over 50"
+evidence: weak
+evidence_reason: "An overview without pooled numbers that did not rate the studies; most of them are small and few had a control group."
+sports: [strength, general]
+categories: [load]
+recommended: false
+summary: >
+  An overview of ways to get stronger with little training. One full session a week, or
+  one set per exercise a few times a week, made people who did not lift stronger than
+  doing nothing. More training gives more.
+why_recommended: >
+  It answers the time problem that most runners and climbers have.
+limits: >
+  About people who do not lift, so it does not show that one session keeps the strength
+  of somebody who does. The weekly sessions were full ones, not short ones. Nothing
+  about running or climbing. Two authors used to work for a company that sells strength
+  equipment.
+claims:
+  - id: c1
+    text: "One strength session a week made people who did not lift stronger than doing nothing. Those were full sessions with four or more exercises, about 35 to 60 minutes, and more training gives more."
+    numbers: {sessions_per_week: 1, exercises_min: 4, minutes_low: 35, minutes_high: 60}
+    context: "From an overview of low-dose strength training in adults who mostly did not lift before, many over 50; about one session a week. Small studies whose quality was not rated."
+    where: "Section \"Weekend Warriors\", Tables 4 and 5"
+    categories: [load]
+    supports_rules: []
+  - id: c2
+    text: "One set of each of four or more exercises, done at least twice a week, also made people who did not lift stronger, by about 20% over 6 to 24 weeks. Few of these studies had a control group."
+    numbers: {gain_pct: 20, sets: 1, sessions_per_week_min: 2}
+    context: "From an overview of low-dose strength training in adults who mostly did not lift before; about one set per exercise as a way to save time. Small studies whose quality was not rated."
+    where: "Section \"Single-Set Resistance Exercise\", Tables 4 and 6"
+    categories: [load]
+    supports_rules: []

@@ -266,6 +266,14 @@ Decided on 2026-11-18; every recommendation was accepted. The alternatives are k
 9. **Q9. No unasked plans.** The coach offers only one change proposal, after a pause or after a week well under plan. *Not chosen:* a weekly "plan next week?" offer on the weekly review.
 10. **Q10. #26 (weekly goal) stays separate.** Later, a plan may set the weekly goal from its planned sessions.
 
+**Decided on 2026-12-25 for later, not built.** These answer the rule questions of research batch 3. No rule changes until the paper behind it is reviewed and in `research-library/papers`.
+
+1. **L6, walk-run start (`george-2024`):** yes, but only for a stress injury of the shin bone, and only after a professional has cleared running.
+2. **Possible stress injury:** the coach always sends the user to a health professional before it helps with a return plan.
+3. **L8, sources:** name both `munoz-2014` and `rosenblat-2025`. `munoz-2014` stays the source of the 77% in `easy_share_min`.
+4. **After an illness (`schwellnus-2022`):** the restart uses its checks (symptoms gone or very mild, then a test session at 60-70% of normal intensity, and a check after 24 hours), named as expert advice.
+5. **L2b, lighter weeks:** `coleman-2024` and `pancar-2026` tested strength training only, in 39 and 19 people, so they give no number for running. `deload_factor` still needs a source.
+
 ## 11. Issues
 
 In order, each small enough for one PR. #39 and #38 stay the parent issues.

@@ -1,0 +1,22 @@
+{
+ "queries": [
+  {
+   "id": "lighter-week-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "strength",
+   "tags": [
+    "distractor"
+   ],
+   "query": "mister jeg framgang av en lett uke med styrketrening",
+   "bait": [
+    "bosquet-2007:c2"
+   ],
+   "gold": {
+    "pancar-2026:c1": 2,
+    "coleman-2024:c1": 1,
+    "bell-2023:c1": 1
+   }
+  }
+ ]
+}

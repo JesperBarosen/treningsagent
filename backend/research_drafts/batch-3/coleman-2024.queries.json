@@ -1,0 +1,22 @@
+{
+ "queries": [
+  {
+   "id": "full-week-off-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "strength",
+   "tags": [
+    "distractor"
+   ],
+   "query": "will I lose strength if I take a whole week off lifting",
+   "bait": [
+    "zheng-2022:c1"
+   ],
+   "gold": {
+    "coleman-2024:c1": 2,
+    "pancar-2026:c1": 1,
+    "bell-2023:c1": 1
+   }
+  }
+ ]
+}

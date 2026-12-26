@@ -1,0 +1,21 @@
+{
+ "queries": [
+  {
+   "id": "hrv-watch-no",
+   "lang": "no",
+   "split": "check",
+   "sport": null,
+   "tags": [
+    "distractor"
+   ],
+   "query": "bør jeg følge hrv på klokka når jeg planlegger trening",
+   "bait": [
+    "haddad-2017:c1"
+   ],
+   "gold": {
+    "manresa-rocamora-2021:c1": 2,
+    "saw-2016:c1": 1
+   }
+  }
+ ]
+}

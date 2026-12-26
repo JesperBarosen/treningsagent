@@ -1,0 +1,24 @@
+{
+ "queries": [
+  {
+   "id": "shin-stress-return-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "running",
+   "tags": [
+    "distractor"
+   ],
+   "query": "hvordan begynner jeg å løpe igjen etter stressreaksjon i leggbeinet",
+   "bait": [
+    "schwellnus-2022:c2"
+   ],
+   "gold": {
+    "george-2024:c1": 2,
+    "george-2024:c2": 2,
+    "george-2024:c3": 1,
+    "george-2024:c4": 1,
+    "ardern-2016:c1": 1
+   }
+  }
+ ]
+}

@@ -25,6 +25,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import europepmc
 import tools
 from evals import run
 from evals.case_format import STRUCTURAL_DIMS, as_list
@@ -103,7 +104,7 @@ def fake_fixture(case: dict) -> list[str]:
         return [f"there is no fixture {name}.json"]
     out = []
     for paper in json.loads(path.read_text(encoding="utf-8"))["resultList"]["result"]:
-        text = re.sub(r"<[^>]+>", " ", paper.get("abstractText") or "")
+        text = europepmc.plain_text(paper.get("abstractText") or "")
         sentences = Counter(s.strip().lower() for s in re.split(r"[.!?]", text) if len(s.split()) >= 3)
         who = f"{name}.json, {paper.get('pmid') or paper.get('id')}"
         if FILLER.search(f"{paper.get('title') or ''} {text}"):

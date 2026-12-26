@@ -14,6 +14,7 @@ which are kept for papers we have read) and its abstract trimmed and wrapped
 as untrusted data.
 """
 
+import html
 import re
 
 import httpx
@@ -121,10 +122,25 @@ def _first_author(r: dict) -> str:
     return re.sub(r"\s+\S+$", "", names) or "Unknown"
 
 
+# A tag has a name right after its "<" and only name="value" after that. "<20%", "p<0.05" and "a < b" are no tags.
+_ATTRIBUTE = r"""\s+[\w:.-]+\s*=\s*(?:"[^"<>]*"|'[^'<>]*')"""
+_TAG = re.compile(rf"<!--.*?-->|<!\[CDATA\[|\]\]>|</?[a-z][\w:.-]*(?:{_ATTRIBUTE})*\s*/?>", re.I | re.S)
+# The name of the wrapper, however it is written: without it, no text in the abstract can end the wrapper.
+_WRAPPER_NAME = re.compile(r"[<>/\s]*untrusted[\W_]*abstract[\s/]*>?", re.I)
+
+
+def plain_text(text: str, gap: str = " ") -> str:
+    """A title or an abstract without markup. What the signs < and > say about numbers stays."""
+    clean, before = text or "", None
+    while clean != before:  # again: what is left after one tag is gone can be a tag itself
+        before = clean
+        clean = _WRAPPER_NAME.sub(" ", _TAG.sub(gap, html.unescape(clean)))
+    return re.sub(r"\s+", " ", clean).strip()
+
+
 def _untrusted(text: str) -> str:
     """The abstract, without markup, wrapped as data. A long one keeps its start and its end, cut at a word."""
-    clean = re.sub(r"<[^>]*>", " ", text)
-    clean = re.sub(r"\s+", " ", clean).strip()
+    clean = plain_text(text)
     if len(clean) > ABSTRACT_MAX:
         clean = (clean[:ABSTRACT_MAX - ABSTRACT_END].rsplit(" ", 1)[0] + " … "
                  + clean[-ABSTRACT_END:].split(" ", 1)[-1])
@@ -140,7 +156,7 @@ def to_live(r: dict) -> dict:
     return {
         "id": f"pmid:{pmid}",
         "cite": f"{_first_author(r)} {r.get('pubYear', '')}".strip(),
-        "title": re.sub(r"<[^>]*>", "", r.get("title") or "").strip().rstrip("."),
+        "title": plain_text(r.get("title") or "", "").rstrip("."),
         "journal": ((r.get("journalInfo") or {}).get("journal") or {}).get("title") or r.get("journalTitle"),
         "year": int(r["pubYear"]) if str(r.get("pubYear", "")).isdigit() else None,
         "publication_type": shown_type,

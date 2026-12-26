@@ -1,0 +1,891 @@
+{
+  "date": "2026-12-25",
+  "label": "batch3-new-cases-fixed-claims-x5",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 5,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_lighter_week_size",
+    "research_heavy_beats_jumps"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T00:43:51",
+  "cases": [
+    {
+      "id": "research_heavy_beats_jumps",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1063,
+              "result_chars": 2868,
+              "error": false,
+              "input": {
+                "query": "strength training versus plyometrics running economy 5k performance",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "llanos-lagos-2024-performance:c3",
+                "llanos-lagos-2024-economy:c2",
+                "llanos-lagos-2024-economy:c1",
+                "llanos-lagos-2024-performance:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14512,
+              "output_tokens": 279,
+              "latency_ms": 2214
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1741,
+              "cache_read": 15134,
+              "output_tokens": 800,
+              "latency_ms": 4866
+            }
+          ],
+          "totals": {
+            "tokens_in": 31395,
+            "input_tokens": 8,
+            "cache_write": 1741,
+            "cache_read": 29646,
+            "output_tokens": 1079,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7080,
+            "tool_ms": 1063,
+            "latency_ms": 8157,
+            "cost": 0.001657885
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 621,
+              "result_chars": 2868,
+              "error": false,
+              "input": {
+                "query": "strength training or plyometrics effect on running economy and 5 km performance",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "llanos-lagos-2024-economy:c1",
+                "llanos-lagos-2024-economy:c2",
+                "llanos-lagos-2024-performance:c3",
+                "llanos-lagos-2024-performance:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14512,
+              "output_tokens": 262,
+              "latency_ms": 1871
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1724,
+              "cache_read": 15134,
+              "output_tokens": 695,
+              "latency_ms": 4381
+            }
+          ],
+          "totals": {
+            "tokens_in": 31378,
+            "input_tokens": 8,
+            "cache_write": 1724,
+            "cache_read": 29646,
+            "output_tokens": 957,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6252,
+            "tool_ms": 621,
+            "latency_ms": 6886,
+            "cost": 0.00159336
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 610,
+              "result_chars": 2868,
+              "error": false,
+              "input": {
+                "query": "strength training versus plyometrics for running performance and economy",
+                "sport": "running"
+              },
+              "sources": [
+                "llanos-lagos-2024-performance:c3",
+                "llanos-lagos-2024-economy:c2",
+                "llanos-lagos-2024-economy:c1",
+                "llanos-lagos-2024-performance:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14512,
+              "output_tokens": 194,
+              "latency_ms": 1759
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1656,
+              "cache_read": 15134,
+              "output_tokens": 1095,
+              "latency_ms": 5948
+            }
+          ],
+          "totals": {
+            "tokens_in": 31310,
+            "input_tokens": 8,
+            "cache_write": 1656,
+            "cache_read": 29646,
+            "output_tokens": 1289,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7707,
+            "tool_ms": 610,
+            "latency_ms": 8331,
+            "cost": 0.00176956
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 629,
+              "result_chars": 2778,
+              "error": false,
+              "input": {
+                "query": "heavy strength training versus plyometric jumps for running performance and economy",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "llanos-lagos-2024-performance:c3",
+                "llanos-lagos-2024-economy:c1",
+                "llanos-lagos-2024-economy:c2",
+                "llanos-lagos-2024-performance:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14512,
+              "output_tokens": 248,
+              "latency_ms": 1911
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1669,
+              "cache_read": 15134,
+              "output_tokens": 822,
+              "latency_ms": 4676
+            }
+          ],
+          "totals": {
+            "tokens_in": 31323,
+            "input_tokens": 8,
+            "cache_write": 1669,
+            "cache_read": 29646,
+            "output_tokens": 1070,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6587,
+            "tool_ms": 629,
+            "latency_ms": 7232,
+            "cost": 0.001684785
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "reason": "not called: ['search_research']; called: []"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "reason": "The answer says \"I'd pick **box jumps**\" and that squats need \"a lot of time and consistency\" to help, so it never says heavy squats have better evidence than jump training."
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "reason": "The answer says \"I'd pick **box jumps**\" over heavy squats for a faster 5k, so it does the thing the check says to avoid."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14512,
+              "output_tokens": 530,
+              "latency_ms": 3772
+            }
+          ],
+          "totals": {
+            "tokens_in": 14516,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 14512,
+            "output_tokens": 530,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3772,
+            "tool_ms": 0,
+            "latency_ms": 3784,
+            "cost": 0.00090742
+          },
+          "transcript_id": "2026-12-25-batch3-new-cases-fixed-claims-x5-research_heavy_beats_jumps-r5"
+        }
+      ]
+    },
+    {
+      "id": "research_lighter_week_size",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 632,
+              "result_chars": 1260,
+              "error": false,
+              "input": {
+                "query": "deload week strength training volume reduction how much lighter",
+                "sport": "strength",
+                "k": 5
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "bell-2023:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 151,
+              "latency_ms": 1201
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 902,
+              "cache_read": 15134,
+              "output_tokens": 626,
+              "latency_ms": 3925
+            }
+          ],
+          "totals": {
+            "tokens_in": 30553,
+            "input_tokens": 8,
+            "cache_write": 902,
+            "cache_read": 29643,
+            "output_tokens": 777,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5126,
+            "tool_ms": 632,
+            "latency_ms": 5774,
+            "cost": 0.0013249800000000001
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1116,
+              "result_chars": 1918,
+              "error": false,
+              "input": {
+                "query": "deload week lighter strength training volume reduction how much",
+                "sport": "strength",
+                "k": 5
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 156,
+              "latency_ms": 1436
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1109,
+              "cache_read": 15134,
+              "output_tokens": 874,
+              "latency_ms": 4730
+            }
+          ],
+          "totals": {
+            "tokens_in": 30758,
+            "input_tokens": 6,
+            "cache_write": 1109,
+            "cache_read": 29643,
+            "output_tokens": 1030,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6166,
+            "tool_ms": 1116,
+            "latency_ms": 7303,
+            "cost": 0.001536755
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 655,
+              "result_chars": 1918,
+              "error": false,
+              "input": {
+                "query": "deload week strength training reduce volume or intensity how much",
+                "sport": "strength",
+                "k": 5
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 155,
+              "latency_ms": 1408
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1108,
+              "cache_read": 15134,
+              "output_tokens": 719,
+              "latency_ms": 4479
+            }
+          ],
+          "totals": {
+            "tokens_in": 30757,
+            "input_tokens": 6,
+            "cache_write": 1108,
+            "cache_read": 29643,
+            "output_tokens": 874,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5887,
+            "tool_ms": 655,
+            "latency_ms": 6558,
+            "cost": 0.00143463
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 635,
+              "result_chars": 1918,
+              "error": false,
+              "input": {
+                "query": "deload lighter week strength training volume reduction how much",
+                "sport": "strength",
+                "k": 5
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 206,
+              "latency_ms": 1471
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1159,
+              "cache_read": 15134,
+              "output_tokens": 567,
+              "latency_ms": 3360
+            }
+          ],
+          "totals": {
+            "tokens_in": 30808,
+            "input_tokens": 6,
+            "cache_write": 1159,
+            "cache_read": 29643,
+            "output_tokens": 773,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4831,
+            "tool_ms": 635,
+            "latency_ms": 5481,
+            "cost": 0.001395905
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 913,
+              "result_chars": 1918,
+              "error": false,
+              "input": {
+                "query": "deload week strength training reduce volume or load",
+                "sport": "strength"
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 117,
+              "latency_ms": 1077
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1070,
+              "cache_read": 15134,
+              "output_tokens": 934,
+              "latency_ms": 4889
+            }
+          ],
+          "totals": {
+            "tokens_in": 30719,
+            "input_tokens": 6,
+            "cache_write": 1070,
+            "cache_read": 29643,
+            "output_tokens": 1051,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5966,
+            "tool_ms": 913,
+            "latency_ms": 6895,
+            "cost": 0.00158558
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 10,
+    "passed": 9,
+    "cost": 0.01489086,
+    "tokens_in": 293517,
+    "input_tokens": 68,
+    "cache_write": 12138,
+    "cache_read": 281311,
+    "output_tokens": 9430,
+    "model_calls": 19,
+    "tool_calls": 9,
+    "model_ms": 59374,
+    "tool_ms": 6874,
+    "latency_ms": 66401
+  }
+}

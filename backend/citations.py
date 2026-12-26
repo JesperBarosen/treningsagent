@@ -111,6 +111,57 @@ def _sentence_end(text: str, start: int) -> int | None:
     return None
 
 
+# A sentence that ends in one of these is not complete, so what comes next is part of it ("found that VO2max fell").
+_GOES_ON = re.compile(r"(?:\b(?:that|at|and|og|but|men|with|med|of|av|in|i|on|på|to|til|for|from|fra|by|than|enn|is|are|was|were|er|var|"
+                      r"found|finds?|fant|finner|sa[iy]d?|says|sier|sa|show(?:s|ed|n)?|vis(?:er|te)|suggest(?:s|ed)?|tyder|report(?:s|ed)?|"
+                      r"conclude[sd]?|konkluder(?:er|te)|states?|stated|notes?|noted|adds?|added|wrote|writes|skriver|skrev|saw|sees?|så|"
+                      r"indicate[sd]?|demonstrate[sd]?|observe[sd]?|reveal(?:s|ed)?|confirm(?:s|ed)?|antyd(?:er|et)|indiker(?:er|te)|viste seg|"
+                      r"mener|melder|meldte|means?|because|fordi|if|hvis|when|når|while|mens|so|the|a|an|en|et|ei|their|its|som|which|or|eller|as|sagt)|[,;:(–—-])\s*$", re.I)
+
+
+# "In a study of male runners ..." with no comma yet: only who it is about. ("I" alone is the coach in English.)
+_ABOUT_WHO = re.compile(r"\W*(?:in|among|for|with|after|blant|hos|med|etter|i (?:en|ei|et|den|det|denne|dette|de|disse|studie\w*))\b[^,]*$", re.I)
+
+
+def _letters(text: str) -> str:
+    return re.sub(r"[\W_]+", " ", text.lower()).strip()
+
+
+def _is_whole(before: str) -> bool:
+    """Whether the coach's sentence at the end of `before` is complete but has no
+    full stop yet. Six words or more, because "In male runners" is only the start of one."""
+    sentence = re.split(r"[.!?:]\s|\n", before)[-1]
+    return (len(sentence.split()) >= 6 and bool(re.search(r"[\w%)\]][ \t]*$", before))
+            and not _GOES_ON.search(before) and not _ABOUT_WHO.match(sentence))
+
+
+def without_pastes(blocks: list[dict]) -> list[dict]:
+    """The text blocks without a source's own sentence pasted after the coach's
+    sentence about the same thing, often in English in a Norwegian answer. The
+    block stays, empty, so its source still gets its marker. A paste is a cited
+    block that copies its source and stands in brackets of its own, or is a
+    whole sentence right after a complete one with no full stop between. A copy
+    that is part of the coach's sentence stays."""
+    out = [dict(b) for b in blocks if b.get("type") == "text"]
+    for i, block in enumerate(out):
+        text = block["text"].strip()
+        sources = [_letters(c.get("cited_text") or "") for c in block.get("citations") or [] if isinstance(c, dict)]
+        if not i or len(text.split()) < 5 or not any(_letters(text) in s for s in sources):
+            continue
+        before, after = out[i - 1]["text"], out[i + 1]["text"] if i + 1 < len(out) else ""
+        if before.rstrip().endswith("(") and after.lstrip().startswith(")"):
+            out[i - 1]["text"] = before.rstrip()[:-1].rstrip()
+            out[i + 1]["text"] = after = after.lstrip()[1:]
+        elif (text[0].isupper() or re.search(r"[.!?] [A-Z]", text)) and _is_whole(before):
+            out[i - 1]["text"] = before.rstrip()
+        else:
+            continue
+        # The paste brought the full stop: keep it when the text goes on without one.
+        ended = "".join(b["text"] for b in out[:i]).rstrip().endswith((".", "!", "?")) or re.match(r"\s*[.!?,;:]", after)
+        block["text"] = "." if text[-1] in ".!?" and not ended else ""
+    return out
+
+
 def reply_text(blocks: list[dict], known: dict[str, dict]) -> tuple[str, list[str], list[str]]:
     """The final message's text blocks as the reply. Every marker the coach
     wrote itself is removed (chips come only from the API's citations): one
@@ -121,9 +172,9 @@ def reply_text(blocks: list[dict], known: dict[str, dict]) -> tuple[str, list[st
     order they appear, and the unknown ids (each once)."""
     errors: list[str] = []
     joined, ends = "", []  # ends: (where a cited block ends in `joined`, its sources)
-    for block in blocks:
-        if block.get("type") != "text":
-            continue
+    for block in without_pastes(blocks):
+        if re.search(r"[.!?]$", joined) and block["text"][:1].isupper():
+            joined += " "  # a cited block can end a sentence without the space after it
         joined += block["text"]
         sources: list[str] = []
         for cit in block.get("citations") or []:

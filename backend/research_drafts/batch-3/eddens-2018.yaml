@@ -1,0 +1,39 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: eddens-2018
+title: "The Role of Intra-Session Exercise Sequence in the Interference Effect: A Systematic Review with Meta-Analysis"
+authors: ["Eddens L", "van Someren K", "Howatson G"]
+year: 2018
+journal: "Sports Medicine"
+doi: "10.1007/s40279-017-0784-1"
+pmid: "28917030"
+pmcid: "PMC5752732"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5752732/"
+open_access: true
+licence: "CC BY"
+study_type: meta_analysis
+sample_size: 245
+population: "Healthy adults, mostly untrained, mean age 31 (10 studies)"
+evidence: moderate
+evidence_reason: "It compares the two orders directly, but with ten small studies that differ a lot from each other."
+sports: [running, strength]
+categories: [concurrent]
+recommended: false
+summary: >
+  Pooled studies of strength and endurance back to back in one session, in one order or
+  the other. Strength first gave more leg strength. Fitness, muscle size and static
+  strength did not clearly differ.
+why_recommended: >
+  The direct comparison of the two orders.
+limits: >
+  Mostly untrained people, cycling, running or water training, for five weeks or more.
+  None of the four running studies was clear on its own. Running performance was not
+  measured. schumann-2022 saw no effect of order in an indirect comparison.
+claims:
+  - id: c1
+    text: "When strength and endurance were done back to back in one session, strength first gave about 7 percentage points more gain in leg strength. Fitness and muscle size did not clearly differ, so the order matters mainly if leg strength is the goal."
+    numbers: {leg_strength_points: 6.91, low: 1.96, high: 11.87}
+    context: "From a meta-analysis of 10 small studies with 245 healthy adults, mostly untrained; about the order of strength and endurance (cycling, running or water training) in the same session. Running performance was not measured."
+    where: "Results, Figures 2, 3 and 5"
+    categories: [concurrent]
+    supports_rules: []

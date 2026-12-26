@@ -1,0 +1,39 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: zheng-2022
+title: "Effects of Short- and Long-Term Detraining on Maximal Oxygen Uptake in Athletes: A Systematic Review and Meta-Analysis"
+authors: ["Zheng J", "Pan T", "Jiang Y", "Shen Y"]
+year: 2022
+journal: "BioMed Research International"
+doi: "10.1155/2022/2130993"
+pmid: "36017396"
+pmcid: "PMC9398774"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9398774/"
+open_access: true
+licence: "CC BY"
+study_type: meta_analysis
+sample_size: 21            # studies, not participants
+population: "Athletes in several sports who stopped or cut back training for 10 days to 2 years, mostly men"
+evidence: moderate
+evidence_reason: "21 studies that point the same way, but small, without a group that kept training, and the text and tables disagree in places."
+sports: [running, general]
+categories: [rest_recovery, return_to_training]
+recommended: false
+summary: >
+  Pooled studies that measured VO2max before and after a break. It fell about 4% on
+  average in breaks of up to 30 days and about 9% in longer breaks.
+why_recommended: >
+  It gives an average number for a question that nearly every user asks after a break.
+limits: >
+  Athletes, not hobby runners or beginners. VO2max, not race times. No break shorter
+  than 10 days was studied. It does not say how fast fitness comes back. The text
+  contradicts itself on whether light training in a break helps, so there is no claim
+  about that.
+claims:
+  - id: c1
+    text: "VO2max fell by about 4% on average in breaks of up to 30 days and by about 9% in longer breaks. That is oxygen uptake and not race time, so it does not say how many minutes slower somebody gets."
+    numbers: {drop_up_to_30_days_pct: 3.93, drop_longer_pct: 9.43, days: 30}
+    context: "From a meta-analysis of 21 small studies of athletes in several sports, mostly men, who stopped or cut back training for 10 days or more; about how much fitness a break costs. No hobby runners."
+    where: "Discussion 4.1; Results 3.3; Methods 2.5"
+    categories: [rest_recovery, return_to_training]
+    supports_rules: []

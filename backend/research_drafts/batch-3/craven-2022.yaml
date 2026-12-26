@@ -1,0 +1,48 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: craven-2022
+title: "Effects of Acute Sleep Loss on Physical Performance: A Systematic and Meta-Analytical Review"
+authors: ["Craven J", "McCartney D", "Desbrow B", "Sabapathy S", "Bellinger P", "Roberts L", "Irwin C"]
+year: 2022
+journal: "Sports Medicine"
+doi: "10.1007/s40279-022-01706-y"
+pmid: "35708888"
+pmcid: "PMC9584849"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9584849/"
+open_access: true
+licence: "CC BY"
+study_type: meta_analysis
+sample_size: 959
+population: "Healthy adults, 89% men (77 studies)"
+evidence: moderate
+evidence_reason: "Many controlled studies that point the same way, but the size differs a lot between them and nights without any sleep are in the average."
+sports: [general]
+categories: [rest_recovery]
+recommended: false
+summary: >
+  Pooled studies of performance the day after 6 hours of sleep or less. Performance was
+  lower on average, in endurance and in strength. The loss was smaller in the morning
+  over all tests, but not for endurance.
+why_recommended: >
+  77 studies across strength, endurance and skill.
+limits: >
+  Mostly men. It covers one bad night and not weeks of poor sleep. It measured test
+  performance, so it does not say whether to skip training, and nothing about injuries.
+  The abstract says that mornings were largely unaffected; the table shows a loss there
+  too.
+claims:
+  - id: c1
+    text: "After one night with 6 hours of sleep or less, performance the next day was lower on average: about 3% in maximal strength and 6% in endurance tests. The studies differ a lot, and some had a night with no sleep at all."
+    numbers: {sleep_max_h: 6, strength_pct: -2.85, endurance_pct: -5.55, participants: 959}
+    context: "From a meta-analysis of 77 studies with 959 healthy adults, 89% men; about one bad night and performance the next day. It did not test whether you should skip or change training."
+    where: "Table 2; Results, Strength and Endurance"
+    categories: [rest_recovery]
+    supports_rules: []
+  - id: c2
+    text: "After a bad night, the loss was smaller in the morning (about 5%) than after noon (about 8%) over all tests together. Endurance did not follow this: 6.5% in the morning and 3.6% after noon. So the time of day is no safe fix."
+    numbers: {morning_pct: -5.42, after_noon_pct: -8.31, endurance_morning_pct: -6.5, endurance_after_noon_pct: -3.56}
+    context: "From a meta-analysis of 77 studies with 959 healthy adults, 89% men; about the time of day to train after one bad night. Subgroups whose ranges overlap."
+    where: "Table 3; Results, Overall Exercise Performance"
+    categories: [rest_recovery]
+    evidence: weak
+    supports_rules: []

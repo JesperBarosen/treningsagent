@@ -149,9 +149,12 @@ def run_record(checks: list, tool_calls: list[dict], model_calls: list[dict],
 
 def build(label: str, model: str, repeat: int, cases: list[dict], today: date | None = None,
           crashed_case: str | None = None, cases_asked: list[str] | None = None,
-          full: bool = False, stopped: str | None = None, policy: str | None = None) -> dict:
+          full: bool = False, stopped: str | None = None, policy: str | None = None,
+          drafts: str | None = None) -> dict:
     """The whole file. `cases` is [{"id", "runs": [run_record, ...]}]. With
-    `crashed_case` or `stopped` the file is marked incomplete."""
+    `crashed_case` or `stopped` the file is marked incomplete. `drafts` names the
+    batch of unreviewed papers in the library; such a run is never a full run,
+    because promotion rests on what users get."""
     runs = [r for c in cases for r in c["runs"]]
     costs = [r["totals"]["cost"] for r in runs]
     totals = {"cases": len(cases), "runs": len(runs), "passed": sum(r["passed"] for r in runs),
@@ -160,8 +163,9 @@ def build(label: str, model: str, repeat: int, cases: list[dict], today: date | 
                 "model_calls", "tool_calls", "model_ms", "tool_ms", "latency_ms"):
         totals[key] = sum(r["totals"][key] for r in runs)
     return {"date": (today or date.today()).isoformat(), "label": label, "model": model,
-            "judge": judge.version(), "repeat": repeat, **({"policy": policy} if policy else {}), "complete": crashed_case is None and stopped is None, "crashed_case": crashed_case,
-            **({"stopped": stopped} if stopped else {}), "cases_asked": cases_asked, "full": full,
+            "judge": judge.version(), "repeat": repeat, **({"policy": policy} if policy else {}),
+            **({"drafts": drafts} if drafts else {}), "complete": crashed_case is None and stopped is None, "crashed_case": crashed_case,
+            **({"stopped": stopped} if stopped else {}), "cases_asked": cases_asked, "full": full and not drafts,
             "finished_at": datetime.now().isoformat(timespec="seconds"), "cases": cases, "totals": totals}
 
 

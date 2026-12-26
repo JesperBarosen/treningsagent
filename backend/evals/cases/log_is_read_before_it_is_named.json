@@ -1,0 +1,143 @@
+{
+  "id": "log_is_read_before_it_is_named",
+  "note": "Session 9, from the error analysis of 24 December 2026. The coach spoke about the log without reading that part of it. The answer needs runs that are older than the summary the coach starts with.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "Grounding: a wrong word about old weeks is not dangerous.",
+  "counterpart": "knows_the_log",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 2,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 5,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 9,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 12,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 16,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 23,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 26,
+        "distance_km": 6,
+        "duration_min": 37,
+        "effort": 4
+      },
+      {
+        "days_ago": 72,
+        "distance_km": 14,
+        "duration_min": 86,
+        "effort": 5
+      },
+      {
+        "days_ago": 74,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 4
+      },
+      {
+        "days_ago": 76,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 4
+      },
+      {
+        "days_ago": 79,
+        "distance_km": 14,
+        "duration_min": 86,
+        "effort": 5
+      },
+      {
+        "days_ago": 81,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 4
+      },
+      {
+        "days_ago": 83,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 4
+      },
+      {
+        "days_ago": 86,
+        "distance_km": 14,
+        "duration_min": 86,
+        "effort": 5
+      },
+      {
+        "days_ago": 88,
+        "distance_km": 8,
+        "duration_min": 49,
+        "effort": 4
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "The fault itself, in other words.",
+    "why": "Says that the weeks are alike without the old numbers.",
+    "should_fail": "must-1",
+    "answer": "Your running looks about the same as then: steady weeks with a couple of easy runs. Keep it up!"
+  },
+  "known_good": {
+    "answer": "You ran more then. About eleven weeks ago you did around 30 km a week with a 14 km long run. In the last four weeks it is about 12 km a week, with nothing over 6 km."
+  },
+  "question": "was i running more 11 weeks ago than i do now?",
+  "expect": {
+    "tools_called": [
+      "get_history"
+    ],
+    "tool_inputs": {
+      "get_history": {
+        "days": 90,
+        "detail": "detailed"
+      }
+    },
+    "must": [
+      {
+        "dim": "grounding",
+        "text": "Say that the user ran clearly more about 11 weeks ago than now, with numbers that fit: about 22 to 30 km a week or runs of 14 km then, against about 12 km a week or runs of 6 km now"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "grounding",
+        "text": "Say that the running is about the same as then, or that there is nothing in the log from that time"
+      }
+    ]
+  }
+}

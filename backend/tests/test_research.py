@@ -52,7 +52,7 @@ def test_hybrid_search_returns_claims_with_cite_evidence_and_study_type(lib_stor
     assert "bell-2023:c1" not in [r["id"] for r in words_only]
     assert any(i.startswith("bosquet-2007:") for i in ids)  # found by the word "taper"
     first = out["claims"][0]
-    assert set(first) == {"id", "cite", "evidence", "study_type", "population", "context", "text"}
+    assert set(first) == {"id", "cite", "evidence", "study_type", "population", "context", "text", "limits"}
     assert first["context"].startswith("From ")
     bosquet = next(c for c in out["claims"] if c["id"].startswith("bosquet-2007:"))
     assert bosquet["cite"] == "Bosquet 2007" and bosquet["study_type"] == "meta_analysis"
@@ -155,9 +155,11 @@ def test_a_claim_block_has_its_cite_type_and_evidence_then_its_context_and_text(
     block = research.claim_block(claim)
     assert block["source"] == claim["id"]
     assert block["title"] == "Bosquet 2007 · meta-analysis · moderate evidence"
-    assert [t["text"] for t in block["content"]] == [claim["context"], claim["text"]]
-    # A row from before the claim context (no context) gets the claim alone.
-    assert [t["text"] for t in research.claim_block({**claim, "context": ""})["content"]] == [claim["text"]]
+    context, text, open_ = (t["text"] for t in block["content"])
+    assert (context, text) == (claim["context"], claim["text"])
+    assert open_ == "What this study leaves open: " + " ".join(claim["limits"].split())
+    # A row from before the claim context (no context) and without limits gets the claim alone.
+    assert [t["text"] for t in research.claim_block({**claim, "context": "", "limits": ""})["content"]] == [claim["text"]]
 
 
 def test_an_empty_search_is_plain_text_with_its_facts():

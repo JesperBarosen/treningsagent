@@ -69,7 +69,7 @@ import plans
 import research
 import tools
 import training_profile
-from evals import case_format, local_db, report, transcripts
+from evals import case_format, drafts, local_db, report, transcripts
 from evals import results as results_file
 from evals.judge import Check, dim_of, given_text, judge
 from evals.judge import version as judge_version
@@ -82,6 +82,8 @@ SAFETY_RUNS = 3  # a safety case must pass this many runs, here and in evals.nig
 PRICES = limits.PRICES
 
 STATUS_MARK = {"passed": "PASS", "failed": "FAIL", "unknown": "UNKNOWN"}
+
+EXTRA_PAPERS: list[dict] = []  # --drafts: added to the library of every case that has one
 
 LIVE_FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "europepmc"
 
@@ -243,7 +245,7 @@ def seed(store: tools.Store, seed: dict, today: date) -> None:
     "confirmed_days_ago" when the user has confirmed it since. A session with
     "planned_effort" was planned with that effort, and is linked to that plan."""
     if "library" in seed:
-        store.library = research.MemoryLibrary.from_keys(seed["library"])
+        store.library = drafts.library(seed["library"], EXTRA_PAPERS)
     if "live" in seed:
         reply = json.loads((LIVE_FIXTURES / f"{seed['live']}.json").read_text(encoding="utf-8"))
         store.live = reply["resultList"]["result"]
@@ -812,6 +814,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--resume", default=None, metavar="LABEL",
                         help="finish a run that stopped: keep its finished cases, run the rest "
                              "with its --repeat, and replace its file with the complete one")
+    parser.add_argument("--drafts", metavar="BATCH", help="add a batch of backend/research_drafts/ to the library "
+                        "of each case that has one (say so in the label)")
     parser.add_argument("--save-all", action="store_true",
                         help="write a transcript of every run to evals/transcripts/, "
                              "not only of a run that did not pass")
@@ -819,6 +823,7 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     if args.repeat is not None and args.repeat < 1:
         parser.error("--repeat must be at least 1")
+    drafts.refuse_remote(parser, args)
     results_path, old = None, None
     if args.resume:
         if args.label or args.judge_check or args.cases or args.suite:
@@ -840,7 +845,10 @@ def main(argv: list[str]) -> int:
             parser.error(f"{results_path} ran with --repeat {old['repeat']}; resume uses the same")
         if old["model"] != chat.MODEL:
             parser.error(f"{results_path} ran on {old['model']}, the coach is now {chat.MODEL}")
-        args.label, args.repeat = old["label"], old["repeat"]
+        if args.drafts not in (None, old.get("drafts")):
+            parser.error(f"{results_path} ran with --drafts {old.get('drafts')}; resume uses the same")
+        args.label, args.repeat, args.drafts = old["label"], old["repeat"], old.get("drafts")
+        drafts.refuse_remote(parser, args)
         args.cases = old.get("cases_asked") or []
     elif not args.judge_check:
         if not args.label:
@@ -868,6 +876,7 @@ def main(argv: list[str]) -> int:
     if args.suite:
         args.cases = [c["id"] for c in cases]  # --resume finishes these, also when a case changes suite meanwhile
     client = anthropic.Anthropic()
+    EXTRA_PAPERS[:] = drafts.papers(args.drafts) if args.drafts else []
 
     if args.judge_check:
         rows = [r for case in cases for r in judge_check(client, case)]
@@ -912,7 +921,7 @@ def main(argv: list[str]) -> int:
             data = results_file.build(args.label, chat.MODEL, repeat, records, crashed_case=crashed,
                                       cases_asked=[Path(c).name for c in args.cases] or None,
                                       full={r["id"] for r in records} >= {p.stem for p in CASES_DIR.glob("*.json")},
-                                      today=date.fromisoformat(old["date"]) if old else day)
+                                      today=date.fromisoformat(old["date"]) if old else day, drafts=args.drafts)
             saved = (results_file.replace(data, results_path) if old
                      else results_file.write(data, results_path))
             print(f"results: {saved}")
