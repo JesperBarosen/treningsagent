@@ -35,6 +35,15 @@ describe("the end of a session", () => {
     nothingLeft();
   });
 
+  it("does nothing in the demo: a real session in the same browser goes on", async () => {
+    window.history.replaceState(null, "", "/demo/plan");
+    await endSession("global");
+    window.history.replaceState(null, "", "/");
+    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(hasSession()).toBe(true);
+    expect(loadChat("alice")).not.toBeNull();
+  });
+
   it("ends it here when the server can't be reached", async () => {
     auth.signOut.mockResolvedValue({ error: { name: "AuthRetryableFetchError", status: 0 } });
     await endSession("global");

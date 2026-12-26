@@ -2,6 +2,7 @@
 // also work with no network: supabase-js keeps the session when it can't reach the server.
 
 import { clearSavedChats } from "./chat-storage";
+import { isDemo } from "./demo/mode";
 import { noteSessionEnd } from "./session-end";
 import { supabaseBrowser } from "./supabase/client";
 import { clearSessionCookies } from "./supabase/session-cookie";
@@ -12,6 +13,7 @@ export const SERVER_WAIT_MS = 3000;
 /** Ends the session on the server when it answers in time ("global": on every device),
  *  and on this device always. The caller then leaves with a full page load. */
 export async function endSession(scope: "global" | "local"): Promise<void> {
+  if (isDemo()) return; // the demo has no session of its own, and must not end a real one
   clearSavedChats(); // the next person on this browser must not see this chat
   const signOut = async (of: "global" | "local") => {
     try {
