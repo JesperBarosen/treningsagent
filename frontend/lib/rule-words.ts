@@ -4,6 +4,8 @@
 // that names a rule uses `ruleName`. Work out sources (lib/citations.ts,
 // `sourcesFor`) from the original text, before this.
 
+import { parseDay } from "./format";
+
 /** What each rule is about, as a heading. In a sentence: "the rule for" + this. */
 const NAME: Record<string, string> = {
   L0: "Measuring load",
@@ -144,6 +146,25 @@ function bracket(inner: string): string {
     .filter(Boolean)
     .map((p) => swap(p.replace(/^needs source$/i, NO_SOURCE).replace(/ needs source\b/i, " has no study behind it yet")).trim());
   return parts.length ? ` (${parts.join(", ")})` : "";
+}
+
+const WEEKDAY = "(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day";
+const ISO_DAY = new RegExp(`\\b(?:${WEEKDAY} )?(\\d{4}-\\d{2}-\\d{2})\\b`, "g");
+const MONTHS = { Jan: "January", Feb: "February", Mar: "March", Apr: "April", Jun: "June", Jul: "July", Aug: "August", Sep: "September", Oct: "October", Nov: "November", Dec: "December" };
+const SHORT_MONTH = new RegExp(`\\b(\\d{1,2}) (${Object.keys(MONTHS).join("|")})\\b( (?=\\d))?`, "g");
+
+/** A line of the server's as people write it, for a card: no rule code, dates like
+ *  "Sunday 3 January", and a capital first. "1 Dec 36 → 30 min" gets a comma, "6.0 km" is "6 km", and a number
+ *  stays on the line of its month, unit or arrow. */
+export function plainLine(text: string): string {
+  const out = plainRules(text)
+    .replace(ISO_DAY, (_, iso: string) => parseDay(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).replace(",", ""))
+    .replace(SHORT_MONTH, (_, day: string, month: keyof typeof MONTHS, more?: string) => `${day} ${MONTHS[month]}${more ? ", " : ""}`)
+    .replace(/(\d)\.0 km\b/g, "$1 km")
+    .replace(new RegExp(`(\\d) (km|min|${Object.values(MONTHS).join("|")}|May)\\b`, "g"), "$1\xa0$2")
+    .replaceAll(" → ", "\xa0→\xa0")
+    .trim();
+  return out.charAt(0).toUpperCase() + out.slice(1);
 }
 
 /** The text without any rule code: "…above last week (L1b, P29/P30)" becomes

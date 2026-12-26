@@ -6,7 +6,8 @@ import { ApiError, type Citation, type PlanChangeProposal } from "@/lib/api";
 import { chipFor, liveChips, sourcesFor } from "@/lib/citations";
 import { SENSITIVE } from "@/lib/discreet";
 import { patternLine } from "@/lib/notes";
-import { plainRules } from "@/lib/rule-words";
+import { plainLine } from "@/lib/rule-words";
+import { ruleSentence } from "@/lib/why-session";
 import { AnswerBar, ChatCard, useFocusAfter } from "./chat-card";
 import { CheckIcon } from "./icons";
 import { LoadNotes } from "./load-notes";
@@ -65,7 +66,7 @@ export function PlanChangeCard({
         e instanceof ApiError && e.status === 409
           ? "Your plan has changed since this proposal. Ask the coach again."
           : e instanceof ApiError
-            ? plainRules(e.message)
+            ? plainLine(e.message)
             : "Couldn't change the plan. Try again.",
       );
       setBusy(false);
@@ -127,7 +128,7 @@ export function PlanChangeCard({
 
       {proposal.reason && (
         <p {...SENSITIVE} className="mt-3">
-          {plainRules(proposal.reason)}
+          {plainLine(proposal.reason)}
         </p>
       )}
       {proposal.because === "pattern" && proposal.pattern && (
@@ -156,7 +157,7 @@ export function PlanChangeCard({
             const ids = sourcesFor(w, proposal.rule_sources);
             return (
               <li key={w}>
-                <span {...SENSITIVE}>{plainRules(w)}</span>
+                <span {...SENSITIVE}>{ruleSentence(plainLine(w))}</span>
                 {onCite && ids.length > 0 && <SourceChips citations={ids.map((id) => chipFor(id, liveChips(proposal.rule_live)))} onOpen={onCite} />}
               </li>
             );
@@ -197,11 +198,13 @@ export function PlanChangeCard({
   );
 }
 
+/** One change as a sentence. The server's text starts with the verb, which stands out as the label did. */
 function ChangeLine({ change }: { change: PlanChangeProposal["changes"][number] }) {
+  const [, verb, rest] = /^(\S+)\s*([\s\S]*)$/.exec(plainLine(change.description)) ?? ["", "", ""];
   return (
     <span className="min-w-0 flex-1">
-      <span className="mr-2 font-semibold">{change.label}</span>
-      <span {...(HAS_NUMBERS.has(change.type) ? SENSITIVE : {})}>{plainRules(change.description)}</span>
+      <span className="font-semibold">{verb}</span>{" "}
+      <span {...(HAS_NUMBERS.has(change.type) ? SENSITIVE : {})}>{rest}</span>
     </span>
   );
 }
