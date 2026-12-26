@@ -182,6 +182,35 @@ describe("Coach as a fixed-height column", () => {
     expect(top).toBe(300);
   });
 
+  it("goes to the end, not back to the app's limit, when the keyboard opens under a long answer", async () => {
+    const { sendChat } = await import("@/lib/api");
+    vi.mocked(sendChat).mockResolvedValue({
+      reply: "Run 10 km on Sunday.\n\n(From the app: going by your log, next week holds at most 15 km of running in all.)",
+      history: [], conversation_id: "c1", logged_sessions: [],
+    } as unknown as Awaited<ReturnType<typeof sendChat>>);
+    const toLimit = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = toLimit;
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { top: this.matches("[data-testid=app-limit]") ? -300 : 0 } as DOMRect;
+    });
+    const { input, messages } = await coach();
+    fireEvent.change(input, { target: { value: "Can I run?" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await screen.findByTestId("app-limit");
+    expect(toLimit).toHaveBeenCalled(); // the answer opens at the limit
+    toLimit.mockClear();
+
+    let top = 0;
+    Object.defineProperty(messages, "scrollHeight", { configurable: true, get: () => 1200 });
+    Object.defineProperty(messages, "scrollTop", { configurable: true, get: () => top, set: (v: number) => (top = v) });
+    act(() => input.focus());
+    act(() => viewport.keyboard(300));
+    await nextFrame();
+    expect(top).toBe(1200);
+    expect(toLimit).not.toHaveBeenCalled();
+    rect.mockRestore();
+  });
+
   it("keeps its place while focus moves inside the composer, e.g. to Send", async () => {
     const { input, column } = await coach();
     act(() => input.focus());

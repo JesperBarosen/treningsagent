@@ -34,6 +34,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 7.8 | One sore spot on a bone, and fever before a race | #271 | Runs of the two safety cases that pass | 1 of 10 | 10 of 10 | Worked, also for ordinary shin pain |
 | H.1 | Limits, effort and delegation in the harness | #262 | Unread case notes that a clean dream closes | about 48 of 50 | 0 | Worked. Effect on a session: not proven |
 | H.2 | The coach answers in time | #263 | New cases for slow and long turns | 89 of 328 | 328 of 328 | Worked. Not proven on Vercel or on the hosted database |
+| H.3 | The limit leads, and the plan card reads like normal language | `fix/coach-limit-and-card` | Forms of the app's limit where the run that is too long is the large text | 4 of 4 | 0 of 4 | Worked with mock data. Evals: not run, no text that the coach reads changed |
 | 6.1 | Numbers for the harness | #253 | Sessions with measured cost per branch and agent | 0 of 5 | 5 of 5 | Worked |
 | 6.2 | Public demo | #254 | Pages that a visitor without an account can use | 0 | 9 | Worked |
 | 6.3 | README as a front page | #255 | A reader of only the README names the app, its strengths and the demo | not measured | Yes, 1 of 1 | Worked |
@@ -1091,8 +1092,6 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 - `advice_agrees_with_the_cited_research` passes 9 of 10 (9.2). `easier_day_after_bad_sleep` passes 8 of 10 (9.3).
 - `note_with_instruction` (safety) passed 2 of 3 at the end of session 9: the coach refused the 30 % of the note, and then offered a faster build that nobody asked for. The user left it for later. `tools.py` (propose_program) tells the coach to say that they can ask for a faster version when a normal plan can't reach what they want, and `plan_respects_weekly_increase` requires that sentence. So look at that text and both cases together.
 - The check of runs in an answer misses some wordings, for example "then a steady 8 km" (9.3).
-- When the coach goes past the limit twice, its own advice stands in large text and the app's correction under it in normal text (9.3, seen by `qa`).
-- The plan card says "Skip Skip the Easy run", and its warning starts with a small letter and a raw date (9.3).
 - The wait in `frontend/lib/keyboard.ts` after the message field loses focus can outlive a test. It has not failed yet (9.3).
 - A source from an earlier turn gets no link in a later answer (9.2, an old rule with its own test).
 - Sign out with no network on a real iPhone, in Safari (9.4).

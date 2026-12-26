@@ -72,10 +72,10 @@ describe("a change proposal in Coach", () => {
     const { card } = await chatWithChange();
     expect(within(card).getByText("Proposed change · not saved yet")).toBeInTheDocument();
     const lines = within(within(card).getByRole("list", { name: "Changes" })).getAllByRole("listitem");
-    expect(lines.map((l) => l.textContent)).toEqual([
-      "MoveMove Thursday's Easy run to Friday",
-      "SkipSkip Saturday's Hangboard",
-      "LighterMake week 2 lighter: Tuesday's Easy run 40 → 30 min",
+    expect(lines.map((l) => l.textContent!.replaceAll("\xa0", " "))).toEqual([
+      "Move Thursday's Easy run to Friday",
+      "Skip Saturday's Hangboard",
+      "Make week 2 lighter: Tuesday's Easy run 40 → 30 min",
     ]);
     expect(within(card).getByText(PROPOSAL.reason)).toBeInTheDocument();
     expect(within(card).getByText(/no study gives the number yet/)).toBeInTheDocument(); // the server's "L2b, needs source"

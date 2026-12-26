@@ -1,0 +1,147 @@
+{
+  "limits": {
+    "day": {
+      "reply": "Run 20 km on Monday, easy.",
+      "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Monday: at most 7.4 km.)"
+    },
+    "days": {
+      "reply": "Run 20 km on Monday, easy. Run 20 km on Thursday.",
+      "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Monday: at most 7.4 km; Thursday: no run.)"
+    },
+    "weeks": {
+      "reply": "Run 20 km on Monday 28 December. Run 25 km on Monday 4 January.",
+      "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Monday: at most 7.4 km; Monday: at most 22 km.)"
+    },
+    "none": {
+      "reply": "Run 20 km on Sunday, easy.",
+      "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Sunday: no run.)"
+    },
+    "week": {
+      "reply": "Add one easy run of about 6 km, on a day that suits you.",
+      "line": "(From the app: going by your log, next week holds at most 15.4 km of running in all.)"
+    }
+  },
+  "proposals": {
+    "move": {
+      "changes": [
+        {
+          "type": "move",
+          "label": "Move",
+          "description": "Move Thursday's Tempo run to Friday"
+        }
+      ],
+      "warnings": []
+    },
+    "move_week": {
+      "changes": [
+        {
+          "type": "remove",
+          "label": "Skip",
+          "description": "Skip the Easy run on Tuesday 1 Dec"
+        },
+        {
+          "type": "move",
+          "label": "Move",
+          "description": "Move the Easy run on Tuesday 8 Dec to Sunday 6 Dec"
+        }
+      ],
+      "warnings": []
+    },
+    "slot": {
+      "changes": [
+        {
+          "type": "move",
+          "label": "Move",
+          "description": "Do Tuesday's Easy run second that day"
+        }
+      ],
+      "warnings": []
+    },
+    "remove": {
+      "changes": [
+        {
+          "type": "remove",
+          "label": "Skip",
+          "description": "Skip the Easy run on Tuesday 1 Dec"
+        }
+      ],
+      "warnings": []
+    },
+    "add": {
+      "changes": [
+        {
+          "type": "remove",
+          "label": "Skip",
+          "description": "Skip the Easy run on Tuesday 1 Dec"
+        },
+        {
+          "type": "add",
+          "label": "Add",
+          "description": "Add Easy climbing on Sunday 6 Dec (60 min, effort 4)"
+        }
+      ],
+      "warnings": []
+    },
+    "edit": {
+      "changes": [
+        {
+          "type": "edit",
+          "label": "Edit",
+          "description": "Change Tuesday's Easy run to 30 min, 5 km, effort 4"
+        }
+      ],
+      "warnings": []
+    },
+    "rename": {
+      "changes": [
+        {
+          "type": "edit",
+          "label": "Edit",
+          "description": "Rename Saturday's Long run to Easy long run"
+        }
+      ],
+      "warnings": []
+    },
+    "lighter": {
+      "changes": [
+        {
+          "type": "lighter",
+          "label": "Lighter",
+          "description": "Make week 2 lighter: the Easy run on Tuesday 1 Dec 36 → 30 min, 6 → 5 km"
+        }
+      ],
+      "warnings": [
+        "How much lighter has no sourced number yet (L2b, needs source): this is fewer or shorter sessions at the same or lower effort."
+      ]
+    },
+    "shift": {
+      "changes": [
+        {
+          "type": "shift",
+          "label": "Shift",
+          "description": "Move the remaining 12 sessions a week later (the plan now ends 27 Dec)"
+        }
+      ],
+      "warnings": [
+        "the 6 km run on Tuesday 2026-12-01 is too long after 14 days without a run: the limit is 4.5 km (75% of the 6 km longest run from before the break; an app default, not proven by research)"
+      ]
+    },
+    "after_a_break": {
+      "changes": [
+        {
+          "type": "remove",
+          "label": "Skip",
+          "description": "Skip Tuesday's Easy run"
+        },
+        {
+          "type": "remove",
+          "label": "Skip",
+          "description": "Skip Thursday's Tempo run"
+        }
+      ],
+      "warnings": [
+        "the 6.5 km run on Saturday 2026-11-28 is too long after 15 days without a run: the limit is 4.5 km (75% of the 6 km longest run from before the break; an app default, not proven by research)"
+      ]
+    }
+  }
+}

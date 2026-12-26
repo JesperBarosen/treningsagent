@@ -199,6 +199,12 @@ order, and a number from inside the text is never picked: it could be the wrong
 one. Nor is a part of a number ("1 h 45 min", "9 in 10", "10 % more"), and an
 answer that opens with a number about pain or an injury stays normal text. A message with a card starts in normal text, because the card leads it.
 
+When the app adds its limit for running to an answer, the limit leads
+(`components/app-limit.tsx`): above the advice, as the only large text, in ink
+with a line under it, never in the colour of an error. The advice under it is
+all normal text, and a long answer opens at the limit, not at its end. With
+several days, only the first has a number: a later one depends on it.
+
 ## Spacing
 
 Tailwind's 4px scale, used in a small set: 1 (4), 2 (8), 3 (12), 4 (16),
@@ -260,7 +266,9 @@ are in the component's own comment.
   buttons of its own.
 - **Words for the plan rules** (`lib/rule-words.ts`): all text from the server that
   can name a rule goes through `plainRules` or `ruleName`
-  (`tests/rule-codes.test.tsx`).
+  (`tests/rule-codes.test.tsx`). A line on a plan change card goes through
+  `plainLine`: one sentence that starts with its verb, and dates like "Sunday 3
+  January" (`tests/server-texts.test.tsx`).
 - **Sport marks** (`sport-mark.tsx`): circle run, square climb, diamond strength,
   small dot other. Filled is done, an outline is planned.
 - **Bars** (`bars.tsx`): only the chosen bar has a colour, with its number above:

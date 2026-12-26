@@ -457,7 +457,7 @@ The root CLAUDE.md loads in every session. `frontend/CLAUDE.md` imports `@AGENTS
 |---|---|
 | Overview | One line about the project and where things live (README, DESIGN.md, docs/) |
 | Branches | Own branch from main for everything, never commit on main. Worktrees under `<worktrees>\<branch>`. New worktree: `npm ci` in frontend, the main folder's venv, the user copies `.env.local` |
-| Commits | Small commits with a subject line and a short body. Checks before every commit: venv pytest, plus typecheck, lint and test |
+| Commits | Small commits with a subject line and a short body. Before a commit: the tests for what changed. Once before the branch is finished: the full checks (venv pytest, typecheck, lint, test, build) |
 | Pull requests | English title with no prefix, the PR template (What, Why, How it was tested, Screenshots, Follow-ups), one type label plus area and sport labels, `--assignee @me`, milestone. Merge only when the user says so, with a merge commit |
 | Project board | Every issue on "Treningsagent roadmap" with Status, Priority, Size and Phase. A PR that closes an issue stays off the board |
 | Secrets | Never print or commit secrets. `.env` is gitignored |
