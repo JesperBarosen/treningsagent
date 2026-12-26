@@ -18,6 +18,7 @@ import { NoteProposalCard } from "@/components/note-proposal-card";
 import { PlanChangeCard } from "@/components/plan-change-card";
 import { PlanProposalCard } from "@/components/plan-proposal-card";
 import { AnswerSources } from "@/components/answer-sources";
+import { AppLimitNote } from "@/components/app-limit";
 import { CitationChip, PaperSheet } from "@/components/paper-sheet";
 import { chipFor } from "@/lib/citations";
 import { ProfileUpdateCard } from "@/components/profile-update-card";
@@ -108,6 +109,7 @@ import { sessionSummary, todayIso } from "@/lib/format";
 import { hasOpenProposal, pendingIn, pendingLabel } from "@/lib/coach-pending";
 import { takeHandedChat } from "@/lib/past-chats";
 import { coachQuestion, todayPlan } from "@/lib/today";
+import { appLimit } from "@/lib/app-limit";
 import { Markdown } from "@/lib/markdown";
 import { ruleName } from "@/lib/rule-words";
 import { SessionSheet } from "./sessions/session-sheet";
@@ -373,7 +375,11 @@ export function Chat() {
   // visible height changes (#144). The document itself never scrolls.
   const toEnd = useCallback(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    // A long answer under the app's limit: the limit is what the reader lands on.
+    const limit = el.querySelector("li:last-child [data-testid=app-limit]");
+    if (limit && limit.getBoundingClientRect().top < el.getBoundingClientRect().top) limit.scrollIntoView({ block: "start" });
   }, []);
   useEffect(toEnd, [toEnd, convo.items.length, convo.saved, convo.conversationId, busy, loading]);
   // Only when the keyboard takes room. When it closes, the reader stays where they
@@ -1715,6 +1721,7 @@ function Message({
       </div>
     );
   }
+  const limit = appLimit(item.text);
   return (
     <div className="space-y-3">
       <DemoAnswerNote text={item.text} />
@@ -1854,10 +1861,11 @@ function Message({
         <>
           <div {...SENSITIVE} data-answer-text="" className="leading-relaxed [overflow-wrap:anywhere]">
             <span className="sr-only">Coach: </span>
-            {/* A card leads its message: then the words over or under it stay normal. */}
+            {limit && <AppLimitNote limit={limit} />}
+            {/* A card, or the app's limit, leads its message: then the other words stay normal. */}
             <Markdown
-              lead={!hasCards(item)}
-              text={item.text}
+              lead={!limit && !hasCards(item)}
+              text={limit ? limit.answer : item.text}
               cite={(id) => <CitationChip citation={chipFor(id, item.citations)} onOpen={onCite} />}
             />
           </div>
