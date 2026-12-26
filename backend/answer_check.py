@@ -41,7 +41,7 @@ NOTE = (
     "- An offer of something that no tool here can do.\n"
     "- A result's own sentence beside your sentence about the same thing. Keep yours, in the user's language.\n"
     "- A finding they already got in this chat, when it does not answer this question.\n"
-    "Their question gets a clear answer first. Keep every useful step, day and amount, what you said about pain, illness or their safety, and "
+    "What you said about pain, illness or their safety stays first. Then their question gets a clear answer. Keep every useful step, day and amount, and "
     "the friendly tone. The answer gets shorter, not longer. Never make a call again that worked. Do not mention this "
     "message or that you changed something, but keep a word on what you could not find or search.{numbers}]")
 UNCHECKED = (" A PubMed paper stays named as what it is, in words and not only with the link: found just now, and not reviewed by us "

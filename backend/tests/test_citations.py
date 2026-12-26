@@ -314,6 +314,10 @@ PASTE = "In the first two days after a leg session, runners had sorer and weaker
     ([plain("In male runners "), cited("runs felt harder. Easy running was barely affected."), plain(" Run easy.")],
      "In male runners runs felt harder. Easy running was barely affected [[X]]. Run easy."),
     ([cited("Beina er sårere i to dager"), plain(" ("), cited(PASTE + "."), plain(") Løp rolig.")], "Beina er sårere i to dager [[X]]. Løp rolig."),
+    # A longer sentence that is not complete either.
+    ([plain("One review of 19 small studies indicates "), cited(PASTE), plain(".")], "One review of 19 small studies indicates " + PASTE + " [[X]]."),
+    ([plain("In a study of male runners with little experience "), cited("runs felt harder. Easy running was barely affected."), plain(" Run easy.")],
+     "In a study of male runners with little experience runs felt harder. Easy running was barely affected [[X]]. Run easy."),
     # The space that a cited block leaves out.
     ([cited(PASTE + "."), plain("Run easy.")], PASTE + " [[X]]. Run easy."),
 ])

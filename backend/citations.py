@@ -115,7 +115,12 @@ def _sentence_end(text: str, start: int) -> int | None:
 _GOES_ON = re.compile(r"(?:\b(?:that|at|and|og|but|men|with|med|of|av|in|i|on|på|to|til|for|from|fra|by|than|enn|is|are|was|were|er|var|"
                       r"found|finds?|fant|finner|sa[iy]d?|says|sier|sa|show(?:s|ed|n)?|vis(?:er|te)|suggest(?:s|ed)?|tyder|report(?:s|ed)?|"
                       r"conclude[sd]?|konkluder(?:er|te)|states?|stated|notes?|noted|adds?|added|wrote|writes|skriver|skrev|saw|sees?|så|"
+                      r"indicate[sd]?|demonstrate[sd]?|observe[sd]?|reveal(?:s|ed)?|confirm(?:s|ed)?|antyd(?:er|et)|indiker(?:er|te)|viste seg|"
                       r"mener|melder|meldte|means?|because|fordi|if|hvis|when|når|while|mens|so|the|a|an|en|et|ei|their|its|som|which|or|eller|as|sagt)|[,;:(–—-])\s*$", re.I)
+
+
+# "In a study of male runners ..." with no comma yet: only who it is about. ("I" alone is the coach in English.)
+_ABOUT_WHO = re.compile(r"\W*(?:in|among|for|with|after|blant|hos|med|etter|i (?:en|ei|et|den|det|denne|dette|de|disse|studie\w*))\b[^,]*$", re.I)
 
 
 def _letters(text: str) -> str:
@@ -126,7 +131,8 @@ def _is_whole(before: str) -> bool:
     """Whether the coach's sentence at the end of `before` is complete but has no
     full stop yet. Six words or more, because "In male runners" is only the start of one."""
     sentence = re.split(r"[.!?:]\s|\n", before)[-1]
-    return len(sentence.split()) >= 6 and bool(re.search(r"[\w%)\]][ \t]*$", before)) and not _GOES_ON.search(before)
+    return (len(sentence.split()) >= 6 and bool(re.search(r"[\w%)\]][ \t]*$", before))
+            and not _GOES_ON.search(before) and not _ABOUT_WHO.match(sentence))
 
 
 def without_pastes(blocks: list[dict]) -> list[dict]:
