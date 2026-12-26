@@ -88,10 +88,12 @@ def _km(text: str, pace: float | None, at: int = 0) -> float | None:
     return None
 
 
-def suggested(reply: str, today: date, pace: float | None = None) -> list[dict]:
+def suggested(reply: str, today: date, pace: float | None = None, usual: float | None = None) -> list[dict]:
     """The runs an answer puts on a day: {day, km, limit (it only says how much fits), either (one of a choice)}."""
     out: list[dict] = []
     reply = reply.replace("’", "'").replace("*", "")
+    if usual:  # "Monday and Thursday at your usual distance"
+        reply = _USUAL.sub(f"{usual:g} km", reply)
     dated = {}  # "Sunday 3 January" once: every later "Sunday" is that one
     for m in _DAY.finditer(reply):
         after = reply[m.end():m.end() + 25]
@@ -123,8 +125,11 @@ def suggested(reply: str, today: date, pace: float | None = None) -> list[dict]:
                     here = days[0][1]
                 continue
             at = 0
-            if len(days) > 1 and len(_KM.findall(sentence)) == 1 and re.search(r"\b(?:each|both|hver|begge)\b", sentence, re.I):
-                parts = [(day, sentence) for _, day in days]  # "Monday and Thursday at 8 km each"
+            if len(days) > 1 and len(_KM.findall(sentence)) == 1 and (
+                    re.search(r"\b(?:each|both|hver|begge)\b", sentence, re.I)
+                    or re.fullmatch(r"\s*(?:and|og|,)\s*", sentence[days[0][0].end():days[1][0].start()]) and _KM.search(sentence).start() > days[1][0].start()):
+                km_from = _KM.search(sentence).start()
+                parts = [(day, sentence) for m, day in days if m.start() < km_from] or [(day, sentence) for _, day in days]  # "Monday and Thursday at 8 km"
             elif len(days) > 1 and not _OR.search(sentence):
                 first_km = _KM.search(sentence)
                 before = bool(first_km and first_km.start() < days[0][0].start())  # "6 km on Monday and 8 km on Friday"
@@ -148,13 +153,13 @@ def too_long(reply: str, store, today: date, drafted: bool = False) -> list[dict
     """The suggested runs that do not fit: {day, km, most}, each on top of the log and of the
     runs before it in the same answer. Empty when the log gives no limit, or with a run of the
     plan on that day."""
-    if not (_KM.search(reply) or _MIN.search(reply)):
+    if not (_KM.search(reply) or _MIN.search(reply) or _USUAL.search(reply)):
         return []
     base = plans.run_room(store, today, ahead=AHEAD)
     if not base:
         return []
     ran_today = any(s["sport"] == "running" and s["date"] == today.isoformat() for s in store.sessions_since(today.isoformat()))
-    found = [s for s in suggested(reply, today, base["usual_min"] / base["usual_km"])
+    found = [s for s in suggested(reply, today, base["usual_min"] / base["usual_km"], base["usual_km"])
              if s["day"] not in base["plan_days"] and not ((ran_today or drafted) and s["day"] == today)]
     out: dict[date, dict] = {}
     placed: dict[date, float] = {}
@@ -194,6 +199,7 @@ def one_too_many(reply: str, store, today: date) -> dict | None:
     return None
 
 
+_USUAL = re.compile(r"\b(?:your|the|din|den) (?:usual|normal|vanlige?) (?:distance|length|run|løpetur\w*|lengde\w*|distanse\w*|tur\w*)\b(?! (?:is|was|of|on|er|var|på))", re.I)
 _REPS = re.compile(rf"(\d{{1,2}}) ?(?:x|×|ganger|times) ?({_NUMBER})(?: ?(?:-|–|to|til) ?({_NUMBER}))? ?min\w*(?:(?:(?!\b(?:then|and|deretter|så|og)\b)[^.;]){{0,40}}?\b({_NUMBER})(?: ?(?:-|–) ?({_NUMBER}))? ?min\w* (?:\w+ ){{0,2}}?"
                    r"(?:jog\w*|rest|walk\w*|recover\w*|between|pause\w*|hvile?|gange|mellom))?", re.I)
 _PART = re.compile(r"\b(?:first|next|then|last|finish|warm|cool|start|end with|steady|første|neste|deretter|så|siste|avslutt\w*|"

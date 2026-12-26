@@ -124,6 +124,13 @@ def test_the_same_run_on_two_days():
     assert (long["day"], long["most"]) == (date(2026, 12, 28), 7.4)
 
 
+def test_the_usual_distance_has_a_number():
+    said = "For example Monday and Thursday at your usual distance, and a short easy run on Saturday."
+    assert [r["day"].isoformat() for r in run_check.too_long(said, with_runs(OLD_EXAM), SATURDAY)] == ["2026-12-28", "2026-12-31"]
+    assert run_check.too_long("Thursday is good for your usual run.", with_runs(OLD_EXAM), SATURDAY) == []
+    assert run_check.too_long("Your usual run is 8 km, on Monday or Thursday.", with_runs(OLD_EXAM), SATURDAY) == []
+
+
 def test_runs_that_fit_are_left_alone():
     store = with_runs(OLD_EXAM)
     for fine in ("- **Monday:** 6 km easy.\n- **Thursday:** 8 km easy.", "Tuesday 6 km fits well.", "Run 6 km on Monday or on Tuesday.",
