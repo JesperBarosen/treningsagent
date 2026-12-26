@@ -35,7 +35,7 @@ Five agents with their own memory, a dream on Sunday and Wednesday, and evals. D
 
 ## Commits
 - Small commits with clear messages.
-- Before each commit, run the checks for the parts that changed. Don't repeat a check when no file changed since it passed; `node .claude/skills/open-pr/pr.mjs checks --uncommitted` runs them all and keeps track of that.
+- Before each commit, run the tests for what you changed. Run the full checks once, before the branch is finished, and again only if a file changed after that: `node .claude/skills/open-pr/pr.mjs checks` (with `--uncommitted` before the last commit) runs those of the parts that changed and keeps track of what passed. They are:
   - Backend tests, from the `backend` folder (main folder or worktree), Git Bash:
     `SUPABASE_URL=http://localhost:54321 /c/Users/jespe/kode/treningsagent/backend/.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider`
     Windows application control blocks `uv run`, `pytest.exe` and a bare `python`. DB tests skip locally (no `TEST_DATABASE_URL`) and run in CI.
