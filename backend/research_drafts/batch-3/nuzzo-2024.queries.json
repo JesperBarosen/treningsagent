@@ -1,0 +1,23 @@
+{
+ "queries": [
+  {
+   "id": "once-a-week-strength-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "strength",
+   "tags": [
+    "distractor"
+   ],
+   "query": "is one strength session a week worth it",
+   "bait": [
+    "pancar-2026:c1"
+   ],
+   "gold": {
+    "nuzzo-2024:c1": 2,
+    "nuzzo-2024:c2": 1,
+    "currier-2026:c1": 1,
+    "currier-2023:c1": 1
+   }
+  }
+ ]
+}

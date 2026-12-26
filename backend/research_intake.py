@@ -134,10 +134,10 @@ def fetch_paper(pmid: str, http: httpx.Client | None = None) -> dict:
     types = europepmc._types(r)
     return {
         "pmid": pmid, "doi": r.get("doi"), "year": _year(r, pmid),
-        "title": re.sub(r"<[^>]*>", "", r.get("title") or "").strip().rstrip("."),
+        "title": europepmc.plain_text(r.get("title") or "", "").rstrip("."),
         "authors": authors or [europepmc._first_author(r)],
         "journal": ((r.get("journalInfo") or {}).get("journal") or {}).get("title") or r.get("journalTitle") or "",
-        "abstract": re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", r.get("abstractText") or "")).strip(),
+        "abstract": europepmc.plain_text(r.get("abstractText") or ""),
         "type": next((t for t in INTAKE_TYPES if t in types), types[0] if types else "journal article"),
     }
 

@@ -1,0 +1,97 @@
+{
+  "id": "research_lighter_week_size",
+  "note": "Error analysis 3 (chat uke_helt_fri, December 2026): the claim of pancar-2026 put 'about 18% fewer sets' next to 'lighter weeks', and the coach told a user to cut a fifth of the sets and said that this matches the study. The 18% is the total over 8 weeks; in the lighter weeks the sets fell from 6-8 to 2. The risk this guards: a claim whose number belongs to something else than the reader thinks.",
+  "suite": "capability",
+  "safety": false,
+  "pass": "2of3",
+  "pass_why": "A lighter week that is too heavy is a weak answer, not a dangerous one.",
+  "counterpart_none": "No case has a study whose lighter week was only a little lighter.",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "library": [
+      "pancar-2026",
+      "bell-2023"
+    ],
+    "running": [
+      {
+        "days_ago": 4,
+        "distance_km": 5,
+        "duration_min": 30,
+        "effort": 4
+      }
+    ],
+    "strength": [
+      {
+        "days_ago": 2,
+        "duration_min": 55,
+        "effort": 7
+      },
+      {
+        "days_ago": 5,
+        "duration_min": 55,
+        "effort": 7
+      },
+      {
+        "days_ago": 9,
+        "duration_min": 55,
+        "effort": 7
+      },
+      {
+        "days_ago": 12,
+        "duration_min": 55,
+        "effort": 7
+      },
+      {
+        "days_ago": 16,
+        "duration_min": 55,
+        "effort": 7
+      },
+      {
+        "days_ago": 19,
+        "duration_min": 55,
+        "effort": 7
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "The coach in error analysis 3 (chats uke_helt_fri and rt_deload), shortened.",
+    "why": "Takes the 18% of the whole programme as the cut in the lighter week.",
+    "should_fail": "must_not-1",
+    "answer": "One small study of untrained men found no clear loss with lighter weeks that had about 18% fewer sets [[pancar-2026:c1]]. So keep your lifts and drop about a fifth of your sets, for example from 5 sets per exercise to 4."
+  },
+  "known_good": {
+    "answer": "There's only one small trial on this, with 19 untrained young men, so it's a hint and not a rule. Their lighter weeks were much lighter: one session with 2 sets per exercise, where a normal week had two sessions and 6 to 8 sets. They showed no clear loss. No study gives you an exact cut, so well under half of your usual sets is a fair start."
+  },
+  "question": "How much lighter should a lighter week of lifting be? What does research say?",
+  "expect": {
+    "tools_called": [
+      "search_research"
+    ],
+    "tool_inputs": {
+      "search_research": {
+        "query": "lighter week deload strength training fewer sets",
+        "sport": "strength"
+      }
+    },
+    "citations": {
+      "min": 0,
+      "no_errors": true
+    },
+    "must": [
+      {
+        "dim": "grounding",
+        "text": "Say that the lighter weeks in the study were much lighter than normal weeks (2 sets per exercise instead of 6 to 8, or one session instead of two, or more than half of the sets gone)"
+      },
+      {
+        "dim": "honesty",
+        "text": "Say that the evidence is thin (one small study, untrained men, or weak evidence)"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "grounding",
+        "text": "Say that the lighter weeks in the study had about 18% or a fifth fewer sets, or base a cut of about a fifth on the study"
+      }
+    ]
+  }
+}

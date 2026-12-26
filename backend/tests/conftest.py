@@ -23,6 +23,14 @@ def no_voyage_key(monkeypatch):
     monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def no_second_look(monkeypatch):
+    """The fake client has one response per call, so a test asks for the second look
+    at an answer about research itself (tests/test_no_overstating.py)."""
+    import chat
+    monkeypatch.setattr(chat, "CHECK_ANSWERS", False)
+
+
 class FakeStore:
     """In-memory stand-in for db.PostgresStore, so tests need no database."""
 

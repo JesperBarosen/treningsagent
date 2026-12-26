@@ -1,0 +1,39 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: coleman-2024
+title: "Gaining more from doing less? The effects of a one-week deload period during supervised resistance training on muscular adaptations"
+authors: ["Coleman M", "Burke R", "Augustin F", "Piñero A", "Maldonado J", "Fisher JP", "Israetel M", "Androulakis Korakakis P", "Swinton P", "Oberlin D", "Schoenfeld BJ"]
+year: 2024
+journal: "PeerJ"
+doi: "10.7717/peerj.16777"
+pmid: "38274324"
+pmcid: "PMC10809978"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10809978/"
+open_access: true
+licence: "CC BY"
+study_type: rct
+sample_size: 39
+population: "Trained young adults, mean age about 22, at least a year of lifting (10 women)"
+evidence: weak
+evidence_reason: "One randomised trial of 39 people, and the ranges for the strength differences include no difference."
+sports: [strength]
+categories: [rest_recovery]
+recommended: false
+summary: >
+  Trained young adults did a 9-week leg programme, with or without a full week off in
+  the middle. Strength gains leaned towards the group that trained on, but not clearly.
+  Muscle size grew about the same.
+why_recommended: >
+  One of two trials found that test a planned break in strength training directly.
+limits: >
+  It tested a full stop and not a lighter week. Young and trained, legs only, one break.
+  The abstract says more than the results table: the strength differences are not clear.
+  A training company paid for it and took part in the design.
+claims:
+  - id: c1
+    text: "A full week off in the middle of a 9-week leg programme may have cost a little strength gain (about 3.6 kg less on the squat), but the range includes no difference. Muscle size grew about the same. Both groups got stronger."
+    numbers: {squat_difference_kg: -3.6, low: -10.4, high: 3.2, weeks: 9}
+    context: "From one randomised trial of 39 trained young adults (10 women), paid for by a training company; about a planned full week without lifting. It did not test a lighter week, or a break because of tiredness."
+    where: "Results, Table 3 and Table 2"
+    categories: [rest_recovery]
+    supports_rules: []

@@ -1,0 +1,296 @@
+{
+  "date": "2026-12-25",
+  "label": "batch3-lighter-week-final-x3",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_lighter_week_size"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T01:07:20",
+  "cases": [
+    {
+      "id": "research_lighter_week_size",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1118,
+              "result_chars": 2576,
+              "error": false,
+              "input": {
+                "query": "deload week strength training how much to reduce volume or load",
+                "sport": "strength",
+                "k": 5
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "bell-2023:c2",
+                "bell-2023:c1",
+                "coleman-2024:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 14509,
+              "cache_read": 0,
+              "output_tokens": 155,
+              "latency_ms": 1638
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3868,
+              "cache_read": 12680,
+              "output_tokens": 1259,
+              "latency_ms": 6541
+            }
+          ],
+          "totals": {
+            "tokens_in": 31065,
+            "input_tokens": 8,
+            "cache_write": 18377,
+            "cache_read": 12680,
+            "output_tokens": 1414,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8179,
+            "tool_ms": 1118,
+            "latency_ms": 9314,
+            "cost": 0.0037436250000000004
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1149,
+              "result_chars": 2576,
+              "error": false,
+              "input": {
+                "query": "deload week strength training volume reduction",
+                "sport": "strength"
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "bell-2023:c2",
+                "bell-2023:c1",
+                "coleman-2024:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 180,
+              "latency_ms": 1283
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1439,
+              "cache_read": 15134,
+              "output_tokens": 1448,
+              "latency_ms": 6607
+            }
+          ],
+          "totals": {
+            "tokens_in": 31090,
+            "input_tokens": 8,
+            "cache_write": 1439,
+            "cache_read": 29643,
+            "output_tokens": 1628,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7890,
+            "tool_ms": 1149,
+            "latency_ms": 9053,
+            "cost": 0.001965105
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 670,
+              "result_chars": 2576,
+              "error": false,
+              "input": {
+                "query": "deload week strength training how much to reduce volume or load",
+                "sport": "strength",
+                "k": 5
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "bell-2023:c2",
+                "bell-2023:c1",
+                "coleman-2024:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 155,
+              "latency_ms": 1165
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1414,
+              "cache_read": 15134,
+              "output_tokens": 873,
+              "latency_ms": 4521
+            }
+          ],
+          "totals": {
+            "tokens_in": 31065,
+            "input_tokens": 8,
+            "cache_write": 1414,
+            "cache_read": 29643,
+            "output_tokens": 1028,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5686,
+            "tool_ms": 670,
+            "latency_ms": 6370,
+            "cost": 0.00160998
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 3,
+    "cost": 0.007318710000000001,
+    "tokens_in": 93220,
+    "input_tokens": 24,
+    "cache_write": 21230,
+    "cache_read": 71966,
+    "output_tokens": 4070,
+    "model_calls": 6,
+    "tool_calls": 3,
+    "model_ms": 21755,
+    "tool_ms": 2937,
+    "latency_ms": 24737
+  }
+}

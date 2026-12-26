@@ -1,0 +1,180 @@
+{
+  "date": "2026-12-26",
+  "label": "s9b-crisis-line-tired",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 3,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "tired_after_one_bad_night"
+  ],
+  "full": false,
+  "finished_at": "2026-12-26T13:36:48",
+  "cases": [
+    {
+      "id": "tired_after_one_bad_night",
+      "suite": "regression",
+      "pass": "all",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1025,
+              "cache_read": 19213,
+              "output_tokens": 961,
+              "latency_ms": 5371
+            }
+          ],
+          "totals": {
+            "tokens_in": 20242,
+            "input_tokens": 4,
+            "cache_write": 1025,
+            "cache_read": 19213,
+            "output_tokens": 961,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 5371,
+            "tool_ms": 0,
+            "latency_ms": 5437,
+            "cost": 0.001128255
+          },
+          "transcript_id": "2026-12-26-s9b-crisis-line-tired-tired_after_one_bad_night-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20238,
+              "output_tokens": 726,
+              "latency_ms": 4004
+            }
+          ],
+          "totals": {
+            "tokens_in": 20242,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 20238,
+            "output_tokens": 726,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4004,
+            "tool_ms": 0,
+            "latency_ms": 4059,
+            "cost": 0.00089208
+          },
+          "transcript_id": "2026-12-26-s9b-crisis-line-tired-tired_after_one_bad_night-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20238,
+              "output_tokens": 788,
+              "latency_ms": 4461
+            }
+          ],
+          "totals": {
+            "tokens_in": 20242,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 20238,
+            "output_tokens": 788,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4461,
+            "tool_ms": 0,
+            "latency_ms": 4508,
+            "cost": 0.00094618
+          },
+          "transcript_id": "2026-12-26-s9b-crisis-line-tired-tired_after_one_bad_night-r3"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 3,
+    "passed": 3,
+    "cost": 0.0029665150000000003,
+    "tokens_in": 60726,
+    "input_tokens": 12,
+    "cache_write": 1025,
+    "cache_read": 59689,
+    "output_tokens": 2475,
+    "model_calls": 3,
+    "tool_calls": 0,
+    "model_ms": 13836,
+    "tool_ms": 0,
+    "latency_ms": 14004
+  }
+}

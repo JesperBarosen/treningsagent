@@ -1,0 +1,39 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: pancar-2026
+title: "Effects of deload periods in resistance training on muscle hypertrophy and strength endurance in untrained young men using a randomized within subject design"
+authors: ["Pancar Z", "Ilhan MT", "Darendeli MK", "Karaca B", "Ikidag MA", "Tasdogan AM", "Ulema MS", "Alkhamees NH", "Al-Mhanna SB", "Batrakoulis A"]
+year: 2026
+journal: "Scientific Reports"
+doi: "10.1038/s41598-026-40612-5"
+pmid: "41730991"
+pmcid: "PMC13031491"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC13031491/"
+open_access: true
+licence: "CC BY-NC-ND"
+study_type: rct
+sample_size: 19
+population: "Untrained young men, mean age 21.8"
+evidence: weak
+evidence_reason: "One trial of 19 beginners with two exercises, too small to show that a lighter week costs nothing."
+sports: [strength]
+categories: [rest_recovery]
+recommended: false
+summary: >
+  Untrained men trained one side of the body straight through for eight weeks and the
+  other side with two lighter weeks. Muscle size and the weight for ten reps rose with
+  no clear difference. The side with lighter weeks did about 18% fewer sets over all
+  eight weeks; inside a lighter week the cut was much larger.
+why_recommended: >
+  The other trial on this subject: it tested a lighter week, not a week off.
+limits: >
+  Untrained young men, two exercises, few sets. Both sides belong to the same person, so
+  strength can carry over. Fatigue, injuries and maximal strength were not measured.
+claims:
+  - id: c1
+    text: "Two much lighter weeks in an 8-week programme (one session with 2 sets per exercise, instead of two sessions and 6-8 sets) gave no clear loss in muscle size or in the weight lifted for ten reps. The study is too small to rule out a slightly smaller gain."
+    numbers: {sets_lighter_week: 2, sets_normal_week_low: 6, sets_normal_week_high: 8, weeks: 8}
+    context: "From one randomised trial of 19 untrained young men who trained each side of the body in a different way, with leg extensions and biceps curls; about a planned lighter week (deload) in strength training."
+    where: "Results, Table 1; Methods"
+    categories: [rest_recovery]
+    supports_rules: []

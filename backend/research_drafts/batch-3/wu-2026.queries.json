@@ -1,0 +1,22 @@
+{
+ "queries": [
+  {
+   "id": "failure-no",
+   "lang": "no",
+   "split": "check",
+   "sport": "strength",
+   "tags": [
+    "distractor"
+   ],
+   "query": "må jeg løfte til jeg ikke klarer flere repetisjoner",
+   "bait": [
+    "devise-2022:c2"
+   ],
+   "gold": {
+    "wu-2026:c1": 2,
+    "wu-2026:c2": 2,
+    "currier-2026:c3": 2
+   }
+  }
+ ]
+}

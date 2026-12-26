@@ -1,0 +1,24 @@
+{
+ "queries": [
+  {
+   "id": "polarized-proven-en",
+   "lang": "en",
+   "split": "check",
+   "sport": "running",
+   "tags": [
+    "distractor"
+   ],
+   "query": "is polarized 80/20 training proven to be better",
+   "bait": [
+    "garcia-pinillos-2017:c1"
+   ],
+   "gold": {
+    "rosenblat-2025:c1": 2,
+    "munoz-2014:c1": 1,
+    "munoz-2014:c2": 1,
+    "rosenblat-2025:c2": 1,
+    "rosenblat-2025:c3": 1
+   }
+  }
+ ]
+}

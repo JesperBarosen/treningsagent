@@ -1,0 +1,39 @@
+# DRAFT, not reviewed by a person yet. After the check against the paper: set recommended, reviewed_by
+# and reviewed_on, and move the file to research-library/papers.
+key: manresa-rocamora-2021
+title: "Heart Rate Variability-Guided Training for Enhancing Cardiac-Vagal Modulation, Aerobic Fitness, and Endurance Performance: A Methodological Systematic Review with Meta-Analysis"
+authors: ["Manresa-Rocamora A", "Sarabia JM", "Javaloyes A", "Flatt AA", "Moya-Ramón M"]
+year: 2021
+journal: "International Journal of Environmental Research and Public Health"
+doi: "10.3390/ijerph181910299"
+pmid: "34639599"
+pmcid: "PMC8507742"
+url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8507742/"
+open_access: true
+licence: "CC BY"
+study_type: meta_analysis
+sample_size: 199
+population: "Adults, mostly endurance-trained, mean ages 22-39 (8 studies)"
+evidence: moderate
+evidence_reason: "Controlled studies that agree, but only eight, small and 2-8 weeks long."
+sports: [general, running]
+categories: [load, rest_recovery]
+recommended: false
+summary: >
+  Pooled studies that let morning heart rate variability decide when to train hard,
+  against a fixed plan. Endurance and VO2max did not clearly differ. The averages leaned
+  slightly towards HRV.
+why_recommended: >
+  Compares the two ways to plan directly.
+limits: >
+  The studies used their own HRV rules, mostly measured in the morning, not a watch
+  maker's own score. No injuries, illness, strength or climbing. The abstract shows a
+  gain in HRV itself from a subgroup only.
+claims:
+  - id: c1
+    text: "Letting morning heart rate variability (HRV) decide the hard days was not clearly better than a fixed plan for endurance performance or VO2max. The average leaned slightly towards HRV, so it is an option, not a must."
+    numbers: {endurance_effect: 0.2, low: -0.09, high: 0.48, studies: 8, participants: 199}
+    context: "From a meta-analysis of 8 small studies with 199 adults for 2 to 8 weeks; about HRV-guided training. The studies used their own rules, not the recovery or readiness score of a watch."
+    where: "Results 3.4.2, Figures 4 and 6; Conclusions"
+    categories: [load, rest_recovery]
+    supports_rules: []

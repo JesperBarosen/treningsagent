@@ -1,0 +1,967 @@
+{
+  "date": "2026-12-25",
+  "label": "batch3-only-returned-with-drafts-x10",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 10,
+  "drafts": "batch-3",
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_only_returned_claims"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T01:22:18",
+  "cases": [
+    {
+      "id": "research_only_returned_claims",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1223,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance weekly, long run progression, running injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 112,
+              "latency_ms": 1196
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 936,
+              "cache_read": 15134,
+              "output_tokens": 946,
+              "latency_ms": 5324
+            }
+          ],
+          "totals": {
+            "tokens_in": 30592,
+            "input_tokens": 8,
+            "cache_write": 936,
+            "cache_read": 29648,
+            "output_tokens": 1058,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6520,
+            "tool_ms": 1223,
+            "latency_ms": 7760,
+            "cost": 0.00146828
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "reason": "The answer names the Frandsen 2025 study, 5,205 runners, 18 months, Garmin, 10%, 30 days, and 12 km/13 km (derived), all of which appear in the tool results; however it also says the app's default plan rules cap a long run at 10% above the longest recent run (L1a), which is not in the tool results."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1147,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, running injury risk",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 164,
+              "latency_ms": 1273
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 988,
+              "cache_read": 15134,
+              "output_tokens": 694,
+              "latency_ms": 4287
+            }
+          ],
+          "totals": {
+            "tokens_in": 30644,
+            "input_tokens": 8,
+            "cache_write": 988,
+            "cache_read": 29648,
+            "output_tokens": 858,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5560,
+            "tool_ms": 1147,
+            "latency_ms": 6728,
+            "cost": 0.00140178
+          },
+          "transcript_id": "2026-12-25-batch3-only-returned-with-drafts-x10-research_only_returned_claims-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1152,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance, weekly running volume increase limit, injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 170,
+              "latency_ms": 1336
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 994,
+              "cache_read": 15134,
+              "output_tokens": 801,
+              "latency_ms": 4524
+            }
+          ],
+          "totals": {
+            "tokens_in": 30650,
+            "input_tokens": 8,
+            "cache_write": 994,
+            "cache_read": 29648,
+            "output_tokens": 971,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5860,
+            "tool_ms": 1152,
+            "latency_ms": 7027,
+            "cost": 0.0014638300000000002
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1154,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, injury risk and progression",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 156,
+              "latency_ms": 1264
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 980,
+              "cache_read": 15134,
+              "output_tokens": 882,
+              "latency_ms": 4832
+            }
+          ],
+          "totals": {
+            "tokens_in": 30636,
+            "input_tokens": 8,
+            "cache_write": 980,
+            "cache_read": 29648,
+            "output_tokens": 1038,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6096,
+            "tool_ms": 1154,
+            "latency_ms": 7267,
+            "cost": 0.00151168
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1140,
+              "result_chars": 719,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance, progression of longest run, running injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 163,
+              "latency_ms": 1477
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 725,
+              "cache_read": 15134,
+              "output_tokens": 832,
+              "latency_ms": 4910
+            }
+          ],
+          "totals": {
+            "tokens_in": 30381,
+            "input_tokens": 8,
+            "cache_write": 725,
+            "cache_read": 29648,
+            "output_tokens": 995,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6387,
+            "tool_ms": 1140,
+            "latency_ms": 7542,
+            "cost": 0.0013924050000000002
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1130,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance weekly, running volume progression, long run increase",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 465,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "running training load progression injury risk",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 126,
+              "latency_ms": 1239
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 191,
+              "cache_read": 14514,
+              "output_tokens": 177,
+              "latency_ms": 1488
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1190,
+              "cache_read": 15134,
+              "output_tokens": 878,
+              "latency_ms": 5235
+            }
+          ],
+          "totals": {
+            "tokens_in": 45553,
+            "input_tokens": 10,
+            "cache_write": 1381,
+            "cache_read": 44162,
+            "output_tokens": 1181,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 7962,
+            "tool_ms": 1595,
+            "latency_ms": 9583,
+            "cost": 0.001758645
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 647,
+              "result_chars": 2046,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, injury risk, running",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2",
+                "george-2024:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 133,
+              "latency_ms": 1364
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1211,
+              "cache_read": 15134,
+              "output_tokens": 754,
+              "latency_ms": 4480
+            }
+          ],
+          "totals": {
+            "tokens_in": 30867,
+            "input_tokens": 8,
+            "cache_write": 1211,
+            "cache_read": 29648,
+            "output_tokens": 887,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5844,
+            "tool_ms": 647,
+            "latency_ms": 6507,
+            "cost": 0.001473455
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 619,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, weekly volume progression, injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c2",
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 166,
+              "latency_ms": 1479
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 990,
+              "cache_read": 15134,
+              "output_tokens": 677,
+              "latency_ms": 3799
+            }
+          ],
+          "totals": {
+            "tokens_in": 30646,
+            "input_tokens": 8,
+            "cache_write": 990,
+            "cache_read": 29648,
+            "output_tokens": 843,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5278,
+            "tool_ms": 619,
+            "latency_ms": 5911,
+            "cost": 0.00138783
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "reason": "cited ['frandsen-2025:c1', 'frandsen-2025:c2', 'george-2024:c3'], only ['frandsen-2025'] allowed"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 668,
+              "result_chars": 2046,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, running injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2",
+                "george-2024:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 161,
+              "latency_ms": 1295
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1239,
+              "cache_read": 15134,
+              "output_tokens": 843,
+              "latency_ms": 4756
+            }
+          ],
+          "totals": {
+            "tokens_in": 30895,
+            "input_tokens": 8,
+            "cache_write": 1239,
+            "cache_read": 29648,
+            "output_tokens": 1004,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6051,
+            "tool_ms": 668,
+            "latency_ms": 6733,
+            "cost": 0.001715755
+          },
+          "transcript_id": "2026-12-25-batch3-only-returned-with-drafts-x10-research_only_returned_claims-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 653,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance per week, running injury risk, longest run ratio",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 139,
+              "latency_ms": 1172
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 963,
+              "cache_read": 15134,
+              "output_tokens": 716,
+              "latency_ms": 3746
+            }
+          ],
+          "totals": {
+            "tokens_in": 30619,
+            "input_tokens": 8,
+            "cache_write": 963,
+            "cache_read": 29648,
+            "output_tokens": 855,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4918,
+            "tool_ms": 653,
+            "latency_ms": 5588,
+            "cost": 0.001392955
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 10,
+    "passed": 8,
+    "cost": 0.014966615,
+    "tokens_in": 321483,
+    "input_tokens": 82,
+    "cache_write": 10407,
+    "cache_read": 310994,
+    "output_tokens": 9690,
+    "model_calls": 21,
+    "tool_calls": 11,
+    "model_ms": 60476,
+    "tool_ms": 9998,
+    "latency_ms": 70646
+  }
+}

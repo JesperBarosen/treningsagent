@@ -1,6 +1,6 @@
 // E2 (docs/sessions/okt-8.md): the bars choose the week whose days show, and
 // every action still calls what it called before.
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Plan, PlannedSession, PlanProposal } from "@/lib/api";
@@ -151,6 +151,9 @@ describe("a proposed plan", () => {
     expect(peekPreview()).not.toBeNull();
     expect(takeSettledProposal()).toBeNull();
     expect(api.createPlan).not.toHaveBeenCalled();
+    // The next page brings the message field. Its focus ends the search, which would outlive the test.
+    render(<textarea id="message" aria-label="Message" />);
+    await waitFor(() => expect(screen.getByLabelText("Message")).toHaveFocus());
   });
 
   it("can be read in full: every week, and a session's whole target, with nothing to log", async () => {

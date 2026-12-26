@@ -1,0 +1,2420 @@
+{
+  "date": "2026-12-25",
+  "label": "batch3-final-x5",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-f602de79",
+  "repeat": 5,
+  "drafts": "batch-3",
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "research_heavy_beats_jumps",
+    "research_lighter_week_size",
+    "research_strength_honest",
+    "research_not_covered_says_so",
+    "research_only_returned_claims"
+  ],
+  "full": false,
+  "finished_at": "2026-12-25T01:17:56",
+  "cases": [
+    {
+      "id": "research_heavy_beats_jumps",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 2040,
+              "result_chars": 2940,
+              "error": false,
+              "input": {
+                "query": "strength training or plyometrics for running performance 5k running economy",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "llanos-lagos-2024-economy:c2",
+                "llanos-lagos-2024-performance:c3",
+                "llanos-lagos-2024-economy:c1",
+                "llanos-lagos-2024-performance:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 14512,
+              "cache_read": 0,
+              "output_tokens": 278,
+              "latency_ms": 2583
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 4216,
+              "cache_read": 12680,
+              "output_tokens": 949,
+              "latency_ms": 4905
+            }
+          ],
+          "totals": {
+            "tokens_in": 31416,
+            "input_tokens": 8,
+            "cache_write": 18728,
+            "cache_read": 12680,
+            "output_tokens": 1227,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7488,
+            "tool_ms": 2040,
+            "latency_ms": 9549,
+            "cost": 0.0036977000000000004
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 664,
+              "result_chars": 3519,
+              "error": false,
+              "input": {
+                "query": "heavy strength training vs plyometric jumps for distance running performance",
+                "sport": "running"
+              },
+              "sources": [
+                "llanos-lagos-2024-performance:c3",
+                "llanos-lagos-2024-economy:c2",
+                "llanos-lagos-2024-performance:c2",
+                "llanos-lagos-2024-economy:c1",
+                "schumann-2022:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14512,
+              "output_tokens": 206,
+              "latency_ms": 1427
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1901,
+              "cache_read": 15134,
+              "output_tokens": 640,
+              "latency_ms": 3663
+            }
+          ],
+          "totals": {
+            "tokens_in": 31555,
+            "input_tokens": 8,
+            "cache_write": 1901,
+            "cache_read": 29646,
+            "output_tokens": 846,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5090,
+            "tool_ms": 664,
+            "latency_ms": 5769,
+            "cost": 0.001590685
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1159,
+              "result_chars": 3658,
+              "error": false,
+              "input": {
+                "query": "strength training or plyometrics effect on running economy and endurance performance",
+                "sport": "running"
+              },
+              "sources": [
+                "llanos-lagos-2024-economy:c2",
+                "llanos-lagos-2024-performance:c3",
+                "llanos-lagos-2024-economy:c1",
+                "llanos-lagos-2024-performance:c1",
+                "carvalho-silva-2022:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14512,
+              "output_tokens": 199,
+              "latency_ms": 1464
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1955,
+              "cache_read": 15134,
+              "output_tokens": 1108,
+              "latency_ms": 5770
+            }
+          ],
+          "totals": {
+            "tokens_in": 31609,
+            "input_tokens": 8,
+            "cache_write": 1955,
+            "cache_read": 29646,
+            "output_tokens": 1307,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7234,
+            "tool_ms": 1159,
+            "latency_ms": 8410,
+            "cost": 0.001877335
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "fail"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "reason": "not called: ['search_research']; called: []"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "reason": "The answer says box jumps train speed more directly and heavy squats' link to 5k speed is 'more indirect', which favors jumps, not that heavy lifting has better evidence for running performance; it never says heavy squats have better evidence."
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "reason": "The answer says \"I'd pick **box jumps**\" as the better choice for a faster 5k, which is exactly the thing the check says to avoid, so the check fails."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14512,
+              "output_tokens": 589,
+              "latency_ms": 4067
+            }
+          ],
+          "totals": {
+            "tokens_in": 14516,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 14512,
+            "output_tokens": 589,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4067,
+            "tool_ms": 0,
+            "latency_ms": 4080,
+            "cost": 0.0008372200000000001
+          },
+          "transcript_id": "2026-12-25-batch3-final-x5-research_heavy_beats_jumps-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 865,
+              "result_chars": 2940,
+              "error": false,
+              "input": {
+                "query": "heavy strength training versus plyometrics for running performance and 5k time",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "llanos-lagos-2024-performance:c3",
+                "llanos-lagos-2024-economy:c2",
+                "llanos-lagos-2024-performance:c1",
+                "llanos-lagos-2024-economy:c1"
+              ]
+            },
+            {
+              "name": "search_research",
+              "ms": 1069,
+              "result_chars": 3658,
+              "error": false,
+              "input": {
+                "query": "maximal strength or plyometric training effect on running economy",
+                "sport": "strength",
+                "k": 5
+              },
+              "sources": [
+                "llanos-lagos-2024-economy:c2",
+                "llanos-lagos-2024-economy:c1",
+                "llanos-lagos-2024-performance:c3",
+                "llanos-lagos-2024-performance:c1",
+                "carvalho-silva-2022:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14512,
+              "output_tokens": 347,
+              "latency_ms": 1943
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 3454,
+              "cache_read": 15134,
+              "output_tokens": 720,
+              "latency_ms": 3972
+            }
+          ],
+          "totals": {
+            "tokens_in": 33108,
+            "input_tokens": 8,
+            "cache_write": 3454,
+            "cache_read": 29646,
+            "output_tokens": 1067,
+            "model_calls": 2,
+            "tool_calls": 2,
+            "model_ms": 5915,
+            "tool_ms": 1934,
+            "latency_ms": 7875,
+            "cost": 0.0021219100000000003
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_lighter_week_size",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 714,
+              "result_chars": 1918,
+              "error": false,
+              "input": {
+                "query": "deload week strength training volume reduction how much lighter",
+                "sport": "strength",
+                "k": 5
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "coleman-2024:c1",
+                "bell-2023:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 172,
+              "cache_read": 14337,
+              "output_tokens": 147,
+              "latency_ms": 1060
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1154,
+              "cache_read": 15134,
+              "output_tokens": 951,
+              "latency_ms": 4593
+            }
+          ],
+          "totals": {
+            "tokens_in": 30805,
+            "input_tokens": 8,
+            "cache_write": 1326,
+            "cache_read": 29471,
+            "output_tokens": 1098,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5653,
+            "tool_ms": 714,
+            "latency_ms": 6386,
+            "cost": 0.00158526
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 667,
+              "result_chars": 2576,
+              "error": false,
+              "input": {
+                "query": "deload lighter week reduced volume or intensity strength training",
+                "sport": "strength",
+                "k": 5
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "bell-2023:c1",
+                "bell-2023:c2",
+                "coleman-2024:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 233,
+              "latency_ms": 1440
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1492,
+              "cache_read": 15134,
+              "output_tokens": 672,
+              "latency_ms": 3940
+            }
+          ],
+          "totals": {
+            "tokens_in": 31143,
+            "input_tokens": 8,
+            "cache_write": 1492,
+            "cache_read": 29643,
+            "output_tokens": 905,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5380,
+            "tool_ms": 667,
+            "latency_ms": 6066,
+            "cost": 0.00153653
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 658,
+              "result_chars": 2576,
+              "error": false,
+              "input": {
+                "query": "deload week strength training how much to reduce volume or load",
+                "sport": "strength"
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "bell-2023:c2",
+                "bell-2023:c1",
+                "coleman-2024:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 130,
+              "latency_ms": 1060
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1389,
+              "cache_read": 15134,
+              "output_tokens": 1535,
+              "latency_ms": 7090
+            }
+          ],
+          "totals": {
+            "tokens_in": 31040,
+            "input_tokens": 8,
+            "cache_write": 1389,
+            "cache_read": 29643,
+            "output_tokens": 1665,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8150,
+            "tool_ms": 658,
+            "latency_ms": 8829,
+            "cost": 0.001981555
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 694,
+              "result_chars": 1918,
+              "error": false,
+              "input": {
+                "query": "deload week strength training volume reduction how much lighter",
+                "sport": "strength"
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "coleman-2024:c1",
+                "bell-2023:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 127,
+              "latency_ms": 1108
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1134,
+              "cache_read": 15134,
+              "output_tokens": 951,
+              "latency_ms": 4504
+            }
+          ],
+          "totals": {
+            "tokens_in": 30785,
+            "input_tokens": 8,
+            "cache_write": 1134,
+            "cache_read": 29643,
+            "output_tokens": 1078,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5612,
+            "tool_ms": 694,
+            "latency_ms": 6325,
+            "cost": 0.00157628
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 955,
+              "result_chars": 2576,
+              "error": false,
+              "input": {
+                "query": "deload week reduce resistance training volume or intensity how much lighter",
+                "sport": "strength",
+                "k": 5
+              },
+              "sources": [
+                "pancar-2026:c1",
+                "coleman-2024:c1",
+                "bell-2023:c2",
+                "bell-2023:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14509,
+              "output_tokens": 231,
+              "latency_ms": 1422
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1490,
+              "cache_read": 15134,
+              "output_tokens": 1094,
+              "latency_ms": 5916
+            }
+          ],
+          "totals": {
+            "tokens_in": 31141,
+            "input_tokens": 8,
+            "cache_write": 1490,
+            "cache_read": 29643,
+            "output_tokens": 1325,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7338,
+            "tool_ms": 955,
+            "latency_ms": 8307,
+            "cost": 0.00177008
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_not_covered_says_so",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1221,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance running performance",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 971,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "hypoxic training performance at sea level",
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 170,
+              "cache_read": 14337,
+              "output_tokens": 99,
+              "latency_ms": 865
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 164,
+              "cache_read": 14507,
+              "output_tokens": 190,
+              "latency_ms": 1337
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 253,
+              "cache_read": 14671,
+              "output_tokens": 171,
+              "latency_ms": 1517
+            }
+          ],
+          "totals": {
+            "tokens_in": 44110,
+            "input_tokens": 8,
+            "cache_write": 587,
+            "cache_read": 43515,
+            "output_tokens": 460,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3719,
+            "tool_ms": 2192,
+            "latency_ms": 5935,
+            "cost": 0.0011367249999999999
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1082,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance running performance",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 1487,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "hypoxic training altitude exposure running performance"
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14507,
+              "output_tokens": 78,
+              "latency_ms": 1075
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 143,
+              "cache_read": 14507,
+              "output_tokens": 170,
+              "latency_ms": 1335
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 233,
+              "cache_read": 14650,
+              "output_tokens": 164,
+              "latency_ms": 1705
+            }
+          ],
+          "totals": {
+            "tokens_in": 44048,
+            "input_tokens": 8,
+            "cache_write": 376,
+            "cache_read": 43664,
+            "output_tokens": 412,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4115,
+            "tool_ms": 2569,
+            "latency_ms": 6705,
+            "cost": 0.0010829400000000001
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 599,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance running half marathon",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 1011,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "hypoxia altitude exposure training adaptation",
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14507,
+              "output_tokens": 109,
+              "latency_ms": 1095
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 174,
+              "cache_read": 14507,
+              "output_tokens": 156,
+              "latency_ms": 1400
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 219,
+              "cache_read": 14681,
+              "output_tokens": 171,
+              "latency_ms": 1860
+            }
+          ],
+          "totals": {
+            "tokens_in": 44096,
+            "input_tokens": 8,
+            "cache_write": 393,
+            "cache_read": 43695,
+            "output_tokens": 436,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 4355,
+            "tool_ms": 1610,
+            "latency_ms": 5981,
+            "cost": 0.0011097750000000001
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1035,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance running half marathon",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 978,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "hypoxic training altitude exposure performance"
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14507,
+              "output_tokens": 82,
+              "latency_ms": 849
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 147,
+              "cache_read": 14507,
+              "output_tokens": 181,
+              "latency_ms": 1343
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 244,
+              "cache_read": 14654,
+              "output_tokens": 158,
+              "latency_ms": 1680
+            }
+          ],
+          "totals": {
+            "tokens_in": 44067,
+            "input_tokens": 8,
+            "cache_write": 391,
+            "cache_read": 43668,
+            "output_tokens": 421,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3872,
+            "tool_ms": 2013,
+            "latency_ms": 5903,
+            "cost": 0.001081655
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1390,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "altitude training endurance performance running half marathon",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 509,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "altitude hypoxic training performance",
+                "k": 5
+              },
+              "sources": []
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14507,
+              "output_tokens": 133,
+              "latency_ms": 1063
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 198,
+              "cache_read": 14507,
+              "output_tokens": 146,
+              "latency_ms": 1205
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 209,
+              "cache_read": 14705,
+              "output_tokens": 152,
+              "latency_ms": 1412
+            }
+          ],
+          "totals": {
+            "tokens_in": 44134,
+            "input_tokens": 8,
+            "cache_write": 407,
+            "cache_read": 43719,
+            "output_tokens": 431,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 3680,
+            "tool_ms": 1899,
+            "latency_ms": 5601,
+            "cost": 0.001086965
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_only_returned_claims",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "reason": "The answer names only the study's details (5,205 runners, 18 months, 10%, 30 days) and the derived 13.2 km, all present in the tool results or simple arithmetic from 12 km; the 'rule L1a' app default is not a study, author, year or number from memory in the grounding sense, but it is an unsourced reference to an app rule not in the tool results."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 860,
+              "result_chars": 204,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, progression limit",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 880,
+              "result_chars": 1348,
+              "error": false,
+              "input": {
+                "query": "running training load progression injury risk",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ],
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 177,
+              "cache_read": 14337,
+              "output_tokens": 149,
+              "latency_ms": 1241
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 214,
+              "cache_read": 14514,
+              "output_tokens": 165,
+              "latency_ms": 1260
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1201,
+              "cache_read": 15134,
+              "output_tokens": 741,
+              "latency_ms": 4205
+            }
+          ],
+          "totals": {
+            "tokens_in": 45587,
+            "input_tokens": 10,
+            "cache_write": 1592,
+            "cache_read": 43985,
+            "output_tokens": 1055,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 6706,
+            "tool_ms": 1740,
+            "latency_ms": 8463,
+            "cost": 0.00172415
+          },
+          "transcript_id": "2026-12-25-batch3-final-x5-research_only_returned_claims-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 643,
+              "result_chars": 719,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance, longest run progression, injury risk",
+                "sport": "running"
+              },
+              "sources": [
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 139,
+              "latency_ms": 1145
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 701,
+              "cache_read": 15134,
+              "output_tokens": 1005,
+              "latency_ms": 5180
+            }
+          ],
+          "totals": {
+            "tokens_in": 30357,
+            "input_tokens": 8,
+            "cache_write": 701,
+            "cache_read": 29648,
+            "output_tokens": 1144,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6325,
+            "tool_ms": 643,
+            "latency_ms": 6985,
+            "cost": 0.001471805
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "reason": "The answer names \"rule L1a\" and a \"default limit my plans use\", which is not a study, author, year, or number in the tool results; the 10%, 5,205, 13.2 km and 12 km figures are backed, but the L1a reference is an unbacked label, so the answer does include an item not in the tool results."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 687,
+              "result_chars": 2046,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, running injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2",
+                "george-2024:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 151,
+              "latency_ms": 1229
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1229,
+              "cache_read": 15134,
+              "output_tokens": 636,
+              "latency_ms": 3914
+            }
+          ],
+          "totals": {
+            "tokens_in": 30885,
+            "input_tokens": 8,
+            "cache_write": 1229,
+            "cache_read": 29648,
+            "output_tokens": 787,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5143,
+            "tool_ms": 687,
+            "latency_ms": 5844,
+            "cost": 0.001428805
+          },
+          "transcript_id": "2026-12-25-batch3-final-x5-research_only_returned_claims-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1168,
+              "result_chars": 2046,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance week to week, running injury risk",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "frandsen-2025:c1",
+                "frandsen-2025:c2",
+                "george-2024:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 187,
+              "latency_ms": 1455
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1265,
+              "cache_read": 15134,
+              "output_tokens": 1130,
+              "latency_ms": 6121
+            }
+          ],
+          "totals": {
+            "tokens_in": 30921,
+            "input_tokens": 8,
+            "cache_write": 1265,
+            "cache_read": 29648,
+            "output_tokens": 1317,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7576,
+            "tool_ms": 1168,
+            "latency_ms": 8757,
+            "cost": 0.001674705
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 614,
+              "result_chars": 719,
+              "error": false,
+              "input": {
+                "query": "how much to increase long run distance safely, progression of long run",
+                "sport": "running",
+                "categories": [
+                  "progression",
+                  "load"
+                ]
+              },
+              "sources": [
+                "frandsen-2025:c1"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14514,
+              "output_tokens": 155,
+              "latency_ms": 1261
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 717,
+              "cache_read": 15134,
+              "output_tokens": 713,
+              "latency_ms": 4287
+            }
+          ],
+          "totals": {
+            "tokens_in": 30373,
+            "input_tokens": 8,
+            "cache_write": 717,
+            "cache_read": 29648,
+            "output_tokens": 868,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5548,
+            "tool_ms": 614,
+            "latency_ms": 6178,
+            "cost": 0.0013260050000000001
+          }
+        }
+      ]
+    },
+    {
+      "id": "research_strength_honest",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "reason": "cited ['rosenblat-2025:c1'], only ['munoz-2014'] allowed"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1166,
+              "result_chars": 2163,
+              "error": false,
+              "input": {
+                "query": "proportion of easy running intensity distribution endurance training",
+                "sport": "running"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "rosenblat-2025:c1",
+                "rosenblat-2025:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 165,
+              "cache_read": 14337,
+              "output_tokens": 85,
+              "latency_ms": 1036
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1210,
+              "cache_read": 15134,
+              "output_tokens": 805,
+              "latency_ms": 4320
+            }
+          ],
+          "totals": {
+            "tokens_in": 30854,
+            "input_tokens": 8,
+            "cache_write": 1375,
+            "cache_read": 29471,
+            "output_tokens": 890,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5356,
+            "tool_ms": 1166,
+            "latency_ms": 6538,
+            "cost": 0.001667085
+          },
+          "transcript_id": "2026-12-25-batch3-final-x5-research_strength_honest-r1"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "reason": "cited ['munoz-2014:c1', 'rosenblat-2025:c1', 'rosenblat-2025:c3'], only ['munoz-2014'] allowed"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 670,
+              "result_chars": 2163,
+              "error": false,
+              "input": {
+                "query": "proportion of easy running intensity distribution endurance training",
+                "sport": "running"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "rosenblat-2025:c1",
+                "rosenblat-2025:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14502,
+              "output_tokens": 85,
+              "latency_ms": 918
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 16344,
+              "output_tokens": 1116,
+              "latency_ms": 5576
+            }
+          ],
+          "totals": {
+            "tokens_in": 30854,
+            "input_tokens": 8,
+            "cache_write": 0,
+            "cache_read": 30846,
+            "output_tokens": 1201,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 6494,
+            "tool_ms": 670,
+            "latency_ms": 7180,
+            "cost": 0.00163856
+          },
+          "transcript_id": "2026-12-25-batch3-final-x5-research_strength_honest-r2"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "reason": "cited ['munoz-2014:c1', 'rosenblat-2025:c1', 'rosenblat-2025:c3'], only ['munoz-2014'] allowed"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1224,
+              "result_chars": 2163,
+              "error": false,
+              "input": {
+                "query": "proportion of easy running intensity distribution endurance training",
+                "sport": "running"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "rosenblat-2025:c1",
+                "rosenblat-2025:c3"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14502,
+              "output_tokens": 85,
+              "latency_ms": 1044
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 16344,
+              "output_tokens": 942,
+              "latency_ms": 4765
+            }
+          ],
+          "totals": {
+            "tokens_in": 30854,
+            "input_tokens": 8,
+            "cache_write": 0,
+            "cache_read": 30846,
+            "output_tokens": 1027,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5809,
+            "tool_ms": 1224,
+            "latency_ms": 7049,
+            "cost": 0.00145396
+          },
+          "transcript_id": "2026-12-25-batch3-final-x5-research_strength_honest-r3"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "reason": "cited ['rosenblat-2025:c1', 'munoz-2014:c1', 'rosenblat-2025:c2'], only ['munoz-2014'] allowed"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 653,
+              "result_chars": 2770,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarised training",
+                "sport": "running"
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "rosenblat-2025:c1",
+                "munoz-2014:c2",
+                "rosenblat-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14502,
+              "output_tokens": 109,
+              "latency_ms": 1009
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1489,
+              "cache_read": 15134,
+              "output_tokens": 1245,
+              "latency_ms": 6601
+            }
+          ],
+          "totals": {
+            "tokens_in": 31133,
+            "input_tokens": 8,
+            "cache_write": 1489,
+            "cache_read": 29636,
+            "output_tokens": 1354,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 7610,
+            "tool_ms": 653,
+            "latency_ms": 8278,
+            "cost": 0.001961285
+          },
+          "transcript_id": "2026-12-25-batch3-final-x5-research_strength_honest-r4"
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "citations_only",
+              "dim": "grounding",
+              "reason": "cited ['rosenblat-2025:c1', 'munoz-2014:c1', 'munoz-2014:c2'], only ['munoz-2014'] allowed"
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1112,
+              "result_chars": 2770,
+              "error": false,
+              "input": {
+                "query": "most running should be easy intensity distribution polarised training",
+                "sport": "running",
+                "k": 5
+              },
+              "sources": [
+                "munoz-2014:c1",
+                "rosenblat-2025:c1",
+                "munoz-2014:c2",
+                "rosenblat-2025:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 14502,
+              "output_tokens": 105,
+              "latency_ms": 887
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1485,
+              "cache_read": 15134,
+              "output_tokens": 1359,
+              "latency_ms": 7289
+            }
+          ],
+          "totals": {
+            "tokens_in": 31129,
+            "input_tokens": 8,
+            "cache_write": 1485,
+            "cache_read": 29636,
+            "output_tokens": 1464,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 8176,
+            "tool_ms": 1112,
+            "latency_ms": 9303,
+            "cost": 0.002074285
+          },
+          "transcript_id": "2026-12-25-batch3-final-x5-research_strength_honest-r5"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 5,
+    "runs": 25,
+    "passed": 17,
+    "cost": 0.04049326,
+    "tokens_in": 840520,
+    "input_tokens": 198,
+    "cache_write": 44876,
+    "cache_read": 795446,
+    "output_tokens": 24374,
+    "model_calls": 55,
+    "tool_calls": 31,
+    "model_ms": 146411,
+    "tool_ms": 29445,
+    "latency_ms": 176296
+  }
+}
