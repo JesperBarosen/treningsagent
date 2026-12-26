@@ -6,7 +6,9 @@ import { EntryPage } from "@/components/entry-page";
 import { FIELD, LABEL } from "@/components/field";
 import { Button } from "@/components/states";
 import { forgetLiveOwner } from "@/lib/live-session";
+import { forgetHandOffs } from "@/lib/end-session";
 import { noteSessionEnd } from "@/lib/session-end";
+import { hasSession } from "@/lib/supabase/session-cookie";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 type Method = "link" | "password";
@@ -55,6 +57,8 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
   useEffect(() => {
     forgetLiveOwner();
     noteSessionEnd();
+    // Not when only the check of a good session failed: that user comes back to their draft.
+    if (!hasSession()) forgetHandOffs();
   }, []);
 
   async function sendLink(address: string) {

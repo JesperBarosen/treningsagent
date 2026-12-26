@@ -27,6 +27,16 @@ beforeEach(() => {
 });
 
 describe("SignInForm", () => {
+  it("drops what the last visit handed to a page, unless its session is still here", () => {
+    sessionStorage.setItem("treningsagent.reviewDraft", "private");
+    document.cookie = "sb-localhost-auth-token.0=x";
+    render(<SignInForm />).unmount();
+    expect(sessionStorage.getItem("treningsagent.reviewDraft")).toBe("private");
+    document.cookie = "sb-localhost-auth-token.0=; max-age=0"; // ended from another device
+    render(<SignInForm />);
+    expect(sessionStorage.getItem("treningsagent.reviewDraft")).toBeNull();
+  });
+
   async function submit(email = "me@example.com") {
     render(<SignInForm />);
     await userEvent.click(screen.getByRole("button", { name: "Use an email link" }));
