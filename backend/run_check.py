@@ -79,16 +79,18 @@ def _day_of(found: re.Match, after: str, today: date) -> date | None:
     return day
 
 
-def _parts_km(text: str) -> list[float]:
-    """The distances in a list line that can be a part of its run: "2 km easy, then 8 km steady" is no run of 2 km."""
-    return [_num(m[2] or m[1]) for m in _KM.finditer(text) if text[max(m.start() - 1, 0)] != _AS_USUAL and not _NOT_THIS_RUN.search(text[max(m.start() - 45, 0):m.start()])]
+def _next_parts(line: str) -> list[float]:
+    """The distances after "then" or "and" in a list line about one run: "2 km easy, then 8 km steady" is no run of 2 km."""
+    if _OR.search(line) or len(_DAY.findall(line)) != 1:
+        return []
+    return [_num(m[2] or m[1]) for m in _KM.finditer(line)
+            if _JOINED.search(line[:m.start()]) and not _OTHER.search(re.split(r"[.;,]", line[m.end():])[0])]
 
 
-def _km(text: str, pace: float | None, at: int = 0, whole: bool = False) -> float | None:
-    """The distance nearest to `at` (where the day stands), or the first minutes at the usual pace when it is about a run.
-    `whole`: the text is a list line about one run, so its longest part counts."""
+def _km(text: str, pace: float | None, at: int = 0) -> float | None:
+    """The distance nearest to `at` (where the day stands), or the first minutes at the usual pace when it is about a run."""
     if found := min(_KM.finditer(text), key=lambda m: min(abs(m.start() - at), abs(m.end() - at)), default=None):
-        return max([_num(found[2] or found[1]), *(_parts_km(text) if whole else ())])
+        return _num(found[2] or found[1])
     if pace and _RUN.search(text) and not _OTHER.search(text) and (first := _MIN.findall(text)):
         return _num(first[0][1] or first[0][0]) / pace
     return None
@@ -126,8 +128,6 @@ def suggested(reply: str, today: date, pace: float | None = None, usual: float |
                 by_name = day and not (m["today"] or m["tomorrow"] or m["overmorrow"] or _DATE.match(after) or _DATE_US.match(after))
                 days.append((m, dated.get(day.weekday(), day) if by_name else day))
             if not days and (got or not (a_session and here)):
-                if got and a_session and not any(p.search(sentence) for p in (_NO_ADVICE, _PAST, _SUM, _OTHER, _OR, _LIMIT)):
-                    out[-1]["km"] = max([out[-1]["km"], *_parts_km(sentence)])  # the next part of the same run
                 continue
             km_at = _KM.search(sentence)
             if _NO_ADVICE.search(sentence) or _PAST.search(sentence[:km_at.start()] if km_at else sentence) or (len(days) != 1 and _SUM.search(sentence)) or (
@@ -150,7 +150,9 @@ def suggested(reply: str, today: date, pace: float | None = None, usual: float |
                 parts = [(day, sentence) for _, day in days] or [(here, sentence)]
                 at = days[0][0].end() if len(days) == 1 else 0
             for day, part in parts:
-                km = _km(part, pace, at, whole=a_session and len(days) == 1 and not _OR.search(sentence))
+                km = _km(part, pace, at)
+                if km and a_session:
+                    km = max([km, *_next_parts(line)])
                 if day and km:
                     if next_week and not (day in dated.values() or re.search(r"\b(?:today|tonight|tomorrow|i dag|i kveld|i morgen|i overmorgen)\b", part, re.I)) and day < today + timedelta(days=7 - today.weekday()):
                         day += timedelta(days=7)
@@ -211,10 +213,10 @@ def one_too_many(reply: str, store, today: date) -> dict | None:
 
 
 _USUAL = re.compile(r"\b(?:your|the|din|den) (?:usual|normal|vanlige?) (?:distance|length|run|løpetur\w*|lengde\w*|distanse\w*|tur\w*)\b(?! (?:is|was|of|on|er|var|på))", re.I)
-_AS_USUAL = "~"  # before the km that stand for "your usual distance"
+_AS_USUAL = "\x00"  # before the km that stand for "your usual distance"
 # "Half your usual distance", "shorter than your usual run": no number of its own.
 _LESS = re.compile(r"(?:\b(?:(?:shorter|less|easier|slower|kortere|mindre|roligere) (?:than|enn)|(?:half|thirds?|quarters?|part|halvparten|del)(?: (?:of|av))?|under|below|halve)|(?:%|percent|prosent) (?:of|av))\s*$", re.I)
-_NOT_THIS_RUN = re.compile(r"\b(?:longest|lengste|weeks?|uk[ae]n?|total\w*|brings?|leav\w*|left|remain\w*|igjen|rest|than|enn|usual|vanlig\w*|recent|last|previous|forrige|siste?|instead)\b[^.;]*$", re.I)
+_JOINED = re.compile(r"\b(?:then|and|plus|followed by|deretter|så|og)\s+(?:[^\s.;]+\s+){0,2}[~≈(]?$", re.I)
 _SAME = re.compile(rf"({_NUMBER} ?km),? (?:or|eller) (?:about |around |roughly |ca\.? |rundt |omtrent )?{_NUMBER}(?: ?(?:-|–|to|til) ?{_NUMBER})? ?min\w*", re.I)  # "8 km or 46 minutes": one run
 _REPS = re.compile(rf"(\d{{1,2}}) ?(?:x|×|ganger|times) ?({_NUMBER})(?: ?(?:-|–|to|til) ?({_NUMBER}))? ?min\w*(?:(?:(?!\b(?:then|and|deretter|så|og)\b)[^.;]){{0,40}}?\b({_NUMBER})(?: ?(?:-|–) ?({_NUMBER}))? ?min\w* (?:\w+ ){{0,2}}?"
                    r"(?:jog\w*|rest|walk\w*|recover\w*|between|pause\w*|hvile?|gange|mellom))?", re.I)

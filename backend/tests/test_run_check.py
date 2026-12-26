@@ -155,7 +155,9 @@ def test_less_than_the_usual_run_is_not_the_usual_run():
     ("- **Sunday:** 2 km easy, then 8 km steady.", 8), ("- **Sunday:** 2 km easy. Then 8 km steady.", 8), ("- **Sunday:** 2 km easy and 8 km steady.", 8),
     ("- **Sunday:** 4 km easy, well under your longest run of 12 km.", 4), ("- **Sunday:** 4 km easy. That brings the week to 15 km.", 4),
     ("- **Sunday:** 4 km easy, which leaves 8 km for the rest of next week.", 4), ("- **Sunday:** 4 km easy. Your usual run is 10 km.", 4),
-    ("- **Sunday:** 4 km easy. Then a 6 km walk.", 4), ("- **Sunday:** 4 km easy. Keep the pace of your usual run.", 4)])
+    ("- **Sunday:** 4 km easy. Then a 6 km walk.", 4), ("- **Sunday:** 4 km easy. Keep the pace of your usual run.", 4),
+    ("- **Sunday:** 4 km easy. That makes 22 km for the week.", 4), ("- **Sunday:** 4 km easy. You have 18 km in the past 7 days.", 4),
+    ("- **Sunday:** 2 km easy, then ~8 km steady.", 8), ("- **Søndag:** 2 km rolig, deretter 8 km jevnt.", 8), ("- **Sunday:** 4 km easy, then 5 km of walking.", 4)])
 def test_a_line_holds_the_whole_run_and_not_only_its_warm_up(said, km):
     assert [s["km"] for s in run_check.suggested(said, SATURDAY, 6, 10)] == [km]
 
