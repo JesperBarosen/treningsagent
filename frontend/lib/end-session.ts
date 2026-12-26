@@ -1,0 +1,28 @@
+// The one way a visit ends on this device: Sign out, and a 401 from the API. It must
+// also work with no network: supabase-js keeps the session when it can't reach the server.
+
+import { clearSavedChats } from "./chat-storage";
+import { noteSessionEnd } from "./session-end";
+import { supabaseBrowser } from "./supabase/client";
+import { clearSessionCookies } from "./supabase/session-cookie";
+
+/** How long the server gets to end the session. */
+export const SERVER_WAIT_MS = 3000;
+
+/** Ends the session on the server when it answers in time ("global": on every device),
+ *  and on this device always. The caller then leaves with a full page load. */
+export async function endSession(scope: "global" | "local"): Promise<void> {
+  clearSavedChats(); // the next person on this browser must not see this chat
+  const { auth } = supabaseBrowser();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, SERVER_WAIT_MS);
+  });
+  await Promise.race([auth.signOut({ scope }).catch(() => {}), late]);
+  clearTimeout(timer);
+  clearSessionCookies();
+  // With the cookies gone this sends nothing. It stops a refresh that is on its way
+  // from saving the session again.
+  if (scope === "global") void auth.signOut({ scope: "local" }).catch(() => {});
+  noteSessionEnd();
+}

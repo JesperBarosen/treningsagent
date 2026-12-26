@@ -4,13 +4,13 @@
 import { localStore } from "./demo/storage";
 import { hasSession } from "./supabase/session-cookie";
 
-const KEY = "treningsagent.session-ended";
+export const SESSION_ENDED_KEY = "treningsagent.session-ended";
 
 /** Someone signed out here, the API ended their session, or it ended by itself and
  *  they were sent to the sign-in page. */
 export function noteSessionEnd(): void {
   try {
-    localStore().setItem(KEY, String(Date.now()));
+    localStore().setItem(SESSION_ENDED_KEY, String(Date.now()));
   } catch {
     // No storage: the missing cookie still tells it, until someone else signs in.
   }
@@ -21,7 +21,7 @@ export function noteSessionEnd(): void {
 export function isFromEndedSession(): boolean {
   if (!hasSession()) return true;
   try {
-    return Number(localStore().getItem(KEY)) > performance.timeOrigin;
+    return Number(localStore().getItem(SESSION_ENDED_KEY)) > performance.timeOrigin;
   } catch {
     return false;
   }

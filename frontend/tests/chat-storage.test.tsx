@@ -149,7 +149,8 @@ describe("a page the browser kept", () => {
   it("loads anew after a 401, also when someone else has signed in since", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
     await expect(getSessions(7)).rejects.toMatchObject({ status: 401 });
-    expect(document.cookie).toContain(COOKIE);
+    expect(document.cookie).not.toContain(COOKIE);
+    document.cookie = `${COOKIE}=x`; // someone else signs in
     comesBack();
     expect(reload).toHaveBeenCalledTimes(1);
   });
