@@ -157,9 +157,18 @@ def test_less_than_the_usual_run_is_not_the_usual_run():
     ("- **Sunday:** 4 km easy, which leaves 8 km for the rest of next week.", 4), ("- **Sunday:** 4 km easy. Your usual run is 10 km.", 4),
     ("- **Sunday:** 4 km easy. Then a 6 km walk.", 4), ("- **Sunday:** 4 km easy. Keep the pace of your usual run.", 4),
     ("- **Sunday:** 4 km easy. That makes 22 km for the week.", 4), ("- **Sunday:** 4 km easy. You have 18 km in the past 7 days.", 4),
-    ("- **Sunday:** 2 km easy, then ~8 km steady.", 8), ("- **Søndag:** 2 km rolig, deretter 8 km jevnt.", 8), ("- **Sunday:** 4 km easy, then 5 km of walking.", 4)])
+    ("- **Sunday:** 2 km easy, then ~8 km steady.", 8), ("- **Søndag:** 2 km rolig, deretter 8 km jevnt.", 8), ("- **Sunday:** 4 km easy, then 5 km of walking.", 4),
+    ("- **Sunday:** 4 km easy, and that makes 22 km for the week.", 4), ("- **Sunday:** 4 km easy and 22 km for the week.", 4),
+    ("- **Sunday:** 4 km easy. You have run 10 km and 8 km in the last 5 days.", 4),
+    ("- **Sunday:** 2 km easy, then 8 km steady, at effort 3 or 4.", 8), ("- **Sunday:** 2 km easy, then 8 km steady. Skip it if you are tired.", 8),
+    ("- **Sunday:** 2 km easy, then 8 km steady. Monday is a rest day.", 8), ("- **Sunday:** 2 km easy, then 8 km steady, which brings the week to 15 km.", 8),
+    ("- **Sunday:** 2 km easy, then run about 8,5 km steady.", 8.5), ("- **Sunday:** 4 km easy, or 2 km easy and 1 km of strides.", 4)])
 def test_a_line_holds_the_whole_run_and_not_only_its_warm_up(said, km):
     assert [s["km"] for s in run_check.suggested(said, SATURDAY, 6, 10)] == [km]
+
+
+def test_a_sentence_with_the_sum_of_the_week_in_norwegian_is_left_alone():
+    assert run_check.suggested("- **Søndag:** 4 km rolig, og 22 km i uka totalt.", SATURDAY, 6, 10) == []
 
 
 def test_the_usual_distance_has_a_number():

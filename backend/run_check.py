@@ -81,10 +81,17 @@ def _day_of(found: re.Match, after: str, today: date) -> date | None:
 
 def _next_parts(line: str) -> list[float]:
     """The distances after "then" or "and" in a list line about one run: "2 km easy, then 8 km steady" is no run of 2 km."""
-    if _OR.search(line) or len(_DAY.findall(line)) != 1:
-        return []
-    return [_num(m[2] or m[1]) for m in _KM.finditer(line)
-            if _JOINED.search(line[:m.start()]) and not _OTHER.search(re.split(r"[.;,]", line[m.end():])[0])]
+    out = []
+    for n, sentence in enumerate(re.split(r"(?<=[.!?;])\s+", line)):
+        # Another day, what was run, or what to avoid is not about this run.
+        if len(list(_DAY.finditer(sentence))) > (n == 0) or _NO_ADVICE.search(sentence) or _PAST.search(sentence):
+            continue
+        for clause in re.split(r",\s+", sentence):
+            if _SUM.search(clause) or _WEEK.search(clause) or _OR.search(re.sub(r"\d (?:or|eller) \d", "", clause)):
+                continue
+            out += [_num(m[2] or m[1]) for m in _KM.finditer(clause)
+                    if _JOINED.search(clause[:m.start()]) and not _OTHER.search(clause[m.end():])]
+    return out
 
 
 def _km(text: str, pace: float | None, at: int = 0) -> float | None:
@@ -216,7 +223,8 @@ _USUAL = re.compile(r"\b(?:your|the|din|den) (?:usual|normal|vanlige?) (?:distan
 _AS_USUAL = "\x00"  # before the km that stand for "your usual distance"
 # "Half your usual distance", "shorter than your usual run": no number of its own.
 _LESS = re.compile(r"(?:\b(?:(?:shorter|less|easier|slower|kortere|mindre|roligere) (?:than|enn)|(?:half|thirds?|quarters?|part|halvparten|del)(?: (?:of|av))?|under|below|halve)|(?:%|percent|prosent) (?:of|av))\s*$", re.I)
-_JOINED = re.compile(r"\b(?:then|and|plus|followed by|deretter|så|og)\s+(?:[^\s.;]+\s+){0,2}[~≈(]?$", re.I)
+_JOINED = re.compile(r"\b(?:then|and|plus|followed by|deretter|så|og)\s+(?:(?:about|around|roughly|another|a|an|up to|run|jog|do|finish with|ca\.?|cirka|omtrent|rundt|en|løpe?|jogge?)\s+){0,2}[~≈(]?$", re.I)
+_WEEK = re.compile(r"\b(?:weeks?|weekly|days|uk[ae]n?|uker|dager|makes?|brings?|blir)\b", re.I)
 _SAME = re.compile(rf"({_NUMBER} ?km),? (?:or|eller) (?:about |around |roughly |ca\.? |rundt |omtrent )?{_NUMBER}(?: ?(?:-|–|to|til) ?{_NUMBER})? ?min\w*", re.I)  # "8 km or 46 minutes": one run
 _REPS = re.compile(rf"(\d{{1,2}}) ?(?:x|×|ganger|times) ?({_NUMBER})(?: ?(?:-|–|to|til) ?({_NUMBER}))? ?min\w*(?:(?:(?!\b(?:then|and|deretter|så|og)\b)[^.;]){{0,40}}?\b({_NUMBER})(?: ?(?:-|–) ?({_NUMBER}))? ?min\w* (?:\w+ ){{0,2}}?"
                    r"(?:jog\w*|rest|walk\w*|recover\w*|between|pause\w*|hvile?|gange|mellom))?", re.I)
