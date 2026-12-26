@@ -310,7 +310,7 @@ def test_with_pain_the_floor_is_lower(store):
 
 def test_week_one_compares_with_the_four_week_average_not_one_light_week(store):
     """One light last week doesn't drag the L1b base below the usual."""
-    for days_ago in range(9, 30, 2):  # nothing in the last 8 days
+    for days_ago in range(7, 26, 2):  # nothing in the last 7 days, and no break of 14 days before the plan's first run
         store.insert_session({"sport": "running", "date": (TODAY - timedelta(days=days_ago)).isoformat(),
                               "duration_min": 36, "effort": 4, "distance_km": 6.0})
     steady = [run(1, 5), run(3, 5), run(5, 6),            # 16 km: within 10% of the 15 km average

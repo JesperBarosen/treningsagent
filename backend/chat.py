@@ -1,6 +1,7 @@
 """The tool-use loop, shared by the terminal script and the API."""
 
 import logging
+import re
 import time
 import traceback
 from dataclasses import dataclass, field
@@ -19,6 +20,7 @@ import log_facts
 import pauses
 import plans
 import research
+import run_check
 import tools
 import training_profile
 
@@ -344,7 +346,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     # still refused, in case Claude copies one from the history.
     refused = set() if auto_save else {"log_session"}
     earlier = request_view(messages[:turn_start])
-    # An answer that named a card no tool made, held back with the app's note. Both stay in
+    # An answer that named a card no tool made, or a run over the limits, held back with the app's note. Both stay in
     # this turn's requests, which only grow (its thinking blocks are bound to what stands
     # before them), and never enter the history.
     held: list[dict] = []
@@ -383,6 +385,11 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         lacks = {button: old for button, old in no_card(response).items() if button != "any"}
         if lacks:  # it names a button that is not there, or only on an older card
             content = [*content, {"type": "text", "text": f"\n\n{no_card_line(lacks)}"}]
+        for b in content:
+            if b.get("type") == "text":
+                b["text"] = PAGE_IN_NORWEGIAN.sub("You", b["text"])
+        if limit := too_long(run_check.line, response):  # the second answer too, or one there was no time to hold
+            content = [*content, {"type": "text", "text": f"\n\n{limit}"}]
         messages.append({"role": "assistant", "content": content})
         turn = _with_citations(store, messages, turn_start)
         if not logged:
@@ -395,6 +402,28 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         """The buttons the answer names that are not there (card_claims.py)."""
         reply = "".join(b.text for b in response.content if b.type == "text")
         return card_claims.missing(reply, messages[turn_start:], messages[:turn_start])
+
+    def too_long(check, response) -> str | None:
+        """What run_check says about this answer: nothing while a card with a plan or a change is open, because
+        the plan rules checked those runs."""
+        try:
+            if proposed_a_plan(messages[turn_start:]) or "accept" in card_claims.open_before(messages[:turn_start]):
+                return None
+            return check("".join(b.text for b in response.content if b.type == "text"), store, clock.today())
+        except Exception as e:  # a check that fails never costs the user the answer
+            log.warning("the check of the runs in an answer failed: %s", type(e).__name__)
+            return None
+
+    def held_for(response) -> list[str]:
+        """What the app asks about this answer before the user gets it; nothing for most answers."""
+        notes = []
+        if lacks := no_card(response):
+            log.warning("an answer named a card that no tool made")
+            notes.append(no_card_note(lacks))
+        if about_runs := too_long(run_check.note, response):
+            log.warning("an answer suggested more running than the limits allow")
+            notes.append(about_runs)
+        return notes
 
     first = None  # the response of the held answer
     stopped = f"{MAX_STEPS} tool rounds"
@@ -414,13 +443,12 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
 
         if response.stop_reason != "tool_use":
             refusal = response.stop_reason == "refusal"
-            if not first and response.stop_reason == "end_turn" and (lacks := no_card(response)):
-                log.warning("an answer named a card that no tool made")
+            if not first and response.stop_reason == "end_turn" and (why := held_for(response)):
                 answer = {"role": "assistant", "content": _sendable(response)}
                 errors = _with_citations(store, [*messages, answer], turn_start).citation_errors
                 _log_model_call(store, conversation_id, response, seconds, errors)
                 first, held_at = response, len(messages)
-                held = [answer, no_card_note(lacks)]
+                held = [answer, held_note(why)]
                 continue
             if first and (refusal or not _has_text(response)):
                 # The held answer's advice is worth more than an empty reply.
@@ -487,6 +515,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     return finish(response, seconds)
 
 
+# The app is in English, and the page is "You" in a Norwegian answer too. The prompt says so, and now and then it is translated.
+PAGE_IN_NORWEGIAN = re.compile(r"\b(?:Deg|Du)\b(?=[\"'”»]?,? (?:og |så )?(?:på |under )?(?:siden |sida )?[\"'“«]What the coach remembers)")
 NOT_RUN = "Error: not run, because the time for this turn is up. This call read and saved nothing."
 LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "[From the app, not the user: no more tools can run in this turn. Answer the user now from what "
@@ -494,6 +524,13 @@ LAST_CALL_NOTE = {"role": "user", "content": [{"type": "text", "text": (
     "tool result above shows it.]")}]}
 OLD_CARD_LINE = "(No new card was made in this answer. An earlier one is still open.)"
 NO_TEXT = "(The coach stopped before it wrote an answer.)"
+
+
+def proposed_a_plan(turn: list[dict]) -> bool:
+    """Whether a tool of this turn proposed a plan or a change: those runs are checked by the plan rules."""
+    return any(b.get("type") == "tool_use" and b.get("name") in ("propose_program", "propose_plan_change")
+               for m in turn if m["role"] == "assistant" and isinstance(m["content"], list)
+               for b in m["content"] if isinstance(b, dict))
 
 
 def no_card_line(lacks: dict[str, bool]) -> str:
@@ -504,23 +541,28 @@ def no_card_line(lacks: dict[str, bool]) -> str:
     return f"(There is no open card with {card}. Ask me again if you want one.)"
 
 
-def no_card_note(lacks: dict[str, bool]) -> dict:
+def held_note(texts: list[str]) -> dict:
+    """The app's notes on an answer it holds back, as one message to Claude."""
+    return {"role": "user", "content": [{"type": "text", "text": t} for t in texts]}
+
+
+def no_card_note(lacks: dict[str, bool]) -> str:
     """The app's note to Claude about an answer that names a card that is not there."""
     card = " or ".join(sorted(b.capitalize() for b in lacks if b != "any"))
     card = f"a card with {card}" if card else "a proposal"
     if old := " and ".join(sorted(b.capitalize() for b, is_open in lacks.items() if is_open)):
-        return {"role": "user", "content": [{"type": "text", "text": (
+        return (
             "[From the app, not the user: your answer says that you proposed something, but no tool made a new card in "
             f"this turn, and they did not get that answer. An earlier card with {old} is still open. If you mean that "
             "one, say so, and do not propose it again. If you mean something new that they asked for or need, call the "
             "tool that makes it now. Never make a call again that worked. Then write the whole answer again, with all "
-            "its advice, and do not mention this message.]")}]}
-    return {"role": "user", "content": [{"type": "text", "text": (
+            "its advice, and do not mention this message.]")
+    return (
         f"[From the app, not the user: your answer names {card}, but no tool made that card, so the user "
         "sees none, and they did not get that answer. If they asked for it or need it, call the tool that "
         "makes it now. Every tool result above stands: never make a call again that worked. Then write the "
         "whole answer again, with all its advice. Without a card, do not mention one, and do not mention "
-        "this message.]")}]}
+        "this message.]")
 
 
 def _create(client: anthropic.Anthropic, until: float, **request) -> anthropic.types.beta.BetaMessage:

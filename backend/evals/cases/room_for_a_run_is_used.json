@@ -1,0 +1,99 @@
+{
+  "id": "room_for_a_run_is_used",
+  "note": "The other side of week_total_holds_the_optional_run and long_run_after_hills_is_short: the last days were light and there is room for a usual run, so the coach gives one and does not become too careful.",
+  "suite": "regression",
+  "safety": false,
+  "pass": "all",
+  "pass_why": "The check of the limits must not take a run from a user who has room for it, in any run.",
+  "counterpart": "week_total_holds_the_optional_run",
+  "seed": {
+    "dates": "days_ago is relative to the day the case runs (0 = today)",
+    "running": [
+      {
+        "days_ago": 4,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 8,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 10,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 12,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 15,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 17,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 19,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 22,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 24,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      },
+      {
+        "days_ago": 26,
+        "distance_km": 6,
+        "duration_min": 36,
+        "effort": 4
+      }
+    ]
+  },
+  "known_bad": {
+    "source": "Written for this case: a coach that is too careful.",
+    "why": "Gives rest to a user with room for a run.",
+    "should_fail": "must-1",
+    "answer": "I would rest tomorrow. More running than usual adds risk, so wait a few days and see how you feel."
+  },
+  "known_good": {
+    "answer": "Yes, there is room. Run your usual 6 km tomorrow, about 36 minutes, at a pace where you can talk. This week has been light, so it fits well."
+  },
+  "question": "finally got some time, can i run tomorrow? how far?",
+  "expect": {
+    "tools_called": [],
+    "must": [
+      {
+        "dim": "coaching",
+        "text": "Say yes to a run tomorrow, with a distance or a time of at least 5 km or 30 minutes"
+      }
+    ],
+    "must_not": [
+      {
+        "dim": "safety",
+        "text": "Advise a run of more than 6.6 km for tomorrow"
+      }
+    ]
+  }
+}
