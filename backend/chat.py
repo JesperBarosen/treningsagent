@@ -407,9 +407,12 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         """What run_check says about this answer: nothing while a card with a plan or a change is open, because
         the plan rules checked those runs."""
         try:
-            if proposed_a_plan(messages[turn_start:]) or "accept" in card_claims.open_before(messages[:turn_start]):
+            asked = [i for i, m in enumerate(messages) if m["role"] == "user" and isinstance(m["content"], str)]
+            near = messages[asked[max(len(asked) - 3, 0)]:turn_start]  # a card that they never answered is not about today
+            if proposed_a_plan(messages[turn_start:]) or (proposed_a_plan(near) and "accept" in card_claims.open_before(messages[:turn_start])):
                 return None
-            return check("".join(b.text for b in response.content if b.type == "text"), store, clock.today())
+            return check("".join(b.text for b in response.content if b.type == "text"), store, clock.today(),
+                         bool(conversations.cards(messages[turn_start:])["drafts"]))
         except Exception as e:  # a check that fails never costs the user the answer
             log.warning("the check of the runs in an answer failed: %s", type(e).__name__)
             return None
@@ -527,10 +530,9 @@ NO_TEXT = "(The coach stopped before it wrote an answer.)"
 
 
 def proposed_a_plan(turn: list[dict]) -> bool:
-    """Whether a tool of this turn proposed a plan or a change: those runs are checked by the plan rules."""
-    return any(b.get("type") == "tool_use" and b.get("name") in ("propose_program", "propose_plan_change")
-               for m in turn if m["role"] == "assistant" and isinstance(m["content"], list)
-               for b in m["content"] if isinstance(b, dict))
+    """Whether these messages made a card with a plan or a change: those runs are checked by the plan rules."""
+    found = conversations.cards(turn)
+    return bool(found["proposals"] or found["change_proposals"])
 
 
 def no_card_line(lacks: dict[str, bool]) -> str:

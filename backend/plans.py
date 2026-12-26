@@ -690,7 +690,8 @@ def limits_now(plan: dict, planned: list[dict], logged: list[dict], today: date,
     in_window = [p for p in runs if window <= _date(p["date"], "date") < first]
     known += [found["part_km"].get(p["id"], _km(p)) for p in in_window
               if p["id"] not in found["not_run"] or _run_without_km(p, linked)]
-    back = after_break(ran, max(today, min(_date(p["date"], "date") for p in ahead)), rules["max_run_vs_longest_30d"]["value"])
+    back = after_break(ran + [(_date(s["date"], "date"), 0.0) for s in logged if s["sport"] == "running"
+                              and not s.get("distance_km") and _date(s["date"], "date") <= today], max(today, min(_date(p["date"], "date") for p in ahead)), rules["max_run_vs_longest_30d"]["value"])
     checked = any((p["id"] in found["not_run"] or p["id"] in found["part_km"]) and window <= _date(p["date"], "date") < first for p in planned)
     return {"week": week, "first": first, "low": low, "known": bool(known),
             "km": round(sum(km for when, km in ran if when >= first) + sum(map(_km, ahead)), 1),
@@ -745,20 +746,25 @@ def _load_now(store, plan: dict, planned: list[dict], today: date, pain: bool = 
                         bool(strict), hurts_now(store, strict, today))
 
 
-def after_break(runs: list[tuple[date, float]], day: date, growth: float = 1.10) -> dict | None:
+def after_break(runs: list[tuple[date, float]], day: date, growth: float = 1.10, told: float = 0.0,
+                today: date | None = None) -> dict | None:
     """The most km for a run on `day` after a break of BREAK_DAYS or more: AFTER_BREAK of the longest run
     in the 30 days before the break, or `growth` times the longest run since it when that is more. None
     without a break. Only a ceiling: a lower limit still wins, and once the runs from before the break are
-    more than 30 days old it is never lower than L1a."""
+    more than 30 days old, L1a is never higher. A run logged without km (0) ends a break too. `told`: the profile's longest
+    run, which has no day of its own, so it only counts as one from before. `today`: for a run in a plan
+    that has not started. Someone who ran in the last 7 days is taken to run on until it does."""
     days = sorted({when for when, _ in runs if when < day})
-    stop = next((when for when, after in reversed(list(zip(days, [*days[1:], day])))
-                 if (after - when).days >= BREAK_DAYS), None)
-    if stop is None:
+    stop, back = next(((when, after) for when, after in reversed(list(zip(days, [*days[1:], day])))
+                       if (after - when).days >= BREAK_DAYS
+                       and not (today and today - timedelta(days=BREAK_DAYS // 2) < when <= today < after)), (None, None))
+    if stop is None or back < day - timedelta(days=30):  # running again for so long: L1a holds alone
         return None
-    old = max(km for when, km in runs if stop - timedelta(days=30) <= when <= stop)
+    old = max(told, *(km for when, km in runs if stop - timedelta(days=30) <= when <= stop))
     since = max((km for when, km in runs if stop < when < day), default=0.0)
-    back = next((when for when in days if when > stop), day)
-    return {"km": max(old * AFTER_BREAK, since * growth), "old_km": old, "days": (back - stop).days}
+    if not old:
+        return None
+    return {"km": max(old * AFTER_BREAK, since * growth), "old_km": old, "days": (back - stop).days, "stop": stop}
 
 
 def run_room(store, today: date, extra: list[tuple[date, float]] = (), ahead: int = 7) -> dict | None:
@@ -773,10 +779,10 @@ def run_room(store, today: date, extra: list[tuple[date, float]] = (), ahead: in
     three weeks before the last 7 days there is no week to compare with, so only L1a holds."""
     if not hasattr(store, "sessions_since") or getattr(store, "active_pause", None) and store.active_pause():
         return None
-    known_runs = [(_date(s["date"], "date"), float(s["distance_km"]), int(s["duration_min"]))
-                  for s in store.sessions_since((today - timedelta(days=HISTORY_DAYS)).isoformat())
-                  if s["sport"] == "running" and s.get("distance_km") and _date(s["date"], "date") <= today]
-    logged = [r for r in known_runs if r[0] >= today - timedelta(days=29)]
+    all_runs = [(_date(s["date"], "date"), float(s.get("distance_km") or 0), int(s["duration_min"]))
+                for s in store.sessions_since((today - timedelta(days=HISTORY_DAYS)).isoformat())
+                if s["sport"] == "running" and _date(s["date"], "date") <= today]
+    logged = [r for r in all_runs if r[1] and r[0] >= today - timedelta(days=29)]
     if not any(day > today - timedelta(days=28) for day, _, _ in logged):
         return None
     current = current_plan(store) if hasattr(store, "plans") else None
@@ -793,10 +799,10 @@ def run_room(store, today: date, extra: list[tuple[date, float]] = (), ahead: in
     usual_km = sorted(km for _, km, _ in logged)[len(logged) // 2]
     average = sum(km for day, km, _ in logged if day > today - timedelta(days=28)) / 4
     known = any(today - timedelta(days=27) <= day <= today - timedelta(days=7) for day, _, _ in logged)
-    ran = [(day, km) for day, km, _ in known_runs] + list(extra)
+    ran = [(day, km) for day, km, _ in all_runs] + list(extra)
     days, pause = [], None
     for day in (today + timedelta(days=n) for n in range(ahead)):
-        recent = [km for when, km in ran if day - timedelta(days=30) <= when <= day and when >= today - timedelta(days=29)]
+        recent = [km for when, km in ran if km and day - timedelta(days=30) <= when <= day and when >= today - timedelta(days=29)]
         room = round(max(recent) * longest_rule, 1) if recent else usual_km
         if found := after_break(ran, day, longest_rule):
             if found["km"] < room:
@@ -808,7 +814,9 @@ def run_room(store, today: date, extra: list[tuple[date, float]] = (), ahead: in
             room = min(room, round(base * (1 + step) - total(end - timedelta(days=6), end), 1))
         days.append((day, room if room >= SHORTEST_RUN_KM else 0))
     sunday = today + timedelta(days=13 - today.weekday())
-    before = max(average, *(total(sunday - timedelta(days=13 + n), sunday - timedelta(days=7 + n)) for n in range(3)))
+    # Early in the week this week is almost empty, so the last 7 days count too.
+    before = max(average, total(today - timedelta(days=6), today),
+                 *(total(sunday - timedelta(days=13 + n), sunday - timedelta(days=7 + n)) for n in range(3)))
     return {"days": days, "week": round(before * (1 + step), 1) if known and not planned else None,
             "usual_week": round(before, 1), "plan_days": {day for day, _ in planned}, "break": pause, "usual_km": usual_km, "usual_min": round(median(minutes / km for _, km, minutes in logged) * usual_km),
             "known": known, "planned": bool(planned)}
@@ -830,8 +838,9 @@ def run_room_context(store, today: date | None = None) -> str:
             + ("" if found["known"] else " (from the longest run only: the log is too short for a weekly limit, so keep it easy)")
             + (f"\n- all runs from Monday to Sunday next week together: at most {found['week']:g} km" if found["week"] else "")
             + f"\n- a usual run: {found['usual_km']:g} km in {found['usual_min']} min"
-            + (f"\n- they had {found['break']['days']} days without a run. The numbers above hold the first longest run at "
-               f"{pct(AFTER_BREAK)} of the {found['break']['old_km']:g} km from before: a cautious default of the app, not from research"
+            + (f"\n- after {BREAK_DAYS} days or more without a run (their last one before it: {found['break']['stop'].isoformat()}) the "
+               f"numbers above hold a run at {pct(AFTER_BREAK)} of the {found['break']['old_km']:g} km from before: a cautious default "
+               "of the app, not from research"
                if found["break"] else "")
             + ("\nIt is for a run on top of the plan's own. For those, go by the plan, or by the shorter week above when there is one." if found["planned"] else "")
             + "\nNever advise more than that, also when they ask for a run or a harder one. A run on one of these days, or one "
@@ -1286,17 +1295,17 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
                    and _date(s["date"], "date") <= today and not s.get("longest_only")]
     rule = rules["max_run_vs_longest_30d"]
 
-    # The profile's longest run has the day it was written, not run, so it can't end a break:
-    # it counts from the last run they logged or told about.
-    own = [s for s in history if s["sport"] == "running" and s.get("distance_km") and _date(s["date"], "date") <= today]
-    last_run = max((_date(s["date"], "date") for s in own if not s.get("from_profile")), default=None)
-    for_break = [(min(last_run, _date(s["date"], "date")) if s.get("from_profile") else _date(s["date"], "date"),
-                  float(s["distance_km"])) for s in own] if last_run else []
+    # For the rule after a break: every run, also without km. The profile's longest run has the day it was
+    # written, not run, so it can't end a break.
+    own = [s for s in history if s["sport"] == "running" and _date(s["date"], "date") <= today]
+    for_break = [(_date(s["date"], "date"), float(s.get("distance_km") or 0)) for s in own if not s.get("from_profile")]
+    told = max((float(s["distance_km"]) for s in own if s.get("from_profile")), default=0.0)
 
     # L1a: each planned run against the longest run in the 30 days before it,
     # counting earlier planned runs too.
     seen = list(past_runs)
     run_problems: list[tuple] = []
+    after_a_break: list[tuple] = []  # (planned id, place in `violations`)
     for p in runs:
         day, km = _date(p["date"], "date"), _km(p)
         window = [d for when, d in seen if day - timedelta(days=30) <= when < day]
@@ -1308,7 +1317,8 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
             violations.append(f"the {km:g} km run on {p['date']} is more than {pct(rule['value'] - 1)} longer "
                               f"than the longest run in the 30 days before it ({max(window):g} km) "
                               f"(L1a, {_cite(rule, 'P31')})")
-        elif km and (back := after_break(for_break + seen[len(past_runs):], day, rule["value"])) and km > back["km"] + ROUNDING_KM:
+        elif km and (back := after_break(for_break + seen[len(past_runs):], day, rule["value"], told, today if start > today else None)) and km > back["km"] + ROUNDING_KM:
+            after_a_break.append((p.get("id"), len(violations)))
             violations.append(f"the {km:g} km run on {p['date']} comes after {back['days']} days without a run: at most "
                               f"{back['km']:.1f} km ({pct(AFTER_BREAK)} of the {back['old_km']:g} km longest run from before "
                               "the break; an app default, not proven by research)")
@@ -1347,10 +1357,16 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     # rules above are ceilings on increases, never a reason to start lower.
     longest_30 = max((d for when, d in past_runs if when > today - timedelta(days=30)), default=0.0)
     week1 = [p for p in runs if week_index(plan, p["date"]) == 1]
-    back = after_break(for_break, _date(week1[0]["date"], "date"), rule["value"]) if week1 else None
+    back = after_break(for_break, _date(week1[0]["date"], "date"), rule["value"], told, today if start > today else None) if week1 else None
+    # A break that is long over: L1a is as low, and the start is a normal one.
+    if back and back["km"] >= rule["value"] * max((d for when, d in past_runs if when >= _date(week1[0]["date"], "date") - timedelta(days=30)), default=0.0) > 0:
+        back = None
     floor = START_FLOOR_WITH_PAIN if pain or back else START_FLOOR
     long_floor = long_min = longest_30 * floor["long_run"]
     weekly_floor = avg_28 * floor["weekly"]
+    if back:  # what its runs may hold at most is no reason to refuse the week
+        weekly_floor = min(weekly_floor, len(week1) * back["km"] * floor["weekly"])
+        long_floor = long_min = min(long_floor, back["km"])
     no_room = short_start = None  # why week 1 can't hold that floor; the same when the plan starts shorter
     no_room_plain = short_start_plain = None  # both again for the plan card, without rule codes
     if week1 and kinds[0] == "build" and not lighter[0]:
@@ -1486,7 +1502,7 @@ def check_rules(row: dict, rows: list[dict], history: list[dict], today: date, p
     }
     return {"violations": violations, "notes": notes, "capacity": capacity, "short_start": short_start,
             "short_start_plain": short_start_plain, "low_start": low_start,
-            "steps": steps, "run_problems": run_problems, "load_advice": load_advice([s for s in steps if s["level"] == "advice"], step, limit),
+            "steps": steps, "run_problems": run_problems, "after_a_break": [(i, violations[n]) for i, n in after_a_break], "load_advice": load_advice([s for s in steps if s["level"] == "advice"], step, limit),
             "weekly_running_km": [round(k, 1) for k in weekly_km]}
 
 
@@ -2811,8 +2827,13 @@ def _guardrails(store, before_plan: dict, before: list[dict], after_plan: dict, 
                              really=really, rules=rules, faster=faster, strict=bool(strict),
                              most_min=ctx.get("session_max_min") or prof.get("session_max_min"))
         weekly = {v for v in checks["violations"] if any(v.startswith(p) for p in _step_problems(checks))}
-        return (found + [v for v in checks["violations"] if v not in weekly],
-                checks["notes"] + intensity(rows, plan)["notes"], checks)
+        # A run that stays as long as it was is no reason to refuse a change (skip, move, shift) that leaves
+        # two weeks without a run before it: the card says it.
+        same = {v for i, v in checks["after_a_break"] if i in old_rows and next(
+            (_km(r) <= _km(old_rows[i]) for r in rows if r.get("id") == i), False)}
+        checks = {**checks, "run_problems": [(i, v) for i, v in checks["run_problems"] if v not in same]}
+        return (found + [v for v in checks["violations"] if v not in weekly | same],
+                checks["notes"] + sorted(same) + intensity(rows, plan)["notes"], checks)
 
     old_problems, old_notes, old_checks = problems(before_plan, before)
     km_before = old_checks["weekly_running_km"]

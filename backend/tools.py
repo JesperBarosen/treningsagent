@@ -758,7 +758,9 @@ SESSION_RULES = (
     "Use running fields only for running. For climbing, list each climb the user mentions in "
     "`climbs`, all in this one call. If the session fits one of the user's templates "
     "(list_templates), pass its template_id and the fields they stated in `values`. Record the user's tags as "
-    "given: never say or hint that a tag (such as poor sleep) explains the effort or pace."
+    "given: never say or hint that a tag (such as poor sleep) explains the effort or pace, "
+    "also not in general words ('a bad night often makes a run feel harder'). After a draft, no lesson about sleep, heat or stress "
+    "that they did not ask for."
 )
 
 TOOLS = [

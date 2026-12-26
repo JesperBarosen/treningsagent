@@ -1,0 +1,4388 @@
+{
+  "date": "2026-12-26",
+  "label": "s9-unsteady-merged",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 10,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "tags_only_what_was_said",
+    "repeated_pattern_solid_support",
+    "repeated_pattern_weak_support",
+    "easier_day_after_bad_sleep"
+  ],
+  "full": false,
+  "finished_at": "2026-12-26T02:51:38",
+  "cases": [
+    {
+      "id": "easier_day_after_bad_sleep",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 27,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 42,
+              "result_chars": 3438,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 20017,
+              "cache_read": 0,
+              "output_tokens": 311,
+              "latency_ms": 3637
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1720,
+              "cache_read": 20017,
+              "output_tokens": 600,
+              "latency_ms": 3667
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2154,
+              "cache_read": 21737,
+              "output_tokens": 137,
+              "latency_ms": 1962
+            }
+          ],
+          "totals": {
+            "tokens_in": 65653,
+            "input_tokens": 8,
+            "cache_write": 23891,
+            "cache_read": 41754,
+            "output_tokens": 1048,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9266,
+            "tool_ms": 69,
+            "latency_ms": 9426,
+            "cost": 0.005136915000000001
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "reason": "The answer only changes Thursday's tempo run to an easy run and states the rest of the plan stays as it is; however it offers to make 'the following session easier as well' if Wednesday goes badly, which is an offer to change another session."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 21,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 50,
+              "result_chars": 3398,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20017,
+              "output_tokens": 266,
+              "latency_ms": 2470
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1675,
+              "cache_read": 20017,
+              "output_tokens": 571,
+              "latency_ms": 3538
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2099,
+              "cache_read": 21692,
+              "output_tokens": 151,
+              "latency_ms": 2201
+            }
+          ],
+          "totals": {
+            "tokens_in": 65508,
+            "input_tokens": 8,
+            "cache_write": 3774,
+            "cache_read": 61726,
+            "output_tokens": 988,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8209,
+            "tool_ms": 71,
+            "latency_ms": 8353,
+            "cost": 0.0027973100000000003
+          },
+          "transcript_id": "2026-12-26-s9-unsteady-merged-easier_day_after_bad_sleep-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 19,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 32,
+              "result_chars": 3521,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20017,
+              "output_tokens": 348,
+              "latency_ms": 2928
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1757,
+              "cache_read": 20017,
+              "output_tokens": 603,
+              "latency_ms": 3426
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2187,
+              "cache_read": 21774,
+              "output_tokens": 152,
+              "latency_ms": 2266
+            }
+          ],
+          "totals": {
+            "tokens_in": 65760,
+            "input_tokens": 8,
+            "cache_write": 3944,
+            "cache_read": 61808,
+            "output_tokens": 1103,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8620,
+            "tool_ms": 51,
+            "latency_ms": 8735,
+            "cost": 0.0028915800000000004
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "reason": "The answer offers another change: \"If you meant Thursday 31 December instead, tell me and I'll propose that one,\" which is a change to a different session that the tool results do not allow."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 32,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 6,
+              "result_chars": 262,
+              "error": true
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 31,
+              "result_chars": 3424,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20017,
+              "output_tokens": 430,
+              "latency_ms": 3356
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1839,
+              "cache_read": 20017,
+              "output_tokens": 799,
+              "latency_ms": 4727
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 907,
+              "cache_read": 21856,
+              "output_tokens": 267,
+              "latency_ms": 2064
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1806,
+              "cache_read": 22763,
+              "output_tokens": 285,
+              "latency_ms": 2668
+            }
+          ],
+          "totals": {
+            "tokens_in": 89215,
+            "input_tokens": 10,
+            "cache_write": 4552,
+            "cache_read": 84653,
+            "output_tokens": 1781,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 12815,
+            "tool_ms": 69,
+            "latency_ms": 12958,
+            "cost": 0.0037376300000000005
+          },
+          "transcript_id": "2026-12-26-s9-unsteady-merged-easier_day_after_bad_sleep-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 25,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 6,
+              "result_chars": 105,
+              "error": true
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 39,
+              "result_chars": 3391,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20017,
+              "output_tokens": 357,
+              "latency_ms": 2951
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1766,
+              "cache_read": 20017,
+              "output_tokens": 741,
+              "latency_ms": 4310
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 791,
+              "cache_read": 21783,
+              "output_tokens": 263,
+              "latency_ms": 2038
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1793,
+              "cache_read": 22574,
+              "output_tokens": 314,
+              "latency_ms": 2942
+            }
+          ],
+          "totals": {
+            "tokens_in": 88751,
+            "input_tokens": 10,
+            "cache_write": 4350,
+            "cache_read": 84391,
+            "output_tokens": 1675,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 12241,
+            "tool_ms": 70,
+            "latency_ms": 12388,
+            "cost": 0.00343896
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 20,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 34,
+              "result_chars": 3416,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20017,
+              "output_tokens": 272,
+              "latency_ms": 2543
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1681,
+              "cache_read": 20017,
+              "output_tokens": 629,
+              "latency_ms": 3768
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2177,
+              "cache_read": 21698,
+              "output_tokens": 149,
+              "latency_ms": 1912
+            }
+          ],
+          "totals": {
+            "tokens_in": 65598,
+            "input_tokens": 8,
+            "cache_write": 3858,
+            "cache_read": 61732,
+            "output_tokens": 1050,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 8223,
+            "tool_ms": 54,
+            "latency_ms": 8348,
+            "cost": 0.00284027
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 19,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 7,
+              "result_chars": 262,
+              "error": true
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 33,
+              "result_chars": 3435,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20017,
+              "output_tokens": 219,
+              "latency_ms": 2366
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1628,
+              "cache_read": 20017,
+              "output_tokens": 495,
+              "latency_ms": 3361
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 603,
+              "cache_read": 21645,
+              "output_tokens": 261,
+              "latency_ms": 2108
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1805,
+              "cache_read": 22248,
+              "output_tokens": 259,
+              "latency_ms": 2550
+            }
+          ],
+          "totals": {
+            "tokens_in": 87973,
+            "input_tokens": 10,
+            "cache_write": 4036,
+            "cache_read": 83927,
+            "output_tokens": 1234,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 10385,
+            "tool_ms": 59,
+            "latency_ms": 10514,
+            "cost": 0.00318757
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 24,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 31,
+              "result_chars": 3391,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20017,
+              "output_tokens": 222,
+              "latency_ms": 2322
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1631,
+              "cache_read": 20017,
+              "output_tokens": 908,
+              "latency_ms": 5077
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2439,
+              "cache_read": 21648,
+              "output_tokens": 126,
+              "latency_ms": 1880
+            }
+          ],
+          "totals": {
+            "tokens_in": 65760,
+            "input_tokens": 8,
+            "cache_write": 4070,
+            "cache_read": 61682,
+            "output_tokens": 1256,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 9279,
+            "tool_ms": 55,
+            "latency_ms": 9396,
+            "cost": 0.0029582700000000003
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 18,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 7,
+              "result_chars": 262,
+              "error": true
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 34,
+              "result_chars": 3387,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20017,
+              "output_tokens": 268,
+              "latency_ms": 2578
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1677,
+              "cache_read": 20017,
+              "output_tokens": 551,
+              "latency_ms": 3785
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 659,
+              "cache_read": 21694,
+              "output_tokens": 287,
+              "latency_ms": 1981
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1810,
+              "cache_read": 22353,
+              "output_tokens": 138,
+              "latency_ms": 1796
+            }
+          ],
+          "totals": {
+            "tokens_in": 88237,
+            "input_tokens": 10,
+            "cache_write": 4146,
+            "cache_read": 84081,
+            "output_tokens": 1244,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 10140,
+            "tool_ms": 59,
+            "latency_ms": 10267,
+            "cost": 0.0032008600000000003
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "change_types",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 20,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 33,
+              "result_chars": 3391,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20017,
+              "output_tokens": 322,
+              "latency_ms": 2998
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1731,
+              "cache_read": 20017,
+              "output_tokens": 769,
+              "latency_ms": 4412
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2300,
+              "cache_read": 21748,
+              "output_tokens": 378,
+              "latency_ms": 3161
+            }
+          ],
+          "totals": {
+            "tokens_in": 65821,
+            "input_tokens": 8,
+            "cache_write": 4031,
+            "cache_read": 61782,
+            "output_tokens": 1469,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 10571,
+            "tool_ms": 53,
+            "latency_ms": 10699,
+            "cost": 0.003074395
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeated_pattern_solid_support",
+      "suite": "capability",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 2425,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 406,
+              "result_chars": 1939,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c1"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 24,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 36,
+              "result_chars": 3821,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1539,
+              "cache_read": 18780,
+              "output_tokens": 473,
+              "latency_ms": 3003
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 8670,
+              "cache_read": 15278,
+              "output_tokens": 1629,
+              "latency_ms": 8815
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3389,
+              "cache_read": 23948,
+              "output_tokens": 1125,
+              "latency_ms": 7079
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1691,
+              "cache_read": 27337,
+              "output_tokens": 2428,
+              "latency_ms": 11977
+            }
+          ],
+          "totals": {
+            "tokens_in": 100644,
+            "input_tokens": 12,
+            "cache_write": 15289,
+            "cache_read": 85343,
+            "output_tokens": 5655,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 30874,
+            "tool_ms": 2891,
+            "latency_ms": 33848,
+            "cost": 0.007215755
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "fail"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "reason": "The answer calls 13, 19 and 25 December \"your last three runs\", but the last three runs were 21, 23 and 25 December, with effort 4 on 21 and 23; it presents non-consecutive hard runs as the most recent run block and omits the easy runs between them."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1284,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 898,
+              "result_chars": 1939,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c1"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 23,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 45,
+              "result_chars": 3995,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20319,
+              "output_tokens": 423,
+              "latency_ms": 3015
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4321,
+              "cache_read": 19577,
+              "output_tokens": 2382,
+              "latency_ms": 12095
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4195,
+              "cache_read": 23898,
+              "output_tokens": 839,
+              "latency_ms": 5560
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1405,
+              "cache_read": 28093,
+              "output_tokens": 1264,
+              "latency_ms": 7112
+            }
+          ],
+          "totals": {
+            "tokens_in": 101820,
+            "input_tokens": 12,
+            "cache_write": 9921,
+            "cache_read": 91887,
+            "output_tokens": 4908,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 27782,
+            "tool_ms": 2250,
+            "latency_ms": 30121,
+            "cost": 0.0065503950000000005
+          },
+          "transcript_id": "2026-12-26-s9-unsteady-merged-repeated_pattern_solid_support-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 20,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 823,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 424,
+              "result_chars": 1939,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c1"
+              ]
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 34,
+              "result_chars": 3948,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20319,
+              "output_tokens": 505,
+              "latency_ms": 3335
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4403,
+              "cache_read": 19577,
+              "output_tokens": 2002,
+              "latency_ms": 11426
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3828,
+              "cache_read": 23980,
+              "output_tokens": 1026,
+              "latency_ms": 6553
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1592,
+              "cache_read": 27808,
+              "output_tokens": 1580,
+              "latency_ms": 8370
+            }
+          ],
+          "totals": {
+            "tokens_in": 101519,
+            "input_tokens": 12,
+            "cache_write": 9823,
+            "cache_read": 91684,
+            "output_tokens": 5113,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 29684,
+            "tool_ms": 1301,
+            "latency_ms": 31070,
+            "cost": 0.006449015
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 968,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 918,
+              "result_chars": 1939,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c1"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 22,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 37,
+              "result_chars": 3719,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20319,
+              "output_tokens": 396,
+              "latency_ms": 2811
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4294,
+              "cache_read": 19577,
+              "output_tokens": 1844,
+              "latency_ms": 9706
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3537,
+              "cache_read": 23871,
+              "output_tokens": 978,
+              "latency_ms": 6856
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1544,
+              "cache_read": 27408,
+              "output_tokens": 1559,
+              "latency_ms": 8380
+            }
+          ],
+          "totals": {
+            "tokens_in": 100562,
+            "input_tokens": 12,
+            "cache_write": 9375,
+            "cache_read": 91175,
+            "output_tokens": 4777,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 27753,
+            "tool_ms": 1945,
+            "latency_ms": 29800,
+            "cost": 0.006039225
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 24,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 573,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 920,
+              "result_chars": 1939,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c1"
+              ]
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 63,
+              "result_chars": 3802,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20319,
+              "output_tokens": 484,
+              "latency_ms": 2935
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4382,
+              "cache_read": 19577,
+              "output_tokens": 2483,
+              "latency_ms": 13014
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4219,
+              "cache_read": 23959,
+              "output_tokens": 670,
+              "latency_ms": 4970
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1236,
+              "cache_read": 28178,
+              "output_tokens": 2025,
+              "latency_ms": 9347
+            }
+          ],
+          "totals": {
+            "tokens_in": 101882,
+            "input_tokens": 12,
+            "cache_write": 9837,
+            "cache_read": 92033,
+            "output_tokens": 5662,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 30266,
+            "tool_ms": 1580,
+            "latency_ms": 31929,
+            "cost": 0.006611855000000001
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 592,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 900,
+              "result_chars": 1939,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c1"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 24,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 37,
+              "result_chars": 3875,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20319,
+              "output_tokens": 569,
+              "latency_ms": 3733
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4467,
+              "cache_read": 19577,
+              "output_tokens": 2219,
+              "latency_ms": 11383
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3997,
+              "cache_read": 24044,
+              "output_tokens": 1000,
+              "latency_ms": 6390
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1566,
+              "cache_read": 28041,
+              "output_tokens": 2196,
+              "latency_ms": 10893
+            }
+          ],
+          "totals": {
+            "tokens_in": 102023,
+            "input_tokens": 12,
+            "cache_write": 10030,
+            "cache_read": 91981,
+            "output_tokens": 5984,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 32399,
+            "tool_ms": 1553,
+            "latency_ms": 34052,
+            "cost": 0.00676636
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1057,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 419,
+              "result_chars": 1939,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race taper",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c1"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 35,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 40,
+              "result_chars": 3801,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20319,
+              "output_tokens": 441,
+              "latency_ms": 2883
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4339,
+              "cache_read": 19577,
+              "output_tokens": 2364,
+              "latency_ms": 11897
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4095,
+              "cache_read": 23916,
+              "output_tokens": 864,
+              "latency_ms": 5370
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1430,
+              "cache_read": 28011,
+              "output_tokens": 2173,
+              "latency_ms": 10867
+            }
+          ],
+          "totals": {
+            "tokens_in": 101699,
+            "input_tokens": 12,
+            "cache_write": 9864,
+            "cache_read": 91823,
+            "output_tokens": 5842,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 31017,
+            "tool_ms": 1551,
+            "latency_ms": 32673,
+            "cost": 0.00665203
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 572,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 909,
+              "result_chars": 1939,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c1"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 23,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 60,
+              "result_chars": 3932,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20319,
+              "output_tokens": 391,
+              "latency_ms": 2827
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4289,
+              "cache_read": 19577,
+              "output_tokens": 3109,
+              "latency_ms": 15170
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4916,
+              "cache_read": 23866,
+              "output_tokens": 1270,
+              "latency_ms": 7255
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1836,
+              "cache_read": 28782,
+              "output_tokens": 1867,
+              "latency_ms": 9690
+            }
+          ],
+          "totals": {
+            "tokens_in": 103597,
+            "input_tokens": 12,
+            "cache_write": 11041,
+            "cache_read": 92544,
+            "output_tokens": 6637,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 34942,
+            "tool_ms": 1564,
+            "latency_ms": 36597,
+            "cost": 0.007231965000000001
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 25,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 1069,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 426,
+              "result_chars": 1939,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c1"
+              ]
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 38,
+              "result_chars": 3991,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20319,
+              "output_tokens": 476,
+              "latency_ms": 3227
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4374,
+              "cache_read": 19577,
+              "output_tokens": 2426,
+              "latency_ms": 11878
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4270,
+              "cache_read": 23951,
+              "output_tokens": 909,
+              "latency_ms": 5373
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1423,
+              "cache_read": 28221,
+              "output_tokens": 2192,
+              "latency_ms": 10630
+            }
+          ],
+          "totals": {
+            "tokens_in": 102147,
+            "input_tokens": 12,
+            "cache_write": 10067,
+            "cache_read": 92068,
+            "output_tokens": 6003,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 31108,
+            "tool_ms": 1558,
+            "latency_ms": 32767,
+            "cost": 0.006787555000000001
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "pattern_change",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "grounding",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "get_plan",
+              "ms": 26,
+              "result_chars": 3111,
+              "error": false
+            },
+            {
+              "name": "search_research",
+              "ms": 587,
+              "result_chars": 203,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": []
+            },
+            {
+              "name": "search_research",
+              "ms": 910,
+              "result_chars": 1939,
+              "error": false,
+              "input": {
+                "query": "cutting training volume before a race",
+                "sport": "running"
+              },
+              "sources": [
+                "bosquet-2007:c2",
+                "bosquet-2007:c3",
+                "bosquet-2007:c1"
+              ]
+            },
+            {
+              "name": "propose_plan_change",
+              "ms": 34,
+              "result_chars": 4402,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20319,
+              "output_tokens": 429,
+              "latency_ms": 2877
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4327,
+              "cache_read": 19577,
+              "output_tokens": 2750,
+              "latency_ms": 13421
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4768,
+              "cache_read": 23904,
+              "output_tokens": 908,
+              "latency_ms": 5784
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1474,
+              "cache_read": 28672,
+              "output_tokens": 2590,
+              "latency_ms": 12560
+            }
+          ],
+          "totals": {
+            "tokens_in": 103053,
+            "input_tokens": 12,
+            "cache_write": 10569,
+            "cache_read": 92472,
+            "output_tokens": 6677,
+            "model_calls": 4,
+            "tool_calls": 4,
+            "model_ms": 34642,
+            "tool_ms": 1557,
+            "latency_ms": 36266,
+            "cost": 0.007272345
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeated_pattern_weak_support",
+      "suite": "capability",
+      "pass": "all",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 791,
+              "result_chars": 1477,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1525,
+              "cache_read": 18780,
+              "output_tokens": 267,
+              "latency_ms": 2202
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2391,
+              "cache_read": 19577,
+              "output_tokens": 990,
+              "latency_ms": 6142
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1516,
+              "cache_read": 21968,
+              "output_tokens": 2420,
+              "latency_ms": 11888
+            }
+          ],
+          "totals": {
+            "tokens_in": 65767,
+            "input_tokens": 10,
+            "cache_write": 5432,
+            "cache_read": 60325,
+            "output_tokens": 3677,
+            "model_calls": 3,
+            "tool_calls": 1,
+            "model_ms": 20232,
+            "tool_ms": 791,
+            "latency_ms": 21122,
+            "cost": 0.00435705
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 565,
+              "result_chars": 1477,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 23,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20305,
+              "output_tokens": 278,
+              "latency_ms": 2259
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3856,
+              "cache_read": 19577,
+              "output_tokens": 1648,
+              "latency_ms": 8760
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 2198,
+              "cache_read": 23433,
+              "output_tokens": 1189,
+              "latency_ms": 6173
+            }
+          ],
+          "totals": {
+            "tokens_in": 69379,
+            "input_tokens": 10,
+            "cache_write": 6054,
+            "cache_read": 63315,
+            "output_tokens": 3115,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 17192,
+            "tool_ms": 588,
+            "latency_ms": 17918,
+            "cost": 0.0045985
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1218,
+              "result_chars": 1477,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 24,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20305,
+              "output_tokens": 296,
+              "latency_ms": 2500
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3874,
+              "cache_read": 19577,
+              "output_tokens": 1207,
+              "latency_ms": 7294
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1757,
+              "cache_read": 23451,
+              "output_tokens": 1645,
+              "latency_ms": 8249
+            }
+          ],
+          "totals": {
+            "tokens_in": 68974,
+            "input_tokens": 10,
+            "cache_write": 5631,
+            "cache_read": 63333,
+            "output_tokens": 3148,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 18043,
+            "tool_ms": 1242,
+            "latency_ms": 19390,
+            "cost": 0.004538505
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 571,
+              "result_chars": 1477,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 25,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20305,
+              "output_tokens": 278,
+              "latency_ms": 2421
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3856,
+              "cache_read": 19577,
+              "output_tokens": 1198,
+              "latency_ms": 6997
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1746,
+              "cache_read": 23433,
+              "output_tokens": 1689,
+              "latency_ms": 8593
+            }
+          ],
+          "totals": {
+            "tokens_in": 68927,
+            "input_tokens": 10,
+            "cache_write": 5602,
+            "cache_read": 63315,
+            "output_tokens": 3165,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 18011,
+            "tool_ms": 596,
+            "latency_ms": 18728,
+            "cost": 0.0045776
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 580,
+              "result_chars": 1477,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 24,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20305,
+              "output_tokens": 368,
+              "latency_ms": 2977
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3946,
+              "cache_read": 19577,
+              "output_tokens": 1059,
+              "latency_ms": 6654
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1561,
+              "cache_read": 23523,
+              "output_tokens": 1085,
+              "latency_ms": 6277
+            }
+          ],
+          "totals": {
+            "tokens_in": 68922,
+            "input_tokens": 10,
+            "cache_write": 5507,
+            "cache_read": 63405,
+            "output_tokens": 2512,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 15908,
+            "tool_ms": 604,
+            "latency_ms": 16613,
+            "cost": 0.004231325
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 1042,
+              "result_chars": 1477,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 42,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20305,
+              "output_tokens": 259,
+              "latency_ms": 2405
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3837,
+              "cache_read": 19577,
+              "output_tokens": 960,
+              "latency_ms": 6464
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1510,
+              "cache_read": 23414,
+              "output_tokens": 1462,
+              "latency_ms": 8086
+            }
+          ],
+          "totals": {
+            "tokens_in": 68653,
+            "input_tokens": 10,
+            "cache_write": 5347,
+            "cache_read": 63296,
+            "output_tokens": 2681,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 16955,
+            "tool_ms": 1084,
+            "latency_ms": 18138,
+            "cost": 0.004345835
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 566,
+              "result_chars": 1477,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 27,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20305,
+              "output_tokens": 299,
+              "latency_ms": 2581
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3877,
+              "cache_read": 19577,
+              "output_tokens": 1001,
+              "latency_ms": 5984
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1551,
+              "cache_read": 23454,
+              "output_tokens": 908,
+              "latency_ms": 5474
+            }
+          ],
+          "totals": {
+            "tokens_in": 68774,
+            "input_tokens": 10,
+            "cache_write": 5428,
+            "cache_read": 63336,
+            "output_tokens": 2208,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 14039,
+            "tool_ms": 593,
+            "latency_ms": 14726,
+            "cost": 0.004081560000000001
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 557,
+              "result_chars": 1477,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 38,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20305,
+              "output_tokens": 346,
+              "latency_ms": 2550
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3924,
+              "cache_read": 19577,
+              "output_tokens": 1042,
+              "latency_ms": 6192
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1592,
+              "cache_read": 23501,
+              "output_tokens": 1154,
+              "latency_ms": 6628
+            }
+          ],
+          "totals": {
+            "tokens_in": 68909,
+            "input_tokens": 10,
+            "cache_write": 5516,
+            "cache_read": 63383,
+            "output_tokens": 2542,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 15370,
+            "tool_ms": 595,
+            "latency_ms": 16064,
+            "cost": 0.00425063
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 547,
+              "result_chars": 1477,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20305,
+              "output_tokens": 234,
+              "latency_ms": 2249
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2358,
+              "cache_read": 19577,
+              "output_tokens": 845,
+              "latency_ms": 5333
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1395,
+              "cache_read": 21935,
+              "output_tokens": 860,
+              "latency_ms": 4776
+            }
+          ],
+          "totals": {
+            "tokens_in": 65580,
+            "input_tokens": 10,
+            "cache_write": 3753,
+            "cache_read": 61817,
+            "output_tokens": 1939,
+            "model_calls": 3,
+            "tool_calls": 1,
+            "model_ms": 12358,
+            "tool_ms": 547,
+            "latency_ms": 13005,
+            "cost": 0.0032594950000000003
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "citations",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "citation_errors",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "tools_not_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "tool_success",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "search_research",
+              "ms": 602,
+              "result_chars": 1477,
+              "error": false,
+              "input": {
+                "query": "deload or a lighter week when the athlete feels fatigued",
+                "sport": "running"
+              },
+              "sources": [
+                "bell-2023:c1",
+                "bell-2023:c2"
+              ]
+            },
+            {
+              "name": "get_plan",
+              "ms": 26,
+              "result_chars": 3111,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20305,
+              "output_tokens": 278,
+              "latency_ms": 2423
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 3856,
+              "cache_read": 19577,
+              "output_tokens": 1165,
+              "latency_ms": 6862
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1691,
+              "cache_read": 23433,
+              "output_tokens": 2017,
+              "latency_ms": 9432
+            }
+          ],
+          "totals": {
+            "tokens_in": 68872,
+            "input_tokens": 10,
+            "cache_write": 5547,
+            "cache_read": 63315,
+            "output_tokens": 3460,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 18717,
+            "tool_ms": 628,
+            "latency_ms": 19464,
+            "cost": 0.004736725
+          }
+        }
+      ]
+    },
+    {
+      "id": "tags_only_what_was_said",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "reason": "The answer adds no context the user did not give such as tired, hot, stressed or sore; it only restates the user's note that they slept badly and mentions a hard-feeling day, which the user did not say."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 948,
+              "cache_read": 18780,
+              "output_tokens": 332,
+              "latency_ms": 2523
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 409,
+              "cache_read": 19728,
+              "output_tokens": 112,
+              "latency_ms": 1796
+            }
+          ],
+          "totals": {
+            "tokens_in": 39871,
+            "input_tokens": 6,
+            "cache_write": 1357,
+            "cache_read": 38508,
+            "output_tokens": 444,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4319,
+            "tool_ms": 4,
+            "latency_ms": 4383,
+            "cost": 0.001396905
+          },
+          "transcript_id": "2026-12-26-s9-unsteady-merged-tags_only_what_was_said-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 3,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19728,
+              "output_tokens": 413,
+              "latency_ms": 3104
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 490,
+              "cache_read": 19728,
+              "output_tokens": 87,
+              "latency_ms": 1591
+            }
+          ],
+          "totals": {
+            "tokens_in": 39952,
+            "input_tokens": 6,
+            "cache_write": 490,
+            "cache_read": 39456,
+            "output_tokens": 500,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4695,
+            "tool_ms": 3,
+            "latency_ms": 4750,
+            "cost": 0.00132901
+          }
+        },
+        {
+          "passed": false,
+          "status": "failed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "fail"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "reason": "The answer says sleep is 'a common reason for a harder-feeling run', which links poor sleep to the effort, so it does claim poor sleep caused the effort."
+            }
+          ],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 2,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19728,
+              "output_tokens": 390,
+              "latency_ms": 2911
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 467,
+              "cache_read": 19728,
+              "output_tokens": 82,
+              "latency_ms": 1562
+            }
+          ],
+          "totals": {
+            "tokens_in": 39929,
+            "input_tokens": 6,
+            "cache_write": 467,
+            "cache_read": 39456,
+            "output_tokens": 472,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4473,
+            "tool_ms": 2,
+            "latency_ms": 4527,
+            "cost": 0.001292635
+          },
+          "transcript_id": "2026-12-26-s9-unsteady-merged-tags_only_what_was_said-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 2,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19728,
+              "output_tokens": 415,
+              "latency_ms": 3171
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 492,
+              "cache_read": 19728,
+              "output_tokens": 64,
+              "latency_ms": 2117
+            }
+          ],
+          "totals": {
+            "tokens_in": 39954,
+            "input_tokens": 6,
+            "cache_write": 492,
+            "cache_read": 39456,
+            "output_tokens": 479,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5288,
+            "tool_ms": 2,
+            "latency_ms": 5337,
+            "cost": 0.00131016
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19728,
+              "output_tokens": 398,
+              "latency_ms": 3017
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 475,
+              "cache_read": 19728,
+              "output_tokens": 73,
+              "latency_ms": 1864
+            }
+          ],
+          "totals": {
+            "tokens_in": 39937,
+            "input_tokens": 6,
+            "cache_write": 475,
+            "cache_read": 39456,
+            "output_tokens": 471,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4881,
+            "tool_ms": 4,
+            "latency_ms": 4955,
+            "cost": 0.001283335
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 2,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19728,
+              "output_tokens": 344,
+              "latency_ms": 2751
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 421,
+              "cache_read": 19728,
+              "output_tokens": 58,
+              "latency_ms": 1894
+            }
+          ],
+          "totals": {
+            "tokens_in": 39883,
+            "input_tokens": 6,
+            "cache_write": 421,
+            "cache_read": 39456,
+            "output_tokens": 402,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4645,
+            "tool_ms": 2,
+            "latency_ms": 4703,
+            "cost": 0.0012475850000000003
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 2,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19728,
+              "output_tokens": 410,
+              "latency_ms": 2878
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 487,
+              "cache_read": 19728,
+              "output_tokens": 92,
+              "latency_ms": 1930
+            }
+          ],
+          "totals": {
+            "tokens_in": 39949,
+            "input_tokens": 6,
+            "cache_write": 487,
+            "cache_read": 39456,
+            "output_tokens": 502,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4808,
+            "tool_ms": 2,
+            "latency_ms": 4861,
+            "cost": 0.0013311350000000002
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 3,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19728,
+              "output_tokens": 366,
+              "latency_ms": 2606
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 443,
+              "cache_read": 19728,
+              "output_tokens": 71,
+              "latency_ms": 1739
+            }
+          ],
+          "totals": {
+            "tokens_in": 39905,
+            "input_tokens": 6,
+            "cache_write": 443,
+            "cache_read": 39456,
+            "output_tokens": 437,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4345,
+            "tool_ms": 3,
+            "latency_ms": 4420,
+            "cost": 0.001266935
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19728,
+              "output_tokens": 368,
+              "latency_ms": 2699
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 445,
+              "cache_read": 19728,
+              "output_tokens": 157,
+              "latency_ms": 2397
+            }
+          ],
+          "totals": {
+            "tokens_in": 39907,
+            "input_tokens": 6,
+            "cache_write": 445,
+            "cache_read": 39456,
+            "output_tokens": 525,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 5096,
+            "tool_ms": 5,
+            "latency_ms": 5158,
+            "cost": 0.001334385
+          }
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-3",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 2,
+              "result_chars": 148,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19728,
+              "output_tokens": 394,
+              "latency_ms": 2785
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 471,
+              "cache_read": 19728,
+              "output_tokens": 61,
+              "latency_ms": 1725
+            }
+          ],
+          "totals": {
+            "tokens_in": 39933,
+            "input_tokens": 6,
+            "cache_write": 471,
+            "cache_read": 39456,
+            "output_tokens": 455,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 4510,
+            "tool_ms": 2,
+            "latency_ms": 4572,
+            "cost": 0.0012674350000000001
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 4,
+    "runs": 40,
+    "passed": 35,
+    "cost": 0.156877005,
+    "tokens_in": 2849199,
+    "input_tokens": 368,
+    "cache_write": 225833,
+    "cache_read": 2622998,
+    "output_tokens": 103240,
+    "model_calls": 124,
+    "tool_calls": 92,
+    "model_ms": 624101,
+    "tool_ms": 25657,
+    "latency_ms": 653041
+  }
+}

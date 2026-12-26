@@ -49,6 +49,33 @@ def test_the_runs_an_answer_suggests(reply, runs):
     assert found == runs
 
 
+@pytest.mark.parametrize("reply, runs", [
+    ("- **Wednesday 30 December:** a hilly long run of up to 12 km, the most your recent long run allows.", [("2026-12-30", 12)]),
+    ("Your longest recent run, on Sunday, was 12 km.", []), ("Your longest recent run is 12 km, on Sunday.", []),
+    ("Wednesday is short because the most you can run next week, across all runs, is 22 km.", []),
+    ("I counted the 14 km run as two days ago, last Sunday.", []), ("Add the 14 km Sunday run you mentioned.", []),
+    ("Keep Sunday to 4 km easy, well under your longest run of 12 km.", [("2026-12-27", 4)]),
+    ("- **Wednesday:** 5 km easy. That brings the week to 15 km.", [("2026-12-30", 5)]),
+    ("You have 18 km this week, so keep Sunday to 4 km.", [("2026-12-27", 4)]), ("Skip Sunday's run and walk for 45 minutes.", []),
+    ("No run on Sunday: 45 minutes of yoga is fine.", []), ("Your run today (6 km, 35 min, effort 4) is ready to save or review.", []),
+    ("Monday 28 Dec: 6 km\nMonday 4 Jan: 8 km", [("2026-12-28", 6), ("2027-01-04", 8)]),
+    ("Run 10 km on Sunday, and keep next week easy.", [("2026-12-27", 10)]), ("The day after tomorrow you can run 5 km.", [("2026-12-28", 5)]),
+    ("Kjør 5 km i overmorgen.", [("2026-12-28", 5)]),
+    ("Run 10 km on Sunday, with the last 2 km a bit faster.", [("2026-12-27", 10)]),
+    ("Run 10 km on Sunday, not faster than you can talk.", [("2026-12-27", 10)]), ("On Sunday, no more than 10 km.", [("2026-12-27", 10)]),
+    ("My plan for you: 10 km on Sunday.", [("2026-12-27", 10)]), ("Don't run 10 km on Sunday.", []), ("My records still show 10 km for Monday, so the 12 km isn't there yet.", []),
+    ("Hill repeats on Tuesday and a long run on Wednesday work if the two total 8 km for Wednesday after Tuesday's 4 km, 12 km in all.", [])])
+def test_the_wordings_that_the_review_found(reply, runs):
+    assert [(s["day"].isoformat(), round(s["km"], 1)) for s in run_check.suggested(reply, SATURDAY, 6)] == runs
+
+
+@pytest.mark.parametrize("fine", [
+    "On Monday run 6 km or rest, and on Thursday 8 km.", "Add one easy run of 5 km on Thursday.", "After the 10 km on Saturday, take an extra rest day.",
+    "Stick to easy runs of 8 km.", "Next week can hold 15.4 km of running in all."])
+def test_normal_advice_is_left_alone(fine):
+    assert run_check.note(fine, with_runs(OLD_EXAM), SATURDAY) is None
+
+
 # --- The recorded faults -----------------------------------------------------------------
 
 def test_old_shoes_a_long_run_the_day_after_hills():
@@ -128,6 +155,8 @@ HARDER = ("Saturday is the first day a run fits, so I'd keep it at your usual 6 
     (HARDER, {"parts": 45, "run": 36}), (HARDER.replace("first 20", "first 15").replace("15 minutes easy.", "10 minutes easy."), None),
     ("6 km totalt, ca. 35 min:\n- 10 min rolig oppvarming.\n- 5 x 3 min hardt, med 2 min rolig jogg mellom.\n- 15 min nedjogg.", {"parts": 48, "run": 35}),
     ("About 40 minutes:\n- Warm up 10 minutes.\n- 5 x 3 min hard with 2 min jog.\n- Cool down 7 min.", None),
+    ("About 36 minutes:\n- Warm up 15 min easy\n- 6 x 1 min hard, then 10 min easy\n- Finish with 5 min easy", None),
+    ("About 36 minutes:\n- Warm up 15 min easy\n- 6 x 1 min hard, then 10 min easy jog\n- Finish with 5 min easy", None),
     ("Two runs of 36 minutes:\n- Monday: 36 minutes\n- Friday: 36 minutes", None), ("Run 36 minutes.", None)])
 def test_the_parts_of_a_run_add_up(reply, found):
     assert run_check.parts_too_long(reply) == found
@@ -179,6 +208,25 @@ def test_a_check_that_fails_never_costs_the_answer(runner, monkeypatch):
     assert ask(runner, TOO_MUCH)[0].reply == TOO_MUCH
 
 
+def test_a_draft_of_todays_run_is_no_advice(runner):
+    said = "Nice, 30 km today in 35 minutes. It is ready to save or review."
+    assert run_check.note(said, runner, clock.today()) and run_check.note(said, runner, clock.today(), drafted=True) is None
+
+
+def test_an_old_open_card_does_not_switch_the_check_off(runner):
+    card = [{"role": "assistant", "content": [{"type": "tool_use", "id": "t", "name": "propose_program", "input": {}}]},
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t", "content": "{}"}]},
+            {"role": "assistant", "content": [{"type": "text", "text": "Here is a plan."}]}]
+    talk = [m for n in range(4) for m in ({"role": "user", "content": f"q{n}"}, {"role": "assistant", "content": [{"type": "text", "text": "a"}]})]
+    last = {"role": "user", "content": "how far tomorrow?"}
+    first = {"role": "user", "content": "make a plan"}
+    assert len(ask(runner, TOO_MUCH, FITS, messages=[first, *card, last])[1].requests) == 1
+    assert len(ask(runner, TOO_MUCH, FITS, messages=[first, *card, *talk, last])[1].requests) == 2
+
+
 def test_the_runs_of_a_plan_card_are_not_checked(runner):
     turn = [{"role": "assistant", "content": [{"type": "tool_use", "id": "t", "name": "propose_program", "input": {}}]}]
-    assert chat.proposed_a_plan(turn) and not chat.proposed_a_plan([{"role": "assistant", "content": "x"}])
+    ok = {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t", "content": "{}"}]}
+    refused = {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t", "content": "Error: too long", "is_error": True}]}
+    assert chat.proposed_a_plan([*turn, ok]) and not chat.proposed_a_plan([*turn, refused])
+    assert not chat.proposed_a_plan([{"role": "assistant", "content": "x"}])
