@@ -75,7 +75,7 @@ At every model change and before each toolkit release: `claude update`, then `/d
 - No keys in chat, never open `.env`, no personal paths or email in files.
 - Only you run migrations, `/open-pr` and merges (`/ship` merges after you type `merge`).
 - Windows: Python only as `backend\.venv\Scripts\python.exe -m`; no heredocs or piped stdin.
-- Stop every server you start. Do not repeat a check when no file changed since it passed. If the same check fails twice, stop and show the error.
+- Stop every server you start. Do not repeat a check when no file changed since it passed. When the same error comes back after two different fixes, stop and show it.
 - Commits have a subject and a body.
 - New or changed skill, hook, agent or plugin: one line in [claude-code-playbook.md](claude-code-playbook.md) in the same PR.
 - Claude repeats a mistake? Change the instruction, rerun the same task, keep the change only if it got better.

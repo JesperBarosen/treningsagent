@@ -24,7 +24,7 @@ They apply in every session, so the prompt does not repeat them.
 - Do not push. The user starts `/ship`.
 - Windows: Python only as the main folder's `backend/.venv/Scripts/python.exe -m`. No heredocs, no piped stdin.
 - Stop every server you start.
-- When the same check fails twice, stop that branch and show the error in Progress. The session goes on with the next branch that does not build on it.
+- When the same error comes back after two different fixes, stop that branch and show the error in Progress. An error whose cause and fix you know is not a reason to stop. The session goes on with the next branch that does not build on it.
 
 ## One worktree per session
 
@@ -58,7 +58,15 @@ The okt file stays untracked so that it follows you from branch to branch. Never
    Take as many branches as fit in the night: there is no maximum. Order them by use, because the session stops when the approved budget is used, and always at 89 % of the week. A branch that few others build on is easier to ship.
    Fill in "Decisions likely to come up": what will probably need the user during the build (a threshold, a name, a trade-off, what to do when a target is missed), each with your pick and why. A decision that the user would have to make at 02:00 belongs here.
    A new screen needs a picked variant in the contract. With no pick, the branch builds the two mockups only and stops.
-8. Show the user its path, the four answers, the budget, the choices that matter most and the decisions, then **end your turn**. The user reviews the file, may edit it, answers the decisions, and says to go. Start no build before that. After the go, read the file again: the user may have changed it. A decision with no answer gets your pick. After the go you do not stop to ask: a new decision gets the choice that is easiest to undo, and goes in Progress.
+8. **Before the build.** Check these, and tell the user with the plan what they must fix before they say go: Docker runs, `.env` is in the worktree (look that it exists, never open it), the evals can call the API (one cheap case on the session's local database, so start that first), no other session uses the same database, the free memory, and the usage of the week. If the API credit runs out later, build on, mark the evals "not run", and put them first in the report.
+9. Show the user its path, the four answers, the budget, the choices that matter most and the decisions, then **end your turn**. The user reviews the file, may edit it, answers the decisions, and says to go. Start no build before that. After the go, read the file again: the user may have changed it. A decision with no answer gets your pick. After the go you do not stop to ask: a new decision gets the choice that is easiest to undo, and goes in Progress.
+
+## Test runs
+
+- While you build, run only the tests for what you changed. When a test fails, run only the failed tests until they pass.
+- Run the full suite once when the branch is finished, and again only if the code changed after that.
+- Never commit a finished branch without one full, green run on its last version.
+- In the report, give the time spent on building, tests, review and qa.
 
 ## 2. Build, one branch at a time
 
@@ -125,4 +133,4 @@ Never two agents at once. For each branch, in the order of the plan:
 4. Save one inbox note per lesson (skill `inbox`, the agent that the lesson is for). No lesson, no note.
 5. Run the privacy check on the four files (`node scripts/agent-team/privacy-check.mjs <files>`) and on `docs/sessions/data/*` with `--source <the same file>` (run it before the switch to `origin/main` when `main` does not have the script), fix what it finds, and commit them on `okt/<n>`.
 6. Confirm that no server runs and that no work is uncommitted.
-7. The final report in the chat is the merge table and the questions, word for word from "Do first", one line that compares the budget with what was used (`Budget: 6 h, 9 % of the week, $1 -> used 5 h 10 min, 7 %, $0.62`, with the reason when a part is more than a third off), and one last line: `Type /ship <n> in this window.` Nothing else: the numbers are in `docs/results.md`.
+7. The final report in the chat is the merge table and the questions, word for word from "Do first", one line that compares the budget with what was used (`Budget: 6 h, 9 % of the week, $1 -> used 5 h 10 min, 7 %, $0.62`, with the reason when a part is more than a third off), one line with the time spent on building, tests, review and qa, and one last line with the next command, the window and about how long it takes: `Type /ship <n> in this window. It takes about <time>.` Nothing else: the numbers are in `docs/results.md`.
