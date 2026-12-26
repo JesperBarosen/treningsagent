@@ -113,7 +113,9 @@ def _sentence_end(text: str, start: int) -> int | None:
 
 # A sentence that ends in one of these is not complete, so what comes next is part of it ("found that VO2max fell").
 _GOES_ON = re.compile(r"(?:\b(?:that|at|and|og|but|men|with|med|of|av|in|i|on|på|to|til|for|from|fra|by|than|enn|is|are|was|were|er|var|"
-                      r"found|fant|says|sier|showed|viste|the|a|an|en|et|ei|their|its|som|which|or|eller|as|sagt)|[,;:(–—-])\s*$", re.I)
+                      r"found|finds?|fant|finner|sa[iy]d?|says|sier|sa|show(?:s|ed|n)?|vis(?:er|te)|suggest(?:s|ed)?|tyder|report(?:s|ed)?|"
+                      r"conclude[sd]?|konkluder(?:er|te)|states?|stated|notes?|noted|adds?|added|wrote|writes|skriver|skrev|saw|sees?|så|"
+                      r"mener|melder|meldte|means?|because|fordi|if|hvis|when|når|while|mens|so|the|a|an|en|et|ei|their|its|som|which|or|eller|as|sagt)|[,;:(–—-])\s*$", re.I)
 
 
 def _letters(text: str) -> str:
@@ -142,7 +144,8 @@ def without_pastes(blocks: list[dict]) -> list[dict]:
         else:
             continue
         # The paste brought the full stop: keep it when the text goes on without one.
-        block["text"] = "." if text[-1] in ".!?" and not re.match(r"\s*[.!?,;:]", after) else ""
+        ended = out[i - 1]["text"][-1:] in ".!?" or re.match(r"\s*[.!?,;:]", after)
+        block["text"] = "." if text[-1] in ".!?" and not ended else ""
     return out
 
 

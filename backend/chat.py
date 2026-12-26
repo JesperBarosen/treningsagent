@@ -33,6 +33,7 @@ ROUNDS_UNTIL_S = 240  # no new tool round after this, and a round's model call i
 TOOLS_UNTIL_S = 260  # a tool that has not started by now is not run
 ANSWER_UNTIL_S = 285  # the last call, without tools, is cut here; the rest is for storing the turn
 CHECK_ANSWERS = True  # a second look at an answer about research (answer_check.py)
+SECOND_LOOK_S = 45  # the call after a held answer: longer, and the user gets the held one
 CHECK_UNTIL_S = 120  # not after this: a user who has waited so long gets the answer as it is
 KILLED_AT_S = 300  # maxDuration in vercel.json: nothing of a run goes on after this
 CALL_TRIES = 3  # tries per model call, as many as the SDK makes by default
@@ -422,14 +423,15 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
                 notes.append(about_sources)
         return notes
 
-    first = None  # the response of the held answer
+    first, held_s = None, 0.0  # the response of the held answer, and when it was held
     stopped = f"{MAX_STEPS} tool rounds"
     for _ in range(MAX_STEPS):
         if time.perf_counter() >= started + ROUNDS_UNTIL_S:
             stopped = "4 minutes"
             break
         try:
-            response, seconds = ask(ROUNDS_UNTIL_S, max_tokens=MAX_TOKENS)
+            until = min(ROUNDS_UNTIL_S, held_s + SECOND_LOOK_S) if first and len(messages) == held_at else ROUNDS_UNTIL_S
+            response, seconds = ask(until, max_tokens=MAX_TOKENS)
         except anthropic.APIError as e:
             out_of_time = time.perf_counter() >= started + ROUNDS_UNTIL_S
             if not out_of_time and not first and len(messages) == turn_start + 1:
@@ -444,11 +446,11 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
                 answer = {"role": "assistant", "content": _sendable(response)}
                 errors = _with_citations(store, [*messages, answer], turn_start).citation_errors
                 _log_model_call(store, conversation_id, response, seconds, errors)
-                first, held_at = response, len(messages)
+                first, held_at, held_s = response, len(messages), time.perf_counter() - started
                 held = [answer, held_note(why)]
                 continue
-            if first and (refusal or not _has_text(response)):
-                # The held answer's advice is worth more than an empty reply.
+            if first and (refusal or cut_off(response)):
+                # The held answer's advice is worth more than an empty reply, or half of one.
                 _log_model_call(store, conversation_id, response, seconds)
                 return finish(first, 0, logged=True)
             if refusal or _has_text(response):
@@ -506,7 +508,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         log.warning("the last model call failed: %s", type(e).__name__)
         # In the history too, so Claude knows next turn that the user got no answer.
         return _stop(messages, turn_start, f"(stopped after {stopped})")
-    if first and (response.stop_reason == "refusal" or not _has_text(response)):
+    if first and (response.stop_reason == "refusal" or cut_off(response)):
         _log_model_call(store, conversation_id, response, seconds)
         return finish(first, 0, logged=True)
     return finish(response, seconds)
@@ -587,6 +589,11 @@ def _retry_wait(error: anthropic.APIError, attempt: int) -> float | None:
 
 def _has_text(response: anthropic.types.beta.BetaMessage) -> bool:
     return any(b.type == "text" and b.text.strip() for b in response.content)
+
+
+def cut_off(response: anthropic.types.beta.BetaMessage) -> bool:
+    """Whether the reply has no text, or ends in the middle of it."""
+    return not _has_text(response) or response.stop_reason == "max_tokens"
 
 
 def _sendable(response: anthropic.types.beta.BetaMessage) -> list[dict]:

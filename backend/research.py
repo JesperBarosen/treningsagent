@@ -311,14 +311,16 @@ STUDY_TYPE_WORDS = {"meta_analysis": "meta-analysis", "systematic_review": "syst
                     "consensus": "expert consensus", "narrative_review": "narrative review"}
 NOT_REVIEWED = "not reviewed"
 NOTE_ONLY_LIVE = ("The research library has nothing on this: every result is a paper found in PubMed "
-                  "just now, not reviewed by us. Only seven rules of the plans can get their number from a study: the "
-                  "longest run against the last 30 days, the weekly increase in running, how often a lighter week "
-                  "comes, how light it is, how long a taper lasts, how much it cuts, and the share of easy running. "
-                  "When the user wants a study's number used for one of these, call propose_rule_source: it checks "
-                  "the number, and the user decides. No other number can be proposed, so don't offer it. For anything "
-                  "else, tell the user that you don't build a plan or set a number for them from papers that "
-                  "are not reviewed, and give a study's number only as what that study did, never as a guide "
-                  "for the user.")
+                  "just now, not reviewed by us.")
+# With each PubMed paper, also when library claims stand beside it (a weak match).
+NOTE_LIVE_RULES = ("About the PubMed papers: only seven rules of the plans can get their number from a study: the "
+                   "longest run against the last 30 days, the weekly increase in running, how often a lighter week "
+                   "comes, how light it is, how long a taper lasts, how much it cuts, and the share of easy running. "
+                   "When the user wants a study's number used for one of these, call propose_rule_source: it checks "
+                   "the number, and the user decides. No other number can be proposed, so don't offer it. For anything "
+                   "else, tell the user that you don't build a plan or set a number for them from papers that "
+                   "are not reviewed, and give a study's number only as what that study did, never as a guide "
+                   "for the user.")
 
 
 def to_content(result: dict) -> str | list[dict]:
@@ -400,8 +402,8 @@ def _search_result(source: str, title: str, texts: list[str]) -> dict:
 def search_notes(result: dict) -> list[str]:
     """The facts about one search the coach should weigh, in plain words."""
     notes = []
-    if result.get("live") and not result["claims"]:
-        notes.append(NOTE_ONLY_LIVE)
+    if result.get("live"):
+        notes += [NOTE_LIVE_RULES] if result["claims"] else [NOTE_ONLY_LIVE, NOTE_LIVE_RULES]
     if result.get("weak"):
         notes.append(NOTE_WEAK)
     if result.get("mode_note"):

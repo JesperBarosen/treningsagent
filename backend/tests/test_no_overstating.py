@@ -118,8 +118,13 @@ def test_the_note_on_unreviewed_papers_names_the_seven_rules_and_no_other():
             "deload_every": "how often a lighter week comes", "deload_factor": "how light it is", "taper_weeks": "how long a taper lasts",
             "taper_factor": "how much it cuts", "easy_share_min": "the share of easy running"}
     assert set(said) == set(rule_proposals.ALLOWED)  # a new rule needs its words here and in the note
-    assert "Only seven rules" in research.NOTE_ONLY_LIVE and all(w in research.NOTE_ONLY_LIVE for w in said.values())
-    assert "No other number can be proposed" in research.NOTE_ONLY_LIVE
+    assert "only seven rules" in research.NOTE_LIVE_RULES and all(w in research.NOTE_LIVE_RULES for w in said.values())
+    assert "No other number can be proposed" in research.NOTE_LIVE_RULES
+    paper = {"id": "pmid:1", "cite": "A 2024", "title": "T", "journal": "J", "year": 2024, "publication_type": "review", "abstract": "x"}
+    claim = {"id": "a-2020:c1", "cite": "A 2020", "evidence": "weak", "study_type": "rct", "text": "t"}
+    for claims in ([], [claim]):  # also when library claims stand beside the papers, after a weak match
+        notes = research.search_notes({"claims": claims, "live": [paper], "weak": bool(claims)})
+        assert research.NOTE_LIVE_RULES in notes and (research.NOTE_ONLY_LIVE in notes) is not bool(claims)
 
 
 # --- The second look ---------------------------------------------------------------------------
@@ -166,7 +171,8 @@ def test_a_fact_about_the_body_without_a_search_is_looked_at(store, looking, tex
     assert out.reply == "Take it easy today." and len(client.requests) == 2
 
 
-@pytest.mark.parametrize("second", [make_message("refusal", []), make_message("end_turn", [{"type": "thinking", "thinking": "x", "signature": "s"}])])
+@pytest.mark.parametrize("second", [make_message("refusal", []), make_message("end_turn", [{"type": "thinking", "thinking": "x", "signature": "s"}]),
+                                    make_message("max_tokens", [{"type": "text", "text": "Research on this is"}])])
 def test_the_first_answer_stands_when_nothing_better_comes(store, looking, second):
     _, _, out = turn(store, say("Research on this is thin. Rest a day."), second)
     assert out.reply == "Research on this is thin. Rest a day."
@@ -203,8 +209,27 @@ def test_an_answer_that_lost_its_links_gets_the_sources_at_the_end(store, lookin
     # No line when the second answer has its own link, or speaks of no research any more.
     _, _, out = turn(store, search, first, say("One analysis found two weeks best.", citations=[link]))
     assert "Sources" not in out.reply
-    _, _, out = turn(store, search, first, say("Run less for two weeks."))
-    assert out.reply == "Run less for two weeks."
+    for none in ("Run less for two weeks.", "I found no study on this for climbers. My advice: rest.", "Forskningen svarer ikke på det. Hvil."):
+        assert turn(store, search, first, say(none))[2].reply == none
+
+
+def test_the_second_call_ends_soon_and_the_first_answer_stands(store, looking):
+    limits = []
+
+    class Slow(FakeClient):
+        def create(self, **kwargs):
+            limits.append(kwargs["timeout"].read)
+            return super().create(**kwargs)
+
+    client = Slow(say("Studies show it."), say("I have no study on it."))
+    chat.run_turn_full(client, store, [{"role": "user", "content": "x"}], "c")
+    assert limits[0] > 200 and limits[1] <= chat.SECOND_LOOK_S
+
+
+def test_a_number_after_a_line_break_is_known():
+    turn_ = [{"role": "user", "content": "my weeks:\n40 km\n38 km"}, {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "t", "content": '{"text": "km:\\n52"}'}]}]
+    assert "are in no result" not in answer_check.note("Studies fit your 40, 38 and 52 km.", turn_, turn_, "")
 
 
 def test_the_note_names_the_results_of_one_study():

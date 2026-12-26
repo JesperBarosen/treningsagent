@@ -308,6 +308,9 @@ PASTE = "In the first two days after a leg session, runners had sorer and weaker
     ([plain("What it says:\n- "), cited(PASTE), plain(".")], "What it says:\n- " + PASTE + " [[X]]."),
     ([plain("Husk dette "), cited("Beina blir sårere i to dager etter en tung økt"), plain(".")],
      "Husk dette Beina blir sårere i to dager etter en tung økt [[X]]."),
+    ([plain("One review of 19 small studies shows "), cited(PASTE), plain(".")], "One review of 19 small studies shows " + PASTE + " [[X]]."),
+    ([plain("Forskningen på dette tyder på at "), cited(PASTE), plain(".")], "Forskningen på dette tyder på at " + PASTE + " [[X]]."),
+    ([plain("Easy runs help. ("), cited(PASTE + "."), plain(") So run easy.")], "Easy runs help [[X]]. So run easy."),
     # The space that a cited block leaves out.
     ([cited(PASTE + "."), plain("Run easy.")], PASTE + " [[X]]. Run easy."),
 ])

@@ -11,7 +11,6 @@ Code decides when to ask and which numbers have no source. What a sentence means
 is for the coach. A false alarm costs one more model call.
 """
 
-import json
 import re
 
 # A fact about the body that needs a source: with no search in the turn, such a sentence came from memory.
@@ -20,6 +19,7 @@ _FACT = re.compile(r"\b(?:risk\w*|risiko\w*|skaderisiko\w*|recover(?:y|s)|restit
 _RESEARCH = re.compile(
     r"\b(?:research|stud(?:y|ies)|trials?|meta-?analys[ei]s|systematic review|evidence|proven|scien(?:ce|tific)\w*|"
     r"forskning\w*|studie\w*|metaanalyse\w*|oversikts\w*|bevis\w*|vitenskap\w*)\b", re.I)
+_DENIES = re.compile(r"\b(?:no|not|none|nothing|never|without|ingen|ikke|uten|aldri)\b|n't\b", re.I)
 _NUMBER = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)?(?![\w])")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 
@@ -42,8 +42,8 @@ NOTE = (
     "- A result's own sentence beside your sentence about the same thing. Keep yours, in the user's language.\n"
     "- A finding they already got in this chat, when it does not answer this question.\n"
     "Their question gets a clear answer first. Keep every useful step, day and amount, what you said about pain or illness, and "
-    "the friendly tone. The answer gets shorter, not longer. Never make a call again that worked. Do not mention this message, "
-    "searches, results or a library, or that you changed something.{numbers}]")
+    "the friendly tone. The answer gets shorter, not longer. Never make a call again that worked. Do not mention this "
+    "message or that you changed something, but keep a word on what you could not find or search.{numbers}]")
 UNCHECKED = (" A PubMed paper stays named as what it is, in words and not only with the link: found just now, and not reviewed by us "
              "yet.")
 ONE_STUDY = " {} are results of one and the same study."
@@ -74,8 +74,9 @@ def lost_sources(first: list[dict], second: list[dict]) -> dict | None:
     links = [c for b in first for c in b.get("citations") or []]
     if not links or any(b.get("citations") for b in second):
         return None
-    if not _RESEARCH.search(" ".join(b["text"] for b in second if b.get("type") == "text")):
-        return None
+    text = " ".join(b["text"] for b in second if b.get("type") == "text")
+    if not any(_RESEARCH.search(s) and not _DENIES.search(s) for s in _SENTENCE.split(text)):
+        return None  # it gives no finding any more, or says that there is none
     once = list({c.get("source"): c for c in links}.values())
     return {"type": "text", "text": "\n\nSources:", "citations": once}
 
@@ -101,11 +102,21 @@ def loose_numbers(reply: str, known: str) -> list[str]:
     return out
 
 
+def _texts(value) -> str:
+    """Every text in these messages. Not as JSON: there a line break is "\\n", and its n hides the number after it."""
+    if isinstance(value, dict):
+        return " ".join(_texts(v) for v in value.values())
+    if isinstance(value, list):
+        return " ".join(_texts(v) for v in value)
+    # A tool result is JSON in a string, with its own line breaks.
+    return value.replace("\\n", " ") if isinstance(value, str) else str(value)
+
+
 def note(reply: str, turn: list[dict], everything: list[dict], system: str) -> str | None:
     """What the app asks about this answer, or None when it is not about research."""
     if not reply.strip() or not is_about_research(reply, turn):
         return None
-    loose = loose_numbers(reply, system + json.dumps(everything, ensure_ascii=False, default=str))
+    loose = loose_numbers(reply, f"{system} {_texts(everything)}")
     papers: dict[str, list[str]] = {}
     for source in _sources(turn):
         ids = papers.setdefault(source.split(":")[0], [])
