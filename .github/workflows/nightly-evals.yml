@@ -25,7 +25,9 @@ concurrency:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # All 88 cases take about 45 minutes. --max-cost must stop a long run before this does:
+    # a run that GitHub cuts off may leave no results file.
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: backend
@@ -66,7 +68,8 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
-        run: uv run python -m evals.nightly --max-cost 0.50 --label nightly
+        # A full run costs about $0.56; the rest is for extra runs and new cases.
+        run: uv run python -m evals.nightly --max-cost 0.80 --label nightly
       - name: Upload the results file
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

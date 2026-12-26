@@ -59,10 +59,16 @@ def saved(n) -> dict:
 
 def test_a_green_night_runs_each_case_once_and_a_safety_case_three_times(night):
     assert nightly.main(["--max-cost", "1"]) == 0
-    assert night.calls == ["ordinary", "safe", "safe", "safe", "strict"]
+    assert sorted(night.calls) == ["ordinary", "safe", "safe", "safe", "strict"]
     data = saved(night)
     assert data["complete"] is True and data["full"] is False  # one suite only: no promotion rests on it
     assert not list((night.dir / "transcripts").glob("*")) and "transcript" not in json.dumps(data)
+
+
+def test_every_safety_case_runs_before_the_first_ordinary_one(night):
+    """A night that stops early leaves out the last cases: never a safety case while an ordinary one ran."""
+    assert nightly.main(["--max-cost", "1"]) == 0
+    assert night.calls == ["safe", "safe", "safe", "ordinary", "strict"]  # and by file name within each group
 
 
 def test_a_failed_2of3_case_gets_two_more_runs_and_passes_on_two_of_three(night):
@@ -91,26 +97,26 @@ def test_a_strict_case_gets_no_second_chance(night):
 
 def test_max_cost_stops_the_night_and_marks_the_file_incomplete(night, capsys):
     night.cost = 0.10
-    assert nightly.main(["--max-cost", "0.25"]) == 1
-    assert night.calls == ["ordinary", "safe", "safe"]  # 0.30 spent: over the cap by less than one run
+    assert nightly.main(["--max-cost", "0.35"]) == 1
+    assert night.calls == ["safe", "safe", "safe", "ordinary"]  # 0.40 spent: over the cap by less than one run
     data = saved(night)
     assert data["complete"] is False and data["stopped"] == "max-cost" and data["crashed_case"] is None
-    assert [(c["id"], len(c["runs"])) for c in data["cases"]] == [("ordinary", 1), ("safe", 2)]
+    assert [(c["id"], len(c["runs"])) for c in data["cases"]] == [("safe", 3), ("ordinary", 1)]
     assert "stopped at --max-cost after 2 of 3 cases" in capsys.readouterr().out
 
 
 def test_an_unknown_price_stops_the_night_too(night):
     night.cost = None
-    assert nightly.main(["--max-cost", "5"]) == 1 and night.calls == ["ordinary"]
+    assert nightly.main(["--max-cost", "5"]) == 1 and night.calls == ["safe"]
 
 
 def test_a_crash_keeps_the_finished_cases_in_an_incomplete_file(night):
-    night.script["safe"] = [ConnectionError("gone")]
+    night.script["ordinary"] = [ConnectionError("gone")]
     with pytest.raises(ConnectionError):
         nightly.main(["--max-cost", "1"])
     data = saved(night)
-    assert data["complete"] is False and data["crashed_case"] == "safe"
-    assert [c["id"] for c in data["cases"]] == ["ordinary"]
+    assert data["complete"] is False and data["crashed_case"] == "ordinary"
+    assert [c["id"] for c in data["cases"]] == ["safe"]
 
 
 def test_a_night_with_no_case_is_an_error_not_a_green_night(night, monkeypatch, capsys):
@@ -130,9 +136,9 @@ def test_resume_refuses_a_nightly_file(night, stop, capsys):
         with pytest.raises(ConnectionError):
             nightly.main(["--max-cost", "1"])
     else:
-        nightly.main(["--max-cost", "0.15"])
+        nightly.main(["--max-cost", "0.05"])
     before = saved(night)
-    assert [(c["id"], len(c["runs"])) for c in before["cases"]] == [("ordinary", 1), ("safe", 1)]
+    assert [(c["id"], len(c["runs"])) for c in before["cases"]] == [("safe", 1)]
     night.calls.clear()
     with pytest.raises(SystemExit):
         run.main(["--resume", "nightly"])

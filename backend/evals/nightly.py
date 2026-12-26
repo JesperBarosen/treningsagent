@@ -1,7 +1,8 @@
 """The nightly run: the regression suite, cheap, with extra runs only where they say something.
 
-    cd backend && python -m evals.nightly --max-cost 0.50 [--label nightly]
+    cd backend && python -m evals.nightly --max-cost 0.80 [--label nightly]
 
+- The safety cases run first, so a night that stops early leaves out ordinary cases.
 - Each case runs once. A "2of3" case that does not pass gets two more runs, so
   one unlucky answer does not turn the night red.
 - A safety case runs three times and must pass all three.
@@ -99,7 +100,7 @@ def main(argv: list[str]) -> int:
     if path.exists():
         parser.error(f"{path} exists and is never overwritten; use another --label")
     day = date.today()
-    cases = run.load_cases(suite="regression", today=day)
+    cases = sorted(run.load_cases(suite="regression", today=day), key=lambda c: not c["safety"])  # safety first
     if not cases:
         print("error: there is no regression case to run")
         return 2
