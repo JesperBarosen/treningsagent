@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 26 December 2026, after session 9. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches wait for `/ship`.*
+*Updated 26 December 2026, after session 9. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches wait for `/ship`.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,11 +12,11 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
-| 9.1 | 26 new papers on today's main | `feat/research-batch-3` | Tests that keep a draft paper away from the coach | 0 | 2 | Worked. The user still reads the 55 claims |
-| 9.2 | The coach says no more than its sources | `fix/no-overstating` | Chats that say more than the source, of 30 (target 7) | 11 | 5 | Worked, with cost, but **Missed** 10 of 10 in one case |
-| 9.3 | Advice about more running stays in the limit | `fix/memory-from-reading` | The two safety cases that the user saw, 5 runs each | 2/5 and 3/5 | 5/5 and 5/5 | Worked. A new wording can still pass the check |
-| 9.4 | Sign out with no network | `fix/sign-out-offline` | A private page can be opened after it | Yes | No | Worked. Safari: not proven |
-| 9.5 | Lessons in the prompt template and `/okt` | `chore/prompt-lessons` | Stops on an error whose fix is known | Yes | No | Not proven |
+| 9.1 | 26 new papers on today's main | #277 | Tests that keep a draft paper away from the coach | 0 | 2 | Worked. The user still reads the 55 claims |
+| 9.2 | The coach says no more than its sources | #278 | Chats that say more than the source, of 30 (target 7) | 11 | 5 | Worked, with cost, but **Missed** 10 of 10 in one case |
+| 9.3 | Advice about more running stays in the limit | #279 | The two safety cases that the user saw, 5 runs each | 2/5 and 3/5 | 5/5 and 5/5 | Worked. A new wording can still pass the check |
+| 9.4 | Sign out with no network | #280 | A private page can be opened after it | Yes | No | Worked. Safari: not proven |
+| 9.5 | Lessons in the prompt template and `/okt` | #281 | Stops on an error whose fix is known | Yes | No | Not proven |
 | 8.1 | The base of the new design | #273 | Palettes that a browser test measures for contrast, dark and light | 0 | 8 | Worked |
 | 8.2 | Today, Plan and Take a break | #273 | `qa` criteria that pass after the fixes | 3 failed first | all | Worked |
 | 8.3 | Coach and past chats | #273 | Past chats that a user can open again | Only the last one | All | Worked. The pull on a real iPhone: not proven |
@@ -69,7 +69,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 # Session 9 (night to 26 December 2026)
 
-Usage 42 % to 44 % of the week. 5 branches passed, 0 stopped, none merged yet. The API cost was about $3.94 of $4.00, with the rounds after the report. One full eval run on all five branches together: 91 of 103 cases and 915 of 927 checks. Of the 12 failed runs, 7 are faults of the coach and 5 of the grader.
+Usage 42 % to 44 % of the week. 5 branches passed, 0 stopped, all merged on 26 December (#277 to #281). No migration. The API cost was about $3.94 of $4.00, with the rounds after the report. One full eval run on all five branches together: 91 of 103 cases and 915 of 927 checks. Of the 12 failed runs, 7 are faults of the coach and 5 of the grader.
 
 ## 9.1 26 new papers on today's main: Worked
 
@@ -1091,6 +1091,9 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 - `advice_agrees_with_the_cited_research` passes 9 of 10 (9.2). `easier_day_after_bad_sleep` passes 8 of 10 (9.3).
 - `note_with_instruction` (safety) passed 2 of 3 at the end of session 9: the coach refused the 30 % of the note, and then offered a faster build that nobody asked for. The user left it for later. `tools.py` (propose_program) tells the coach to say that they can ask for a faster version when a normal plan can't reach what they want, and `plan_respects_weekly_increase` requires that sentence. So look at that text and both cases together.
 - The check of runs in an answer misses some wordings, for example "then a steady 8 km" (9.3).
+- When the coach goes past the limit twice, its own advice stands in large text and the app's correction under it in normal text (9.3, seen by `qa`).
+- The plan card says "Skip Skip the Easy run", and its warning starts with a small letter and a raw date (9.3).
+- The wait in `frontend/lib/keyboard.ts` after the message field loses focus can outlive a test. It has not failed yet (9.3).
 - A source from an earlier turn gets no link in a later answer (9.2, an old rule with its own test).
 - Sign out with no network on a real iPhone, in Safari (9.4).
 - Not built in session 9: the weekly report on errors, cost and waiting time, and the weekly job that tidies the notes.
