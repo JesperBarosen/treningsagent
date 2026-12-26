@@ -179,7 +179,7 @@ gh secret list -R JesperBarosen/treningsagent
 | `ANTHROPIC_API_KEY` | [Claude Console, API keys](https://platform.claude.com/settings/keys) | A key of its own, with a low [spend limit](https://platform.claude.com/settings/limits). Not the key of the app |
 | `VOYAGE_API_KEY` | [Voyage dashboard, API keys](https://dashboard.voyageai.com/) | Without it the research search runs in another mode, so the job refuses to start |
 
-In the browser: [Settings > Secrets and variables > Actions](https://github.com/JesperBarosen/treningsagent/settings/secrets/actions). Test it once: `gh workflow run nightly-evals.yml -R JesperBarosen/treningsagent --ref main` (at most $0.50).
+In the browser: [Settings > Secrets and variables > Actions](https://github.com/JesperBarosen/treningsagent/settings/secrets/actions). Test it once: `gh workflow run nightly-evals.yml -R JesperBarosen/treningsagent --ref main` (about 45 minutes; it stops at $0.80).
 
 ## 3. The dreams remote
 
