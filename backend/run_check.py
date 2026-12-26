@@ -158,7 +158,7 @@ def suggested(reply: str, today: date, pace: float | None = None, usual: float |
                 at = days[0][0].end() if len(days) == 1 else 0
             for day, part in parts:
                 km = _km(part, pace, at)
-                if km and a_session:
+                if km and a_session and not got:  # only for the first day of the line
                     km = max([km, *_next_parts(line)])
                 if day and km:
                     if next_week and not (day in dated.values() or re.search(r"\b(?:today|tonight|tomorrow|i dag|i kveld|i morgen|i overmorgen)\b", part, re.I)) and day < today + timedelta(days=7 - today.weekday()):

@@ -167,6 +167,12 @@ def test_a_line_holds_the_whole_run_and_not_only_its_warm_up(said, km):
     assert [s["km"] for s in run_check.suggested(said, SATURDAY, 6, 10)] == [km]
 
 
+def test_the_parts_of_one_day_are_not_given_to_the_next_day_on_the_line():
+    said = "- **Monday:** 2 km easy, then 5 km steady. On Tuesday, 2 km easy."
+    assert [(s["day"].isoformat(), s["km"]) for s in run_check.suggested(said, SATURDAY, 6, 10)] == [("2026-12-28", 5), ("2026-12-29", 2)]
+    assert run_check.note(said, with_runs(OLD_EXAM), SATURDAY) is None
+
+
 def test_a_sentence_with_the_sum_of_the_week_in_norwegian_is_left_alone():
     assert run_check.suggested("- **Søndag:** 4 km rolig, og 22 km i uka totalt.", SATURDAY, 6, 10) == []
 
