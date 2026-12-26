@@ -13,16 +13,22 @@ export const SERVER_WAIT_MS = 3000;
  *  and on this device always. The caller then leaves with a full page load. */
 export async function endSession(scope: "global" | "local"): Promise<void> {
   clearSavedChats(); // the next person on this browser must not see this chat
-  const { auth } = supabaseBrowser();
+  const signOut = async (of: "global" | "local") => {
+    try {
+      await supabaseBrowser().auth.signOut({ scope: of });
+    } catch {
+      // The rest of this function does what the library could not.
+    }
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, SERVER_WAIT_MS);
   });
-  await Promise.race([auth.signOut({ scope }).catch(() => {}), late]);
+  await Promise.race([signOut(scope), late]);
   clearTimeout(timer);
   clearSessionCookies();
   // With the cookies gone this sends nothing. It stops a refresh that is on its way
   // from saving the session again.
-  if (scope === "global") void auth.signOut({ scope: "local" }).catch(() => {});
+  if (scope === "global") void signOut("local");
   noteSessionEnd();
 }
