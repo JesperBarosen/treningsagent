@@ -1,13 +1,13 @@
 # Session 10: my own plan becomes my plan in the app (2026-12-26)
 
-> **RESTORE LINE:** the session is ended. feat/user-plans (feaaf7c) is done, feat/import-plan-text (91d5ca8) is stopped as WIP, and the other two branches are not started. Next: the user starts /ship 10. On 27 December, Windows blocks a file of `psycopg` on the user's PC, so pytest can't run in full there: see "The morning after".
+> **RESTORE LINE:** the session is ended. feat/user-plans is merged (#290) and its migration has run in Supabase, feat/import-plan-text (91d5ca8) is stopped as WIP, and the other two branches are not started. Next: the new short session for the import. On 27 December, Windows blocked a file of `psycopg` on the user's PC for some hours: see "The morning after".
 
 **Who speaks:** in Goal and in the texts of the card, "I" and "my" are the user. In the table "What I checked" and in Budget, "I" is Claude. "You" is the user who reads this plan. The limits and the cards of today are in `docs/training-plans.md` (section 5); the words of the evals are in `docs/evals/eval-guide.md`.
 
 ## Do first
 | Order | Branch | Advice | Why | Starts from | Migration |
 | --- | --- | --- | --- | --- | --- |
-| 1 | feat/user-plans | Merge | The app can store and judge a plan of the user's own, replace a plan and bring it back. All its criteria pass. No screen makes such a plan yet | origin/main | 20261227090000_user_plans.sql |
+| 1 | feat/user-plans | Merged | The app can store and judge a plan of the user's own, replace a plan and bring it back. All its criteria pass. No screen makes such a plan yet | origin/main | 20261227090000_user_plans.sql |
 | 2 | feat/import-plan-text | Wait | It put sessions on wrong days in two of five plans that it had not seen, and the card did not say so. The card on the screen is not built | feat/user-plans | none |
 | 3 | okt/10 | Merge | The record of the session | origin/main | none |
 
@@ -354,4 +354,4 @@ API cost of the session: about $1.30 of $2.00.
 - Review 4, only of the fixes of R11 and R12: both are right for their own inputs, and 3 new must fix. R13: the rest of a week that was over could not move a week later (the fix of R11 caused it). R14: a new jump with exactly the old number got through. R15: with pain, "there is no need to change the 14 km" got through.
 - Fixed: an old run or week over the limits only answers for the same run, or for what is left of the same week. "No need" and "no reason" are no refusal. Each has a test that failed first (backend/tests/test_change_in_minutes.py, test_own_plan_answers.py).
 - Review 5, only of 99d85d4 (the last one): R13 to R15 are fixed. 2 new must fix, both older than that commit. R16: a shift that leaves 14 days without a run was refused in a plan in minutes. R17: a week that nobody changed was refused because the week before it got lighter. Both fixed in feaaf7c, with tests that failed first, and not reviewed. Consider, not fixed: a shift by a few days in a plan that already has a jump is refused, as in km.
-- **pytest can't run in full on the user's PC.** Smart App Control blocks libcrypto of `psycopg_binary`, so 71 test files can't start (all that import api.py or db.py). It worked on 26 December. The two failures in test_research_rerank.py had the same cause. The three test files about these fixes pass: 241 tests. The full suite and the database tests have not run on the last commits: GitHub runs them on the PR. The branch fix/windows-block lets `/open-pr` and `/ship` go on after such a block, and it goes to main before `/ship 10`.
+- **pytest can't run in full on the user's PC.** Smart App Control blocks libcrypto of `psycopg_binary`, so 71 test files can't start (all that import api.py or db.py). It worked on 26 December. The two failures in test_research_rerank.py had the same cause. The three test files about these fixes pass: 241 tests. In the evening the block was gone, for a reason that is not known: the full suite passed on the PC with main merged in, and the database tests passed on GitHub (#290). The branch fix/windows-block lets `/open-pr` and `/ship` go on after such a block, and it goes to main before `/ship 10`.
