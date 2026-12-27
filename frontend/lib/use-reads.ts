@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { ApiError } from "./api";
 import { toIso } from "./format";
 import { onDay } from "./saved-dates";
-import { onSavedChange, savedCopy, savedVersion, writeMark } from "./saved-reads";
+import { onSavedChange, savedCopy, savedUser, savedVersion, writeMark } from "./saved-reads";
 import { useToday } from "./use-today";
 
 /** One read: where its copy is, and how to ask for it. */
@@ -23,8 +23,10 @@ type Options<V> = {
   before?: (values: Partial<V>, failed: Failed<V>, signal: AbortSignal) => Promise<void>;
 };
 
-/** `outdated`: the user changed something on this screen, and the new answer is on its way. */
-type Got<V> = { mark: string; at: number; values: Partial<V>; outdated: boolean };
+/** An answer, with whose it is and what it was asked under. `outdated`: the user changed
+ *  something while this screen was open, and the new answer is on its way. */
+type Answer = { user: string | null; mark: string; at: number; body: unknown; outdated: boolean };
+type Got<V> = Partial<Record<keyof V, Answer>>;
 type Run<V> = { busy: boolean; slow: boolean; failed: Failed<V> };
 /** What a finished fetch gave. Null: it was dropped for a newer one. */
 export type Outcome<V> = { values: Partial<V>; failed: Failed<V> } | null;
@@ -43,7 +45,7 @@ const dayOf = (at: number) => toIso(new Date(at));
 export function useReads<V extends object>(reads: Reads<V>, options: Options<V> = NONE) {
   const today = useToday();
   const version = useSyncExternalStore(onSavedChange, savedVersion, () => -1);
-  const [got, setGot] = useState<Got<V> | null>(null);
+  const [got, setGot] = useState<Got<V>>({});
   const [run, setRun] = useState<Run<V>>({ busy: true, slow: false, failed: {} });
   const [looked, look] = useReducer((n: number) => n + 1, 0);
   const going = useRef<{ stop: AbortController; since: number; outcome: Promise<Outcome<V>> } | null>(null);
@@ -55,13 +57,16 @@ export function useReads<V extends object>(reads: Reads<V>, options: Options<V> 
     going.current?.stop.abort();
     const stop = new AbortController();
     const { signal } = stop;
-    const mark = writeMark();
-    const at = Date.now();
-    const usable = () => !signal.aborted && writeMark() === mark;
-    const show = (values: Partial<V>) =>
-      setGot((g) => ({ mark, at, outdated: false, values: { ...(g && g.mark === mark && !g.outdated ? g.values : {}), ...values } }));
 
     async function fetchAll(): Promise<Outcome<V>> {
+      const mark = writeMark();
+      const user = savedUser();
+      const at = Date.now();
+      const usable = () => !signal.aborted && writeMark() === mark;
+      const show = (values: Partial<V>) => {
+        const answers = Object.entries(values).map(([name, body]) => [name, { user, mark, at, body, outdated: false }]);
+        setGot((g) => ({ ...g, ...(Object.fromEntries(answers) as Got<V>) }));
+      };
       const values: Partial<V> = {};
       const failed: Failed<V> = {};
       await Promise.all(
@@ -76,7 +81,8 @@ export function useReads<V extends object>(reads: Reads<V>, options: Options<V> 
         }),
       );
       if (before && usable()) await before(values, failed, signal);
-      if (!usable()) return null;
+      if (signal.aborted) return null;
+      if (!usable()) return fetchAll(); // a write or another user came in between, in another tab
       clearTimeout(slowTimer.current);
       if (Object.keys(values).length) show(values);
       setRun({ busy: false, slow: false, failed });
@@ -86,7 +92,7 @@ export function useReads<V extends object>(reads: Reads<V>, options: Options<V> 
     clearTimeout(slowTimer.current);
     slowTimer.current = setTimeout(() => setRun((r) => (r.busy ? { ...r, slow: true } : r)), SLOW_MS);
     const outcome = fetchAll();
-    going.current = { stop, since: at, outcome };
+    going.current = { stop, since: Date.now(), outcome };
     return outcome;
   }, [reads, options]);
 
@@ -104,9 +110,9 @@ export function useReads<V extends object>(reads: Reads<V>, options: Options<V> 
 
   /** The user changed something here: what is shown is the version from before it. */
   const changed = useCallback(() => {
-    setGot((g) => g && { ...g, outdated: true });
-    return refetch();
-  }, [refetch]);
+    setGot(outdate);
+    return retry(); // an error from before the change says nothing about the new version
+  }, [retry]);
 
   // A page that Next.js kept in the background comes back here too: its effects run again.
   useLayoutEffect(() => look(), []); // before the paint: a write may have come since
@@ -115,10 +121,13 @@ export function useReads<V extends object>(reads: Reads<V>, options: Options<V> 
     const off = onSavedChange((change) => {
       if (change === "copy") return;
       // The open page keeps its place while the new answer comes, and says so.
-      setGot((g) => (change === "write" && g ? { ...g, outdated: true } : null));
-      if (change !== "end") void refetch();
+      if (change === "write") return void changed();
+      setGot({});
+      if (change === "doubt") void refetch();
+      else going.current?.stop.abort();
     });
     const onVisible = () => {
+      look(); // another user may be here now
       if (document.visibilityState === "visible" && Date.now() - (going.current?.since ?? 0) > FRESH_MS) void refetch();
     };
     const onOnline = () => void refetch();
@@ -130,10 +139,10 @@ export function useReads<V extends object>(reads: Reads<V>, options: Options<V> 
       window.removeEventListener("online", onOnline);
       clearTimeout(slowTimer.current);
       going.current?.stop.abort();
-      setGot((g) => (g?.outdated ? null : g));
+      setGot((g) => Object.fromEntries(Object.entries<Answer | undefined>(g).filter(([, a]) => !a?.outdated)) as Got<V>);
       setRun((r) => ({ ...r, busy: true, slow: false }));
     };
-  }, [start, refetch]);
+  }, [start, refetch, changed]);
 
   const offline = Object.values<ApiError | undefined>(run.failed).some((e) => e?.status === null);
   useEffect(() => {
@@ -155,14 +164,16 @@ export function useReads<V extends object>(reads: Reads<V>, options: Options<V> 
     let age: Age | null = null;
     if (!today) return { values, age };
     const mark = writeMark();
+    const user = savedUser();
     for (const name of Object.keys(reads) as (keyof V)[]) {
       const { path } = reads[name];
-      const mine = got && name in got.values && (got.outdated || got.mark === mark) ? got : null;
+      const last = got[name];
+      const mine = last && (last.mark === mark || (last.outdated && last.user === user)) ? last : null;
       const copy = savedCopy(path);
       const failed = run.failed[name];
       if (mine && !(copy && copy.at > mine.at)) {
-        if (mine.outdated && failed && !run.busy) continue; // never the version from before the change
-        values[name] = onDay(path, mine.values[name] as V[keyof V], dayOf(mine.at), today);
+        if (mine.outdated && failed) continue; // never the version from before the change
+        values[name] = onDay(path, mine.body as V[keyof V], dayOf(mine.at), today);
         if (mine.outdated) age = { kind: "updating" };
         else if (failed || (run.slow && run.busy) || dayOf(mine.at) !== today) age = older(age, mine.at);
       } else if (copy) {
@@ -176,6 +187,7 @@ export function useReads<V extends object>(reads: Reads<V>, options: Options<V> 
   return {
     ...shown,
     today,
+    busy: run.busy,
     failed: run.failed,
     /** The server gave everything that is shown. */
     confirmed: !run.busy && Object.keys(run.failed).length === 0,
@@ -188,6 +200,9 @@ export function useReads<V extends object>(reads: Reads<V>, options: Options<V> 
 }
 
 const NONE = {};
+
+const outdate = <V,>(got: Got<V>) =>
+  Object.fromEntries(Object.entries<Answer | undefined>(got).map(([name, a]) => [name, a && { ...a, outdated: true }])) as Got<V>;
 
 /** The oldest part speaks for the page. */
 function older(age: Age | null, at: number): Age {

@@ -27,7 +27,7 @@ const { SessionsView } = await import("@/app/sessions/sessions-view");
 const { YouView } = await import("@/app/you/you-view");
 const { DashboardView } = await import("@/app/dashboard/dashboard-view");
 const { SignInForm } = await import("@/app/sign-in/sign-in-form");
-const { createSession, getGoals, getPlans, getSessions, sendChat, TOOLS_WITHOUT_A_WRITE } = await import("@/lib/api");
+const { createSession, getGoals, getPlans, getSessions, noteFoundTurn, sendChat, TOOLS_WITHOUT_A_WRITE } = await import("@/lib/api");
 const { endSession } = await import("@/lib/end-session");
 const { clearSavedReads, READS, savedCopy, setDevice } = await import("@/lib/saved-reads");
 const { hasSession, sessionUserId } = await import("@/lib/supabase/session-cookie");
@@ -52,6 +52,8 @@ const signIn = (id: string) => void (document.cookie = `${COOKIE}=${base64({ use
 type Mode = "answers" | "held" | "offline" | "401";
 let mode: Mode;
 let plans: unknown;
+/** Paths that answer 500. */
+let broken: string[];
 let release: (() => void)[];
 let calls: string[];
 
@@ -67,6 +69,7 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   calls.push(`${init?.method ?? "GET"} ${url.replace(/^https?:\/\/[^/]+/, "")}`);
   if (mode === "offline") throw new TypeError("Load failed");
   if (mode === "401") return json({}, 401);
+  if (broken.includes(new URL(url).pathname)) return json({ detail: "Down" }, 500);
   const body = JSON.stringify(init?.method ? { id: 999, history: [] } : answer(url));
   if (mode === "held") await new Promise<void>((resolve) => release.push(resolve));
   return new Response(body, { status: 200 });
@@ -111,6 +114,7 @@ beforeEach(() => {
   mode = "answers";
   plans = planFor(RUN.date);
   release = [];
+  broken = [];
   calls = [];
   auth.token = "tok";
   localStorage.clear();
@@ -292,7 +296,6 @@ describe("after a write", () => {
     mode = "offline";
     await expect(log()).rejects.toMatchObject({ status: null });
     expect(savedCopy(READS.plans)).toMatchObject({ doubt: true });
-    vi.setSystemTime(NOON.getTime() + 60_000);
     mode = "held";
     render(<PlanView />);
     expect(screen.getByText(PLAN.name)).toBeInTheDocument();
@@ -331,10 +334,120 @@ describe("after a write", () => {
     expect(copies()).toEqual([]);
   });
 
+  it("a turn that is found later counts too", async () => {
+    await visit(PlanView);
+    const turn = (name: string) => ({ history: [{ role: "assistant", content: [{ type: "tool_use", id: "t", name, input: {} }] }] });
+    noteFoundTurn(turn("get_plan"));
+    expect(copies()).not.toEqual([]);
+    noteFoundTurn(turn("log_session"));
+    expect(copies()).toEqual([]);
+    await flush();
+    expect(copies()).not.toEqual([]);
+  });
+
   it("knows every tool of the coach that writes", () => {
     const tools = [...readFileSync(join(__dirname, "../../backend/tools.py"), "utf8").matchAll(/^ {4,8}"name": "([a-z_]+)",/gm)].map((m) => m[1]);
     expect(tools).toContain("log_session");
     expect(tools.filter((t) => !TOOLS_WITHOUT_A_WRITE.includes(t)).sort()).toEqual(["link_planned_session", "log_session", "set_goal"]);
+  });
+});
+
+/** What this tab hears when another one writes. */
+const otherTab = (key: string, value: string | null) => {
+  if (value === null) localStorage.removeItem(key);
+  else localStorage.setItem(key, value);
+  window.dispatchEvent(new StorageEvent("storage", { key, newValue: value }));
+};
+const comesBack = () => act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+
+describe("an open screen", () => {
+  it("does not take yesterday's plan for today's when only the goals load in the morning", async () => {
+    render(<PlanView />);
+    await flush();
+    vi.setSystemTime(NOON.getTime() + 7 * 86_400_000);
+    broken = ["/plans"];
+    await comesBack();
+    await flush();
+    expect(calls.filter((c) => c === "GET /plans")).toHaveLength(2);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(`Week ${PLAN.current_week! + 1} of`);
+    expect(screen.getByRole("status")).toHaveTextContent(/^Saved .* 12:00\. It may be old\.$/);
+    expect(screen.getByRole("status")).not.toHaveTextContent("Saved 12:00");
+  });
+
+  it("hears a write in another tab", async () => {
+    render(<PlanView />);
+    await flush();
+    mode = "held";
+    act(() => {
+      copies().forEach((k) => localStorage.removeItem(k));
+      otherTab("treningsagent.saved.writes", "1");
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("Updating…");
+    plans = { ...planFor(RUN.date), current: { ...planFor(RUN.date).current, name: "Another plan" } };
+    release = [];
+    mode = "answers";
+    act(() => otherTab("treningsagent.saved.writes", "2"));
+    await flush();
+    expect(screen.getByText("Another plan")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("fetches again when a write in another tab came during its first load", async () => {
+    mode = "held";
+    render(<PlanView />);
+    await flush();
+    localStorage.setItem("treningsagent.saved.writes", "1"); // before the event is here
+    await letGo();
+    await flush();
+    expect(screen.getByText(PLAN.name)).toBeInTheDocument();
+    expect(calls.filter((c) => c === "GET /plans")).toHaveLength(2);
+  });
+
+  it("shows nothing of the user before, also not beside a part of the new one", async () => {
+    render(<PlanView />);
+    await flush();
+    signIn("bob"); // in another tab, after a session that ended by itself
+    mode = "offline";
+    await comesBack();
+    await flush();
+    expect(screen.queryByText(PLAN.name)).toBeNull();
+  });
+
+  it("does not give one user the request of another", async () => {
+    mode = "held";
+    const alice = getPlans();
+    await flush();
+    signIn("bob");
+    const bob = getPlans();
+    await flush();
+    expect(calls.filter((c) => c === "GET /plans")).toHaveLength(2);
+    await letGo();
+    await Promise.all([alice, bob]);
+  });
+
+  it("does not bring the old version back at a new try after a write and a failed fetch", async () => {
+    render(<PlanView />);
+    await flush();
+    broken = ["/plans"];
+    await act(async () => void (await createSession({ sport: "running", date: RUN.date, duration_min: 30, effort: 4, notes: null })));
+    await flush();
+    expect(screen.queryByText(PLAN.name)).toBeNull();
+    mode = "held";
+    broken = [];
+    vi.setSystemTime(NOON.getTime() + 60_000);
+    await comesBack(); // it tries again
+    expect(screen.queryByText(PLAN.name)).toBeNull();
+    await letGo();
+    expect(screen.getByText(PLAN.name)).toBeInTheDocument();
+  });
+
+  it("moves to the new day at midnight", async () => {
+    vi.useFakeTimers({ now: new Date(`${RUN.date}T23:59:00`) });
+    render(<TodayView />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(50)));
+    expect(screen.getByRole("button", { name: `Mark ${RUN.title} as done` })).toBeInTheDocument();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(62_000)));
+    expect(screen.queryByRole("button", { name: `Mark ${RUN.title} as done` })).toBeNull();
   });
 });
 
@@ -443,6 +556,22 @@ describe("Mark as done on the saved copy", () => {
     await flush();
     expect(calls.some((c) => c.startsWith("POST"))).toBe(false);
     expect(screen.getByRole("status")).toHaveTextContent("already logged");
+  });
+
+  it.each([
+    ["skipped", { state: "skipped" }],
+    ["made shorter", { target: { ...RUN.target, distance_km: 1 } }],
+  ])("does not log a session that was %s on another device", async (_, change) => {
+    await visit(TodayView);
+    const now = planFor(RUN.date);
+    plans = { ...now, current: { ...now.current, sessions: now.current.sessions.map((s: Plan["sessions"][number]) => (s.id === RUN.id ? { ...s, ...change } : s)) } };
+    mode = "held";
+    render(<TodayView />);
+    await userEvent.click(screen.getByRole("button", { name: `Mark ${RUN.title} as done` }));
+    await letGo();
+    await flush();
+    expect(calls.some((c) => c.startsWith("POST"))).toBe(false);
+    expect(screen.getByRole("status")).toHaveTextContent("the plan has changed");
   });
 
   it("offline it says why it can't be used, and Start works", async () => {

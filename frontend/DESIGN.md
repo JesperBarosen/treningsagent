@@ -490,7 +490,8 @@ removed set fades where the finger left it.
 - A missing value says why in words, never a lone dash.
 - A screen shows the saved copy at once, and new numbers replace it without a word. It says
   "Saved yesterday 21:40. It may be old." (`SavedNote`, under the header, muted) only when the
-  copy is from another day, the network failed or 4 s passed. Placeholders are for a
+  copy is from another day, the network failed or 4 s passed. After a change on the open
+  screen the same line says "Updating…" until the new numbers are there. Placeholders are for a
   first visit, and for the moment after a write.
 - A button that needs the network says why it can't be used, next to it.
 - Deleting a session, a note or all chats, and pausing, finishing or leaving a plan, always asks

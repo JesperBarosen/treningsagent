@@ -4,7 +4,7 @@
 import { isDemo } from "./demo/mode";
 import { LIMITS, limitMessage, type LimitBody } from "./limits";
 import { endSession } from "./end-session";
-import { readAndKeep, writeAndDrop } from "./saved-reads";
+import { dropAfterFoundWrite, readAndKeep, writeAndDrop } from "./saved-reads";
 import { accessToken } from "./supabase/client";
 import { hasSession } from "./supabase/session-cookie";
 
@@ -1013,6 +1013,12 @@ export const TOOLS_WITHOUT_A_WRITE = [
   "get_plan", "propose_program", "propose_plan_change", "propose_profile_update", "propose_note",
   "propose_rule_source", "search_research", "draft_session",
 ];
+
+/** A turn whose answer was lost is found in the stored chat. A chat that ever saved something
+ *  counts: which messages are the new ones is not sure here, and a fetch too many costs little. */
+export function noteFoundTurn(chat: Pick<ChatResponse, "history">): void {
+  if (turnChanged(chat, 0)) dropAfterFoundWrite((path) => request(path));
+}
 
 /** Whether the coach saved something in this turn. A tool nobody listed counts as a write. */
 export function turnChanged(answer: Pick<ChatResponse, "history">, before: number): boolean {

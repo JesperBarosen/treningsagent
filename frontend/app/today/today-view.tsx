@@ -94,6 +94,8 @@ async function isFirstVisit(v: Partial<Values>, signal: AbortSignal): Promise<bo
   return none && introWaits() && getSessions(YEAR, signal).then((s) => s.length === 0, () => false);
 }
 
+const isOpen = (p: PlannedSession) => p.state !== "done" && p.state !== "skipped" && p.state !== "paused";
+
 /** How long "Mark as done" waits for the plan as it is now. */
 const CHECK_MS = 10_000;
 
@@ -121,7 +123,7 @@ export function TodayView() {
   const router = useAppRouter();
   const [first, setFirst] = useState(false);
   const options = useMemo(() => ({ before: async (v: Partial<Values>, _failed: unknown, signal: AbortSignal) => setFirst(await isFirstVisit(v, signal)) }), []);
-  const { values, failed, age, today, confirmed, offline, refetch, settle } = useReads<Values>(TODAY_READS, options);
+  const { values, failed, age, today, busy: loading, confirmed, offline, refetch, settle } = useReads<Values>(TODAY_READS, options);
   const [pending, setPending] = useState<Pending[]>([]);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   /** A session from Coming up, and the one "Why this session?" (#171) is about. */
@@ -169,6 +171,8 @@ export function TodayView() {
   }
   const known = (["goals", "load", "sessions"] as const).every((k) => values[k] || failed[k]);
   if (!values.plans || !known || !today) return <Loading />;
+  // Closed during the intro and opened again: the intro must not come after the saved Today.
+  if (loading && !first && values.sessions?.length === 0 && introWaits()) return <Loading />;
 
   const plan = values.plans.current;
   const goal = values.goals ? coachGoal(values.goals) : null;
@@ -219,7 +223,8 @@ export function TodayView() {
         setChecking(false);
         if (!now?.values.plans) return setNotice("Couldn't check the plan. Try again when you have a connection.");
         const open = now.values.plans.current?.sessions.find((p) => p.id === s.id);
-        if (!open || open.state === "done" || open.date !== s.date) return setNotice(`${s.title} is already logged, or the plan has changed.`);
+        const asShown = (p: PlannedSession) => JSON.stringify([p.date, p.sport, p.title, p.target]);
+        if (!open || !isOpen(open) || asShown(open) !== asShown(s)) return setNotice(`${s.title} is already logged, or the plan has changed.`);
       }
       const saved = await createSession(input);
       setJustLogged({ sessionId: saved.id, plannedId: s.id! });

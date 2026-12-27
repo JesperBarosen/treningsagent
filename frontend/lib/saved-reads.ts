@@ -18,6 +18,8 @@ export type Device = {
   remove(key: string): void;
   keys(): string[];
   userId(): string | null;
+  /** Tells of a key that another tab changed. An app with one window has none. */
+  watch?(onChange: (key: string | null) => void): () => void;
 };
 
 const browser: Device = {
@@ -26,6 +28,11 @@ const browser: Device = {
   remove: (key) => localStore().removeItem(key),
   keys: () => Array.from({ length: localStore().length }, (_, i) => localStore().key(i)).filter((k) => k !== null),
   userId: () => (isDemo() ? null : sessionUserId()),
+  watch: (onChange) => {
+    const heard = (e: StorageEvent) => onChange(e.key);
+    window.addEventListener("storage", heard);
+    return () => window.removeEventListener("storage", heard);
+  },
 };
 
 let device = browser;
@@ -56,11 +63,11 @@ const KEPT: readonly string[] = Object.values(READS);
 /** Raise it when an answer gets a new shape that a screen needs. */
 const VERSION = "v1";
 const PREFIX = "treningsagent.saved.";
-/** Another number after every write, also one in another tab. */
+/** How many writes there were, also in another tab. A copy keeps the number it was asked under. */
 const WRITES = `${PREFIX}writes`;
 /** There while a write is on its way: an app that was closed then can't know how it ended. */
 const WRITING = `${PREFIX}writing`;
-/** Copies from before this time may lack a write. */
+/** The number of the last write with no answer: a copy with a lower one may lack it. */
 const DOUBT = `${PREFIX}doubt`;
 const NOTES = [WRITES, WRITING, DOUBT];
 
@@ -101,7 +108,10 @@ const savedKeys = () => {
   }
 };
 
-let memory = new Map<string, Omit<Copy, "doubt"> | null>();
+type Kept = { at: number; writes: number; body: unknown };
+const count = (key: string) => Number(get(key) ?? 0);
+
+let memory = new Map<string, Kept | null>();
 let memoryOf: { user: string | null; writes: string } = { user: null, writes: "" };
 let started = false;
 let ownWrites = 0;
@@ -121,8 +131,8 @@ function owner(): string | null {
   if (!started) {
     started = true;
     if (get(WRITING)) {
-      set(DOUBT, String(Date.now()));
       remove(WRITING);
+      countWrite(false);
     }
     // Another user's, or from an older version of the app.
     savedKeys().forEach((k) => {
@@ -135,6 +145,12 @@ function owner(): string | null {
     memoryOf = { user, writes };
   }
   return user;
+}
+
+function countWrite(sure: boolean): void {
+  const next = String(count(WRITES) + 1);
+  if (!sure) set(DOUBT, next); // before the count, which other tabs listen for
+  set(WRITES, next);
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -158,11 +174,11 @@ const SHAPE: Record<string, (body: unknown) => boolean> = {
   [READS.rules]: (b) => isObject(b) && isObject(b.rules),
 };
 
-function parse(path: string, raw: string | null): Omit<Copy, "doubt"> | null {
+function parse(path: string, raw: string | null): Kept | null {
   try {
     const copy = JSON.parse(raw ?? "null");
     const age = Date.now() - copy?.at;
-    return age >= 0 && age < MAX_AGE_MS && SHAPE[path](copy.body) ? { at: copy.at, body: copy.body } : null;
+    return age >= 0 && age < MAX_AGE_MS && typeof copy.writes === "number" && SHAPE[path](copy.body) ? { at: copy.at, writes: copy.writes, body: copy.body } : null;
   } catch {
     return null;
   }
@@ -174,11 +190,17 @@ export function savedCopy(path: string): Copy | null {
   if (!user) return null;
   if (!memory.has(path)) memory.set(path, parse(path, get(keyOf(user, path))));
   const copy = memory.get(path);
-  return copy ? { ...copy, doubt: copy.at <= Number(get(DOUBT) ?? -1) } : null;
+  return copy ? { at: copy.at, body: copy.body, doubt: copy.writes < count(DOUBT) } : null;
 }
 
-/** Changes with every write. An answer is only good for the mark it was asked under. */
-export const writeMark = (): string => `${ownWrites}.${device.userId() ? (get(WRITES) ?? "") : ""}`;
+/** Whose data this device may show now. */
+export const savedUser = (): string | null => device.userId();
+
+/** Changes with every write and every user. An answer is only good for the mark it was asked under. */
+export const writeMark = (): string => {
+  const user = savedUser();
+  return `${user}.${ownWrites}.${user ? count(WRITES) : ""}`;
+};
 
 type Change = "copy" | "write" | "doubt" | "end";
 const listeners = new Set<(change: Change) => void>();
@@ -186,16 +208,29 @@ function tell(change: Change): void {
   version++;
   [...listeners].forEach((l) => l(change));
 }
+let unwatch: (() => void) | undefined;
 export function onSavedChange(listener: (change: Change) => void): () => void {
   listeners.add(listener);
-  return () => void listeners.delete(listener);
+  unwatch ??= device.watch?.((key) => {
+    // Another tab wrote, or ended the visit (then the count is gone; null: all storage was cleared).
+    if (key !== WRITES && key !== null) return;
+    if (!owner() || get(WRITES) === null) return tell("end");
+    tell(count(DOUBT) === count(WRITES) ? "doubt" : "write");
+  });
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size) return;
+    unwatch?.();
+    unwatch = undefined;
+  };
 }
 export const savedVersion = (): number => version;
 
 function keep(path: string, body: unknown, user: string, mark: string, at: number): void {
   if (owner() !== user || writeMark() !== mark || !SHAPE[path](body)) return;
-  memory.set(path, { at, body });
-  set(keyOf(user, path), JSON.stringify({ at, body }));
+  const copy: Kept = { at, writes: count(WRITES), body };
+  memory.set(path, copy);
+  set(keyOf(user, path), JSON.stringify(copy));
   tell("copy");
 }
 
@@ -258,12 +293,23 @@ export async function writeAndDrop<T>(
     writing--;
     if (!writing) remove(WRITING);
     if (outcome !== "same" && owner() === user) afterWrite(user, outcome === "changed");
-    if (!writing && again.size) {
-      const paths = KEPT.filter((p) => again.has(p));
-      again.clear();
-      void fetchAgain(paths, refetch);
-    }
+    fetchDropped(refetch);
   }
+}
+
+/** Something was written by a call whose answer never came, and it was found later. */
+export function dropAfterFoundWrite(refetch: (path: string) => Promise<unknown>): void {
+  const user = owner();
+  if (!user) return;
+  afterWrite(user, true);
+  fetchDropped(refetch);
+}
+
+function fetchDropped(refetch: (path: string) => Promise<unknown>): void {
+  if (writing || !again.size) return;
+  const paths = KEPT.filter((p) => again.has(p));
+  again.clear();
+  void fetchAgain(paths, refetch);
 }
 
 function afterWrite(user: string, sure: boolean): void {
@@ -271,9 +317,8 @@ function afterWrite(user: string, sure: boolean): void {
     again.add(p);
     if (sure) remove(keyOf(user, p));
   });
-  if (!sure) set(DOUBT, String(Date.now()));
   ownWrites++;
-  set(WRITES, String(Number(get(WRITES) ?? 0) + 1));
+  countWrite(sure);
   owner(); // the memory follows
   tell(sure ? "write" : "doubt");
 }
