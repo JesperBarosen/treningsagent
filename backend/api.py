@@ -16,10 +16,12 @@ from functools import cache
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+import alerts
 import auth
 import chat
 import clock
@@ -54,6 +56,17 @@ def limit_hit(_request: Request, e: limits.LimitHit) -> JSONResponse:
     """A usage limit (#129, #130): its JSON as is, e.g. 429 {"limit": "hourly",
     "retry_after_minutes": 12}. The app keeps the words in frontend/lib/limits.ts."""
     return JSONResponse(status_code=e.status, content=e.body)
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request: Request, e: HTTPException) -> JSONResponse:
+    """The answer as FastAPI gives it. From 500 it is our own failure, so it is reported too (alerts.py)."""
+    if e.status_code >= 500:
+        alerts.note(e.__cause__ or e.__context__ or e, f"HTTP {e.status_code}")
+    return await http_exception_handler(request, e)
+
+
+app.add_middleware(alerts.Alerts)  # before CORS, which then stands around it
 
 # Only these origins may call the API from a browser: the frontend's URL(s)
 # from ALLOWED_ORIGINS, or the Next.js dev server when it is unset.

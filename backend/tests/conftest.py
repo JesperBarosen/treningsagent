@@ -25,6 +25,12 @@ def no_voyage_key(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_sentry_key(monkeypatch):
+    """No test tells the maintainer of a fault it made up; tests/test_alerts.py has a Sentry of its own."""
+    monkeypatch.delenv("SENTRY_DSN", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def no_second_look(monkeypatch):
     """The fake client has one response per call, so a test asks for the second look
     at an answer about research itself (tests/test_no_overstating.py)."""

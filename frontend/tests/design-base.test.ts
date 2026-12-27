@@ -68,7 +68,8 @@ describe("nothing of the design before this one is left", () => {
 
 describe("the font", () => {
   it("is Figtree, 300 to 700, with the letters of Norwegian and a system font until it is there", () => {
-    const layout = readFileSync(join(root, "app/layout.tsx"), "utf8");
+    const layout = readFileSync(join(root, "lib/font.ts"), "utf8");
+    expect(readFileSync(join(root, "app/layout.tsx"), "utf8")).toContain("${figtree.variable}");
     expect(layout).toMatch(/Figtree\(\{[\s\S]*weight: \["300", "400", "500", "600", "700"\]/);
     expect(layout).toMatch(/subsets: \["latin"\]/); // æ, ø and å are in latin
     for (const token of ["--font-sans", "--font-display"]) {

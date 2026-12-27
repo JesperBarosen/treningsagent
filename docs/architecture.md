@@ -132,6 +132,19 @@ The app shows what it showed last, at once, and new numbers replace it when they
 - **"Mark as done" and plan changes** wait for the plan as it is now, so a session that was logged on another device is not logged twice.
 - **A token that could not be renewed** (no network) counts as no connection: the API is not called, and the user stays signed in. When the server refuses the session, the library removes the cookie, and the next call signs the user out.
 
+## When something fails
+
+The maintainer gets an email from Sentry when the app fails for a user. The two sides build the event themselves, from known fields: `backend/alerts.py` and `frontend/lib/report.ts`. Sentry's own library is not used, because it collects request bodies, variables, database values, user info and AI text by default, and a new version can add more.
+
+- **What leaves:** the error's type (a class name or a fixed text), the file and line in our own code, the route without ids (`/plans/{plan_id}`, `/plans/[id]`), the release (the commit), the browser's name, and a random id. The browser itself adds its version, the phone's system and the language to the call (its headers), and the call comes from the user's IP address. **What never leaves:** an error's text, a variable, a request, an address with an id, who the user is. The event also asks Sentry not to keep the IP address (`infer_ip: never`). The tests keep the raw bytes and look for planted private text in them.
+- **The backend tells of** a crash (500), a 502 or 503, a tool that failed, a coach answer that stopped or was cut off, a chat that could not be loaded or saved, and a row that a check in the database refused (`db._as_user`). `alerts.note` marks the fault, the first one in a request counts, and the middleware sends one event after the answer has gone out, for at most 2 s. The log line has the same random id as the event.
+- **The middleware stands inside CORS**, so the browser can read the answer to a crash. Before, the app took a crash for a lost connection.
+- **The frontend tells of** what the backend can't see: a crash in the browser, a week review or a new password that Supabase refused, and an API that gives no answer. The last one counts only when the API's address answers something and its `/health` does not, twice, or when the request waited for 290 s with the app in front (Vercel stops one at 300 s). So a function that Vercel kills after a few seconds, while `/health` works, is not told. The same fault is told once per page load, and at most five in all.
+- **Not told:** a usage limit, a wrong password, a 4xx, no network, a file of the app that did not load, a model call that worked at the second try, and the demo.
+- **Without a key** (`SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`) nothing is sent.
+- **Source maps are public** (`productionBrowserSourceMaps`), as the code is. So Sentry can name the line in our own code, and Vercel needs no Sentry token.
+- **The error page** (`components/error-page.tsx`) shows when a page crashes: "Try again" and "Go to Today". When a page's own file is missing at a full page load, Next.js keeps showing the loading state, because the error page needs that file too. `app/global-error.tsx` does it when the layout itself crashed.
+
 ## The landing page
 
 `/` has two pages. `frontend/proxy.ts` checks the session: signed in gives Today, signed out is rewritten to the static page in `frontend/app/welcome/`, and the address stays `/`. Every other page still sends a signed-out visitor to `/sign-in`.

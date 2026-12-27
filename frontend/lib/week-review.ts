@@ -15,6 +15,7 @@ import {
 import { parseDay, shortDate, weekStart } from "./format";
 import { isDemo } from "./demo/mode";
 import { oneDecimal } from "./plan-numbers";
+import { reportFailedSave } from "./report";
 import { supabaseBrowser } from "./supabase/client";
 
 function toIso(d: Date): string {
@@ -192,5 +193,8 @@ export async function saveWeekReview(start: string, review: StoredWeekReview): P
       { week_start: start, status: review.status, note, updated_at: new Date().toISOString() },
       { onConflict: "user_id,week_start" },
     );
-  if (error) throw new Error(error.message);
+  if (error) {
+    reportFailedSave("week review", error);
+    throw new Error(error.message);
+  }
 }

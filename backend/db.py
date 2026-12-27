@@ -16,6 +16,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Json, Jsonb
 
+import alerts
 import clock
 import conversations
 
@@ -128,6 +129,10 @@ class PostgresStore:
         try:
             yield self.conn
         except BaseException as e:
+            # A row that our own validation let through. The caller turns it into a ValueError, which looks like the
+            # user's mistake. A duplicate or a row that is in use can be the user's own.
+            if isinstance(e, (psycopg.errors.CheckViolation, psycopg.errors.NotNullViolation)):
+                alerts.note(e, "Save refused")
             # Postgres refuses the rest of a failed transaction. The next call
             # opens a new one, so a caller that handles the error can go on.
             self._shared = None
