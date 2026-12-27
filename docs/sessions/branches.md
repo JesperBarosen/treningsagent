@@ -64,6 +64,9 @@ One line per branch of the `/okt` sessions. `python -m evals.trend` (from `backe
 | 9 | `fix/memory-from-reading` | yes | 3 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 | 9 | `fix/sign-out-offline` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 | 9 | `chore/prompt-lessons` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 10 | `feat/user-plans` | no | 0 | 2 | 0 | 0 | 1 | 0 | 0 | 48 % to 50 % | about 2 h |
+| 10 | `feat/import-plan-text` | no | 10 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | 50 % to 53 % | about 5 h |
+| 10 | `okt/10` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 
 Notes:
 
@@ -80,3 +83,4 @@ Notes:
 - Session 7: the API account was closed, so no case could fail before the code. The branches wrote 7, 2 and 8 new coach cases, and they ran the day after. On 24 December the pattern case became two cases, and two more were added (a race far off, and a card that must exist). The times are the active minutes from `data/branches.jsonl`.
 - Session 8 changed no coach text and no plan rule, so it has no coach case and no eval run. Its small fixes by the main session after a review are not counted as fix rounds.
 - Session 9: the one full eval run was on all five branches together (91 of 103, labels: 7 coach, 5 grader), so no branch has label counts of its own. `fix/no-overstating` wrote six cases that passed on the base code too. `fix/memory-from-reading` wrote four: three failed on the base code (2, 3 and 3 of 5), and the fourth is the counterpart. The times are in `data/branches.jsonl`.
+- Session 10: `feat/import-plan-text` is stopped and has no PR. Its ten cases need a tool that main does not have, so they can't pass there; they did not run on main. The last small fix of `feat/user-plans` (R11 and R12) was made by the main session after the last review.

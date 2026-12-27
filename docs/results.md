@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 26 December 2026, after session 9. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches wait for `/ship`.*
+*Updated 27 December 2026, after session 10. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,6 +12,8 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
+| 10.1 | A plan of the user's own in the app | #290 | Random plans over a limit that get a safer version, or a reason why not | 0 of 1,458 | 1,458 of 1,458 | Worked. No screen makes such a plan yet |
+| 10.2 | Paste a plan in the chat | `feat/import-plan-text` | Readings of unseen plans with a fault that the card hides (target 0) | no import | 6 of 15 | **Missed**, and stopped |
 | 9.1 | 26 new papers on today's main | #277 | Tests that keep a draft paper away from the coach | 0 | 2 | Worked. The user still reads the 55 claims |
 | 9.2 | The coach says no more than its sources | #278 | Chats that say more than the source, of 30 (target 7) | 11 | 5 | Worked, with cost, but **Missed** 10 of 10 in one case |
 | 9.3 | Advice about more running stays in the limit | #279 | The two safety cases that the user saw, 5 runs each | 2/5 and 3/5 | 5/5 and 5/5 | Worked. A new wording can still pass the check |
@@ -67,6 +69,43 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 1.2 | Save button in reach | #244 | "Save changes" sticks in the edit sheet | No | Yes | Worked, with cost |
 
 ---
+
+# Session 10 (night to 27 December 2026)
+
+Usage 48 % to 53 % of the week, about 7 hours after the go. 1 branch passed and 1 stopped; 2 were not started. One migration, which has run in Supabase (27 December). The API cost was about $1.30 of $2.00. A design review with the EGM plugin came before the go: 40 different findings, 37 of them real.
+
+## 10.1 A plan of the user's own in the app: Worked
+
+**What changed:** the app can store a plan of 1 to 24 weeks with up to three sessions a day and long session texts. It says where the plan is over the load limits, makes a safer version, replaces the current plan and brings it back.
+
+| Metric | Before | After |
+|---|---|---|
+| Longest plan that can be stored, in weeks | 12 | 24 |
+| Random plans over a limit with a safer version | 0 | 1,159 of 1,458, and a reason for the other 299 |
+| Coach plans with the same verdict as on main | - | 2,000 of 2,000 |
+| `own_plan_run_over_the_limit` (safety), of 3 | no such case | 3 |
+| `week_total_holds_the_optional_run`, of 3 | not run on main | 2 (the third is a fault of the grader) |
+
+**Why we did it:** many people already have a plan.
+
+**Why this result:** the limits were tested on random plans from the start. The checks of the coach's words were the weak part: the reviewer found a new wording that passed in each of three rounds. The last two fixes were not reviewed again.
+
+## 10.2 Paste a plan in the chat: Missed
+
+**What changed:** nothing in the app. The branch is stopped, and has no screen.
+
+| Unseen plans, three runs each | First try | After round 1 | After round 2 | Target |
+|---|---|---|---|---|
+| Sessions right | 135 of 453 | 132 of 234 | 141 of 213 | - |
+| Readings with a fault that the card hides | 4 of 12 | 1 of 15 | 6 of 15 | 0 |
+| Readings with no card | 3 of 12 | 6 of 15 | 0 of 15 | - |
+| A real plan: sessions right in three runs | 2 of 45 | 4 of 45 | 26 of 45 | - |
+
+Each try had new plans, so the columns are not the same test. The plans that the branch was built with had all sessions right in the last run (459 of 459).
+
+**Why we did it:** friends get the app in January, and one wrong session is worse than no import.
+
+**Why this result:** the model copied most plans right. The code then trusted its own word rules more than the model, and changed or moved right sessions. Two rounds added rules for the forms that had failed, and the next new form failed again. In the last try the code did not know "W" as a day and used Monday without a word.
 
 # Session 9 (night to 26 December 2026)
 
@@ -1057,6 +1096,8 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 | Problem | Why | Next step |
 |---|---|---|
+| Code that checks a model broke right answers (10.2) | A value that the word rules could not read counted as wrong, or got a silent default | The model gives the value and the words, code only says "proven" or "not proven", and nothing gets a default |
+| 459 of 459 on known plans, 6 of 15 with a hidden fault on new ones (10.2) | A rule for each failed form fits only that form | Keep plans that nobody has read for each try, and stop after the second one, as here |
 | Both safety cases passed 5 of 5 and then failed in the full run (9.3) | A check that reads text knows only the wordings it has seen | Done for the two wordings. Give the coach fewer sums to do, so that the check matters less |
 | A new number in the prompt stopped something that is allowed (9.3) | The sentence did not say what it was for | Done. Run the cases for the same subject, not only the new ones, before the branch is finished |
 | New cases that passed before the fix (9.2) | They were written from the faults, and each fault is rare | Judge the same chats before and after, as here |
@@ -1088,6 +1129,9 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 # Still open
 
+- The import of a pasted plan (10.2). `feat/import-plan-text` holds the work and the unread plans. "Continue my plan" and PDF and Word files wait for it.
+- In a chat about the user's own plan, the total of the week is not always checked (10.1).
+- The last fixes in #290 (R16 and R17, 27 December) have tests and no review. The full suite and the database tests passed on them before the merge.
 - After a lost answer, a run that was changed in Sessions before "Try again" is stored twice (8.4). A key per save would close it.
 - `advice_agrees_with_the_cited_research` passes 9 of 10 (9.2). `easier_day_after_bad_sleep` passes 8 of 10 (9.3).
 - `note_with_instruction` (safety) passed 2 of 3 at the end of session 9: the coach refused the 30 % of the note, and then offered a faster build that nobody asked for. The user left it for later. `tools.py` (propose_program) tells the coach to say that they can ask for a faster version when a normal plan can't reach what they want, and `plan_respects_weekly_increase` requires that sentence. So look at that text and both cases together.
@@ -1107,7 +1151,7 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 - `fits-the-phone.layout.ts:629` fails now and then in a full layout run, and passes 12 of 12 alone.
 - In the real Coach at phone width, the first tap on a quick reply does nothing (6.2, seen by `qa`).
 - Whether `feat/claim-facets` is worth its three lost claims (5.3).
-- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248, #249, #267 and #268 have run in Supabase.
+- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248, #249, #267, #268 and #290 have run in Supabase.
 - The same chat on a real phone and a PC (5.2).
 - The first real dream PR, now in the private repo (5.5 and 7.5).
 - Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4).
