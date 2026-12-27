@@ -463,8 +463,19 @@ def new_in_minutes(before: tuple, after: tuple, logged: list[dict], today: date,
         now, then = at(*after, f), at(*before, o)
         return bool(now & then - {None}) and (now <= then - {None} or not f["date"] and o["week"] == f["week"])
 
+    planned = {r["id"]: r for r in before[1] if r.get("id") is not None and r.get("status") != "skipped"}
+
+    def as_planned(f: dict) -> bool:
+        """The run, or each run of the week, stood in the plan (in one week) as long as now or longer, on this day or before.
+        It is only over because of a gap or a lighter week in front of it, as after a shift or a skip."""
+        ids = at(*after, f)
+        runs = [(planned[r["id"]], r) for r in after[1] if r.get("id") in ids & planned.keys()]
+        return ids <= planned.keys() and len({plans.week_index(before[0], was["date"]) for was, _ in runs}) == 1 and all(
+            r["date"] >= was["date"] and all((r["target"].get(k) or 0) <= (was["target"].get(k) or 0) for k in ("duration_min", "distance_km"))
+            for was, r in runs)
+
     for f in sorted(found["findings"], key=lambda f: -(f["value"] or 0)):
-        if f["kind"] not in counts:
+        if f["kind"] not in counts or as_planned(f):
             continue
         same = [o for o in old if was_over(o, f)]  # each old finding answers for one
         if same:
