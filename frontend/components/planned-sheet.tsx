@@ -8,6 +8,7 @@ import { sessionAmount } from "@/lib/plan-numbers";
 import { LOGGABLE, targetText } from "@/lib/plans";
 import { shortDay } from "@/lib/today";
 import { BigNumber } from "./big-number";
+import { LongText } from "./long-text";
 import { BottomSheet } from "./bottom-sheet";
 import { Button, ButtonLink } from "./states";
 
@@ -69,10 +70,9 @@ function Content({
       <div {...REVEAL_UNIT}>
         {amount && <BigNumber size="section" value={amount.value} unit={amount.unit} />}
         {target ? (
-          <p {...SENSITIVE} className="mt-2 text-ink-muted [overflow-wrap:anywhere]">
-            {s.done && "Planned: "}
-            {target}
-          </p>
+          <div className="mt-2">
+            <LongText text={target} before={s.done ? "Planned: " : undefined} className="text-ink-muted" />
+          </div>
         ) : (
           !amount && <p className="text-ink-muted">The plan has no numbers for it.</p>
         )}

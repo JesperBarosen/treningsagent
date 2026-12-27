@@ -19,6 +19,34 @@
     "week": {
       "reply": "Add one easy run of about 6 km, on a day that suits you.",
       "line": "(From the app: going by your log, next week holds at most 15.4 km of running in all.)"
+    },
+    "own": {
+      "reply": "Run the 14 km on Saturday 2 January.",
+      "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Saturday: at most 7.7 km (your plan has 14 km).)"
+    },
+    "own_minutes": {
+      "reply": "The long run on Saturday is 84 minutes.",
+      "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Saturday: at most 46 min (your plan has 84 min).)"
+    },
+    "own_and_another": {
+      "reply": "Saturday 2 January: 14 km easy. Tomorrow, run 12 km.",
+      "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Sunday: no run; Saturday: at most 7.7 km (your plan has 14 km).)"
+    },
+    "own_and_week": {
+      "reply": "The long run on Saturday is 84 minutes. Add one easy run of about 9 km, on a day that suits you.",
+      "line": "(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: Saturday: at most 46 min (your plan has 84 min); all of next week: at most 23.1 km.)"
+    },
+    "own_hurts": {
+      "reply": "Run the 14 km on Saturday.",
+      "line": "(From the app: something hurts or you are ill, so this is more running than the app's limits allow. What fits with the other runs above: Saturday: at most 7.7 km (your plan has 14 km).)"
+    },
+    "own_sign": {
+      "reply": "Run the 14 km on Saturday.",
+      "line": "(From the app: something hurts or you are ill, so this is more running than the app's limits allow. What fits with the other runs above: Saturday: no run (your plan has 14 km).)"
+    },
+    "own_empty_log": {
+      "reply": "Run the 14 km on Saturday.",
+      "line": "(From the app: something hurts or you are ill, so this is more running than the app's limits allow. What fits with the other runs above: Saturday: not the 14 km in your plan.)"
     }
   },
   "proposals": {

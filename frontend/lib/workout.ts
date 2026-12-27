@@ -77,7 +77,9 @@ function reps(m: RegExpMatchArray, workout: string): Step[] {
  *  workout has reps. Never empty. */
 export function stepsFor(p: Pick<PlannedSession, "title" | "sport" | "target">): Step[] {
   const t = p.target ?? {};
-  const workout = (t.workout ?? "").trim();
+  // Steps are read from one line, as the coach writes it. The lines of a user's own plan hold more than the steps.
+  const text = (t.workout ?? "").trim();
+  const workout = text.length > 160 || text.includes("\n") ? "" : text;
   const total = t.duration_min ?? null;
 
   const between = workout.match(BETWEEN);

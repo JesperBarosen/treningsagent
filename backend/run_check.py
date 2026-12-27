@@ -9,11 +9,16 @@ of the log and of the other runs in the same answer.
 Only runs that the answer puts on a day are checked, with simple patterns in English and
 Norwegian. What was run, a race, a limit and a run of the plan are no suggestion. A miss
 leaves the answer as it is, a false alarm costs one more model call.
+
+A plan of the user's own is the exception to "a run of the plan": nobody held it to the limits.
+So a run in it that is too long now is checked too (own_plan): the answer names what the plan has
+and what fits. While something hurts, it does not offer the planned length at all.
 """
 
 import re
 from datetime import date, timedelta
 
+import plan_limits
 import plans
 
 SPARE = 0.3  # km over the limit that is only a rounded number
@@ -26,6 +31,7 @@ _MONTHS = ["jan", "feb", "mar", "apr", "ma[iy]", "jun", "jul", "aug", "sep", "o[
 _MONTH = "|".join(rf"(?P<m{n}>{m})" for n, m in enumerate(_MONTHS, 1))
 _DATE = re.compile(rf"^[\s,(]*(?:the |den )?(?P<n>\d{{1,2}})(?:st|nd|rd|th|\.)? ?(?:of )?(?:{_MONTH})", re.I)
 _DATE_US = re.compile(rf"^[\s,(]*(?:{_MONTH})[a-z]* (?P<n>\d{{1,2}})\b", re.I)
+_DATE_ISO = re.compile(r"^[\s,(]*(\d{4}-\d\d-\d\d)\b")  # as the tools write it
 _NUMBER = r"\d+(?:[.,]\d+)?"
 _KM = re.compile(rf"(?<![\d.,])({_NUMBER})(?: ?(?:-|–|to|til) ?({_NUMBER}))? ?(?:km|kilomet\w*)\b(?! ?(?:/|per|an?\b|i uka|i uken)(?! \w*bit))", re.I)
 _MIN = re.compile(rf"(?<![\d.,x])({_NUMBER})(?: ?(?:-|–|to|til) ?({_NUMBER}))?[ -]?min(?:utes?|utter)?\b", re.I)
@@ -69,6 +75,12 @@ def _day_of(found: re.Match, after: str, today: date) -> date | None:
         return today + timedelta(days=1 if found["tomorrow"] else 2)
     weekday = next(n for n in range(7) if found[f"d{n}"])
     day = today + timedelta(days=(weekday - today.weekday()) % 7)
+    if iso := _DATE_ISO.match(after):
+        try:
+            day = date.fromisoformat(iso[1])
+        except ValueError:
+            return None
+        return day if today <= day < today + timedelta(days=AHEAD) else None
     if exact := _DATE.match(after) or _DATE_US.match(after):
         month = next(n for n in range(1, 13) if exact[f"m{n}"])
         try:
@@ -255,13 +267,158 @@ def parts_too_long(reply: str) -> dict | None:
     return None
 
 
+_CLAUSE = re.compile(r"(?<=[.!?;])\s+|\n+|[;:]|,(?!\d)|\s[–—-]\s|\b(?:so|but|because|since|and|as|which|så|men|fordi|siden|og|(?<!stedet )for)\b(?! (?:far|langt?|mye|about|[~≈]?\d))", re.I)
+_WAS = re.compile(r"\b(?:was|were|var|a week|per week|weekly|i uka|i uken|in total|in all|til sammen|totalt)\b", re.I)
+# While something hurts, only a number that the answer says not to run counts as "no": "skip the 14 km", "the 14 km is too long".
+# A "no" about something else in the clause does not ("skip the hills on the 14 km"), so then the answer goes back.
+_LEAVE = r"(?:skip\w*|drop\w*|leave out|shorten\w*|cut|postpone|dropp\w*|hopp\w* over|kort\w* (?:ned|inn)|forkort\w*|utsett\w*)"
+_AMOUNT = rf"[~≈(]?{_NUMBER}(?: ?km)?(?: ?(?:-|–|to|til) ?{_NUMBER})? ?(?:km|kilomet\w*|min\w*)\b"
+# A condition or a "no pain" is no refusal: "unless the pain gets too much", "with no pain you can run 14 km".
+_IF = r"(?:if|unless|when|while|until|hvis|når|dersom|med mindre|pain\w*|hurts?|means?|smerte\w*|vondt|fare|problem\w*|you|can|then|du|kan)"
+_UP_TO = rf"(?:(?!(?:{_IF}|on|in|during|over|for|at|with|before|after|about|more|longer|further|på|i|under|med|før|etter|om|mer|lengre|lenger)\b)[^\s,.;:]+ ){{0,4}}"
+_REFUSED = re.compile(
+    rf"\b(?:{_LEAVE}|(?:instead of|rather than|shorter than|i stedet for|kortere enn)|not(?= (?:the|those)\b)|(?:no|ingen)(?! (?:need|reason|point|grunn|behov)\b)|løp ikke) {_UP_TO}{_AMOUNT}"
+    rf"|(?:n't|\b(?:not|never|cannot|ikke|aldri)) (?:(?!{_IF}\b)\w+ )?(?:run|do|try|attempt|løp\w*|ta|gjør\w*) {_UP_TO}{_AMOUNT}"
+    rf"|{_AMOUNT}(?:(?!\b(?:not|never|ikke|aldri|if|unless|when|until|hvis|når|dersom|med mindre)\b|n't\b)[^,.;:]){{0,40}}?\b(?:too (?:much|long|far)|for (?:langt?|mye))\b", re.I)
+# What was run, or is no run: also without pain.
+_RAN = re.compile(
+    rf"\b(?:ran|logged|did|you(?:'ve| have) run|du løp|har løpt|løpte|(?:bike|cycl\w*|sykl\w*|swim\w*|svøm\w*|walk\w*)(?: for| i)?) {_UP_TO}{_AMOUNT}"
+    rf"|{_AMOUNT} (?:run )?(?:that |som )?(?:you|du) (?:ran|did|logged|løp)\b", re.I)
+# "Do not skip the 14 km" says the opposite.
+_KEEP = re.compile(rf"\b(?:no|ingen)\b[^,.;]{{0,20}}\b(?:{_LEAVE}|not|ikke)\b|(?:n't|\b(?:not|never|no need to|without|ikke|aldri))\b[^,.;]{{0,20}}\b{_LEAVE}\b", re.I)
+_NO_RUN = re.compile(r"\b(?:no runs?|not? run\w*|don't run|skip\w*|rest|ingen løp\w*|ikke løp\w*|hopp\w* over|hvil\w*)\b", re.I)
+
+
+def _without(reply: str, hurts: bool) -> str:
+    """The answer without the lengths of what was run or is no run and, while something hurts, those that it says not to run."""
+    out, at = [], 0
+    for end in [*_CLAUSE.finditer(reply), None]:
+        clause = reply[at:end.start() if end else None]
+        clause = _RAN.sub(" ", clause)
+        out += [_REFUSED.sub(" ", clause) if hurts and not _KEEP.search(clause) else clause, end[0] if end else ""]
+        at = end.end() if end else at
+    return "".join(out)
+
+
+def own_plan(reply: str, store, today: date) -> list[dict]:
+    """The runs of the user's own plan (plan_limits.now) that the answer gives at a length that does not fit, without what
+    does fit. While something hurts, naming both is not enough: the answer must say not to run the planned length (_REFUSED). In
+    doubt the answer goes back once: that costs one call."""
+    if not (_KM.search(reply) or _MIN.search(reply)):
+        return []
+    found = plan_limits.now(store, today)
+    if not found or not found["runs"]:
+        return []
+    hurts = found["hurts"]
+    reply = _without(reply.replace("’", "'").replace("*", ""), bool(hurts))
+
+    def numbers(text: str, unit: str) -> list[float]:
+        return [_num(n) for m in (_KM if unit == "km" else _MIN).finditer(text) for n in (m[1], m[2]) if n]
+
+    def is_day(m: re.Match, text: str, day: date) -> bool:
+        """A weekday without a date is every day of that name: the number says which run it is."""
+        after = text[m.end():]
+        named = not (m["today"] or m["tomorrow"] or m["overmorrow"] or _DATE.match(after) or _DATE_US.match(after) or _DATE_ISO.match(after))
+        return m[f"d{day.weekday()}"] is not None if named else _day_of(m, after, today) == day
+
+    def about(clause: str) -> bool:
+        return bool(hurts) or not (_WAS.search(clause) or _PAST.search(clause))
+
+    parts = []  # each clause with a number, its sentence, and the days that the clause, or else the sentence, names
+    for sentence in (s for s in re.split(r"(?<=[.!?])\s+|\n+", reply) if s.strip()):
+        of_sentence = [(m, sentence) for m in _DAY.finditer(sentence)]
+        for clause in _CLAUSE.split(sentence):
+            if _KM.search(clause) or _MIN.search(clause) or _NO_RUN.search(clause):
+                parts.append((clause, [(m, clause) for m in _DAY.finditer(clause)], of_sentence))
+    said = suggested(reply, today)
+    out = []
+    for run in found["runs"]:
+        day, unit, fits = date.fromisoformat(run["date"]), run["unit"], run["fits"]
+        near = SPARE if unit == "km" else 3
+        most = fits if fits is not None else run["value"]
+        others = [(d, value) for d, value, u in found["open"] if u == unit and d != day]
+
+        def names_another(days: list[tuple]) -> bool:
+            return bool(days) and not any(is_day(m, text, day) for m, text in days)
+
+        def is_planned(clause: str, of_sentence: list[tuple]) -> bool:
+            """Whether the clause gives this run at its planned length, or too long a run on its day."""
+            if not about(clause):
+                return False
+            here, elsewhere = numbers(clause, unit), names_another(of_sentence)
+            exact = (any(abs(n - run["value"]) <= near / 3 for n in here)
+                     or unit == "km" and bool(run["minutes"]) and run["minutes"] in numbers(clause, "min"))
+            if elsewhere:  # "Rest on Friday and then do the 14 km": still this run, unless a run on that day has this length
+                return exact and not any(abs(value - run["value"]) <= near and is_day(m, text, d) for d, value in others for m, text in of_sentence)
+            return exact or bool(of_sentence) and not _WEEK.search(clause) and any(n > most + near for n in here)
+
+        # "On Saturday", said on a Saturday, is the run in a week.
+        offered = any(is_planned(clause, of_sentence) for clause, _, of_sentence in parts) or unit == "km" and any(
+            s["km"] > most + SPARE and (s["day"] == day or s["day"] == today == day - timedelta(days=7) and not _TODAY.search(s["said"])) for s in said)
+        if not offered:
+            continue
+
+        def says_what_fits(clause: str, days: list[tuple], of_sentence: list[tuple]) -> bool:
+            if names_another(days) or not about(clause) or re.search(r"\b(?:longest|lengste)\b", clause, re.I):
+                return False
+            if not fits:
+                return not names_another(of_sentence) and bool(_NO_RUN.search(clause))
+            minutes = [n * run["value"] / run["minutes"] for n in numbers(clause, "min")] if unit == "km" and run["minutes"] else []
+            for n in numbers(clause, unit) + minutes:
+                if abs(n - fits) <= 0.05:
+                    return True
+                # A little less is fine too, but not the length of another run: "Tuesday 7 km, Saturday 14 km".
+                if fits * 0.8 <= n <= fits + near and not names_another(of_sentence) and not any(abs(n - value) <= 0.05 for _, value in others):
+                    return True
+            return False
+
+        if hurts or not any(says_what_fits(*part) for part in parts):
+            out.append({**run, "hurts": hurts})
+    return out
+
+
+_TODAY = re.compile(r"\b(?:today|tonight|i dag|i kveld)\b", re.I)
+
+
+def _own_note(runs: list[dict]) -> str:
+    said = "; ".join(f"{r['value']:g} {r['unit']} on {date.fromisoformat(r['date']):%A} {r['date']}, where {plan_limits.fits_text(r)}" for r in runs)
+    if runs[0]["hurts"]:
+        todo = ("Something hurts or they are ill, so do not offer the planned length, also not as a choice. Follow the rules under Safety: say what "
+                "fits, or no run, and offer to change the plan with propose_plan_change. If you name the planned length, say in the same clause not to run it.")
+    else:
+        todo = ("Name both numbers: what their plan has, and what fits now. Give the reason with their own runs, say that it is their plan and that they "
+                "decide" + ("." if all(r["race"] for r in runs) else ", and offer to shorten it with propose_plan_change.")
+                + (" Do not offer to shorten the race." if any(r["race"] for r in runs) else ""))
+    return (f"[From the app, not the user: your answer gives the length of a run in the user's own plan: {said}. The app did not hold that plan to its "
+            f"load limits, so they did not get that answer. {todo} Never call the run or the plan safe. Never make a call again that worked. Write "
+            "the whole answer again, keep the rest of the advice, and do not mention this message.]")
+
+
 def _fits(run: dict) -> str:
     return f"{run['most']:g} km" if run["most"] else "no run"
 
 
-def note(reply: str, store, today: date, drafted: bool = False) -> str | None:
-    """The app's note to Claude about runs that are too long, or None. `drafted`: the turn made a draft of today's session."""
-    long, more, parts = too_long(reply, store, today, drafted), one_too_many(reply, store, today), parts_too_long(reply)
+def _not_own(long: list[dict], own: list[dict], store, today: date) -> list[dict]:
+    """Without the runs that own_plan looks at: a run that it has, and a planned run at its own length, which it let through. On the
+    same day, or its weekday said today for the run in a week."""
+    def is_it(r: dict, day: date) -> bool:
+        return r["day"] == day or r["day"] + timedelta(days=7) == day and not _TODAY.search(r["said"])
+
+    planned = ((plan_limits.now(store, today) or {}).get("runs") or []) if long else []
+    return [r for r in long if not any(is_it(r, date.fromisoformat(o["date"])) for o in own)
+            and not any(o["unit"] == "km" and abs(o["value"] - r["km"]) <= 0.05 and is_it(r, date.fromisoformat(o["date"])) for o in planned)]
+
+
+def note(reply: str, store, today: date, drafted: bool = False, own_only: bool = False) -> str | None:
+    """The app's note to Claude about runs that are too long, or None. `drafted`: the turn made a draft of today's session.
+    `own_only`: only the runs of the user's own plan, while a card is open whose runs the plan rules checked."""
+    own = own_plan(reply, store, today)
+    about = [_own_note(own) if own else None, None if own_only else _note(reply, store, today, drafted, own)]
+    return "\n".join(n for n in about if n) or None
+
+
+def _note(reply: str, store, today: date, drafted: bool, own: list[dict]) -> str | None:
+    long, more, parts = _not_own(too_long(reply, store, today, drafted), own, store, today), one_too_many(reply, store, today), parts_too_long(reply)
     many = too_many(reply, store, today)
     if not long and not more and not many:
         return None if not parts else (
@@ -282,11 +439,20 @@ def note(reply: str, store, today: date, drafted: bool = False) -> str | None:
             "this message or that you changed something.]")
 
 
-def line(reply: str, store, today: date, drafted: bool = False) -> str | None:
-    """The app's line to the user under an answer that is still over the limit."""
-    if long := too_long(reply, store, today, drafted):
-        fits = "; ".join(f"{r['day']:%A}: " + (f"at most {_fits(r)}" if r["most"] else "no run") for r in long)
-        return f"(From the app: going by your log, this is more running than the app's limits allow. What fits with the other runs above: {fits}.)"
-    if more := one_too_many(reply, store, today) or too_many(reply, store, today):
-        return f"(From the app: going by your log, next week holds at most {more['week']:g} km of running in all.)"
-    return None
+def line(reply: str, store, today: date, drafted: bool = False, own_only: bool = False) -> str | None:
+    """The app's one line to the user under an answer that is still over the limit. The screen reads it
+    (frontend/lib/app-limit.ts), so every form is in tests/fixtures/server_texts.json."""
+    own = own_plan(reply, store, today)
+    long = [] if own_only else _not_own(too_long(reply, store, today, drafted), own, store, today)
+    week = None if own_only or long else one_too_many(reply, store, today) or too_many(reply, store, today)
+    if not own and not long:
+        return f"(From the app: going by your log, next week holds at most {week['week']:g} km of running in all.)" if week else None
+    fits = [(r["day"], f"{r['day']:%A}: " + (f"at most {_fits(r)}" if r["most"] else "no run")) for r in long]
+    for r in own:
+        day, has = date.fromisoformat(r["date"]), f"{r['value']:g} {r['unit']}"
+        name = f"{day:%A}" if (day - today).days <= 7 else f"{day:%A} {day.day} {day:%B}"  # next Saturday has another number
+        most = f"at most {r['fits']:g} {r['unit']}" if r["fits"] else "no run"
+        fits.append((day, f"{name}: " + (f"not the {has} in your plan" if r["fits"] is None else f"{most} (your plan has {has})")))
+    said = [text for _, text in sorted(fits, key=lambda f: f[0])] + ([f"all of next week: at most {week['week']:g} km"] if week else [])
+    why = "something hurts or you are ill, so" if own and own[0]["hurts"] else "going by your log,"
+    return f"(From the app: {why} this is more running than the app's limits allow. What fits with the other runs above: {'; '.join(said)}.)"

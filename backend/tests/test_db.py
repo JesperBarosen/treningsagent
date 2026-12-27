@@ -313,3 +313,50 @@ def test_tags_round_trip_and_only_known_tags(conn):
     assert store.get_session(session_id)["tags"] == []
     with pytest.raises(ValueError):
         store.insert_session({**ROW, "tags": ["windy"]})
+
+
+def transaction_and_role(store) -> tuple:
+    with store._as_user() as c:
+        return tuple(c.execute("select pg_current_xact_id()::text as x, current_user as u").fetchone().values())
+
+
+def test_one_transaction_is_shared_and_ends(conn):
+    store = make_store(conn)
+    assert transaction_and_role(store) != transaction_and_role(store)
+    with store.one_transaction():
+        first = transaction_and_role(store)
+        assert first[1] == "authenticated" and transaction_and_role(store) == first
+        store.insert_session(ROW)
+    # Committed, and the connection has its own role again.
+    assert conn[0].info.transaction_status == psycopg.pq.TransactionStatus.IDLE
+    assert conn[0].execute("select current_user as u").fetchone()["u"] != "authenticated"
+    assert len(store.sessions_since("2000-01-01")) == 1
+
+
+def test_one_transaction_goes_on_after_a_handled_error(conn):
+    store = make_store(conn)
+    with store.one_transaction():
+        store.sessions_since("2000-01-01")
+        with pytest.raises(psycopg.errors.UndefinedTable), store._as_user() as c:
+            c.execute("select 1 from public.no_such_table")
+        assert store.sessions_since("2000-01-01") == []  # still this user's, in a new transaction
+        assert transaction_and_role(store)[1] == "authenticated"
+
+
+def test_one_transaction_undoes_a_write_when_a_later_call_fails(conn):
+    """GET /goals marks a reached goal as achieved. The next load does it again."""
+    store = make_store(conn)
+    with store.one_transaction():
+        store.insert_session(ROW)
+        with pytest.raises(psycopg.errors.UndefinedTable), store._as_user() as c:
+            c.execute("select 1 from public.no_such_table")
+    assert store.sessions_since("2000-01-01") == []
+
+
+def test_one_transaction_keeps_users_apart(conn):
+    alice, bob = make_store(conn), make_store(conn)
+    alice.insert_session(ROW)
+    with bob.one_transaction():
+        assert bob.sessions_since("2000-01-01") == [] and bob.plans() == []
+    with alice.one_transaction():
+        assert len(alice.sessions_since("2000-01-01")) == 1

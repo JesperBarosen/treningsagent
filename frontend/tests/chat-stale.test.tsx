@@ -24,6 +24,7 @@ const api = vi.hoisted(() => ({
   applyPlanChange: vi.fn(),
   saveProfile: vi.fn(),
   getSessions: vi.fn(),
+  noteFoundTurn: vi.fn(),
 }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -352,6 +353,20 @@ describe("a reload in the middle of an answer (D18)", () => {
     expect(await screen.findByText("Reply 2")).toBeInTheDocument();
     expect(thinking()).toBeNull();
     expect(screen.getAllByText("Second")).toHaveLength(1);
+    // The coach may have saved something in it, so the saved copies must hear of it.
+    expect(api.noteFoundTurn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ history: turn("Second", "Reply 2") }));
+  });
+
+  it("tells the saved copies of an answer that a failed send left on the server", async () => {
+    api.noteFoundTurn.mockClear();
+    api.sendChat.mockImplementation(async () => {
+      api.getLatestConversation.mockResolvedValue(server([["Second", "Reply 2"]], new Date().toISOString()));
+      throw new ApiError("Down", 500);
+    });
+    render(<Chat />);
+    await userEvent.type(await screen.findByLabelText("Message"), "Second{Enter}");
+    expect(await screen.findByText("Reply 2")).toBeInTheDocument();
+    expect(api.noteFoundTurn).toHaveBeenCalledOnce();
   });
 
   it("does not take an older chat for the answer", async () => {

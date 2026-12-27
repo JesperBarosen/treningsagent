@@ -109,7 +109,11 @@ def test_a_saved_coach_plan_is_checked_for_finger_pain_again(store):
     store.save_profile(tp.validate_changes({"injuries": [{"body_part": "finger", "pain": 4}]}))
     with pytest.raises(ValueError, match="no hangboard"):
         plans.create_plan(store, out["accept"], today=TODAY)
-    plans.create_plan(store, {**out["accept"], "source": "user"}, today=TODAY)  # their own plan is theirs
+    own = {**out["accept"], "source": "user"}
+    with pytest.raises(ValueError, match="new since this card: finger"):  # the card did not show the warning about it
+        plans.create_plan(store, own, today=TODAY)
+    own["context"] = {**own["context"], "injuries_seen": plans._injuries_key(store.get_profile()["injuries"])}
+    plans.create_plan(store, own, today=TODAY)  # their own plan is theirs
 
 
 def test_a_change_adds_no_hard_session_while_something_hurts(store):

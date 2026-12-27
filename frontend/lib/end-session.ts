@@ -4,6 +4,7 @@
 import { clearSavedChats } from "./chat-storage";
 import { isDemo } from "./demo/mode";
 import { sessionStore } from "./demo/storage";
+import { clearSavedReads } from "./saved-reads";
 import { noteSessionEnd, tellOtherTabs } from "./session-end";
 import { supabaseBrowser } from "./supabase/client";
 import { clearSessionCookies } from "./supabase/session-cookie";
@@ -25,6 +26,7 @@ export function forgetHandOffs(): void {
 
 function forgetVisit(): void {
   clearSavedChats(); // the next person on this browser must not see this chat
+  clearSavedReads(); // nor this training
   forgetHandOffs();
 }
 

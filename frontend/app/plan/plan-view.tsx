@@ -7,6 +7,7 @@ import { PlanIcon } from "@/components/icons";
 import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
 import { PlannedSheet } from "@/components/planned-sheet";
+import { SavedNote } from "@/components/saved-note";
 import { Button, ButtonLink, EmptyState, ErrorState, Skeleton } from "@/components/states";
 import { TwoColumns } from "@/components/two-columns";
 import { WhySessionSheet } from "@/components/why-session-sheet";
@@ -20,13 +21,10 @@ import { handPlannedToForm } from "@/lib/log-planned";
 import { planWeeks } from "@/lib/plan-numbers";
 import { dateRange, goalLine, weekCount, weeksLeft } from "@/lib/plans";
 import { plainRules } from "@/lib/rule-words";
+import { READS } from "@/lib/saved-reads";
 import { planStreak, streakHint, streakText } from "@/lib/streak";
+import { useReads } from "@/lib/use-reads";
 import { WeekDays, WeekLead } from "./plan-weeks";
-
-type Load =
-  | { kind: "loading" }
-  | { kind: "error"; message: string; offline: boolean }
-  | { kind: "ready"; plan: Plan | null; goal: Goal | null };
 
 type Action = "pause" | "resume" | "finish" | "leave";
 
@@ -54,16 +52,11 @@ function loadChoiceLine(c: LoadChoice): string {
 }
 
 /** The current plan and the goal it serves (goals are optional extras: a failed goals call doesn't block the plan). */
-async function loadPlan(signal?: AbortSignal): Promise<Load> {
-  const [{ current }, goals] = await Promise.all([getPlans(signal), getGoals(signal).catch(() => [] as Goal[])]);
-  const goal = current?.goal_id != null ? (goals.find((g) => g.id === current.goal_id) ?? null) : null;
-  return { kind: "ready", plan: current, goal };
-}
-
-function failed(e: unknown): Load {
-  const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
-  return { kind: "error", message: err.message, offline: err.status === null };
-}
+const PLAN_READS = {
+  plans: { path: READS.plans, get: (signal: AbortSignal) => getPlans(signal) },
+  goals: { path: READS.goals, get: (signal: AbortSignal) => getGoals(signal) },
+};
+type Values = { plans: { current: Plan | null }; goals: Goal[] };
 
 /** The Plan tab: one week at a time. Its number leads, the plan's weeks are bars
  *  to choose from, and every day has a line; a tap on one opens the session with
@@ -72,7 +65,7 @@ function failed(e: unknown): Load {
  *  done to it, comes last. */
 export function PlanView() {
   const router = useAppRouter();
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const { values, failed, age, confirmed, offline, refetch, settle } = useReads<Values>(PLAN_READS);
   const [confirming, setConfirming] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -83,34 +76,25 @@ export function PlanView() {
   const [asked, setAsked] = useState<PlannedSession | null>(null);
   const closeOpened = useCallback(() => setOpened(null), []);
 
-  const fetchPlan = useCallback(async () => {
-    try {
-      setLoad(await loadPlan());
-    } catch (e) {
-      setLoad(failed(e));
-    }
-  }, []);
-
   useEffect(() => {
-    const ctrl = new AbortController();
     void askLiveOwner(); // before a tap on Start
-    loadPlan(ctrl.signal)
-      .then(setLoad)
-      .catch((e) => {
-        if (!ctrl.signal.aborted) setLoad(failed(e));
-      });
-    return () => ctrl.abort();
   }, []);
 
   async function act(plan: Plan, action: Action) {
     setBusy(true);
     setActionError(null);
     try {
+      // The copy can be from before the plan was changed on another device.
+      if (!confirmed) {
+        const now = (await settle())?.values.plans;
+        if (!now) return setActionError("Couldn't check the plan. Try again when you have a connection.");
+        if (now.current?.id !== plan.id || now.current.status !== plan.status) return setConfirming(null);
+      }
       if (action === "leave") await leavePlan(plan.id);
       else await changePlan(plan.id, { status: action === "pause" ? "paused" : action === "resume" ? "active" : "finished" });
-      setConfirming(null);
       if (action === "leave" || action === "finish") setEnded(action === "leave" ? "You left the plan." : "Plan finished.");
-      await fetchPlan();
+      await refetch(); // the question stays, with "One moment…": the line at the top can be out of view
+      setConfirming(null);
     } catch (e) {
       setActionError(e instanceof ApiError ? plainRules(e.message) : "That didn't go through. Try again.");
     } finally {
@@ -118,20 +102,22 @@ export function PlanView() {
     }
   }
 
-  if (load.kind === "loading") return <Loading />;
-  if (load.kind === "error") {
+  if (!values.plans && failed.plans) {
     return (
       <div>
         <PageHeader title="Plan" />
-        <ErrorState offline={load.offline} message={load.message} onRetry={() => void fetchPlan()} />
+        <ErrorState offline={failed.plans.status === null} message={failed.plans.message} onRetry={() => void refetch()} />
       </div>
     );
   }
-  const { plan, goal } = load;
+  if (!values.plans || !(values.goals || failed.goals)) return <Loading />;
+  const plan = values.plans.current;
+  const goal = plan?.goal_id != null ? (values.goals?.find((g) => g.id === plan.goal_id) ?? null) : null;
   if (!plan) {
     return (
       <div>
         <PageHeader title="Plan" />
+        <SavedNote age={age} />
         <EmptyState icon={<PlanIcon size={26} />} title={ended ?? "No plan yet"} action={<ButtonLink href="/coach">Ask the coach</ButtonLink>}>
           Ask the coach for one, e.g. &ldquo;{isDemo() ? "Plan my half marathon" : "Make me a 6-week plan to send a red"}&rdquo;. Nothing is saved until you
           accept it.
@@ -179,6 +165,7 @@ export function PlanView() {
           </ButtonLink>
         }
       />
+      <SavedNote age={age} />
       <WeekLead weeks={weeks} shown={shown} current={current} onShow={setWeek} />
       {onBreak && (
         <LineSection label="Break" side>
@@ -238,8 +225,9 @@ export function PlanView() {
       {confirming ? (
         <div role="alertdialog" aria-label={CONFIRM[confirming].yes} className="mt-4 border-t border-line pt-4">
           <p>{CONFIRM[confirming].question}</p>
+          {offline && <p className="mt-2 text-ink-muted">You can&apos;t change the plan without a connection.</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button onClick={() => act(plan, confirming)} disabled={busy}>
+            <Button onClick={() => act(plan, confirming)} disabled={busy || offline}>
               {busy ? "One moment…" : CONFIRM[confirming].yes}
             </Button>
             <Button variant="text" onClick={() => setConfirming(null)} disabled={busy}>
@@ -265,7 +253,7 @@ export function PlanView() {
 
   return (
     <>
-      <div inert={covered} className={`min-w-0 pb-8 ${sheetBehind(covered)}`}>
+      <div inert={covered} aria-busy={age?.kind === "updating"} className={`min-w-0 pb-8 ${sheetBehind(covered)}`}>
         <TwoColumns
           lead={lead}
           main={<WeekDays startDate={plan.start_date} shown={shown} sessions={plan.sessions} today={today} onOpen={setOpened} />}

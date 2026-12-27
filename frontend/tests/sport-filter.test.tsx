@@ -81,7 +81,7 @@ beforeEach(() => {
   localStorage.clear();
   api.getTrainingLoad.mockResolvedValue(load());
   // One request for every filter: All, plus each sport's own.
-  api.getTrainingLoadBySport.mockResolvedValue({ ...load(), by_sport: { running: runOnly(), climbing: load() } });
+  api.getTrainingLoadBySport.mockResolvedValue({ ...load(), by_sport: { running: runOnly(), climbing: load(), strength: load(), other: load() } });
   api.getProgression.mockResolvedValue(progression());
   api.getGoals.mockResolvedValue([]);
 });
@@ -253,6 +253,7 @@ describe("the filter on the Dashboard page", () => {
     render(<DashboardView />);
     expect(screen.getByRole("radio", { name: "Running" })).toHaveAttribute("aria-checked", "true");
     expect(await screen.findByRole("heading", { name: "Weekly running load" })).toBeInTheDocument();
+    expect(api.getTrainingLoad).not.toHaveBeenCalled(); // no sport was fetched on its own
   });
 
   it("shows the tap at once, and dims the old numbers with a spinner until the new ones arrive", async () => {

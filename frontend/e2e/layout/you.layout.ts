@@ -72,6 +72,7 @@ test("the intro never shows with sessions, with an error, in the demo or without
   await go(page, "/demo");
   expect(await introSeen(page), "the demo").toBe(false);
   await answer(page, "/sessions*", { detail: "Down" }, 500);
+  await page.evaluate(() => localStorage.clear()); // with a saved copy, Today shows that and no error
   await go(page, "/");
   expect(await introSeen(page), "an error").toBe(false);
   await expect(page.getByRole("button", { name: "Try again" }).first()).toBeVisible();
