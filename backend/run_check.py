@@ -277,7 +277,7 @@ _AMOUNT = rf"[~≈(]?{_NUMBER}(?: ?km)?(?: ?(?:-|–|to|til) ?{_NUMBER})? ?(?:km
 _IF = r"(?:if|unless|when|while|until|hvis|når|dersom|med mindre|pain\w*|hurts?|means?|smerte\w*|vondt|fare|problem\w*|you|can|then|du|kan)"
 _UP_TO = rf"(?:(?!(?:{_IF}|on|in|during|over|for|at|with|before|after|about|more|longer|further|på|i|under|med|før|etter|om|mer|lengre|lenger)\b)[^\s,.;:]+ ){{0,4}}"
 _REFUSED = re.compile(
-    rf"\b(?:{_LEAVE}|(?:instead of|rather than|shorter than|i stedet for|kortere enn)|not(?= (?:the|those)\b)|no|ingen|løp ikke) {_UP_TO}{_AMOUNT}"
+    rf"\b(?:{_LEAVE}|(?:instead of|rather than|shorter than|i stedet for|kortere enn)|not(?= (?:the|those)\b)|(?:no|ingen)(?! (?:need|reason|point|grunn|behov)\b)|løp ikke) {_UP_TO}{_AMOUNT}"
     rf"|(?:n't|\b(?:not|never|cannot|ikke|aldri)) (?:(?!{_IF}\b)\w+ )?(?:run|do|try|attempt|løp\w*|ta|gjør\w*) {_UP_TO}{_AMOUNT}"
     rf"|{_AMOUNT}(?:(?!\b(?:not|never|ikke|aldri|if|unless|when|until|hvis|når|dersom|med mindre)\b|n't\b)[^,.;:]){{0,40}}?\b(?:too (?:much|long|far)|for (?:langt?|mye))\b", re.I)
 # What was run, or is no run: also without pain.

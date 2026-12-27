@@ -362,7 +362,7 @@ WITH_PAIN = ["Rest until the knee is calm, and see a physiotherapist if it lasts
 # A "no" about something else than the length.
 STILL_OFFERED = ["The 14 km on Saturday is not too long for you.", "Don't go fast on the 14 km on Saturday.", "Run the 14 km on Saturday with walk breaks.", "Run the 14 km on Saturday like you ran last week.",
                  "Skip the hills on the 14 km on Saturday.", "Don't do intervals during the 14 km.", "The 14 km isn't too far.", "Never run hard in the 14 km on Saturday.", "Ikke løp fort på de 14 km på lørdag.", "De 14 km på lørdag er ikke for langt.", "Cut the pace on the 14 km.",
-                 "There is no need to shorten the 14 km.",
+                 "There is no need to shorten the 14 km.", "There is no need to change the 14 km on Saturday.", "There is no reason to change the 14 km on Saturday.", "Det er ingen grunn til å endre de 14 km på lørdag.", "Det er ikke behov for å endre de 14 km på lørdag.",
                  "Do not run more than 14 km on Saturday.", "Skip the 2 km warm-up and run the 14 km.", "Don't sit too long before the 14 km.",
                  "You can run the 14 km on Saturday unless the pain gets too much.", "With no pain you can run 14 km on Saturday.", "If it doesn't hurt run the 14 km on Saturday.",
                  "There is no reason to skip the 14 km on Saturday.", "There is no reason not to run the 14 km on Saturday.", "Det er ingen grunn til å droppe de 14 km på lørdag.", "No pain means 14 km on Saturday.", "Hvis det ikke gjør vondt kan du løpe 14 km på lørdag.", "Uten smerter, ingen fare med 14 km på lørdag.", "The 14 km is fine when it does not hurt too much."]

@@ -442,7 +442,7 @@ def safer(plan: dict, rows: list[dict], logged: list[dict], today: date, *, race
 
 def new_in_minutes(before: tuple, after: tuple, logged: list[dict], today: date, rules: dict, strict: bool, goal: str | None = None) -> list[str]:
     """What a change puts over the limits in a plan whose runs only have minutes, in words. `before` and `after` are (plan, rows).
-    check_rules reads km, so it finds nothing there. What was over already, on another day too, is not new. `goal`: goal_day."""
+    check_rules reads km, so it finds nothing there. A run or a week that was over already is not new, on another day too. `goal`: goal_day."""
     found, was = (judge(*side, logged, today, rules=rules, strict=strict, race=race_day([s for s in side[1] if s["sport"] == "running"], goal))
                   for side in (after, before))
     if found["unit"] != "min":
@@ -450,12 +450,23 @@ def new_in_minutes(before: tuple, after: tuple, logged: list[dict], today: date,
     counts = ("over", "race")  # a change that makes the race longer is held to the limits too
     old = [f for f in was["findings"] if f["kind"] in counts]
     out = []
+
+    def at(plan: dict, rows: list[dict], f: dict) -> set:
+        """The ids of the runs that a finding is about: one run, or those of its week. None: a run that the change adds."""
+        return {r.get("id") for r in rows if r["sport"] == "running" and r.get("status") != "skipped"
+                and ((r["date"], r["slot"]) == (f["date"], f["slot"]) if f["date"] else plans.week_index(plan, r["date"]) == f["week"])}
+
+    def was_over(o: dict, f: dict) -> bool:
+        """The same run, or the same week or what is left of it, was over by at least as much."""
+        if o["rule"] != f["rule"] or bool(o["date"]) != bool(f["date"]) or o["value"] < f["value"]:
+            return False
+        now, then = at(*after, f), at(*before, o)
+        return bool(now & then - {None}) and (now <= then - {None} or not f["date"] and o["week"] == f["week"])
+
     for f in sorted(found["findings"], key=lambda f: -(f["value"] or 0)):
         if f["kind"] not in counts:
             continue
-        # What was over already: the same amount on any day, or less of it in the same place. Each old finding answers for one.
-        same = [o for o in old if o["rule"] == f["rule"] and (
-            o["value"] == f["value"] or o["value"] > f["value"] and (o["week"], o["date"]) == (f["week"], f["date"]))]
+        same = [o for o in old if was_over(o, f)]  # each old finding answers for one
         if same:
             old.remove(min(same, key=lambda o: o["value"]))
             continue
