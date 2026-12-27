@@ -1,6 +1,7 @@
 "use client";
 
 import { useAppRouter } from "@/components/app-link";
+import { LongText } from "@/components/long-text";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { BigNumber, BigTitle } from "@/components/big-number";
@@ -233,7 +234,7 @@ function Running({ live, now, act }: { live: Live; now: number; act: (f: (l: Liv
 
       <div className="mt-auto flex flex-col gap-6 pt-6">
         <MomentFacts facts={facts} />
-        {single && words && <p className="line-clamp-4 text-lg font-light text-balance [overflow-wrap:anywhere]">{words}</p>}
+        {single && words && <LongText text={words} className="text-lg font-light text-pretty" />}
         {!single && (
           <p className="text-[1.0625rem] [overflow-wrap:anywhere]">
             Next: {following ? [following.label, following.detail].filter(Boolean).join(", ") : "the end"}

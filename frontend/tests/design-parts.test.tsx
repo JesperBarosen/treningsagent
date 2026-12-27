@@ -172,6 +172,14 @@ describe("Bars", () => {
     document.documentElement.removeAttribute("data-discreet");
   });
 
+  it("hides every other label of a long plan on a phone, never the chosen one", () => {
+    const long: Bar[] = Array.from({ length: 24 }, (_, i) => ({ key: String(i), label: String(i + 1), name: `week ${i + 1}`, value: 30, text: "30" }));
+    const { container } = render(<Bars label="Kilometres a week" bars={long} chosen={22} onChoose={() => {}} unit="km" />);
+    const shown = [...container.querySelectorAll("[data-bar-label]")].filter((l) => !l.className.includes(":invisible")).map((l) => l.textContent);
+    expect(shown).toHaveLength(12);
+    expect(shown).toContain("23");
+  });
+
   it("draws nothing without bars, and holds a choice that is out of range", () => {
     const { container, rerender } = render(<Bars label="Load" bars={[]} chosen={0} onChoose={() => {}} unit="" />);
     expect(container).toBeEmptyDOMElement();

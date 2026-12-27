@@ -108,13 +108,19 @@ export function plannedName(p: Pick<PlannedSession, "date" | "title">, today: st
   return `${weekday}'s ${p.title}`;
 }
 
+/** The workout as a note on what was done. A long text of the user's own plan stays in the plan, where the logged session links to. */
+export function workoutNote(p: Pick<PlannedSession, "title" | "target">): string | null {
+  const text = p.target?.workout;
+  return text && text.length <= 160 ? `${p.title}: ${text}` : null;
+}
+
 /** The Log form's starting values from a planned session's target: sport,
  *  template, duration, distance, effort, and the workout (intervals and the
  *  like) as a note. Dated its own day, or today if that is still ahead. */
 export function plannedAsSession(p: PlannedSession, today: string): Session {
   const t = p.target ?? {};
   // "Tempo run: 6 x 800 m at 10 km pace": the workout, so the user sees what was planned.
-  const note = t.workout ? `${p.title}: ${t.workout}` : null;
+  const note = workoutNote(p);
   return {
     id: 0,
     sport: p.sport,

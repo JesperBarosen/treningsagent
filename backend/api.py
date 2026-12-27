@@ -978,6 +978,8 @@ class PlanContext(BaseModel):
     faster_than_default: bool | None = None
     checked_on: str | None = None
     injuries_seen: str | None = None
+    # The day of the race in the user's own plan. Not stored: its week is no choice of faster running.
+    race: str | None = None
     # The notes and claims the coach built the plan on: each session's `why`.
     note_ids: list[int] | None = None
     claim_ids: list[str] | None = None
@@ -986,7 +988,7 @@ class PlanContext(BaseModel):
 class PlanIn(BaseModel):
     name: str
     start_date: str
-    # Left out: from the goal's date when it is 4-12 weeks away (Q4).
+    # 4-12, or 1-24 for the user's own plan. Left out: from the goal's date when it is 4-12 weeks away (Q4).
     weeks: int | None = None
     goal_id: int | None = None
     week_meta: list[dict] = []
@@ -994,6 +996,8 @@ class PlanIn(BaseModel):
     source: Literal["coach", "user"] = "user"
     sessions: list[PlannedIn] = []
     context: PlanContext | None = None
+    # The id of the current plan, when the card said that this one takes its place. It ends only if this one is saved.
+    replaces: int | None = None
 
 
 class PlanChange(BaseModel):
@@ -1116,7 +1120,10 @@ def get_plans(store: db.PostgresStore = Depends(get_store, scope="function")) ->
 def post_plan(body: PlanIn, store: db.PostgresStore = Depends(get_store)) -> dict:
     """Store a plan the user accepted (Q5: never without their tap). A coach
     plan must pass the load rules again, checked from the user's own data: 422
-    if not. A plan made by hand is never refused for its load."""
+    if not. The user's own plan is never refused for its load, only during an
+    injury or illness break or when its card is too old. 409 while another plan
+    is current, unless `replaces` names it: then that one ends and this one is
+    saved, or neither."""
     data = body.model_dump(exclude_none=True)
     data["sessions"] = [s.model_dump(exclude_none=True) for s in body.sessions]
     return _plans_call(plans.create_plan, store, data)
@@ -1146,6 +1153,14 @@ def post_plan_changes(plan_id: int, body: PlanChangeAccept,
 def post_leave_plan(plan_id: int, store: db.PostgresStore = Depends(get_store)) -> dict:
     """Leave a plan. Nothing is deleted; its sessions stay as a record (P23)."""
     return _plans_call(plans.leave_plan, store, plan_id)
+
+
+@app.post("/plans/{plan_id}/restore")
+def post_restore_plan(plan_id: int, store: db.PostgresStore = Depends(get_store)) -> dict:
+    """Get an ended plan back, such as the one a new plan replaced: it is active
+    again with its sessions and links, and the current plan is left. Both or
+    neither. 422 when its last day has passed."""
+    return _plans_call(plans.restore_plan, store, plan_id)
 
 
 @app.get("/planned-sessions")

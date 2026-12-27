@@ -274,7 +274,7 @@ are in the component's own comment.
 - **Bars** (`bars.tsx`): only the chosen bar has a colour, with its number above:
   the sport's, or ink for all sports together.
   A dashed outline is what the plan has. Without `onChoose` they are a picture
-  beside a number.
+  beside a number. With more than twelve on a phone, every other label goes.
 - **The calendar** (`sessions-view.tsx`): a day's number, and under it what the day came
   to ("8 km", "95 min") on a tint of its sport, grey for strength and the rest. Two or
   more sessions say how many ("2 done"). A planned one is a dashed outline with its

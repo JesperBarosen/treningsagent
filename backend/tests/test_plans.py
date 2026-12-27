@@ -66,8 +66,8 @@ def test_a_valid_plan_gets_every_week_slots_and_planned_load():
     ({"start_date": "2026-11-24"}, "starts on a Monday"),
     ({"start_date": "2026-11-09"}, "before this week"),
     ({"start_date": "24.11.2026"}, "YYYY-MM-DD"),
-    ({"weeks": 3}, "between 4 and 12"),
-    ({"weeks": 13}, "between 4 and 12"),
+    ({"weeks": 3, "source": "coach"}, "between 4 and 12"),
+    ({"weeks": 13, "source": "coach"}, "between 4 and 12"),
     ({"weeks": 4.5}, "whole number"),
     ({"name": "  "}, "name is required"),
     ({"name": "x" * 61}, "at most 60"),
@@ -79,7 +79,7 @@ def test_a_valid_plan_gets_every_week_slots_and_planned_load():
     ({"goal_id": 99}, "goal 99 not found"),
     ({"sessions": [{**RUN, "date": "2027-01-04"}]}, "outside the plan"),
     ({"sessions": [{**RUN, "date": "2026-11-22"}]}, "outside the plan"),
-    ({"sessions": [RUN, RUN, RUN]}, "at most 2 planned sessions a day"),
+    ({"sessions": [RUN, RUN, RUN], "source": "coach"}, "at most 2 planned sessions a day"),
     ({"sessions": [{**RUN, "sport": "yoga"}]}, "sport must be"),
     ({"sessions": [{**RUN, "title": ""}]}, "title is required"),
     ({"sessions": [{**RUN, "colour": "red"}]}, "unknown planned session fields"),
@@ -238,8 +238,10 @@ def test_one_offs_sit_next_to_a_plan(store):
     plan = plans.create_plan(store, plan_body(), today=TODAY)
     run = next(s for s in plan["sessions"] if s["title"] == "Easy run")
     assert run["slot"] == 1  # same day as the one-off
-    with pytest.raises(ValueError, match="at most 2"):
+    third = plans.add_planned(store, {**RUN, "plan_id": plan["id"], "title": "Third"})  # the user's own plan holds three a day
+    with pytest.raises(ValueError, match="at most 3"):
         plans.add_planned(store, {**RUN, "plan_id": plan["id"]})
+    plans.remove_planned(store, third["id"])
     listed = plans.list_planned(store, NEXT_MONDAY, "2026-11-29")
     assert [s["title"] for s in listed] == ["Run with Sam", "Easy run", "Limit bouldering"]
     assert listed[1]["week"] == 1
@@ -254,8 +256,10 @@ def test_move_skip_edit_and_remove(store):
         plans.move_planned(store, run["id"], "2027-02-01")
     plans.add_planned(store, {**RUN, "date": "2026-11-28", "plan_id": plan["id"]})
     plans.add_planned(store, {**RUN, "date": "2026-11-28", "plan_id": plan["id"], "title": "Strides"})
-    with pytest.raises(ValueError, match="at most 2"):
+    plans.add_planned(store, {**RUN, "date": "2026-11-28", "plan_id": plan["id"], "title": "Core"})
+    with pytest.raises(ValueError, match="at most 3"):
         plans.move_planned(store, run["id"], "2026-11-28")
+    plans.remove_planned(store, store.planned_rows[-1]["id"])
 
     skipped = plans.skip_planned(store, run["id"], "Sick")
     assert skipped["status"] == "skipped" and skipped["skip_reason"] == "Sick"

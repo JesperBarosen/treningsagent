@@ -449,15 +449,17 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         return card_claims.missing(reply, messages[turn_start:], messages[:turn_start])
 
     def too_long(check, response) -> str | None:
-        """What run_check says about this answer: nothing while a card with a plan or a change is open, because
-        the plan rules checked those runs."""
+        """What run_check says about this answer: nothing when this turn made a card with a plan or a change, because
+        the plan rules checked those runs. While an earlier card is open, only the runs of the user's own plan, which
+        no rule checked."""
         try:
             asked = [i for i, m in enumerate(messages) if m["role"] == "user" and isinstance(m["content"], str)]
             near = messages[asked[max(len(asked) - 3, 0)]:turn_start]  # a card that they never answered is not about today
-            if proposed_a_plan(messages[turn_start:]) or (proposed_a_plan(near) and "accept" in card_claims.open_before(messages[:turn_start])):
+            if proposed_a_plan(messages[turn_start:]):
                 return None
+            own_only = proposed_a_plan(near) and "accept" in card_claims.open_before(messages[:turn_start])
             return check("".join(b.text for b in response.content if b.type == "text"), store, clock.today(),
-                         drafted_todays_run(messages[turn_start:]))
+                         drafted_todays_run(messages[turn_start:]), own_only)
         except Exception as e:  # a check that fails never costs the user the answer
             log.warning("the check of the runs in an answer failed: %s", type(e).__name__)
             return None

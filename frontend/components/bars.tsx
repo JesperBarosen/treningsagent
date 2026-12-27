@@ -22,7 +22,7 @@ export type Bar = {
 /** Bars with the chosen one's number above them. Only the chosen bar has a
  *  colour. A tap or the arrow keys choose; under the bars lies one real range
  *  input, so a phone's finger and a screen reader get a control they know, and
- *  the target is the whole column, also with twelve bars. Grey bars are quiet on
+ *  the target is the whole column, also with 24 bars. Grey bars are quiet on
  *  purpose: the number, the label and the line under it say the same.
  *  Without `onChoose` they are a picture beside a number, with the same table for
  *  a screen reader. */
@@ -71,7 +71,13 @@ export function Bars({
     // Very large text on a narrow phone: every other label goes, and the rest get its room.
     "--label-half": `min(0.875rem, calc(2 * ${column}))`,
   } as CSSProperties;
-  const half = bars.length > 6;
+  // More than twelve on a phone: the same, at any text size.
+  const thin =
+    bars.length > 12
+      ? ["@max-[40rem]:text-(length:--label-half)", "@max-[40rem]:invisible"]
+      : bars.length > 6
+        ? ["@max-[10rem]:text-(length:--label-half)", "@max-[10rem]:invisible"]
+        : ["", ""];
   const labels = Boolean(onChoose) || bars.some((b) => b.label);
   const [edge, fill] = sport === "running" ? ["border-run", "bg-run"] : sport === "climbing" ? ["border-climb", "bg-climb"] : ["border-ink", "bg-ink"];
   return (
@@ -95,7 +101,7 @@ export function Bars({
                 {labels && (
                   <div
                     data-bar-label=""
-                    className={`flex min-h-7 flex-col items-center justify-end gap-px pt-1 leading-5 whitespace-nowrap text-(length:--label) ${half ? `@max-[10rem]:text-(length:--label-half) ${(i - at) % 2 ? "@max-[10rem]:invisible" : ""}` : ""} ${on ? "font-semibold text-ink" : "text-ink-muted"}`}
+                    className={`flex min-h-7 flex-col items-center justify-end gap-px pt-1 leading-5 whitespace-nowrap text-(length:--label) ${thin[0]} ${(i - at) % 2 ? thin[1] : ""} ${on ? "font-semibold text-ink" : "text-ink-muted"}`}
                     style={labelSizes}
                   >
                     <span>{b.label}</span>

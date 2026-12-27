@@ -104,12 +104,12 @@ def test_a_session_links_to_one_planned_session_and_unlinks_on_delete(conn):
 
 def test_constraints(conn):
     store = make_store(conn)
-    for bad in ({"start_date": "2026-11-24"}, {"weeks": 13}, {"weeks": 3}, {"name": ""},
+    for bad in ({"start_date": "2026-11-24"}, {"weeks": 25}, {"weeks": 13, "source": "coach"}, {"weeks": 3, "source": "coach"}, {"name": ""},
                 {"status": "left"},  # left without ended_on
                 {"week_meta": {"index": 1}}):
         with pytest.raises(ValueError):
             store.insert_plan({**PLAN, **bad}, [])
-    for bad in ({"slot": 2}, {"title": ""}, {"sport": "yoga"}, {"target": []},
+    for bad in ({"slot": 3}, {"title": ""}, {"sport": "yoga"}, {"target": []},
                 {"skip_reason": "Sick"},  # only when skipped
                 {"status": "done"}):
         with pytest.raises(ValueError):

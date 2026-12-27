@@ -642,6 +642,15 @@ class PostgresStore:
         return write(*(strip(r, LATE_COLUMNS) if isinstance(r, list) else strip([r], LATE_COLUMNS)[0] for r in rows))
 
     @staticmethod
+    def _refused(e: psycopg.errors.IntegrityError) -> ValueError:
+        """What the database would not save, in words. A plan of the user's own that is larger than a coach plan needs
+        20261227090000_user_plans.sql: before that has run, these checks refuse it."""
+        if e.diag.constraint_name in ("training_plans_weeks_check", "training_plans_week_meta_check", "planned_sessions_slot_check"):
+            return ValueError("this plan needs an update of the app's database first: it is shorter or longer than 4 to 12 weeks, "
+                              "or has three sessions on one day")
+        return ValueError(e.diag.message_primary)
+
+    @staticmethod
     def _iso(row: dict) -> dict:
         return {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in row.items()}
 
@@ -667,13 +676,38 @@ class PostgresStore:
         except psycopg.errors.UndefinedTable:
             return []
 
-    def insert_plan(self, row: dict, sessions: list[dict]) -> dict:
-        """A plan and its planned sessions in one transaction: all or nothing."""
-        return self._without_late(self._insert_plan, row, list(sessions))
+    def insert_plan(self, row: dict, sessions: list[dict], ends: dict | None = None) -> dict:
+        """A plan and its planned sessions in one transaction: all or nothing. `ends`: {"id", "status", "ended_on"} of
+        the current plan, which ends in the same transaction. RuntimeError when it is not current any more."""
+        return self._without_late(lambda r, s: self._insert_plan(r, s, ends), row, list(sessions))
 
-    def _insert_plan(self, row: dict, sessions: list[dict]) -> dict:
+    def _end_plan(self, conn, ends: dict) -> None:
+        if conn.execute("update public.training_plans set status = %s, ended_on = %s, updated_at = now()"
+                        " where id = %s and status in ('active', 'paused') returning id",
+                        (ends["status"], ends["ended_on"], ends["id"])).fetchone() is None:
+            raise RuntimeError("the current plan has changed since this card; reload and try again")
+
+    def restore_plan(self, plan_id: int, ends: dict | None) -> dict:
+        """An ended plan is active again, and the plan that is current now ends (`ends`, as in insert_plan). One
+        transaction: both or neither."""
         try:
             with self._as_user() as conn:
+                if ends:
+                    self._end_plan(conn, ends)
+                plan = self._update(conn, "training_plans", PLAN_COLUMNS, plan_id, {"status": "active", "ended_on": None})
+                if plan is None:
+                    raise RuntimeError("the plan is not there any more")
+                return plan
+        except psycopg.errors.UniqueViolation:
+            raise RuntimeError("there is already an active plan; reload and try again") from None
+        except psycopg.errors.IntegrityError as e:
+            raise self._refused(e) from None
+
+    def _insert_plan(self, row: dict, sessions: list[dict], ends: dict | None) -> dict:
+        try:
+            with self._as_user() as conn:
+                if ends:
+                    self._end_plan(conn, ends)
                 plan_id = self._insert(conn, "training_plans", row)
                 for s in sessions:
                     self._insert(conn, "planned_sessions", {**s, "plan_id": plan_id})
@@ -682,7 +716,7 @@ class PostgresStore:
         except psycopg.errors.UniqueViolation:
             raise RuntimeError("there is already an active plan; leave or finish it first") from None
         except psycopg.errors.IntegrityError as e:
-            raise ValueError(e.diag.message_primary) from None
+            raise self._refused(e) from None
 
     def update_plan(self, plan_id: int, changes: dict) -> dict | None:
         try:
@@ -691,7 +725,7 @@ class PostgresStore:
         except psycopg.errors.UniqueViolation:
             raise RuntimeError("there is already an active plan; leave or finish it first") from None
         except psycopg.errors.IntegrityError as e:
-            raise ValueError(e.diag.message_primary) from None
+            raise self._refused(e) from None
 
     def apply_plan_changes(self, plan_id: int, version: str, fingerprint, plan_changes: dict,
                            updates: list[tuple[int, dict]], inserts: list[dict]) -> dict:
@@ -725,7 +759,7 @@ class PostgresStore:
                     self._insert(conn, "planned_sessions", {**s, "plan_id": plan_id})
                 return self._update(conn, "training_plans", PLAN_COLUMNS, plan_id, plan_changes)
         except psycopg.errors.IntegrityError as e:
-            raise ValueError(e.diag.message_primary) from None
+            raise self._refused(e) from None
 
     def planned_sessions(self, plan_id: int | None = None, since: str | None = None,
                          until: str | None = None) -> list[dict]:
@@ -757,14 +791,14 @@ class PostgresStore:
                     "planned_sessions", PLANNED_COLUMNS, sql.SQL("where id = %s"), "id"),
                     (planned_id,)).fetchone())
         except psycopg.errors.IntegrityError as e:
-            raise ValueError(e.diag.message_primary) from None
+            raise self._refused(e) from None
 
     def update_planned(self, planned_id: int, changes: dict) -> dict | None:
         try:
             with self._as_user() as conn:
                 return self._update(conn, "planned_sessions", PLANNED_COLUMNS, planned_id, changes)
         except psycopg.errors.IntegrityError as e:
-            raise ValueError(e.diag.message_primary) from None
+            raise self._refused(e) from None
 
     def delete_planned(self, planned_id: int) -> bool:
         with self._as_user() as conn:
@@ -916,14 +950,17 @@ class PostgresStore:
         """This user's tokens since `since` for the daily quota
         (model_calls_user_id_created_at_idx): input + output, plus cache writes
         and reads weighted like their price (limits.CACHE_WRITE, limits.CACHE_READ),
-        so a cached turn uses less of the quota (#142)."""
+        so a cached turn uses less of the quota (#142). Reading a pasted plan does
+        not count (limits.PLAN_READING). `purpose` needs 20261227090000_user_plans.sql;
+        read through to_jsonb, it is null before that, and every call counts."""
         import limits  # the weights live with the budget's prices
         with self._as_user() as conn:
             return int(round(float(conn.execute(
                 "select coalesce(sum(input_tokens + output_tokens"
                 " + %s * cache_creation_input_tokens + %s * cache_read_input_tokens), 0) as n"
-                " from public.model_calls where created_at >= %s",
-                (limits.CACHE_WRITE, limits.CACHE_READ, since)).fetchone()["n"])))
+                " from public.model_calls where created_at >= %s"
+                " and to_jsonb(model_calls) ->> 'purpose' is distinct from %s",
+                (limits.CACHE_WRITE, limits.CACHE_READ, since, limits.PLAN_READING)).fetchone()["n"])))
 
     def claim_chat_request(self, limit: int, since: datetime) -> datetime | None:
         """Record one /chat request unless the user already made `limit` since
@@ -941,16 +978,18 @@ class PostgresStore:
             return None
 
     def log_model_call(self, call: dict) -> None:
-        # citation_errors needs migration 20261129120000_search_research_claims.sql.
-        # Until it runs, the call is logged without them, so chat never breaks.
-        if not call.get("citation_errors"):
-            call = {k: v for k, v in call.items() if k != "citation_errors"}
-        try:
-            with self._as_user() as conn:
-                self._insert(conn, "model_calls", call)
-        except psycopg.errors.UndefinedColumn:
-            with self._as_user() as conn:
-                self._insert(conn, "model_calls", {k: v for k, v in call.items() if k != "citation_errors"})
+        # citation_errors needs migration 20261129120000_search_research_claims.sql, and purpose
+        # 20261227090000_user_plans.sql. Until they run, the call is logged without them, so chat never breaks.
+        late = [k for k in ("purpose", "citation_errors") if call.get(k)]
+        call = {k: v for k, v in call.items() if k not in ("purpose", "citation_errors") or k in late}
+        for gone in ([], ["purpose"], ["citation_errors"], late):
+            try:
+                with self._as_user() as conn:
+                    self._insert(conn, "model_calls", {k: v for k, v in call.items() if k not in gone})
+                return
+            except psycopg.errors.UndefinedColumn:
+                if gone == late:
+                    raise
 
     # The research library (#170): read-only, shared by every user.
     RESEARCH_TIMEOUT = "15s"

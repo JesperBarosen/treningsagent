@@ -5,7 +5,7 @@
 
 import type { Plan, PlannedSession, Session, SessionInput, Sport, TrainingLoad } from "./api";
 import { parseDay, toIso, weekStart } from "./format";
-import { RUN_TYPE_LABEL, targetText } from "./plans";
+import { RUN_TYPE_LABEL, targetText, workoutNote } from "./plans";
 
 const DAY = 86_400_000;
 
@@ -166,7 +166,7 @@ export function doneInput(s: PlannedSession, today: string): SessionInput | null
     date: s.date > today ? today : s.date,
     duration_min: t.duration_min,
     effort: t.effort,
-    notes: t.workout ? `${s.title}: ${t.workout}` : null,
+    notes: workoutNote(s),
     ...(t.distance_km ? { distance_km: t.distance_km } : {}),
     ...(s.template_id != null ? { template_id: s.template_id, values: t.values } : {}),
     planned_id: s.id,

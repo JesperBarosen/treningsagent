@@ -77,6 +77,11 @@ def price(model: str) -> tuple[float, float]:
     return next((p for m, p in PRICES.items() if model.startswith(m)), FALLBACK_PRICE)
 
 
+# model_calls.purpose of the call that reads a pasted plan. It counts in the app's budget and not in the user's day:
+# one long plan would take a large part of it.
+PLAN_READING = "plan_reading"
+
+
 def quota_tokens(usage: dict) -> float:
     """What one call counts towards CHAT_TOKENS_PER_DAY (#142): input + output,
     with cache writes and reads weighted like their price, so a turn served
