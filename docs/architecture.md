@@ -30,7 +30,7 @@ Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAP
 
 1. The user sends a message in `frontend/app/chat.tsx`. It calls `sendChat` in `frontend/lib/api.ts` with the message, the `conversation_id`, its cached copy of the chat (`history`, and `stored`: the server had this chat), a `message_id` and the `auto_save` setting.
 2. `request()` adds `Authorization: Bearer <token>` and posts to `/chat`.
-3. `get_client` loads the Claude library, which takes most of the API's start time, so no other route waits for it. `get_store` in `backend/api.py` verifies the token, opens a Postgres connection and checks that the email is on the invite list.
+3. `get_client` loads the Claude library, which takes most of the API's start time, so no other route waits for it. The first chat message in a new process waits for that load, also when other screens have already started the API. `get_store` in `backend/api.py` verifies the token, opens a Postgres connection and checks that the email is on the invite list.
 4. `conversations.open_chat` loads the conversation's log. A message that already has a stored answer (same `message_id`, sent again after a timeout) gets that answer, with no call to Claude.
 5. `limits.check_chat` runs before Claude is called: global month budget, global day budget, the user's tokens today, the user's messages in the last hour. A hit returns HTTP 429 with a `limit` name.
 6. `chat.run_turn_full` runs the loop (next section) on the log plus the new message and returns the reply and the citations.

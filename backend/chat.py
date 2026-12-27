@@ -286,9 +286,17 @@ LOGGING_DRAFT = (
 )
 
 log = logging.getLogger(__name__)
-# Their own lines hold what they send: the whole prompt (debug), and a search's words in its address (info).
-for library in ("anthropic", "httpx"):
-    logging.getLogger(library).setLevel(logging.WARNING)
+
+
+def quiet_libraries() -> None:
+    """Their own lines hold what they send: the whole prompt (debug), and a search's words in its
+    address (info). The Claude library sets its level from ANTHROPIC_LOG when it loads, so
+    whoever loads it calls this again."""
+    for library in ("anthropic", "httpx"):
+        logging.getLogger(library).setLevel(logging.WARNING)
+
+
+quiet_libraries()
 
 
 def turn_context(store: tools.Store, auto_save: bool, today: date | None = None) -> str:

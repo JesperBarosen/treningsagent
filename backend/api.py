@@ -146,6 +146,7 @@ class ChatResponse(BaseModel):
 def get_client() -> "anthropic.Anthropic":
     import anthropic
 
+    chat.quiet_libraries()
     return anthropic.Anthropic()  # one client (and connection pool) for the process
 
 
