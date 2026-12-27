@@ -2,7 +2,9 @@
 //   node .claude/skills/open-pr/pr.mjs checks [--uncommitted] [--again]
 //        runs the checks the branch needs, stops at the first failure. A check that passed on
 //        exactly these files before (another branch, a builder, /ship) is not run again;
-//        --again runs it anyway, --uncommitted includes work that is not committed yet
+//        --again runs it anyway, --uncommitted includes work that is not committed yet.
+//        When Windows blocks a file, eval lint and pytest are "not run here" (windows-block.mjs) and
+//        the other checks go on. GitHub runs those two, and /ship merges only when it did
 //   node .claude/skills/open-pr/pr.mjs create <proposal.json> [--dry-run]
 //        pushes, publishes the screenshots, creates the PR and sets the board
 // The proposal is what Claude wrote and the user said OK to (proposal.md, "The proposal file").
@@ -14,6 +16,7 @@ import path from "node:path";
 import { holdsDream } from "../../../scripts/agent-team/dream-remote.mjs";
 import { facts } from "./pr-facts.mjs";
 import { push as pushShots, repoName, shotFiles, slug, table } from "./pr-screenshots.mjs";
+import { blocked } from "./windows-block.mjs";
 
 const BOARD = path.join(import.meta.dirname, "board.mjs");
 const BOARD_FIELDS = ["priority", "size", "phase"];
@@ -29,15 +32,16 @@ export function exec(cmd, args, { cwd } = {}) {
   }
 }
 
-// The checks as [{ name, cmd, args | shell, cwd, env }].
+// The checks as [{ name, cmd, args | shell, cwd, env, jobs, report }]. `jobs`: the jobs on GitHub that run the same,
+// so Windows may block this check here. The frontend checks have none: no job runs "next build".
 export function checkList(f) {
   const list = [];
   const { backend, frontend, scripts } = f.checks;
   if (backend) {
     if (!backend.python) throw new Error("No backend/.venv in this worktree or in the main folder.");
     const at = { cmd: backend.python, cwd: backend.cwd, env: { SUPABASE_URL: "http://localhost:54321" } };
-    list.push({ name: "eval lint", args: ["-m", "evals.lint"], ...at });
-    list.push({ name: "pytest", args: ["-m", "pytest", "-q", "-p", "no:cacheprovider"], ...at });
+    list.push({ name: "eval lint", args: ["-m", "evals.lint"], jobs: "the job backend", ...at });
+    list.push({ name: "pytest", args: ["-m", "pytest", "-q", "-p", "no:cacheprovider", "--continue-on-collection-errors"], jobs: "the jobs backend and database", report: true, ...at });
   }
   if (frontend) {
     // Stacked branches share one node_modules, so it is installed again when the lock file differs.
@@ -66,12 +70,14 @@ export function filesId(cwd) {
   return id;
 }
 
-// Runs them in order. { ok, text, failed, output }: text goes in the PR.
+// Runs them in order. { ok, text, failed, output, notRun }: text goes in the PR, notRun names the checks that
+// Windows kept from running in full. Such a check never goes in passed.json.
 // passed.json, next to the branches' evidence folders, holds what passed: { "<files id> <check>": result }.
-export function runChecks(f, dir, say = console.log, { again = false } = {}) {
+export function runChecks(f, dir, say = console.log, { again = false, spawn = spawnSync } = {}) {
   const logs = path.join(dir, "checks");
   fs.mkdirSync(logs, { recursive: true });
   const lines = [];
+  const notRun = [];
   const list = checkList(f);
   const store = path.join(path.dirname(dir), "passed.json");
   let passed = {};
@@ -90,7 +96,9 @@ export function runChecks(f, dir, say = console.log, { again = false } = {}) {
     }
     const started = Date.now();
     const opts = { cwd: c.cwd, env: { ...process.env, ...c.env }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 };
-    const r = c.shell ? spawnSync(c.shell, { ...opts, shell: true }) : spawnSync(c.cmd, c.args, opts);
+    const report = path.join(logs, c.name + ".xml");
+    if (c.report) fs.rmSync(report, { force: true }); // an old report must not speak for this run
+    const r = c.shell ? spawn(c.shell, { ...opts, shell: true }) : spawn(c.cmd, c.report ? [...c.args, "--junitxml=" + report] : c.args, opts);
     const output = `${r.stdout ?? ""}${r.stderr ?? ""}${r.error ? r.error.message : ""}`;
     fs.writeFileSync(path.join(logs, `${c.name.replace(/\W+/g, "-")}.log`), output);
     const seconds = Math.round((Date.now() - started) / 1000);
@@ -98,7 +106,17 @@ export function runChecks(f, dir, say = console.log, { again = false } = {}) {
       delete passed[key]; // it passed before and fails now, on the same files: do not trust the old pass
       fs.writeFileSync(store, JSON.stringify(passed, null, 1));
     }
-    if (r.status !== 0) return { ok: false, failed: c.name, output: output.trimEnd().split("\n").slice(-40).join("\n"), text: lines.join("\n") };
+    const block = r.status === 0 ? null : blocked(c, r.status, output, report);
+    if (block?.line) {
+      notRun.push(c.name);
+      lines.push("- " + c.name + ": " + block.line);
+      say("--  " + c.name + " (" + seconds + " s): " + block.line);
+      continue;
+    }
+    if (r.status !== 0) {
+      const real = block ? "Windows blocked a file, but these failed for another reason:\n" + block.real.join("\n") + "\n\n" : "";
+      return { ok: false, failed: c.name, output: real + output.trimEnd().split("\n").slice(-40).join("\n"), text: lines.join("\n"), notRun };
+    }
     c.after?.();
     // pytest and node --test print their counts; the others say nothing useful when they pass.
     const node = /^\D*pass (\d+)$/m.exec(output)?.[1];
@@ -111,7 +129,7 @@ export function runChecks(f, dir, say = console.log, { again = false } = {}) {
       fs.writeFileSync(store, JSON.stringify(passed, null, 1));
     }
   }
-  return { ok: true, text: lines.join("\n") || "- No check applies to the changed files." };
+  return { ok: true, text: lines.join("\n") || "- No check applies to the changed files.", notRun };
 }
 
 // What is wrong with a proposal, as a list; empty means ready.
@@ -194,7 +212,7 @@ function main([command, ...rest]) {
   const record = path.join(dir, "checks.json");
   if (command === "checks") {
     const r = runChecks(f, dir, console.log, { again: rest.includes("--again") });
-    if (!f.uncommitted.length) fs.writeFileSync(record, JSON.stringify({ head, ok: r.ok, text: r.text }));
+    if (!f.uncommitted.length) fs.writeFileSync(record, JSON.stringify({ head, ok: r.ok, text: r.text, notRun: r.notRun }));
     if (!r.ok) throw new Error(`${r.failed} failed:\n${r.output}`);
     return;
   }

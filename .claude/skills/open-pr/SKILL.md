@@ -19,7 +19,7 @@ On an `okt/<n>` branch, first update `docs/results.md`: put the PR numbers in th
 
 ## 2. Checks
 
-`node .claude/skills/open-pr/pr.mjs checks` (in the background: it can take minutes). It runs every check that the changed parts need, installs the packages when the lock file differs, and stops at the first failure. Show that output and stop too. Logs: `frontend/.qa/<branch>/checks/`.
+`node .claude/skills/open-pr/pr.mjs checks` (in the background: it can take minutes). It runs every check that the changed parts need, installs the packages when the lock file differs, and stops at the first failure. Show that output and stop too. When Windows (Smart App Control) blocks a file, only eval lint and pytest are "not run here": the test files that can start do run, the other checks go on, and the PR lists what did not run. Never go around the block. Such a PR may be merged only when the jobs `backend` and `database` are green on GitHub: say so to the user. Logs: `frontend/.qa/<branch>/checks/`.
 
 ## 3. Proposal: wait for the user's OK
 

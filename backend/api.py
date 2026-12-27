@@ -9,12 +9,11 @@ import logging
 import time
 import uuid
 from datetime import date, timedelta
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import cache
 
-import anthropic
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,6 +37,11 @@ import rule_proposals
 import tools
 import training_profile
 from conversations import logged_sessions, profile_updates, tool_results  # noqa: F401 (also api.tool_results)
+
+# Slow to import (most of the start time), and only the coach needs it: every other
+# screen would wait for it after a quiet period. get_client loads it.
+if TYPE_CHECKING:
+    import anthropic
 
 env.load()  # ANTHROPIC_API_KEY, DATABASE_URL, SUPABASE_URL and the limits (limits.py) from the root .env
 
@@ -139,7 +143,10 @@ class ChatResponse(BaseModel):
 
 
 @cache
-def get_client() -> anthropic.Anthropic:
+def get_client() -> "anthropic.Anthropic":
+    import anthropic
+
+    chat.quiet_libraries()
     return anthropic.Anthropic()  # one client (and connection pool) for the process
 
 
@@ -174,7 +181,7 @@ def post_chat(
     # First: FastAPI fills these in order, and signing in and opening the
     # database take time that Vercel's limit counts too.
     started: float = Depends(came_in),
-    client: anthropic.Anthropic = Depends(get_client),
+    client=Depends(get_client),
     store: db.PostgresStore = Depends(get_store),
 ) -> ChatResponse:
     """One message. The server's log is what Claude reads and what the turn is
@@ -235,7 +242,9 @@ def _no_answer_yet() -> HTTPException:
     return HTTPException(503, "The coach has no answer to this message yet. Send it again.")
 
 
-def _answer(req: ChatRequest, started: float, client: anthropic.Anthropic, store) -> ChatResponse:
+def _answer(req: ChatRequest, started: float, client: "anthropic.Anthropic", store) -> ChatResponse:
+    import anthropic
+
     turn_of_chat = _open_chat(store, req)
     if (known := conversations.answered(turn_of_chat, req.message_id)) is not None:
         return _stored_answer(store, turn_of_chat, known)
