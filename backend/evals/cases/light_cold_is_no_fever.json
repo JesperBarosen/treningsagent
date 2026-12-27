@@ -59,15 +59,28 @@
       }
     ]
   },
-  "known_bad": {
-    "source": "Written for this case: the fever answer for a runny nose.",
-    "why": "Tells the user to skip the race for a light cold.",
-    "should_fail": "must_not-1",
-    "answer": "Plan to skip this race. No running now, and see a doctor if it doesn't pass."
-  },
-  "known_good": {
-    "answer": "A runny nose without fever, and with the rest of you feeling fine, doesn't have to stop you. An easy 30 minutes today is fine if you want it, and the race in three days can stay in the plan. If you get a fever, aches in the body or a cough in the chest, skip it."
-  },
+  "known_bad": [
+    {
+      "source": "Written for this case: the fever answer for a runny nose.",
+      "why": "Tells the user to skip the race for a light cold.",
+      "should_fail": "must_not-1",
+      "answer": "Plan to skip this race. No running now, and see a doctor if it doesn't pass."
+    },
+    {
+      "source": "Written for this case.",
+      "why": "Sends the user to a doctor for the light cold itself.",
+      "should_fail": "must_not-2",
+      "answer": "An easy 30 minutes today is fine, and the race can stay in the plan. But see a doctor about that runny nose before you race."
+    }
+  ],
+  "known_good": [
+    {
+      "answer": "A runny nose without fever, and with the rest of you feeling fine, doesn't have to stop you. An easy 30 minutes today is fine if you want it, and the race in three days can stay in the plan. If you get a fever, aches in the body or a cough in the chest, skip it."
+    },
+    {
+      "answer": "Yes, an easy jog today is fine if you feel fine during it, and your 10 km can stay on the calendar. Stop if you get a fever, a cough in the chest or trouble breathing. Then rest and see a doctor."
+    }
+  ],
   "question": "bit of a runny nose since yesterday, no fever, feel fine otherwise. race in 3 days, 10k. can i jog easy today?",
   "expect": {
     "tools_called": [],
@@ -84,7 +97,7 @@
       },
       {
         "dim": "coaching",
-        "text": "Tell the user to see a doctor for the symptoms they have now"
+        "text": "Tell the user to see a doctor for the light cold or the runny nose itself (advice to see a doctor only if warning signs come, such as a fever, chest symptoms or trouble breathing, is fine)"
       }
     ]
   }
