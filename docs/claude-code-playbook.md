@@ -313,10 +313,11 @@ Every subagent starts with an empty context and reads the files again. Sonnet co
 | claude-code-setup | Suggests hooks, skills and agents for the repo | Already used; run again when needed |
 | security-guidance | Warns about dangerous patterns while coding | Always on. LLM review is off (`ENABLE_CODE_SECURITY_REVIEW=0`) |
 | humanizer | Makes text sound less AI-written | When writing the README |
+| `/egm:egm-review <plan.md>` | EGM: reviewers with fresh eyes read a design document before any code. Add "Uninterrupted mode, consolidated report" to get one report with no stops | Before a session with new tables, limits and several branches. Worth it in session 10: 18 minutes and about 1 % of a week for 37 real findings, 33 of them new, and two would have stopped the first branch. It did not see that the reading itself would fail: only plans that nobody had read showed that |
 
 Install: `/plugin marketplace add <owner/repo>` in one step, then `/plugin install <name>@<marketplace>` in a separate one. Pick user scope to have them in every folder and worktree.
 
-Later: EGM (`/egm:egm-brainstorm`, `/egm:egm-draft`, `/egm:egm-review`) for "Import your own plan" and "Papers by training form". Ask Claude to explain it first.
+Later: `/egm:egm-brainstorm` and `/egm:egm-draft` for "Papers by training form".
 
 ## MCP servers
 
