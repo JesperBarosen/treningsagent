@@ -37,6 +37,7 @@ import {
   getPlans,
   getSessions,
   LimitError,
+  noteFoundTurn,
   postCardEvent,
   sendChat,
   type CardEvent,
@@ -441,6 +442,7 @@ export function Chat() {
       if (cancelled() || version.current !== since) return false;
       if (!turnStored(before, remote, asked.text, asked.after ?? null)) return false;
       heard(remote!.conversation_id, remote!.history);
+      noteFoundTurn(remote!);
       change((c) => (unsaved(c) || noteUnsent(c, remote!) ? addAnswer(c, remote!) : merge(c, remote!)), true);
       return true;
     } catch (e) {
@@ -520,6 +522,7 @@ export function Chat() {
       const since = latestOf(before.leftAt, seen.current);
       if (version.current === at && !unsaved(convoRef.current) && turnStored(before, remote, message, since)) {
         heard(remote!.conversation_id, remote!.history);
+        noteFoundTurn(remote!);
         change((c) => merge(c, remote!), true);
       }
     } catch {

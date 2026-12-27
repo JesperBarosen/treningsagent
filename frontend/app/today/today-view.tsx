@@ -1,7 +1,7 @@
 "use client";
 
 import Link, { useAppRouter } from "@/components/app-link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
 import { Bars } from "@/components/bars";
 import { BigNumber, BigTitle } from "@/components/big-number";
@@ -14,13 +14,13 @@ import { Logo } from "@/components/logo";
 import { PageHeader } from "@/components/page-header";
 import { PlannedSheet } from "@/components/planned-sheet";
 import { ProfileStep } from "@/components/profile-step";
+import { SavedNote } from "@/components/saved-note";
 import { SportMark } from "@/components/sport-mark";
 import { Button, ButtonLink, ErrorState, Skeleton } from "@/components/states";
 import { TwoColumns } from "@/components/two-columns";
 import { WeeklyReviewRow } from "@/components/weekly-review-row";
 import { WhySessionSheet } from "@/components/why-session-sheet";
 import {
-  ApiError,
   createSession,
   deleteSession,
   getGoals,
@@ -37,7 +37,7 @@ import { loadChat } from "@/lib/chat-storage";
 import { pendingFromChat, type Pending } from "@/lib/coach-pending";
 import { isDemo } from "@/lib/demo/mode";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
-import { formatPace, nf, todayIso, weekStart } from "@/lib/format";
+import { formatPace, nf, weekStart } from "@/lib/format";
 import { growFrom } from "@/lib/grow";
 import { introWaits } from "@/lib/intro";
 import { beginLive, ownLive } from "@/lib/live-session";
@@ -55,6 +55,7 @@ import {
   shortUnit,
   type Amount,
 } from "@/lib/plan-numbers";
+import { READS } from "@/lib/saved-reads";
 import { planStreak, streakText } from "@/lib/streak";
 import { currentUserId } from "@/lib/supabase/client";
 import {
@@ -69,49 +70,34 @@ import {
   type StripDay,
   type TodayPlan,
 } from "@/lib/today";
+import { useReads } from "@/lib/use-reads";
 
 /** An extra that didn't load, which is not the same as one that is empty. */
 type Extra = "goal" | "load" | "sessions";
-type Data = { plan: Plan | null; goal: Goal | null; load: TrainingLoad | null; sessions: Session[]; missing: Extra[]; /** Nothing is logged at all: the first visit. */ first: boolean };
-type Load = { kind: "loading" } | { kind: "error"; message: string; offline: boolean } | { kind: "ready"; data: Data };
 type Sheet = "goal" | "load";
 
 /** The most days the API looks back: no session in them is an account with none. */
 const YEAR = 366;
 
-/** The plan is what Today is about, so it must load. The goal, the load and the
- *  last weeks' sessions are extras: if one fails, its part says so (`missing`). */
-async function loadToday(signal?: AbortSignal): Promise<Data> {
-  const [plans, goals, load, sessions] = await Promise.allSettled([
-    getPlans(signal),
-    getGoals(signal),
-    getTrainingLoad(2, signal),
-    getSessions(RECENT_WEEKS * 7, signal),
-  ]);
-  if (plans.status === "rejected") throw plans.reason;
-  // Asked while the page still loads, so the intro never comes after Today was seen.
-  // Anything that failed means we can't know, and then there is no intro.
-  const none = [goals, load, sessions].every((r) => r.status === "fulfilled") && sessions.status === "fulfilled" && sessions.value.length === 0;
-  const first = none && introWaits() && (await getSessions(YEAR, signal).then((s) => s.length === 0, () => false));
-  return {
-    first,
-    plan: plans.value.current,
-    goal: goals.status === "fulfilled" ? coachGoal(goals.value) : null,
-    load: load.status === "fulfilled" ? load.value : null,
-    sessions: sessions.status === "fulfilled" ? sessions.value : [],
-    missing: [goals.status === "rejected" && "goal", load.status === "rejected" && "load", sessions.status === "rejected" && "sessions"].filter((e): e is Extra => e !== false),
-  };
-}
-
-const failed = (e: unknown): Load => {
-  const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
-  return { kind: "error", message: err.message, offline: err.status === null };
+type Values = { plans: { current: Plan | null }; goals: Goal[]; load: TrainingLoad; sessions: Session[] };
+const TODAY_READS = {
+  plans: { path: READS.plans, get: (signal: AbortSignal) => getPlans(signal) },
+  goals: { path: READS.goals, get: (signal: AbortSignal) => getGoals(signal) },
+  load: { path: READS.weekLoad, get: (signal: AbortSignal) => getTrainingLoad(2, signal) },
+  sessions: { path: READS.recentSessions, get: (signal: AbortSignal) => getSessions(RECENT_WEEKS * 7, signal) },
 };
 
-// The date comes from the browser (the server can't know the user's day),
-// read after hydration so the server render never disagrees.
-const noSubscribe = () => () => {};
-const useToday = () => useSyncExternalStore(noSubscribe, todayIso, () => null);
+/** Nothing is logged at all: the first visit. Asked while the page still loads, so the intro
+ *  never comes after Today was seen. Anything that failed means we can't know. */
+async function isFirstVisit(v: Partial<Values>, signal: AbortSignal): Promise<boolean> {
+  const none = !!v.plans && !!v.goals && !!v.load && v.sessions?.length === 0;
+  return none && introWaits() && getSessions(YEAR, signal).then((s) => s.length === 0, () => false);
+}
+
+const isOpen = (p: PlannedSession) => p.state !== "done" && p.state !== "skipped" && p.state !== "paused";
+
+/** How long "Mark as done" waits for the plan as it is now. */
+const CHECK_MS = 10_000;
 
 /** The page's small title: what the day is. */
 function titleOf(hero: TodayPlan, today: string): ReactNode {
@@ -135,8 +121,9 @@ function titleOf(hero: TodayPlan, today: string): ReactNode {
  *  It fades in once, on first load. */
 export function TodayView() {
   const router = useAppRouter();
-  const today = useToday();
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const [first, setFirst] = useState(false);
+  const options = useMemo(() => ({ before: async (v: Partial<Values>, _failed: unknown, signal: AbortSignal) => setFirst(await isFirstVisit(v, signal)) }), []);
+  const { values, failed, age, today, busy: loading, confirmed, offline, refetch, settle } = useReads<Values>(TODAY_READS, options);
   const [pending, setPending] = useState<Pending[]>([]);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   /** A session from Coming up, and the one "Why this session?" (#171) is about. */
@@ -145,23 +132,11 @@ export function TodayView() {
   // "Mark as done": what it saved, for Undo, and how it went.
   const [justLogged, setJustLogged] = useState<{ sessionId: number; plannedId: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  /** "Mark as done" was tapped on the saved copy, and waits for the plan as it is now. */
+  const [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const refetch = useCallback(async () => {
-    try {
-      setLoad({ kind: "ready", data: await loadToday() });
-    } catch (e) {
-      setLoad(failed(e));
-    }
-  }, []);
-
   useEffect(() => {
-    const controller = new AbortController();
-    loadToday(controller.signal)
-      .then((data) => setLoad({ kind: "ready", data }))
-      .catch((e) => {
-        if (!controller.signal.aborted) setLoad(failed(e));
-      });
     // Proposals waiting in the saved Coach chat (lib/coach-pending.ts).
     currentUserId()
       .then((id) => {
@@ -169,7 +144,6 @@ export function TodayView() {
         setPending(id ? pendingFromChat(loadChat(id)) : []);
       })
       .catch(() => {});
-    return () => controller.abort();
   }, []);
 
   const [introOver, setIntroOver] = useState(false);
@@ -185,24 +159,33 @@ export function TodayView() {
   // On a wide screen the avatar stands in the menu's row (components/nav.tsx).
   const avatar = isDemo() ? null : <Avatar className="ml-1 md:hidden" />;
 
-  if (load.kind === "error") {
+  // The plan is what Today is about, so it must be here. The goal, the load and the last
+  // weeks' sessions are extras: without one, its part says so.
+  if (!values.plans && failed.plans) {
     return (
       <div>
         {today && <PageHeader title={longDay(today)} actions={avatar} />}
-        <ErrorState offline={load.offline} message={load.message} onRetry={() => void refetch()} />
+        <ErrorState offline={failed.plans.status === null} message={failed.plans.message} onRetry={() => void refetch()} />
       </div>
     );
   }
-  if (load.kind === "loading" || !today) return <Loading />;
+  const known = (["goals", "load", "sessions"] as const).every((k) => values[k] || failed[k]);
+  if (!values.plans || !known || !today) return <Loading />;
+  // Closed during the intro and opened again: the intro must not come after the saved Today.
+  if (loading && !first && values.sessions?.length === 0 && introWaits()) return <Loading />;
 
-  const { plan, goal, sessions, missing } = load.data;
+  const plan = values.plans.current;
+  const goal = values.goals ? coachGoal(values.goals) : null;
+  const load = values.load ?? null;
+  const sessions = values.sessions ?? [];
+  const missing: Extra[] = [...(values.goals ? [] : ["goal" as const]), ...(load ? [] : ["load" as const]), ...(values.sessions ? [] : ["sessions" as const])];
   const retry = () => void refetch();
   // As the last load gave it: the page can be older than a note the user just deleted.
   const fresh = (s: PlannedSession | null) => s && (plan?.sessions.find((p) => p.id === s.id) ?? s);
   const why = fresh(asked);
-  const hero = todayPlan(plan, today, !!load.data.load?.pause);
+  const hero = todayPlan(plan, today, !!load?.pause);
   const next = comingUp(plan, today, hero);
-  const wl = weekLoad(load.data.load, plan, today);
+  const wl = weekLoad(load, plan, today);
   const recent = recentWeeks(plan, sessions, today);
   const goalDays = goal?.target_date ? daysUntil(goal.target_date, today) : null;
   /** The days to the goal lead a rest day, so the goal is not said twice. */
@@ -233,6 +216,16 @@ export function TodayView() {
     setBusy(true);
     setNotice(null);
     try {
+      if (!confirmed) {
+        // The copy can be from before it was logged on another device.
+        setChecking(true);
+        const now = await Promise.race([settle(), new Promise<null>((r) => setTimeout(() => r(null), CHECK_MS))]);
+        setChecking(false);
+        if (!now?.values.plans) return setNotice("Couldn't check the plan. Try again when you have a connection.");
+        const open = now.values.plans.current?.sessions.find((p) => p.id === s.id);
+        const asShown = (p: PlannedSession) => JSON.stringify([p.date, p.sport, p.title, p.target]);
+        if (!open || !isOpen(open) || asShown(open) !== asShown(s)) return setNotice(`${s.title} is already logged, or the plan has changed.`);
+      }
       const saved = await createSession(input);
       setJustLogged({ sessionId: saved.id, plannedId: s.id! });
       setNotice(`Logged ${s.title} as done.`);
@@ -262,6 +255,7 @@ export function TodayView() {
   const lead = (
     <>
       <PageHeader title={titleOf(hero, today)} actions={avatar} />
+      <SavedNote age={age} />
       <Lead hero={hero} today={today} goalDays={goalLeads ? goalDays : null} next={next[0] ?? null} />
       {hero.kind === "session" && (
         <div>
@@ -277,13 +271,24 @@ export function TodayView() {
             )}
           </div>
           <div className="-mx-3 mt-1 flex flex-wrap">
-            <Button variant="text" disabled={busy} aria-label={`Mark ${hero.session.title} as done`} onClick={() => markDone(hero.session)}>
-              Mark as done
+            <Button
+              variant="text"
+              disabled={busy || offline}
+              aria-label={checking ? "Checking the plan" : `Mark ${hero.session.title} as done`}
+              aria-describedby={offline ? "done-offline" : undefined}
+              onClick={() => markDone(hero.session)}
+            >
+              {checking ? "Checking the plan…" : "Mark as done"}
             </Button>
             <Button variant="text" onClick={() => ask(hero.session)}>
               Why this session?
             </Button>
           </div>
+          {offline && (
+            <p id="done-offline" className="text-meta text-ink-muted">
+              You can&apos;t mark it as done without a connection. Start session works.
+            </p>
+          )}
         </div>
       )}
       {hero.kind === "done" && hero.sessions.some((p) => p.id === justLogged?.plannedId) && (
@@ -322,7 +327,7 @@ export function TodayView() {
       {/* The optional first-login step (#137), until it's saved or skipped once. */}
       <ProfileStep />
       <div className="border-t border-line-strong empty:hidden">
-        <WeeklyReviewRow load={load.data.load} />
+        <WeeklyReviewRow load={load} />
       </div>
       <WeekStrip days={weekStrip(plan, sessions, today)} known={plan !== null || !missing.includes("sessions")} streak={plan?.status === "active" ? streakText(planStreak(plan, today)) : null} />
       {hero.kind !== "rest" &&
@@ -354,8 +359,8 @@ export function TodayView() {
 
   return (
     <div ref={page} tabIndex={-1} className="animate-fade outline-none motion-reduce:animate-none">
-      {load.data.first && !introOver && <Intro onEnd={() => setIntroOver(true)} />}
-      <div inert={covered} className={`pb-8 ${sheetBehind(covered)}`}>
+      {first && !introOver && <Intro onEnd={() => setIntroOver(true)} />}
+      <div inert={covered} aria-busy={age?.kind === "updating"} className={`pb-8 ${sheetBehind(covered)}`}>
         <TwoColumns lead={lead} main={main} rest={rest} />
       </div>
       <PlannedSheet session={fresh(opened)} onClose={closeOpened} onStart={start} onLog={logForm} onWhy={ask} />
@@ -364,7 +369,7 @@ export function TodayView() {
         onClose={closeSheet}
         hasPlan={hero.kind !== "no-plan" && !(hero.kind === "break" && !hero.plan)}
         goal={goal}
-        load={load.data.load}
+        load={load}
         weekLoad={wl}
         today={today}
       />

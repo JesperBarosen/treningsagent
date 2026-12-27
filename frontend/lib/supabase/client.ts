@@ -2,6 +2,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isDemo } from "../demo/mode";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
+import { sessionUserId } from "./session-cookie";
 
 let client: SupabaseClient | undefined;
 
@@ -14,15 +15,19 @@ export function supabaseBrowser(): SupabaseClient {
   return client;
 }
 
-/** The signed-in user's id, or null when signed out. Reads the local session (no network). */
+/** The signed-in user's id, or null when signed out. From the cookie: the library asks
+ *  the server for a new token first when the old one has expired. */
 export async function currentUserId(): Promise<string | null> {
   // The demo's chat is kept under this id, in memory only (lib/demo/storage.ts).
   if (isDemo()) return "demo";
+  const id = sessionUserId();
+  if (id) return id;
   const { data } = await supabaseBrowser().auth.getSession();
   return data.session?.user.id ?? null;
 }
 
-/** The current access token for the backend, or null when signed out. */
+/** The current access token for the backend. Null when signed out, and also when a new
+ *  one could not be fetched: then the session is still there (hasSession). */
 export async function accessToken(): Promise<string | null> {
   if (isDemo()) return null;
   const { data } = await supabaseBrowser().auth.getSession();
