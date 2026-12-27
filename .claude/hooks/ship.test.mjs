@@ -72,7 +72,7 @@ function setup({ rows, dry = false } = {}) {
       t.calls.push([cmd, ...args].join(" "));
       return cmd === "gh" ? fakeGh(args) : "";
     },
-    checks: (f) => { t.checked.push(f.branch); return t.failing === f.branch ? { ok: false, failed: "pytest", output: "1 failed" } : { ok: true, text: "- pytest: 3 passed" }; },
+    checks: (f) => { t.checked.push(f.branch); return t.failing === f.branch ? { ok: false, failed: "pytest", output: "1 failed" } : { ok: true, text: "- pytest: 3 passed", notRun: t.notRun }; },
     say: (l) => t.said.push(l),
     now: () => (t.clock += 60000),
     sleep: () => {},
@@ -164,6 +164,33 @@ test("a red check on GitHub stops the train, and a fix goes through every check 
   assert.deepEqual(t.checked, ["feat/a", "feat/a"]);
   assert.equal(t.prs.length, 1, "the same PR");
   assert.equal(git(t.origin, "rev-parse", "feat/a"), git(t.root, "rev-parse", "HEAD"));
+});
+
+test("what Windows blocked here must be green on GitHub, on this commit, up to the merge", () => {
+  for (const job of ["backend", "database"]) {
+    const t = setup({ rows: [["1", "feat/b", "Merge"]] });
+    const green = t.rollup;
+    const as = (conclusion) => green.map((c) => (c.name === job ? { ...c, conclusion } : c));
+    t.notRun = ["pytest"];
+    t.start();
+    t.rollup = as("SKIPPED");
+    assert.throws(() => t.run("ok"), /are not finished/, job + " was skipped");
+    t.rollup = green.filter((c) => c.name !== job);
+    assert.throws(() => t.run("next"), /are not finished/, job + " is not there");
+    t.rollup = green;
+    t.run("next");
+    t.run("done");
+    assert.match(t.last(), /type merge/);
+    t.rollup = as("FAILURE"); // it ran again while the train waited
+    assert.throws(() => t.run("merge"), new RegExp(job + " failed on PR"));
+    assert.ok(!t.calls.some((c) => c.startsWith("gh pr merge")), "never merged");
+    t.rollup = green;
+    t.run("next");
+    assert.match(t.last(), /type merge/, "asks again");
+    t.run("merge");
+    assert.ok(t.calls.some((c) => c.startsWith("gh pr merge")));
+    assert.match(t.last(), /Windows blocked pytest here, GitHub ran it/);
+  }
 });
 
 test("a conflict with main is undone and named", () => {
