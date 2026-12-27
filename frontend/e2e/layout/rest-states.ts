@@ -38,6 +38,10 @@ const empty = {
 /** Held once the page has opened: a request without an answer keeps it from going idle. */
 export const loading = (route: string, label: string) => async (page: Page) => {
   await page.route(`${API}${route}`, () => {});
+  // The first load may have saved an answer, and a screen with a saved copy shows no placeholders.
+  await page.addInitScript(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith("treningsagent.saved.")) localStorage.removeItem(key);
+  });
   await page.reload();
   await expect(page.getByLabel(label)).toBeVisible();
 };
