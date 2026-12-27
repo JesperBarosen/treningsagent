@@ -38,7 +38,7 @@ Five agents with their own memory, a dream on Sunday and Wednesday, and evals. D
 - Before each commit, run the tests for what you changed. Run the full checks once, before the branch is finished, and again only if a file changed after that: `node .claude/skills/open-pr/pr.mjs checks` (with `--uncommitted` before the last commit) runs those of the parts that changed and keeps track of what passed. They are:
   - Backend tests, from the `backend` folder (main folder or worktree), Git Bash:
     `SUPABASE_URL=http://localhost:54321 /c/Users/jespe/kode/treningsagent/backend/.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider`
-    Windows application control blocks `uv run`, `pytest.exe` and a bare `python`. DB tests skip locally (no `TEST_DATABASE_URL`) and run in CI.
+    Windows application control blocks `uv run`, `pytest.exe` and a bare `python`. When it blocks a file of a package too, `pr.mjs checks` marks eval lint and pytest as "not run here", and GitHub must run them before the merge: never go around the block. DB tests skip locally (no `TEST_DATABASE_URL`) and run in CI.
   - Frontend: `cd frontend && npm run typecheck && npm run lint && npm test`
 - Lock files (`backend/uv.lock`, `frontend/package-lock.json`) change only through the package manager (`uv add`, `npm install`), never by hand.
 
