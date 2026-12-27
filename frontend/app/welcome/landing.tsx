@@ -8,6 +8,22 @@ import { STEPS } from "./words";
 /** Room that must be left for the phone under the text of a step, in px. */
 const PHONE_AT_LEAST = 120;
 
+/** A session can end by itself, and then nobody signed out. So this page, for nobody signed in,
+ *  removes what that visit left on the device. The code for it comes only when something is left. */
+export function ForgetVisit() {
+  useEffect(() => {
+    if (hasSession()) return;
+    try {
+      if (![localStorage, sessionStorage].some((s) => Object.keys(s).some((k) => k.startsWith("treningsagent.")))) return;
+    } catch {
+      return; // blocked storage: nothing can be left
+    }
+    // With no answer the next visit here, or the sign-in page, removes it.
+    import("@/lib/forget-visit").then((m) => { if (!hasSession()) m.forgetVisit(); }, () => {});
+  }, []);
+  return null;
+}
+
 /** Moves the landing page's phone, level and steps with the scroll, and draws the
  *  three marks at the right. The page works without it: landing.css sets the
  *  first step, and reduced motion or a screen that is too low for the text gives

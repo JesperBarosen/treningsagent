@@ -4,7 +4,7 @@ import { BUTTON, BUTTON_LOOK } from "@/components/button-look";
 import { TryDemo } from "@/components/demo/try-demo";
 import { Wordmark } from "@/components/logo";
 import { THEME_COLORS } from "@/lib/theme";
-import { LandingMotion } from "./landing";
+import { ForgetVisit, LandingMotion } from "./landing";
 import { Phone } from "./phone";
 import { SOURCE_URL, STEPS, TITLE } from "./words";
 import "./landing.css";
@@ -91,6 +91,7 @@ export default function Welcome() {
         <TryDemo />
       </div>
       <LandingMotion />
+      <ForgetVisit />
     </div>
   );
 }
