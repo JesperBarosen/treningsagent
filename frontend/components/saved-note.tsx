@@ -11,10 +11,10 @@ export function savedWhen(at: number, now = new Date()): string {
 
 /** Under a page's header while it shows the copy on this device and the server has not
  *  said that it still holds. Nothing in the normal second before the answer. */
-export function SavedNote({ age }: { age: Age | null }) {
+export function SavedNote({ age, className = "" }: { age: Age | null; className?: string }) {
   if (!age) return null;
   return (
-    <p role="status" className="text-meta text-ink-muted">
+    <p role="status" className={`text-meta text-ink-muted ${className}`}>
       {age.kind === "updating" ? "Updating…" : `Saved ${savedWhen(age.at)}. It may be old.`}
     </p>
   );

@@ -145,7 +145,7 @@ export function SessionsView() {
   return (
     <div ref={page} tabIndex={-1} aria-busy={age?.kind === "updating"} className="pb-12 outline-none">
       {header(true)}
-      <SavedNote age={age} />
+      <SavedNote age={age} className="mt-2" />
 
       {view === "calendar" ? (
         <>

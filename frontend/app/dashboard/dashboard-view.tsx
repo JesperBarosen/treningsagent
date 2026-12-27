@@ -172,7 +172,7 @@ export function DashboardView() {
       </div>
 
       {/* While it updates, the numbers are dim and the spinner says it. */}
-      <SavedNote age={age?.kind === "old" ? age : null} />
+      <SavedNote age={age?.kind === "old" ? age : null} className="mt-2" />
 
       <div className="relative mt-4">
         {/* In the gap under the filter: beside it, it would push a chip out of view. */}

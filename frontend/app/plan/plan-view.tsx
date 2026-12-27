@@ -92,9 +92,9 @@ export function PlanView() {
       }
       if (action === "leave") await leavePlan(plan.id);
       else await changePlan(plan.id, { status: action === "pause" ? "paused" : action === "resume" ? "active" : "finished" });
-      setConfirming(null);
       if (action === "leave" || action === "finish") setEnded(action === "leave" ? "You left the plan." : "Plan finished.");
-      await refetch();
+      await refetch(); // the question stays, with "One moment…": the line at the top can be out of view
+      setConfirming(null);
     } catch (e) {
       setActionError(e instanceof ApiError ? plainRules(e.message) : "That didn't go through. Try again.");
     } finally {
