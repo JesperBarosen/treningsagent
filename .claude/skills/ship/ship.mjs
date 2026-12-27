@@ -273,6 +273,7 @@ export class Train {
     this.save();
     const r = this.checks(f, evidenceDir(this.root, b.branch), (l) => this.say(`  ${l}`));
     if (!r.ok) this.fail(`${r.failed} failed on ${b.branch}:\n${r.output}`, `${b.branch}: ${r.failed} failed`);
+    for (const c of r.notRun ?? []) this.state.surprises.push(b.branch + ": Windows blocked " + c + " here, GitHub ran it");
     if (this.dry) this.state.dryMain = this.git("rev-parse", "HEAD");
     b.pr = openPr({ root: this.root, repo: this.state.repo, branch: b.branch, proposal: this.proposal(b.branch), checksText: r.text, dry: this.dry, run: this.exec, say: this.say });
     b.head = this.git("rev-parse", "HEAD");
@@ -302,16 +303,22 @@ export class Train {
   // The migration as it is now: one that is changed after it ran must be asked for again.
   version(m) { return `${m}@${this.git("rev-parse", `HEAD:${m}`)}`; }
 
+  // The PR on GitHub, and what its jobs say about the exact commit that the train pushed (checksState).
+  onGitHub(b) {
+    const v = JSON.parse(this.gh("pr", "view", String(b.pr.number), "-R", this.state.repo, "--json", "headRefOid,mergeable,state,statusCheckRollup"));
+    // Right after a push the answer can still be about the commit before.
+    return { ...v, jobs: v.headRefOid === b.head ? checksState(v.statusCheckRollup ?? []) : "pending" };
+  }
+
   waitForChecks(b) {
     if (this.dry) { this.say(`  would wait for: ${REQUIRED.join(", ")} and every other check on PR #<n>`); b.phase = "green"; return this.save(); }
     this.say("  waiting for the checks on GitHub");
     const end = this.now() + WAIT_MINUTES * 60000;
     for (;;) {
-      const v = JSON.parse(this.gh("pr", "view", String(b.pr.number), "-R", this.state.repo, "--json", "headRefOid,mergeable,state,statusCheckRollup"));
+      const v = this.onGitHub(b);
       if (v.state !== "OPEN") this.fail(`PR #${b.pr.number} is ${v.state}.`, `${b.branch}: PR ${v.state.toLowerCase()} by hand`);
       if (v.mergeable === "CONFLICTING") this.fail(`GitHub says that PR #${b.pr.number} has conflicts.`, `${b.branch}: conflict on GitHub`);
-      // Right after a push the answer can still be about the commit before.
-      const s = v.headRefOid === b.head ? checksState(v.statusCheckRollup ?? []) : "pending";
+      const s = v.jobs;
       if (Array.isArray(s)) this.fail(`${s.join(", ")} failed on PR #${b.pr.number}. See: gh pr checks ${b.pr.number}`, `${b.branch}: ${s.join(", ")} failed on GitHub`);
       if (s === "green") { b.phase = "green"; return this.save(); }
       if (this.now() > end) this.fail(`the checks on PR #${b.pr.number} are not finished after ${WAIT_MINUTES} minutes. "next" waits again.`, `${b.branch}: slow checks`);
@@ -357,6 +364,13 @@ export class Train {
     const n = String(b.pr.number);
     const at = ["-R", this.state.repo];
     const merged = () => JSON.parse(this.gh("pr", "view", n, ...at, "--json", "state")).state === "MERGED";
+    // Every merge passes here: a job can run again while the train waits for the word. "opened" waits for green and asks again.
+    if (!this.dry && !merged() && this.onGitHub(b).jobs !== "green") {
+      this.say("  a job on GitHub is not green any more: I look again, then I ask again");
+      this.state.surprises.push(b.branch + ": a job changed before the merge");
+      b.phase = "opened";
+      return this.save();
+    }
     // -R also keeps gh away from the local branches: it would try to check out main here, which
     // the main folder has. --match-head-commit: only the commit that was green can be merged.
     if (this.dry || !merged()) this.act("gh", ["pr", "merge", n, ...at, "--merge", "--delete-branch", "--match-head-commit", this.dry ? "<green commit>" : b.head]);

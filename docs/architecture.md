@@ -30,7 +30,7 @@ Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAP
 
 1. The user sends a message in `frontend/app/chat.tsx`. It calls `sendChat` in `frontend/lib/api.ts` with the message, the `conversation_id`, its cached copy of the chat (`history`, and `stored`: the server had this chat), a `message_id` and the `auto_save` setting.
 2. `request()` adds `Authorization: Bearer <token>` and posts to `/chat`.
-3. `get_store` in `backend/api.py` verifies the token, opens a Postgres connection and checks that the email is on the invite list.
+3. `get_client` loads the Claude library, which takes most of the API's start time, so no other route waits for it. The first chat message in a new process waits for that load, also when other screens have already started the API. `get_store` in `backend/api.py` verifies the token, opens a Postgres connection and checks that the email is on the invite list.
 4. `conversations.open_chat` loads the conversation's log. A message that already has a stored answer (same `message_id`, sent again after a timeout) gets that answer, with no call to Claude.
 5. `limits.check_chat` runs before Claude is called: global month budget, global day budget, the user's tokens today, the user's messages in the last hour. A hit returns HTTP 429 with a `limit` name.
 6. `chat.run_turn_full` runs the loop (next section) on the log plus the new message and returns the reply and the citations.
@@ -99,7 +99,7 @@ Defined in `backend/tools.py`, dispatched by `run_tool`.
 
 - Schema lives in `supabase/migrations/`. Every table has row level security (RLS) on, with policies for the operations the app needs.
 - The first migration removes default grants. Each later migration grants only the columns and operations it needs (for example `select, insert` on `sessions`). The research tables are read-only for the app.
-- `PostgresStore` in `backend/db.py` runs every query inside a transaction as role `authenticated`, with the user's id in `request.jwt.claims`. RLS then limits every query to that user's rows, even if the code has a bug.
+- `PostgresStore` in `backend/db.py` runs every query inside a transaction as role `authenticated`, with the user's id in `request.jwt.claims`. RLS then limits every query to that user's rows, even if the code has a bug. A GET request shares one such transaction for all its reads (`one_transaction`), because each transaction costs three extra trips to the database. It ends before the answer goes out (`scope="function"` on the GET routes), so a slow phone does not hold the pooler's connection. `GET /goals` also writes, when a goal was reached: an error later in that request undoes it, and the next load does it again. Every other request keeps one transaction per call.
 - The backend never applies migrations. Run a new one in Supabase by hand. Code that is live before its migration must still work: `training_plans.load_choice` is read through `to_jsonb`, and a write is tried again without it. CI applies all of them to a fresh local database.
 - `search_research` sends the coach's question to Voyage (embedding and rerank), with one profile line for the rerank: weekly km and, only when it is a bare grade (6b, V5, a gym colour), the climbing level. Injuries, goals and free text never leave the app that way. All Voyage calls of one search share a budget of about 6 s; past it, live papers are not reranked.
 - **Notes** (`coach_notes`, `docs/coach-memory.md`): what the coach remembers, written only by the user's tap. `GET /notes`, `POST /notes`, `PATCH /notes/{id}`, `POST /notes/{id}/confirm`, `DELETE /notes/{id}`; 404 for an id that is not the user's. `planned_sessions.why` holds the ids of the notes and claims behind a session, never their text. The plan API looks them up at every read and gives `why: {notes, claims}`, or no `why`. Notes and `why` need migration `20261224100000_coach_notes.sql`; before it, there are none.
@@ -120,6 +120,17 @@ Design: `docs/research-library.md`.
 ## Limits and cost
 
 `backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (9 USD a month, 1 USD a day), 50,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. A call with `model_calls.purpose` = `limits.PLAN_READING` (reading a pasted plan) counts in the global budget and not in the user's tokens of the day. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it must fit in Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`): the loop ends itself by 285 s (The agent loop, above). A normal turn takes a few seconds (`docs/deploy.md`).
+
+## What the device keeps
+
+The app shows what it showed last, at once, and new numbers replace it when they come. Only while the app is open: there is no service worker, so a cold start needs a network.
+
+- **One file.** `frontend/lib/saved-reads.ts` is the only code that reads or writes the copies. It holds the last answer of twelve reads (`READS`: plan, goals, sessions, load and the lists behind You), per user, in `localStorage`. An app with its own storage calls `setDevice`. Notes, chats and the training profile are not in it.
+- **Whose copy.** The user id comes from the session cookie (`sessionUserId`), because the sign-in library asks the network when the token has expired. It proves nothing: the API still checks the token of every request. The end of a visit (sign-out, a 401, the sign-in page with no session) removes every copy, and another user's copies go at the next start.
+- **After a write.** `request()` in `lib/api.ts` drops every copy when a write ends, and fetches the same reads again at once, in the background. An answer that was asked for before the write ended, or for another user, is never kept or shown: each answer carries the user and the number of writes it was asked under (`writeMark`). Another tab hears of a write through the `storage` event. A chat turn counts as a write unless all its tools are in `TOOLS_WITHOUT_A_WRITE`; a test compares that list with `backend/tools.py`. A turn whose answer was lost and is found later in the stored chat counts too (`noteFoundTurn`). A write with no answer may have happened, so the copies stay and the page says that they may be old.
+- **On the screen.** Today, Plan, Sessions, You and the Dashboard use `useReads` (`lib/use-reads.ts`). `lib/saved-dates.ts` moves a copy from another day to today: the state of each session, the week, overdue goals. `SavedNote` says how old the copy is when it is from another day, when the network fails, or after 4 s without an answer.
+- **"Mark as done" and plan changes** wait for the plan as it is now, so a session that was logged on another device is not logged twice.
+- **A token that could not be renewed** (no network) counts as no connection: the API is not called, and the user stays signed in. When the server refuses the session, the library removes the cookie, and the next call signs the user out.
 
 ## The landing page
 

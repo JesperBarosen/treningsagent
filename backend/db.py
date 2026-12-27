@@ -98,15 +98,60 @@ class PostgresStore:
     def __init__(self, conn: psycopg.Connection, user_id: str):
         self.conn = conn
         self.user_id = user_id
+        self._sharing = False  # inside one_transaction()
+        self._shared = None  # its transaction, once a call has opened it
+
+    def _begin(self):
+        """Open a transaction in which RLS sees this store's user as the caller."""
+        claims = json.dumps({"sub": self.user_id, "role": "authenticated"})
+        transaction = self.conn.transaction()
+        transaction.__enter__()
+        try:
+            # The same as `set local role`, in one trip to the database with the claims.
+            self.conn.execute("select set_config('role', 'authenticated', true),"
+                              " set_config('request.jwt.claims', %s, true)", (claims,))
+        except BaseException as e:
+            transaction.__exit__(type(e), e, e.__traceback__)
+            raise
+        return transaction
 
     @contextmanager
     def _as_user(self):
-        """A transaction in which RLS sees this store's user as the caller."""
-        claims = json.dumps({"sub": self.user_id, "role": "authenticated"})
-        with self.conn.transaction():
-            self.conn.execute("set local role authenticated")
-            self.conn.execute("select set_config('request.jwt.claims', %s, true)", (claims,))
+        """A transaction in which RLS sees this store's user as the caller: its
+        own one, or inside one_transaction() the one they all share."""
+        shared = self._sharing
+        transaction = self._shared if shared else None
+        if transaction is None:
+            transaction = self._begin()
+            if shared:
+                self._shared = transaction
+        try:
             yield self.conn
+        except BaseException as e:
+            # Postgres refuses the rest of a failed transaction. The next call
+            # opens a new one, so a caller that handles the error can go on.
+            self._shared = None
+            transaction.__exit__(type(e), e, e.__traceback__)
+            raise
+        if not shared:
+            transaction.__exit__(None, None, None)
+
+    @contextmanager
+    def one_transaction(self):
+        """Every call in this block shares one transaction, opened by the first.
+        A screen reads many small things, and a transaction for each of them
+        costs three more trips to the database. For requests that read (GET): an
+        error rolls back what the block wrote before it. GET /goals writes (a goal
+        that was reached), and its next load does that again. Never around a call to
+        Claude: the pooler lends out its connection for as long as this is open."""
+        self._sharing = True
+        try:
+            yield self
+        finally:
+            self._sharing = False
+            transaction, self._shared = self._shared, None
+            if transaction is not None:
+                transaction.__exit__(None, None, None)
 
     # One run at a time per chat message. Needs migration 20261223200000_chat_runs.sql;
     # until it runs these raise, and api._only_run goes on without a claim.

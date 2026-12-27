@@ -83,6 +83,7 @@ The files live in `.claude/`:
 | `.claude/hooks/playbook-reminder.mjs` | Reminds the user to log a changed skill, agent, hook or settings.json in this file (uses `lib.mjs`) |
 | `.claude/hooks/readonly-git.mjs` | Limits a read-only agent's Bash to a single `git diff`/`log`/`show`, or one inbox call |
 | `.claude/skills/open-pr/SKILL.md` | `/open-pr`. `disable-model-invocation: true`, so only the user can start it |
+| `.claude/skills/open-pr/windows-block.mjs` | Tells a file that Windows blocked from a real failure, for eval lint and pytest. Used by `pr.mjs` |
 | `.claude/skills/open-pr/board.mjs` | Board ids and commands for the GitHub Project (no tokens). Has `--dry-run` |
 | `.claude/skills/open-pr/pr-facts.mjs` | Works out labels, checks and migrations from the changed files, the same way every time |
 | `.claude/skills/inbox`, `dream`, `scout`, `deep` | Agent notes, the memory review twice a week and the monthly design inspiration (see "Agent team") |
@@ -253,6 +254,8 @@ Built in the `chore/agent-team` branch; see [agent team](agent-team.md). The des
 **Wait, do not poll (25 Dec 2026, `chore/okt-waiting`):** the `/okt` skill now waits for a long job to end; a check comes at most every 5 minutes and reads only the last lines. Why: in 24 hours, 17 % of my usage came with 74 polls of up to 40k tokens each. Reusable: any long session.
 
 **`CLAUDE_CODE_DISABLE_SHIP` in `settings.json` (22 Dec 2026, `chore/ship`):** Claude Code reserves the name `ship` for its own skill, which pushes and opens a PR, and does not load a project skill with that name. This setting turns it off, and `/steward` with it. Why: without it, `/ship` in this repo would do the wrong thing. Reusable with the skill.
+
+**A block by Windows does not stop a PR (27 Dec 2026, `fix/windows-block`):** when Smart App Control blocks a file, `pr.mjs checks` marks only eval lint and pytest as "not run here". The test files that can start do run, and typecheck, lint, `npm test` and `next build` go on, because no job on GitHub runs `next build`. `windows-block.mjs` looks at each failed test alone in pytest's JUnit report, so a real failure in the same run still stops. A blocked check is never saved as passed, and the PR lists what did not run. `/ship` merges only when every job, also `backend` and `database`, is green on the exact commit, and it looks again right before the merge. Runs by itself in `/open-pr` and `/ship`. Why: on 27 December Windows blocked a DLL of `psycopg`, and 71 test files could not start. I do not go around the block. Reusable: the block reader for any Python project on Windows; the names of the jobs are per project.
 
 **Scripts use the local database (22 Dec 2026, `chore/ship`):** `backend/db_target.py`; production needs `--prod`, and an unknown flag is refused. Why: `research_load.py --help` once synced production. Reusable: any project whose `.env` is production.
 

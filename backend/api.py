@@ -9,12 +9,11 @@ import logging
 import time
 import uuid
 from datetime import date, timedelta
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import cache
 
-import anthropic
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,6 +37,11 @@ import rule_proposals
 import tools
 import training_profile
 from conversations import logged_sessions, profile_updates, tool_results  # noqa: F401 (also api.tool_results)
+
+# Slow to import (most of the start time), and only the coach needs it: every other
+# screen would wait for it after a quiet period. get_client loads it.
+if TYPE_CHECKING:
+    import anthropic
 
 env.load()  # ANTHROPIC_API_KEY, DATABASE_URL, SUPABASE_URL and the limits (limits.py) from the root .env
 
@@ -139,19 +143,29 @@ class ChatResponse(BaseModel):
 
 
 @cache
-def get_client() -> anthropic.Anthropic:
+def get_client() -> "anthropic.Anthropic":
+    import anthropic
+
+    chat.quiet_libraries()
     return anthropic.Anthropic()  # one client (and connection pool) for the process
 
 
-def get_store(user: dict = Depends(auth.get_user)) -> Iterator[db.PostgresStore]:
+def get_store(request: Request, user: dict = Depends(auth.get_user)) -> Iterator[db.PostgresStore]:
     """A store for the signed-in user: RLS limits every query to their rows.
     Closed beta (#130): only invited emails get one, so an unlisted user can't
-    use any endpoint (403 {"limit": "closed_beta"})."""
+    use any endpoint (403 {"limit": "closed_beta"}). A GET reads everything in one
+    transaction, which saves most of its trips to the database. Its route takes the
+    store with scope="function": FastAPI else ends it after the answer has gone out,
+    and the pooler's connection would wait for that."""
     conn = db.connect()
     try:
         store = db.PostgresStore(conn, user["id"])
         limits.check_invite(store, user.get("email"))
-        yield store
+        if request.method == "GET":
+            with store.one_transaction():
+                yield store
+        else:
+            yield store
     finally:
         conn.close()
 
@@ -167,7 +181,7 @@ def post_chat(
     # First: FastAPI fills these in order, and signing in and opening the
     # database take time that Vercel's limit counts too.
     started: float = Depends(came_in),
-    client: anthropic.Anthropic = Depends(get_client),
+    client=Depends(get_client),
     store: db.PostgresStore = Depends(get_store),
 ) -> ChatResponse:
     """One message. The server's log is what Claude reads and what the turn is
@@ -228,7 +242,9 @@ def _no_answer_yet() -> HTTPException:
     return HTTPException(503, "The coach has no answer to this message yet. Send it again.")
 
 
-def _answer(req: ChatRequest, started: float, client: anthropic.Anthropic, store) -> ChatResponse:
+def _answer(req: ChatRequest, started: float, client: "anthropic.Anthropic", store) -> ChatResponse:
+    import anthropic
+
     turn_of_chat = _open_chat(store, req)
     if (known := conversations.answered(turn_of_chat, req.message_id)) is not None:
         return _stored_answer(store, turn_of_chat, known)
@@ -351,14 +367,14 @@ def _view(store, conversation_id: str) -> dict:
 
 
 @app.get("/conversations")
-def get_conversations(store: db.PostgresStore = Depends(get_store)) -> list[dict]:
+def get_conversations(store: db.PostgresStore = Depends(get_store, scope="function")) -> list[dict]:
     """The user's past chats, the one written in last first: id, title and time."""
     with _stored_chats():
         return conversations.listed(store)
 
 
 @app.get("/conversations/latest")
-def get_latest_conversation(store: db.PostgresStore = Depends(get_store)) -> dict | None:
+def get_latest_conversation(store: db.PostgresStore = Depends(get_store, scope="function")) -> dict | None:
     """The chat the user wrote in last, on any device, or null."""
     with _stored_chats():
         latest = store.latest_conversation_id()
@@ -369,7 +385,8 @@ def get_latest_conversation(store: db.PostgresStore = Depends(get_store)) -> dic
 
 
 @app.get("/conversations/{conversation_id}")
-def get_conversation(conversation_id: uuid.UUID, store: db.PostgresStore = Depends(get_store)) -> dict:
+def get_conversation(conversation_id: uuid.UUID,
+                     store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     with _stored_chats():
         return _view(store, str(conversation_id))
 
@@ -414,7 +431,7 @@ def get_health() -> dict:
 
 @app.get("/sessions")
 def get_sessions(days: int = Query(56, ge=1, le=366),
-                 store: db.PostgresStore = Depends(get_store)) -> list[dict]:
+                 store: db.PostgresStore = Depends(get_store, scope="function")) -> list[dict]:
     """Sessions from the last `days` days, oldest first, as get_history returns them."""
     return tools.get_history(store, days)
 
@@ -535,7 +552,7 @@ class GymChange(BaseModel, extra="forbid"):
 
 
 @app.get("/gyms")
-def get_gyms(store: db.PostgresStore = Depends(get_store)) -> dict:
+def get_gyms(store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """The user's gyms with their colours, and the gym used last."""
     return gyms.list_gyms(store)
 
@@ -591,7 +608,7 @@ class ExerciseChange(BaseModel, extra="forbid"):
 
 
 @app.get("/exercises")
-def get_exercises(store: db.PostgresStore = Depends(get_store)) -> dict:
+def get_exercises(store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """The user's exercises, live ones first, each with the log forms it is in."""
     return {"exercises": exercises.list_library(store)}
 
@@ -643,7 +660,7 @@ class StartersIn(BaseModel, extra="forbid"):
 
 
 @app.get("/templates")
-def get_templates(store: db.PostgresStore = Depends(get_store)) -> dict:
+def get_templates(store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """The user's templates, live ones first, and the starters they can add."""
     return {"templates": tools.list_templates(store),
             "starters": [{"name": n, "sport": s["sport"]} for n, s in forms.STARTERS.items()]}
@@ -695,7 +712,7 @@ def delete_template(template_id: int, store: db.PostgresStore = Depends(get_stor
 def get_training_load(weeks: int = Query(8, ge=1, le=12),
                       sport: Literal["running", "climbing", "strength", "other"] | None = None,
                       by_sport: bool = False,
-                      store: db.PostgresStore = Depends(get_store)) -> dict:
+                      store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """get_training_load: weekly and daily load by sport and the acute:chronic
     ratio; with `sport` (the Dashboard filter, #46), that sport's only. With
     `by_sport`, the all-sports result also carries each sport's own under
@@ -708,7 +725,7 @@ def get_training_load(weeks: int = Query(8, ge=1, le=12),
 
 @app.get("/progression")
 def get_progression(weeks: int = Query(8, ge=1, le=26),
-                    store: db.PostgresStore = Depends(get_store)) -> dict:
+                    store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """calculate_progression: weekly running and climbing numbers with trends."""
     return tools.calculate_progression(store, weeks)
 
@@ -730,7 +747,7 @@ class PauseEnd(BaseModel):
 
 
 @app.get("/pause")
-def get_pause(store: db.PostgresStore = Depends(get_store)) -> dict:
+def get_pause(store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """The pause that is on, if any, and the last one that ended in the past
     four weeks (the Dashboard explains a fresh start with it)."""
     recent_since = (clock.today() - timedelta(days=pauses.FRESH_DAYS)).isoformat()
@@ -803,7 +820,7 @@ class GoalChange(BaseModel):
 
 
 @app.get("/profile")
-def get_profile(store: db.PostgresStore = Depends(get_store)) -> dict:
+def get_profile(store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """The training profile (#137), every field present; onboarding null until
     the first-login step was shown."""
     return training_profile.read(store)
@@ -857,7 +874,7 @@ def _notes_call(fn, *args):
 
 
 @app.get("/notes")
-def get_notes(store: db.PostgresStore = Depends(get_store)) -> list[dict]:
+def get_notes(store: db.PostgresStore = Depends(get_store, scope="function")) -> list[dict]:
     """Every note, the last confirmed first. `old`: ask if it still holds."""
     return coach_notes.list_notes(store)
 
@@ -886,7 +903,7 @@ def delete_note(note_id: int, store: db.PostgresStore = Depends(get_store)) -> N
 
 
 @app.get("/goals")
-def get_goals(store: db.PostgresStore = Depends(get_store)) -> list[dict]:
+def get_goals(store: db.PostgresStore = Depends(get_store, scope="function")) -> list[dict]:
     """Every goal with its progress, from the user's own sessions."""
     return tools.list_goals(store)
 
@@ -1022,7 +1039,7 @@ class PlannedSkip(BaseModel):
 
 @app.get("/research/claims/{claim_id}")
 def get_research_claim(claim_id: str = Path(pattern=r"^[a-z0-9-]+:[a-z0-9_-]+$", max_length=80),
-                       store: db.PostgresStore = Depends(get_store)) -> dict:
+                       store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """A claim and its paper for the paper sheet behind a citation chip."""
     row = store.research_paper(claim_id)
     if row is None:
@@ -1061,7 +1078,7 @@ def post_research_suggestion(body: PaperSuggestion, store: db.PostgresStore = De
 
 
 @app.get("/research/rules")
-def get_research_rules(store: db.PostgresStore = Depends(get_store)) -> dict:
+def get_research_rules(store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """The plan rules with a source, their words and the library claims behind
     them, for "Why this session?" and plan warnings. Rules still marked
     "needs source" are left out: they have nothing to cite. A rule with a
@@ -1071,7 +1088,7 @@ def get_research_rules(store: db.PostgresStore = Depends(get_store)) -> dict:
 
 
 @app.get("/rule-proposals")
-def get_rule_proposals(store: db.PostgresStore = Depends(get_store)) -> dict:
+def get_rule_proposals(store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """You -> Plan rules: proposals waiting, sources in use, and the last decisions."""
     return rule_proposals.list_for_user(store)
 
@@ -1091,7 +1108,7 @@ def decide_rule_proposal(proposal_id: int, decision: Literal["approve", "reject"
 
 
 @app.get("/plans")
-def get_plans(store: db.PostgresStore = Depends(get_store)) -> dict:
+def get_plans(store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """The current plan (active or paused) with its sessions and planned load
     per week, and every plan without sessions (newest first)."""
     current = plans.current_plan(store)
@@ -1113,7 +1130,7 @@ def post_plan(body: PlanIn, store: db.PostgresStore = Depends(get_store)) -> dic
 
 
 @app.get("/plans/{plan_id}")
-def get_plan(plan_id: int, store: db.PostgresStore = Depends(get_store)) -> dict:
+def get_plan(plan_id: int, store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     return _plans_call(plans.get_plan, store, plan_id)
 
 
@@ -1148,7 +1165,7 @@ def post_restore_plan(plan_id: int, store: db.PostgresStore = Depends(get_store)
 
 @app.get("/planned-sessions")
 def get_planned_sessions(since: str = Query(alias="from"), until: str = Query(alias="to"),
-                         store: db.PostgresStore = Depends(get_store)) -> list[dict]:
+                         store: db.PostgresStore = Depends(get_store, scope="function")) -> list[dict]:
     """Planned sessions between two dates, from the plan and one-offs alike."""
     return _plans_call(plans.list_planned, store, since, until)
 

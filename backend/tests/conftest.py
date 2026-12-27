@@ -1,6 +1,7 @@
 import json
 import os
 import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -33,6 +34,10 @@ def no_second_look(monkeypatch):
 
 class FakeStore:
     """In-memory stand-in for db.PostgresStore, so tests need no database."""
+
+    @contextmanager
+    def one_transaction(self):
+        yield self
 
     def __init__(self):
         self.rows: list[dict] = []

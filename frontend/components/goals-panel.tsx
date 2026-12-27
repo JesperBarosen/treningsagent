@@ -458,6 +458,12 @@ export function GoalsSection({
 }) {
   const [goals, setGoals] = useState<Goal[] | null>(initialGoals);
   const hadInitial = useRef(initialGoals !== null);
+  // The Dashboard first gives the saved goals, and then the new ones.
+  const [given, setGiven] = useState(initialGoals);
+  if (given !== initialGoals) {
+    setGiven(initialGoals);
+    if (initialGoals) setGoals(initialGoals);
+  }
   const [adding, setAdding] = useState(false);
 
   const load = useCallback((signal?: AbortSignal) => {

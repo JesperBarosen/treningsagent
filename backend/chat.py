@@ -1,5 +1,7 @@
 """The tool-use loop, shared by the terminal script and the API."""
 
+from __future__ import annotations
+
 import logging
 import re
 import time
@@ -7,8 +9,7 @@ import traceback
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
-
-import anthropic
+from typing import TYPE_CHECKING
 
 import answer_check
 import card_claims
@@ -24,6 +25,10 @@ import research
 import run_check
 import tools
 import training_profile
+
+# Slow to import (most of the API's start time), so only a chat message loads it.
+if TYPE_CHECKING:
+    import anthropic
 
 MODEL = "claude-haiku-5-5"  # cheapest current model; fine for logging and lookups
 MAX_STEPS = 10  # max tool rounds per user message, guards against runaway loops
@@ -281,9 +286,17 @@ LOGGING_DRAFT = (
 )
 
 log = logging.getLogger(__name__)
-# Their own lines hold what they send: the whole prompt (debug), and a search's words in its address (info).
-for library in ("anthropic", "httpx"):
-    logging.getLogger(library).setLevel(logging.WARNING)
+
+
+def quiet_libraries() -> None:
+    """Their own lines hold what they send: the whole prompt (debug), and a search's words in its
+    address (info). The Claude library sets its level from ANTHROPIC_LOG when it loads, so
+    whoever loads it calls this again."""
+    for library in ("anthropic", "httpx"):
+        logging.getLogger(library).setLevel(logging.WARNING)
+
+
+quiet_libraries()
 
 
 def turn_context(store: tools.Store, auto_save: bool, today: date | None = None) -> str:
@@ -364,6 +377,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     returned in this turn is dropped and logged with the final model call as a
     citation error (#170).
     """
+    import anthropic
+
     if started is None:
         started = time.perf_counter()
     turn_start = len(messages) - 1  # index of the user message that started this turn
@@ -614,6 +629,8 @@ def _create(client: anthropic.Anthropic, until: float, **request) -> anthropic.t
     """A model call that ends by `until` (time.perf_counter()), its retries
     included. The SDK's own retries are off: it starts each one with the full
     timeout again, also after a timeout."""
+    import anthropic
+
     client = client.with_options(max_retries=0)
     for attempt in range(1, CALL_TRIES + 1):
         left = max(until - time.perf_counter(), 1.0)
@@ -630,6 +647,8 @@ def _create(client: anthropic.Anthropic, until: float, **request) -> anthropic.t
 def _retry_wait(error: anthropic.APIError, attempt: int) -> float | None:
     """Seconds to wait before the next try, or None when another try won't
     help. The same errors as the SDK retries: no connection, 408, 409, 429, 5xx."""
+    import anthropic
+
     wait = 0.5 * 2 ** (attempt - 1)
     if isinstance(error, anthropic.APIConnectionError):  # timeouts too
         return wait
