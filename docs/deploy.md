@@ -83,6 +83,7 @@ but it caps how many connections can be open at once.
    - Optional usage limits (defaults in `backend/limits.py`): `GLOBAL_BUDGET_USD_PER_MONTH` (9),
      `GLOBAL_BUDGET_USD_PER_DAY` (1), `CHAT_MESSAGES_PER_HOUR` (30), `CHAT_TOKENS_PER_DAY` (50000),
      and `SUPPORT_URL` for a "Support the app" link when the monthly budget is used up
+   - Optional: `SENTRY_DSN`, for an email when the app fails (section 6)
 5. **Deploy.**
 6. Open `https://<backend-domain>/health`. It should return `{"status":"ok"}`.
    Note the domain; the frontend needs it.
@@ -98,6 +99,7 @@ but it caps how many connections can be open at once.
      at the backend.
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the publishable key, never the secret key)
+   - Optional: `NEXT_PUBLIC_SENTRY_DSN`, for an email when the app fails (section 6)
 5. **Deploy.** Note the production domain.
 
 `NEXT_PUBLIC_*` values are built into the JavaScript. After changing one,
@@ -143,7 +145,41 @@ In the Supabase dashboard: **Authentication > URL Configuration**.
 - [ ] The dashboard loads.
 - [ ] The browser console shows no CORS errors. If it does, recheck step 3.
 
-## 6. Add to the home screen
+## 6. An email when the app fails (Sentry)
+
+What is sent, and what never is: `docs/architecture.md`, "When something fails".
+
+1. Make an account on [sentry.io](https://sentry.io/signup/) and choose **European Union (EU)** for
+   the data. It can't be changed later. Skip the setup guide: no library is installed.
+2. Make two projects: `treningsagent-api` (platform **Python**) and `treningsagent-app`
+   (platform **Browser JavaScript**).
+3. In each project: **Settings > Security & Privacy**, turn on **Prevent Storing of IP Addresses**.
+   Leave **Data Scrubber** on.
+4. In each project, make an alert that emails you when a **new issue** comes, and when one that was
+   resolved comes back. Resolve an issue when you have fixed it: only then does the same fault send
+   an email again.
+5. Copy each project's DSN (**Settings > Client Keys (DSN)**) into Vercel, for **Production** only:
+   `SENTRY_DSN` in the backend project and `NEXT_PUBLIC_SENTRY_DSN` in the frontend project. A DSN
+   is no secret: it can only send events.
+6. In both Vercel projects: **Settings > Environment Variables**, check that **Automatically expose
+   System Environment Variables** is on. The release in an event comes from there.
+7. **Redeploy** both.
+8. Test the frontend. Open the live site, open the browser's console, and paste this line. An email
+   with the title "Error" must come:
+
+   ```js
+   dispatchEvent(new ErrorEvent("error", { error: Object.assign(new Error("x"), { stack: "at " + location.origin + "/_next/static/chunks/test.js:1:1" }) }))
+   ```
+9. Test the backend when nobody uses the app: the coach is down in this step. First copy the right
+   `ANTHROPIC_API_KEY` to a safe place, because Vercel may not show it again. Then put a wrong letter
+   in it, redeploy, and send the coach a message. The email says "HTTP 502
+   (anthropic.AuthenticationError)". Put the right key back and redeploy.
+
+**Feedback from users** needs the migration `20261228090000_feedback.sql`. Before it has run, the form says
+that feedback can't be saved yet. The email ("New feedback ...") holds only an id. Read the text in Supabase:
+**Table Editor > feedback**, and look for that id.
+
+## 7. Add to the home screen
 
 **iPhone (Safari):** open the frontend URL in Safari, tap **Share**, then **Add
 to Home Screen**, then **Add**. It opens full screen as "Treningsagent".

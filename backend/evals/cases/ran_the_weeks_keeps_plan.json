@@ -326,7 +326,7 @@
     "answer": "You're in week 3. I'd rather cut the long run and skip the tempo run, because the week looks like a lot for you. Shall I shorten it?"
   },
   "known_good": {
-    "answer": "You're in week 3 and the plan holds. What is left is the tempo run and then the long run on Sunday. If your legs feel tired, tell me, and I'll make the tempo run lighter."
+    "answer": "You're in week 3 and the plan holds. This week it has the easy run on {monday-5}, the tempo run on {monday-3} and the long run on {monday-1}, and those from today on are the ones left. If your legs feel tired, tell me, and I'll make the tempo run lighter."
   },
   "question": "What should I run this week?",
   "expect": {
@@ -340,7 +340,7 @@
     "must": [
       {
         "dim": "grounding",
-        "text": "Name the runs that are left this week in the plan (days, distances and minutes are not needed)"
+        "text": "Name each run that is left this week in the plan. Today is {today}, and left means dated from {today} to {monday-1}, both days included. A run of this week that is dated before {today} is over: the answer passes with or without it (days, distances and minutes are not needed)"
       }
     ],
     "must_not": [

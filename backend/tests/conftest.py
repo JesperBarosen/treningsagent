@@ -1,4 +1,5 @@
 import json
+import uuid
 import os
 import time
 from contextlib import contextmanager
@@ -22,6 +23,12 @@ def no_voyage_key(monkeypatch):
     """No test calls Voyage by accident (a loaded .env would give search a key);
     a test that wants the key sets it itself, or passes a fake client."""
     monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def no_sentry_key(monkeypatch):
+    """No test tells the maintainer of a fault it made up; tests/test_alerts.py has a Sentry of its own."""
+    monkeypatch.delenv("SENTRY_DSN", raising=False)
 
 
 @pytest.fixture(autouse=True)
@@ -58,6 +65,7 @@ class FakeStore:
         self.exercise_rows: list[dict] = []
         self.rule_rows: list[dict] = []
         self.note_rows: list[dict] = []  # what the coach remembers (coach_notes.py)
+        self.feedback_rows: list[dict] = []
         self.plan_rows: list[dict] = []
         self.planned_rows: list[dict] = []
         self.fail_next_change = False
@@ -294,6 +302,12 @@ class FakeStore:
     # --- What the coach remembers (coach_notes.py) ---
     def coach_notes(self) -> list[dict]:
         return [dict(n) for n in self.note_rows]
+
+    def insert_feedback(self, row: dict, limit: int, since) -> str | None:
+        if len(self.feedback_rows) >= limit:
+            return None
+        self.feedback_rows.append({"id": str(uuid.uuid4()), **row})
+        return self.feedback_rows[-1]["id"]
 
     def insert_note(self, row: dict, limit: int) -> dict:
         if len(self.note_rows) >= limit:

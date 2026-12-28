@@ -101,6 +101,10 @@ export const YOU_STATES: Record<string, PageState[]> = {
     { name: "loading", before: youData, reach: loading("/notes*", "Loading the notes") },
     { name: "an error", before: down("/notes"), reach: again },
   ],
+  "/you/feedback": [
+    { name: "a message that was not sent", before: noSave("/feedback*"), reach: async (p) => { await p.getByRole("radio", { name: "Something is wrong" }).click(); await p.getByLabel("Your message").fill(LONG_NAME); await button(p, "Send"); await alert(p); } },
+    { name: "sent", before: async (p) => { await youData(p); await answer(p, "/feedback*", { id: "a" }, 201); }, reach: async (p) => { await p.getByRole("radio", { name: "I have an idea" }).click(); await p.getByLabel("Your message").fill("A darker chart"); await button(p, "Send"); await expect(p.getByText("Thank you, it is sent")).toBeVisible(); } },
+  ],
   "/you/colours": [{ name: "Papir and dark", before: youData, reach: async (p) => { await p.getByRole("radio", { name: "Papir" }).click(); await p.getByRole("radio", { name: "Papir" }).focus(); } }],
   "/you/rules": [
     { name: "every rule", before: youData, reach: (p) => expect(p.getByRole("heading", { name: "Longest run" })).toBeVisible() },
