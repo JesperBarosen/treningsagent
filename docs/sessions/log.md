@@ -31,4 +31,4 @@ One line per `/ship` run, written on its last branch, so the minutes run to the 
 | 2026-12-25 | 8 | 3 | 4 | 19 | 3 | okt/8: merge conflict |
 | 2026-12-26 | 9 | 6 | 7 | 75 | 21 | fix/memory-from-reading: merge conflict; fix/memory-from-reading: frontend failed on GitHub; The frontend job failed twice on PR #279, in two different tests (plan-weeks and chat-stale). The branch changes no frontend file.; fix/memory-from-reading: frontend failed on GitHub |
 | 2026-12-27 | 10 | 2 | 4 | 345 | 337 | none |
-| 2026-12-28 | 11 | 7 | 9 | 127 | 48 | feat/ios-app: merge conflict; feat/ios-app: simulator failed on GitHub; feat/ios-app: GitHub had no free Mac for the simulator test in 15 minutes and cancelled it; started again |
+| 2026-12-28 | 11 | 7 | 9 | 127 | 48 | feat/ios-app: merge conflict; feat/ios-app: simulator failed on GitHub; feat/ios-app: GitHub had no free Mac for the simulator test in 15 minutes and cancelled it; started again; okt/11: pytest failed |
