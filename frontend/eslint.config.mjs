@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The qa agent's throwaway flows and evidence.
     ".qa/**",
+    // The iPhone app's copy of out/.
+    "ios/**",
   ]),
 ]);
 

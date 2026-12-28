@@ -16,10 +16,12 @@ from functools import cache
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+import alerts
 import auth
 import chat
 import clock
@@ -28,6 +30,7 @@ import conversations
 import db
 import env
 import exercises
+import feedback
 import forms
 import gyms
 import limits
@@ -54,6 +57,17 @@ def limit_hit(_request: Request, e: limits.LimitHit) -> JSONResponse:
     """A usage limit (#129, #130): its JSON as is, e.g. 429 {"limit": "hourly",
     "retry_after_minutes": 12}. The app keeps the words in frontend/lib/limits.ts."""
     return JSONResponse(status_code=e.status, content=e.body)
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request: Request, e: HTTPException) -> JSONResponse:
+    """The answer as FastAPI gives it. From 500 it is our own failure, so it is reported too (alerts.py)."""
+    if e.status_code >= 500:
+        alerts.note(e.__cause__ or e.__context__ or e, f"HTTP {e.status_code}")
+    return await http_exception_handler(request, e)
+
+
+app.add_middleware(alerts.Alerts)  # before CORS, which then stands around it
 
 # Only these origins may call the API from a browser: the frontend's URL(s)
 # from ALLOWED_ORIGINS, or the Next.js dev server when it is unset.
@@ -900,6 +914,24 @@ def post_confirm_note(note_id: int, store: db.PostgresStore = Depends(get_store)
 def delete_note(note_id: int, store: db.PostgresStore = Depends(get_store)) -> None:
     """The note is gone from the coach's context and from "Why this session?" at once."""
     _notes_call(coach_notes.delete, store, note_id)
+
+
+class FeedbackIn(BaseModel, extra="forbid"):
+    kind: Literal[feedback.KINDS]
+    text: str
+
+
+@app.post("/feedback", status_code=201)
+def post_feedback(body: FeedbackIn, store: db.PostgresStore = Depends(get_store)) -> dict:
+    """What the user writes to the maintainer. Nothing in the app reads it back."""
+    try:
+        return feedback.send(store, body.kind, body.text)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    except feedback.TooMany as e:
+        raise HTTPException(429, str(e)) from None
+    except RuntimeError as e:  # the migration has not run, or the database failed
+        raise HTTPException(503, str(e)) from None
 
 
 @app.get("/goals")

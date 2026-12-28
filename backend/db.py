@@ -16,6 +16,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Json, Jsonb
 
+import alerts
 import clock
 import conversations
 
@@ -128,6 +129,10 @@ class PostgresStore:
         try:
             yield self.conn
         except BaseException as e:
+            # A row that our own validation let through. The caller turns it into a ValueError, which looks like the
+            # user's mistake. A duplicate or a row that is in use can be the user's own.
+            if isinstance(e, (psycopg.errors.CheckViolation, psycopg.errors.NotNullViolation)):
+                alerts.note(e, "Save refused")
             # Postgres refuses the rest of a failed transaction. The next call
             # opens a new one, so a caller that handles the error can go on.
             self._shared = None
@@ -920,6 +925,26 @@ class PostgresStore:
         with self._notes() as conn:
             return conn.execute("delete from public.coach_notes where id = %s returning id",
                                 (note_id,)).fetchone() is not None
+
+    # --- Feedback (feedback.py) -----------------------------------------------------------
+    # Needs migration 20261228090000_feedback.sql.
+
+    def insert_feedback(self, row: dict, limit: int, since: datetime) -> str | None:
+        """The new row's id, or None when the user has sent `limit` since `since`. No error has the text: a database error's
+        details can hold the whole row."""
+        try:
+            with self._as_user() as conn:
+                # One at a time for each user, so two at once can't both pass the count.
+                conn.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{self.user_id}:feedback",))
+                if conn.execute("select count(*) as n from public.feedback where created_at >= %s", (since,)).fetchone()["n"] >= limit:
+                    return None
+                return str(conn.execute("insert into public.feedback (kind, text) values (%s, %s) returning id",
+                                        (row["kind"], row["text"])).fetchone()["id"])
+        except psycopg.errors.UndefinedTable:
+            raise RuntimeError("Feedback can't be saved yet: the app's database needs an update first.") from None
+        except psycopg.Error as e:
+            alerts.note(e, "Feedback not saved")
+            raise RuntimeError("Your feedback was not saved. Try again.") from None
 
     # --- Usage limits (#129, #130; limits.py) ------------------------------------------
     # Need migration 20261118130000_beta_invites_and_usage_indexes.sql.

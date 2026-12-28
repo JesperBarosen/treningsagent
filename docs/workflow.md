@@ -49,7 +49,7 @@ Sections, in order: **Goal, Why, Starting point, Room to do better, Done when, B
 
 ## Dream (Sunday and Wednesday 20:00)
 
-Runs on your PC in its own worktree, about 10 minutes and up to $2 for the dreamer plus the eval gate (on 23 December $1.94 and $3.77). It checks at most 6 proposed eval cases per run; the rest stay in the inbox. It changes only agent memory, `learned` blocks, the agents' eval cases, the eval guide and four notes in `docs/`, and keeps a change only if that agent's cases don't get worse.
+Runs on your PC in its own worktree, about 10 minutes and up to $4 for the dreamer plus the eval gate (on 23 December $1.94 and $3.77). It gets at most 30 notes and 20 proposed eval cases per run, and checks at most 6 of the cases; the rest stay in the inbox. It changes only agent memory, `learned` blocks, the agents' eval cases, the eval guide and four notes in `docs/`, and keeps a change only if that agent's cases don't get worse.
 ```powershell
 Get-Content $env:USERPROFILE\.claude\agent-inbox\treningsagent\dream.log -Tail 15
 cd <worktrees>\dream\<date>; git show --stat HEAD; Get-Content .dream\report.md

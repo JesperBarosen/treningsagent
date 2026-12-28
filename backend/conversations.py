@@ -18,6 +18,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 
+import alerts
 import citations
 
 log = logging.getLogger(__name__)
@@ -260,6 +261,7 @@ def open_chat(store, conversation_id: uuid.UUID | None, history: list[dict] | No
         had_chats = events is None and store.latest_conversation_id() is not None
     except Exception as e:  # the class only: the message can hold chat text
         log.warning("chat not loaded: %s", type(e).__name__)
+        alerts.note(e, "Chat not loaded")
         if conversation_id and history is None:
             raise HistoryNeeded from None
         return Chat(str(conversation_id or uuid.uuid4()), None, sent, readable=False, known=stored)
@@ -341,6 +343,7 @@ def save_turn(store, chat: Chat, turn: list[dict]) -> Saved:
         raise
     except Exception as e:  # the class only: the message can hold chat text
         log.warning("chat not saved: %s", type(e).__name__)
+        alerts.note(e, "Chat not saved")
         return Saved(False)
     return Saved(True, chat.events[-1]["seq"] if turn else None, updated_at(chat.events))
 

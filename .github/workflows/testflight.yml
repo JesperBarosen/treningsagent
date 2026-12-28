@@ -1,0 +1,104 @@
+# Sends the iPhone app to TestFlight (docs/ios-app.md). Started by hand, from main only.
+# Two jobs, so that no npm package and no build script ever runs beside Apple's key: "build" has no
+# secrets, and "upload" waits for the approval of the environment "testflight" and runs only Apple's
+# tools and one of GitHub's own actions. Never add a third-party action here.
+name: TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # Public values, the same as on the website: repository variables, not secrets.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+      # Optional: an email when the app fails (docs/deploy.md). Without it nothing is sent.
+      NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+      VERCEL_GIT_COMMIT_SHA: ${{ github.sha }} # the release in such an email
+    steps:
+      - name: The addresses are there
+        working-directory: .
+        run: |
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY NEXT_PUBLIC_API_URL; do
+            [ -n "${!name}" ] || { echo "::error::The repository variable $name is empty (docs/ios-app.md)"; exit 1; }
+          done
+          case "$NEXT_PUBLIC_SUPABASE_URL $NEXT_PUBLIC_API_URL" in "https://"*" https://"*) ;; *) echo "::error::Both addresses must start with https://"; exit 1;; esac
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build:ios
+      - name: Compile, not signed
+        run: |
+          set -o pipefail
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" -onlyUsePackageVersionsFromResolvedFile \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" | tail -40
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/App.tar.gz" App.xcarchive
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive
+          path: ${{ runner.temp }}/App.tar.gz
+          retention-days: 1
+
+  upload:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    environment: testflight
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: archive
+          path: ${{ runner.temp }}
+      - name: Sign and upload
+        env:
+          KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          umask 077
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          key="$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$KEY" > "$key"
+          tar -xzf App.tar.gz
+          cat > options.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath App.xcarchive -exportPath signed -exportOptionsPlist options.plist \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+          # Without this entitlement the app can't use the Keychain, and nobody could stay signed in.
+          unzip -q signed/*.ipa -d opened
+          codesign -d --entitlements - --xml opened/Payload/App.app > entitlements.plist
+          grep -q "com.jesperbarosen.treningsagent" entitlements.plist || { echo "::error::The signed app has no application identifier"; exit 1; }
+          xcrun altool --upload-app -f signed/*.ipa --api-key "$KEY_ID" --api-issuer "$ISSUER_ID"

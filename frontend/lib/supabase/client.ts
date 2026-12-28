@@ -1,7 +1,9 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isDemo } from "../demo/mode";
+import { IS_APP } from "../is-app";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
+import { appCookies } from "./cookie-jar";
 import { sessionUserId } from "./session-cookie";
 
 let client: SupabaseClient | undefined;
@@ -11,7 +13,7 @@ let client: SupabaseClient | undefined;
 export function supabaseBrowser(): SupabaseClient {
   // A screen the demo shows must not reach a signed-in user's data by accident.
   if (isDemo()) throw new Error("No Supabase in the demo.");
-  client ??= createBrowserClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  client ??= createBrowserClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, IS_APP ? { cookies: appCookies } : undefined);
   return client;
 }
 

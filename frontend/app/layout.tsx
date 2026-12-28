@@ -1,22 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Fragment } from "react";
+import { AppGate } from "@/components/app-gate";
 import { Menu } from "@/components/menu";
 import { CHART_PREFS_SCRIPT } from "@/lib/chart-prefs";
 import { PALETTE_SCRIPT } from "@/lib/palettes";
 import { DISCREET_SCRIPT } from "@/lib/discreet";
+import { figtree } from "@/lib/font";
+import { IS_APP } from "@/lib/is-app";
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
-
-// One family for the whole app: Figtree, free, thin enough at 300 for the big
-// numbers. The latin subset has æ, ø and å. The system font stands in while it
-// loads and if it never does (--font-sans in globals.css).
-const figtree = Figtree({
-  variable: "--font-figtree",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-  fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
-});
 
 export const metadata: Metadata = {
   title: { default: "treningsagent", template: "%s · treningsagent" },
@@ -43,6 +35,7 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const Gate = IS_APP ? AppGate : Fragment;
   return (
     // suppressHydrationWarning: THEME_SCRIPT may set data-theme before React hydrates.
     <html lang="en" className={`${figtree.variable} antialiased`} suppressHydrationWarning>
@@ -68,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        <Gate>
         {/* Before <main>, so on a wide screen, where it is at the top, Tab reaches
             it first. On a phone it is fixed at the bottom of the screen. */}
         <Menu />
@@ -80,6 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           {children}
         </main>
+        </Gate>
       </body>
     </html>
   );
