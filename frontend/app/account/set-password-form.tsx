@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { FIELD, LABEL } from "@/components/field";
 import { Button } from "@/components/states";
 import { reportFailedSave } from "@/lib/report";
+import { IS_APP } from "@/lib/is-app";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -37,7 +38,9 @@ export function SetPasswordForm() {
     } else if (error.code === "reauthentication_needed") {
       setStatus({
         kind: "error",
-        message: "Sign out, sign in again with an email link, and then set your password.",
+        message: IS_APP
+          ? "Set it on the website: open it in your browser, sign in with an email link, and go to Account."
+          : "Sign out, sign in again with an email link, and then set your password.",
       });
     } else {
       if ((error.status ?? 0) >= 500) reportFailedSave("password", error);

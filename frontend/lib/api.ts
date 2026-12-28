@@ -4,6 +4,7 @@
 import { isDemo } from "./demo/mode";
 import { LIMITS, limitMessage, type LimitBody } from "./limits";
 import { endSession } from "./end-session";
+import { IS_APP } from "./is-app";
 import { reportNoAnswer } from "./report";
 import { dropAfterFoundWrite, readAndKeep, writeAndDrop } from "./saved-reads";
 import { accessToken } from "./supabase/client";
@@ -938,6 +939,7 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
     const limit = asLimit(body);
     if (limit?.limit === "closed_beta") {
       // Not invited (#130): no endpoint works, so show the closed-beta page.
+      if (IS_APP) await (await import("./app-session")).sessionKept();
       window.location.replace(`${window.location.origin}/closed-beta`);
     }
     if (limit) throw new LimitError(limit, res.status);

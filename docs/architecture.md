@@ -8,6 +8,7 @@ How the parts talk to each other. Read this before you change that, and update i
 flowchart LR
     phone["Phone or browser<br/>(installed web app)"]
     next["Next.js on Vercel<br/>pages, session cookie"]
+    app["iPhone app<br/>the same pages, as files"]
     api["FastAPI on Vercel<br/>backend/api.py"]
     claude["Claude API<br/>claude-haiku-5-5"]
     db[("Supabase Postgres<br/>auth, RLS, pgvector")]
@@ -17,6 +18,8 @@ flowchart LR
     phone -->|"loads pages"| next
     phone -->|"sign in"| db
     phone -->|"JSON + Bearer token"| api
+    app -->|"sign in"| db
+    app -->|"JSON + Bearer token"| api
     api -->|"verify token (JWKS)"| db
     api -->|"queries as the user"| db
     api -->|"tool-use loop"| claude
@@ -104,7 +107,7 @@ Defined in `backend/tools.py`, dispatched by `run_tool`.
 - `search_research` sends the coach's question to Voyage (embedding and rerank), with one profile line for the rerank: weekly km and, only when it is a bare grade (6b, V5, a gym colour), the climbing level. Injuries, goals and free text never leave the app that way. All Voyage calls of one search share a budget of about 6 s; past it, live papers are not reranked.
 - **Notes** (`coach_notes`, `docs/coach-memory.md`): what the coach remembers, written only by the user's tap. `GET /notes`, `POST /notes`, `PATCH /notes/{id}`, `POST /notes/{id}/confirm`, `DELETE /notes/{id}`; 404 for an id that is not the user's. `planned_sessions.why` holds the ids of the notes and claims behind a session, never their text. The plan API looks them up at every read and gives `why: {notes, claims}`, or no `why`. Notes and `why` need migration `20261224100000_coach_notes.sql`; before it, there are none.
 - A search that repeats 4 words in a row from a note is refused before it leaves the app. Log lines hold a tool's name and field names, never their values.
-- Closed beta: only emails in `beta_invites` can use any endpoint. CORS allows only the frontend origin(s) (`ALLOWED_ORIGINS`).
+- Closed beta: only emails in `beta_invites` can use any endpoint. CORS allows only the frontend origin(s) (`ALLOWED_ORIGINS`) and the iPhone app's `capacitor://localhost`.
 
 ## Research
 
@@ -155,6 +158,10 @@ The maintainer gets an email from Sentry when the app fails for a user. The two 
 - **The back button.** Both answers on `/` have `cache-control: private, no-store`, so the browser asks again. Signing in and out are full page loads. A page of the app that the browser kept whole (bfcache) reloads when it is shown again and its visit has ended: nobody is signed in now, or a sign-out, a 401 or a visit to `/sign-in` came after it was loaded (`lib/session-end.ts`, listened for in `components/nav.tsx`). Another tab that is open when the visit ends reloads too. A kept landing page reloads when someone is signed in.
 - **Sign out with no network.** Sign out and a 401 end the session in one place (`lib/end-session.ts`). The server gets 3 seconds to end it, on every device after Sign out. Then the app always removes the session cookies, the saved chat and what one page handed to the next from this device, and once more when the page goes. With no network the session of another device goes on.
 - **What it loads.** Neither the menu, the sign-in library, the charts nor the chat (`components/menu.tsx`). The phone on it is built from the app's parts and the demo's data when the page is built. When an earlier visit left something on the device, it also loads the small code that removes it (`lib/forget-visit.ts`).
+
+## The iPhone app
+
+`npm run build:ios` builds the same pages as plain files, and a native shell (`frontend/ios`, Capacitor) opens them from `capacitor://localhost`. There is no Next.js server in it: `components/app-gate.tsx` takes the place of `proxy.ts`, and the session is in the Keychain instead of a cookie. It calls the API directly, as the website does, and `backend/env.py` always allows its address. Everything that differs, the tests and the way to TestFlight: `docs/ios-app.md`.
 
 ## The demo
 
