@@ -5,7 +5,7 @@
 // window.visualViewport, matchMedia and requestAnimationFrame are stubbed.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import tailwindcss from "@tailwindcss/postcss";
 import postcss from "postcss";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -197,7 +197,7 @@ describe("Coach as a fixed-height column", () => {
     fireEvent.change(input, { target: { value: "Can I run?" } });
     fireEvent.keyDown(input, { key: "Enter" });
     await screen.findByTestId("app-limit");
-    expect(toLimit).toHaveBeenCalled(); // the answer opens at the limit
+    await waitFor(() => expect(toLimit).toHaveBeenCalled()); // the answer opens at the limit, in an effect after it is drawn
     toLimit.mockClear();
 
     let top = 0;
