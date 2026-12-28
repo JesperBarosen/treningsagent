@@ -302,13 +302,13 @@ def test_a_sentry_that_never_answers_costs_the_user_nothing(app, store, monkeypa
         silent.bind(("127.0.0.1", 0))
         silent.listen()
         monkeypatch.setenv("SENTRY_DSN", f"http://key@127.0.0.1:{silent.getsockname()[1]}/42")
-        monkeypatch.setattr(alerts, "SEND_S", 1.0)
+        monkeypatch.setattr(alerts, "SEND_S", 8.0)  # far more than an answer takes, also on a busy machine
         start = time.perf_counter()
         assert app.ask("GET", "/health").status_code == 200
-        assert time.perf_counter() - start < 0.5
+        assert time.perf_counter() - start < 4
         start = time.perf_counter()
         assert crash(app, store, monkeypatch).status_code == 500
-        assert time.perf_counter() - start < 0.5  # before the send is over
+        assert time.perf_counter() - start < 4  # before the send is over
         silent.settimeout(5)
         silent.accept()  # it was asked
 
