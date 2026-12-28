@@ -30,6 +30,7 @@ import conversations
 import db
 import env
 import exercises
+import feedback
 import forms
 import gyms
 import limits
@@ -913,6 +914,24 @@ def post_confirm_note(note_id: int, store: db.PostgresStore = Depends(get_store)
 def delete_note(note_id: int, store: db.PostgresStore = Depends(get_store)) -> None:
     """The note is gone from the coach's context and from "Why this session?" at once."""
     _notes_call(coach_notes.delete, store, note_id)
+
+
+class FeedbackIn(BaseModel, extra="forbid"):
+    kind: Literal[feedback.KINDS]
+    text: str
+
+
+@app.post("/feedback", status_code=201)
+def post_feedback(body: FeedbackIn, store: db.PostgresStore = Depends(get_store)) -> dict:
+    """What the user writes to the maintainer. Nothing in the app reads it back."""
+    try:
+        return feedback.send(store, body.kind, body.text)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    except feedback.TooMany as e:
+        raise HTTPException(429, str(e)) from None
+    except RuntimeError as e:  # the migration has not run, or the database failed
+        raise HTTPException(503, str(e)) from None
 
 
 @app.get("/goals")

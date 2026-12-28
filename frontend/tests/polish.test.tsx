@@ -57,7 +57,7 @@ describe("You", () => {
     const rows = (name: string) => within(screen.getByRole("region", { name })).getAllByRole("link");
     expect(rows("Training").map((l) => l.textContent!.trim())).toEqual(["Dashboard", "Your week", "Training profile", "Plan rules", "What the coach remembers"]);
     expect(rows("Logging").map((l) => l.textContent!.trim())).toEqual(["Gyms", "Exercises", "Log forms"]);
-    expect(rows("App").map((l) => l.textContent!.trim())).toEqual(["Colours Mist", "Account", "Take a break"]);
+    expect(rows("App").map((l) => l.textContent!.trim())).toEqual(["Colours Mist", "Account", "Take a break", "Send feedback"]);
     for (const link of ["Training", "Logging", "App"].flatMap(rows)) expect(link).toHaveClass("min-h-13.5");
     const list = within(screen.getByRole("region", { name: "Training" })).getByRole("list");
     expect(list).toHaveClass("divide-y");
