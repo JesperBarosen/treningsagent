@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { INBOX_ID } from "./apply-dream.mjs";
-import { applyPlan, openCases, planLine, planNotes, writeCaseInput } from "./case-queue.mjs";
+import { applyPlan, CASES_SHOWN, NOTES_PER_DREAM, openCases, planLine, planNotes, writeCaseInput } from "./case-queue.mjs";
 import { formatNote, formatUsed, parseInbox } from "./inbox.mjs";
 
 const now = new Date("2026-12-27T20:00:00Z");
@@ -92,4 +92,81 @@ test("with no list from the dreamer, no case note is closed; unread.txt keeps an
   assert.deepEqual(planNotes(dir, dream).back.map((x) => x.note.id), ["bac-old", "bac-tests", "bac-correct", "fro-twice", "fro-security"]);
   fs.writeFileSync(path.join(dream, "unread.txt"), "some-session\nbac-lesson\n");
   assert.ok(planNotes(dir, dream).back.some((x) => x.note.id === "bac-lesson"));
+});
+
+const at = (minute) => new Date(Date.UTC(2026, 11, 20, 10, minute)).toISOString();
+const lesson = (id, minute, type = "mistake") => formatNote({ type, evidence: "a/b.py:3", text: `The lesson of ${id}, long enough.` }, id, new Date(at(minute)));
+
+/** An inbox like the one of 27 December: more notes and cases than one dream can check. */
+function full() {
+  const { dream, inbox, dir } = setup();
+  for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f));
+  const cases = Array.from({ length: 33 }, (_, i) => caseNote(`bac-c${i}`, i < 5 ? "security" : i < 15 ? "correctness" : "tests", at(i)));
+  fs.writeFileSync(path.join(dir, "backend.md"), cases.join("") + Array.from({ length: 25 }, (_, i) => lesson(`bac-n${i}`, i * 2)).join("") + formatUsed({ note: "x", wrong: true, text: "It is stale." }, now) + lesson("bac-promotion", 59, "promotion"));
+  fs.writeFileSync(path.join(dir, "qa.md"), Array.from({ length: 20 }, (_, i) => lesson(`qa-n${i}`, i * 2 + 1)).join(""));
+  const input = path.join(dream, "input");
+  for (const f of fs.readdirSync(dir)) fs.copyFileSync(path.join(dir, f), path.join(input, "inbox", f));
+  const { open, expired } = openCases(dir, now);
+  const held = writeCaseInput(input, open);
+  const given = ["backend.md", "qa.md"].flatMap((f) => ids(path.join(input, "inbox", f)));
+  return { dir, dream, inbox, input, expired, held, given, all: ["backend.md", "qa.md"].flatMap((f) => ids(path.join(dir, f))) };
+}
+/** Where every note is after a clean run: open again, archived, or closed. */
+function after({ dir, dream, inbox, expired, held, all }) {
+  const plan = planNotes(dir, dream, expired, held);
+  applyPlan(plan, inbox, "2026-12-27");
+  const open = fs.readdirSync(inbox).filter((f) => f.endsWith(".md")).flatMap((f) => ids(path.join(inbox, f)));
+  const archive = path.join(inbox, "archive", "cases.md");
+  const archived = fs.existsSync(archive) ? ids(archive) : [];
+  return { plan, open: open.sort(), closed: all.filter((id) => !open.includes(id) && !archived.includes(id)).sort(), archived };
+}
+
+test("the dreamer gets the 20 most serious case notes and a count of the rest", () => {
+  const { input } = full();
+  const text = fs.readFileSync(path.join(input, "cases.md"), "utf8");
+  const shown = parseInbox(text).notes;
+  assert.equal(shown.length, CASES_SHOWN);
+  assert.match(text, /^13 more open case notes are not in this list\./);
+  assert.deepEqual([...new Set(shown.map((n) => n.dim))], ["security", "correctness", "tests"]);
+  assert.equal(shown.filter((n) => n.dim !== "tests").length, 15, "every serious one is in the list");
+  assert.ok(shown.every((n) => !n.text.includes("more open case notes")));
+});
+
+test("the dreamer gets the 30 oldest other notes, every 'used' line and every promotion", () => {
+  const { input, given } = full();
+  const notes = given.filter((id) => id !== "bac-promotion");
+  assert.equal(notes.length, NOTES_PER_DREAM);
+  assert.deepEqual([...notes].sort(), Array.from({ length: 15 }, (_, i) => [`bac-n${i}`, `qa-n${i}`]).flat().sort());
+  assert.ok(given.includes("bac-promotion"));
+  assert.equal(parseInbox(fs.readFileSync(path.join(input, "inbox", "backend.md"), "utf8")).used.length, 1);
+});
+
+test("a note that the dreamer did not get stays open, also when its lists name it", () => {
+  const run = full();
+  fs.writeFileSync(path.join(run.dream, "cases-done.txt"), "bac-c4 checked\nbac-c15 checked\nbac-c16 duplicate of bac-c4\n");
+  const { plan, open, closed, archived } = after(run);
+  assert.deepEqual(closed, ["bac-c4", ...run.given].sort(), "only what it got can close");
+  assert.deepEqual(archived, []);
+  assert.equal(open.length + closed.length, run.all.length, "no note is lost");
+  assert.equal(new Set(open).size, open.length, "and none is there twice");
+  assert.match(planLine(plan), /1 checked, 0 duplicates .*, 32 stay open\. Other notes that stay open: 15/);
+});
+
+test("a note that was read and not checked stays open, also with a word after its id", () => {
+  const run = full();
+  fs.writeFileSync(path.join(run.dream, "unread.txt"), "bac-n0\r\n- qa-n3: read, not checked\nbac-n1, not checked\nqa-n\n");
+  const { open, closed } = after(run);
+  for (const id of ["bac-n0", "qa-n3", "bac-n1"]) assert.ok(open.includes(id), id);
+  assert.ok(closed.includes("qa-n1"), "an id that is only the start of another one names no note");
+  assert.equal(closed.length, run.given.length - 3);
+});
+
+test("the notes that one dream leaves are the first of the next", () => {
+  const run = full();
+  after(run);
+  const input = path.join(run.dream, "next");
+  fs.mkdirSync(path.join(input, "inbox"), { recursive: true });
+  for (const f of ["backend.md", "qa.md"]) fs.copyFileSync(path.join(run.inbox, f), path.join(input, "inbox", f));
+  assert.equal(writeCaseInput(input, openCases(run.inbox, now).open).size, 13);
+  assert.equal(ids(path.join(input, "inbox", "qa.md")).length + ids(path.join(input, "inbox", "backend.md")).length, 15);
 });

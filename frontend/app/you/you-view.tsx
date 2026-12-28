@@ -102,6 +102,7 @@ export function YouView() {
         <SettingRow href="/you/colours" label="Colours" value={PALETTES.find((p) => p.id === palette)?.name} />
         <SettingRow href="/account" label="Account" />
         <SettingRow href="/you/break" label={onBreak ? "Your break" : "Take a break"} value={onBreak && "On now"} />
+        <SettingRow href="/you/feedback" label="Send feedback" />
       </Group>
     </div>
   );

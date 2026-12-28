@@ -11,6 +11,7 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import alerts
 import answer_check
 import card_claims
 import citations
@@ -424,6 +425,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             # What a tool saved stays saved, so the turn stays too: the user sees
             # its card, and a resend gets this answer instead of a second save.
             return _stop(messages, turn_start, "(Claude declined to answer that.)")
+        if cut_off(response):
+            alerts.note(kind="Coach answer cut off")
         content = _ended(response)
         if first and response is not first and (sources := answer_check.lost_sources(_sendable(first), content)):
             content = [*content, sources]
@@ -563,6 +566,7 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         if len(messages) == turn_start + 1:
             raise  # no tool ran
         log.warning("the last model call failed: %s", type(e).__name__)
+        alerts.note(e, "Coach answer stopped")
         # In the history too, so Claude knows next turn that the user got no answer.
         return _stop(messages, turn_start, f"(stopped after {stopped})")
     if first and (response.stop_reason == "refusal" or cut_off(response)):
@@ -745,6 +749,7 @@ def _run_tool(store: tools.Store, name: str, tool_input: dict,
         # Not Claude's fault. Tell Claude only that the tool failed, and log
         # where: a database error's text can hold the whole row, a note included.
         log.error("tool %s failed: %s", name, _where(e))
+        alerts.note(e, "Tool failed")
         return (f"Error: {name} failed because of a problem on our side, not "
                 "your input. Tell the user it didn't work this time."), True
 

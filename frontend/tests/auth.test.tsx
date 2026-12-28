@@ -3,6 +3,7 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as report from "@/lib/report";
 
 const auth = {
   signInWithOtp: vi.fn(),
@@ -189,6 +190,16 @@ describe("SetPasswordForm", () => {
     await userEvent.click(button());
     expect(auth.updateUser).toHaveBeenCalledWith({ password: "long enough" });
     expect(await screen.findByRole("status")).toHaveTextContent("Password saved");
+  });
+
+  it.each([[500, 1], [0, 0]])("a new password that failed with status %i is told to the maintainer %i times", async (status, times) => {
+    const told = vi.spyOn(report, "reportFailedSave").mockImplementation(() => {});
+    auth.updateUser.mockResolvedValue({ data: {}, error: { status, message: "x" } });
+    await fill("long enough");
+    await userEvent.click(button());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save the password");
+    expect(told).toHaveBeenCalledTimes(times);
+    told.mockRestore();
   });
 
   it("explains an error from Supabase", async () => {

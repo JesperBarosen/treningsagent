@@ -24,6 +24,7 @@ export function Segmented<T extends string>({
   look = "buttons",
   disabled = false,
   className = "",
+  room = "3.5rem",
 }: {
   label: string;
   options: SegmentedOption<T>[];
@@ -33,12 +34,14 @@ export function Segmented<T extends string>({
   /** The answer is fixed: it still shows which one it is. */
   disabled?: boolean;
   className?: string;
+  /** The least width of an answer, for a longer word: with large text the answers wrap before it is cut. */
+  room?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const n = options.length;
   // Four words with a mark need a phone of 375 px. With less, two rows of two, and
   // with large text on a small phone one under the other.
-  const least = n === 4 && options.some((o) => o.mark) ? "max(clamp(0px, (20.5rem - 100%) * 999, 50% - 0.25rem - 1px), clamp(0px, (9rem - 100%) * 999, 100%))" : "min(100%, 3.5rem)";
+  const least = n === 4 && options.some((o) => o.mark) ? "max(clamp(0px, (20.5rem - 100%) * 999, 50% - 0.25rem - 1px), clamp(0px, (9rem - 100%) * 999, 100%))" : `min(100%, ${room})`;
   const index = options.findIndex((o) => o.value === value);
 
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, i: number) {

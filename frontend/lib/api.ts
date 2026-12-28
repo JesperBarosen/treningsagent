@@ -5,6 +5,7 @@ import { isDemo } from "./demo/mode";
 import { LIMITS, limitMessage, type LimitBody } from "./limits";
 import { endSession } from "./end-session";
 import { IS_APP } from "./is-app";
+import { reportNoAnswer } from "./report";
 import { dropAfterFoundWrite, readAndKeep, writeAndDrop } from "./saved-reads";
 import { accessToken } from "./supabase/client";
 import { hasSession } from "./supabase/session-cookie";
@@ -830,6 +831,13 @@ export function getNotes(signal?: AbortSignal): Promise<Note[]> {
   return request("/notes", { signal });
 }
 
+export type FeedbackKind = "wrong" | "idea" | "other";
+
+/** To the maintainer. Nothing in the app reads it back. */
+export function sendFeedback(kind: FeedbackKind, text: string): Promise<{ id: string }> {
+  return request("/feedback", { method: "POST", body: JSON.stringify({ kind, text }) });
+}
+
 export function createNote(input: NoteInput): Promise<Note> {
   return request("/notes", { method: "POST", body: JSON.stringify(input) });
 }
@@ -877,7 +885,7 @@ function asLimit(body: unknown): LimitBody | null {
 }
 
 /** Writes that change nothing the device keeps (lib/saved-reads.ts). */
-const APART = /^\/(conversations|research)\b/;
+const APART = /^\/(conversations|research|feedback)\b/;
 
 /** `changed`: from the answer, whether a write changed anything. */
 async function request<T>(path: string, init?: RequestInit, changed?: (answer: T) => boolean): Promise<T> {
@@ -905,8 +913,12 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new ApiError("Can't reach the backend.", null, Date.now() - sent);
+    const waited = Date.now() - sent;
+    if (!init?.signal?.aborted) void reportNoAnswer(init?.method ?? "GET", path, API_URL, waited, sent);
+    throw new ApiError("Can't reach the backend.", null, waited);
   }
+  // The feedback form stays, so that what was written can be copied. The next page asks to sign in.
+  if (res.status === 401 && path === "/feedback") throw new ApiError("Your session has ended.", 401);
   if (res.status === 401) {
     // The backend rejected the session. Drop it here too (otherwise /sign-in
     // would send us straight back), then reload on /sign-in so no state survives.
