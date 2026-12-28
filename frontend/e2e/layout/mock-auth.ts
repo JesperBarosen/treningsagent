@@ -33,18 +33,20 @@ function token(user: MockUser): string {
   return `${head}.${body}.${sig}`;
 }
 
-/** The auth cookie @supabase/ssr reads: sb-<first label of the host>-auth-token. */
-export function sessionCookie(user: MockUser = USER): { name: string; value: string } {
-  const access = token(user);
-  const session = {
-    access_token: access,
+function sessionOf(user: MockUser) {
+  return {
+    access_token: token(user),
     refresh_token: "layout-check-refresh",
     token_type: "bearer",
     expires_in: 86400,
     expires_at: Math.floor(Date.now() / 1000) + 86400,
     user,
   };
-  return { name: `sb-${new URL(AUTH_URL).hostname.split(".")[0]}-auth-token`, value: `base64-${b64url(JSON.stringify(session))}` };
+}
+
+/** The auth cookie @supabase/ssr reads: sb-<first label of the host>-auth-token. */
+export function sessionCookie(user: MockUser = USER): { name: string; value: string } {
+  return { name: `sb-${new URL(AUTH_URL).hostname.split(".")[0]}-auth-token`, value: `base64-${b64url(JSON.stringify(sessionOf(user)))}` };
 }
 
 let server: Server | undefined;
@@ -61,6 +63,8 @@ export async function startMockAuth(): Promise<void> {
       const other = claims && Buffer.from(claims, "base64url").toString().includes(OTHER_USER.id);
       return res.end(JSON.stringify(other ? OTHER_USER : USER));
     }
+    // Any email and password signs in (the iPhone app's tests; the others set the cookie).
+    if (req.url?.startsWith("/auth/v1/token")) return res.end(JSON.stringify(sessionOf(USER)));
     res.end("{}");
   });
   await new Promise<void>((resolve) => server!.listen(AUTH_PORT, "127.0.0.1", resolve));

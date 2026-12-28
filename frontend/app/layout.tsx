@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
+import { Fragment } from "react";
+import { AppGate } from "@/components/app-gate";
 import { Menu } from "@/components/menu";
 import { CHART_PREFS_SCRIPT } from "@/lib/chart-prefs";
 import { PALETTE_SCRIPT } from "@/lib/palettes";
 import { DISCREET_SCRIPT } from "@/lib/discreet";
+import { IS_APP } from "@/lib/is-app";
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -43,6 +46,7 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const Gate = IS_APP ? AppGate : Fragment;
   return (
     // suppressHydrationWarning: THEME_SCRIPT may set data-theme before React hydrates.
     <html lang="en" className={`${figtree.variable} antialiased`} suppressHydrationWarning>
@@ -68,6 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        <Gate>
         {/* Before <main>, so on a wide screen, where it is at the top, Tab reaches
             it first. On a phone it is fixed at the bottom of the screen. */}
         <Menu />
@@ -80,6 +85,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           {children}
         </main>
+        </Gate>
       </body>
     </html>
   );

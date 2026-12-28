@@ -75,7 +75,8 @@ describe("what the demo pages reach", () => {
 
   it("reaches storage only through lib/demo/storage.ts", () => {
     // Theme and palette are only read by the demo (their writers live on You).
-    const allowed = ["lib/demo/storage.ts", "lib/theme.ts", "lib/palettes.ts"];
+    // app-session.ts: only the iPhone app loads it, before it knows the page, and its mark holds no data.
+    const allowed = ["lib/demo/storage.ts", "lib/theme.ts", "lib/palettes.ts", "lib/app-session.ts"];
     const raw = modules.filter(
       (f) => !allowed.includes(f) && /\b(localStorage|sessionStorage)\s*(\.|\[|\)|;)/.test(source(f).replace(/`[^`]*`|\/\/.*|\/\*[\s\S]*?\*\//g, "")),
     );

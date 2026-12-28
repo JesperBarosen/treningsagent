@@ -7,6 +7,7 @@ import { FIELD, LABEL } from "@/components/field";
 import { Button } from "@/components/states";
 import { forgetLiveOwner } from "@/lib/live-session";
 import { forgetHandOffs } from "@/lib/end-session";
+import { IS_APP } from "@/lib/is-app";
 import { clearSavedReads } from "@/lib/saved-reads";
 import { noteSessionEnd } from "@/lib/session-end";
 import { hasSession } from "@/lib/supabase/session-cookie";
@@ -88,6 +89,9 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
     // Signs in only an existing (invited) user; this never creates an account.
     const { error } = await supabaseBrowser().auth.signInWithPassword({ email: address, password });
     if (!error) {
+      if (IS_APP && !(await (await import("@/lib/app-session")).sessionKept())) {
+        return setStatus({ kind: "error", message: "This phone could not keep your sign-in. Unlock it, then try again." });
+      }
       // A full page load, so the proxy sees the new session cookie.
       window.location.replace(`${window.location.origin}/`);
       return;
@@ -97,7 +101,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
       setStatus({ kind: "error", message: "Too many attempts. Wait a few minutes and try again." });
     } else if (error.status === 400) {
       // Same message for an unknown address and a wrong password.
-      setStatus({ kind: "error", message: "Wrong email or password. No password yet? Use an email link, then set one under Account." });
+      setStatus({ kind: "error", message: IS_APP ? "Wrong email or password." : "Wrong email or password. No password yet? Use an email link, then set one under Account." });
     } else {
       setStatus({ kind: "error", message: "Couldn't sign in. Try again." });
     }
@@ -184,10 +188,13 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
             {link ? (sending ? "Sending" : "Email me a sign-in link") : sending ? "Signing in" : "Sign in"}
           </Button>
           <div className="flex flex-wrap justify-between border-t border-line-strong pt-1">
-            <Button variant="text" className="-ml-3" onClick={() => change(link ? "password" : "link")}>
-              {link ? "Use a password" : "Forgot password"}
-            </Button>
-            <div className="-mr-3">
+            {/* A link in an email opens the browser, which can't sign in the app. */}
+            {!IS_APP && (
+              <Button variant="text" className="-ml-3" onClick={() => change(link ? "password" : "link")}>
+                {link ? "Use a password" : "Forgot password"}
+              </Button>
+            )}
+            <div className={IS_APP ? "-ml-3" : "-mr-3"}>
               <TryDemo variant="text" />
             </div>
           </div>
@@ -195,11 +202,13 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
       }
     >
       <p className="text-ink-muted">
-        {link
+        {IS_APP
+          ? "treningsagent is invite only. No password yet, or forgot it? Open the website in your browser, sign in with an email link, and set a password under Account."
+          : link
           ? "We'll email you a link that signs you in. Then you can set a new password under Account. treningsagent is invite only."
           : "treningsagent is invite only. No password yet? Sign in with a link by email instead."}
       </p>
-      {!link && (
+      {!link && !IS_APP && (
         <Button variant="text" className="-my-2 -ml-3 self-start" onClick={() => change("link")}>
           Use an email link
         </Button>

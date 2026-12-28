@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  /* config options here */
+// "npm run build:ios": plain files for the iPhone app, in out/ (docs/ios-app.md). Nothing there
+// can answer a request, so what needs a server stays out: only .tsx files count as pages, which
+// leaves out proxy.ts and app/auth/confirm/route.ts. The website's build is the same as before.
+const app = process.env.NEXT_PUBLIC_APP === "ios";
+
+const website: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // Every page the demo lacks (You, gyms and the rest) says so, and never
@@ -11,6 +15,12 @@ const nextConfig: NextConfig = {
     afterFiles: [{ source: "/demo/:path+", destination: "/demo/not-here" }],
     fallback: [],
   }),
+};
+
+const nextConfig: NextConfig = {
+  ...(app ? { output: "export", pageExtensions: ["tsx"] } : website),
+  // Also when it is not set, so the build can leave the app's lines out of the website's code.
+  env: { NEXT_PUBLIC_APP: app ? "ios" : "" },
   turbopack: {
     rules: {
       "*.css": {

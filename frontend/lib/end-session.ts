@@ -3,6 +3,7 @@
 
 import { clearSavedChats } from "./chat-storage";
 import { isDemo } from "./demo/mode";
+import { IS_APP } from "./is-app";
 import { sessionStore } from "./demo/storage";
 import { clearSavedReads } from "./saved-reads";
 import { noteSessionEnd, tellOtherTabs } from "./session-end";
@@ -57,4 +58,10 @@ export async function endSession(scope: "global" | "local"): Promise<void> {
   if (scope === "global") void signOut("local");
   noteSessionEnd();
   tellOtherTabs();
+  // The caller loads a page now, and that would stop the Keychain's own write.
+  if (IS_APP) {
+    const app = await import("./app-session");
+    if (scope === "global") app.writeAnyway(); // not after a 401: then the Keychain may only have been slow
+    await app.sessionKept();
+  }
 }
