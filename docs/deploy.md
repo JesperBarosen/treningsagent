@@ -80,9 +80,11 @@ but it caps how many connections can be open at once.
    - `DATABASE_URL` (the transaction pooler string, see above)
    - `SUPABASE_URL`
    - `ALLOWED_ORIGINS`: leave it out for now and set it in step 3
-   - Optional usage limits (defaults in `backend/limits.py`): `GLOBAL_BUDGET_USD_PER_MONTH` (9),
-     `GLOBAL_BUDGET_USD_PER_DAY` (1), `CHAT_MESSAGES_PER_HOUR` (30), `CHAT_TOKENS_PER_DAY` (50000),
-     and `SUPPORT_URL` for a "Support the app" link when the monthly budget is used up
+   - Optional usage limits (defaults in `backend/limits.py`): `GLOBAL_BUDGET_USD_PER_MONTH` (50),
+     `GLOBAL_BUDGET_USD_PER_DAY` (3), `CHAT_MESSAGES_PER_HOUR` (30), `CHAT_TOKENS_PER_DAY` (300000),
+     and `SUPPORT_URL` for a "Support the app" link when the monthly budget is used up.
+     A value here wins over the default. The monthly limit in the Anthropic Console (50 USD on
+     28 December 2026, 90 soon) must be higher than the app's: raise it there first
    - Optional: `SENTRY_DSN`, for an email when the app fails (section 6)
 5. **Deploy.**
 6. Open `https://<backend-domain>/health`. It should return `{"status":"ok"}`.
@@ -99,6 +101,8 @@ but it caps how many connections can be open at once.
      at the backend.
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the publishable key, never the secret key)
+   - `NEXT_PUBLIC_CONTACT_ADDRESS`: the address on `/privacy` for questions about data. Anyone can
+     read it there, so use one that may be public. Without it, the page shows a placeholder
    - Optional: `NEXT_PUBLIC_SENTRY_DSN`, for an email when the app fails (section 6)
 5. **Deploy.** Note the production domain.
 
@@ -132,13 +136,13 @@ In the Supabase dashboard: **Authentication > URL Configuration**.
    existing users, so it doesn't open sign-ups.
 4. In **Authentication > Sign In / Providers > Email**, keep the **Email**
    provider enabled. Password sign-in uses it too. If **Secure password
-   change** is on, the Account page asks users to sign in again with an email
-   link before setting a password.
+   change** is on, the Account page may ask users to sign out and sign in again
+   with their password before setting a new one.
 
 ## 5. Smoke test
 
 - [ ] `https://<frontend-domain>` shows the landing page, and **Sign in** opens the sign-in page.
-- [ ] A sign-in link arrives, opens `/auth/confirm`, and lands signed in on Today.
+- [ ] Your own sign-in link (`/sign-in?link`) arrives, opens `/auth/confirm`, and lands signed in on Today.
 - [ ] Account > Set password works. After signing out, the sign-in page takes that password.
 - [ ] "Ran 5 km in 30 min, effort 5" in the chat logs a session that shows up under Sessions.
 - [ ] Log, edit and delete a session from the Log tab and the session sheet.
@@ -189,17 +193,15 @@ home screen** (or **Install app**), then **Install**.
 
 **iPhone home-screen users: sign in with a password.** The home-screen app
 keeps its own sign-in, separate from Safari, and an emailed sign-in link
-always opens in Safari, so a link can't sign in the home-screen app. Set a
-password once, then use it in the app:
+always opens in Safari, so a link can't sign in the home-screen app.
 
-1. In Safari, sign in with an email link (**Use an email link** on the sign-in page).
-2. Open **You**, then **Account**, enter a password of at
-   least 8 characters twice, and tap **Set password**.
-3. Open the home-screen app, tap **Sign in**, and sign in with your email and
-   that password.
+1. A friend: open the home-screen app and sign in with their email and the
+   first password that you gave them (`docs/setup.md`, "Let a friend in").
+2. To choose their own: **You**, then **Account**, then **Set password**.
+3. You, without a password yet: in Safari, open `/sign-in?link`, sign in with
+   the link, and set a password under **Account** first.
 
-On Android, the installed app shares Chrome's sign-in, so an email link works
-there too.
+On Android, the installed app shares Chrome's sign-in.
 
 ## Fallback: Render free tier
 

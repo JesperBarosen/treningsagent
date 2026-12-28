@@ -15,7 +15,7 @@ const STAGGER_MS = 160;
 function Card({ at, chat = false, className = "", children }: { at: number; /** What the user wrote. */ chat?: boolean; className?: string; children: ReactNode }) {
   return (
     <div
-      className={`max-w-full px-4 py-3 transition-[opacity,scale] duration-500 ease-out-strong motion-safe:starting:scale-75 motion-safe:starting:opacity-0 ${chat ? "rounded-bubble bg-accent-soft text-xl" : "rounded-md border border-line bg-elevated"} ${className}`}
+      className={`max-w-full px-4 py-3 [@media(max-height:780px)]:py-2 transition-[opacity,scale] duration-500 ease-out-strong motion-safe:starting:scale-75 motion-safe:starting:opacity-0 ${chat ? "rounded-bubble bg-accent-soft text-xl" : "rounded-md border border-line bg-elevated"} ${className}`}
       style={{ transitionDelay: `${at * STAGGER_MS}ms` }}
     >
       {children}
@@ -24,7 +24,7 @@ function Card({ at, chat = false, className = "", children }: { at: number; /** 
 }
 
 const Number = ({ value, unit, small = false }: { value: string; unit: string; small?: boolean }) => (
-  <p className={`${small ? "text-[2.5rem]" : "text-[4.5rem]"} leading-[1.05] font-light tracking-[-0.04em]`}>
+  <p className={`${small ? "text-[2.5rem]" : "text-[4.5rem] [@media(max-height:780px)]:text-[2.75rem]"} leading-[1.05] font-light tracking-[-0.04em]`}>
     {value}
     <span className="pl-1 text-lg font-normal tracking-normal text-ink-muted">{unit}</span>
   </p>
@@ -69,8 +69,9 @@ const STEPS: { title: string; text: string; picture: ReactNode }[] = [
     picture: (
       <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3">
         {WEEK.map((s, i) => (
-          <Card key={s.name} at={i} className="flex flex-col gap-2">
-            <SportGlyph sport={s.sport} size={28} className={s.ink} />
+          <Card key={s.name} at={i} className="flex flex-col gap-2 [@media(max-height:780px)]:relative [@media(max-height:780px)]:justify-center">
+            {/* A low phone: beside the number, so the whole week is in view. */}
+            <SportGlyph sport={s.sport} size={28} className={`${s.ink} [@media(max-height:780px)]:absolute [@media(max-height:780px)]:top-3 [@media(max-height:780px)]:right-3`} />
             <div>
               <Number value={s.value} unit={s.unit} small />
               <p className="text-meta text-ink-muted">{s.name}</p>
@@ -140,8 +141,8 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
             Skip
           </Button>
         </div>
-        <div key={step} className="flex flex-1 flex-col gap-6 pt-6 pb-6">
-          <div aria-hidden="true" className="flex flex-1 flex-col justify-center gap-5">
+        <div key={step} className="flex flex-1 flex-col gap-6 pt-6 pb-6 [@media(max-height:780px)]:gap-4 [@media(max-height:780px)]:pt-2 [@media(max-height:780px)]:pb-1">
+          <div aria-hidden="true" className="flex flex-1 flex-col justify-center gap-5 [@media(max-height:780px)]:gap-3">
             {picture}
           </div>
           {/* A low phone: the words first, so they are in view, and the picture scrolls. */}

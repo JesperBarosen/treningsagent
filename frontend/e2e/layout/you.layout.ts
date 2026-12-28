@@ -266,3 +266,19 @@ test("text at 200 %, 320 px and 1280 px: nothing is cut, and nothing scrolls sid
     }
   }
 });
+
+test("the intro on a low phone: the whole picture is in view above the button", async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 1024, "a phone");
+  await page.setViewportSize({ width: 375, height: 667 });
+  for (const state of YOU_STATES["/"]) {
+    await state.before?.(page);
+    await page.goto("/");
+    await state.reach(page);
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    const { picture, bar } = await intro(page).evaluate((d) => ({
+      picture: Math.max(...[...d.querySelectorAll('[aria-hidden="true"] p')].map((p) => p.getBoundingClientRect().bottom)),
+      bar: d.querySelector(".sticky")!.getBoundingClientRect().top,
+    }));
+    expect(picture, state.name).toBeLessThanOrEqual(bar);
+  }
+});

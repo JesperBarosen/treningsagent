@@ -97,7 +97,7 @@ export function PlanProposalCard({
         </p>
       )}
       <p {...SENSITIVE} className="mt-2">
-        <span>{perWeek} sessions a week</span>
+        <span>{`${perWeek} session${perWeek === 1 ? "" : "s"} a week`}</span>
         {bySport && <span className="text-ink-muted">: {bySport}</span>}
       </p>
 

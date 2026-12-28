@@ -15,7 +15,7 @@ import { YOU_STATES } from "./you-states";
 // goes in PAGES. A limit is never lowered.
 
 const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break", "/coach", "/coach/chats", "/session", "/sessions", "/dashboard", "/review",
-  "/you/profile", "/you/rules", "/you/notes", "/you/colours", "/you/feedback", "/account", "/gyms", "/templates", "/exercises", "/closed-beta"];
+  "/you/profile", "/you/rules", "/you/notes", "/you/colours", "/you/feedback", "/account", "/gyms", "/templates", "/exercises", "/closed-beta", "/privacy"];
 
 /** What a signed-out visitor gets at "/" (proxy.ts). It has a test of its own below, for each of its steps. */
 const LANDING = "/welcome";

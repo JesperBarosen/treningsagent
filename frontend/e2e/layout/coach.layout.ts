@@ -224,13 +224,16 @@ for (const state of COACH_STATES["/coach"]) {
     await page.goto("/coach");
     await hideBadge(page);
     await state.reach(page);
+    // The text about data has no message box: its button is what stays above the menu. With large
+    // text on a phone the whole step scrolls to it.
+    const step = (await page.getByTestId("data-step-words").count()) > 0;
+    const words = step ? page.getByTestId("data-step-words") : messages(page);
     for (const [width, height, text] of [[320, 568, "100%"], [375, 667, "200%"], [320, 568, "200%"], [1280, 800, "200%"]] as const) {
       await page.setViewportSize({ width, height });
       await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, text);
       await page.waitForTimeout(150);
       const at = `${width} px, text ${text}`;
-      const wide = await page.evaluate(() => {
-        const box = document.querySelector('[data-testid="messages"]')!;
+      const wide = await words.evaluate((box) => {
         const edge = document.documentElement.clientWidth + 1;
         const over = Math.max(document.documentElement.scrollWidth - edge + 1, box.scrollWidth - box.clientWidth);
         if (over <= 0) return [];
@@ -238,7 +241,8 @@ for (const state of COACH_STATES["/coach"]) {
         return [`${over} px`, ...out.slice(0, 4).map((e) => `${e.tagName} "${e.textContent?.slice(0, 40)}"`)];
       });
       expect.soft(wide, at).toEqual([]);
-      const field = page.getByLabel("Message");
+      const field = step ? page.getByRole("button", { name: "I understand" }) : page.getByLabel("Message");
+      if (step && text === "200%" && width < 1024) await field.scrollIntoViewIfNeeded();
       await expect.soft(field, at).toBeInViewport({ ratio: 1 });
       const menu = await page.evaluate(() => {
         const m = document.querySelector("[data-tab-bar]")!;
@@ -247,7 +251,7 @@ for (const state of COACH_STATES["/coach"]) {
       const b = (await field.boundingBox())!;
       expect.soft(b.y + b.height, at).toBeLessThanOrEqual(menu + 0.5);
       // Room is left to read in, unless a question asks for an answer first.
-      if (!(await page.getByRole("alertdialog").count())) expect.soft((await messages(page).boundingBox())!.height, at).toBeGreaterThanOrEqual(80);
+      if (!(await page.getByRole("alertdialog").count())) expect.soft((await words.boundingBox())!.height, at).toBeGreaterThanOrEqual(80);
     }
   });
 }

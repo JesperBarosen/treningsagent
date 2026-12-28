@@ -27,6 +27,12 @@ final class AppUITests: XCTestCase {
         photo("today-after-restart")
 
         app.links["Coach"].tap()
+        // The first time on a phone: the text about data comes before the message box.
+        let understood = app.buttons["I understand"]
+        if understood.waitForExistence(timeout: 20) {
+            photo("coach-data-step")
+            understood.tap()
+        }
         let message = app.textViews.firstMatch
         XCTAssertTrue(message.waitForExistence(timeout: 60))
         type("hello", in: message)

@@ -95,6 +95,8 @@ async function say(page: Page, text: string) {
 
 test.beforeEach(async ({ page }) => {
   await proxyApi(page);
+  // The text about data before the first message (lib/data-step.ts): read it away.
+  await page.addLocatorHandler(page.getByRole("button", { name: "I understand" }), (button) => button.click());
 });
 
 test("chat: empty", async ({ page }, info) => {
