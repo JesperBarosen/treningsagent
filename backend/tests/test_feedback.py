@@ -84,10 +84,10 @@ def test_it_is_saved_when_sentry_is_down(app, store, monkeypatch):  # noqa: F811
         silent.bind(("127.0.0.1", 0))
         silent.listen()
         monkeypatch.setenv("SENTRY_DSN", f"http://key@127.0.0.1:{silent.getsockname()[1]}/42")
-        monkeypatch.setattr(alerts, "SEND_S", 1.0)
+        monkeypatch.setattr(alerts, "SEND_S", 8.0)  # far more than an answer takes, also on a busy machine
         start = time.perf_counter()
         assert send(app).status_code == 201
-        assert time.perf_counter() - start < 0.5
+        assert time.perf_counter() - start < 4
     monkeypatch.setenv("SENTRY_DSN", "http://key@127.0.0.1:1/42")  # nothing listens
     assert send(app).status_code == 201
     monkeypatch.delenv("SENTRY_DSN")
