@@ -4,6 +4,7 @@
 import { isDemo } from "./demo/mode";
 import { LIMITS, limitMessage, type LimitBody } from "./limits";
 import { endSession } from "./end-session";
+import { reportNoAnswer } from "./report";
 import { dropAfterFoundWrite, readAndKeep, writeAndDrop } from "./saved-reads";
 import { accessToken } from "./supabase/client";
 import { hasSession } from "./supabase/session-cookie";
@@ -904,7 +905,9 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new ApiError("Can't reach the backend.", null, Date.now() - sent);
+    const waited = Date.now() - sent;
+    if (!init?.signal?.aborted) void reportNoAnswer(init?.method ?? "GET", path, API_URL, waited, sent);
+    throw new ApiError("Can't reach the backend.", null, waited);
   }
   if (res.status === 401) {
     // The backend rejected the session. Drop it here too (otherwise /sign-in

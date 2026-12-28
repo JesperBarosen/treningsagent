@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { FIELD, LABEL } from "@/components/field";
 import { Button } from "@/components/states";
+import { reportFailedSave } from "@/lib/report";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -39,6 +40,7 @@ export function SetPasswordForm() {
         message: "Sign out, sign in again with an email link, and then set your password.",
       });
     } else {
+      if ((error.status ?? 0) >= 500) reportFailedSave("password", error);
       setStatus({ kind: "error", message: "Couldn't save the password. Try again." });
     }
   }
