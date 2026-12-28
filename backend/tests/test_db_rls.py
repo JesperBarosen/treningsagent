@@ -48,6 +48,8 @@ TABLES = {
     "research_suggestions": "title",
     "rule_proposals": "status",
     "coach_notes": "text",
+    # No update policy or grant: sent is sent.
+    "feedback": "text",
     "exercises": "name",
     # No update policy or grant: a stored chat is append-only.
     "conversations": "created_at",
@@ -95,6 +97,7 @@ def seed(conn: psycopg.Connection, uid: str) -> dict[str, int]:
         " 'review', 'A test sentence with a 45%% cut in it.', 'A test reason.') returning id")
     one("insert into public.coach_notes (user_id, text, kind, observed_on, confirmed_on, source)"
         " values (%s, 'Prefers mornings', 'preference', '2026-12-01', '2026-12-01', 'user') returning id")
+    one("insert into public.feedback (user_id, kind, text) values (%s, 'idea', 'A darker chart') returning id")
     one("insert into public.exercises (user_id, name) values (%s, 'Test exercise') returning id")
     ids["conversation"] = one("insert into public.conversations (user_id, id)"
                               " values (%s, gen_random_uuid()) returning id")["id"]

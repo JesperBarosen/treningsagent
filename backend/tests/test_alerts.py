@@ -89,7 +89,8 @@ def app(address, store):
         claude = FakeClient()
 
         def ask(self, method: str, path: str, **more):
-            headers = {"authorization": f"Bearer {TOKEN}", "origin": "http://localhost:3000", "cookie": f"mail={EMAIL}"}
+            headers = {"authorization": f"Bearer {TOKEN}", "origin": "http://localhost:3000", "cookie": f"mail={EMAIL}",
+                       "content-type": "application/json"}
             return httpx.request(method, address + path, headers=headers, timeout=30, **more)
 
         def chat(self, message: str = CHAT):

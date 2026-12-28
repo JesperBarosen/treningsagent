@@ -201,7 +201,7 @@ describe("R4: every feature has a place", () => {
     api.getGoals.mockResolvedValue([goal()]);
     render(<YouView />);
     const hrefs = () => screen.getAllByRole("link").map((l) => l.getAttribute("href"));
-    for (const href of ["/dashboard", "/review", "/you/profile", "/you/rules", "/you/notes", "/gyms", "/exercises", "/templates", "/you/colours", "/account", "/you/break"]) {
+    for (const href of ["/dashboard", "/review", "/you/profile", "/you/rules", "/you/notes", "/gyms", "/exercises", "/templates", "/you/colours", "/account", "/you/break", "/you/feedback"]) {
       expect(hrefs(), href).toContain(href);
     }
     await waitFor(() => expect(document.querySelector("[data-big-number=page]")).toHaveTextContent("38"));

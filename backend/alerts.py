@@ -6,6 +6,7 @@ request or a user: a database error can hold a whole row, and a Claude error a w
 It collects all of those by default, and a new version can add more.
 
     note(error, kind)   something failed in this request. The first one counts, so one fault gives one event
+    new_feedback(id)    a user wrote to the maintainer: an event with the row's id and no word of it
     Alerts              the middleware: gives a crash its answer, and sends the event after the answer has gone out
 
 Without SENTRY_DSN nothing is sent. The other side is frontend/lib/report.ts, for what this one can't see. Docs:
@@ -45,6 +46,12 @@ def note(error: BaseException | None = None, kind: str | None = None) -> None:
     failed["frames"] = _places(error) or [_place(sys._getframe(1))]
 
 
+def new_feedback(feedback_id: str) -> None:
+    """The email about it leaves after the answer. `feedback_id` is random and comes from the database."""
+    if (failed := _failed.get()) is not None:
+        failed["feedback"] = feedback_id
+
+
 def _class_of(error: BaseException) -> str:
     cls = type(error)
     module = cls.__module__.split(".")[0]
@@ -78,17 +85,25 @@ def _dsn() -> tuple[str, str] | None:
     return None
 
 
-def envelope(failed: dict, route: str, request_id: str) -> bytes:
-    """The bytes that leave. Every field is here."""
+def fault(failed: dict, route: str, request_id: str) -> dict:
+    return {"transaction": route, "tags": {"request_id": request_id},
+            "exception": {"values": [{"type": failed["type"], "stacktrace": {"frames": failed["frames"]}}]}}
+
+
+def feedback(feedback_id: str) -> dict:
+    # Its own fingerprint: Sentry emails about a new issue, and would put the second one under the first.
+    return {"logentry": {"formatted": f"New feedback {feedback_id}"}, "fingerprint": ["feedback", feedback_id]}
+
+
+def envelope(what: dict) -> bytes:
+    """The bytes that leave: `fault` or `feedback`, and the fields here."""
     event_id = uuid.uuid4().hex
     event = {
         "event_id": event_id,
         "timestamp": time.time(),
         "platform": "python",
-        "level": "error",
-        "transaction": route,
-        "exception": {"values": [{"type": failed["type"], "stacktrace": {"frames": failed["frames"]}}]},
-        "tags": {"request_id": request_id},
+        "level": "error",  # also for feedback: Sentry's usual alert skips what is less
+        **what,
         # Without this Sentry keeps the address that the event came from.
         "sdk": {"name": "treningsagent.backend", "version": "1", "settings": {"infer_ip": "never"}},
     }
@@ -145,6 +160,8 @@ class Alerts:
                 await send({"type": "http.response.body", "body": body})
         finally:
             _failed.reset(token)
+        if "feedback" in failed and (to := _dsn()):
+            await _send(to, envelope(feedback(failed["feedback"])))
         if "type" not in failed:
             return
         route = f"{scope['method']} {getattr(scope.get('route'), 'path', None) or 'unknown'}"
@@ -152,4 +169,4 @@ class Alerts:
         log.error("request %s failed: %s in %s at %s", request_id, failed["type"], route,
                   " > ".join(f"{f['filename']}:{f['lineno']}" for f in failed["frames"]))
         if to := _dsn():
-            await _send(to, envelope(failed, route, request_id))
+            await _send(to, envelope(fault(failed, route, request_id)))

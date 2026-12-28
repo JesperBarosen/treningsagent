@@ -175,6 +175,10 @@ What is sent, and what never is: `docs/architecture.md`, "When something fails".
    in it, redeploy, and send the coach a message. The email says "HTTP 502
    (anthropic.AuthenticationError)". Put the right key back and redeploy.
 
+**Feedback from users** needs the migration `20261228090000_feedback.sql`. Before it has run, the form says
+that feedback can't be saved yet. The email ("New feedback ...") holds only an id. Read the text in Supabase:
+**Table Editor > feedback**, and look for that id.
+
 ## 7. Add to the home screen
 
 **iPhone (Safari):** open the frontend URL in Safari, tap **Share**, then **Add
