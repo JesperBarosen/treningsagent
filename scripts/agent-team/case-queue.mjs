@@ -1,14 +1,18 @@
 // The queue of case notes (a reviewer must-fix or a qa FAIL that may become an eval case).
 // One dream can check only a few, so the rest must stay open and the queue must still empty:
-//   - the dreamer gets the open ones in .dream/input/cases.md, the most serious first
+//   - the dreamer gets the CASES_SHOWN most serious open ones in .dream/input/cases.md, and a count of the rest
 //   - it lists the ones it handled in .dream/cases-done.txt; every other one goes back to the inbox
 //   - a duplicate, and a note older than CASE_MAX_DAYS by its own date, goes to archive/cases.md
 //     in the inbox folder with the reason. Nothing is deleted: done/ keeps the original too.
+// The other notes have a limit too (NOTES_PER_DREAM): the oldest first, so none waits for ever. What the
+// dreamer does not get is held: it goes back to the inbox whatever the dreamer's lists say.
 import fs from "node:fs";
 import path from "node:path";
 import { parseInbox } from "./inbox.mjs";
 
 export const CASES_PER_DREAM = 6;
+export const CASES_SHOWN = 20;
+export const NOTES_PER_DREAM = 30;
 export const CASE_MAX_DAYS = 28;
 
 // An inbox file as records: a note with its lines, or a "used" line.
@@ -17,6 +21,7 @@ const noteOf = (record) => parseInbox(record).notes[0] ?? null;
 
 // 0: security, or a fault that can hurt the user or lose data. 1: a wrong result. 2: the rest.
 const HARM = /\b(safety|injur\w*|pain|secrets?|privacy|private|RLS|saved? twice|lost|loses?|deleted?)\b/i;
+const key = (x) => `${x.file}\n${x.record.trim()}`;
 export const rank = (n) => (n.dim === "security" || HARM.test(n.text) ? 0 : n.dim === "correctness" ? 1 : 2);
 
 function* notesIn(dir) {
@@ -57,29 +62,42 @@ export function openCases(dir, now = new Date()) {
   return { open, expired };
 }
 
-// Splits the dreamer's copy of the inbox: the case notes go to cases.md, in reading order.
+// Splits the dreamer's copy of the inbox: the most serious case notes go to cases.md, in reading order, and
+// the oldest other notes stay. Returns what it held back, as records with their file: an id can be there twice.
+// A promotion is for apply-dream.mjs, not for the dreamer, so it always goes along.
 export function writeCaseInput(inputDir, open) {
   const dir = path.join(inputDir, "inbox");
+  const held = new Set(open.slice(CASES_SHOWN).map(key));
+  const others = [...notesIn(dir)].filter((x) => !["case", "promotion"].includes(x.note.type));
+  others.sort((a, b) => a.note.at.localeCompare(b.note.at));
+  for (const x of others.slice(NOTES_PER_DREAM)) held.add(key(x));
   for (const f of fs.readdirSync(dir)) {
     const text = fs.readFileSync(path.join(dir, f), "utf8");
-    fs.writeFileSync(path.join(dir, f), records(text).filter((r) => noteOf(r)?.type !== "case").join(""));
+    fs.writeFileSync(path.join(dir, f), records(text).filter((r) => noteOf(r)?.type !== "case" && !held.has(key({ file: f, record: r }))).join(""));
   }
-  fs.writeFileSync(path.join(inputDir, "cases.md"), open.map((x) => `${x.record.trim()}\nAgent: ${x.agent}\n`).join("\n"));
+  const more = open.length - CASES_SHOWN;
+  const rest = more > 0 ? `${more} more open case notes are not in this list. They stay open for the next dream.\n\n` : "";
+  fs.writeFileSync(path.join(inputDir, "cases.md"), rest + open.slice(0, CASES_SHOWN).map((x) => `${x.record.trim()}\nAgent: ${x.agent}\n`).join("\n"));
+  return held;
 }
+
+// The ids in unread.txt: the first word of each line, whatever stands after it. A missed id would close its note.
+export const unreadList = (file) => new Set(lines(file).map((l) => /[\w-]*\w/.exec(l.replace(/^[-*]\s+/, ""))?.[0]).filter(Boolean));
 
 const lines = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : []);
 
 // What happens to each note of a clean run. A case note closes only on the exact words "<id> checked" or
 // "<id> duplicate of <id>", and at most CASES_PER_DREAM close as checked. Anything else stays open: a
-// wrong or missing list costs a second read, never a note. Other notes are read in full every time,
-// so they close unless unread.txt names them.
-export function planNotes(dir, dreamDir, expired = new Set()) {
+// wrong or missing list costs a second read, never a note. Another note closes unless unread.txt names it
+// (not read, or read and not checked). A note in `held` (writeCaseInput) was not in the input: it stays open.
+export function planNotes(dir, dreamDir, expired = new Set(), held = new Set()) {
   const handled = new Map(lines(path.join(dreamDir, "cases-done.txt")).map((l) => [l.split(/\s+/)[0], l.split(/\s+/).slice(1).join(" ")]));
-  const unread = new Set(lines(path.join(dreamDir, "unread.txt")));
+  const unread = unreadList(path.join(dreamDir, "unread.txt"));
   const plan = { back: [], archive: [], checked: [] };
   for (const x of notesIn(dir)) {
     const { id, type } = x.note;
-    if (type !== "case") {
+    if (held.has(key(x))) plan.back.push(x);
+    else if (type !== "case") {
       if (unread.has(id)) plan.back.push(x);
     } else if (expired.has(id)) plan.archive.push({ ...x, reason: `older than ${CASE_MAX_DAYS} days` });
     else if (/^duplicate of \S+$/i.test(handled.get(id) ?? "")) plan.archive.push({ ...x, reason: handled.get(id) });

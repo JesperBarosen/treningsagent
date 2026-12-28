@@ -33,7 +33,7 @@ import path from "node:path";
 import { AGENTS, day, git, headless, inboxDir, inputHash, parseArgs, readJson, readStream, repoRoot, STREAM, STREAM_BUFFER, writeJson } from "./lib.mjs";
 import { reportSections, settleNewCases } from "./apply-dream.mjs";
 import { changedAgents } from "./eval.mjs";
-import { CASES_PER_DREAM, applyPlan, openCases, planLine, planNotes, writeCaseInput } from "./case-queue.mjs";
+import { CASES_PER_DREAM, NOTES_PER_DREAM, applyPlan, openCases, planLine, planNotes, unreadList, writeCaseInput } from "./case-queue.mjs";
 import { openDreamPr, quietRefs, realRun } from "./open-dream-pr.mjs";
 
 const LOG = () => path.join(inboxDir(), "dream.log");
@@ -62,7 +62,7 @@ export function usageUnchecked(start, runStartMs, dir = inboxDir()) {
   return Number.isNaN(at) || at < runStartMs ? "usage.json was not updated during the run, so the +5 points stop could not check the week's usage" : null;
 }
 
-const DREAM_TURNS = 80;
+const DREAM_TURNS = 140;
 const DREAM_MINUTES = 45;
 export const USAGE_RISE_STOP = 5;
 // A reason to stop at the next clean point, or null: the week's usage rose 5 points since the run began.
@@ -126,10 +126,8 @@ function gitOk(dir, args) {
 // The ids the dreamer says it did not read (one per line in .dream/unread.txt). Only ids that were
 // in the digest count. A missing file means it read everything.
 export function unreadIds(file, included) {
-  if (!fs.existsSync(file)) return new Set();
   const inDigest = new Set(included.map((s) => s.id));
-  const listed = fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  return new Set(listed.filter((id) => inDigest.has(id)));
+  return new Set([...unreadList(file)].filter((id) => inDigest.has(id)));
 }
 
 // What state.json records as processed: the old list, the sessions the dreamer read and the
@@ -222,11 +220,12 @@ export function main({ argv = process.argv.slice(2), prRun = null } = {}) {
   const inboxFiles = AGENTS.map((ag) => path.join(inboxDir(), `${ag}.md`)).filter((f) => fs.existsSync(f));
   fs.mkdirSync(processing, { recursive: true });
   let cases;
+  let held;
   try {
     for (const f of inboxFiles) fs.renameSync(f, path.join(processing, path.basename(f)));
     for (const f of fs.readdirSync(processing)) fs.copyFileSync(path.join(processing, f), path.join(input, "inbox", f));
     cases = openCases(processing);
-    writeCaseInput(input, cases.open);
+    held = writeCaseInput(input, cases.open);
   } catch (e) {
     restoreInbox(processing);
     throw e;
@@ -259,8 +258,8 @@ export function main({ argv = process.argv.slice(2), prRun = null } = {}) {
       gitOk(root, ["branch", "-D", branch]);
       return;
     }
-    const budget = String(a.budget ?? (a.backfill ? 4 : 2));
-    writeJson(path.join(wt, ".dream", "context.json"), { date: today, mode: a.backfill ? "backfill" : "scheduled", since, base, sessions: stats.included.length, inboxNotes: inboxFiles.length, digestLeftOver: stats.left, casesOpen: cases.open.length, casesPerDream: CASES_PER_DREAM, maxTurns: DREAM_TURNS, budgetUsd: Number(budget), maxMinutes: DREAM_MINUTES });
+    const budget = String(a.budget ?? 4);
+    writeJson(path.join(wt, ".dream", "context.json"), { date: today, mode: a.backfill ? "backfill" : "scheduled", since, base, sessions: stats.included.length, inboxNotes: inboxFiles.length, digestLeftOver: stats.left, casesOpen: cases.open.length, casesPerDream: CASES_PER_DREAM, notesPerDream: NOTES_PER_DREAM, maxTurns: DREAM_TURNS, budgetUsd: Number(budget), maxMinutes: DREAM_MINUTES });
 
     // The dreamer can write in .dream/, and the gates read there: this hash shows if the input changed.
     const digestHash = inputHash(input);
@@ -388,7 +387,7 @@ export function main({ argv = process.argv.slice(2), prRun = null } = {}) {
       log(`dream: ${unchecked}`);
     }
     const clean = dreamOk && !usageStop;
-    const plan = clean ? planNotes(processing, path.join(wt, ".dream"), cases.expired) : null;
+    const plan = clean ? planNotes(processing, path.join(wt, ".dream"), cases.expired, held) : null;
     if (plan) {
       report += `- ${planLine(plan)}.\n`;
       log(`dream: ${planLine(plan)}`);

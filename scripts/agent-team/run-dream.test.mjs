@@ -372,3 +372,42 @@ fs.writeFileSync(path.join(wt, ".dream", "report.md"), "# Dream\\n\\nOne promoti
   assert.match(body, /Refused: plan_b \(it failed a run in 2026-12-19-a/);
   assert.match(body, /backend\/evals\/cases\/plan_c\.json: changed outside the allowlist: reverted/);
 });
+
+test("a full inbox: the dreamer gets a part of it, and only what it checked is closed", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "rundream-full-"));
+  const repo = path.join(tmp, "proj");
+  const inbox = path.join(tmp, "inbox");
+  for (const d of [repo, inbox, path.join(tmp, "projects"), path.join(repo, "scripts", "agent-team")]) fs.mkdirSync(d, { recursive: true });
+  for (const f of fs.readdirSync(here).filter((n) => n.endsWith(".mjs") && !n.endsWith(".test.mjs"))) fs.copyFileSync(path.join(here, f), path.join(repo, "scripts", "agent-team", f));
+  fs.writeFileSync(path.join(repo, ".gitignore"), ".dream/\n");
+  const env = { ...process.env, AGENT_INBOX_DIR: inbox, DREAM_PROJECTS_DIR: path.join(tmp, "projects"), GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
+  const git = (...a) => spawnSync("git", ["-C", repo, ...a], { encoding: "utf8", env });
+  git("init", "-q", "-b", "main");
+  git("add", "-A");
+  git("commit", "-q", "-m", "base");
+  const start = Date.now() - 86400000;
+  const notes = Array.from({ length: 40 }, (_, i) => formatNote({ type: "mistake", evidence: "a/b.ts:3", text: `Made-up lesson number ${i}.` }, `rev-n${i}`, new Date(start + i * 60000)));
+  const cases = Array.from({ length: 25 }, (_, i) => formatNote({ kind: "case", dim: i < 3 ? "security" : "tests", evidence: "a/b.ts:3", text: `Made-up fault number ${i}.` }, `rev-c${i}`, new Date(start + i * 60000)));
+  fs.writeFileSync(path.join(inbox, "reviewer.md"), notes.join("") + cases.join(""));
+  const fake = path.join(tmp, "fake.mjs");
+  fs.writeFileSync(fake, `
+import fs from "node:fs"; import path from "node:path";
+const dream = path.join(process.argv[2], ".dream");
+const read = (f) => fs.readFileSync(path.join(dream, f), "utf8");
+const count = (text, id) => (text.match(id) ?? []).length;
+fs.writeFileSync(${JSON.stringify(path.join(tmp, "seen.json"))}, JSON.stringify({
+  notes: count(read("input/inbox/reviewer.md"), /rev-n\\d+/g), cases: count(read("input/cases.md"), /rev-c\\d+/g),
+  first: read("input/cases.md").split("\\n")[0], context: JSON.parse(read("context.json")) }));
+fs.writeFileSync(path.join(dream, "report.md"), "# Dream\\n\\nNothing to keep.\\n");
+fs.writeFileSync(path.join(dream, "unread.txt"), "rev-n4\\nrev-n5\\n");
+fs.writeFileSync(path.join(dream, "cases-done.txt"), "rev-c0 checked\\nrev-c3 checked\\n");
+`);
+  const r = spawnSync("node", [path.join(repo, "scripts", "agent-team", "run-dream.mjs"), "--base", "main", "--no-eval"], { cwd: repo, encoding: "utf8", env: { ...env, DREAM_FAKE_DREAMER: fake } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const seen = JSON.parse(fs.readFileSync(path.join(tmp, "seen.json"), "utf8"));
+  assert.deepEqual([seen.notes, seen.cases, seen.context.budgetUsd, seen.context.notesPerDream], [30, 20, 4, 30]);
+  assert.match(seen.first, /^5 more open case notes/);
+  const left = [...fs.readFileSync(path.join(inbox, "reviewer.md"), "utf8").matchAll(/rev-[nc]\d+/g)].map((m) => m[0]).sort();
+  const open = ["rev-n4", "rev-n5", ...Array.from({ length: 10 }, (_, i) => `rev-n${30 + i}`), ...Array.from({ length: 24 }, (_, i) => `rev-c${i + 1}`)];
+  assert.deepEqual(left, open.sort(), "the unread, the unchecked and the ones it never got are open; rev-c3 was not in its list");
+});
