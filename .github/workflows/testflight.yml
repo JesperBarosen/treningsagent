@@ -26,6 +26,9 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+      # Optional: an email when the app fails (docs/deploy.md). Without it nothing is sent.
+      NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+      VERCEL_GIT_COMMIT_SHA: ${{ github.sha }} # the release in such an email
     steps:
       - name: The addresses are there
         working-directory: .

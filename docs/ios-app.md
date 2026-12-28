@@ -44,7 +44,7 @@ The same pages as the website, in a native shell (Capacitor 9, iOS 16 and later)
    - `APP_STORE_CONNECT_KEY_ID`: the key's id.
    - `APP_STORE_CONNECT_ISSUER_ID`: the id above the list of keys.
    - `APPLE_TEAM_ID`: from developer.apple.com, **Membership details**.
-3. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and add three repository variables, with the same values as on the website's Vercel project: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_API_URL`. They are public values.
+3. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and add three repository variables, with the same values as on the website's Vercel project: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_API_URL`. They are public values. For an email when the app fails, add `NEXT_PUBLIC_SENTRY_DSN` too (`docs/deploy.md`, section 6).
 4. Keep the `.p8` file in your password manager, and delete the download. If it gets out, revoke the key in App Store Connect: the app itself goes on working.
 
 ### Send a version
