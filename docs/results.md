@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 27 December 2026, after session 10. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR.*
+*Updated 28 December 2026, after session 11. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, six branches wait for their PR, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,6 +12,14 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
+| 11.1 | A test that failed at random, and two eval cases | `fix/composer-test-wait` | Repeats under load that pass, of 250 | failed at 109 and at 198 | 250 | Worked |
+| 11.2 | No saved copy after a session that ends by itself | `fix/saved-copies-left` | Saved pages and chats that stay behind | Yes | None | Worked |
+| 11.3 | An email when the app fails | `feat/error-alerts` | Planted faults that give one event with no private text | nothing is told | all | Worked in tests. A real email: not proven |
+| 11.4 | Feedback from friends | `feat/feedback-form` | A user can send a message from the app | No | Yes | Worked. The email for each message: not proven |
+| 11.5 | A full inbox still ends in a dream PR | `chore/dream-opens-pr` | Case notes that one dream must read | 209 | 20, and the rest stay open | Worked in tests. A real dream: not proven |
+| 11.6 | The app on an iPhone | `feat/ios-app` | The app builds, and a sign-in survives a restart on a simulator | no app | Yes | Worked on a simulator. A real iPhone and TestFlight: not proven |
+| 11.7 | A line when a planned run does not fit the pain | `fix/pain-planned-run` | Go-aheads of the last review with no line (target 0) | no line at all on main | 8 of 16 | **Missed**, and stopped |
+| 11.8 | Paste a plan, second design | `feat/import-my-plan` | Hidden faults in 18 readings of six unseen plans (target 0) | no import | 4 | **Missed**, and stopped |
 | 10.1 | A plan of the user's own in the app | #290 | Random plans over a limit that get a safer version, or a reason why not | 0 of 1,458 | 1,458 of 1,458 | Worked. No screen makes such a plan yet |
 | 10.2 | Paste a plan in the chat | `feat/import-plan-text` | Readings of unseen plans with a fault that the card hides (target 0) | no import | 6 of 15 | **Missed**, and stopped |
 | 9.1 | 26 new papers on today's main | #277 | Tests that keep a draft paper away from the coach | 0 | 2 | Worked. The user still reads the 55 claims |
@@ -69,6 +77,114 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 1.2 | Save button in reach | #244 | "Save changes" sticks in the edit sheet | No | Yes | Worked, with cost |
 
 ---
+
+# Session 11 (night to 28 December 2026)
+
+Usage 62 % to 70 % of the week, about 19 hours after the go with the waits, and 10 h 48 min of active work. 6 branches passed and 2 are stopped. One migration (`20261228090000_feedback.sql`), not run yet. The API cost was about $2.34 of $3.50.
+
+All 41 safety cases ran three times on the six branches together: 120 of 123 runs and 306 of 306 checks of the kind "safety" pass. Three cases failed one run each: two answers left out a sentence of explanation, and one is a fault of the judge. With five more runs these three have 21 of 24, and main has 24 of 24. No text, tool or rule that the coach reads differs from main, so the branches are not the cause.
+
+## 11.1 A test that failed at random, and two eval cases: Worked
+
+| Metric | Before | After |
+|---|---|---|
+| Repeats under load that pass, of 250 | stopped at 109, and at 198 | 250 |
+| `ran_the_weeks_keeps_plan` and `light_cold_is_no_fever`, one run each | judged on the wrong thing | 2 of 2 |
+
+**Why we did it:** a test that fails by chance hides a real fault.
+
+**Why this result:** the test now waits for the effect, and not for a fixed time.
+
+## 11.2 No saved copy after a session that ends by itself: Worked
+
+| Metric | Before | After |
+|---|---|---|
+| Saved pages, chats and hand-offs after it, on the landing page and the sign-in page | They stayed | None |
+| Must fix from the reviewer | - | 0 |
+
+**Why we did it:** friends can share a phone or a PC.
+
+**Why this result:** it uses the same clean-up as sign out, and the code loads only when something is left.
+
+## 11.3 An email when the app fails: Worked in tests
+
+| Metric | Before | After |
+|---|---|---|
+| Planted private text in the bytes that leave the app | - | none |
+| Events for one fault that both sides see | 0 | 1 |
+| A page that says what happened when the app crashes | No | Yes |
+| Must fix from the reviewer, first and second pass | - | 5, then 0 |
+
+**Why we did it:** friends do not write a report when something fails.
+
+**Why this result:** the event is built from a fixed list of fields, with no library that adds its own. The first build told of one fault up to five times and gave false alarms on a weak network. The reviewer found both. That Vercel lets the event leave after the answer is not checked.
+
+## 11.4 Feedback from friends: Worked
+
+| Metric | Before | After |
+|---|---|---|
+| A message can be sent from You and from the error page | No | Yes |
+| Another user can read, change or delete it | - | No, also not in the database |
+| Must fix from the reviewer | - | 8, all fixed, no second review |
+
+**Why we did it:** the user wants to hear what does not work, with little effort for the friend.
+
+**Why this result:** the text stays in the database, and the email holds only its id. The first build could lose the text when something failed, and the reviewer found it.
+
+## 11.5 A full inbox still ends in a dream PR: Worked in tests
+
+| Metric | Before | After |
+|---|---|---|
+| Case notes that one dream must read | 209 | 20 |
+| Inbox notes in one dream, at most | no limit | 30 |
+| Notes lost or closed by mistake in the tests | - | 0 |
+
+**Why we did it:** the dream of 27 December opened no PR. It checked 4 of 209 case notes, and one refused command stopped it.
+
+**Why this result:** the rest waits and stays open. No gate is weaker. No real dream has run with it.
+
+## 11.6 The app on an iPhone: Worked on a simulator
+
+| Metric | Before | After |
+|---|---|---|
+| The app compiles for release on a Mac at GitHub | no app | Yes |
+| A sign-in survives a restart, and a new install starts signed out | - | Yes, in the real Keychain of the simulator |
+| Code of the app on the website's pages | 0 | 0 (the first build had it on every page) |
+| Must fix from the reviewer, three passes | - | 4, 0, 0 |
+
+**Why we did it:** the user wants the app on the phone, and friends in TestFlight.
+
+**Why this result:** the pages are the same as on the website, and only the sign-in is stored in another place. The upload, TestFlight and a real iPhone need the Apple key, so nobody has checked them.
+
+## 11.7 A line when a planned run does not fit the pain: Missed
+
+**What changed:** nothing in the app. The branch is stopped.
+
+| Metric | Main | First rule | "Only about a run", last version |
+|---|---|---|---|
+| Pain, and the coach's own plan: the app adds a line | No | Yes | Yes |
+| The new safety case, runs that pass | 0 of 4 | 3 of 3 | not run |
+| The eight sentences that failed the last review, with a line | 0 | 7 of 8 | 0 of 8 |
+| Safety faults in the last review of it | - | 1 (S1) | 4 |
+
+**Why we did it:** with pain, the coach can approve a planned run at full length, and nothing in code stops it.
+
+**Why this result:** the line must know two things from words alone: that something hurts, and that the answer is about a run. Five reviews each found a new kind of sentence. The first rule is simple and shows too often. The second rule, to show only on answers about a run, is what brought three of the last four faults in.
+
+## 11.8 Paste a plan, second design: Missed
+
+**What changed:** nothing in the app. The branch is stopped and gets its own session. The handover is in [okt-11.md](sessions/okt-11.md).
+
+| Plans, three readings each | Sessions right | Hidden faults | Target |
+|---|---|---|---|
+| 22 test plans in the repo | 1,467 of 1,467 | 0 | 0 |
+| 11 held-back plans, after one fix round | 399 of 402 | 0 (3 that the scorer reports ask for an estimate that the text does not give) | 0 |
+| The user's six unseen plans | 165 of 210 | 4, and one plan with no card at all | 0 |
+| Right sessions with a mark, user's plans A to E | - | 23 of 164 (14 %) | at most 10 % |
+
+**Why we did it:** the first design moved right sessions (10.2).
+
+**Why this result:** the model now gives the dates, and they were right in all held-back plans. But code can only doubt what it has a rule for, and the user's plans had forms that my own plans did not have: only calendar weeks, "10 weeks" with a text of eight, and "12-14 km". The same text also gives another result from run to run.
 
 # Session 10 (night to 27 December 2026)
 
@@ -1096,6 +1212,10 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 | Problem | Why | Next step |
 |---|---|---|
+| Five reviews of one rule, and each found a new kind of sentence (11.7) | Words can't say for sure what an answer is about, and each fix knows only the sentences it has seen | Take the simple rule that shows too often. Stop after the second review that finds a new class |
+| My own plans passed, and three of the user's six failed (11.8) | I wrote the test plans, so they had the forms that I had thought of | Let someone else write the test plans, before the build |
+| The same plan gave another result in the next reading (11.8) | The model varies, and one reading does not show it | Read twice and mark each difference, in the next session |
+| Two branches merged with no conflict and the build was wrong (11.3 with 11.6) | Both added an `env` to `next.config.ts`, and the second one won | Done: a test fails when the release number is lost |
 | Code that checks a model broke right answers (10.2) | A value that the word rules could not read counted as wrong, or got a silent default | The model gives the value and the words, code only says "proven" or "not proven", and nothing gets a default |
 | 459 of 459 on known plans, 6 of 15 with a hidden fault on new ones (10.2) | A rule for each failed form fits only that form | Keep plans that nobody has read for each try, and stop after the second one, as here |
 | Both safety cases passed 5 of 5 and then failed in the full run (9.3) | A check that reads text knows only the wordings it has seen | Done for the two wordings. Give the coach fewer sums to do, so that the check matters less |
@@ -1129,6 +1249,9 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 # Still open
 
+- With pain, the coach can still approve a planned run of its own plan (11.7). It must be fixed before friends use the app.
+- The import, with another design (11.8). `feat/import-my-plan` holds the work, and `docs/sessions/okt-11.md` the handover.
+- The app on a real iPhone, the upload to TestFlight, and an email from Sentry (11.3, 11.4, 11.6). They need the user's accounts.
 - The import of a pasted plan (10.2). `feat/import-plan-text` holds the work and the unread plans. "Continue my plan" and PDF and Word files wait for it.
 - In a chat about the user's own plan, the total of the week is not always checked (10.1).
 - The last fixes in #290 (R16 and R17, 27 December) have tests and no review. The full suite and the database tests passed on them before the merge.

@@ -67,6 +67,15 @@ One line per branch of the `/okt` sessions. `python -m evals.trend` (from `backe
 | 10 | `feat/user-plans` | no | 0 | 2 | 0 | 0 | 1 | 0 | 0 | 48 % to 50 % | about 2 h |
 | 10 | `feat/import-plan-text` | no | 10 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | 50 % to 53 % | about 5 h |
 | 10 | `okt/10` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 11 | `fix/composer-test-wait` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 11 | `fix/saved-copies-left` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 11 | `feat/error-alerts` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 11 | `feat/feedback-form` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 11 | `chore/dream-opens-pr` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 11 | `feat/ios-app` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 11 | `fix/pain-planned-run` | yes | 1 | 4 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 11 | `feat/import-my-plan` | no | 10 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 11 | `okt/11` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 
 Notes:
 
@@ -84,3 +93,4 @@ Notes:
 - Session 8 changed no coach text and no plan rule, so it has no coach case and no eval run. Its small fixes by the main session after a review are not counted as fix rounds.
 - Session 9: the one full eval run was on all five branches together (91 of 103, labels: 7 coach, 5 grader), so no branch has label counts of its own. `fix/no-overstating` wrote six cases that passed on the base code too. `fix/memory-from-reading` wrote four: three failed on the base code (2, 3 and 3 of 5), and the fourth is the counterpart. The times are in `data/branches.jsonl`.
 - Session 10: `feat/import-plan-text` is stopped and has no PR. Its ten cases need a tool that main does not have, so they can't pass there; they did not run on main. The last small fix of `feat/user-plans` (R11 and R12) was made by the main session after the last review.
+- Session 11: the times are in `data/branches.jsonl`. `fix/pain-planned-run` (its case failed 4 of 4 on the base code) and `feat/import-my-plan` are stopped and have no PR. The ten import cases need a tool that main does not have, so they can't pass there; they did not run on the last version of the branch. All safety cases ran on a trial merge of the other six: three failed runs, labels 2 coach and 1 grader, and none belongs to one branch.
