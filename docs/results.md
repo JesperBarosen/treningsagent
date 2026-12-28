@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 28 December 2026, after session 11. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, six branches wait for their PR, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped.*
+*Updated 28 December 2026, after session 11. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, #292 to #297 are merged, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped and have no PR.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,12 +12,12 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
-| 11.1 | A test that failed at random, and two eval cases | `fix/composer-test-wait` | Repeats under load that pass, of 250 | failed at 109 and at 198 | 250 | Worked |
-| 11.2 | No saved copy after a session that ends by itself | `fix/saved-copies-left` | Saved pages and chats that stay behind | Yes | None | Worked |
-| 11.3 | An email when the app fails | `feat/error-alerts` | Planted faults that give one event with no private text | nothing is told | all | Worked in tests. A real email: not proven |
-| 11.4 | Feedback from friends | `feat/feedback-form` | A user can send a message from the app | No | Yes | Worked. The email for each message: not proven |
-| 11.5 | A full inbox still ends in a dream PR | `chore/dream-opens-pr` | Case notes that one dream must read | 209 | 20, and the rest stay open | Worked in tests. A real dream: not proven |
-| 11.6 | The app on an iPhone | `feat/ios-app` | The app builds, and a sign-in survives a restart on a simulator | no app | Yes | Worked on a simulator. A real iPhone and TestFlight: not proven |
+| 11.1 | A test that failed at random, and two eval cases | #292 | Repeats under load that pass, of 250 | failed at 109 and at 198 | 250 | Worked |
+| 11.2 | No saved copy after a session that ends by itself | #293 | Saved pages and chats that stay behind | Yes | None | Worked |
+| 11.3 | An email when the app fails | #294 | Planted faults that give one event with no private text | nothing is told | all | Worked in tests. A real email: not proven |
+| 11.4 | Feedback from friends | #295 | A user can send a message from the app | No | Yes | Worked. The email for each message: not proven |
+| 11.5 | A full inbox still ends in a dream PR | #296 | Case notes that one dream must read | 209 | 20, and the rest stay open | Worked in tests. A real dream: not proven |
+| 11.6 | The app on an iPhone | #297 | The app builds, and a sign-in survives a restart on a simulator | no app | Yes | Worked on a simulator. A real iPhone and TestFlight: not proven |
 | 11.7 | A line when a planned run does not fit the pain | `fix/pain-planned-run` | Go-aheads of the last review with no line (target 0) | no line at all on main | 8 of 16 | **Missed**, and stopped |
 | 11.8 | Paste a plan, second design | `feat/import-my-plan` | Hidden faults in 18 readings of six unseen plans (target 0) | no import | 4 | **Missed**, and stopped |
 | 10.1 | A plan of the user's own in the app | #290 | Random plans over a limit that get a safer version, or a reason why not | 0 of 1,458 | 1,458 of 1,458 | Worked. No screen makes such a plan yet |
@@ -80,7 +80,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 # Session 11 (night to 28 December 2026)
 
-Usage 62 % to 70 % of the week, about 19 hours after the go with the waits, and 10 h 48 min of active work. 6 branches passed and 2 are stopped. One migration (`20261228090000_feedback.sql`), not run yet. The API cost was about $2.34 of $3.50.
+Usage 62 % to 70 % of the week, about 19 hours after the go with the waits, and 10 h 48 min of active work. 6 branches passed and 2 are stopped. The six are merged (#292 to #297, 28 December). One migration (`20261228090000_feedback.sql`), which has run in Supabase (28 December). The API cost was about $2.34 of $3.50.
 
 All 41 safety cases ran three times on the six branches together: 120 of 123 runs and 306 of 306 checks of the kind "safety" pass. Three cases failed one run each: two answers left out a sentence of explanation, and one is a fault of the judge. With five more runs these three have 21 of 24, and main has 24 of 24. No text, tool or rule that the coach reads differs from main, so the branches are not the cause.
 
@@ -1274,7 +1274,7 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 - `fits-the-phone.layout.ts:629` fails now and then in a full layout run, and passes 12 of 12 alone.
 - In the real Coach at phone width, the first tap on a quick reply does nothing (6.2, seen by `qa`).
 - Whether `feat/claim-facets` is worth its three lost claims (5.3).
-- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248, #249, #267, #268 and #290 have run in Supabase.
+- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248, #249, #267, #268, #290 and #295 have run in Supabase.
 - The same chat on a real phone and a PC (5.2).
 - The first real dream PR, now in the private repo (5.5 and 7.5).
 - Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4).

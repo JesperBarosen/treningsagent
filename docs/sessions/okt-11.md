@@ -3,7 +3,7 @@
 In this file, "I" is Claude and "you" is the user. The part from "Before you say go" to "Risks" is the plan as it was approved.
 
 ## Do first
-The session is ended. Six branches are ready, two wait. Nothing is pushed. This is the order that the last trial merge tested.
+**RESTORE LINE:** the session is ended. The six branches with the advice Merge are merged (#292 to #297), and the migration has run in Supabase (28 December 2026). fix/pain-planned-run and feat/import-my-plan wait, and are not pushed. The table is the order that the last trial merge tested.
 
 | Order | Branch | Advice | Why | Starts from | Migration |
 | --- | --- | --- | --- | --- | --- |
