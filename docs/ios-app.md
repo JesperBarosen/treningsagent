@@ -28,9 +28,10 @@ The same pages as the website, in a native shell (Capacitor 9, iOS 16 and later)
 
 ## Tests
 
-- `npm test`: the sign-in with a made-up Keychain, the router's rule and the rules for the two workflows.
+- `npm test`: the sign-in with a made-up Keychain, the router's rule and the rules for the three workflows.
 - `npm run test:app`: builds the app's files and opens every page in a browser, with no server behind it.
-- GitHub, on each pull request that touches `frontend/` (`.github/workflows/ios-app.yml`): the above, then the app in an iPhone simulator (`ios/App/AppUITests`): sign in, start again, delete and install, the keyboard over the fields, light and dark. The screenshots are in the run's `iphone-screenshots`. It has no secrets and talks to a mock.
+- GitHub, on each pull request that touches `frontend/` (`.github/workflows/ios-app.yml`): `npm run test:app`, in about a minute.
+- GitHub, only when a part of the app itself changes (the list is in `.github/workflows/ios-simulator.yml`), or by hand: the app in an iPhone simulator (`ios/App/AppUITests`): sign in, start again, delete and install, the keyboard over the fields, light and dark. It takes about 25 minutes, and can wait longer for a free Mac. The screenshots are in the run's `iphone-screenshots`. It has no secrets and talks to a mock. A file that the app's sign-in or its tests start to use goes on that list.
 
 ## TestFlight
 
@@ -50,15 +51,16 @@ The same pages as the website, in a native shell (Capacitor 9, iOS 16 and later)
 ### Send a version
 
 1. Deploy the API first when the new pages need it.
-2. In GitHub, open **Actions → TestFlight → Run workflow** on `main`.
-3. When the first job is done, approve the second.
-4. After Apple has processed the build, open it in **App Store Connect → TestFlight**.
+2. Did the simulator test run on the last change of `frontend/`? If not, run it now: **Actions → iPhone simulator → Run workflow** on `main`. Go on when it is green.
+3. In GitHub, open **Actions → TestFlight → Run workflow** on `main`.
+4. When the first job is done, approve the second.
+5. After Apple has processed the build, open it in **App Store Connect → TestFlight**.
 
 ### Let friends in
 
 1. Test it yourself first: add yourself to an **internal** group. This needs no review.
 2. For friends, make an **external** group and add the build. Apple reviews the first one (Beta App Review). It asks for a contact, a privacy policy address and a way to sign in: give it a test account that is on the invite list.
-3. Send the invitation. A friend also needs an account and a password: they open the website once with the email link, and set a password under Account.
+3. Send the invitation. A friend also needs an account and a password: put their email address on the invite list (`beta_invites`), make the account in Supabase with **Auto Confirm User** on, and give them the first password yourself (`docs/setup.md`). Without the invite they sign in, and the API then refuses every call. They change it under Account. No email link reaches a friend: Supabase's own email goes only to members of your Supabase team.
 4. A build stops after 90 days. Send a new one before that.
 
 ## Limits
