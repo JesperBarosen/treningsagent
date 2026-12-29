@@ -1,7 +1,7 @@
 import XCTest
 
 /// What only an iPhone can show: the real Keychain, the keyboard, the start of the app and its icon.
-/// GitHub runs it in a simulator (.github/workflows/ios-app.yml) against e2e/layout/mock-auth.ts.
+/// GitHub runs it in a simulator (.github/workflows/ios-simulator.yml) against e2e/layout/mock-auth.ts.
 /// The rest of the app's pages is tested on every computer: npm run test:app.
 final class AppUITests: XCTestCase {
     let app = XCUIApplication()

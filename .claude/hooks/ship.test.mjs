@@ -244,6 +244,9 @@ test("green needs every job of checks.yml, passed", () => {
   const jobs = [...yml.slice(yml.search(/^jobs:/m)).matchAll(/^ {2}([\w-]+):\s*$/gm)].map((m) => m[1]);
   assert.deepEqual([...REQUIRED].sort(), jobs.sort());
   assert.equal(checksState(GREEN), "green");
+  // The iPhone simulator did not start: nothing to wait for. When it did, the train waits for it.
+  assert.equal(checksState([...GREEN, { name: "pages", conclusion: "SUCCESS" }]), "green");
+  assert.equal(checksState([...GREEN, { name: "simulator", status: "QUEUED", conclusion: "" }]), "pending");
   assert.equal(checksState([]), "pending");
   assert.equal(checksState(GREEN.slice(1)), "pending");
   assert.equal(checksState([...GREEN, { context: "Vercel", state: "PENDING" }]), "pending");
