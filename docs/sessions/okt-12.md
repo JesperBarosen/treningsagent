@@ -305,3 +305,6 @@ Do step 3 of /okt. The report starts with one line for each of branches 1 to 3: 
 - Trial merge of ci/iphone-check and fix/first-day: no conflict. All checks passed (pytest 3424, npm test 1968, build, script tests 309). Database tests 343 passed, 1 failed (the same on main when the library holds papers). first-day.qa.ts 4 passed, test:app 9 passed. The branch is deleted. feat/import-plan-page was not in it, because it waits.
 - When the import is taken up again: its page sends text to Claude, so "Before you write" and /privacy must cover a pasted plan, and fix/first-day changes the same limits and report files.
 - The database okt12 and all servers are stopped.
+- Budget: about 10 h, 9 % of the week, ceiling $5 -> used about 6 h, 5 %, about $0.64. Less time because two branches stopped after one fix round, and qa ran for one branch only.
+- Time: reviews about 38 min, qa about 11 min, building and tests together about 5 h 10 min. The builders ran the tests inside their work, so the two can't be split.
+- Correction: the go came at 19:03 local time, not 20:00.

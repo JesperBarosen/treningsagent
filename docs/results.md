@@ -84,7 +84,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 # Session 12 (evening of 28 December to 29 December 2026)
 
-Usage 72 % to 77 % of the week, about 5 h 20 min after the go. 2 branches passed and 2 are stopped. No migration. The API cost was about $0.64 of $5. The rule of this session was stricter than usual: one review, one fix round, one short review, and a safety fault or a hidden fault after that stops the branch.
+Usage 72 % to 77 % of the week, about 6 h after the go. 2 branches passed and 2 are stopped. No migration. The API cost was about $0.64 of $5. The rule of this session was stricter than usual: one review, one fix round, one short review, and a safety fault or a hidden fault after that stops the branch.
 
 The two branches that passed were merged together in a test: all checks pass (pytest 3424, npm test 1968, script tests 309), 343 database tests pass and one fails that also fails on `main` when the library holds papers, the whole first day passes with the real API (4), and the app build passes (9).
 
