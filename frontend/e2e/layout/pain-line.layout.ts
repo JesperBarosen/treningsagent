@@ -15,7 +15,7 @@ test.beforeEach(async ({ page, baseURL }, info) => {
 
 test("a new chat with very large text: the field stays above the menu, and all of the line can be read", async ({ page }) => {
   await page.goto("/coach");
-  const line = page.getByRole("note").filter({ hasText: "113 if now" });
+  const line = page.getByRole("note").filter({ hasText: "call 113" });
   await expect(line).toBeVisible();
   for (const [width, height] of [[375, 667], [320, 568]] as const) {
     await page.setViewportSize({ width, height });
@@ -31,7 +31,7 @@ test("a new chat with very large text: the field stays above the menu, and all o
 for (const path of ["/coach", "/", "/plan"]) {
   test(`${path}: the line about pain is there without a scroll, on two lines at 375 px`, async ({ page }) => {
     await page.goto(path);
-    const line = page.getByRole("note").filter({ hasText: "113 if now" });
+    const line = page.getByRole("note").filter({ hasText: "call 113" });
     await expect(line).toBeInViewport({ ratio: 1 });
     expect((await line.boundingBox())!.height).toBeLessThanOrEqual(41);
     await page.screenshot({ path: `test-results/pain-line${path === "/" ? "/today" : path}.png` });

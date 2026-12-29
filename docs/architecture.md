@@ -126,7 +126,7 @@ Design: `docs/research-library.md`.
 
 ## The line about pain
 
-One fixed line says that with pain or illness a plan is not a go-ahead, and that chest pain, trouble breathing or a racing heart means stop and get medical help (`frontend/components/pain-line.tsx`). It is always above the message field in Coach, and on Today and Plan when the day or the week has a run. Code can't understand every sentence about pain, so no code decides if it shows, and nothing removes it. It needs no network and no answer from the server.
+One fixed line says not to just follow the plan with pain or illness, to call 113 with chest pain, fainting or trouble breathing, and to see a doctor if it passed (`frontend/components/pain-line.tsx`). It is always above the message field in Coach, and on Today and Plan when the day or the week has a run. Code can't understand every sentence about pain, so no code decides if it shows, and nothing removes it. It needs no network and no answer from the server.
 
 ## What the device keeps
 

@@ -1,7 +1,7 @@
 import type { PlannedSession } from "@/lib/api";
 
 /** Two lines at 375 px (e2e/layout/pain-line.layout.ts), so there is no room for one more word. */
-export const PAIN_LINE = "Ill or in pain? Your plan is no go-ahead. Chest pain, trouble breathing, racing heart: stop, get medical help, 113 if now.";
+export const PAIN_LINE = "Ill or in pain? Don't just follow the plan. Chest pain, fainting, trouble breathing: call 113. If it passed, see a doctor.";
 
 /** The fixed line about pain. No code decides if anyone is unwell: it is always above the message
  *  field in Coach, and with `sessions` it stands where one of them is a run. It can't be removed. */

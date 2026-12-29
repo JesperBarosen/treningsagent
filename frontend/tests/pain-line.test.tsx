@@ -7,10 +7,10 @@ import type { PlannedSession } from "@/lib/api";
 const session = (sport: string, state = "planned") => ({ sport, state }) as PlannedSession;
 
 describe("the fixed line about pain", () => {
-  it("says what a plan is not, and what to do about the chest, the breath and the heart", () => {
+  it("says what a plan is not, and what to do about the chest, fainting and the breath", () => {
     render(<PainLine />);
     const said = screen.getByRole("note").textContent!;
-    for (const words of [/in pain/i, /ill/i, /no go-ahead/, /chest pain/i, /trouble breathing/i, /racing heart/i, /stop/, /medical help/, /113/]) expect(said).toMatch(words);
+    for (const words of [/in pain/i, /ill/i, /don't just follow the plan/i, /chest pain/i, /fainting/i, /trouble breathing/i, /call 113/, /if it passed, see a doctor/i]) expect(said).toMatch(words);
   });
 
   it("has nothing to tap: it can't be removed", () => {
