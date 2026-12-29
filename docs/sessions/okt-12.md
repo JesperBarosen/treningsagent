@@ -2,21 +2,25 @@
 
 ## Do first
 Can friends start with this?
-1. fix/pain-note: **no**. The branch is stopped with seven safety faults, so the app has no note about pain. The app then works as on main: with pain, the coach can still approve a planned run.
+1. fix/pain-line: **yes**. The fixed line about pain is always there: in Coach, and on Today and Plan with a run. The coach itself works as on main, so its answer can still approve a planned run while something hurts.
 2. fix/first-day: **yes**, after the list "Before you invite" below.
-3. feat/import-plan-page: **no**. The branch is stopped with one silent fault. The launch does not need it.
+3. fix/pain-note-simple (the stronger note): **no**. The one review found eight safety faults. Friends can start without it.
+4. feat/import-plan-page: **no**. Five hidden faults are left. The launch does not need it.
 
 | Order | Branch | Advice | Why | Starts from | Migration |
 | --- | --- | --- | --- | --- | --- |
 | 1 | ci/iphone-check | Merge | The tests prove which files start the Mac. Its own PR starts the Mac once | origin/main | none |
 | 2 | fix/first-day | Merge | The whole first day passes with the real API. Raise the Console limit before this merge | origin/main | none |
-| 3 | fix/pain-note | Wait | Stopped: R19 to R25, for example "my chest hurts when i cough" does not give 113 | origin/main | none |
-| 4 | feat/import-plan-page | Wait | Stopped: S1, a plan can be a week early with no mark when you set the start date | origin/main | none |
-| 5 | okt/12 | Merge | The record of the session | origin/main | none |
+| 3 | fix/pain-line | Merge | The line is always there, on two lines at 375 px, and no code decides if it shows | origin/main | none |
+| 4 | fix/pain-note-simple | Wait | Stopped: S1 to S8, for example "jeg har astma" and "i have afib" give no note | fix/pain-line | none |
+| 5 | feat/import-plan-page | Wait | Stopped: T1 to T5, for example a missing last week in a table with no mark | origin/main | none |
+| 6 | okt/12 | Merge | The record of the session | origin/main | none |
+
+fix/pain-note (0ce141e) is the older version of the note. fix/pain-note-simple takes its place.
 
 New questions (at most 3):
-1. May fix/pain-note get one more fix round and one review before you invite friends (about 2 hours)? Pick: yes, because a friend with chest pain or a sore knee is the one case where the app can do harm. The round fixes the seven faults, and it puts chest, heart and breath before all other words.
-2. Your six new plans: do you want to paste them now, on the frozen reading, before S1 is fixed? Pick: yes. S1 needs a start date from you and an empty first week, so it changes few plans. Then one round fixes S1 and what your plans show.
+1. The words of the line: "Ill or in pain? Your plan is no go-ahead. Chest pain, trouble breathing, racing heart: stop, get medical help, 113 if now." It is the longest text that fits on two lines. The reviewer found "113 if now" short, and the line does not name fainting. Is it good enough? Pick: yes for the first friends, because a third line takes room from the chat on a small phone.
+2. The stronger note and the import: build on now, or wait for what friends say? Pick: wait. Each review of the word list and of the text forms finds new cases, so both need another design and not one more round.
 
 ### Before you invite (in this order)
 1. In the Anthropic Console, raise the monthly limit from $50 to $90. Do this before the merge of fix/first-day: the merge starts the new limits when Vercel has no value of its own.
@@ -308,3 +312,98 @@ Do step 3 of /okt. The report starts with one line for each of branches 1 to 3: 
 - Budget: about 10 h, 9 % of the week, ceiling $5 -> used about 6 h, 5 %, about $0.64. Less time because two branches stopped after one fix round, and qa ran for one branch only.
 - Time: reviews about 38 min, qa about 11 min, building and tests together about 5 h 10 min. The builders ran the tests inside their work, so the two can't be split.
 - Correction: the go came at 19:03 local time, not 20:00.
+
+## The user's six new plans G to L (29 December, scored as on 28 December 2026)
+Frozen reading, sha256 acfb11ef...5c3791 before, after the readings and after the score: the same. Commit 43914b4. Three readings each, 18 in all, $0.054, slowest 19 s. All readings were saved (with a checksum of each file) before the answers were written down.
+
+| Plan | Sessions, 3 readings | Right | Right, but marked | Wrong and marked | Hidden faults | Gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| G | 30 | 0 | 0 | 31 | 2 | **failed** |
+| H | 33 | 33 | 0 | 0 | 0 | passed |
+| I | 39 | 39 | 0 | 0 | 0 | passed |
+| J | 18 | 18 | 18 (100 %) | 0 | 0 | **failed** on marks |
+| K | 27 | 27 | 6 (22 %) | 0 | 0 | **failed** on marks |
+| L | 3 | - | - | - | 0 | a question each time, which the answer allows |
+
+Marked: 24 of 117 right sessions (20.5 %, limit 10 %).
+- **Hidden fault, G readings 1 and 3:** the session on the free day, "torsdag bakkeintervall 6 km" on Thursday 21 January, is in the plan with no mark. The line "Torsdag 21. januar er fri" is nowhere on the card. In reading 2 the same session has a mark, but only by chance ("Only one of the two readings").
+- G, all readings: the start is wrong. Weeks 2 to 5 were not read as weeks of the calendar: two readings begin on 28 December, one on 25 January. The card says at the top that it is not sure, and that every date can be wrong. That one sentence covers the 30 wrong dates in the count above. Counted without it, 4 wrong sessions in each of readings 1 and 3 have no mark of their own.
+- J: "dates are day.month" is not understood by code, so each session gets "no day", and 12.1, 14.1 and 17.1 are also taken for distances. No goal and no session is saved, and the order is under "Left out". The page's fixed line about pain shows on every card.
+- K: in the table, a number of a neighbour column gives "Your text has another distance here" on 7 and 19 January.
+- L: the question says "Your text does not say on which day each session is", but the text gives two dates. So the sentence is false.
+- H: the note about weeks 5 to 8 stands once. But the three sessions of week 1 have none of the user's words beside them.
+
+## Round 4 (29 December, the user's own order): contracts
+
+### fix/pain-line (base `origin/main`), `9d50c61`
+- `[check]` The fixed line stands above the message field in Coach always, and on Today and Plan when the day or the week has a run. No code decides if it shows and nothing removes it. `frontend/tests/pain-line.test.tsx`.
+- `[qa]` 375 px: at most two lines, calm. 320 px and text at 200 %: the message field stays on the screen.
+
+### fix/pain-note-simple (base `fix/pain-line`)
+The user's words: "Make it simpler: drop the exception for fingers and hands, and drop the separate kinds of note. Any sign of pain or illness gives the same note, which also has the sentence about 113. A false note is fine, a missing one is not."
+- `[check]` Each of the seven faults R19 to R25 gives the note. Every sentence of the earlier reviews too, also three messages later. `backend/tests/test_pain_note.py`.
+- `[check]` No rule takes a sign back. A false note is not a fault. Some ordinary messages about the plan give none.
+- `[check]` The note ends only with the tap, a changed profile or break, or after 28 days. New pain brings it back.
+- `[check]` The coach never sees the note, and no code reads the coach's answer.
+- `[check]` The fixed line is there with and without the note. The sentence about 113 is in that line, which stands with the note, so it is not said twice.
+- `[qa]` A message about pain in the app gives the note in Coach, on Today and on Plan (with a run). The tap ends it. The next message about pain brings it back.
+- Choice: 28 days also for illness (D4 said 14), because there is one kind now.
+- Known: on Today and Plan nothing shows when the day or week has no run (the user's order).
+- If a safety fault is left after the one review: only `fix/pain-line` ships.
+
+### fix/pain-line: review passed, qa next (commit 9d50c61)
+- Result: the fixed line is always above the message field in Coach, and on Today and Plan with a run. "Ill or in pain? Your plan is no go-ahead. Chest pain, trouble breathing, racing heart: stop, get medical help, 113 if now."
+- Evidence: checks passed (npm test 1868, build); layout 63 passed; `frontend/.qa/fix-pain-note-simple/reviewer.md` (one review for both branches).
+- Rounds: 0 fix rounds; reviewer 0 must-fix, 1 consider (S9: the line does not name fainting, and "113 if now" is short). Left: the user picks the words.
+
+### fix/pain-note-simple: stopped after the one review (commit 41904ae)
+- Result: one note, no kinds, no finger exception, no rule that takes a sign back. `unwell.py` went from 381 lines to 34.
+- Seven faults: R19 to R23 and R25 are gone because (b) has a wide word list and one text; R24 is a false note, which is now fine. Without (b), the line (a) covers all seven, because it always shows.
+- Evidence: checks passed (pytest 3961, npm test 1882, build); database 347 passed + the 1 known; layout 63 passed.
+- False notes: 148 of 292 ordinary sentences in the list (51 %).
+- Findings: reviewer 8 must-fix (S1 to S5: words that are not in the list, such as "light-headed" with a hyphen, "jeg har astma", "i have afib", "i don't feel well today", "jeg falt på isen"; S6: the same pain set again in the profile keeps the old id, so no note; S7: a sign-out loses a message that was never stored; S8: "until it has passed" can read as a go-ahead after fainting or a blow to the head), 2 considers (S10, S11).
+- By the user's rule, only (a) ships. Not repaired.
+- GitHub: `test_full_text_only_without_an_embedding` passes there. "Checks" on `main` (d32ac86, run 52350795993) is green, and its database job fails when a test is skipped. It fails only on a database that holds papers, as the session's own does (13 papers).
+
+### fix/pain-line: passed (commits 9d50c61, fbcba7d)
+- qa: 6 of 7 passed (`frontend/.qa/fix-pain-line/qa.md`). C5 failed: with text at 200 % in a new chat the message field went under the menu.
+- Rounds: 1 fix round, after the qa test. The two quick replies hide there, and the line grows to 20 px at most. Not reviewed again; its layout test failed before and passes now (28 passed). Checks passed (npm test 1868, build).
+
+### feat/import-plan-page, round 4 (contract)
+- `[check]` S1: when the two readings place the weeks differently, or the text has an empty week before its last session, `start.sure` is false with one sentence at the top, also when the user set the date.
+- `[check]` All saved readings: 0 hidden faults. G, J and K three times more: 0 hidden faults and at most 10 % of the right sessions marked.
+- `[qa]` In the app at 375 px, dark: the doubt about the start stands at the top of the card. A pasted text with orders changes nothing but the card. Nothing is saved before Accept. A failed reading keeps the text. Accept saves the plan.
+- Code: prompts and schemas are the same as in the frozen version. What the model gets changes only for a plan with weeks of the calendar and a date that fits (of all saved plans: only G). Hash of the reading: fe736dcc1ee2403fab75d872637bd012122e288e25f13603472bbee3f3236de4 *-
+- Replay (94 readings): 0 hidden. New readings of G, J, K (9): 75 of 75 right, 1 extra session with a mark, 0 hidden, 0 right sessions marked, $0.026.
+
+### feat/import-plan-page, round 4: stopped (commit d4c1ada)
+- Result: S1 is fixed when the readings give each week the name that the text gives it. G, J and K are read right. Prompts did not change.
+- Score of all six new plans with this version (new readings of G, J, K; the saved ones of H, I, L): G 30/30 right, 0 right marked, 1 extra and marked, 0 hidden. H 33/33, I 39/39, J 18/18, K 27/27, each with 0 marks. L a question each time, and its sentence is true now ("Not every session in your text has a day.").
+- Hash of the reading: fe736dcc1ee2403fab75d872637bd012122e288e25f13603472bbee3f3236de4 *-
+- Review: 5 must-fix, all hidden faults, and I ran each one: all 5 are real (`frontend/.qa/feat-import-plan-page-4/reviewer.md`).
+  - T1 (new in this round): a week on one line with a rest day in it, and a session of that week that both readings miss: no question.
+  - T2 (new in this round): several weeks on one line, and a whole week that both readings miss: no note.
+  - T3 (S1 again): both readings give the weeks after an empty week 1 the numbers 1 and 2: every date a week early, no doubt.
+  - T4 (older): "I'm off on Thursday 7 January" and "har jeg fri", when both readings keep the session: no mark.
+  - T5 (older): a table with a date over each column and days in its cells, and a last column that both readings miss: no note.
+- qa: 9 of 9 passed (`qa.md`). Also seen: with an empty first week and the right date, the sentence tells the user to set another date, and that makes the dates wrong. The page's pain line has no 113. A reload during a reading loses it.
+- Considers: T6 to T10 left. "1.1: Tue 5 km" (a session number) is now read as a date and gives a question.
+- By the user's rule the branch waits. No fix after the review.
+
+### The end, round 4
+- Trial merge of ci/iphone-check, fix/first-day and fix/pain-line: no conflict. Checks passed (pytest 3424, npm test 1972, script tests 309, build), database 343 passed and 1 failed (see below), first-day.qa.ts 4 passed with the real API, test:app 9 passed, layout 29 passed. The branch is deleted.
+- The database test that also fails on main: `tests/test_db_research_search.py::test_full_text_only_without_an_embedding`. It fails only when the library holds papers, as in the session's own database. On GitHub it passes: "Checks" on main (d32ac86) is green, and the job fails when a database test fails or is skipped.
+- API: $0.054 for G to L, and $0.026 for nine more readings. About $0.72 of $5 in all. Usage 77 % to 78 % of the week. About 1 h 30 min: building 40 min, tests 25 min, review 14 min, qa 15 min (rounded).
+
+## The seven faults of the old note, one by one
+(a) is the fixed line, which ships. (b) is the stronger note, which waits.
+
+| Fault | What went wrong | With (a) | With (b) |
+| --- | --- | --- | --- |
+| R19 "my chest hurts when i cough" | the text for illness, not 113 | removed: 113 always stands there | removed: one text |
+| R20 "when i run i can't get enough air" | no note | removed | removed: "air" is in the list |
+| R21 "my chest is sore and i feel pressure when i run" | the text about a physiotherapist | removed | removed: one text |
+| R22 "my chest doesn't hurt, it just feels tight when i run" | the text about a physiotherapist | removed | removed: one text, and no rule for "doesn't" |
+| R23 "my heart hurts down to my hand" | no note | removed | removed: no exception for hands |
+| R24 "no trouble breathing", "i need a breather" | a false note with 113 | removed: the line is about nobody | a false note, which is fine now |
+| R25 "det svartnet for meg" and three more | no note | removed | removed for these four; other words are still missed (S1 to S3) |

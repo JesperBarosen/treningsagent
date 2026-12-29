@@ -13,9 +13,10 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
 | 12.1 | The Mac test runs only when the iPhone parts change | `ci/iphone-check` | A change in a normal page starts the simulator job | Yes | No | Worked in tests. On GitHub: not proven |
-| 12.2 | A standing note while something hurts | `fix/pain-note` | Safety faults left after the last review (target 0) | no note on main | 7 | **Missed**, and stopped |
+| 12.2 | A standing note while something hurts | `fix/pain-note`, then `fix/pain-note-simple` | Safety faults left after the last review (target 0) | no note on main | 7, then 8 other ones | **Missed**, and stopped |
 | 12.3 | A friend's first day | `fix/first-day` | Screens that promise an email that a friend never gets | Yes | None | Worked. A real iPhone: not proven |
-| 12.4 | Paste a plan on a page of its own | `feat/import-plan-page` | Hidden faults in 76 paid readings (target 0), and in the last review (target 0) | 4 of 18 readings in 11.8 | 0, and 1 | **Missed**, and stopped |
+| 12.4 | Paste a plan on a page of its own | `feat/import-plan-page` | Hidden faults in the user's six new plans, 18 readings (target 0), and in the last review (target 0) | 4 of 18 readings in 11.8 | 2 of 18, then 0 after the fix, and 5 | **Missed**, and stopped |
+| 12.5 | A fixed line about pain | `fix/pain-line` | Coach, and Today and Plan with a run, say that a plan is no go-ahead with pain | No | Yes, always | Worked. Whether a friend reads it: not proven |
 | 11.1 | A test that failed at random, and two eval cases | #292 | Repeats under load that pass, of 250 | failed at 109 and at 198 | 250 | Worked |
 | 11.2 | No saved copy after a session that ends by itself | #293 | Saved pages and chats that stay behind | Yes | None | Worked |
 | 11.3 | An email when the app fails | #294 | Planted faults that give one event with no private text | nothing is told | all | Worked in tests. A real email: not proven |
@@ -84,9 +85,9 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 # Session 12 (evening of 28 December to 29 December 2026)
 
-Usage 72 % to 77 % of the week, about 6 h after the go. 2 branches passed and 2 are stopped. No migration. The API cost was about $0.64 of $5. The rule of this session was stricter than usual: one review, one fix round, one short review, and a safety fault or a hidden fault after that stops the branch.
+Usage 72 % to 78 % of the week, about 6 h after the go and 1 h 30 min more in a last round that the user asked for. 3 branches passed and 2 are stopped. No migration. The API cost was about $0.72 of $5. The rule of this session was stricter than usual: one review, one fix round, one short review, and a safety fault or a hidden fault after that stops the branch.
 
-The two branches that passed were merged together in a test: all checks pass (pytest 3424, npm test 1968, script tests 309), 343 database tests pass and one fails that also fails on `main` when the library holds papers, the whole first day passes with the real API (4), and the app build passes (9).
+The three branches that passed were merged together in a test: all checks pass (pytest 3424, npm test 1972, script tests 309), 343 database tests pass and one fails that also fails on `main` when the library holds papers (it passes on GitHub), the whole first day passes with the real API (4), and the app build passes (9).
 
 ## 12.1 The Mac test runs only when the iPhone parts change: Worked in tests
 
@@ -114,6 +115,17 @@ The two branches that passed were merged together in a test: all checks pass (py
 **Why we did it:** with pain, the coach can approve a planned run (11.7).
 
 **Why this result:** the note no longer reads the coach's answer, and that worked. But it still finds pain, chest pain and illness from the user's words, and each new set of sentences had some that the rules missed or put under the wrong kind. The worst: "my chest hurts when i cough" gives the text for illness, and not 113.
+
+**The last round** (`fix/pain-note-simple`): one note with one text, no exception and no rule that takes a word back.
+
+| Metric | First version | Simple version |
+|---|---|---|
+| Lines of rules in `unwell.py` | 381 | 34 |
+| The seven faults of the last review | 7 | 0 |
+| Ordinary sentences with a false note, of 292 | 0 | 148 |
+| Must fix from its own review | 7 | 8 |
+
+Each fault of the first version is gone, but a list of words is never complete: "jeg har astma" and "i have afib" give no note. So the safety does not rest on it, and 12.5 ships alone.
 
 ## 12.3 A friend's first day: Worked
 
@@ -148,6 +160,32 @@ The two branches that passed were merged together in a test: all checks pass (py
 **Why we did it:** the import in the chat could not be made safe (11.8), and the user wants the plan that they already follow in the app.
 
 **Why this result:** a second reading with another task finds what the first one does wrong, and the page can't save anything but the card. The fault that is left is in our own code: with a start date from the user and an empty first week, it hides that the two readings are a week apart. No plan in the tests has that form.
+
+**The user's six new plans (29 December).** The first score is on the frozen reading, the second after one fix round. No prompt changed. G, J and K were read three times more, and H, I and L were scored on the saved readings.
+
+| Plan | Frozen: right, right with a mark, hidden faults | After the fix |
+|---|---|---|
+| G | 0 of 30, 0, **2** | 30 of 30, 0, 0 (one extra session, with a mark) |
+| H | 33 of 33, 0, 0 | the same |
+| I | 39 of 39, 0, 0 | the same |
+| J | 18 of 18, 18, 0 | 18 of 18, 0, 0 |
+| K | 27 of 27, 6, 0 | 27 of 27, 0, 0 |
+| L, unclear on purpose | a question each time | the same |
+
+In all 94 saved readings no fault is hidden. But the review of the fix found five hidden faults, all shown by running them, and two of them are new: a rule for one more form of text took a mark away in another form. So the branch waits.
+
+## 12.5 A fixed line about pain: Worked
+
+| Metric | Before | After |
+|---|---|---|
+| Coach, and Today and Plan with a run, say that a plan is no go-ahead with pain, and when to get medical help | No | Yes, always |
+| Lines at 375 px (limit 2) | - | 2 |
+| Must fix from the reviewer | - | 0 |
+| Criteria that failed first in `qa` | - | 1 (text at 200 % in a new chat), fixed |
+
+**Why we did it:** code can't understand every sentence about pain (11.7, 12.2).
+
+**Why this result:** no code decides if it shows, so there is nothing to miss. The coach's own answer is the same as before. That a friend reads a line that is always there is not proven.
 
 # Session 11 (night to 28 December 2026)
 
@@ -1322,8 +1360,8 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 # Open after session 12
 
-- With pain, the coach can still approve a planned run (12.2). `fix/pain-note` holds the note, and `docs/sessions/okt-12.md` the seven faults R19 to R25 with a fix for each.
-- The import (12.4). `feat/import-plan-page` holds the page. One must fix (S1), three smaller ones (N4 to N6) and the known limits are in `docs/sessions/okt-12.md`. The user's six new plans are not read yet.
+- With pain, the coach's answer can still approve a planned run (12.2). The fixed line (12.5) says beside it that a plan is no go-ahead. `fix/pain-note-simple` holds the stronger note, and `docs/sessions/okt-12.md` its faults S1 to S8.
+- The import (12.4). `feat/import-plan-page` holds the page. Five hidden faults (T1 to T5), the smaller ones (T6 to T10, N4 to N6) and the known limits are in `docs/sessions/okt-12.md`.
 - The button for the simulator test, on GitHub (12.1).
 - The first day on a real iPhone, and what the outside companies keep (12.3).
 - With 200 % text on a small phone, "Sign in" needs a scroll (12.3).
