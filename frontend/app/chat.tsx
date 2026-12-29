@@ -1425,9 +1425,10 @@ export function Chat() {
           composer sits right on it. Opaque (#138): nothing shows through. */}
       <div
         data-testid="composer"
+        data-new-chat={(empty && !demoReplies && !keyboard.keyboardUp) || undefined}
         onFocus={keyboard.onFocus}
         onBlur={keyboard.onBlur}
-        className={`flex-none px-5 pt-1 sm:px-6 ${
+        className={`group/composer flex-none px-5 pt-1 sm:px-6 ${
           // Focused with no on-screen keyboard (e.g. a hardware one): the tab bar
           // is hidden, so keep clear of the home indicator.
           keyboard.active && !keyboard.keyboardUp ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]" : "pb-2"
@@ -1436,7 +1437,10 @@ export function Chat() {
         <PainLine />
         {/* A new chat starts from two boxes, which say what they do. */}
         {showStarters && (
-          <div role="group" aria-label="Quick replies" className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 [@container_(max-height:20rem)]:hidden">
+          <div role="group" aria-label="Quick replies" className={`mb-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 ${
+            // With very large text on a phone there is no room for them. The demo has no other way to ask, so there they scroll.
+            demoReplies ? "[@container_(max-height:20rem)]:max-h-[25cqh] [@container_(max-height:20rem)]:overflow-y-auto" : "[@container_(max-height:20rem)_and_(max-width:30rem)]:hidden"
+          }`}>
             {starters.map((q) => (
               <button
                 key={q.label}

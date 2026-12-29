@@ -263,7 +263,8 @@ are in the component's own comment.
   Only today's line is taller.
 - **The line about pain** (`pain-line.tsx`): always above the message field in Coach, and
   on Today and Plan when the day or the week has a run. Two lines at 375px in 13px, muted,
-  no icon, no button. No code decides if it shows, and nothing takes it away.
+  no icon, no button. No code decides if it shows, and nothing takes it away. In Coach
+  its text stops at 20px, so that the message field stays on the screen.
 - **A planned session's sheet** (`planned-sheet.tsx`): Start, Log this, Why this
   session and Ask the coach. A day line and Coming up open it, so a line has no
   buttons of its own.
