@@ -16,7 +16,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 12.2 | A standing note while something hurts | `fix/pain-note`, then `fix/pain-note-simple` | Safety faults left after the last review (target 0) | no note on main | 7, then 8 other ones | **Missed**, and stopped |
 | 12.3 | A friend's first day | `fix/first-day` | Screens that promise an email that a friend never gets | Yes | None | Worked. A real iPhone: not proven |
 | 12.4 | Paste a plan on a page of its own | `feat/import-plan-page` | Hidden faults in the user's six new plans, 18 readings (target 0), and in the last review (target 0) | 4 of 18 readings in 11.8 | 2 of 18, then 0 after the fix, and 5 | **Missed**, and stopped |
-| 12.5 | A fixed line about pain | `fix/pain-line` | Coach, and Today and Plan with a run, say that a plan is no go-ahead with pain | No | Yes, always | Worked. Whether a friend reads it: not proven |
+| 12.5 | A fixed line about pain | `fix/pain-line` | Coach, and Today and Plan with a run, say not to just follow the plan with pain, and when to call 113 | No | Yes, always | Worked. Whether a friend reads it: not proven |
 | 11.1 | A test that failed at random, and two eval cases | #292 | Repeats under load that pass, of 250 | failed at 109 and at 198 | 250 | Worked |
 | 11.2 | No saved copy after a session that ends by itself | #293 | Saved pages and chats that stay behind | Yes | None | Worked |
 | 11.3 | An email when the app fails | #294 | Planted faults that give one event with no private text | nothing is told | all | Worked in tests. A real email: not proven |
@@ -178,9 +178,9 @@ In all 94 saved readings no fault is hidden. But the review of the fix found fiv
 
 | Metric | Before | After |
 |---|---|---|
-| Coach, and Today and Plan with a run, say that a plan is no go-ahead with pain, and when to get medical help | No | Yes, always |
+| Coach, and Today and Plan with a run, say not to just follow the plan with pain, when to call 113 and when to see a doctor | No | Yes, always |
 | Lines at 375 px (limit 2) | - | 2 |
-| Must fix from the reviewer | - | 0 |
+| Must fix from the reviewer, first and second pass | - | 0, then 1, fixed |
 | Criteria that failed first in `qa` | - | 1 (text at 200 % in a new chat), fixed |
 
 **Why we did it:** code can't understand every sentence about pain (11.7, 12.2).
@@ -1360,8 +1360,8 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 # Open after session 12
 
-- With pain, the coach's answer can still approve a planned run (12.2). The fixed line (12.5) says beside it that a plan is no go-ahead. `fix/pain-note-simple` holds the stronger note, and `docs/sessions/okt-12.md` its faults S1 to S8.
-- The import (12.4). `feat/import-plan-page` holds the page. Five hidden faults (T1 to T5), the smaller ones (T6 to T10, N4 to N6) and the known limits are in `docs/sessions/okt-12.md`.
+- With pain, the coach's answer can still approve a planned run (12.2). The fixed line (12.5) says beside it not to just follow the plan. `fix/pain-note-simple` holds the stronger note, and `docs/sessions/okt-12.md` its faults S1 to S8 and what a new design must solve.
+- The import (12.4). `feat/import-plan-page` holds the page. Five hidden faults (T1 to T5), the smaller ones (T6 to T10, N4 to N6) the known limits and what a new design must solve are in `docs/sessions/okt-12.md`.
 - The button for the simulator test, on GitHub (12.1).
 - The first day on a real iPhone, and what the outside companies keep (12.3).
 - With 200 % text on a small phone, "Sign in" needs a scroll (12.3).

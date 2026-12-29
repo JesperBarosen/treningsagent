@@ -80,7 +80,7 @@ One line per branch of the `/okt` sessions. `python -m evals.trend` (from `backe
 | 12 | `fix/pain-note` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 | 12 | `fix/first-day` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 | 12 | `feat/import-plan-page` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
-| 12 | `fix/pain-line` | no | 0 | 1 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
+| 12 | `fix/pain-line` | no | 0 | 2 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 | 12 | `fix/pain-note-simple` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 | 12 | `okt/12` | no | 0 | 0 | not recorded | not recorded | not recorded | not recorded | 0 | not recorded | not recorded |
 

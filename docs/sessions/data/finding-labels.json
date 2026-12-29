@@ -449,5 +449,9 @@
   "12-a9d7c9e.1-T9": {"type":"correctness","note":"A plan that gives its start is never sure when its weeks fit the calendar","fixed":null,"real":null,"proof":null,"faulty":"d4c1ada"},
   "12-a9d7c9e.1-T10": {"type":"correctness","note":"A slow search on one very long line, and two old comments","fixed":null,"real":null,"proof":null,"faulty":"d4c1ada"},
   "12-a91cdf5.1-C5": {"type":"design","note":"With text at 200 % in a new chat the message field goes under the menu","fixed":true,"real":true,"proof":"fix commit fbcba7d and its layout test","faulty":"9d50c61"},
-  "12-a8f6438.1-A1": {"type":"correctness","note":"With an empty first week and the right date, the sentence tells the user to set a date that makes the plan wrong","fixed":null,"real":null,"proof":null,"faulty":"d4c1ada"}
+  "12-a8f6438.1-A1": {"type":"correctness","note":"With an empty first week and the right date, the sentence tells the user to set a date that makes the plan wrong","fixed":null,"real":null,"proof":null,"faulty":"d4c1ada"},
+  "12-aff8356.1-U1": {"type":"design","note":"The repair for very large text also hides the only questions of the demo","fixed":true,"real":true,"proof":"fix commit d329509","faulty":"fbcba7d"},
+  "12-aff8356.1-U2": {"type":"design","note":"The two quick replies of a new chat are hidden on a phone held sideways","fixed":true,"real":true,"proof":"fix commit d329509","faulty":"fbcba7d"},
+  "12-aff8356.1-U3": {"type":"design","note":"The size limit of the line also holds on pages that scroll","fixed":true,"real":true,"proof":"fix commit d329509","faulty":"fbcba7d"},
+  "12-aff8356.1-U4": {"type":"design","note":"With very large text on the smallest phone the number to call is below the cut","fixed":true,"real":true,"proof":"fix commit d329509","faulty":"fbcba7d"}
 }

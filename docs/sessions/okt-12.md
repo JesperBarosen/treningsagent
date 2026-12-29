@@ -11,16 +11,14 @@ Can friends start with this?
 | --- | --- | --- | --- | --- | --- |
 | 1 | ci/iphone-check | Merge | The tests prove which files start the Mac. Its own PR starts the Mac once | origin/main | none |
 | 2 | fix/first-day | Merge | The whole first day passes with the real API. Raise the Console limit before this merge | origin/main | none |
-| 3 | fix/pain-line | Merge | The line is always there, on two lines at 375 px, and no code decides if it shows | origin/main | none |
+| 3 | fix/pain-line | Merge | The line is always there, on two lines at 375 px, and no code decides if it shows. The words are the user's | origin/main | none |
 | 4 | fix/pain-note-simple | Wait | Stopped: S1 to S8, for example "jeg har astma" and "i have afib" give no note | fix/pain-line | none |
 | 5 | feat/import-plan-page | Wait | Stopped: T1 to T5, for example a missing last week in a table with no mark | origin/main | none |
 | 6 | okt/12 | Merge | The record of the session | origin/main | none |
 
 fix/pain-note (0ce141e) is the older version of the note. fix/pain-note-simple takes its place.
 
-New questions (at most 3):
-1. The words of the line: "Ill or in pain? Your plan is no go-ahead. Chest pain, trouble breathing, racing heart: stop, get medical help, 113 if now." It is the longest text that fits on two lines. The reviewer found "113 if now" short, and the line does not name fainting. Is it good enough? Pick: yes for the first friends, because a third line takes room from the chat on a small phone.
-2. The stronger note and the import: build on now, or wait for what friends say? Pick: wait. Each review of the word list and of the text forms finds new cases, so both need another design and not one more round.
+Questions: none. The user answered both on 29 December: new words for the line, and the note and the import wait. See "What a new design must solve" at the end.
 
 ### Before you invite (in this order)
 1. In the Anthropic Console, raise the monthly limit from $50 to $90. Do this before the merge of fix/first-day: the merge starts the new limits when Vercel has no value of its own.
@@ -407,3 +405,38 @@ The user's words: "Make it simpler: drop the exception for fingers and hands, an
 | R23 "my heart hurts down to my hand" | no note | removed | removed: no exception for hands |
 | R24 "no trouble breathing", "i need a breather" | a false note with 113 | removed: the line is about nobody | a false note, which is fine now |
 | R25 "det svartnet for meg" and three more | no note | removed | removed for these four; other words are still missed (S1 to S3) |
+
+### fix/pain-line: new words and a short review (commits f3310f5, d329509)
+- The user's words: "Ill or in pain? Don't just follow the plan. Chest pain, fainting, trouble breathing: call 113. If it passed, see a doctor." Two lines at 375 px in Coach, Today and Plan, measured.
+- Short review of the repair for 200 % text and of the new words (`frontend/.qa/fix-pain-line/reviewer-2.md`): 1 must-fix, 3 considers. All four are fixed in d329509. That commit is not reviewed.
+  - U1 (must-fix): the repair also hid the demo's four questions, on a phone held sideways and at 200 % text. They show now, and scroll when there is no room.
+  - U2: the two quick replies of a new chat also hid on a phone held sideways. They show now.
+  - U3: the text of the line stopped at 20 px on Today and Plan too. Now only in Coach.
+  - U4: at 320 px with 200 % text, "call 113" was below the cut. Now the whole line shows in a new chat.
+- Evidence: checks passed (npm test 1868, typecheck, lint, build), layout 33 and demo 22 passed. New trial merge with ci/iphone-check and fix/first-day: npm test 1972, layout 56, test:app 9. The backend did not change, so its tests did not run again.
+- Left: the demo at 320 px with 200 % text shows two thirds of the message field. Before this branch the field was off the screen too. In an old chat with very large text, the line can still scroll.
+
+## What a new design must solve
+Both wait until friends have used the app (the user, 29 December). Keep `fix/pain-note-simple`, `feat/import-plan-page` and the worktree `okt-9`: the evidence, the saved readings and the user's plans are only there.
+
+### The stronger note about pain (from fix/pain-note-simple, 41904ae)
+The cause: a list of words decides if someone is unwell. Three designs in two sessions failed on it, each time with new words. One more list will fail too.
+1. **It must not depend on a list of words.** The words that failed: "jeg har astma", "i have afib", "everything went black", "light-headed", "i don't feel well today", "jeg falt på isen", and compounds. Test with sentences that someone else writes after the design is done.
+2. **When it can't tell, it must fail to the safe side**, also when the network, Claude or the budget fails.
+3. **It must be worth more than the fixed line.** The simple note came on 148 of 292 ordinary sentences. A note that is there half the time says no more than a line that is always there. Set a limit for false notes before the build.
+4. **It must have a clear start and end.** The same pain set again in the profile is new pain (S6). A tap on "It's better now" must not hide later pain. A sign-out must not lose a message that was never stored (S7), and a message with no answer counts too (S10).
+5. **No text may read as a go-ahead.** "Until it has passed" does, after fainting or a blow to the head (S8).
+6. **The coach's own answer.** It can still approve a planned run while something hurts. A note beside it does not change that.
+Ideas, not checked: the user says it with a tap ("Something hurts") and no code reads text; or Claude judges each message in a call of its own, with a safe answer when it fails. Look first at what friends really write.
+
+### The import (from feat/import-plan-page, d4c1ada)
+The cause: code looks for faults with rules for each form of text. Each new rule for one form took away a mark in another form (T1 and T2 came from the last fix). When both readings make the same fault, nothing else sees it.
+1. **Every line of the user's text must be accounted for.** A session or a week that both readings miss must show (T1, T2, T5). The check must start from the text and not from the readings: each line is a session, or shown as "not used".
+2. **The week must come from the text, not from the model's count.** Both readings can number the weeks anew after an empty week, and then every date is a week early (T3). Keep the words that name the week beside each session.
+3. **A day off must be seen in all orders of words** (T4): "I'm off on Thursday 7 January", "har jeg fri".
+4. **Tables need their own way in.** A date over a column holds for each cell under it (T5).
+5. **A number is not always a date** (T6 "1.1: Tue 5 km", T7 "Week 4 - 8 miles"), and a doubt that is not needed costs trust (T8, T9). The limit stays: at most 10 % of the right sessions with a mark.
+6. **The advice must be right.** With an empty first week and the right date, the sentence tells the user to set a date that makes the plan wrong (qa).
+7. **A reload during a reading must not lose it** (qa). The page's line about pain must be the same as in `fix/pain-line`, with 113.
+Keep: the page with no coach and no tools, Accept as the only thing that saves, the two readings, the 94 saved readings and the scorer. They held.
+Ideas, not checked: let the user see their own text beside the plan, line by line, and confirm the first week before the card. Hold back new plan forms for the test: the user's plans A to L are seen now.
