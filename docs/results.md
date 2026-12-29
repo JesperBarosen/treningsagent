@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 28 December 2026, after session 11. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, #292 to #297 are merged, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped and have no PR.*
+*Updated 29 December 2026, after session 12. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, #292 to #297 are merged, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped and have no PR. The session 12 branches have no PR yet, and `fix/pain-note` and `feat/import-plan-page` are stopped.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,6 +12,10 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
+| 12.1 | The Mac test runs only when the iPhone parts change | `ci/iphone-check` | A change in a normal page starts the simulator job | Yes | No | Worked in tests. On GitHub: not proven |
+| 12.2 | A standing note while something hurts | `fix/pain-note` | Safety faults left after the last review (target 0) | no note on main | 7 | **Missed**, and stopped |
+| 12.3 | A friend's first day | `fix/first-day` | Screens that promise an email that a friend never gets | Yes | None | Worked. A real iPhone: not proven |
+| 12.4 | Paste a plan on a page of its own | `feat/import-plan-page` | Hidden faults in 76 paid readings (target 0), and in the last review (target 0) | 4 of 18 readings in 11.8 | 0, and 1 | **Missed**, and stopped |
 | 11.1 | A test that failed at random, and two eval cases | #292 | Repeats under load that pass, of 250 | failed at 109 and at 198 | 250 | Worked |
 | 11.2 | No saved copy after a session that ends by itself | #293 | Saved pages and chats that stay behind | Yes | None | Worked |
 | 11.3 | An email when the app fails | #294 | Planted faults that give one event with no private text | nothing is told | all | Worked in tests. A real email: not proven |
@@ -77,6 +81,73 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 1.2 | Save button in reach | #244 | "Save changes" sticks in the edit sheet | No | Yes | Worked, with cost |
 
 ---
+
+# Session 12 (evening of 28 December to 29 December 2026)
+
+Usage 72 % to 77 % of the week, about 5 h 20 min after the go. 2 branches passed and 2 are stopped. No migration. The API cost was about $0.64 of $5. The rule of this session was stricter than usual: one review, one fix round, one short review, and a safety fault or a hidden fault after that stops the branch.
+
+The two branches that passed were merged together in a test: all checks pass (pytest 3424, npm test 1968, script tests 309), 343 database tests pass and one fails that also fails on `main` when the library holds papers, the whole first day passes with the real API (4), and the app build passes (9).
+
+## 12.1 The Mac test runs only when the iPhone parts change: Worked in tests
+
+| Metric | Before | After |
+|---|---|---|
+| A change in a normal page or component starts the simulator job | Yes | No |
+| A change in an iPhone part starts it | Yes | Yes |
+| Must fix from the reviewer | - | 2, both fixed |
+
+**Why we did it:** the job takes about 25 minutes, and GitHub often has no free Mac.
+
+**Why this result:** a test reads the list of paths, so a new iPhone file that is not on the list fails it. The button to start the job by hand works only after the merge, so nobody has tried it.
+
+## 12.2 A standing note while something hurts: Missed
+
+**What changed:** nothing in the app. The branch is stopped.
+
+| Metric | Before | After |
+|---|---|---|
+| Must fix, first review | - | 18, all fixed |
+| Must fix, second review | - | 7, not fixed |
+| Sentences written after the rules that gave no note | - | 11 of 92, then 9 of 89 (then fixed) |
+| Database trips for the Plan request | 3 | 4 |
+
+**Why we did it:** with pain, the coach can approve a planned run (11.7).
+
+**Why this result:** the note no longer reads the coach's answer, and that worked. But it still finds pain, chest pain and illness from the user's words, and each new set of sentences had some that the rules missed or put under the wrong kind. The worst: "my chest hurts when i cough" gives the text for illness, and not 113.
+
+## 12.3 A friend's first day: Worked
+
+| Metric | Before | After |
+|---|---|---|
+| A screen says that an email is on its way when a friend gets none | Yes | None |
+| The app says what goes to Claude before the first message | No | Yes, and also at `/privacy` without a sign-in |
+| Tokens for each user in a day (about 14,100 for an average turn) | 50,000: 3 to 4 turns | 300,000: about 21 turns |
+| Criteria that failed first | - | 1 (F6), fixed |
+
+**Why we did it:** friends start after this session, and Supabase's own email reaches only the user's own team.
+
+**Why this result:** a test walks the whole day with the real API and an empty account. The first tap on a quick reply already worked in a touch browser. What the outside companies keep is their own statement, and code can't prove it.
+
+## 12.4 Paste a plan on a page of its own: Missed
+
+**What changed:** nothing in the app. The branch is stopped.
+
+| Plans, new paid readings | Sessions right | Hidden faults | Right sessions with a mark |
+|---|---|---|---|
+| 22 plans in the repo, once | 488 of 489 | 0 | 4.1 % (clear plans 1.6 %, limit 10 %) |
+| 11 held-back plans, three times | 402 of 402 | 0 | 8.3 % in eight of them, 4.4 % in three |
+| The user's plans A to E, three times | 206 of 207 | 0 | 1.0 % |
+| The user's plan F, three times | a question each time | 0 | - |
+| The user's real plan, three times | 44 of 45 | 0 | 15.9 % |
+
+| Metric | Before | After |
+|---|---|---|
+| The 14 faults that no code found in session 11, found by the second reading | 0 (3 when the same request ran twice) | 14 |
+| Must fix from the reviewer, first and second pass | - | 9, then 1 |
+
+**Why we did it:** the import in the chat could not be made safe (11.8), and the user wants the plan that they already follow in the app.
+
+**Why this result:** a second reading with another task finds what the first one does wrong, and the page can't save anything but the card. The fault that is left is in our own code: with a start date from the user and an empty first week, it hides that the two readings are a week apart. No plan in the tests has that form.
 
 # Session 11 (night to 28 December 2026)
 
@@ -1212,6 +1283,8 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 | Problem | Why | Next step |
 |---|---|---|
+| The note about pain has a new design, and the review still found sentences that it reads wrong (12.2) | It does not read the answer any more, but it still sorts the user's words into pain, chest, illness and heart | Fix the seven, and let one text cover all doubt. Or let the user tell: a question in the app with fixed choices |
+| 76 readings with no hidden fault, and the review found one by thinking (12.4) | No test plan has an empty first week together with a start date from the user | Make test plans from a list of forms (start, gaps, tables, languages) and combine them, instead of one plan for each idea |
 | Five reviews of one rule, and each found a new kind of sentence (11.7) | Words can't say for sure what an answer is about, and each fix knows only the sentences it has seen | Take the simple rule that shows too often. Stop after the second review that finds a new class |
 | My own plans passed, and three of the user's six failed (11.8) | I wrote the test plans, so they had the forms that I had thought of | Let someone else write the test plans, before the build |
 | The same plan gave another result in the next reading (11.8) | The model varies, and one reading does not show it | Read twice and mark each difference, in the next session |
@@ -1246,6 +1319,14 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 | Half a rule lost (2.3) | The text moved without a check rule by rule | Compare rule by rule when rules move |
 | Session 2 needed five log lines | Network faults stopped eval runs, and a branch was left half done | Done: retry and `--resume` in the eval runner |
 | Session 1's button was not in the app (1.2) | The branch had no PR | Done: merged as #244 |
+
+# Open after session 12
+
+- With pain, the coach can still approve a planned run (12.2). `fix/pain-note` holds the note, and `docs/sessions/okt-12.md` the seven faults R19 to R25 with a fix for each.
+- The import (12.4). `feat/import-plan-page` holds the page. One must fix (S1), three smaller ones (N4 to N6) and the known limits are in `docs/sessions/okt-12.md`. The user's six new plans are not read yet.
+- The button for the simulator test, on GitHub (12.1).
+- The first day on a real iPhone, and what the outside companies keep (12.3).
+- With 200 % text on a small phone, "Sign in" needs a scroll (12.3).
 
 # Still open
 
