@@ -75,6 +75,14 @@ describe("the workflows of the iPhone app", () => {
     for (const p of paths("ios-simulator")) expect(existsSync(path.join(__dirname, "../..", p.replace("/**", ""))), p).toBe(true);
   });
 
+  it("only the two tests that take pictures get a second try, never the sign-in tests", () => {
+    const runs = read("../.github/workflows/ios-simulator.yml").split("\n").filter((l) => /^ +run \w+ /.test(l));
+    const names = (lines: string[]) => lines.flatMap((l) => [...l.matchAll(/AppUITests\/(test\w+)/g)].map((m) => m[1])).sort();
+    const again = runs.filter((l) => l.includes("again") || l.includes("-retry-tests-on-failure"));
+    expect(names(again)).toEqual(["testSignInPageAndDemoInTheDark", "testSignInPageAndDemoInTheLight"]);
+    expect(names(runs.filter((l) => !again.includes(l)))).toEqual(["testANewInstallStartsSignedOut", "testSignInSurvivesARestart"]);
+  });
+
   it("every file that uses a plugin of the app is on the list", () => {
     const all = ["app", "components", "lib"].flatMap((d) => readdirSync(path.join(__dirname, "..", d), { recursive: true, encoding: "utf8" }).map((f) => `${d}/${f.replaceAll("\\", "/")}`));
     const plugins = all.filter((f) => /\.tsx?$/.test(f) && /@capacitor\/|@aparajita\//.test(read(f)));

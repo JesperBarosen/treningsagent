@@ -100,7 +100,12 @@ jobs:
             xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$PHONE" \
               -derivedDataPath "$RUNNER_TEMP/build" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/$1.xcresult" "${@:2}" | tail -60
           }
-          run first -only-testing:AppUITests/AppUITests/testSignInPageAndDemoInTheLight -only-testing:AppUITests/AppUITests/testSignInSurvivesARestart
+          # The two tests that take pictures get one more try: a slow simulator sometimes can't close the app,
+          # and that says nothing about the app. The sign-in tests must pass the first time, because a
+          # sign-in that is lost now and then is the fault they look for.
+          again=(-retry-tests-on-failure -test-iterations 2)
+          run light "${again[@]}" -only-testing:AppUITests/AppUITests/testSignInPageAndDemoInTheLight
+          run first -only-testing:AppUITests/AppUITests/testSignInSurvivesARestart
           xcrun simctl uninstall "$PHONE" "$APP_ID"
           run second -only-testing:AppUITests/AppUITests/testANewInstallStartsSignedOut
           start light
@@ -109,7 +114,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :UIUserInterfaceStyle string Dark" "$app/Info.plist"
           codesign -f -s - --preserve-metadata=entitlements,identifier "$app"
           xcrun simctl uninstall "$PHONE" "$APP_ID"
-          run third -only-testing:AppUITests/AppUITests/testSignInPageAndDemoInTheDark
+          run third "${again[@]}" -only-testing:AppUITests/AppUITests/testSignInPageAndDemoInTheDark
           start dark
       - name: Keep the phone's log
         if: failure()
@@ -119,7 +124,7 @@ jobs:
       - name: Take the screenshots out of the results
         if: always()
         run: |
-          for r in first second third; do
+          for r in light first second third; do
             [ -d "$RUNNER_TEMP/$r.xcresult" ] && xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$r.xcresult" --output-path "$RUNNER_TEMP/shots/$r" || true
           done
       - uses: actions/upload-artifact@v4
