@@ -100,13 +100,29 @@ jobs:
             xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$PHONE" \
               -derivedDataPath "$RUNNER_TEMP/build" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/$1.xcresult" "${@:2}" | tail -60
           }
+          # A phone that was just restarted and has started an app. A simulator that has run for a while is sometimes too
+          # slow to start any app ("does not have a process ID"), and then the test ends before the sign-in page.
+          fresh() {
+            for i in 1 2 3; do
+              xcrun simctl shutdown "$PHONE" || true
+              xcrun simctl bootstatus "$PHONE" -b
+              if perl -e 'alarm 90; exec @ARGV' xcrun simctl launch "$PHONE" com.apple.Preferences; then
+                xcrun simctl terminate "$PHONE" com.apple.Preferences || true
+                return 0
+              fi
+              echo "The simulator could not start an app, try $i"
+            done
+            return 1
+          }
           # The two tests that take pictures get one more try: a slow simulator sometimes can't close the app,
           # and that says nothing about the app. The sign-in tests must pass the first time, because a
           # sign-in that is lost now and then is the fault they look for.
           again=(-retry-tests-on-failure -test-iterations 2)
           run light "${again[@]}" -only-testing:AppUITests/AppUITests/testSignInPageAndDemoInTheLight
+          fresh
           run first -only-testing:AppUITests/AppUITests/testSignInSurvivesARestart
           xcrun simctl uninstall "$PHONE" "$APP_ID"
+          fresh
           run second -only-testing:AppUITests/AppUITests/testANewInstallStartsSignedOut
           start light
           # This simulator stays light, whatever "simctl ui appearance" says, so the test build itself asks for dark.

@@ -83,6 +83,15 @@ describe("the workflows of the iPhone app", () => {
     expect(names(runs.filter((l) => !again.includes(l)))).toEqual(["testANewInstallStartsSignedOut", "testSignInSurvivesARestart"]);
   });
 
+  it("each sign-in test gets a phone that was just restarted, and starts the app itself for the first time", () => {
+    const steps = read("../.github/workflows/ios-simulator.yml").split("\n").map((l) => l.trim());
+    for (const name of ["testSignInSurvivesARestart", "testANewInstallStartsSignedOut"]) {
+      expect(steps[steps.findIndex((l) => l.startsWith("run ") && l.endsWith(name)) - 1], name).toBe("fresh");
+    }
+    const fresh = steps.slice(steps.indexOf("fresh() {"), steps.indexOf("return 1"));
+    expect(fresh.join("\n")).not.toContain("APP_ID"); // a crash of our app at its start must fail the test, not the restart
+  });
+
   it("every file that uses a plugin of the app is on the list", () => {
     const all = ["app", "components", "lib"].flatMap((d) => readdirSync(path.join(__dirname, "..", d), { recursive: true, encoding: "utf8" }).map((f) => `${d}/${f.replaceAll("\\", "/")}`));
     const plugins = all.filter((f) => /\.tsx?$/.test(f) && /@capacitor\/|@aparajita\//.test(read(f)));
