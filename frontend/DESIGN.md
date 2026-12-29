@@ -261,6 +261,9 @@ are in the component's own comment.
   (`line-section.tsx`: label left of short content, above wide content) and **day
   line** (`day-line.tsx`). A day without a session is a line too, and says "Rest".
   Only today's line is taller.
+- **The line about pain** (`pain-line.tsx`): always above the message field in Coach, and
+  on Today and Plan when the day or the week has a run. Two lines at 375px in 13px, muted,
+  no icon, no button. No code decides if it shows, and nothing takes it away.
 - **A planned session's sheet** (`planned-sheet.tsx`): Start, Log this, Why this
   session and Ask the coach. A day line and Coming up open it, so a line has no
   buttons of its own.

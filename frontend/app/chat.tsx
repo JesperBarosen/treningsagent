@@ -6,6 +6,7 @@ import { isDemo } from "@/lib/demo/mode";
 import { DemoAnswerNote, DemoSteps, useDemoReplies } from "@/components/demo/demo-chat";
 import { HistoryIcon, InfoIcon, PencilIcon, SendIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
+import { PainLine } from "@/components/pain-line";
 import { LoggedSessionCard } from "@/components/session-card";
 import type { LinkChange } from "@/components/plan-link-notice";
 import { ConfirmDelete } from "@/components/confirm-delete";
@@ -1432,6 +1433,7 @@ export function Chat() {
           keyboard.active && !keyboard.keyboardUp ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]" : "pb-2"
         }`}
       >
+        <PainLine />
         {/* A new chat starts from two boxes, which say what they do. */}
         {showStarters && (
           <div role="group" aria-label="Quick replies" className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">

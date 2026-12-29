@@ -13,6 +13,7 @@ import { LineSection } from "@/components/line-section";
 import { LongText } from "@/components/long-text";
 import { Logo } from "@/components/logo";
 import { PageHeader } from "@/components/page-header";
+import { PainLine } from "@/components/pain-line";
 import { PlannedSheet } from "@/components/planned-sheet";
 import { ProfileStep } from "@/components/profile-step";
 import { SavedNote } from "@/components/saved-note";
@@ -258,6 +259,7 @@ export function TodayView() {
       <PageHeader title={titleOf(hero, today)} actions={avatar} />
       <SavedNote age={age} />
       <Lead hero={hero} today={today} goalDays={goalLeads ? goalDays : null} next={next[0] ?? null} />
+      <PainLine sessions={plan?.sessions.filter((s) => s.date === today) ?? []} />
       {hero.kind === "session" && (
         <div>
           <div className="flex gap-3">
