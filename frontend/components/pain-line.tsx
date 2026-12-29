@@ -8,9 +8,9 @@ export const PAIN_LINE = "Ill or in pain? Your plan is no go-ahead. Chest pain, 
 export function PainLine({ sessions }: { sessions?: PlannedSession[] }) {
   if (sessions && !sessions.some((s) => s.sport === "running")) return null;
   return (
-    // 8 px wider than its column: a phone that draws the letters wider still has two lines. In Coach it never
-    // takes the message field off the screen, also with very large text: it scrolls then.
-    <p role="note" className={`-mr-2 text-[0.8125rem] leading-5 text-ink-muted ${sessions ? "" : "mb-2 max-h-[max(15cqh,calc(100cqh-14rem))] overflow-y-auto overscroll-contain"}`}>
+    // 8 px wider than its column: a phone that draws the letters wider still has two lines. With very large
+    // text it grows to 20 px, so that all of it stands above the message field in Coach (at 320 px it scrolls).
+    <p role="note" className={`-mr-2 text-[min(0.8125rem,20px)] leading-[1.54] text-ink-muted ${sessions ? "" : "mb-2 max-h-[max(15cqh,calc(100cqh-14rem))] overflow-y-auto overscroll-contain"}`}>
       {PAIN_LINE}
     </p>
   );

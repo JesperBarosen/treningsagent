@@ -1436,7 +1436,7 @@ export function Chat() {
         <PainLine />
         {/* A new chat starts from two boxes, which say what they do. */}
         {showStarters && (
-          <div role="group" aria-label="Quick replies" className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">
+          <div role="group" aria-label="Quick replies" className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 [@container_(max-height:20rem)]:hidden">
             {starters.map((q) => (
               <button
                 key={q.label}
