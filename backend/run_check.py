@@ -330,14 +330,38 @@ def too_long(reply: str, store, today: date, drafted: bool = False) -> list[dict
     return list(out.values())
 
 
+# "Two of 5 km and one of 5 to 6 km", after a sentence that is about runs.
+_RUNS_SHORT = re.compile(rf"\b(?P<n>{'|'.join(_EN)}|[1-5]) (?:of|at) (?:(?:about|around|up to|roughly) )?(?P<km>{_NUMBER})(?: ?(?:-|–|to) ?(?P<to>{_NUMBER}))? ?km", re.I)
+
+
+def _counted(text: str) -> list[tuple[int, float]]:
+    """The runs that the text counts: [(how many, km each)]. Nothing when it is no advice, or names a sum."""
+    if _NO_ADVICE.search(text) or _PAST.search(text) or _SUM.search(text):
+        return []
+    found = [(_COUNT[(m["n"] or m["no"]).lower()], _num(m["to"] or m["km"])) for m in _RUNS.finditer(text)]
+    return found or ([(_COUNT[m["n"].lower()], _num(m["to"] or m["km"])) for m in _RUNS_SHORT.finditer(text)])
+
+
 def too_many(reply: str, store, today: date) -> dict | None:
-    """Runs counted without days ("two easy runs of 5 km plus one of 6 km") that are more than next week holds."""
-    for sentence in re.split(r"(?<=[.!?;:])\s+|\n+|,? \b(?:or|eller)\b ", reply.replace("’", "'").replace("*", "")):
-        runs = [(_COUNT[(m["n"] or m["no"]).lower()], _num(m["to"] or m["km"])) for m in _RUNS.finditer(sentence)]
-        if runs and sum(n for n, _ in runs) > 1 and not _NO_ADVICE.search(sentence) and not _PAST.search(sentence) and not _SUM.search(sentence):
-            room, km = plans.run_room(store, today), sum(n * km for n, km in runs)
+    """Runs counted without days ("two easy runs of 5 km plus one of 6 km") that are more than next week holds, in one sentence or
+    in the lines of one list."""
+    plain = reply.replace("’", "'").replace("*", "")
+    room = None
+    texts = [(s, _counted(s)) for s in re.split(r"(?<=[.!?;:])\s+|\n+|,? \b(?:or|eller)\b ", plain)]
+    for block in re.findall(r"(?:^[ \t]*(?:[-•]|\d+[.)])[^\n]*(?:\n|$))+", plain, re.M):
+        lines = [(line, _counted(line)) for line in block.split("\n") if not _DAY.search(line) and not _OR.search(_EITHER_NUMBER.sub("", line))]
+        lines = [(line, runs) for line, runs in lines if runs]
+        if len(lines) > 1:
+            texts.append((" ".join(line.strip() for line, _ in lines), [r for _, runs in lines for r in runs]))
+            room = room or plans.run_room(store, today)
+            # Two lines that each fill most of a week are two choices: "two runs of 7 km", "three runs of 5 km".
+            if room and room["week"] and max(sum(n * km for n, km in runs) for _, runs in lines) > 0.6 * room["week"]:
+                texts.pop()
+    for said, runs in texts:
+        if sum(n for n, _ in runs) > 1:
+            room, km = room or plans.run_room(store, today), sum(n * km for n, km in runs)
             if room and room["week"] and km > room["week"] + SPARE:
-                return {"km": round(km, 1), "week": room["week"], "said": sentence.strip()}
+                return {"km": round(km, 1), "week": room["week"], "said": said.strip()}
     return None
 
 

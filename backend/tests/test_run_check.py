@@ -395,6 +395,22 @@ def test_the_context_gives_the_number_for_the_day_after_a_hard_run():
     assert "day after a hard run (hills, intervals, tempo): at most 8.0 km" in plans.run_room_context(with_runs(OLD_SHOES, WEDNESDAY), WEDNESDAY)
 
 
+@pytest.mark.parametrize("reply, km", [
+    ("For example:\n- One usual run of about 8 km (46 min) at an easy effort.\n- Two easy runs of about 3 to 4 km each.", 16),
+    ("- **Example:** three runs of about 5 km each, or two of 5 km and one of 5 to 6 km, with a rest day between them.", 16),
+    ("Two ways:\n- Two runs of 7 km.\n- Three runs of 5 km.", None), ("- One run of 8 km.\n- Two runs of 3 km each.", None),
+    ("- One run of 8 km.\n- Or two runs of 7 km each.", None)])
+def test_runs_in_the_lines_of_a_list_are_added_up(reply, km):
+    store = with_runs(OLD_EXAM, WEDNESDAY)
+    found = run_check.too_many(reply, store, WEDNESDAY)
+    assert (found and found["km"]) == km
+
+
+def test_the_context_gives_the_length_for_two_and_for_three_runs():
+    text = plans.run_room_context(with_runs(OLD_EXAM, WEDNESDAY), WEDNESDAY)
+    assert "at most 15.4 km, so 2 runs of at most 7.7 km, or 3 of at most 5.1 km" in text
+
+
 def test_a_run_on_one_of_two_days_must_fit_on_top_of_the_week():
     store = with_runs(OLD_EXAM, WEDNESDAY)
     week = "Next week:\n- Monday: an easy 8 km, about 46 minutes, your usual run.\n- Wednesday: an easy 4 to 5 km, about 25 to 30 minutes.\n- Saturday or Sunday: an easy {} km."
