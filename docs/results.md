@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 29 December 2026, after session 12. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, #292 to #297 are merged, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped and have no PR. The session 12 branches have no PR yet, and `fix/pain-note` and `feat/import-plan-page` are stopped.*
+*Updated 30 December 2026, after session 12. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, #292 to #297 are merged, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped and have no PR. From session 12, #299 to #301 are merged, and `fix/pain-note`, `fix/pain-note-simple` and `feat/import-plan-page` are stopped and have no PR.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,11 +12,11 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
-| 12.1 | The Mac test runs only when the iPhone parts change | `ci/iphone-check` | A change in a normal page starts the simulator job | Yes | No | Worked in tests. On GitHub: not proven |
+| 12.1 | The Mac test runs only when the iPhone parts change | #299 | A change in a normal page starts the simulator job | Yes | No | Worked. On GitHub it started for #300 and not for #301 |
 | 12.2 | A standing note while something hurts | `fix/pain-note`, then `fix/pain-note-simple` | Safety faults left after the last review (target 0) | no note on main | 7, then 8 other ones | **Missed**, and stopped |
-| 12.3 | A friend's first day | `fix/first-day` | Screens that promise an email that a friend never gets | Yes | None | Worked. A real iPhone: not proven |
+| 12.3 | A friend's first day | #300 | Screens that promise an email that a friend never gets | Yes | None | Worked. A real iPhone: not proven |
 | 12.4 | Paste a plan on a page of its own | `feat/import-plan-page` | Hidden faults in the user's six new plans, 18 readings (target 0), and in the last review (target 0) | 4 of 18 readings in 11.8 | 2 of 18, then 0 after the fix, and 5 | **Missed**, and stopped |
-| 12.5 | A fixed line about pain | `fix/pain-line` | Coach, and Today and Plan with a run, say not to just follow the plan with pain, and when to call 113 | No | Yes, always | Worked. Whether a friend reads it: not proven |
+| 12.5 | A fixed line about pain | #301 | Coach, and Today and Plan with a run, say not to just follow the plan with pain, and when to call 113 | No | Yes, always | Worked. Whether a friend reads it: not proven |
 | 11.1 | A test that failed at random, and two eval cases | #292 | Repeats under load that pass, of 250 | failed at 109 and at 198 | 250 | Worked |
 | 11.2 | No saved copy after a session that ends by itself | #293 | Saved pages and chats that stay behind | Yes | None | Worked |
 | 11.3 | An email when the app fails | #294 | Planted faults that give one event with no private text | nothing is told | all | Worked in tests. A real email: not proven |
@@ -85,7 +85,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 # Session 12 (evening of 28 December to 29 December 2026)
 
-Usage 72 % to 78 % of the week, about 6 h after the go and 1 h 30 min more in a last round that the user asked for. 3 branches passed and 2 are stopped. No migration. The API cost was about $0.72 of $5. The rule of this session was stricter than usual: one review, one fix round, one short review, and a safety fault or a hidden fault after that stops the branch.
+Usage 72 % to 78 % of the week, about 6 h after the go and 1 h 30 min more in a last round that the user asked for. 3 branches passed and 2 are stopped. The three are merged (#299 to #301, 29 and 30 December). No migration. The API cost was about $0.72 of $5. The rule of this session was stricter than usual: one review, one fix round, one short review, and a safety fault or a hidden fault after that stops the branch.
 
 The three branches that passed were merged together in a test: all checks pass (pytest 3424, npm test 1972, script tests 309), 343 database tests pass and one fails that also fails on `main` when the library holds papers (it passes on GitHub), the whole first day passes with the real API (4), and the app build passes (9).
 
@@ -1371,8 +1371,8 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 ## A friend meets this in week one
 
 - With pain, the coach can still approve a planned run of its own plan (11.7). It must be fixed before friends use the app. Why: a new user may well write about pain in the first week, and the answer is a safety matter.
-- In the real Coach at phone width, the first tap on a quick reply does nothing (6.2, seen by `qa`). Why: the quick replies are on the first screen of Coach. Now: On `fix/first-day` (28 December) the first tap sends in a touch browser at 375 px; a real iPhone is not checked.
-- After a lost answer, a run that was changed in Sessions before "Try again" is stored twice (8.4). A key per save would close it. Why: a phone in a gym loses answers. Now: `fix/first-day` asks before it stores a second one. Still stored twice without a question: a session with no plan behind it, where both the day and the numbers were changed.
+- In the real Coach at phone width, the first tap on a quick reply does nothing (6.2, seen by `qa`). Why: the quick replies are on the first screen of Coach. Now: Since #300 the first tap sends in a touch browser at 375 px; a real iPhone is not checked.
+- After a lost answer, a run that was changed in Sessions before "Try again" is stored twice (8.4). A key per save would close it. Why: a phone in a gym loses answers. Now: #300 asks before it stores a second one. Still stored twice without a question: a session with no plan behind it, where both the day and the numbers were changed.
 - Research without its source marker, and no proposal where solid research supports one: about 1 of 3 runs, also before 7.7 (session 7). Why: a friend who asks why gets no study to read.
 - For the new design in session 8: a field behind the tab bar when it gets focus with Tab, a long word that makes the chat scroll sideways, the long first-login step, the focus after Save, and an unsaved note card that New chat removes. Why: the first-login step and a lost note card are met in the first days.
 - The design on a real iPhone, in Safari and with a screen reader (8.3, 8.4, 8.6). Why: a friend's first week is on a real phone, and this is not checked there.
