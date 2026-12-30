@@ -161,8 +161,11 @@ def places(answer: dict, today: date) -> list[int]:
             place = out[before] + (dated[i] - dated[before]).days // 7
         elif count == "down":
             place = first - n
-        elif block and block[i] and n:
-            place = max(out[:block[i]]) + 1 + n - weeks[block[i]]["number"]
+        elif block and block[i] == i and n:
+            place = max(out) + 1
+        elif block and n and weeks[near := next((j for j in range(i - 1, block[i], -1) if dated[j]), block[i])]["number"]:
+            # From the last week with a date: "Week 3 (25 January, after a week off)" moves week 4 too.
+            place = out[near] + n - weeks[near]["number"]
         elif n and first:
             place = n - first + (_weeks_in(begins.isocalendar()[0]) if count == "calendar" and n < first else 0)
         else:

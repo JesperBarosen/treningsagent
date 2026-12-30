@@ -168,6 +168,16 @@ def test_numbers_that_begin_again(numbers, sports, places):
     assert [w["place"] for w in page["weeks"]] == places
 
 
+@pytest.mark.parametrize("weeks, places", [
+    ([(1, "2027-01-04"), (2, None), (1, "2027-01-25"), (2, None)], [0, 1, 3, 4]),       # block 2 begins after a week off
+    ([(1, "2027-01-04"), (2, None), (3, "2027-01-25"), (4, None)], [0, 1, 3, 4]),
+    ([(1, "2027-01-04"), (2, None), (1, None), (2, None)], [0, 1, 2, 3]), ([(1, "2027-01-04"), (2, None), (4, None)], [0, 1, 3]),
+])
+def test_a_week_with_no_date_is_counted_from_the_last_one_with_a_date(weeks, places):
+    page = settled(answer(*(week(n, {}, monday=d) for n, d in weeks)))
+    assert [w["place"] for w in page["weeks"]] == places and page["start"]["date"] == "2027-01-04"
+
+
 def test_the_day_of_the_race_is_the_last_race():
     raw = answer(week(1, {}), week(2, {"kind": "race"}), week(3, {}), week(4, {"kind": "race"}), how="race", date="2027-05-16")
     assert settled(raw)["start"]["date"] == "2027-04-19"

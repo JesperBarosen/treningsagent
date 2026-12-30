@@ -279,7 +279,7 @@ function spanOf(read: PlanReading, start: string, heads: Set<number>): { first: 
   }).filter((p): p is number => p !== null && p > low - 30 && p < high + 30);
   const begins = Math.max(w0.number, 1);
   // "I have been running for 10 weeks" is no length of a plan.
-  const says = read.pieces.filter((p) => !/(?<!\p{L})(?:been|had|have|has|har|hadde|did)(?!\p{L})/iu.test(p.text)).flatMap((p) => [...p.text.matchAll(HOW_MANY)].map((m) => Number(m[1]) || NUMBERS.findIndex((w) => w && w.split("|").includes(m[1].toLowerCase()))));
+  const says = read.pieces.filter((p) => !/(?<!\p{L})(?:been|had|hadde|did|(?:have|has) (?:run|trained)|har (?:løpt|trent|hatt|vært))(?!\p{L})/iu.test(p.text)).flatMap((p) => [...p.text.matchAll(HOW_MANY)].map((m) => Number(m[1]) || NUMBERS.findIndex((w) => w && w.split("|").includes(m[1].toLowerCase()))));
   const claimed = read.count === "up" || read.count === "none" ? [read.said, ...says].filter((n) => n > 0 && n <= 60).map((n) => n - begins) : [];
   return { first: Math.min(low, ...named), last: Math.max(high, ...claimed, ...named), placeOf };
 }

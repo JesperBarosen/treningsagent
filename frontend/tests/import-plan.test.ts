@@ -296,7 +296,7 @@ describe("what stands at the head of a row or a column is only a place", () => {
     it.each([["Weeks 1-4", ["Week 3", "Week 4"]], ["Weeks 1 to 3", ["Week 3"]], ["Uke 1, 2 og 3", ["Week 3"]], ["Uke 1/2/3", ["Week 3"]], ["Weeks 1-2", []], ["4 January - 24 January", ["Week 3"]], ["4 January - 17 January", []]])("a heading: %s", (head, left) => {
       expect(names(two(head))).toEqual(left);
     });
-    it.each([["A three-week plan", ["Week 3"]], ["Plan på 4 uker", ["Week 3", "Week 4"]], ["After 12 weeks off", []], ["I had a pause of 2 weeks", []], ["I have been running for 9 weeks", []], ["From Monday 4 January until Sunday 24 January", ["Week 3"]]])("a sentence: %s", (text, left) => {
+    it.each([["A three-week plan", ["Week 3"]], ["Plan på 4 uker", ["Week 3", "Week 4"]], ["After 12 weeks off", []], ["I had a pause of 2 weeks", []], ["I have been running for 9 weeks", []], ["This plan has 3 weeks", ["Week 3"]], ["From Monday 4 January until Sunday 24 January", ["Week 3"]]])("a sentence: %s", (text, left) => {
       const read = reading([text, "Tue 5 km"], [0, 1].map((i) => ({ sessions: [{ p: [2], at: 7 * i + 1, km: 5 }] })));
       read.unused["1"] = "start";
       expect(names(read)).toEqual(left);
