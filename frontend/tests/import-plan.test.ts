@@ -239,6 +239,20 @@ describe("what stands at the head of a row or a column is only a place", () => {
     const fields = { ...sessions(show(read))[0].fields, km: 5 };
     expect(sessions(show(read, { changed: { "0.0": fields }, added: [] }))[0].loose).toEqual({ numbers: ["7 km"], days: ["Thu"] });
   });
+  it.each([
+    ["Monday: hangboard 20 min, bouldering 90 min", 1, ["Monday"]], ["Monday: hangboard 20 min, bouldering 90 min", 0, []], ["Mo am: jog, bouldering", 0, []],
+  ])("the day before it in the line counts: %s on day %i", (text, at, days) => {
+    const read = reading(text.split(", "), [{ sessions: [{ p: [1], at: 0 }, { p: [2], at }] }]);
+    read.pieces.forEach((p) => (p.line = 1));
+    expect(sessions(show(read)).find((r) => r.id === "0.1")!.loose.days).toEqual(days);
+  });
+  it.each([["W 5k easy", 2, []], ["W 5k easy", 3, ["W"]], ["Sa core + legs 40min", 6, ["Sa"]], ["T 5 km", 3, []], ["We: fartlek", 1, ["We"]], ["We run 5 km", 1, []], ["On Tuesday 5 km", 1, []]])("a short day: %s on day %i", (text, at, days) => {
+    expect(sessions(show(reading([text], [{ sessions: [{ p: [1], at, km: 5 }] }])))[0].loose.days).toEqual(days);
+  });
+  it("a lost first line of a week stands in its own week", () => {
+    const read = reading(["Week 1: Tue 5 km", "Week 2: Tue 6 km", "Thu 7 km"], [{ sessions: [{ p: [1], at: 1, km: 5 }] }, { sessions: [{ p: [3], at: 10, km: 7 }] }]);
+    expect(show(read).weeks[1].rows.map((r) => r.row)).toEqual(["unused", "session"]);
+  });
   it("only the week of the race is called the race week", () => {
     const read = reading(["1 week to go", "Tue 5 km", "Race week", "Sun 10 km"], [{ head: 1, number: 1, sessions: [{ p: [2], at: 1 }] }, { head: 3, number: 0, sessions: [{ p: [4], at: 13 }] }], { count: "down" });
     const page = show(read, { changed: {}, added: [{ id: "a1", from: [], fields: { at: 15, sport: "running", kind: null, title: "Run", km: 3, min: null, text: "" } }] });

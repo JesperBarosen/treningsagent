@@ -46,7 +46,7 @@ function Words({ children }: { children: string }) {
 }
 
 /** A row of a table that was pasted without its columns plans the whole week, so its words stand once. */
-const sameAs = (s: SessionRow, above?: Shown) => above?.row === "session" && s.words.length > 0 && above.words.join() === s.words.join();
+const sameAs = (s: SessionRow, above?: Shown) => above?.row === "session" && s.words.length > 0 && above.ps.join() === s.ps.join();
 
 function Below({ label, children }: { label: string; children: string }) {
   return (

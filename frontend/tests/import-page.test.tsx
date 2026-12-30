@@ -360,6 +360,13 @@ describe("two tabs", () => {
     expect(await screen.findByText(/already reading a plan/)).toBeInTheDocument();
     // The first tab gets its answer, and keeps it only when its question is still the newest one.
     expect(JSON.parse(localStorage.getItem("treningsagent.import.v2.alice")!)).toMatchObject({ asked: "tab-1", open: true, text: TEXT });
+    // It comes, and this tab shows it too.
+    act(() => {
+      localStorage.setItem("treningsagent.import.v2.alice", JSON.stringify({ text: TEXT, asked: "tab-1", read: { text: TEXT, answer: READ } }));
+      window.dispatchEvent(new StorageEvent("storage"));
+    });
+    expect(screen.queryByText(/already reading a plan/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Read my plan" })).toBeNull();
   });
 });
 

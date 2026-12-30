@@ -15,7 +15,7 @@ export type Failure = {
   text: string;
   supportUrl?: string;
 };
-export type Status = { reading: boolean; failed: Failure | null };
+export type Status = { reading: boolean; failed: Failure | null; /** Another tab is reading, and its answer counts here too. */ waits?: boolean };
 
 export const IDLE: Status = { reading: false, failed: null };
 const statuses = new Map<string, Status & { asked: string }>();
@@ -23,11 +23,13 @@ const statuses = new Map<string, Status & { asked: string }>();
 /** Of the newest reading only: after sign-out, or when another tab asked anew, there is none. */
 export function readingStatus(user: string): Status {
   const status = statuses.get(user);
-  return status && status.asked === parseDraft(peekDraft(user)).asked ? status : IDLE;
+  const draft = parseDraft(peekDraft(user));
+  // The other tab has its answer: "already reading" is over.
+  return status && status.asked === draft.asked && !(status.waits && !draft.open) ? status : IDLE;
 }
 
-function setStatus(user: string, asked: string, reading: boolean, failed: Failure | null = null): void {
-  statuses.set(user, { asked, reading, failed });
+function setStatus(user: string, asked: string, reading: boolean, failed: Failure | null = null, waits = false): void {
+  statuses.set(user, { asked, reading, failed, waits });
   tellDraft();
 }
 
@@ -67,7 +69,7 @@ export async function readPasted(user: string): Promise<void> {
     // The server is still reading for another tab: that answer is the one to wait for, so its question stands again.
     const other = e instanceof ApiError && e.status === 409 && draft.open ? draft.asked : undefined;
     saveDraft(user, { ...now, asked: other ?? asked, open: other ? true : undefined });
-    setStatus(user, other ?? asked, false, failureOf(e, stop.signal.aborted));
+    setStatus(user, other ?? asked, false, failureOf(e, stop.signal.aborted), !!other);
   } finally {
     clearTimeout(timer);
   }
