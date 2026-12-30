@@ -14,6 +14,8 @@ and Claude isn't called):
      every endpoint, so unlisted users can't use the API at all);
   2. the global budget for all users: month, then day;
   3. per user: tokens today, then messages in the last 60 minutes.
+Reading a pasted plan (plan_import.py) has the same checks, with a number of
+readings a day in place of the messages an hour.
 Logging sessions by hand never goes through these checks.
 
 Everything is counted from the database (Vercel is serverless: nothing in
@@ -56,6 +58,11 @@ def live_searches_per_day() -> int:
     return int(_number("RESEARCH_LIVE_SEARCHES_PER_DAY", 20))
 
 
+def plan_readings_per_day() -> int:
+    """Readings of a pasted plan per user per day (plan_import.py)."""
+    return int(_number("PLAN_READINGS_PER_DAY", 10))
+
+
 def support_url() -> str | None:
     """Shown as "Support the app" when the monthly budget is used up; none if unset."""
     return os.environ.get("SUPPORT_URL") or None
@@ -67,6 +74,7 @@ def support_url() -> str | None:
 # Cache writes are billed at 1.25x input and cache reads at 0.1x input.
 PRICES: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-6": (2.00, 10.00),     # reads a pasted plan (checked 29 December 2026)
 }
 CACHE_WRITE = 1.25
 CACHE_READ = 0.1
@@ -79,8 +87,8 @@ def price(model: str) -> tuple[float, float]:
     return next((p for m, p in PRICES.items() if model.startswith(m)), FALLBACK_PRICE)
 
 
-# model_calls.purpose of the call that reads a pasted plan. It counts in the app's budget and not in the user's day:
-# one long plan would take a large part of it.
+# model_calls.purpose of a call that reads a pasted plan (plan_import.py). It counts in the app's budget and in the user's day like
+# any other call, and is no message in the hourly limit. The name is only for the numbers of the app.
 PLAN_READING = "plan_reading"
 
 
@@ -163,11 +171,8 @@ def check_invite(store, email: str | None) -> None:
         raise LimitHit(403, {"limit": "closed_beta"})
 
 
-def check_chat(store, now: datetime | None = None) -> None:
-    """Every limit before /chat calls Claude, in order; raises LimitHit for the
-    first one hit. The last step records the message (it counts towards the
-    hourly limit), so call this only right before calling Claude."""
-    now = now or datetime.now(timezone.utc)
+def _check_tokens(store, now: datetime) -> None:
+    """The global budget, and then the user's own tokens today."""
     month, day = month_start(now), day_start(now)
 
     # 2. The global budget, for all users together.
@@ -184,12 +189,29 @@ def check_chat(store, now: datetime | None = None) -> None:
         raise LimitHit(429, {"limit": "global_day",
                              "retry_after_minutes": _minutes_until(next_day_start(now), now)})
 
-    # 3. Per user: tokens today, then messages in the last hour.
+    # 3. Per user: tokens today, then (check_chat) messages in the last hour.
     if store.tokens_since(day) >= tokens_per_day():
         raise LimitHit(429, {"limit": "daily", "retry_after_minutes": _minutes_until(next_day_start(now), now)})
-    hourly = messages_per_hour()
-    if hourly <= 0:  # the coach switched off for everyone
+    if messages_per_hour() <= 0:  # the coach switched off for everyone
         raise LimitHit(429, {"limit": "hourly", "retry_after_minutes": 60})
+
+
+def check_plan_reading(store, now: datetime | None = None) -> None:
+    """The limits before a pasted plan is read. It is no message, so the hourly limit does not count it. It has a number for each day of its
+    own, because one reading costs as much as many messages (Sonnet, up to 0.10 USD). plan_import.py lets each user have one at a time."""
+    now = now or datetime.now(timezone.utc)
+    _check_tokens(store, now)
+    if store.plan_readings_since(day_start(now)) >= plan_readings_per_day():
+        raise LimitHit(429, {"limit": "plan_readings", "retry_after_minutes": _minutes_until(next_day_start(now), now)})
+
+
+def check_chat(store, now: datetime | None = None) -> None:
+    """Every limit before /chat calls Claude, in order; raises LimitHit for the
+    first one hit. The last step records the message (it counts towards the
+    hourly limit), so call this only right before calling Claude."""
+    now = now or datetime.now(timezone.utc)
+    _check_tokens(store, now)
+    hourly = messages_per_hour()
     oldest = store.claim_chat_request(hourly, now - timedelta(hours=1))
     if oldest is not None:
         raise LimitHit(429, {"limit": "hourly",

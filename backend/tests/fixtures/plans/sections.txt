@@ -1,0 +1,50 @@
+# Winter: running and gym
+
+Written 26 Dec 2026. I made it from two books and a talk with a friend.
+
+## Where I am
+
+- **Running:** 14 km last week without any trouble.
+- **Gym:** the first block is done, and the squat felt strong at the end of it.
+
+## The weeks
+
+| Week | Dates | Tuesday | Thursday | Saturday | Gym |
+| --- | --- | --- | --- | --- | --- |
+| 5 (done) | 14–20 Dec | 40 min easy | 40 min easy | 60 min easy | Gym A, Monday |
+| 6 (done) | 21–27 Dec | 40 min easy | 40 min easy | 65 min easy | Gym A, Monday |
+| 7 | 28 Dec–3 Jan | 40 min easy | 45 min easy with 3 × 5 min at 4:25/km | 65 min easy | Gym A, Monday |
+| 8 | 4–10 Jan | 40 min easy | 4 × 5 min at 4:25/km, 2 min jog | 70 min easy | Gym A, Monday |
+| 9 | 11–17 Jan | 30 min easy | 45 min easy with 4 × 5 min at 4:25/km | No run | Saturday 16 Jan: the Monday session, as a test |
+
+## Rules
+
+- No fast running before a week without pain in the shin.
+- Go on to the next week only when the last one felt fine.
+- Sleep comes before training, and so does food after a long day.
+
+## Speeds
+
+| Speed | min/km |
+| --- | --- |
+| Easy | 6:15 |
+| Fast | 4:25 |
+
+## Monday: Gym A (about 1 h 15 min)
+
+1. **Squat (30 min):** see the table. 3 min of rest between the sets.
+2. **Bench press (25 min):** 4 × 6.
+3. **Plank:** 3 × 40 s.
+
+| Week | Squat |
+| --- | --- |
+| 5 (done) | 3 × 5, 70 kg |
+| 6 (done) | 4 × 5, 70 kg |
+| 7 | 4 × 5, 75 kg |
+| 8 | 5 × 5, 75 kg |
+| 9 | 3 × 5, 80 kg |
+
+## Sources
+
+- The book about base training that I read in the autumn, chapter 4.
+- The article on strength for runners from the club magazine.

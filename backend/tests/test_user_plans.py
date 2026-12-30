@@ -386,10 +386,10 @@ def test_the_most_sessions_also_holds_when_one_is_added(store):
 
 # --- The purpose of a model call ---------------------------------------------------------------------
 
-def test_a_reading_of_a_plan_counts_in_the_budget_and_not_in_the_users_day(store):
+def test_a_reading_of_a_plan_counts_in_the_budget_and_in_the_users_day(store):
     call = {"model": "claude-haiku-5-5", "input_tokens": 1000, "output_tokens": 100}
     store.log_model_call(call)
     store.log_model_call({**call, "purpose": limits.PLAN_READING})
     since = store.now - timedelta(hours=1)
-    assert store.tokens_since(since) == 1100
+    assert store.tokens_since(since) == 2200
     assert store.global_usage(since, since)[0]["day"]["input_tokens"] == 2000

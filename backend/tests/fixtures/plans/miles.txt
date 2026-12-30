@@ -1,0 +1,23 @@
+Coach Dana's base block. Starts Mon Dec 28, 2026
+Z1 = very easy, Z2 = easy, Z3 = steady, Z4 = threshold
+
+WEEK 1
+Mon - 3 mi Z1
+Tue - 5 mi Z2
+Thu - 5 mi w/ 2 mi Z4
+Sat - 8 mi Z2, last 2 mi Z3
+WEEK 2
+Mon - 3 mi Z1
+Tue - 5 mi Z2 + drills
+Thu - 6 mi w/ 2 x 1.5 mi Z4, 3 min float
+Sat - 9 mi Z2
+WEEK 3
+Mon - 3 mi Z1
+Tue - 5.5 mi Z2
+Thu - 6 mi w/ 3 mi Z4 (cruise)
+Sat - 10 mi Z2, last 3 mi Z3
+WEEK 4 (cutback)
+Mon - off
+Tue - 4 mi Z2
+Thu - 4 mi Z2 w/ 6 x 20 s pickups
+Sat - 7 mi Z2

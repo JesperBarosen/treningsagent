@@ -158,7 +158,7 @@ def test_before_the_migration_the_app_works_and_a_large_plan_gets_a_clear_messag
             out = plans.propose_plan_change(store, today=TODAY, changes=[{"type": "shift", "days": 7}], reason="x")
             plans.apply_plan_change(store, plan["id"], out["accept"]["version"], out["accept"]["changes"], {}, today=TODAY)
         store.log_model_call({**CALL, "conversation_id": str(uuid.uuid4()), "purpose": limits.PLAN_READING, "citation_errors": ["x"]})
-        assert store.tokens_since(since) == 1100  # it can't tell them apart, so all count
+        assert store.tokens_since(since) == 1100
 
 
 def test_the_purpose_of_a_call(conn):
@@ -168,7 +168,7 @@ def test_the_purpose_of_a_call(conn):
     before = sum(r["day"]["input_tokens"] for r in store.global_usage(since, since))
     store.log_model_call({**CALL, "conversation_id": chat})
     store.log_model_call({**CALL, "conversation_id": chat, "purpose": limits.PLAN_READING})
-    assert store.tokens_since(since) == 1100 and other.tokens_since(since) == 0
+    assert store.tokens_since(since) == 2200 and other.tokens_since(since) == 0
     assert sum(r["day"]["input_tokens"] for r in store.global_usage(since, since)) == before + 2000
     with store._as_user() as c:
         assert [r["purpose"] for r in c.execute("select purpose from public.model_calls order by id").fetchall()] == [
