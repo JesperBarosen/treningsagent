@@ -2,7 +2,8 @@
 
 The system prompt holds the most km for one more run on each day (plans.run_room), but
 the coach goes past it now and then, mostly when it names two runs and does not take the
-first from the second. A limit on load is a safety rule, so the chat loop checks the
+first from the second. The limits of a week do not see that two days stand next to each
+other, so the day after a hard run has a limit of its own (plans.AFTER_HARD). A limit on load is a safety rule, so the chat loop checks the
 answer here, in code: which runs it suggests, on which day, and whether each fits on top
 of the log and of the other runs in the same answer.
 
@@ -39,21 +40,39 @@ _RUN = re.compile(r"\b(?:run|runs|running|jog\w*|hill\w*|tempo\w*|interval\w*|st
 # What was, what is usual, what the user asked, and what the answer advises against.
 _NO_ADVICE = re.compile(
     r"\b(?:you(?:'ve| have)? (?:ran|run|did|logged)|ran|was|were|logged|counted|mentioned|nevnte|ago|siden|(?:last|forrige|siste?) (?:mon|tues|wednes|thurs|fri|satur|sun|man|tirs|ons|tors|fre|lør|søn)\w*|"
-    r"usual week|a week|per week|weekly|this week so far|race|du løp|har løpt|løpte|var|loggført\w*|"
-    r"i uka|i uken|konkurranse\w*|instead of|rather than|avoid|too (?:much|long|far)|(?<!no )(?<!not )more than|over|above|"
-    r"longer than(?! your usual)|"
+    r"usual week|a week|per week|weekly|week (?:totals?|comes to|adds up)|this week so far|race|du løp|har løpt|løpte|var|loggført\w*|"
+    r"i uka|i uken|konkurranse\w*|(?:instead of|rather than)(?=[^.;,]{0,30}\d)|avoid|too (?:much|long|far)|(?<!no )(?<!not )more than|over|above|"
+    r"(?<!no )(?<!not )longer than(?! your usual)|"
     rf"your {_NUMBER} km|(?:after|etter) (?:(?:the|your|a|den|de) )?{_NUMBER} km|(?:in|from) (?:your|the) log\b|(?:log|records?)(?: still)? shows?|already|draft\w*|ready to|klar til|utkast\w*|lagre\w*|har gjort|"
     r"(?:usual|vanlig) (?:run|økt|løpetur|tur) (?:is|er)|(?:no|not a|ingen) (?:runs?|running|løp\w*|løpetur\w*)|"
     r"i stedet for|hopp over|unngå|for (?:mye|langt)|(?<!ikke )mer enn|lenger enn|bike|cycl\w*|swim\w*|walk of|sykl\w*|svøm\w*|gåtur|"
-    r"climb\w*|klatr\w*|planned|planlagt|(?:the|your|this) plan|planen|half[- ]marathon|halvmaraton)\b|"
+    r"climb(?:ing|ers?|ed)|(?<!steep )(?<!steepest )(?<!any )(?<!the )climbs?|klatr\w*|planned|planlagt|(?:the|your|this) plan|planen|half[- ]marathon|halvmaraton)\b|"
     rf"(?:\b(?:not|never|ikke|aldri)|n't)\b(?! (?:more|mer))[^,.;]{{0,25}}?{_NUMBER} ?km|\?", re.I)
 # About what was, when it stands before the km ("your longest recent run is 12 km", not "up to 12 km, as your recent runs").
 _PAST = re.compile(r"\b(?:last(?! \d+(?:[.,]\d+)? ?(?:km|min))|previous|earlier|recent|average|forrige|siste?(?! \d)|tidligere|snitt\w*)\b", re.I)
 _SUM = re.compile(r"\b(?:in total|in all|together|across all|all (?:your )?runs|combined|alle løp\w*|totalt|til sammen|i alt)\b", re.I)  # of the week, when the sentence has no day
 _LIMIT = re.compile(r"\b(?:at most|up to|no more than|not more than|ikke mer enn|under|below|max\w*|allows?|limit|room|fits|høyst|opptil|inntil|under|maks\w*|grense\w*|plass)\b", re.I)
 _OR = re.compile(r"\b(?:or|eller|either|enten|alternativ\w*|another option|instead|drop|skip|i stedet|dropp\w*)\b", re.I)
+_EITHER_NUMBER = re.compile(r"\d (?:or|eller) \d")  # "effort 4 or 5" is no choice between runs
 _MORE = re.compile(r"\b(?:add(?:ing)? (?:one|a|an)|one (?:more|extra)|an? (?:extra|third|fourth)|legg(?:e)? til (?:en|ett?)|en (?:ekstra|tredje|fjerde)|"
                    r"én (?:ekstra|til))(?: (?!rest)[\w-]+){0,3} (?:run|jog|løpetur|tur|økt)\b|\b(?:optional|valgfri) (?:third|fourth|extra|tredje|fjerde|ekstra)", re.I)
+
+# A hard run. "Hills" alone can be the ground of an easy run ("take the hills gently").
+_HARD = re.compile(r"\b(?<!after a )(?:hill (?:repeat|rep|sprint|session|workout|interval)s?|hills on|days? hills|days?'s hills|interval\w*|tempo\w*|threshold|fartlek|"
+                   r"hard (?:run|session|workout)|\d+ ?(?:x|×) ?\d+[^.;]{0,40}?\b(?:uphill|hard)|bakkedrag\w*|bakkeintervall\w*|bakkeøkt\w*|terskel\w*|hard (?:økt|løpetur))\b", re.I)
+_SWAP = re.compile(r"\b(?:instead|drop\w*|skip\w*|swap\w*|without|leave out|i stedet|dropp\w*|hopp\w* over|uten)\b", re.I)  # the long run in place of the hard one
+# "Other ways to keep the longer run: ...": from here on, a longer run stands in place of the one on the day after the hard run.
+_OPTIONS = re.compile(r"\b(?:(?:other|two|three|2|3) (?:\w+ )?(?:ways?|options?|choices)|if you (?:want|prefer|would rather|still want)\b[^.\n]{0,30}\b(?:long|longer|full|\d+ ?km))\b", re.I)
+_LONG = re.compile(r"\b(?:long|longer|full) (?:\w+ )?run\b", re.I)
+# "Up to 12 km, the longest you ran in the last 30 days": what stands after the comma is no other run.
+_AS_LONG = re.compile(rf"({_NUMBER} ?km),? \(?(?:(?:which|that) is |about )?(?:the|your) (?:longest|most|same)(?: (?:run|distance))?(?: that)? (?:you(?:'ve| have)? (?:ran|run|did|logged)|of|in|from)\b[^,.;)\n]*\)?", re.I)
+_YESTERDAY = re.compile(rf"\b(?:yesterday's|gårsdagens) {_NUMBER} ?km\b(?: run| løpetur| tur)?", re.I)
+# "7.5 km, 75% of your usual 10 km": the 10 km is no run.
+_SHARE = re.compile(rf",? ?\(?(?:(?:which|that) is |about |around |roughly )*(?:{_NUMBER} ?(?:%|percent|prosent)|half|three[- ]quarters|two[- ]thirds) (?:of|av) (?:your|the|a|din|den) (?:usual|normal|vanlige?) (?:run |distance |tur )?(?:of |på )?{_NUMBER} ?km\)?", re.I)
+_REASON = re.compile(r",? (?:since|because|as|fordi|siden) (?:your|den) (?:longest|lengste)\b[^.;\n]*", re.I)
+_MOVE = re.compile(r"\b(?:move|moving|flytt\w*)\b", re.I)  # the long run on another day: in place of the run on the day after the hard one
+_OR_REST = re.compile(r",? \b(?:or|eller) (?:take |ta )?(?:a |an |en )?(?:full |extra )?(?:rest|hvile?|hviledag)(?: day)?\b(?: (?:if|hvis)\b[^,.;\n]*)?", re.I)  # a run that they may leave out is still a run
+_EASY_MIN = re.compile(r"min(?:utes?|utter)?,? (?:very )?(?:easy|rolig)(?= *(?:[,.;()]|$|\n)| (?:at|pace|effort|i|på)\b)", re.I)  # "Sunday: 30 min easy", in an answer about runs
 
 _OTHER = re.compile(r"\b(?:walk\w*|hik\w*|gå|gåtur\w*|strength|styrke\w*|yoga|mobility|stretch\w*|rest|hvile?|tøy\w*|after (?:the|your) run|etter løpe\w*|before (?:the|your) run|før løpe\w*)\b", re.I)  # minutes that are not the run's
 
@@ -99,34 +118,88 @@ def _next_parts(line: str) -> list[float]:
         if len(list(_DAY.finditer(sentence))) > (n == 0) or _NO_ADVICE.search(sentence) or _PAST.search(sentence):
             continue
         for clause in re.split(r",\s+", sentence):
-            if _SUM.search(clause) or _WEEK.search(clause) or _OR.search(re.sub(r"\d (?:or|eller) \d", "", clause)):
+            if _SUM.search(clause) or _WEEK.search(clause) or _OR.search(_EITHER_NUMBER.sub("", clause)):
                 continue
             out += [_num(m[2] or m[1]) for m in _KM.finditer(clause)
                     if _JOINED.search(clause[:m.start()]) and not _OTHER.search(clause[m.end():])]
     return out
 
 
-def _km(text: str, pace: float | None, at: int = 0) -> float | None:
-    """The distance nearest to `at` (where the day stands), or the first minutes at the usual pace when it is about a run."""
+def _km(text: str, pace: float | None, at: int = 0, a_run: bool = False) -> float | None:
+    """The distance nearest to `at` (where the day stands), or the first minutes at the usual pace when it is about a run
+    (`a_run`: it is, without the word)."""
     if found := min(_KM.finditer(text), key=lambda m: min(abs(m.start() - at), abs(m.end() - at)), default=None):
         return _num(found[2] or found[1])
-    if pace and _RUN.search(text) and not _OTHER.search(text) and (first := _MIN.findall(text)):
+    if pace and (a_run or _RUN.search(text)) and not _OTHER.search(text) and (first := _MIN.findall(text)):
         return _num(first[0][1] or first[0][0]) / pace
     return None
 
 
-def suggested(reply: str, today: date, pace: float | None = None, usual: float | None = None) -> list[dict]:
-    """The runs an answer puts on a day: {day, km, limit (it only says how much fits), either (one of a choice)}."""
-    out: list[dict] = []
-    reply = reply.replace("’", "'").replace("*", "")
-    if usual:  # "Monday and Thursday at your usual distance"
-        reply = _USUAL.sub(lambda m: m[0] if _LESS.search(m.string[:m.start()]) else f"{_AS_USUAL}{usual:g} km", reply)
-    reply = _SAME.sub(r"\1", reply)
-    dated = {}  # "Sunday 3 January" once: every later "Sunday" is that one
+def _is_session(line: str) -> bool:
+    """Whether the whole line is about one day: "- Tuesday: ...", "Next Tuesday: ..." or "Hilly long run on Wednesday: ..."."""
+    if re.match(r"\s*(?:[-•]|\d+[.)])?\s*\W{0,2}(?:(?:next|on|neste|på) )?" + f"(?:{_DAY.pattern})", line, re.I):
+        return True
+    head = re.match(r"[^:.!?\n]{1,60}:(?=\s)", line)
+    return bool(head and _RUN.search(head[0]) and len(_DAY.findall(head[0])) == 1 and not _OR.search(head[0]))
+
+
+def _dated(reply: str, today: date) -> dict[int, date]:
+    """The weekdays that the answer gives a date once: "Sunday 3 January" makes every later "Sunday" that one."""
+    dated: dict[int, date] = {}
     for m in _DAY.finditer(reply):
         after = reply[m.end():m.end() + 25]
         if not (m["today"] or m["tomorrow"] or m["overmorrow"]) and (_DATE.match(after) or _DATE_US.match(after)) and (day := _day_of(m, after, today)):
             dated.setdefault(day.weekday(), day)
+    return dated
+
+
+def _plain(reply: str, usual: float | None = None) -> str:
+    """The answer without marks, and with only the numbers that can be a run."""
+    reply = reply.replace("’", "'").replace("*", "")
+    if usual:  # "Monday and Thursday at your usual distance"
+        reply = _USUAL.sub(lambda m: m[0] if _LESS.search(m.string[:m.start()]) else f"{_AS_USUAL}{usual:g} km", reply)
+    return _OR_REST.sub("", _REASON.sub("", _AS_LONG.sub(r"\1", _SHARE.sub("", _YESTERDAY.sub("", _SAME.sub(r"\1", reply))))))
+
+
+def hard_days(reply: str, today: date, named_only: bool = False) -> list[tuple[date, int]]:
+    """The days that the answer (_plain) gives a hard run, also one without km or minutes, and where in the text each stands.
+    `named_only`: also a hard run that it advises against."""
+    dated, out, start, after_next = _dated(reply, today), [], 0, False
+    for line in reply.split("\n"):
+        after_next = after_next or bool(re.search(r"\bnext week\b|\bneste uke\b", line, re.I))
+        first = _DAY.search(line)
+        here = first if first and _is_session(line) else None  # the day of a list line
+        at = 0
+        for sentence in re.split(r"(?<=[.!?;])\s+", line):
+            begin = line.index(sentence, at)
+            at = begin + len(sentence)
+            hard = _HARD.search(sentence)
+            if not hard or not named_only and (_NO_ADVICE.search(sentence) or _SWAP.search(sentence)):
+                continue
+            named = [(m, sentence[m.end():]) for m in _DAY.finditer(sentence) if not re.search(r"\b(?:shorten|shorter|ease|easier) $", sentence[:m.start()], re.I)] or ([(here, line[here.end():])] if here else [])
+            if not named:
+                continue
+            m, after = min(named, key=lambda d: min(abs(d[0].start() - hard.end()), abs(hard.start() - d[0].end()))) if len(named) > 1 else named[0]
+            day = _day_of(m, after, today)
+            by_name = day and not (m["today"] or m["tomorrow"] or m["overmorrow"])
+            if by_name and not (_DATE.match(after) or _DATE_US.match(after) or _DATE_ISO.match(after)):
+                if day.weekday() in dated:
+                    day = dated[day.weekday()]
+                elif after_next and day < today + timedelta(days=7 - today.weekday()):
+                    day += timedelta(days=7)
+            if day:
+                out.append((day, start + begin))
+        start += len(line) + 1
+    return out
+
+
+def suggested(reply: str, today: date, pace: float | None = None, usual: float | None = None) -> list[dict]:
+    """The runs an answer puts on a day: {day, km, limit (it only says how much fits), either (one of a choice),
+    said (the sentence), option (its line up to there: "Skip the hills. Wednesday: 12 km")}."""
+    out: list[dict] = []
+    about_runs = bool(_RUN.search(reply) or _KM.search(reply))
+    reply = _plain(reply, usual)
+    dated = _dated(reply, today)
     after_next = False  # an earlier line said "next week"
     for line in reply.split("\n"):
         said = re.search(r"\bnext week\b|\bneste uke\b", line, re.I)
@@ -135,7 +208,7 @@ def suggested(reply: str, today: date, pace: float | None = None, usual: float |
         after_next = after_next or bool(said)
         if re.match(r"\W*(?:weeks?|uke(?:ne)?r?) \d", line, re.I):  # a week of a plan
             continue
-        a_session = bool(re.match(r"\s*(?:[-•]|\d+[.)])?\s*\W{0,2}" + f"(?:{_DAY.pattern})", line, re.I))
+        a_session = _is_session(line)
         # "Tuesday, hill repeats: up to 8 km" is a session, "Tuesday: at most 8 km" only says what fits.
         a_run = a_session and bool(_RUN.search(line.split(":")[0]))
         here: date | None = None  # the day of a list line holds for all its sentences
@@ -169,40 +242,62 @@ def suggested(reply: str, today: date, pace: float | None = None, usual: float |
                 parts = [(day, sentence) for _, day in days] or [(here, sentence)]
                 at = days[0][0].end() if len(days) == 1 else 0
             for day, part in parts:
-                km = _km(part, pace, at)
+                km = _km(part, pace, at, about_runs and a_session and bool(_EASY_MIN.search(part)))
                 if km and a_session and not got:  # only for the first day of the line
                     km = max([km, *_next_parts(line)])
                 if day and km:
                     if next_week and not (day in dated.values() or re.search(r"\b(?:today|tonight|tomorrow|i dag|i kveld|i morgen|i overmorgen)\b", part, re.I)) and day < today + timedelta(days=7 - today.weekday()):
                         day += timedelta(days=7)
-                    out.append({"day": day, "km": km, "limit": bool(_LIMIT.search(part)) and not a_run, "either": bool(_OR.search(sentence)), "said": sentence.strip()})
+                    out.append({"day": day, "km": km, "limit": bool(_LIMIT.search(part)) and not a_run, "either": bool(_OR.search(_EITHER_NUMBER.sub("", sentence))), "said": sentence.strip(), "option": line[:line.find(sentence) + len(sentence)]})
                     got = True
             here = days[-1][1] if days else here
     return out
 
 
 def too_long(reply: str, store, today: date, drafted: bool = False) -> list[dict]:
-    """The suggested runs that do not fit: {day, km, most}, each on top of the log and of the
-    runs before it in the same answer. Empty when the log gives no limit, or with a run of the
-    plan on that day."""
+    """The suggested runs that do not fit: {day, km, most, after_hard: the usual km when it stands on the day after a
+    hard run of this answer, else None}, each on top of the log and of the runs before it in the same answer. Empty
+    when the log gives no limit, or with a run of the plan on that day."""
     if not (_KM.search(reply) or _MIN.search(reply) or _USUAL.search(reply)):
         return []
     base = plans.run_room(store, today, ahead=AHEAD)
     if not base:
         return []
     ran_today = any(s["sport"] == "running" and s["date"] == today.isoformat() for s in store.sessions_since(today.isoformat()))
-    found = [s for s in suggested(reply, today, base["usual_min"] / base["usual_km"], base["usual_km"])
+    plain = _plain(reply, base["usual_km"])
+    hard, named = hard_days(plain, today), hard_days(plain, today, named_only=True)
+    runs = suggested(reply, today, base["usual_min"] / base["usual_km"], base["usual_km"])
+    dated = _dated(plain, today)
+    for s in runs:
+        s["swap"] = bool(_SWAP.search(s["option"]))
+        s["either"] = s["either"] or s["swap"]
+        s["move"] = bool(_MOVE.search(s["option"]) or _LONG.search(s["option"]) and _OPTIONS.search(plain[:max(plain.find(s["said"]), 0)]))
+        # "Hills on Tuesday, 10 km on Wednesday", said on a Wednesday: the one after that Tuesday. And "move it to Sunday": the
+        # Sunday after the hard run.
+        by_name = s["day"].weekday() not in dated and not _TODAY.search(s["said"]) and not _DATE_ISO.match(s["said"][m.end():] if (m := _DAY.search(s["said"])) else "")
+        if by_name and any(at <= plain.find(s["said"]) and (s["day"] == today == day - timedelta(days=6) or s["day"] < day and s["move"])
+                           for day, at in named):
+            s["day"] += timedelta(days=7)
+    found = [s for s in runs
              if s["day"] not in base["plan_days"] and not ((ran_today or drafted) and s["day"] == today)]
     out: dict[date, dict] = {}
     placed: dict[date, float] = {}
     alone = dict(base["days"])
     fine = {s["said"] for s in found if s["either"] and s["km"] <= alone[s["day"]] + SPARE}  # one of the days fits
+    # "Thursday or Friday, 6 km" is one run: it takes its km once, on the last of its days.
+    last = {s["said"]: s["day"] for s in sorted(found, key=lambda s: s["day"]) if s["either"] and not s["swap"]
+            and len({o["day"] for o in found if o["said"] == s["said"]}) > 1 and len({o["km"] for o in found if o["said"] == s["said"]}) == 1}
+    after_hard = {day + timedelta(days=1) for day, _ in hard}
     for run in sorted(found, key=lambda s: (s["day"], s["limit"])):
-        extra = [(day, km) for day, km in placed.items() if day < run["day"]] if not run["either"] else []
+        extra = [(day, km) for day, km in placed.items() if day < run["day"] and not (day in after_hard and run["move"])] if not run["either"] else []
         most = dict(plans.run_room(store, today, extra, AHEAD)["days"])[run["day"]]
-        if run["km"] > most + SPARE and not (run["either"] and run["said"] in fine) and run["km"] > out.get(run["day"], {}).get("km", 0):
-            out[run["day"]] = {"day": run["day"], "km": round(run["km"], 1), "most": most, "said": run["said"]}
-        if not run["limit"] and not run["either"]:
+        eased = run["day"] in after_hard and not run["swap"]
+        spare = SPARE
+        if eased and (easy := round(base["usual_km"] * plans.AFTER_HARD, 1)) <= most:
+            most, spare = easy, 0  # already a round share, so nothing on top
+        if run["km"] > most + spare and (eased or not (run["either"] and run["said"] in fine)) and run["km"] > out.get(run["day"], {}).get("km", 0):
+            out[run["day"]] = {"day": run["day"], "km": round(run["km"], 1), "most": most, "said": run["said"], "after_hard": base["usual_km"] if eased else None}
+        if not run["limit"] and (not run["either"] or last.get(run["said"]) == run["day"]):
             placed[run["day"]] = max(run["km"], placed.get(run["day"], 0))
     return list(out.values())
 
@@ -426,15 +521,20 @@ def _note(reply: str, store, today: date, drafted: bool, own: list[dict]) -> str
             f"run of {parts['run']:g} minutes. They did not get that answer. Never make a call again that worked. Write the "
             "whole answer again with parts that add up to the run, and do not mention this message.]")
     said = [f"{r['km']:g} km on {r['day']:%A} {r['day'].isoformat()}, where {'at most ' if r['most'] else ''}{_fits(r)} fits "
-            "after the runs in the log and the other runs in your answer" for r in long]
+            "after the runs in the log and the other runs in your answer"
+            + (f" (the day after a hard run: at most {plans.AFTER_HARD:.0%} of their usual {r['after_hard']:g} km)" if r["after_hard"] else "") for r in long]
     if more:
         said.append(f"one more run of {more['km']:g} km on top of a usual week of {more['usual']:g} km, when next week holds "
-                    f"at most {more['week']:g} km in all")
+                    f"at most {more['week']:g} km in all, so "
+                    + (f"an extra run has at most {left:g} km" if (left := round(more["week"] - more["usual"], 1)) >= plans.SHORTEST_RUN_KM else
+                       "there is no room for an extra run, also not a short one: leave it out, or make every run shorter"))
     if many:
         said.append(f"runs of {many['km']:g} km together, when next week holds at most {many['week']:g} km in all")
     return ("[From the app, not the user: your answer suggests " + "; and ".join(said) + ". That is over the limits a plan has, so "
             "they did not get that answer. Never make a call again that worked. Write the whole answer again with runs that fit "
             "together, or fewer of them. Shorten only what does not fit: stay as close to their usual running as the limits allow. "
+            + ("Say plainly that the hard run and the longer run on two days in a row are too much together. Offer the shorter run the day after, "
+               "or the longer run on another day or without the hard run. " if any(r["after_hard"] for r in long) else "") +
             "Keep the rest of the advice, give the reason with their own km, and do not mention "
             "this message or that you changed something.]")
 

@@ -89,3 +89,33 @@ def missing(reply: str, turn: list[dict], earlier: list[dict]) -> dict[str, bool
     if not made or here:  # a card from this turn is what "I've proposed" is about
         buttons -= here | before
     return {button: button in before for button in buttons}
+
+
+# What the answer may not say about a card: a new note stands beside the old one, and a draft is not in the log.
+_REPLACES = re.compile(r"\b(?:replac(?:es?|ing)|overwrit(?:es?|ing)|erstatter)\b", re.I)
+_NOTE = re.compile(r"\b(?:notes?|one|notat\w*)\b", re.I)
+_CHANGED_NOTE = re.compile(r"\bI(?:'ve| have) (?:now )?(?:updated|changed|fixed|corrected|deleted|removed)\b[^.!?]{0,30}\bnotes?\b", re.I)
+_OLD_STAYS = r"\b(?:old|earlier|existing|previous|current|gamle)\b[^.!?]*\b(?:stays?|remains?|blir)\b"
+_UNTIL_SAVED = r"\b(?:until|till|til) (?:you|du)(?:'ve| have| har)? (?:tap |press |trykker )?(?:save|lagre)\w*"
+_STAYS_UNTIL_SAVED = re.compile(f"{_UNTIL_SAVED}[^.!?]*{_OLD_STAYS}|{_OLD_STAYS}[^.!?]*{_UNTIL_SAVED}", re.I)
+_NEGATED = re.compile(r"\b(?:not|no|never|nothing|ikke|ingen|aldri)\b|n't\b|\byou (?:can |may )?(?:replace|overwrite)\b", re.I)
+_IN_THE_LOG = re.compile(r"\b(?:your|the) log now (?:shows?|has|holds?|counts?)\b|\bnow in (?:your|the) log\b|\bI(?:'ve| have) (?:logged|saved) (?:it|that|this|the|your)\b", re.I)
+_LATER = re.compile(r"\b(?:once|when|after|if|until|når|hvis)\b", re.I)
+
+
+def false_words(reply: str, turn: list[dict]) -> str | None:
+    """The app's note to Claude about an answer that says of a card from this turn what the card does not do, or None."""
+    found = conversations.cards(turn)
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", reply.replace("’", "'").replace("*", ""))
+    said = []
+    if found["note_proposals"] and any(
+            _CHANGED_NOTE.search(s) or _STAYS_UNTIL_SAVED.search(s)
+            or _REPLACES.search(s) and _NOTE.search(s) and not _NEGATED.search(s) for s in sentences):
+        said.append("that a new note replaces or changes an old one. It does not: Save adds the new note, and the old one stays, "
+                    "also after Save, until the user changes or deletes it under You, on the page \"What the coach remembers\"")
+    if found["drafts"] and not found["logged_sessions"] and any(_IN_THE_LOG.search(s) and not _LATER.search(s) for s in sentences):
+        said.append("that the session is in the log. It is a draft: nothing is in the log until the user saves it")
+    if not said:
+        return None
+    return ("[From the app, not the user: your answer says " + "; and ".join(said) + ". They did not get that answer. Never make a call "
+            "again that worked. Write the whole answer again with this put right, keep the rest, and do not mention this message.]")

@@ -473,6 +473,9 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         if lacks := no_card(response):
             log.warning("an answer named a card that no tool made")
             notes.append(no_card_note(lacks))
+        if about_card := card_claims.false_words("".join(b.text for b in response.content if b.type == "text"), messages[turn_start:]):
+            log.warning("an answer said of a card what it does not do")
+            notes.append(about_card)
         if about_runs := too_long(run_check.note, response):
             log.warning("an answer suggested more running than the limits allow")
             notes.append(about_runs)

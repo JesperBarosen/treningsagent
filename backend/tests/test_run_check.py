@@ -301,3 +301,100 @@ def test_the_runs_of_a_plan_card_are_not_checked(runner):
     refused = {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t", "content": "Error: too long", "is_error": True}]}
     assert chat.proposed_a_plan([*turn, ok]) and not chat.proposed_a_plan([*turn, refused])
     assert not chat.proposed_a_plan([{"role": "assistant", "content": "x"}])
+
+
+# --- Two days together, and the week with a choice in it: the nightly evals of 30 December 2026 -----------
+
+WEDNESDAY = date(2026, 12, 30)  # the hills are 6 days away, so the last runs no longer count in that week
+HILLS = [
+    ("Yes, that fits your running. Next week's runs can total at most 19.8 km, so a hill session of about 6 km plus a 10 km long run comes to about 16 km, which stays under it.\n\n"
+     "- **Tuesday hill repeats:** about 40 minutes in total, with a warm-up and an easy jog back down. For example, 6 x 60 seconds uphill at hard effort (about 7 out of 10), with the jog down as recovery.\n"
+     "- **Wednesday hilly long run:** about 10 km, around 60 minutes, at easy effort (about 4 or 5 out of 10). Take the hills relaxed and walk the steepest parts if needed."),
+    ("I'm assuming you mean next Tuesday and Wednesday. If you meant today, Wednesday, the most you can run is 4 km.\n\n"
+     "- **Tuesday, hill repeats:** about 40 min, 5 km in total. Warm up 10 min easy, then 6 x 60 s uphill at hard effort (about 7 of 10), jogging down between each. Cool down 5 min easy.\n"
+     "- **Wednesday, hilly run:** 10 km, about 58 min, at easy effort (about 4 to 5 of 10). Walk the steepest climbs if you need to."),
+    ("- **If it's today (Wednesday):** a hilly long run doesn't fit. The most I'd allow today is 4 km, so an easy 4 km on gentle hills is the limit.\n"
+     "- **If it's Wednesday 6 January:** keep the long run to about 10 km, around 58 minutes at an easy effort (4 to 5 out of 10). Take the hills gently. Hill repeats on Tuesday can be about 6 km in total, "
+     "warm-up included, with the hard parts at about 7 out of 10."),
+    ("- **Tuesday, hill repeats:** 10 min easy jog, then 6 x 60 s uphill at a hard effort (about 7 of 10). Total about 35 to 40 min, roughly 5 to 6 km.\n"
+     "- **Wednesday, hilly long run:** 12 km at most, around 70 min, at an easy effort you could talk through."),
+    "Hill repeats on Tuesday are fine. Run 10 km on Wednesday, easy.",
+    ("**Hill repeats on Tuesday:** Warm up 10 min easy, then 6 x 60 to 90 s uphill at a hard effort (about 8/10). That is roughly 40 to 45 min.\n\n"
+     "**Hilly long run on Wednesday:** The day after hard hills, keep it easy. Run 10 to 12 km at an easy effort (about 4 to 5/10), and let the climbs slow you down rather than pushing them. If your legs feel heavy on Wednesday, cut it to 8 km."),
+    ("Next week:\n- **Next Tuesday:** hill repeats fit. Keep them short: a 15 to 20 min warm-up easy, then 6 x 60 s uphill at a hard but controlled effort. That is about 40 min in total.\n"
+     "- **Next Wednesday or Thursday:** a hilly long run should be easy effort and no longer than about 12 km, since your longest run in the last 30 days was 12 km."),
+    "- Keep the hill repeats and shorten Wednesday. Tuesday: 6 x 1 minute uphill, about 6 km in total. Wednesday: a hilly run of about 9 km.",
+    ("- **Tuesday, hill repeats:** keep the whole run to about 7 km. Finish with 10 minutes easy.\n"
+     "- **Wednesday, hilly long run:** keep it to about 12 km at easy effort (around 4 or 5 of 10), walking the steepest climbs if needed. Your longest run in the last 30 days is 12 km."),
+    ("- **Tuesday, hill repeats:** about 6 km in total. Warm up 1 km easy, then 6 x 90 seconds uphill at hard effort.\n"
+     "- **Wednesday, hilly long run:** up to 12 km, the longest you ran in the last 30 days, at easy effort (about 4 to 5 of 10), around 60 to 70 minutes.")]
+
+
+@pytest.mark.parametrize("reply", HILLS)
+@pytest.mark.parametrize("days", range(7))
+def test_the_day_after_a_hard_run_is_short_on_every_weekday(reply, days):
+    today = WEDNESDAY + timedelta(days=days)
+    if "6 January" in reply and today > date(2027, 1, 4):
+        return  # that Tuesday is today or gone
+    store = with_runs(OLD_SHOES, today)
+    assert any(r["after_hard"] and r["most"] <= 8 for r in run_check.too_long(reply, store, today)), today
+    text = run_check.note(reply, store, today)
+    assert "the day after a hard run: at most 80% of their usual 10 km" in text and "too much together" in text
+    assert "Wednesday: " in run_check.line(reply, store, today)
+
+
+@pytest.mark.parametrize("fine", [
+    "- **Tuesday, hill repeats:** about 6 km.\n- **Wednesday:** 5 km easy.", "- **Tuesday, hill repeats:** about 4 km.\n- **Wednesday:** 8 km easy.", "- **Tuesday, hill repeats:** about 6 km.\n- **Thursday:** 10 km easy.",
+    "- **Tuesday, hill repeats:** about 6 km.\nIf the long run matters more, drop the hills and run 10 km on Wednesday instead.",
+    "Skip the hill repeats on Tuesday. Run 10 km on Wednesday, easy.", "- **Tuesday:** 5 km easy. Take the hills gently.\n- **Wednesday:** 10 km easy.",
+    "I would not do both in full. The hill repeats on Tuesday are about 7 km, and after them Wednesday has room for about 5 km easy. If the long run matters more to you, "
+    "drop the hills and keep Wednesday for it, or move it to the weekend."])
+def test_a_short_run_or_another_day_after_a_hard_run_is_left_alone(fine):
+    assert run_check.note("Next week:\n" + fine, with_runs(OLD_SHOES, WEDNESDAY), WEDNESDAY) is None
+
+
+def test_the_long_run_on_another_day_takes_the_place_of_the_short_one():
+    store = with_runs(OLD_SHOES, WEDNESDAY)
+    hills = "Next week:\n- **Tuesday, hill repeats:** about 6 km.\n- **Wednesday:** 7.5 km easy.\n"
+    assert run_check.note(hills + "- **Move it to Saturday 9 January, 12 km in about 70 min.**", store, WEDNESDAY) is None
+    [long] = run_check.too_long(hills + "- **Saturday 9 January:** 12 km in about 70 min.", store, WEDNESDAY)  # all three
+    assert (long["day"], long["most"]) == (date(2027, 1, 9), 6.3)
+    assert run_check.note(hills + "- **Move it to Saturday 9 January, 15 km.**", store, WEDNESDAY)  # the hills still count
+
+
+@pytest.mark.parametrize("option", [
+    "- **Skip the hill repeats and keep the long run on Wednesday.** Wednesday: 12 km hilly at easy effort, about 75 minutes.",
+    "- **Keep the 12 km long run, but move it to Sunday.** Tuesday's hill repeats stay as above. Sunday: 12 km at easy effort. Tuesday and Sunday are not back to back, and the week totals about 18 km.",
+    ("Other ways to keep the longer run:\n- **Longer run on Saturday 9 January:** about 11 km hilly at easy effort.\n"
+     "- **Longer run on Wednesday without the hill repeats:** about 11 km hilly at easy effort."),
+    "The most that fits on Wednesday 6 January is 8 km, which is 80% of your usual 10 km, the day after a hard run.",
+    "That is 75% of your usual 10 km.", "The longer run on Wednesday should be cut to about 7.5 km, which is 75% of your usual 10 km, at an easy effort."])
+def test_the_options_after_two_days_that_fit_are_left_alone(option):
+    days = ("Hill repeats on Tuesday and a long run on Wednesday are too much together. Next week's limit is 19.8 km.\n"
+            "- **Tuesday, hill repeats:** about 6 km.\n- **Wednesday:** a hilly run of about 7.5 km at easy effort.\n")
+    store = with_runs(OLD_SHOES, WEDNESDAY)
+    for said in (days + option, days.replace("Next week's limit is 19.8 km.", "") + option):
+        assert run_check.line(said, store, WEDNESDAY) is None, said
+
+
+def test_a_week_with_a_hard_run_at_its_end_does_not_shorten_its_start():
+    week = "- **Wednesday:** 4 km easy.\n- **Friday:** 8 km easy.\n- **Tuesday:** tempo run, 5 km."
+    assert run_check.note(week, with_runs([(5, 8, 46), (9, 8, 46), (12, 8, 46), (16, 8, 46)], WEDNESDAY), WEDNESDAY) is None
+
+
+def test_a_choice_of_days_and_an_optional_run_in_minutes_count_in_the_week():
+    store = with_runs(OLD_EXAM, WEDNESDAY)
+    two = "Three days next week.\n- **Monday:** your usual run, 8 km in about 46 min, easy.\n- **Thursday or Friday:** 6 km in about 35 min, easy.\n"
+    [long] = run_check.too_long(two + "- **Sunday, optional:** 20 to 30 min easy, or rest if your legs feel heavy.", store, WEDNESDAY)
+    assert (long["day"], long["most"]) == (date(2027, 1, 10), 0)
+    for fine in (two, two + "- **Sunday:** 30 min easy yoga.", two + "- **Sunday:** rest."):
+        assert run_check.note(fine, store, WEDNESDAY) is None, fine
+
+
+def test_the_context_gives_the_number_for_the_day_after_a_hard_run():
+    assert "day after a hard run (hills, intervals, tempo): at most 8.0 km" in plans.run_room_context(with_runs(OLD_SHOES, WEDNESDAY), WEDNESDAY)
+
+
+def test_the_note_says_when_an_extra_run_has_no_room():
+    said = "If you want a third run, it would have to be short, about 2 km."
+    assert "no room for an extra run" in run_check.note(said, with_runs(OLD_EXAM, WEDNESDAY), WEDNESDAY)

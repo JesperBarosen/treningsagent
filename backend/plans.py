@@ -84,6 +84,7 @@ STRICT_WEEKLY = 0.10
 RECENT_INJURY_DAYS = 28
 # After an illness break only what was really run counts for this long (hurts_now). An app default, not proven.
 RECENT_ILLNESS_DAYS = 14
+AFTER_HARD = 0.80         # of a usual run, the most on the day after a hard one. An app default with no source
 SHORTEST_RUN_KM = 1.5     # less room than this is no run (run_room). An app default with no source
 MAX_WEEKLY = 0.30         # the most a user can ask for: the app's own maximum
 
@@ -866,6 +867,7 @@ def run_room_context(store, today: date | None = None) -> str:
             + (f"\n- all runs from Monday to Sunday next week together: at most {found['week']:g} km. This is for advice without a plan. When they ask for a plan that builds "
                "faster, make it with faster_than_default: propose_program has the limit for that, so never refuse it with this number" if found["week"] else "")
             + f"\n- a usual run: {found['usual_km']:g} km in {found['usual_min']} min"
+            + f"\n- a run on the day after a hard run (hills, intervals, tempo): at most {found['usual_km'] * AFTER_HARD:.1f} km, also when that day holds more above"
             + (f"\n- after {BREAK_DAYS} days or more without a run (their last one before it: {found['break']['stop'].isoformat()}) the "
                f"numbers above hold a run at {pct(AFTER_BREAK)} of the {found['break']['old_km']:g} km from before: a cautious default "
                "of the app, not from research"
