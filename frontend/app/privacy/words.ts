@@ -29,6 +29,7 @@ export const PARTS: { label: string; sentences: string[] }[] = [
       "It counts how much you use the coach, and notes a few taps.",
       "The app runs on Vercel, so what you send passes through Vercel.",
       "Your phone or computer keeps your sign-in, copies of your chat and pages, a run that is not saved yet, and your settings.",
+      "It also keeps the text of a plan that you paste to import, until you accept the plan or sign out.",
       "Sign out removes the chat and the copies, and a run that is not saved stays on the device for you.",
     ],
   },
@@ -36,6 +37,7 @@ export const PARTS: { label: string; sentences: string[] }[] = [
     label: "Who receives it",
     sentences: [
       "Claude, an AI made by Anthropic, gets what you write to the coach.",
+      "When you import a plan, Claude gets the text that you paste, and nothing else about you.",
       "With it go your training log, profile, plans, goals, breaks and notes, as the coach needs them.",
       "Anthropic says that it deletes what it gets this way within 30 days, with exceptions for misuse and legal duties, and that it does not train its models on it by default.",
       "When the coach looks up research, Voyage AI gets the search words that it writes, and your weekly running distance and climbing grade if your profile has them.",

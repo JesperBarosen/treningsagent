@@ -14,14 +14,14 @@ import { YOU_STATES } from "./you-states";
 // The sweep over the pages (e2e/layout/sweep.ts says what it finds). A new page
 // goes in PAGES. A limit is never lowered.
 
-const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/you/break", "/coach", "/coach/chats", "/session", "/sessions", "/dashboard", "/review",
+const PAGES = ["/", "/sign-in", "/you", "/log", "/plan", "/plan/proposal", "/plan/import", "/you/break", "/coach", "/coach/chats", "/session", "/sessions", "/dashboard", "/review",
   "/you/profile", "/you/rules", "/you/notes", "/you/colours", "/you/feedback", "/account", "/gyms", "/templates", "/exercises", "/closed-beta", "/privacy"];
 
 /** What a signed-out visitor gets at "/" (proxy.ts). It has a test of its own below, for each of its steps. */
 const LANDING = "/welcome";
 
 /** The demo shows the same screens on sample data (demo.layout.ts opens them all). */
-const DEMO = ["", "/coach", "/coach/chats", "/dashboard", "/log", "/not-here", "/plan", "/plan/proposal", "/review", "/session", "/sessions"].map((p) => `/demo${p}`);
+const DEMO = ["", "/coach", "/coach/chats", "/dashboard", "/log", "/not-here", "/plan", "/plan/proposal", "/plan/import", "/review", "/session", "/sessions"].map((p) => `/demo${p}`);
 
 const WIDTHS = [320, 375];
 const THEMES = ["dark", "light"] as const;

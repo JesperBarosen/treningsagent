@@ -12,7 +12,7 @@ import { SavedNote } from "@/components/saved-note";
 import { Button, ButtonLink, EmptyState, ErrorState, Skeleton } from "@/components/states";
 import { TwoColumns } from "@/components/two-columns";
 import { WhySessionSheet } from "@/components/why-session-sheet";
-import { ApiError, changePlan, getGoals, getPlans, leavePlan, type Goal, type LoadChoice, type Plan, type PlannedSession } from "@/lib/api";
+import { ApiError, changePlan, getGoals, getPlans, leavePlan, undoImport, type Goal, type LoadChoice, type Plan, type PlannedSession, type PlanUndo } from "@/lib/api";
 import { isDemo } from "@/lib/demo/mode";
 import { SENSITIVE } from "@/lib/discreet";
 import { todayIso } from "@/lib/format";
@@ -24,13 +24,14 @@ import { dateRange, goalLine, weekCount, weeksLeft } from "@/lib/plans";
 import { plainRules } from "@/lib/rule-words";
 import { READS } from "@/lib/saved-reads";
 import { planStreak, streakHint, streakText } from "@/lib/streak";
+import { shortDay } from "@/lib/today";
 import { useReads } from "@/lib/use-reads";
 import { WeekDays, WeekLead } from "./plan-weeks";
 
-type Action = "pause" | "resume" | "finish" | "leave";
+type Action = "pause" | "resume" | "finish" | "leave" | "undo";
 
 /** What each action asks before it runs. Leaving or finishing deletes nothing (P23). */
-const CONFIRM: Record<Action, { question: string; yes: string }> = {
+const CONFIRM: Record<Exclude<Action, "undo">, { question: string; yes: string }> = {
   pause: { question: "Pause this plan? Its sessions stay, and you can resume it any time.", yes: "Pause plan" },
   resume: { question: "Resume this plan?", yes: "Resume plan" },
   finish: {
@@ -57,7 +58,12 @@ const PLAN_READS = {
   plans: { path: READS.plans, get: (signal: AbortSignal) => getPlans(signal) },
   goals: { path: READS.goals, get: (signal: AbortSignal) => getGoals(signal) },
 };
-type Values = { plans: { current: Plan | null }; goals: Goal[] };
+type Values = { plans: { current: Plan | null; can_import?: boolean; undo?: PlanUndo | null }; goals: Goal[] };
+
+const undoQuestion = ({ previous }: PlanUndo) => ({
+  question: `Take the import back? ${previous ? `“${previous.name}” is your plan again${previous.status === "paused" ? ", paused as it was" : ""}.` : "You have no plan then."} What you logged stays.`,
+  yes: "Undo the import",
+});
 
 /** The Plan tab: one week at a time. Its number leads, the plan's weeks are bars
  *  to choose from, and every day has a line; a tap on one opens the session with
@@ -92,8 +98,10 @@ export function PlanView() {
         if (now.current?.id !== plan.id || now.current.status !== plan.status) return setConfirming(null);
       }
       if (action === "leave") await leavePlan(plan.id);
+      else if (action === "undo") await undoImport(plan.id);
       else await changePlan(plan.id, { status: action === "pause" ? "paused" : action === "resume" ? "active" : "finished" });
       if (action === "leave" || action === "finish") setEnded(action === "leave" ? "You left the plan." : "Plan finished.");
+      if (action === "undo") setEnded("The import is undone.");
       await refetch(); // the question stays, with "One moment…": the line at the top can be out of view
       setConfirming(null);
     } catch (e) {
@@ -119,13 +127,29 @@ export function PlanView() {
       <div>
         <PageHeader title="Plan" />
         <SavedNote age={age} />
-        <EmptyState icon={<PlanIcon size={26} />} title={ended ?? "No plan yet"} action={<ButtonLink href="/coach">Ask the coach</ButtonLink>}>
+        <EmptyState
+          icon={<PlanIcon size={26} />}
+          title={ended ?? "No plan yet"}
+          action={
+            <span className="flex flex-col items-center gap-2">
+              <ButtonLink href="/coach">Ask the coach</ButtonLink>
+              {values.plans.can_import && (
+                <ButtonLink variant="text" href="/plan/import">
+                  Import my plan
+                </ButtonLink>
+              )}
+            </span>
+          }
+        >
           Ask the coach for one, e.g. &ldquo;{isDemo() ? "Plan my half marathon" : "Make me a 6-week plan to send a red"}&rdquo;. Nothing is saved until you
           accept it.
         </EmptyState>
       </div>
     );
   }
+
+  const undo = values.plans.undo?.plan_id === plan.id ? values.plans.undo : null;
+  const ask = confirming && (confirming === "undo" ? undo && undoQuestion(undo) : CONFIRM[confirming]);
 
   // As the last load gave it: the page can be older than a note the user just deleted.
   const fresh = (s: PlannedSession | null) => s && (plan.sessions.find((p) => p.id === s.id) ?? s);
@@ -156,6 +180,28 @@ export function PlanView() {
     router.push("/log");
   }
 
+  const failure = actionError && (
+    <p role="alert" className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-danger">
+      {actionError}
+    </p>
+  );
+
+  const question = ask && confirming && (
+    <div role="alertdialog" aria-label={ask.yes} className="mt-4 border-t border-line pt-4">
+      <p {...(confirming === "undo" ? SENSITIVE : {})}>{ask.question}</p>
+      {offline && <p className="mt-2 text-ink-muted">You can&apos;t change the plan without a connection.</p>}
+      {confirming === "undo" && failure}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button autoFocus={confirming === "undo"} onClick={() => act(plan, confirming)} disabled={busy || offline}>
+          {busy ? "One moment…" : ask.yes}
+        </Button>
+        <Button variant="text" onClick={() => setConfirming(null)} disabled={busy}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+
   const lead = (
     <>
       <PageHeader
@@ -169,6 +215,15 @@ export function PlanView() {
       <SavedNote age={age} />
       <WeekLead weeks={weeks} shown={shown} current={current} onShow={setWeek} />
       <PainLine sessions={plan.sessions.filter((s) => s.week === shown)} />
+      {undo && confirming !== "undo" && (
+        <LineSection label="Imported" side>
+          <p>You imported this plan. You can undo it until {shortDay(undo.until)}.</p>
+          <Button variant="text" onClick={() => setConfirming("undo")} className="-ml-3">
+            Undo the import
+          </Button>
+        </LineSection>
+      )}
+      {confirming === "undo" && question}
       {onBreak && (
         <LineSection label="Break" side>
           <p>You are on a break, so your plan waits.</p>
@@ -219,24 +274,9 @@ export function PlanView() {
           {loadChoiceLine(plan.load_choice)}
         </p>
       )}
-      {actionError && (
-        <p role="alert" className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-danger">
-          {actionError}
-        </p>
-      )}
-      {confirming ? (
-        <div role="alertdialog" aria-label={CONFIRM[confirming].yes} className="mt-4 border-t border-line pt-4">
-          <p>{CONFIRM[confirming].question}</p>
-          {offline && <p className="mt-2 text-ink-muted">You can&apos;t change the plan without a connection.</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button onClick={() => act(plan, confirming)} disabled={busy || offline}>
-              {busy ? "One moment…" : CONFIRM[confirming].yes}
-            </Button>
-            <Button variant="text" onClick={() => setConfirming(null)} disabled={busy}>
-              Cancel
-            </Button>
-          </div>
-        </div>
+      {confirming !== "undo" && failure}
+      {confirming && confirming !== "undo" ? (
+        question
       ) : (
         <div className="-mx-3 mt-3 flex flex-wrap">
           <Button variant="text" onClick={() => setConfirming(plan.status === "paused" ? "resume" : "pause")}>
@@ -248,6 +288,11 @@ export function PlanView() {
           <Button variant="text" onClick={() => setConfirming("leave")}>
             Leave plan
           </Button>
+          {values.plans.can_import && (
+            <ButtonLink variant="text" href="/plan/import">
+              Import my plan
+            </ButtonLink>
+          )}
         </div>
       )}
     </LineSection>

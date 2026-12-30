@@ -9,6 +9,7 @@ import { AUTH_URL } from "./mock-auth";
 const PAGES = [
   ["/demo", "Log a session"],
   ["/demo/plan", "Half marathon and a red"],
+  ["/demo/plan/import", "The demo does not read plans"],
   ["/demo/coach", "What should we work on today?"],
   ["/demo/coach/chats", "No chats yet"],
   ["/demo/sessions", "Sessions"],

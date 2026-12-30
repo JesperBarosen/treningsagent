@@ -1,0 +1,241 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { PlanReading, ReadSession } from "@/lib/api";
+import { acceptOf, addDays, firstWeek, folded, guessOf, importPage, mondayOf, NO_EDITS, startWords, type Edits, type ImportPage, type Row, type SessionRow } from "@/lib/import-plan";
+
+// The page for saved readings of made-up plans (backend/tests/fixtures/plans_shown, which a test of
+// the backend keeps equal to its own code), and what it shows when a reading is wrong. Each fault
+// that sessions 10 to 12 found is put in by hand here, as the model would make it.
+
+const DIR = join(__dirname, "../../backend/tests/fixtures");
+const NAMES = readdirSync(join(DIR, "plans_shown")).map((f) => f.replace(".json", ""));
+const load = (name: string): PlanReading => JSON.parse(readFileSync(join(DIR, "plans_shown", `${name}.json`), "utf-8"));
+const answer = (name: string): { today: string; start_date?: string; sessions: { date: string; sport: string; km: number | null; min: number | null }[] } =>
+  JSON.parse(readFileSync(["plans", "plans_page", "plans_unread"].map((d) => join(DIR, d, `${name}.json`)).find((f) => { try { return readFileSync(f); } catch { return false; } })!, "utf-8"));
+
+const TODAY = "2027-01-04"; // a Monday
+const show = (read: PlanReading, edits: Edits = NO_EDITS, start = read.start.date ?? TODAY, today = read.today) => importPage(read, start, edits, today);
+const rowsOf = (page: ImportPage): Row[] => [...page.before, ...page.weeks.flatMap((w) => w.rows), ...page.after];
+const sessions = (page: ImportPage) => rowsOf(page).filter((r): r is SessionRow => r.row === "session");
+/** Every word on the page that comes from the text. */
+const words = (page: ImportPage) => [...page.weeks.map((w) => w.name ?? ""), ...rowsOf(page).flatMap((r) => (r.row === "unused" ? [r.words] : r.row === "session" ? [...r.words, ...r.about] : r.words))].join("\n");
+const plain = (text: string) => text.replace(/[*_#|\s]+/g, "");
+
+/** A small text, its pieces, and a reading of it. Each line is one piece. */
+function reading(lines: string[], weeks: { head?: number; number?: number; sessions?: Partial<ReadSession>[]; place?: number; off?: { p: number[]; day: string }[] }[], more: Partial<PlanReading> = {}): PlanReading {
+  const used = new Set(weeks.flatMap((w) => [w.head ?? 0, ...(w.off ?? []).flatMap((o) => o.p), ...(w.sessions ?? []).flatMap((s) => [...(s.p ?? []), ...(s.about ?? [])])]));
+  return {
+    today: TODAY,
+    pieces: lines.map((text, i) => ({ n: i + 1, line: i + 1, text, row: 0, col: 0 })),
+    start: { date: TODAY, p: [] },
+    count: "up",
+    said: 0,
+    weeks: weeks.map((w, i) => ({
+      place: w.place ?? i, number: w.number ?? i + 1, head: w.head ? [w.head] : [], off: w.off ?? [],
+      sessions: (w.sessions ?? []).map((s) => ({ p: [], about: [], at: 0, day: "Mon", date: null, sport: "running", kind: null, name: "", km: null, min: null, flags: [], ...s })),
+    })),
+    unused: Object.fromEntries(lines.map((_, i) => i + 1).filter((n) => !used.has(n)).map((n) => [String(n), "missed"])),
+    ...more,
+  };
+}
+
+describe("nothing of the text can go missing", () => {
+  it.each(NAMES)("%s: every piece is on the page, also after random corrections", (name) => {
+    const read = load(name);
+    const ids = sessions(show(read)).map((s) => s.id);
+    for (let seed = 0; seed < 8; seed++) {
+      const edits: Edits = { changed: {}, added: [] };
+      if (seed) {
+        ids.forEach((id, i) => {
+          if ((i * 7 + seed) % 5 === 0) edits.changed[id] = null;
+          if ((i * 3 + seed) % 7 === 0) edits.changed[id] = { at: (i * 13) % 40, sport: "other", kind: null, title: "x", km: null, min: null, text: "" };
+        });
+        Object.keys(read.unused).forEach((n, i) => i % 4 === seed % 4 && edits.added.push({ id: `a${i + 1}`, from: [Number(n)], fields: { at: i, sport: "running", kind: null, title: "Run", km: 5, min: null, text: "" } }));
+      }
+      const shown = plain(words(show(read, edits, "2027-01-04")));
+      expect(read.pieces.filter((p) => !shown.includes(plain(p.text))).map((p) => p.text)).toEqual([]);
+    }
+  });
+
+  it("a piece that the reading names twice, or that is not there, breaks nothing", () => {
+    const read = reading(["Week 1", "Tue 5 km", "Thu 6 km"], [{ head: 1, sessions: [{ p: [2, 3], at: 1 }, { p: [2], at: 3 }, { p: [], at: 4 }] }]);
+    expect(words(show(read))).toContain("Thu 6 km");
+  });
+});
+
+describe("what is saved is what the hand-written answer says", () => {
+  it.each(NAMES)("%s", (name) => {
+    const read = load(name);
+    const want = answer(name);
+    const start = want.start_date ? mondayOf(want.start_date) : read.start.date;
+    if (!start) return; // the user sets it, as the test of the page does
+    const page = show(read, NO_EDITS, start, want.today);
+    const accept = acceptOf(read, page, want.today);
+    if (page.noDay.length) return expect(accept.problem).toContain("no day");
+    if (!want.sessions.length) return;
+    expect(accept.problem).toBeNull();
+    const key = (s: { date: string; km?: number | null; min?: number | null }) => `${s.date} ${s.km ? Math.round(s.km * 2) / 2 : "-"} ${s.min ? Math.round(s.min) : "-"}`;
+    const got = accept.plan!.sessions.map((s) => key({ date: s.date, km: s.target.distance_km, min: s.target.duration_min }));
+    expect(got.sort()).toEqual(want.sessions.map((s) => key({ ...s, km: s.sport === "running" ? s.km : null })).sort());
+    expect(new Date(accept.plan!.start_date).getUTCDay()).toBe(1);
+  });
+
+  it("few right sessions of a clear plan ask to be looked at", () => {
+    const clear = NAMES.filter((n) => !["unclear", "h3_ranges", "orders"].includes(n)).map((n) => show(load(n)));
+    const all = clear.flatMap(sessions);
+    expect(all.length).toBeGreaterThan(400);
+    expect(all.filter((s) => s.marks.length).length / all.length).toBeLessThan(0.1);
+  });
+});
+
+/** The row on whose left side these words stand. */
+const beside = (page: ImportPage, text: string) => rowsOf(page).filter((r) => (r.row === "unused" ? r.words : r.row === "session" ? r.words.join(" ") : "").includes(text));
+
+describe("a wrong reading stands beside the user's own words", () => {
+  const WEEK = ["Week 1", "Tue 5 km easy", "Thu 8 km tempo", "Sun 12 km long", "Week 2", "Tue 6 km easy", "Sun 14 km long"];
+  const right = () => reading(WEEK, [
+    { head: 1, sessions: [{ p: [2], at: 1, km: 5 }, { p: [3], at: 3, km: 8 }, { p: [4], at: 6, km: 12 }] },
+    { head: 5, sessions: [{ p: [6], at: 8, km: 6 }, { p: [7], at: 13, km: 14 }] },
+  ]);
+  /** The reading with one thing changed. A piece that no session has any more is missed. */
+  function broken(change: (r: PlanReading) => void): PlanReading {
+    const read = right();
+    change(read);
+    const used = new Set(read.weeks.flatMap((w) => [...w.head, ...w.sessions.flatMap((s) => [...s.p, ...s.about])]));
+    read.unused = Object.fromEntries(read.pieces.filter((p) => !used.has(p.n)).map((p) => [String(p.n), "missed"]));
+    return read;
+  }
+
+  it("a session on the wrong day (S10, F, S11-6)", () => {
+    const page = show(broken((r) => (r.weeks[0].sessions[1].at = 4)));
+    expect(beside(page, "Thu 8 km")).toMatchObject([{ row: "session", date: "2027-01-08" }]);
+    expect(page.weeks[0].rows.map((r) => (r as SessionRow).date)).toEqual(["2027-01-05", "2027-01-08", "2027-01-10"]);
+  });
+
+  it("a session, a week or all of a day that is missing (S10, R7, T1, T2, T5)", () => {
+    const one = show(broken((r) => r.weeks[0].sessions.splice(1, 1)));
+    expect(beside(one, "Thu 8 km")).toMatchObject([{ row: "unused", mark: expect.stringContaining("not in the plan") }]);
+    expect(one.weeks[0].rows.map((r) => r.row)).toEqual(["session", "unused", "session"]); // in the place it had
+    const week = show(broken((r) => (r.weeks[1].sessions = [])));
+    expect(week.weeks[1]).toMatchObject({ sessions: 0, rows: [{ row: "unused" }, { row: "unused" }] });
+    const gone = show(broken((r) => r.weeks.pop()));
+    expect(["Week 2", "Tue 6 km", "Sun 14 km"].every((w) => beside(gone, w)[0].row === "unused")).toBe(true);
+    expect(gone.marks).toBe(2);
+  });
+
+  it("another amount, and the sum of the week with it (S11-4)", () => {
+    const page = show(broken((r) => (r.weeks[0].sessions[2].km = 21)));
+    expect(beside(page, "Sun 12 km")).toMatchObject([{ fields: { km: 21 } }]);
+    expect(page.weeks[0].km).toBe(34);
+    const total = show(reading([...WEEK.slice(0, 4), "Total: 25 km"], [{ ...right().weeks[0], head: 1, sessions: right().weeks[0].sessions.map((s, i) => (i === 2 ? { ...s, km: 21 } : s)) }], { unused: { 5: "total" } }));
+    expect(beside(total, "Total")).toMatchObject([{ mark: "Your text says 25 km, and the runs here are 34 km." }]);
+  });
+
+  it("a week too early, or a wrong start (S11-1, G, R4, T3, L3)", () => {
+    const read = right();
+    expect(firstWeek(read)).toBe("Week 1");
+    read.start = { date: "2027-01-11", p: [1] };
+    expect(startWords(read)).toBe("Week 1");
+    const page = show(broken((r) => (r.weeks[1].place = 2)));
+    expect(page.weeks.map((w) => [w.name, w.monday])).toEqual([["Week 1", "2027-01-04"], ["Week 2", "2027-01-11"], ["Week 2", "2027-01-18"]]);
+  });
+
+  it("a plan that says more weeks than it has (S11-3, D)", () => {
+    const page = show({ ...right(), said: 4 });
+    expect(page.weeks.map((w) => w.sessions)).toEqual([3, 2, 0, 0]);
+    expect(show(load("tenweeks")).weeks.map((w) => [w.name, w.sessions])).toEqual([["Week 5", 3], ["Week 6", 3], ["Week 7", 3], ["Week 8", 2], ["Week 9", 0], ["Week 10", 0]]); // "10 weeks"
+  });
+
+  it("a session on a day that the text takes away (S11-5, T4)", () => {
+    const page = show(reading(["Week 1", "Runs on Tuesday and Thursday, 5 km", "No run on Thursday 7 January"], [{ head: 1, sessions: [{ p: [2], at: 1, km: 5 }, { p: [2], at: 3, km: 5 }] }]));
+    expect(beside(page, "No run on Thursday")).toMatchObject([{ row: "unused", mark: expect.any(String) }]);
+    const good = show(reading(["Week 1", "Runs on Tuesday and Thursday, 5 km", "No run on Thursday 7 January"], [{ head: 1, off: [{ p: [3], day: "Thu" }], sessions: [{ p: [2], at: 1, km: 5 }] }]));
+    expect(good.weeks[0].rows.at(-1)).toMatchObject({ row: "off", day: "Thu" });
+    expect(good.marks).toBe(0);
+  });
+
+  it("a session with no day is asked for, and stops Accept (F, S11-6)", () => {
+    const read = broken((r) => (r.weeks[0].sessions[1].at = null));
+    const page = show(read);
+    expect(page.noDay).toHaveLength(1);
+    expect(acceptOf(read, page, TODAY).problem).toBe("1 session has no day. Tap it and choose a day, or delete it.");
+    const placed = show(read, { changed: { "0.1": { ...page.noDay[0].fields, at: 3 } }, added: [] });
+    expect(acceptOf(read, placed, TODAY).plan!.sessions.map((s) => s.date)).toContain("2027-01-07");
+  });
+
+  it("the distance of a bike ride, and a description of another day (R1, R2)", () => {
+    const read = reading(["Week 1", "Sat ride 40 km", "Gym A", "Squat 3 x 5"], [{ head: 1, sessions: [{ p: [2], at: 5, sport: "other", name: "ride", km: 40, about: [3, 4] }] }]);
+    const page = show(read);
+    expect(sessions(page)[0].about).toEqual(["Gym A", "Squat 3 x 5"]);
+    expect(acceptOf(read, page, TODAY).plan!.sessions[0]).toMatchObject({ title: "Ride", target: { workout: "Sat ride 40 km\nGym A\nSquat 3 x 5" } });
+    expect(acceptOf(read, page, TODAY).plan!.sessions[0].target).not.toHaveProperty("distance_km");
+  });
+
+  it("a range, a choice, a condition and a date on another weekday are named", () => {
+    const read = broken((r) => {
+      r.weeks[0].sessions[0].flags = ["range"];
+      r.weeks[0].sessions[1] = { ...r.weeks[0].sessions[1], flags: ["weekday"], day: "Thu", date: "2027-01-06", at: 2 };
+    });
+    const page = show(read);
+    expect(sessions(page)[0].marks[0]).toContain("higher number");
+    expect(sessions(page)[1].marks[0]).toBe("Your text says Thu, and that date is a Wednesday.");
+    expect(page.marks).toBe(2);
+  });
+});
+
+describe("the small print", () => {
+  it("lines fold only without a day and without a number", () => {
+    const text = ["Drink water", "Sleep well", "Warm up", "Stretch", "Eat", "Have fun", "Shoes", "Rest on Friday", "10 minutes of core"];
+    const page = show(reading(["Week 1", "Tue 5 km", ...text], [{ head: 1, sessions: [{ p: [2], at: 1, km: 5 }] }]));
+    const rows = folded(page.weeks[0].rows);
+    expect(rows.map((r) => ("rows" in r ? [r.row, r.rows.length] : r.row))).toEqual(["session", ["fold", 7], "unused", "unused"]);
+    expect(rows.slice(-2).map((r) => (r as { words: string }).words)).toEqual(text.slice(7)); // these two look like a session
+    const notes = show(reading(["Week 1", "Tue 5 km", "Zone 2", ...text.slice(0, 6), "Zone 3", "Shoes"], [{ head: 1, sessions: [{ p: [2], at: 1, km: 5 }] }]));
+    expect(folded(notes.weeks[0].rows).map((r) => ("rows" in r ? [r.row, r.rows.length] : r.row))).toEqual(["session", "unused", ["fold", 6], ["group", 2]]);
+  });
+
+  it("a session before today is shown and not saved, and the plan starts this week", () => {
+    const read = reading(["Week 1", "Mon 5 km", "Week 2", "Mon 6 km", "Thu 7 km"], [{ head: 1, sessions: [{ p: [2], at: 0, km: 5 }] }, { head: 3, sessions: [{ p: [4], at: 7, km: 6 }, { p: [5], at: 10, km: 7 }] }]);
+    const page = show(read, NO_EDITS, "2026-12-28", "2027-01-05");
+    expect(sessions(page).map((s) => s.not)).toEqual(["past", "past", null]);
+    expect(acceptOf(read, page, "2027-01-05").plan).toMatchObject({ start_date: "2027-01-04", weeks: 1, sessions: [{ date: "2027-01-07" }], week_meta: [{ index: 1, note: "Week 2 in your text" }] });
+  });
+
+  it("another start moves every session, also the changed ones", () => {
+    const read = load("short");
+    const ids = sessions(show(read)).map((s) => s.id);
+    const edits: Edits = { changed: { [ids[0]]: { at: 2, sport: "running", kind: null, title: "Run", km: 5, min: null, text: "" } }, added: [] };
+    const [a, b] = [read.start.date!, addDays(read.start.date!, 14)].map((s) => sessions(show(read, edits, s)).map((x) => x.date!));
+    expect(a.map((d) => addDays(d, 14)).sort()).toEqual([...b].sort());
+  });
+
+  it.each([
+    [[...Array(4)].map(() => ({ at: 1 })), "4 sessions"], [[{ at: 1, km: 201 }], "larger"], [[{ at: 1 }, { at: 24 * 7 + 1 }], "25 weeks"], [[{ at: 1, flags: ["done"] }], "nothing to save"],
+    [[...Array(169)].map((_, i) => ({ at: i })), "at most"],
+  ])("what the app can't keep is said before Accept", (list, words_) => {
+    const read = reading(["Week 1"], [{ head: 1, sessions: list }, { place: 25, sessions: [] }]);
+    expect(acceptOf(read, show(read), TODAY).problem).toContain(words_);
+  });
+
+  it("the signs of Markdown go, and the sign in 3*10 min stays", () => {
+    const page = show(reading(["## Week 1", "**Tue** *easy* 3*10 min"], [{ head: 1, sessions: [{ p: [2], at: 1, min: 45 }] }]));
+    expect(page.weeks[0].name).toBe("Week 1");
+    expect(sessions(page)[0]).toMatchObject({ words: ["Tue easy 3*10 min"], fields: { text: "Tue easy 3*10 min" } });
+  });
+
+  it("one line of the text is one row, also when code cut it in pieces", () => {
+    const read = reading(["Week 1", "Tue 5 km", "The long one is on Sunday", "14 km"], [{ head: 1, sessions: [{ p: [2], at: 1, km: 5 }] }]);
+    read.pieces[3].line = 3;
+    const row = show(read).weeks[0].rows[1];
+    expect(row).toMatchObject({ row: "unused", ns: [3, 4], words: "The long one is on Sunday · 14 km", mark: expect.stringContaining("not in the plan") });
+    expect(guessOf((row as { words: string }).words, 0)).toMatchObject({ at: 6, km: 14, sport: "running" });
+  });
+
+  it("the form for a line that was not used starts with what it says", () => {
+    expect(guessOf("Thu 6,5 km easy", 7)).toMatchObject({ at: 10, sport: "running", km: 6.5, min: null, text: "Thu 6,5 km easy" });
+    expect(guessOf("Lør · klatring 90 min", 0)).toMatchObject({ at: 5, sport: "climbing", km: null, min: 90 });
+    expect(guessOf("Core", 7)).toMatchObject({ at: null, sport: "strength" });
+    expect(guessOf("6 x 3 min hard", 0).min).toBeNull();
+  });
+});

@@ -2,6 +2,7 @@
 // API does not show. sweep.layout.ts and every-day.layout.ts open them.
 import { expect, type Page } from "@playwright/test";
 import { API, LOAD_PROPOSAL, PLAN } from "../mock-api";
+import { IMPORT_STATES } from "./import-states";
 
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
 
@@ -54,6 +55,7 @@ const failing = (route: string): PageState => ({
 });
 
 export const EVERY_DAY_STATES: Record<string, PageState[]> = {
+  "/plan/import": IMPORT_STATES,
   "/": [
     { name: "a day with sessions", before: onPlanDay, reach: (p) => expect(p.getByRole("button", { name: "Start session" }).first()).toBeVisible() },
     {

@@ -273,6 +273,11 @@ are in the component's own comment.
   (`tests/rule-codes.test.tsx`). A line on a plan change card goes through
   `plainLine`: one sentence that starts with its verb, and dates like "Sunday 3
   January" (`tests/server-texts.test.tsx`).
+- **Import my plan** (`app/plan/import/`): two columns also on a phone, the user's words
+  left in `meta` and muted, the session right with its day in 500. They stack when the
+  column gets under 15rem (large text). "Not used" and "Rest" have a dashed outline, and
+  what needs a look says "Look:" with an icon, never by colour. No row is left out: a long
+  run of lines with no day and no number folds behind a button that says how many.
 - **Sport marks** (`sport-mark.tsx`): circle run, square climb, diamond strength,
   small dot other. Filled is done, an outline is planned.
 - **Bars** (`bars.tsx`): only the chosen bar has a colour, with its number above:
