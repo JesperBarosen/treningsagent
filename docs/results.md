@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 30 December 2026, after session 13. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, #292 to #297 are merged, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped and have no PR. From session 12, #299 to #301 are merged, and `fix/pain-note`, `fix/pain-note-simple` and `feat/import-plan-page` are stopped and have no PR. From session 13, `feat/import-v2` is stopped and has no PR.*
+*Updated 30 December 2026, after session 13. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, #292 to #297 are merged, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped and have no PR. From session 12, #299 to #301 are merged, and `fix/pain-note`, `fix/pain-note-simple` and `feat/import-plan-page` are stopped and have no PR. From session 13, #304 is merged after a third round.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,7 +12,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
-| 13.1 | Paste a plan, with my own text first | `feat/import-v2` | Hidden faults left after the last review (target 0) | 5 in 12.4 | 3, then 3 other ones after a second round | **Missed**, and stopped |
+| 13.1 | Paste a plan, with my own text first | #304 | Hidden faults left after the last review (target 0) | 5 in 12.4 | 3, then 3 other ones, then a list of 11 small ones after round 3 | Worked, with cost: three rounds, and the bar for the merge changed |
 | 12.1 | The Mac test runs only when the iPhone parts change | #299 | A change in a normal page starts the simulator job | Yes | No | Worked. On GitHub it started for #300 and not for #301 |
 | 12.2 | A standing note while something hurts | `fix/pain-note`, then `fix/pain-note-simple` | Safety faults left after the last review (target 0) | no note on main | 7, then 8 other ones | **Missed**, and stopped |
 | 12.3 | A friend's first day | #300 | Screens that promise an email that a friend never gets | Yes | None | Worked. A real iPhone: not proven |
@@ -88,9 +88,9 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 Usage: the start is not recorded, the end is 7 % of the week. About 1 h 20 min for the design and 2 h 40 min for the build, reviews and record, beside the merge of session 12. No branch passed and 1 is stopped. Round 2 took about 1 h more. No migration. The API cost was about $3.90 of $10, and $0.39 of $4 in round 2. The rule was the same as in session 12: one review, one fix round, one short review, and a hidden fault after that stops the branch.
 
-## 13.1 Paste a plan, with my own text first: Missed
+## 13.1 Paste a plan, with my own text first: Worked, with cost
 
-**What changed:** nothing in the app. The branch is stopped.
+**What changed:** people on a list can paste the plan that they follow, check it week by week, and accept it. It took three rounds. Rounds 1 and 2 missed the target.
 
 Code cuts the text in numbered pieces, and one reading says what each piece became. The page shows the user's own words beside each session, and a piece that the reading does not name says "Not used".
 
@@ -117,11 +117,20 @@ Code cuts the text in numbered pieces, and one reading says what each piece beca
 | Rows with a line for a number that is not used | none | 326 of 1908 |
 | Faults that stop the branch in the last review | 3 | 3 other ones |
 
-The three that are left: an effort that is the same number as the distance, a rule under the last week, and a lost last week under a heading such as "Weeks 5-8". The saved plans have none of these forms, so the proof could not find them.
+The three that are left: an effort that is the same number as the distance, a rule under the last week, and a lost last week under a heading such as "Weeks 5-8". The saved plans have none of these forms, so the proof missed them.
+
+**Round 3, by the user's order, with a new bar for the merge.** Four kinds of faults stop it: a right reading saved wrong, damage to Undo or the log, an import seen by someone else, or something else that gets worse. Other faults are on a list in the okt file.
+
+| Metric | Before round 3 | After |
+|---|---|---|
+| Changes made to right readings that leave no sign | 0 of 5,074, without the three forms | 0 of 10,268, with them, and with whole weeks taken away |
+| Made-up plans in the repo | 27 | 59 |
+| Faults that save a right reading wrong | 5 found in the round, 4 of them older than it | 0 known |
+| Faults on the list, none of the four kinds | not counted | 11 |
 
 **Why we did it:** the import of session 12 hid a fault each time a plan had a form that no rule knew.
 
-**Why this result:** the reading is right on all plans, and most faults now show by themselves, because the user's words stand beside them. But one exception was left in the design: code guessed which pieces are titles of a table, and counted those as shown. The first fix made the guess better and did not take it away. Round 2 took it away, and that kind of fault is gone. The same kind of guess is left in two other places: which session a number belongs to, and which week a rule belongs to.
+**Why this result:** the reading is right on all plans, and most faults now show by themselves, because the user's words stand beside them. But one exception was left in the design: code guessed which pieces are titles of a table, and counted those as shown. The first fix made the guess better and did not take it away. Round 2 took it away, and that kind of fault is gone. The same kind of guess is left in two other places: which session a number belongs to, and which week a rule belongs to. Round 3 changed both from a guess to a count: an amount answers once, and a rule speaks in each of its weeks. The faults that saved a wrong plan were in how weeks are counted, and no plan in the repo had those forms before.
 
 # Session 12 (evening of 28 December to 29 December 2026)
 
@@ -1361,7 +1370,7 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 | Problem | Why | Next step |
 |---|---|---|
-| The page shows what is not used, and a fault can still be hidden (13.1) | Code still decides which session a number belongs to and which week a rule belongs to. 5,074 cases passed, but the saved plans lack three forms that people write | Let one amount answer once for each session, and show each rule in each week. Add plans with these forms to the proof, and take out whole weeks too |
+| The page shows what is not used, and a fault can still be hidden (13.1) | Code still decides which session a number belongs to and which week a rule belongs to. 5,074 cases passed, but the saved plans lack three forms that people write | Done in round 3. The next forms come from the friends, through Send feedback: add each one as a made-up plan |
 | The note about pain has a new design, and the review still found sentences that it reads wrong (12.2) | It does not read the answer any more, but it still sorts the user's words into pain, chest, illness and heart | Fix the seven, and let one text cover all doubt. Or let the user tell: a question in the app with fixed choices |
 | 76 readings with no hidden fault, and the review found one by thinking (12.4) | No test plan has an empty first week together with a start date from the user | Make test plans from a list of forms (start, gaps, tables, languages) and combine them, instead of one plan for each idea |
 | Five reviews of one rule, and each found a new kind of sentence (11.7) | Words can't say for sure what an answer is about, and each fix knows only the sentences it has seen | Take the simple rule that shows too often. Stop after the second review that finds a new class |
@@ -1401,7 +1410,7 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 # Open after session 13
 
-- The import (13.1). `feat/import-v2` holds the page. The faults S1 to S3 and the way out are in `docs/sessions/okt-13.md`.
+- The import (13.1). The known faults are in `docs/sessions/okt-13.md`, "Before friends get the import".
 - The layout test of the landing page for what it loads (sign-in library, charts, chat) fails on `main` too, on a server that builds pages while it runs.
 
 # Open after session 12

@@ -1,26 +1,32 @@
 # Session 13: import v2 (2026-12-30)
 
 ## Do first
-Can I import my own plan now? **No.** Can my friends? **No.** Every session of the eight new plans was read right, and the faults M1 to M3 are gone. But the last review of round 2 found three other faults that the user could not see on the page. By the user's order the branch waits, and there is no third round.
+Can I import my own plan now? **Yes, after the switch in Vercel.** Can my friends? **Yes, the same way.** The three faults that stopped the branch are gone, and so are four older or newer ones that the last review found. The page says that it is new, and each week must be checked against the plan.
 
 | Order | Branch | Advice | Why | Starts from | Migration |
 | --- | --- | --- | --- | --- | --- |
-| 1 | feat/import-v2 | Wait | Stopped: S1 to S3, for example an effort of 5 in a table that is lost when the run is 5 km | origin/main | none |
-| 2 | okt/13 | Merge | The record of the session | origin/main | none |
+| 1 | feat/import-v2 | Merge | None of the four reasons that stop the merge is left | origin/main | none |
+| 2 | okt/13 | Merge | The record of round 3 | origin/main | none |
 
-### The faults that are left (commit d0e1c56), all shown by running them
-- **S2, also with a right reading.** In a table with the columns Km and RPE, the row "Tue, Easy, 5, 5" is saved as an easy run of 5 km. The second 5 is not saved, and nothing says so. With 6 km and RPE 4 the page does say it. Cause: each piece of the text is compared with the whole session again, so the 5 km answers for both numbers. Way out: one distance and one time answer once, over all the pieces of a session.
-- **S1.** The weeks have names of their own, and a rule such as "Every Sunday: long run 12 km" stands under the last one. When the reading loses it in week 2, week 2 has no line about it. Cause: code takes the rule for a part of the last week. Way out: words that plan sessions in several weeks say "Not used this week" in each week that does not use them, wherever they stand.
-- **S3.** The heading "Weeks 5-8" with its sessions under it. When the reading stops at week 7, the page looks complete, and only the number of weeks on the button differs. Way out: check the numbers of a heading as the numbers of a session.
-- **The list, all visible:** a word that stands only in the title of a column is not saved with the session (the user's own rule). "Mon-Fri: 5 km" with one day lost shows only in the sum. A session of a line for week 2 that lands in week 3 leaves no line in week 2. An empty week in the middle of a range says that the text has nothing for it. "Tue and Thu: 5 km runs" gives an extra line.
-
-**What in the design allowed it.** Round 2 took away the guess about titles, and that class is gone. What is left are two places where code still decides where words belong: to one session (S2) and to one week (S1, S3). The proof took out sessions and amounts of the saved plans, and none of those plans has an effort beside the distance, a rule under the last week or a range as a heading. So the proof needs made-up plans with these forms too, and must also take out a whole week.
-
-### To turn it on (only after the branch is fixed and merged)
+### To turn it on
 1. Run no migration: there is none.
-2. In Vercel, open the project of the backend. Under Settings, Environment Variables, add PLAN_IMPORT_USERS for Production with your own sign-in email. Deploy again.
-3. Open Plan: the button Import my plan is there for you only. Import your plan, and use Undo on Plan once.
-4. Then add the emails of your friends with commas, or set "all".
+2. In Vercel, open the project of the backend. Under Settings, Environment Variables, add PLAN_IMPORT_USERS for Production: your own sign-in email and those of your friends, with commas between them. Deploy again.
+3. Open Plan and tap Import my plan. Import your plan, and use Undo on Plan once.
+
+### Before friends get the import
+The user chose to give it to friends from the start, so this is the list of what is known. None of it saves a wrong session from a right reading. The likeliest for a friend stands first.
+
+1. **More lines than needed.** On a plan that was read right, some lines say "Not used": percents, a pace, arrows between numbers, a rule in a week before it begins. Nothing is wrong, but it takes time to read.
+2. **A word that stands only in the title of a column** is not saved with the session ("Thu hills" over a cell "8 km"). The run itself is right.
+3. **A rule with no word such as "every"** under the last week ("+ core 10 min after each run"): when the reading uses it in one week only, the other weeks do not say so.
+4. **A session that the reading puts in the wrong week** leaves no line in 25 of 1,018 cases made by hand. The sum of the week is then the only sign.
+5. **A lost description** of a session that has no name of its own leaves no line. The session is there.
+6. **A lost last week** under "Uke 5/6" with other words around it can be silent, and "Week 3/10" can give a line too much.
+7. A second visit to Send feedback opens on "Thank you", and a tap on "Write another one" is needed.
+8. After Undo, Plan does not say that it is done when an older plan comes back. The older plan is right.
+9. A long week name pushes the sum of the week to a line of its own, and at 320 px the title of a sheet is tight.
+10. Two lists of the same sport that each begin at week 1 are put beside each other in three of three readings. If a reading gives them after each other instead, the page shows it as more weeks.
+11. Thousands of pieces on one line make each correction slow.
 
 ## Goal
 The user can paste the plan that they already follow, see every week beside their own words, correct what is wrong on the page, and accept it. A wrong reading is visible instead of guessed at by rules.
@@ -151,15 +157,10 @@ Backend: plan_pieces.py (cut), plan_reading.py (request, form, arithmetic), plan
 # Round 2 (30 December, 10:40 to 11:40, by the user's order)
 - **Part 1, the user's eight new plans M to T on the frozen reading** (6bb4f82; the content of the three files was the same before and after, as Git stores it). Today was set to 4 January 2027, three readings each, all saved before the comparison.
 
-| Plan | Right in each of the three readings | With a mark | Wrong and visible | Wrong and not visible |
+Right in each of the three readings, with no mark and nothing wrong: M (12), N (12), O (6), P (18), Q (15), R (6), S (6) sessions.
+
+| Plan | Right in each of the three readings | With a mark | Wrong, shown | Wrong, hidden |
 | --- | --- | --- | --- | --- |
-| M | 12 of 12 | 0 | 0 | 0 |
-| N | 12 of 12 | 0 | 0 | 0 |
-| O | 6 of 6 | 0 | 0 | 0 |
-| P | 18 of 18 | 0 | 0 | 0 |
-| Q | 15 of 15 | 0 | 0 | 0 |
-| R | 6 of 6 | 0 | 0 | 0 |
-| S | 6 of 6, and the three of week 1 as past | 0 | 0 | 0 |
 | T, unclear on purpose | asks for the start; six runs with no day, which Accept refuses; the test race on Saturday of week 3 | 0 | 0 | 0 |
 
   225 of 225 sessions, and every piece had an answer: the user's gate for the reading passed. Cost $0.39 of $4.
@@ -171,3 +172,36 @@ Backend: plan_pieces.py (cut), plan_reading.py (request, form, arithmetic), plan
 - **qa:** 5 PASS, 2 FAIL. The second tab kept its old message (fixed, with a test). A workout can name other weeks when the user's own sentence does (left: it is the session's own piece).
 - **Short review:** M1, M2, M3, N7 and N8 closed. 3 stop, 5 on the list. Not fixed: the user's order was no other round.
 - **Part 3:** the condition is not met, so only okt/13 is merged. The check that a normal account sees no button was done in the qa run with a mocked answer, and not in production, because the page is not there.
+
+# Round 3 (30 December, by the user's order)
+The three faults, new plans in each form, a wider proof, one qa run and one short review. New on the page: a line that says that it is a test, a link to the feedback form (the plan stays out of it), and a pointer to Undo once the plan is saved. The merge has four reasons that stop it: a right reading saved wrong, damage to Undo, the log or another plan, an import seen by someone who is not on the list, and something else in the app that gets worse. All other faults go on the list above.
+
+- **Two equal numbers:** one distance and one time answer once for each session, over all the pieces of a week. The number with a unit answers first.
+- **A rule for several weeks:** each week that it counts for says "Not used this week" when it plans nothing there, also when the rule stands under the last week, or over the first one.
+- **The number of weeks:** ranges, names, "8-week plan", dates and "until week 6" are read by code. Each of those weeks is on the page, also empty, and the top names the empty ones.
+- **Faults in forms that nobody had named:**
+  - The reading once gave the number of a line as the number of the week. The name of the week decides now. That was a wrong plan in what is saved.
+  - The review found that this fix changed right numbers under "Week 1-3:". Shown in 3 of 3 readings, then fixed: only a line that is no more than the name decides.
+  - "Base: week 1, 2. Build: week 1, 2" was saved as two weeks on top of each other. Older code, 3 of 3 readings. It is four weeks now.
+  - A plan that ends in a race, with a shorter race on the way, began in the wrong week. Older code, 3 of 3 readings. The last race decides now.
+  - A week with no date after a week off landed on top of another. Now it is counted from the last week that has a date. This fix came after the review and has tests and three readings, but no review.
+  - A line with 30 dashes could stop the page. Fixed, with a test for time.
+- **What the model gets** is the same as in round 2.
+
+| Measured | Result |
+|---|---|
+| New made-up plans with these forms | 32, in the repo as fixtures |
+| Their sessions, 2 or 3 paid readings each, with the last code | all right |
+| The older saved readings, with the last code | 1,763 of 1,763 right |
+| The proof: a session, an amount, a named description, a week or the end taken away | 10,268 cases, 0 with no sign |
+| 4,000 pages from random text and odd dates | no crash, no lost session |
+| qa | 7 of 7 criteria pass, at 375 and 1280 px |
+| Short review | 4 stops, all fixed. A second look found 1 more, fixed. 9 on the list |
+| API | $1.40 of $4 |
+
+### feat/import-v2 after round 3: passed (commit 50f5c4e)
+- Result: the import works for the people on the list, and says that it is new.
+- Evidence: pytest 4118, npm test 2321, build, 25 database tests, 42 layout tests, the kept flow with the real API (4)
+- Rounds: 1, and one small fix after the second look; findings: reviewer 4+6, then 1+3; qa 0 FAIL and 6 seen
+- Choices: a plan whose numbers begin again goes on after the last week, except when no sport comes twice in a week number. So a gym plan that has its own week 1 stands beside the runs.
+- Stale memory: none
