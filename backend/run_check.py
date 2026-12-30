@@ -331,6 +331,7 @@ def too_long(reply: str, store, today: date, drafted: bool = False) -> list[dict
 
 
 _THIRD = re.compile(r"\b(?:third|fourth|extra|optional|additional|tredje|fjerde|ekstra|valgfri\w*) (?:\w+ ){0,2}?(?:day|run|session|dag|tur|økt|løpetur)\b", re.I)
+_ALL_OF_THEM = re.compile(r"\b(?:each|every|all (?:three|3|of them|your|the)|three runs|3 runs|hver|alle)\b", re.I)  # "with a third run, make each 5 km"
 # "Two of 5 km and one of 5 to 6 km", after a sentence that is about runs.
 _RUNS_SHORT = re.compile(rf"\b(?P<n>{'|'.join(_EN)}|[1-5]) (?:of|at) (?:(?:about|around|up to|roughly) )?(?P<km>{_NUMBER})(?: ?(?:-|–|to) ?(?P<to>{_NUMBER}))? ?km", re.I)
 
@@ -365,6 +366,13 @@ def too_many(reply: str, store, today: date) -> dict | None:
             # Two lines that each fill most of a week are two choices: "two runs of 7 km", "three runs of 5 km".
             if not third and room and room["week"] and max(sum(n * km for n, km in runs) for _, runs in lines) > 0.6 * room["week"]:
                 texts.pop()
+    # "Two runs of 6 to 7 km each. ... A third day could be a short run of 5 km", in two sentences.
+    base = max((runs for said, runs in texts if sum(n for n, _ in runs) > 1), key=lambda r: sum(n * km for n, km in r), default=[])
+    for said in re.split(r"(?<=[.!?;])\s+|\n+", plain) if base else ():
+        third = _THIRD.search(said)
+        km = _KM.search(said, third.end()) if third else None
+        if km and _RUN.search(said) and not (_ALL_OF_THEM.search(said) or _DAY.search(said) or _NO_ADVICE.search(said) or _PAST.search(said) or _SUM.search(said)):
+            texts.append((said, [*base, (1, _num(km[2] or km[1]))]))
     for said, runs in texts:
         if sum(n for n, _ in runs) > 1:
             room, km = room or plans.run_room(store, today), sum(n * km for n, km in runs)

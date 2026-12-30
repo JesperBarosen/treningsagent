@@ -2277,6 +2277,24 @@ def _over_default(steps: list[dict], faster: bool, strict: dict | None, rules: d
 BAND_KM = {"7_to_15km": 7, "over_15km": 15}  # the shortest race a pace goal in the band can mean
 
 
+_WEEKLY_GOAL = re.compile(
+    r"\b(?:(?:get|build|go|come|work|move|increase|grow|run|training|komme|øke|bygge)\b[^.!?\n]{0,40}?(?<!used )\b(?:to|til)|reach|hit|nå|"
+    r"(?:goal|target|mål\w*)(?: is| er)?(?: to run| å løpe)?)\s+(?:about |around |roughly |ca\.? |omtrent )?"
+    r"(?:\d+(?:[.,]\d+)? ?(?:-|–|to|til) ?)?(\d{1,3}(?:[.,]\d+)?) ?km ?(?:(?:of running )?(?:a|per|each|every)|/|i|pr\.?) ?(?:week|uk[ea]n?)\b", re.I)
+_NO_GOAL = re.compile(r"\b(?:not|never|don't|used to|ikke|aldri)\b", re.I)
+
+
+def _weekly_goal_in(words: list[str] | None) -> float | None:
+    """The weekly km that the user wrote that they want to reach, the newest first. The coach often leaves
+    `goal_weekly_km` out (30 December 2026), and then nobody told the user that the plan ends short of it."""
+    for text in reversed(words or []):
+        for sentence in reversed(re.split(r"(?<=[.!?;])\s+|\n+", text.replace("’", "'"))):
+            found = _WEEKLY_GOAL.search(sentence)
+            if found and not _NO_GOAL.search(sentence) and 0 < (km := float(found[1].replace(",", "."))) <= 500:
+                return km
+    return None
+
+
 def _faster_hint(checks: dict, rows: list[dict], goal: dict | None, goal_weekly_km, rules: dict) -> str | None:
     """A sentence for the user when a normal plan ends short of their goal: the
     weekly distance they named, or the shortest race of the plan's pace goal.
@@ -2323,6 +2341,8 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if goal_weekly_km is not None and (isinstance(goal_weekly_km, bool) or not isinstance(goal_weekly_km, (int, float))
                                        or not 0 < goal_weekly_km <= 500):
         raise ValueError("goal_weekly_km must be between 0 and 500")
+    if goal_weekly_km is None:
+        goal_weekly_km = _weekly_goal_in(getattr(store, "user_messages", None))
     current = current_plan(store) if hasattr(store, "plans") else None
     if current:
         raise ValueError(f"the user already has a plan ({current['name']!r}, {current['status']}): to "
@@ -2430,7 +2450,7 @@ def propose_program(store, today: date | None = None, *, sessions_per_week=None,
     if checks["load_advice"]:
         notes.append(ADVICE_NOTE)
     if hint:
-        notes.append(f"{hint} Say this in one sentence in your reply. Never make the faster version unasked")
+        notes.append(f"{hint} Say in one sentence in your reply how far this plan gets, and that they can ask for a faster version. Never make the faster version unasked")
     # Named only when it holds something back: a faster plan, a goal, or a higher limit the user approved.
     lowered = rules["max_weekly_run_increase"]["value"] > STRICT_WEEKLY
     held = strict if has_runs and (faster or short or lowered) else None

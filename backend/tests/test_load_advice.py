@@ -263,6 +263,20 @@ def test_a_normal_plan_short_of_the_goal_says_a_faster_version_exists(store):
     assert propose(store, FAST, goal_weekly_km=40, **FASTER)["faster_hint"] is None
 
 
+@pytest.mark.parametrize("said, km", [
+    ("Make me a 4-week plan. I run about 18 km a week now and want to get to 40 km a week. Three runs a week.", 40),
+    ("I want to go from 20 to 40 km per week.", 40), ("My goal is 40 km a week.", 40), ("I want to reach 35-40 km a week", 40),
+    ("Jeg vil opp til å nå 40 km i uka.", 40), ("I run about 40 km a week now.", None), ("I used to run up to 40 km a week.", None),
+    ("I'm used to 40 km a week.", None), ("I don't want to get to 40 km a week.", None), ("I want to run a 40 km race.", None)])
+def test_the_weekly_goal_is_read_from_the_users_words(store, said, km):
+    """The coach left goal_weekly_km out in most eval runs, so the user never heard of the faster version."""
+    assert plans._weekly_goal_in(["Hi", said, "No pain."]) == km
+    steady(store)
+    store.user_messages = [said]
+    assert bool(propose(store)["faster_hint"]) is bool(km)
+    assert propose(store, goal_weekly_km=25)["faster_hint"] is None  # what the coach passed comes first
+
+
 def test_a_race_goal_beyond_the_last_long_run_gives_the_hint_too(store):
     """The longest run is held by L1a, which a faster plan does not change: the hint is for a race that
     L1a leaves room for. 10 km can grow to 13.3 km in three weeks, and 12 km to 16."""

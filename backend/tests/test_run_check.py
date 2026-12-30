@@ -401,6 +401,8 @@ def test_the_context_gives_the_number_for_the_day_after_a_hard_run():
     ("- **Two easy runs of about 7 km** (roughly 40 minutes each), with a rest day between them.\n"
      "- **A third day of short, easy training**, such as a 20 to 30 minute walk or easy cycling, or one shorter run of about 5 km.", 19),
     ("- Two easy runs of about 7 km.\n- A third day of easy training, such as a walk or yoga.", None),
+    ("Two runs of about 6 to 7 km each keeps you close to that without a jump.\n\nIf you feel fine after those two, a **third day** could be a short easy run of about 5 km. Three runs of 5 km (15 km in total) is the most.", 19),
+    ("Two runs of about 7 km each. If you want a third run, make each of them about 5 km.", None), ("Two runs of 5 km each. A third run could be 5 km too.", None),
     ("Two ways:\n- Two runs of 7 km.\n- Three runs of 5 km.", None), ("- One run of 8 km.\n- Two runs of 3 km each.", None),
     ("- One run of 8 km.\n- Or two runs of 7 km each.", None)])
 def test_runs_in_the_lines_of_a_list_are_added_up(reply, km):
