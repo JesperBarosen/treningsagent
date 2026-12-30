@@ -220,7 +220,8 @@ def test_a_new_note_does_not_replace_the_old_one(reply):
 @pytest.mark.parametrize("reply", [
     "The old note about mornings stays until you change or delete it, under You, on the page \"What the coach remembers\".",
     "It does not replace the old note, which stays until you delete it.", "You can replace the old note yourself.",
-    "Nothing is remembered until you tap Save. The old note stays."])
+    "Nothing is remembered until you tap Save. The old note stays.", "Nothing is stored until you tap Save, and the old note stays.",
+    "Cycling replaces one run a week."])
 def test_true_words_about_a_note_pass(reply):
     assert card_claims.false_words(reply, card("propose_note", NOTE_CARD)) is None
 

@@ -398,3 +398,31 @@ def test_the_context_gives_the_number_for_the_day_after_a_hard_run():
 def test_the_note_says_when_an_extra_run_has_no_room():
     said = "If you want a third run, it would have to be short, about 2 km."
     assert "no room for an extra run" in run_check.note(said, with_runs(OLD_EXAM, WEDNESDAY), WEDNESDAY)
+
+
+# --- What the review of the two-day limit found -----------------------------------------------------------
+
+@pytest.mark.parametrize("today, reply, day", [
+    (date(2026, 12, 28), "Next week:\n- **Thursday, hill repeats:** about 6 km.\n- **Move the long run to Tuesday:** 30 km easy.", "2027-01-05"),
+    (SATURDAY, "- **Tuesday, hill repeats:** about 7 km in total.\n- **Wednesday, hilly long run:** 10 km at easy effort, without pushing the pace.", "2026-12-30"),
+    (SATURDAY, "- **Tuesday, hill repeats:** about 7 km in total.\n- **Wednesday:** Don't skip the warm-up. Run 10 km easy.", "2026-12-30"),
+    (WEDNESDAY, "Next week:\n- **Tuesday, hill repeats:** about 6 km.\n- **Wednesday:** 7.5 km easy.\n- **Saturday 9 January:** 12 km in about 70 min, and keep moving on the hills.", "2027-01-09"),
+    (WEDNESDAY, "If you want to keep the long run, the week can look like this:\n- **Tuesday 5 January, hill repeats:** about 6 km.\n- **Wednesday 6 January:** 7.5 km easy.\n- **Saturday 9 January, long run:** 12 km.", "2027-01-09"),
+    (SATURDAY, "On Sunday, since your longest run is 12 km, you can run 12 km.", "2026-12-27"),
+    (SATURDAY, "On Sunday, run 90% of your usual 10 km.", "2026-12-27"),
+    (WEDNESDAY, "Next week, do hill repeats on Tuesday and a tempo run on Friday. On Saturday, run 10 km easy.", "2027-01-09"),
+    (WEDNESDAY, "Next week:\n- **Tuesday, hill repeats:** 6 x 60 s uphill, without sprinting.\n- **Wednesday:** 10 km easy.", "2027-01-06"),
+    (WEDNESDAY, "Hill repeats on Tuesday are a good idea.\n- **This Wednesday:** 7 km easy.", "2026-12-30")])
+def test_the_new_patterns_let_no_long_run_through(today, reply, day):
+    assert day in [r["day"].isoformat() for r in run_check.too_long(reply, with_runs(OLD_SHOES, today), today)]
+
+
+@pytest.mark.parametrize("today, reply", [
+    *((WEDNESDAY, f"Next week:\n- **Tuesday{tuesday}\n- **Wednesday:** 10 km easy.") for tuesday in (
+        ":** 5 km i rolig tempo.", ":** 5 km at an easy tempo.", ", bouldering:** hard session, 2 hours.", ":** strength, 3 x 8 hard sets.",
+        ":** 5 km easy, no intervals.", ":** 5 km easy. Take the hills on this route gently.")),
+    (SATURDAY, "- **Tuesday:** 8 km easy run.\n- **Thursday, bouldering:** 90 min easy."),
+    (SATURDAY, "On Sunday, do 60 min on the elliptical instead of running."), (SATURDAY, "On Sunday, take a rest day. The 10 km can wait."),
+    (SATURDAY, "On Tuesday, a run of at most 8 km fits.\nOn Wednesday, a run of at most 11 km fits.")])
+def test_the_new_patterns_leave_normal_advice_alone(today, reply):
+    assert run_check.note(reply, with_runs(OLD_SHOES, today), today) is None
