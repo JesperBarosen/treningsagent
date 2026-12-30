@@ -238,6 +238,7 @@ As built, three details differ from the sketch above: the unique index allows on
 |---|---|---|
 | **Coach** | The proposal card and change cards. The "This week" strip shows today's planned session with **Log it**. | 1, 3, 4 |
 | **Plan view** (`/plan`) | Plan name and goal, week chips (scrolling inside their own row), and day rows with planned sessions, status, target vs actual. Tap a session for a sheet: Log it, Move, Skip, Edit target, Remove. Leave plan at the bottom. | 2 |
+| **Import my plan** (`/plan/import`) | A plan the user already follows, pasted as text: every week beside their own words, corrections, Accept. Plan can undo it for 7 days. How: `docs/architecture.md`, "Import my plan". | — |
 | **Log** | Started from a planned session: prefilled, with a "Planned:" banner showing the target. Logged another way: "Was this Thursday's Easy run?" | 3 |
 | **Dashboard** | The weekly load card draws planned load as outlined bars behind done load, with deload weeks labelled. The plan's goal card shows weeks left. | 5 |
 | **Sessions** | A linked session shows "Planned: Easy run" under its title. | — |

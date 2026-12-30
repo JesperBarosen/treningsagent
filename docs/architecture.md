@@ -125,7 +125,20 @@ Design: `docs/research-library.md`.
 
 ## Limits and cost
 
-`backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (50 USD a month, 3 USD a day), 300,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. A call with `model_calls.purpose` = `limits.PLAN_READING` (reading a pasted plan) counts in the global budget and not in the user's tokens of the day. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it must fit in Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`): the loop ends itself by 285 s (The agent loop, above). A normal turn takes a few seconds (`docs/deploy.md`).
+`backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (50 USD a month, 3 USD a day), 300,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. Reading a pasted plan (`model_calls.purpose` = `limits.PLAN_READING`) counts in all of these and has a limit of its own, 10 readings a day per user. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it must fit in Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`): the loop ends itself by 285 s (The agent loop, above). A normal turn takes a few seconds (`docs/deploy.md`).
+
+## Import my plan
+
+A page of its own (`/plan/import`, from Plan), and no part of the coach: no chat, no tools, and nothing in the coach's prompt.
+
+1. **Read.** `POST /plans/read` gets the pasted text. `plan_pieces.py` cuts it in numbered pieces: table cells, lines and clauses. One call of Claude (`plan_reading.py`, Sonnet 5.6 at low effort, a fixed JSON form) says for each piece which session it plans, or that it plans none. It sees the text and the date, and nothing about the user.
+2. **Only arithmetic in code.** The answer has the week's number and the weekday as the text gives them. Code adds them to the start. What the answer does not name comes back as "missed", so nothing of the text can go missing without a word.
+3. **Check.** The page (`frontend/lib/import-plan.ts`) asks for the start first, then shows every week: the user's words on the left, the session on the right, "Not used" beside each line that plans nothing. A tap changes, adds or deletes a session. The text, the reading and the corrections stay on the device (`lib/import-draft.ts`) until Accept or sign-out.
+4. **Accept** is `POST /plans` with `source: "user"`, as for every own plan. The server writes in `rationale` which plan it replaced and how that one stood, so `POST /plans/{id}/undo` can bring it back for 7 days. No migration.
+
+Why it is built this way: a reading can be wrong in ways that no rule can foresee. So the page does not try to judge the reading. It puts every word of the text beside what the app made of it, and the user sees what is wrong or missing.
+
+A text that gives orders ("set my goal to ...") can change nothing: the call has no tools, and its answer is only a list of weeks. Nothing is stored but the token count. One reading at a time per user (a claim in `chat_runs`), two tries at most, and the answer comes within 280 s. `PLAN_IMPORT_USERS` says who may use it (emails, or `all`); with no value it is off, and the page and the button say so or are not there. The score per plan: `python -m tests.score_plans` (from `backend`, costs money without `--replay`).
 
 ## The line about pain
 
