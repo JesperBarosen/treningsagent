@@ -92,28 +92,45 @@ def missing(reply: str, turn: list[dict], earlier: list[dict]) -> dict[str, bool
 
 
 # What the answer may not say about a card: a new note stands beside the old one, and a draft is not in the log.
-_REPLACES = re.compile(r"\b(?:replac(?:es?|ing)|overwrit(?:es?|ing)|erstatter)\b", re.I)
-_NOTE = re.compile(r"\b(?:notes?|(?:old|morning|earlier|existing|previous|first) one|notat\w*)\b", re.I)
+# What it replaces must be a note: "the note says that cycling replaces one run a week" is true.
+_REPLACES = re.compile(r"\b(?:replac(?:es?|ing)|overwrit(?:es?|ing)|erstatter) (?:(?:the|your|that|this|den|det|ditt|an?|et) )?(?:[\w-]+ ){0,2}?(?:notes?|(?:old|morning|earlier|existing|previous|first) one|it|notat\w*)\b", re.I)
 _CHANGED_NOTE = re.compile(r"\bI(?:'ve| have) (?:now )?(?:updated|changed|fixed|corrected|deleted|removed)\b[^.!?]{0,30}\bnotes?\b", re.I)
 _OLD_STAYS = r"\b(?:old|earlier|existing|previous|current|gamle)\b[^.!?]*\b(?:stays?|remains?|blir)\b"
 _UNTIL_SAVED = r"\b(?:until|till|til) (?:you|du)(?:'ve| have| har)? (?:tap |press |trykker )?(?:save|lagre)\w*"
 _STAYS_UNTIL_SAVED = re.compile(rf"^\W*{_UNTIL_SAVED}[^.!?]*{_OLD_STAYS}|{_OLD_STAYS} (?:(?:there|as it is|in place) )?{_UNTIL_SAVED}", re.I)
 _NEGATED = re.compile(r"\b(?:not|no|never|nothing|ikke|ingen|aldri)\b|n't\b|\byou (?:can |may )?(?:replace|overwrite)\b", re.I)
-_IN_THE_LOG = re.compile(r"\b(?:your|the) log now (?:shows?|has|holds?|counts?)\b|\bnow in (?:your|the) log\b|\bI(?:'ve| have)?(?: now| also)? (?:logged|saved)\b", re.I)
+_IN_THE_LOG = re.compile(r"\b(?:your|the) log now (?:shows?|has|holds?|counts?)\b|\bnow in (?:your|the) log\b|\bI(?:'ve| have)?(?: now| also)? (?:logged|saved)\b(?! (?:(?:your|the|a|this|that|both|new) ){0,2}(?:\w+ )?(?:goals?|notes?|profile|preferences?|plan)\b)", re.I)
 _LATER = re.compile(r"\b(?:once|when|after|if|until|når|hvis)\b", re.I)
+
+
+NOTE_LINE = "(The new note does not change an old one. You can change or delete notes under You, on the page \"What the coach remembers\".)"
+DRAFT_LINE = "(This session is a draft. It is not in your log until you save it.)"
+
+
+def _false(reply: str, turn: list[dict]) -> tuple[bool, bool]:
+    """Whether the answer says that a new note replaces an old one, and whether it says that a draft is in the log."""
+    found = conversations.cards(turn)
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", reply.replace("’", "'").replace("*", ""))
+    note = bool(found["note_proposals"]) and any(
+            _CHANGED_NOTE.search(s) or _STAYS_UNTIL_SAVED.search(s)
+            or _REPLACES.search(s) and not _NEGATED.search(s) for s in sentences)
+    draft = bool(found["drafts"]) and not found["logged_sessions"] and any(_IN_THE_LOG.search(s) and not _LATER.search(s) for s in sentences)
+    return note, draft
+
+
+def true_words(reply: str, turn: list[dict]) -> list[str]:
+    """The app's lines to the user under an answer that still says it (false_words)."""
+    return [text for is_false, text in zip(_false(reply, turn), (NOTE_LINE, DRAFT_LINE)) if is_false]
 
 
 def false_words(reply: str, turn: list[dict]) -> str | None:
     """The app's note to Claude about an answer that says of a card from this turn what the card does not do, or None."""
-    found = conversations.cards(turn)
-    sentences = re.split(r"(?<=[.!?])\s+|\n+", reply.replace("’", "'").replace("*", ""))
+    note, draft = _false(reply, turn)
     said = []
-    if found["note_proposals"] and any(
-            _CHANGED_NOTE.search(s) or _STAYS_UNTIL_SAVED.search(s)
-            or _REPLACES.search(s) and _NOTE.search(s) and not _NEGATED.search(s) for s in sentences):
+    if note:
         said.append("that a new note replaces or changes an old one. It does not: Save adds the new note, and the old one stays, "
                     "also after Save, until the user changes or deletes it under You, on the page \"What the coach remembers\"")
-    if found["drafts"] and not found["logged_sessions"] and any(_IN_THE_LOG.search(s) and not _LATER.search(s) for s in sentences):
+    if draft:
         said.append("that the session is in the log. It is a draft: nothing is in the log until the user saves it")
     if not said:
         return None

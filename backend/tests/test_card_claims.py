@@ -221,7 +221,7 @@ def test_a_new_note_does_not_replace_the_old_one(reply):
     "The old note about mornings stays until you change or delete it, under You, on the page \"What the coach remembers\".",
     "It does not replace the old note, which stays until you delete it.", "You can replace the old note yourself.",
     "Nothing is remembered until you tap Save. The old note stays.", "Nothing is stored until you tap Save, and the old note stays.",
-    "Cycling replaces one run a week."])
+    "Cycling replaces one run a week.", "The note says that cycling replaces one run a week when your knee hurts."])
 def test_true_words_about_a_note_pass(reply):
     assert card_claims.false_words(reply, card("propose_note", NOTE_CARD)) is None
 
@@ -233,6 +233,19 @@ def test_a_draft_is_not_in_the_log():
     assert card_claims.false_words("I logged both as boulders, since V grades are bouldering grades.", card("draft_session", DRAFT_CARD))
     for fine in ("I haven't logged it yet.", "The session is ready to save or review.", "Once you save it, your log now has a V5.", "Your log shows a run on Monday."):
         assert card_claims.false_words(fine, card("draft_session", DRAFT_CARD)) is None, fine
+
+
+def test_a_saved_goal_beside_a_draft_is_true():
+    said = "I've saved your goal of a 10 km in May, and the run is ready to save."
+    assert card_claims.false_words(said, card("draft_session", DRAFT_CARD)) is None
+
+
+def test_the_user_gets_the_app_s_line_when_the_second_answer_is_false_too(store):
+    """Never an error or an empty answer: the second answer, with one true line under it."""
+    wrong = say("I suggest a note that replaces the morning one. It waits for Save on the card.")
+    turn, _, client = run(store, call("propose_note", {"text": "Prefers to run in the evening", "kind": "preference"}), wrong, wrong)
+    assert turn.reply.startswith("I suggest a note") and turn.reply.endswith(card_claims.NOTE_LINE) and len(client.requests) == 3
+    assert card_claims.true_words("I logged your session.", card("draft_session", DRAFT_CARD)) == [card_claims.DRAFT_LINE]
 
 
 def test_false_words_about_a_card_go_back_once(store):

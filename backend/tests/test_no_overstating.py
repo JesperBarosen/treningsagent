@@ -200,6 +200,13 @@ def test_a_pubmed_paper_stays_named_as_unchecked():
                                 ("How many weeks should I taper?", "bosquet-2007:c1", False)):
         text = answer_check.note("It helps.", [{"role": "user", "content": asked}, *found(source)], [], "")
         assert (answer_check.SETS_NOTHING in text) is said, asked
+    # Not beside a reviewed claim, and not under a plan that the app just made.
+    plan = [{"role": "user", "content": "Set it up for me."}, *found("pmid:1")]
+    assert answer_check.SETS_NOTHING in answer_check.note("It helps.", plan, [], "")
+    assert answer_check.SETS_NOTHING not in answer_check.note("It helps.", [*plan, *found("bosquet-2007:c1")], [], "")
+    made = [{"role": "assistant", "content": [{"type": "tool_use", "id": "p", "name": "propose_program", "input": {}}]},
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "p", "content": '{"proposal": true}'}]}]
+    assert answer_check.SETS_NOTHING not in answer_check.note("It helps.", [*plan, *made], [], "")
 
 
 def test_an_answer_that_lost_its_links_gets_the_sources_at_the_end(store, looking):
@@ -230,6 +237,21 @@ def test_the_second_call_ends_soon_and_the_first_answer_stands(store, looking):
     client = Slow(say("Studies show it."), say("I have no study on it."))
     chat.run_turn_full(client, store, [{"role": "user", "content": "x"}], "c")
     assert limits[0] > 200 and limits[1] <= chat.SECOND_LOOK_S
+
+
+def test_the_wait_after_a_held_answer_has_an_end_also_with_a_tool(store, looking):
+    limits = []
+
+    class Slow(FakeClient):
+        def create(self, **kwargs):
+            limits.append(kwargs["timeout"].read)
+            return super().create(**kwargs)
+
+    look = make_message("tool_use", [{"type": "tool_use", "id": "t1", "name": "search_research", "input": {"query": "taper volume"}}])
+    client = Slow(say("Studies show it."), look, say("Two weeks helped trained athletes."))
+    out = chat.run_turn_full(client, store, [{"role": "user", "content": "x"}], "c")
+    assert limits[0] > 200 and limits[1] <= chat.SECOND_LOOK_S and limits[2] <= 2 * chat.SECOND_LOOK_S
+    assert "Two weeks helped" in out.reply
 
 
 def test_a_number_after_a_line_break_is_known():

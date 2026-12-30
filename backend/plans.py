@@ -84,7 +84,9 @@ STRICT_WEEKLY = 0.10
 RECENT_INJURY_DAYS = 28
 # After an illness break only what was really run counts for this long (hurts_now). An app default, not proven.
 RECENT_ILLNESS_DAYS = 14
-AFTER_HARD = 0.80         # of a usual run, the most on the day after a hard one. An app default with no source
+# Of a usual run, the most on the day after a hard one. This 80 % is our own choice, without a source: no
+# study or guideline gives it.
+AFTER_HARD = 0.80
 SHORTEST_RUN_KM = 1.5     # less room than this is no run (run_room). An app default with no source
 MAX_WEEKLY = 0.30         # the most a user can ask for: the app's own maximum
 
@@ -829,23 +831,26 @@ def run_room(store, today: date, extra: list[tuple[date, float]] = (), ahead: in
     known = any(today - timedelta(days=27) <= day <= today - timedelta(days=7) for day, _, _ in logged)
     ran = [(day, km) for day, km, _ in all_runs] + list(extra)
     days, pause = [], None
-    for day in (today + timedelta(days=n) for n in range(ahead)):
+    sunday = today + timedelta(days=13 - today.weekday())
+    # Early in the week this week is almost empty, so the last 7 days count too.
+    before = max(average, total(today - timedelta(days=6), today),
+                 *(total(sunday - timedelta(days=13 + n), sunday - timedelta(days=7 + n)) for n in range(3)))
+    for day in (today + timedelta(days=n) for n in range(max(ahead, 14 - today.weekday()))):
         recent = [km for when, km in ran if km and day - timedelta(days=30) <= when <= day and when >= today - timedelta(days=29)]
         room = round(max(recent) * longest_rule, 1) if recent else usual_km
         if found := after_break(ran, day, longest_rule):
-            if found["km"] < room and found["share"]:
+            if found["km"] < room and found["share"] and day < today + timedelta(days=ahead):
                 pause = pause or found
             room = min(room, round(found["km"], 1))
         for end in (day + timedelta(days=n) for n in range(7 if planned else 1)) if known else ():
             # The week before, on the best of three days: a run every other day is 3 runs in one week and 4 in the next.
             base = max(average, *(total(end - timedelta(days=13 + n), end - timedelta(days=7 + n)) for n in range(3)))
+            if not planned and sunday - timedelta(days=6) <= day <= sunday:
+                base = max(base, before)  # the same week as `week`: the runs that it holds also fit on its days
             room = min(room, round(base * (1 + step) - total(end - timedelta(days=6), end), 1))
         days.append((day, room if room >= SHORTEST_RUN_KM else 0))
-    sunday = today + timedelta(days=13 - today.weekday())
-    # Early in the week this week is almost empty, so the last 7 days count too.
-    before = max(average, total(today - timedelta(days=6), today),
-                 *(total(sunday - timedelta(days=13 + n), sunday - timedelta(days=7 + n)) for n in range(3)))
-    return {"days": days, "week": round(before * (1 + step), 1) if known and not planned else None,
+    longest = max((km for day, km in days if sunday - timedelta(days=6) <= day <= sunday), default=0)
+    return {"days": days[:ahead], "longest": longest, "week": round(before * (1 + step), 1) if known and not planned else None,
             "usual_week": round(before, 1), "own_plan": bool(current) and current.get("source") == "user", "plan_days": {day for day, _ in planned}, "break": pause, "usual_km": usual_km, "usual_min": round(median(minutes / km for _, km, minutes in logged) * usual_km),
             "known": known, "planned": bool(planned)}
 
@@ -858,13 +863,17 @@ def run_room_context(store, today: date | None = None) -> str:
     if not found:
         return ""
     names = {0: "today", 1: "tomorrow"}
+
+    def _each(n: int) -> float:  # rounded down, and no longer than the longest run that next week holds
+        return min(found["week"] / n, found["longest"] or found["week"] / n) - 0.05
+
     days = ", ".join(f"{names.get(n) or ''}{' ' if n < 2 else ''}{day:%A} " + (f"{km:g} km" if km else "no run")
                      for n, (day, km) in enumerate(found["days"]))
     return ("\nOnly for when they ask about a run or you suggest one, else say nothing about it. Advice about one run has the "
             "same limits as a plan. Worked out by the app:"
             f"\n- the most km for one more run on each day, if no other run comes before it: {days}"
             + ("" if found["known"] else " (from the longest run only: the log is too short for a weekly limit, so keep it easy)")
-            + (f"\n- all runs from Monday to Sunday next week together: at most {found['week']:g} km. That holds 2 runs of up to {min(found['week'] / 2, max(km for _, km in found['days']) or found['week'] / 2) - 0.05:.1f} km each, or 3 runs of up to {min(found['week'] / 3, max(km for _, km in found['days']) or found['week'] / 3) - 0.05:.1f} km each. When you name a third run, also an optional one, give each of the three the length for 3 runs. Of a range, the upper end counts. This is for advice without a plan. When they ask for a plan that builds "
+            + (f"\n- all runs from Monday to Sunday next week together: at most {found['week']:g} km. That holds 2 runs of up to {_each(2):.1f} km each, or 3 runs of up to {_each(3):.1f} km each. When you name a third run, also an optional one, give each of the three the length for 3 runs. Of a range, the upper end counts. This is for advice without a plan. When they ask for a plan that builds "
                "faster, make it with faster_than_default: propose_program has the limit for that, so never refuse it with this number" if found["week"] else "")
             + f"\n- a usual run: {found['usual_km']:g} km in {found['usual_min']} min"
             + f"\n- a run on the day after a hard run (hills, intervals, tempo): at most {found['usual_km'] * AFTER_HARD:.1f} km, also when that day holds more above. "
@@ -2278,10 +2287,11 @@ BAND_KM = {"7_to_15km": 7, "over_15km": 15}  # the shortest race a pace goal in 
 
 
 _WEEKLY_GOAL = re.compile(
-    r"\b(?:(?:get|build|go|come|work|move|increase|grow|run|training|komme|øke|bygge)\b[^.!?\n]{0,40}?(?<!used )\b(?:to|til)|reach|hit|nå|"
+    r"\b(?:(?:get|build|go|come|work|move|increase|grow|run|training|komme|øke|bygge)\b[^.!?\n]{0,40}?(?<!used )\b(?:to|til)|reach|hit|run|nå|løpe|"
     r"(?:goal|target|mål\w*)(?: is| er)?(?: to run| å løpe)?)\s+(?:about |around |roughly |ca\.? |omtrent )?"
     r"(?:\d+(?:[.,]\d+)? ?(?:-|–|to|til) ?)?(\d{1,3}(?:[.,]\d+)?) ?km ?(?:(?:of running )?(?:a|per|each|every)|/|i|pr\.?) ?(?:week|uk[ea]n?)\b", re.I)
-_NO_GOAL = re.compile(r"\b(?:not|never|don't|used to|ikke|aldri)\b", re.I)
+_WANTS = re.compile(r"\b(?:want|wish|like to|i'd like|love to|hope|aim\w*|goal|target|plan to|trying|help me|can you|get me|vil|ønsker|håper|mål\w*|skal|kan du|hjelp)\b", re.I)
+_NO_GOAL = re.compile(r"\b(?:not|never|don't|used to|now|usually|normally|last|was|were|went|ago|already|ikke|aldri|nå for tiden|pleier|var|i fjor)\b", re.I)
 
 
 def _weekly_goal_in(words: list[str] | None) -> float | None:
@@ -2290,7 +2300,8 @@ def _weekly_goal_in(words: list[str] | None) -> float | None:
     for text in reversed(words or []):
         for sentence in reversed(re.split(r"(?<=[.!?;])\s+|\n+", text.replace("’", "'"))):
             found = _WEEKLY_GOAL.search(sentence)
-            if found and not _NO_GOAL.search(sentence) and 0 < (km := float(found[1].replace(",", "."))) <= 500:
+            wants = _WANTS.search(sentence[:found.end()]) if found else None
+            if wants and not _NO_GOAL.search(sentence[wants.start():found.end()]) and not re.search(r"\b(?:not|never|don't|ikke|aldri) (?:\w+ )?$", sentence[:wants.start()], re.I) and 0 < (km := float(found[1].replace(",", "."))) <= 500:
                 return km
     return None
 

@@ -41,7 +41,8 @@ ROUNDS_UNTIL_S = 240  # no new tool round after this, and a round's model call i
 TOOLS_UNTIL_S = 260  # a tool that has not started by now is not run
 ANSWER_UNTIL_S = 285  # the last call, without tools, is cut here; the rest is for storing the turn
 CHECK_ANSWERS = True  # a second look at an answer about research (answer_check.py)
-SECOND_LOOK_S = 45  # the call after a held answer: longer, and the user gets the held one
+# The call after a held answer: longer, and the user gets the held one. Up to three times this when that call uses tools.
+SECOND_LOOK_S = 45
 CHECK_UNTIL_S = 120  # not after this: a user who has waited so long gets the answer as it is
 KILLED_AT_S = 300  # maxDuration in vercel.json: nothing of a run goes on after this
 CALL_TRIES = 3  # tries per model call, as many as the SDK makes by default
@@ -433,6 +434,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         lacks = {button: old for button, old in no_card(response).items() if button != "any"}
         if lacks:  # it names a button that is not there, or only on an older card
             content = [*content, {"type": "text", "text": f"\n\n{no_card_line(lacks)}"}]
+        said = "".join(b.text for b in response.content if b.type == "text")
+        content = [*content, *({"type": "text", "text": f"\n\n{text}"} for text in card_claims.true_words(said, messages[turn_start:]))]
         for b in content:
             if b.get("type") == "text":
                 b["text"] = PAGE_IN_NORWEGIAN.sub("You", b["text"])
@@ -473,13 +476,15 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
         if lacks := no_card(response):
             log.warning("an answer named a card that no tool made")
             notes.append(no_card_note(lacks))
+        if time.perf_counter() >= started + CHECK_UNTIL_S:
+            return notes  # they have waited long enough: `finish` puts the app's own line under the answer
         if about_card := card_claims.false_words("".join(b.text for b in response.content if b.type == "text"), messages[turn_start:]):
             log.warning("an answer said of a card what it does not do")
             notes.append(about_card)
         if about_runs := too_long(run_check.note, response):
             log.warning("an answer suggested more running than the limits allow")
             notes.append(about_runs)
-        if CHECK_ANSWERS and time.perf_counter() < started + CHECK_UNTIL_S:
+        if CHECK_ANSWERS:
             reply = "".join(b.text for b in response.content if b.type == "text")
             system = "".join(b["text"] for b in request["system"])
             if about_sources := answer_check.note(reply, messages[turn_start:], messages, system):
@@ -493,7 +498,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
             stopped = "4 minutes"
             break
         try:
-            until = min(ROUNDS_UNTIL_S, held_s + SECOND_LOOK_S) if first and len(messages) == held_at else ROUNDS_UNTIL_S
+            # After a held answer the user waits for at most one more look, or two when the second one first uses a tool.
+            until = min(ROUNDS_UNTIL_S, held_s + SECOND_LOOK_S * (1 if len(messages) == held_at else 2)) if first else ROUNDS_UNTIL_S
             response, seconds = ask(until, max_tokens=MAX_TOKENS)
         except anthropic.APIError as e:
             out_of_time = time.perf_counter() >= started + ROUNDS_UNTIL_S
@@ -560,7 +566,8 @@ def run_turn_full(client: anthropic.Anthropic, store: tools.Store, messages: lis
     # valid, and so do this turn's thinking blocks, which are bound to it. The
     # note is only in the request, so the history holds what was said and done.
     try:
-        response, seconds = ask(ANSWER_UNTIL_S, [LAST_CALL_NOTE], max_tokens=ANSWER_MAX_TOKENS,
+        until = min(ANSWER_UNTIL_S, held_s + SECOND_LOOK_S * 3) if first else ANSWER_UNTIL_S
+        response, seconds = ask(until, [LAST_CALL_NOTE], max_tokens=ANSWER_MAX_TOKENS,
                                 tool_choice={"type": "none"})
     except anthropic.APIError as e:
         if first:

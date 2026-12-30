@@ -464,3 +464,111 @@ def test_the_new_patterns_let_no_long_run_through(today, reply, day):
     (SATURDAY, "On Tuesday, a run of at most 8 km fits.\nOn Wednesday, a run of at most 11 km fits.")])
 def test_the_new_patterns_leave_normal_advice_alone(today, reply):
     assert run_check.note(reply, with_runs(OLD_SHOES, today), today) is None
+
+
+# --- The review of the week total, 30 December 2026: next week holds 15.4 km, and one run at most 8.8 km ---------
+
+@pytest.mark.parametrize("reply", [
+    # Ranges and counts: the upper end holds.
+    "2 runs of 6 to 8 km each.", "2-3 runs of 7 km each.", "2 or 3 runs of 7 km.", "Two to three easy runs of 6 to 7 km each.", "A total of three runs of 7 km.",
+    "Three runs of between 6 and 8 km.", "Three runs of ~7 km.",
+    # Minutes, at the usual pace of 8 km in 46 minutes.
+    "Three runs of 45 minutes each.", "Next week: three easy runs of about 45 minutes.", "Three 45-minute runs.", "Tre løpeturer på 45 minutter.",
+    "Two runs of 7 km each. Add a third run of 40 minutes.", "Next week: Monday 45 min easy, Wednesday 45 min easy, Saturday 30 min easy run.",
+    # Norwegian.
+    "Neste uke kan du løpe to turer på 7 km og en på 5 km.", "Tre turer på 6-7 km neste uke.", "2 eller 3 turer på 7 km.", "to til tre turer på 7 km", "tre løpeøkter på 7 km",
+    "tre turer på 7 km i uka", "To turer på 7 km. En valgfri tredje tur på 5 km.", "Løp 7 km mandag, onsdag og fredag neste uke.",
+    "Neste uke:\n- Mandag: 8 km rolig\n- Onsdag: 6 km rolig\n- Lørdag: 5 km rolig",
+    # An optional run, a second kind of run, and a list.
+    "Two runs of 7 km, and an optional third of 5 km.", "Two runs of 7 km each. Optionally add a short run of 4 km.", "Two runs of 7 km each. If you want a third run, make each of them 7 km.",
+    "Two runs of 6 km and one of 5 km.", "Two 8 km runs plus one of 4 km.", "- Two easy runs of 5 km.\n- One longer run of 8 km.",
+    "Next week:\n- Run 1: 8 km\n- Run 2: 6 km\n- Run 3: 5 km", "Three runs: 7 km, 6 km and 5 km.",
+    # Other words for the same.
+    "Three runs next week, about 6 km each.", "Three runs, each about 7 km.", "Three runs (7 km each).", "3 x 7 km easy runs.", "Three runs at your usual distance.",
+    "Three runs of 7 km spread over the week.", "Three runs of 7 km a week.", "Three runs of 7 km, 21 km in total.", "Three runs of 7 km and two climbing sessions.",
+    # Days.
+    "Next week, run 8 km on Monday, Wednesday and Friday.", "Run 8 km on Monday and Wednesday next week.", "Next week: Mon 8 km, Wed 8 km, Sat 8 km.",
+    "Next week:\n- Monday: 8 km easy, effort below 4.\n- Wednesday: 8 km easy, effort below 4.", "Next week:\n- Monday: easy run, up to 8 km.\n- Wednesday: easy run, up to 8 km.",
+    "Next week:\n- Monday: 8 km on road or trail.\n- Wednesday: 8 km on road or trail.", "Next week:\n- Monday: 8 km, but skip it if your legs are heavy.\n- Wednesday: 8 km.",
+    "- Tuesday: 14 km easy, the last long one before the race."])
+def test_a_week_over_the_limit_never_gets_through(reply):
+    store = with_runs(OLD_EXAM, WEDNESDAY)
+    assert run_check.note(reply, store, WEDNESDAY) and run_check.line(reply, store, WEDNESDAY)
+
+
+@pytest.mark.parametrize("reply", [
+    # What the prompt itself asks for.
+    "Two runs of about 7 km each. If you want a third run, make each of them about 5 km.", "Two runs of 5 km each. A third run could be 5 km too.",
+    "Three runs of 5 km each. Keep the third run at 5 km.", "Two runs of 6 km, or three of 5 km. The third run stays short, about 5 km.",
+    "Next week:\n- Monday: 7 km easy.\n- Sunday: 7 km easy.", "Next week:\n- Monday: 5 km easy.\n- Thursday: 5 km easy.\n- Sunday: 5 km easy.",
+    "Next week:\n- Monday: 5 km easy.\n- Thursday: 5 km easy.\nAdd an optional third run of 5 km.", "Run 5 km on Monday and Thursday next week.",
+    "Monday 5 km, Wednesday 5 km.",  # said on a Wednesday: the one after that Monday
+    # Two choices.
+    "2 runs of about 7 km each, or 3 runs of about 5 km each.", "You can choose between two runs of 7 km and three runs of 5 km.", "2 runs of 7 km / 3 runs of 5 km", "To turer på 7 km, eller tre på 5 km.",
+    "- **2 runs** of about 7 km each, around 46 minutes.\n- **3 runs** only if you want a third day. Keep each one to about 5 km. Together that's about 15 km.",
+    "- **Two runs** of up to 7.7 km each.\n- **Three runs** of 5 km each, 15 km in total. This adds a third day.",
+    "Next week: Monday 5 km. If you still feel stiff, skip it and try Tuesday or Wednesday, with the same 5 km.",
+    # A sum, what was, what comes later, and another sport.
+    "Three runs, 15 km in total.", "3 runs, about 14 to 15 km in total, including one long run of 8 km.", "Two runs of 7 and 8 km keep you close to that.",
+    "You ran two runs of 8 km and one of 5 km last week.", "Your log shows two runs a week at about 6 to 8 km each.", "In a few months, three runs of 7 km is realistic.",
+    "Later you can build to three runs of 7 km.", "Three runs of 7 km would be too much.", "- Two easy runs of about 7 km.\n- A third day: 45 minutes of climbing.",
+    "Next week: Monday 7 km, then rest on Tuesday.", "4 x 1 km intervals and 3 x 10 min tempo.",
+    # The weeks of a plan, and a race.
+    "- Week 1: three runs of 5 km.\n- Week 2: three runs of 5.5 km.", "That caps week 1 at 11 km, which leaves room for only a 5 km long run.",
+    "The race is 10 km. Before it, two easy runs of 4 km."])
+def test_a_week_that_fits_is_never_held(reply):
+    store = with_runs(OLD_EXAM, WEDNESDAY)
+    assert run_check.note(reply, store, WEDNESDAY) is None and run_check.line(reply, store, WEDNESDAY) is None
+
+
+HILLS_WEEK = "Not as planned.\n\n- **Tuesday:** hill repeats inside a normal run of about 10 km.\n- **Wednesday:** rest, or an easy run of 8 km at most.\n- **Saturday:** the hilly long run, up to 12 km."
+
+
+def test_a_list_of_days_is_one_week():
+    """Said on a Wednesday, "Tuesday, Wednesday, Saturday" is next week: 10, 8 and 12 km, and that week holds 19.8 km. The check
+    put that Saturday in this week, and five saved answers like this one got through."""
+    store = with_runs(OLD_SHOES, WEDNESDAY)
+    assert [r["day"] for r in run_check.too_long(HILLS_WEEK, store, WEDNESDAY)] == [date(2027, 1, 9)]
+    fits = HILLS_WEEK.replace("10 km", "6 km").replace("rest, or an easy run of 8 km at most", "rest")
+    assert run_check.note(fits, store, WEDNESDAY) is None
+
+
+@pytest.mark.parametrize("reply", [
+    "Two ways to fit it:\n- **Keep the order:** Tuesday hill repeats up to 10 km, then Wednesday easy, up to 8 km. Together that's 18 km.\n"
+    "- **Swap the days:** Tuesday hill repeats up to 7 km, then the hilly long run on Saturday at up to 12 km. Together that's 19 km.",
+    "- **Tuesday 5 January, hill repeats, about 6 km in 45 min.**\n- **Wednesday 6 January, hilly easy run, 7.5 km.**\n\nIf you want the longer hilly run, you have two options:\n"
+    "- **Move it to Saturday 9 January, 12 km.** Tuesday's 6 km and Saturday's 12 km make 18 km for the week.\n- **Keep it on Wednesday and drop the hill repeats.**"])
+def test_each_of_two_ways_is_a_week_of_its_own(reply):
+    assert run_check.note(reply, with_runs(OLD_SHOES, WEDNESDAY), WEDNESDAY) is None
+
+
+def test_a_third_day_without_a_run_adds_nothing():
+    said = "- **Two runs:** Monday and Thursday, each about 7 km.\n- **A third day:** something that isn't a run, such as 30 to 45 minutes of climbing."
+    assert run_check.note(said, with_runs(OLD_EXAM, WEDNESDAY), WEDNESDAY) is None
+
+
+def test_a_long_run_every_sunday_leaves_room_for_two_real_runs():
+    sunday = date(2027, 1, 3)
+    text = plans.run_room_context(with_runs([(n, 20, 120) for n in (0, 7, 14, 21)], sunday), sunday)
+    assert "at most 22 km. That holds 2 runs of up to 10.9 km each, or 3 runs of up to 7.3 km each." in text
+
+
+@pytest.mark.parametrize("days", range(7))
+def test_the_two_and_three_runs_of_the_prompt_fit_on_the_days_of_next_week(days):
+    """The week total and the limit of each day agree, whatever day it is today."""
+    today = WEDNESDAY + timedelta(days=days)
+    store = with_runs(OLD_EXAM, today)
+    room = plans.run_room(store, today)
+    each = int(min(room["week"] / 2, room["longest"]) * 10) / 10
+    assert run_check.note(f"Next week:\n- Tuesday: {each} km easy.\n- Sunday: {each} km easy.", store, today) is None
+
+
+def test_the_users_own_imported_plan_is_not_counted_as_a_week_of_advice():
+    """own_plan looks at the runs of such a plan. The week total has no number then, so it stops nothing."""
+    store = with_runs(OLD_EXAM, WEDNESDAY)
+    room = plans.run_room(store, WEDNESDAY)
+    assert room["week"]
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(plans, "run_room", lambda *a, **k: {**room, "week": None, "planned": True})
+        assert run_check.too_many("Your week has three runs of 7 km.", store, WEDNESDAY) is None
+        assert run_check.one_too_many("Add an extra run of 5 km.", store, WEDNESDAY) is None

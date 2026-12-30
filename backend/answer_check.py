@@ -13,6 +13,8 @@ is for the coach. A false alarm costs one more model call.
 
 import re
 
+import conversations
+
 # A fact about the body that needs a source: with no search in the turn, such a sentence came from memory.
 _FACT = re.compile(r"\b(?:risk\w*|risiko\w*|skaderisiko\w*|recover(?:y|s)|restitusjon\w*|heal(?:s|ing)?|load on the|usual way)\b", re.I)
 # Words that tell the user "this is from research", in English and Norwegian.
@@ -128,6 +130,8 @@ def note(reply: str, turn: list[dict], everything: list[dict], system: str) -> s
             ids.append(source)
     same = "".join(ONE_STUDY.format(" and ".join(ids)) for paper, ids in papers.items() if paper != "pmid" and len(ids) > 1)
     asked = turn[0]["content"] if turn and isinstance(turn[0]["content"], str) else ""
-    unchecked = (UNCHECKED + (SETS_NOTHING if _ASKS_TO_SET.search(asked) else "")) if "pmid" in papers else ""
+    # Not beside a reviewed claim, which can carry a number, or under a plan card that the plan rules checked.
+    sets_nothing = _ASKS_TO_SET.search(asked) and set(papers) == {"pmid"} and not any(conversations.cards(turn)[kind] for kind in ("proposals", "change_proposals"))
+    unchecked = UNCHECKED + (SETS_NOTHING if sets_nothing else "") if "pmid" in papers else ""
     return NOTE.format(numbers=same + unchecked
                        + (NUMBERS.format(", ".join(loose[:8])) if loose else ""))
