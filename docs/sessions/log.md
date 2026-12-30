@@ -36,3 +36,4 @@ One line per `/ship` run, written on its last branch, so the minutes run to the 
 | 2026-12-28 | 11 | 7 | 9 | 127 | 48 | feat/ios-app: merge conflict; feat/ios-app: simulator failed on GitHub; feat/ios-app: GitHub had no free Mac for the simulator test in 15 minutes and cancelled it; started again; okt/11: pytest failed |
 | 2026-12-30 | 12 | 4 | 6 | 772 | 4 | ci/iphone-check: simulator failed on GitHub; ci/iphone-check: simulator failed on GitHub; ci/iphone-check: simulator failed on GitHub; fix/first-day: simulator failed on GitHub; fix/first-day: simulator failed on GitHub; The simulator needed 16 starts for two PRs: 12 found no free Mac, one could not close the app and one could not start it. The phone now restarts before each sign-in test. |
 | 2026-12-30 | 13 | 1 | 2 | 0 | 0 | none |
+| 2026-12-30 | 13 | 2 | 3 | 5 | 1 | none |
