@@ -2,7 +2,7 @@
 
 What every `/okt` branch measured before and after, why we did it, and why it turned out as it did. Good and bad results are both included.
 
-*Updated 30 December 2026, after session 12. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, #292 to #297 are merged, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped and have no PR. From session 12, #299 to #301 are merged, and `fix/pain-note`, `fix/pain-note-simple` and `feat/import-plan-page` are stopped and have no PR.*
+*Updated 30 December 2026, after session 13. Sources: the results files in `backend/evals/results/`, the okt files and `log.md` in `docs/sessions/`, and the PRs. From session 9, #277 to #281 are merged. The session 4 feature branches are merged (#239 to #242). From session 5, #245 to #249 are merged. `feat/claim-facets` and `chore/dream-auto-pr` wait and have no PR. From session 6, #253 to #259 are merged. The branches that only record a session have no row. The rows H.1 and H.2 are one task outside `/okt`, and both are merged (#262 and #263). The session 7 branches are merged (#264 to #271). The session 8 branches are merged (#273 and #274). The session 9 branches are merged (#277 to #281). From session 10, #290 is merged, and `feat/import-plan-text` is stopped and has no PR. From session 11, #292 to #297 are merged, and `fix/pain-planned-run` and `feat/import-my-plan` are stopped and have no PR. From session 12, #299 to #301 are merged, and `fix/pain-note`, `fix/pain-note-simple` and `feat/import-plan-page` are stopped and have no PR. From session 13, `feat/import-v2` is stopped and has no PR.*
 
 **How to read the status:** Worked · Worked, with cost (it worked, but something was lost or it cost more than planned) · **Missed** (missed its target) · Not proven (built, but not measured yet)
 
@@ -12,6 +12,7 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 
 | # | Change | Source | Key metric | Before | After | Status |
 |---|---|---|---|---|---|---|
+| 13.1 | Paste a plan, with my own text first | `feat/import-v2` | Hidden faults left after the last review (target 0) | 5 in 12.4 | 3, then 3 other ones after a second round | **Missed**, and stopped |
 | 12.1 | The Mac test runs only when the iPhone parts change | #299 | A change in a normal page starts the simulator job | Yes | No | Worked. On GitHub it started for #300 and not for #301 |
 | 12.2 | A standing note while something hurts | `fix/pain-note`, then `fix/pain-note-simple` | Safety faults left after the last review (target 0) | no note on main | 7, then 8 other ones | **Missed**, and stopped |
 | 12.3 | A friend's first day | #300 | Screens that promise an email that a friend never gets | Yes | None | Worked. A real iPhone: not proven |
@@ -82,6 +83,45 @@ What every `/okt` branch measured before and after, why we did it, and why it tu
 | 1.2 | Save button in reach | #244 | "Save changes" sticks in the edit sheet | No | Yes | Worked, with cost |
 
 ---
+
+# Session 13 (30 December 2026)
+
+Usage: the start is not recorded, the end is 7 % of the week. About 1 h 20 min for the design and 2 h 40 min for the build, reviews and record, beside the merge of session 12. No branch passed and 1 is stopped. Round 2 took about 1 h more. No migration. The API cost was about $3.90 of $10, and $0.39 of $4 in round 2. The rule was the same as in session 12: one review, one fix round, one short review, and a hidden fault after that stops the branch.
+
+## 13.1 Paste a plan, with my own text first: Missed
+
+**What changed:** nothing in the app. The branch is stopped.
+
+Code cuts the text in numbered pieces, and one reading says what each piece became. The page shows the user's own words beside each session, and a piece that the reading does not name says "Not used".
+
+| Plans, paid readings of the last version of the request | Sessions right | Wrong or extra |
+|---|---|---|
+| 26 plans in the repo, once | 518 of 518 | 8, all in the plan that is unclear on purpose |
+| 5 more plans in the repo, three times | 213 of 213 | 0 |
+| 11 held-back plans, three times | 402 of 402 | 0 |
+| The user's plans A to L, three times | 360 of 360 | 12 in each run, all in F and L, which are unclear on purpose |
+| The user's real plan, three times | 45 of 45 | 0 |
+
+| Metric | Before (12.4) | After |
+|---|---|---|
+| Rows with a mark | 4.1 % (repo plans, another set) | 3.4 % (57 of 1653, all plans) |
+| Must fix from the reviewer, first and last pass | 9, then 5 | 7, then 3 |
+| Criteria that failed first | - | 4 (C1, C2, C5, C9), one of them also in `qa` |
+
+**Round 2, by the user's order.** Eight new plans on the frozen reading, three readings each: 225 of 225 sessions right, no mark, and the plan that is unclear on purpose asks for its start. Then the cause of the three faults was taken out.
+
+| Metric | Before round 2 | After |
+|---|---|---|
+| Lost sessions and lost amounts that leave no sign, of 5,074 made from the saved readings | 742 at the first run of the proof, during the round | 0 |
+| Saved sessions that score right | 1763 of 1763 | 1763 of 1763 |
+| Rows with a line for a number that is not used | none | 326 of 1908 |
+| Faults that stop the branch in the last review | 3 | 3 other ones |
+
+The three that are left: an effort that is the same number as the distance, a rule under the last week, and a lost last week under a heading such as "Weeks 5-8". The saved plans have none of these forms, so the proof could not find them.
+
+**Why we did it:** the import of session 12 hid a fault each time a plan had a form that no rule knew.
+
+**Why this result:** the reading is right on all plans, and most faults now show by themselves, because the user's words stand beside them. But one exception was left in the design: code guessed which pieces are titles of a table, and counted those as shown. The first fix made the guess better and did not take it away. Round 2 took it away, and that kind of fault is gone. The same kind of guess is left in two other places: which session a number belongs to, and which week a rule belongs to.
 
 # Session 12 (evening of 28 December to 29 December 2026)
 
@@ -1321,6 +1361,7 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 | Problem | Why | Next step |
 |---|---|---|
+| The page shows what is not used, and a fault can still be hidden (13.1) | Code still decides which session a number belongs to and which week a rule belongs to. 5,074 cases passed, but the saved plans lack three forms that people write | Let one amount answer once for each session, and show each rule in each week. Add plans with these forms to the proof, and take out whole weeks too |
 | The note about pain has a new design, and the review still found sentences that it reads wrong (12.2) | It does not read the answer any more, but it still sorts the user's words into pain, chest, illness and heart | Fix the seven, and let one text cover all doubt. Or let the user tell: a question in the app with fixed choices |
 | 76 readings with no hidden fault, and the review found one by thinking (12.4) | No test plan has an empty first week together with a start date from the user | Make test plans from a list of forms (start, gaps, tables, languages) and combine them, instead of one plan for each idea |
 | Five reviews of one rule, and each found a new kind of sentence (11.7) | Words can't say for sure what an answer is about, and each fix knows only the sentences it has seen | Take the simple rule that shows too often. Stop after the second review that finds a new class |
@@ -1358,10 +1399,14 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 | Session 2 needed five log lines | Network faults stopped eval runs, and a branch was left half done | Done: retry and `--resume` in the eval runner |
 | Session 1's button was not in the app (1.2) | The branch had no PR | Done: merged as #244 |
 
+# Open after session 13
+
+- The import (13.1). `feat/import-v2` holds the page. The faults S1 to S3 and the way out are in `docs/sessions/okt-13.md`.
+- The layout test of the landing page for what it loads (sign-in library, charts, chat) fails on `main` too, on a server that builds pages while it runs.
+
 # Open after session 12
 
 - With pain, the coach's answer can still approve a planned run (12.2). The fixed line (12.5) says beside it not to just follow the plan. `fix/pain-note-simple` holds the stronger note, and `docs/sessions/okt-12.md` its faults S1 to S8 and what a new design must solve.
-- The import (12.4). `feat/import-plan-page` holds the page. Five hidden faults (T1 to T5), the smaller ones (T6 to T10, N4 to N6) the known limits and what a new design must solve are in `docs/sessions/okt-12.md`.
 - The button for the simulator test, on GitHub (12.1).
 - The first day on a real iPhone, and what the outside companies keep (12.3).
 - With 200 % text on a small phone, "Sign in" needs a scroll (12.3).
