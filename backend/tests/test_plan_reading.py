@@ -147,8 +147,30 @@ def test_the_number_of_a_week_is_the_one_in_its_name():
     page = plan_import.page(raw, text, TODAY)
     assert [w["number"] for w in page["weeks"]] == [1, 2] and [w["place"] for w in page["weeks"]] == [0, 1] and page["start"]["date"] == "2027-01-04"
     assert raw["weeks"][0]["number"] == 3       # the saved answer stays as it was
-    right = answer(week(2, {"p": [2]}, head=[]), week(3, {"p": [2, 4]}, head=[]))     # "wk2 - same" names week 1 too
-    assert [w["number"] for w in plan_import.page(right, "wk1 - tues 6k\nwk1 weds gym\nx\nwk3 - same", TODAY)["weeks"]] == [1, 3]
+    right = answer(week(2, {"p": [2]}, head=[]), week(3, {"p": [2, 4]}, head=[]))     # with no head the number stays
+    assert [w["number"] for w in plan_import.page(right, "wk1 - tues 6k\nwk1 weds gym\nx\nwk3 - same", TODAY)["weeks"]] == [2, 3]
+
+
+def test_a_range_of_weeks_keeps_its_numbers():
+    text = "Start: 4 January 2027\nWeek 1-3: Tuesday 5 km"
+    raw = answer(week(1, {}, head=[]), week(2, {}, head=[]), week(3, {}, head=[]), how="date", date="2027-01-04", week=1)
+    assert [w["place"] for w in plan_import.page(raw, text, TODAY)["weeks"]] == [0, 1, 2]
+
+
+@pytest.mark.parametrize("numbers, sports, places", [
+    ([1, 2, 1, 2], "rrrr", [0, 1, 2, 3]), ([1, 2, 3, 1, 2, 1], "rrrrrr", [0, 1, 2, 3, 4, 5]),
+    ([1, 2, 1, 2], "rrss", [0, 1]),         # the gym has its own week 1 beside the runs
+    ([1, 1, 2, 2], "rrrr", [0, 1]),         # a week in two parts
+    ([3, 2, 1], "rrr", [0, 1, 2]),
+])
+def test_numbers_that_begin_again(numbers, sports, places):
+    page = settled(answer(*(week(n, {"sport": {"r": "running", "s": "strength"}[s]}) for n, s in zip(numbers, sports))))
+    assert [w["place"] for w in page["weeks"]] == places
+
+
+def test_the_day_of_the_race_is_the_last_race():
+    raw = answer(week(1, {}), week(2, {"kind": "race"}), week(3, {}), week(4, {"kind": "race"}), how="race", date="2027-05-16")
+    assert settled(raw)["start"]["date"] == "2027-04-19"
 
 
 def test_ten_weeks_to_go_is_after_twelve():

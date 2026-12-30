@@ -96,7 +96,7 @@ describe("one thing lost from a right reading", () => {
     });
     failed.push(...wrong.map((x) => `${file.split(/[\\/]/).at(-1)}: ${x}`));
     expect(wrong).toEqual([]);
-  });
+  }, 60_000); // a plan of 20 weeks is drawn 500 times
   it("all", () => {
     if (process.env.OUT) writeFileSync(process.env.OUT, `tried ${tried}, failed ${failed.length}\n${failed.join("\n")}`);
     expect(tried).toBeGreaterThan(500);

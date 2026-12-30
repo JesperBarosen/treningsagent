@@ -136,10 +136,24 @@ def _dated(week: dict) -> date | None:
     return monday(written) if written else None
 
 
+def _blocks(weeks: list[dict]) -> list[int]:
+    """Where the numbers begin again: "Base: week 1, 2. Build: week 1, 2" is four weeks. For each week, the index of the first one of its block.
+    A gym plan with its own week 1 beside the runs is no new block."""
+    out, first, seen = [], 0, set()
+    for i, w in enumerate(weeks):
+        if w["number"] in seen and w["number"] < weeks[i - 1]["number"]:
+            before = {(x["number"], s["sport"]) for x in weeks[first:i] for s in x["sessions"]}
+            if any((x["number"], s["sport"]) in before for x in weeks[i:] for s in x["sessions"]):
+                first, seen = i, set()
+        seen.add(w["number"])
+        out.append(first)
+    return out
+
+
 def places(answer: dict, today: date) -> list[int]:
     """The place of each week of the answer, counted from its first one (0): from its date, else from its number, else after the one before it."""
     weeks, count, dated = answer["weeks"], answer.get("count"), [_dated(w) for w in answer["weeks"]]
-    first, out = weeks[0]["number"], [0]
+    first, out, block = weeks[0]["number"], [0], _blocks(weeks) if count == "up" else []
     begins = (dated[0] or _calendar_monday(first, today) or monday(today)) if count == "calendar" else today
     for i in range(1, len(weeks)):
         n, before = weeks[i]["number"], next((j for j in range(i - 1, -1, -1) if dated[j]), None)
@@ -147,6 +161,8 @@ def places(answer: dict, today: date) -> list[int]:
             place = out[before] + (dated[i] - dated[before]).days // 7
         elif count == "down":
             place = first - n
+        elif block and block[i] and n:
+            place = max(out[:block[i]]) + 1 + n - weeks[block[i]]["number"]
         elif n and first:
             place = n - first + (_weeks_in(begins.isocalendar()[0]) if count == "calendar" and n < first else 0)
         else:
@@ -169,7 +185,8 @@ def start_of(answer: dict, place: list[int], today: date) -> date | None:
     if how == "now" and start.get("week"):
         return monday(today) + timedelta(weeks=start["week"] - first if count == "down" else (first or 1) - start["week"])
     if how == "race" and said:
-        race = next((p for w, p in zip(weeks, place) for s in w["sessions"] if s.get("kind") == "race"), place[-1])
+        # The last one: a shorter race can stand on the way there.
+        race = max((p for w, p in zip(weeks, place) for s in w["sessions"] if s.get("kind") == "race"), default=place[-1])
         return monday(said) - timedelta(weeks=race)
     return None
 
@@ -207,9 +224,8 @@ def renumbered(answer: dict, pieces: list[Piece]) -> dict:
     """The number of a week is the one in its name. The model sometimes gives the number of the piece "Week 2" instead, and that moves the week."""
     texts, wrong = {p.n: p.text for p in pieces}, {}
     for w in answer["weeks"]:
+        # Only a piece that is no more than the name: "Week 1-3: Tuesday 5 km" is also in week 2.
         names = [(n, m) for n in w["head"] if (m := _NAME.fullmatch(texts.get(n, "").rstrip(" :.-|#*")))]
-        if not w["head"]:
-            names = [(n, m) for s in w["sessions"] for n in s["p"] if (m := _NAME.match(texts.get(n, "")))]
         found = {int(m[1]) for _, m in names}
         if len(found) == 1 and w["number"] not in found and w["number"] in {n for n, _ in names}:
             wrong[w["number"]] = found.pop()

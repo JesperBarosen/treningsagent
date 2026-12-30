@@ -226,7 +226,7 @@ function marksOf(s: ReadSession, fields: Fields): string[] {
 // --- The page ------------------------------------------------------------------------------
 
 const NUMBERS = ["", "one|en|ei", "two|to", "three|tre", "four|fire", "five|fem", "six|seks", "seven|sju|syv", "eight|åtte", "nine|ni", "ten|ti", "eleven|elleve", "twelve|tolv", "", "", "", "sixteen|seksten"];
-const NAMED = new RegExp(`(?<!\\p{L})(?:(?:weeks?|uker?|wks?)\\.?\\s*\\(?|[wu](?=\\d))(\\d{1,2}(?:(?:\\s*(?:[-–,+&]|to|til|and|og|through)\\s*)+\\d{1,2})*)${NO_AMOUNT}`, "giu");
+const NAMED = new RegExp(`(?<!\\p{L})(?:(?:weeks?|uker?|wks?)\\.?\\s*\\(?|[wu](?=\\d))(\\d{1,2}(?:(?:\\s*(?:[-–,+&/]|to|til|and|og|through))+\\s*\\d{1,2})*)${NO_AMOUNT}`, "giu");
 const TO_GO = /(?<![\d.,\p{L}])(\d{1,2})\s*(?:weeks?|wks?|uker?)\s*(?:to go|out|left|igjen|before|før)(?!\p{L})/giu;
 /** The weeks that a text names, by number. "As week 2" points at another one, and is left out. */
 function weeksIn(text: string, down = false): number[] {
@@ -273,10 +273,13 @@ function spanOf(read: PlanReading, start: string, heads: Set<number>): { first: 
     // "Gym week 4" beside week 16 counts something else, and so does "see week 6 in the gym table".
     const by = read.weeks.filter((w) => w.head.includes(p.n) || w.sessions.some((s) => s.p.includes(p.n)));
     if (why ? !BEGINS.test(p.text) : !by.some((w) => all.includes(w.number)) || (heads.has(p.n) && !by.every((w) => all.includes(w.number)))) return until;
-    return [...all.map(placeOf), ...until];
+    // Where the numbers begin again, "Week 1-2" is counted from the week that it stands over.
+    const beside = by.find((w) => all.includes(w.number));
+    return [...all.map((n) => placeOf(n) ?? (beside && !even && read.count === "up" ? beside.place + n - beside.number : null)), ...until];
   }).filter((p): p is number => p !== null && p > low - 30 && p < high + 30);
   const begins = Math.max(w0.number, 1);
-  const says = read.pieces.flatMap((p) => [...p.text.matchAll(HOW_MANY)].map((m) => Number(m[1]) || NUMBERS.findIndex((w) => w && w.split("|").includes(m[1].toLowerCase()))));
+  // "I have been running for 10 weeks" is no length of a plan.
+  const says = read.pieces.filter((p) => !/(?<!\p{L})(?:been|had|have|has|har|hadde|did)(?!\p{L})/iu.test(p.text)).flatMap((p) => [...p.text.matchAll(HOW_MANY)].map((m) => Number(m[1]) || NUMBERS.findIndex((w) => w && w.split("|").includes(m[1].toLowerCase()))));
   const claimed = read.count === "up" || read.count === "none" ? [read.said, ...says].filter((n) => n > 0 && n <= 60).map((n) => n - begins) : [];
   return { first: Math.min(low, ...named), last: Math.max(high, ...claimed, ...named), placeOf };
 }

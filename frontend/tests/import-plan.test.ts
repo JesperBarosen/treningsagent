@@ -293,10 +293,10 @@ describe("what stands at the head of a row or a column is only a place", () => {
   describe("the weeks that the text names", () => {
     const names = (read: PlanReading, start?: string) => show(read, NO_EDITS, start).empty;
     const two = (head: string, more: Partial<PlanReading> = {}) => reading([head, "Tue 5 km"], [0, 1].map((i) => ({ head: 1, number: i + 1, sessions: [{ p: [2], at: 7 * i + 1, km: 5 }] })), more);
-    it.each([["Weeks 1-4", ["Week 3", "Week 4"]], ["Weeks 1 to 3", ["Week 3"]], ["Uke 1, 2 og 3", ["Week 3"]], ["Weeks 1-2", []], ["4 January - 24 January", ["Week 3"]], ["4 January - 17 January", []]])("a heading: %s", (head, left) => {
+    it.each([["Weeks 1-4", ["Week 3", "Week 4"]], ["Weeks 1 to 3", ["Week 3"]], ["Uke 1, 2 og 3", ["Week 3"]], ["Uke 1/2/3", ["Week 3"]], ["Weeks 1-2", []], ["4 January - 24 January", ["Week 3"]], ["4 January - 17 January", []]])("a heading: %s", (head, left) => {
       expect(names(two(head))).toEqual(left);
     });
-    it.each([["A three-week plan", ["Week 3"]], ["Plan på 4 uker", ["Week 3", "Week 4"]], ["After 12 weeks off", []], ["I had a pause of 2 weeks", []], ["From Monday 4 January until Sunday 24 January", ["Week 3"]]])("a sentence: %s", (text, left) => {
+    it.each([["A three-week plan", ["Week 3"]], ["Plan på 4 uker", ["Week 3", "Week 4"]], ["After 12 weeks off", []], ["I had a pause of 2 weeks", []], ["I have been running for 9 weeks", []], ["From Monday 4 January until Sunday 24 January", ["Week 3"]]])("a sentence: %s", (text, left) => {
       const read = reading([text, "Tue 5 km"], [0, 1].map((i) => ({ sessions: [{ p: [2], at: 7 * i + 1, km: 5 }] })));
       read.unused["1"] = "start";
       expect(names(read)).toEqual(left);
@@ -310,6 +310,12 @@ describe("what stands at the head of a row or a column is only a place", () => {
       const read = reading(["16, gym week 6", "Tue 5 km", "Sunday: see week 30 in the gym table"], [{ head: 1, number: 16, sessions: [{ p: [2], at: 1, km: 5 }, { p: [3], at: 6 }] }]);
       expect(show(read).weeks).toHaveLength(1);
     });
+  });
+  it.each([["Week 1 ", " -"], ["Week 1", " , "], ["Weeks (1", ", 2"], ["5 ", "- 5 "], ["4 January", " - "], ["1 and ", "2 and "], ["Week 1", " to"], ["8", " "], ["not in week 1", " - 2"], ["5 x ", "5 x "]])("a long odd line takes no time: %s %s", (front, more) => {
+    const began = performance.now();
+    show(reading([front + more.repeat(3000) + "x", "Tue 5 km"], [{ head: 1, sessions: [{ p: [2], at: 1, km: 5 }] }]));
+    show(reading([front + more.repeat(3000) + "x"], [{ sessions: [{ p: [1], at: 1, km: 5 }] }]));
+    expect(performance.now() - began).toBeLessThan(3000);
   });
   it("a workout that is described once says when its description is not saved", () => {
     const read = reading(["Mon workout A", "Thu workout A", "Squat 3x5"], [{ sessions: [{ p: [1], at: 0, sport: "strength", name: "workout A", about: [3] }, { p: [2], at: 3, sport: "strength", name: "Workout A" }] }]);
