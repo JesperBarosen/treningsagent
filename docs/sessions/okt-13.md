@@ -1,37 +1,25 @@
 # Session 13: import v2 (2026-12-30)
 
 ## Do first
-Can I import my own plan now? **No.** Can my friends? **No.** The page is built, but the last short review left three faults that you could not see on the page. Your rule stops the branch there.
+Can I import my own plan now? **No.** Can my friends? **No.** Every session of the eight new plans was read right, and the faults M1 to M3 are gone. But the last review of round 2 found three other faults that the user could not see on the page. By the user's order the branch waits, and there is no third round.
 
 | Order | Branch | Advice | Why | Starts from | Migration |
 | --- | --- | --- | --- | --- | --- |
-| 1 | feat/import-v2 | Wait | Stopped: M1 to M3, for example a lost "Thu 6.5 km" with no "Not used" | origin/main | none |
+| 1 | feat/import-v2 | Wait | Stopped: S1 to S3, for example an effort of 5 in a table that is lost when the run is 5 km | origin/main | none |
 | 2 | okt/13 | Merge | The record of the session | origin/main | none |
 
-Question: may the branch get one more fix round, for M1 to M3, N7 and N8 only, and one more short review? My pick: yes. The three causes are known, and what the model gets does not change.
+### The faults that are left (commit d0e1c56), all shown by running them
+- **S2, also with a right reading.** In a table with the columns Km and RPE, the row "Tue, Easy, 5, 5" is saved as an easy run of 5 km. The second 5 is not saved, and nothing says so. With 6 km and RPE 4 the page does say it. Cause: each piece of the text is compared with the whole session again, so the 5 km answers for both numbers. Way out: one distance and one time answer once, over all the pieces of a session.
+- **S1.** The weeks have names of their own, and a rule such as "Every Sunday: long run 12 km" stands under the last one. When the reading loses it in week 2, week 2 has no line about it. Cause: code takes the rule for a part of the last week. Way out: words that plan sessions in several weeks say "Not used this week" in each week that does not use them, wherever they stand.
+- **S3.** The heading "Weeks 5-8" with its sessions under it. When the reading stops at week 7, the page looks complete, and only the number of weeks on the button differs. Way out: check the numbers of a heading as the numbers of a session.
+- **The list, all visible:** a word that stands only in the title of a column is not saved with the session (the user's own rule). "Mon-Fri: 5 km" with one day lost shows only in the sum. A session of a line for week 2 that lands in week 3 leaves no line in week 2. An empty week in the middle of a range says that the text has nothing for it. "Tue and Thu: 5 km runs" gives an extra line.
 
-### The faults that are left
-- **M1.** Two weeks that each stand on one line, with semicolons between the days (for example "Tue 5.5 km; Thu 6.5 km"), are read as a table. "Thu 6.5 km" looks like a date (6.5) and counts as a column title. When the reading loses it, no "Not used" shows. Also with a right reading, the words of week 1 are saved with a session of week 2. "Wed climbing" does the same. Shown by running it.
-- **M2** (new in the fix round). A real column title with a number, such as "Tue 18:00" or "Wk 3", no longer stands beside its cells. So a session on the wrong day has no "Thu" beside it. Shown by running it.
-- **M3.** A pace with a dot ("5.30/km") or an effort ("7/10") looks like a date, so it is not saved and the page does not say so. Shown by running it.
-- **N7.** In a plan that counts down, a week that the user adds after the race is also named "Race week".
-- **N8.** A second tab says "The last reading was cut off" while the first tab still reads.
-- **N3.** Two blocks that both have weeks 1 to 4 are put side by side. The user sees it, but must move one block by hand.
-
-**What in the design allowed it.** The rule of the design is: what the answer does not name says "Not used". A table title was the one exception: code guessed which pieces are titles, and counted them as shown. The first review found the exception, and the fix made a better guess instead of taking the guess away. M3 is the same error in a smaller place: code guesses which numbers are dates. The way out: a title counts as used if the answer names it, or if it is purely a day, a week or a date. No other title does. It stays beside its cells, unless the answer uses it for a session. And only the date of the session itself is taken out of the numbers.
-
-### The frozen reading
-Commit 6bb4f82. SHA-256:
-- `plan_pieces.py` 771bec29db7e6a9787be4e105b2e1089e6439f510e35cb3dda8578181081d74e
-- `plan_reading.py` 667fd5abb92c888545fd6394283354a185c6aa09d5f12af3675f7e6006f3f04c
-- `plan_import.py` 2337c6aacea24b3ff20d647be575de9b887befe2d8deece402455c55d3572546
-
-New plans can be scored on this version: the score counts sessions, days and amounts. It does not measure M1 to M3.
+**What in the design allowed it.** Round 2 took away the guess about titles, and that class is gone. What is left are two places where code still decides where words belong: to one session (S2) and to one week (S1, S3). The proof took out sessions and amounts of the saved plans, and none of those plans has an effort beside the distance, a rule under the last week or a range as a heading. So the proof needs made-up plans with these forms too, and must also take out a whole week.
 
 ### To turn it on (only after the branch is fixed and merged)
 1. Run no migration: there is none.
-2. In Vercel, set PLAN_IMPORT_USERS on the backend to your own email, and deploy again.
-3. Import your own plan, and use Undo on Plan once.
+2. In Vercel, open the project of the backend. Under Settings, Environment Variables, add PLAN_IMPORT_USERS for Production with your own sign-in email. Deploy again.
+3. Open Plan: the button Import my plan is there for you only. Import your plan, and use Undo on Plan once.
 4. Then add the emails of your friends with commas, or set "all".
 
 ## Goal
@@ -151,11 +139,35 @@ Backend: plan_pieces.py (cut), plan_reading.py (request, form, arithmetic), plan
 - 05:00 commit 6bb4f82. Checks: pytest 4040 passed, 309 skipped; npm test 2119; typecheck, lint, build ok; database tests of the import 25; the flow with the real API 3; layout sweep of the page. One Dashboard test (sport-filter) failed once and passed in two later runs. The saved readings still score 1538 of 1538, and 57 of 1653 rows have a mark.
 - 05:05 short review: 3 must fix, 2 consider. M1 to M3 proven by running them. No second fix round: the user's rule.
 
-### feat/import-v2: stopped (commit 6bb4f82)
+### feat/import-v2 after round 1: stopped (commit 6bb4f82)
 - Result: paste, confirm the start, check week by week beside my own words, correct, accept, undo. Off for everyone. Three stopping faults are left.
-- Evidence: checks above; frontend/.qa/feat-import-v2/ (reviewer.md, reviewer-2.md, qa.md, shots, extra)
+- Evidence: checks above; frontend/.qa/feat-import-v2/ (two reviews, the qa run and its pictures)
 - Rounds: 1; failed first time: C1, C2, C5, C9; findings: reviewer 7+6, then 3+2; qa 1
 - Considers: 8 written; fixed N1, N2, N4, N5, N6; left N3 (can also be two sports side by side), N7 and N8 (after the last review)
 - Choices: one reading by Sonnet at low effort; code cuts the text; no doubt rules except cheap marks; Undo with no migration
 - Stale memory: none
 - The numbers of this session in docs/sessions/data start at 02:30, when job 1 was done. The design (29 December, 19:28 to 20:47) ran on the branches of /ship 12 and is not in them.
+
+# Round 2 (30 December, 10:40 to 11:40, by the user's order)
+- **Part 1, the user's eight new plans M to T on the frozen reading** (6bb4f82; the content of the three files was the same before and after, as Git stores it). Today was set to 4 January 2027, three readings each, all saved before the comparison.
+
+| Plan | Right in each of the three readings | With a mark | Wrong and visible | Wrong and not visible |
+| --- | --- | --- | --- | --- |
+| M | 12 of 12 | 0 | 0 | 0 |
+| N | 12 of 12 | 0 | 0 | 0 |
+| O | 6 of 6 | 0 | 0 | 0 |
+| P | 18 of 18 | 0 | 0 | 0 |
+| Q | 15 of 15 | 0 | 0 | 0 |
+| R | 6 of 6 | 0 | 0 | 0 |
+| S | 6 of 6, and the three of week 1 as past | 0 | 0 | 0 |
+| T, unclear on purpose | asks for the start; six runs with no day, which Accept refuses; the test race on Saturday of week 3 | 0 | 0 | 0 |
+
+  225 of 225 sessions, and every piece had an answer: the user's gate for the reading passed. Cost $0.39 of $4.
+- **Hashes of the frozen reading** (commit 6bb4f82, SHA-256 of the files as Git stores them): plan_pieces.py 771bec29db7e6a9787be4e105b2e1089e6439f510e35cb3dda8578181081d74e, plan_reading.py a3ab881ff82746bd2554eebed102c1b0163b456d44978b97d120d4c63b703564, plan_import.py b141be2a3af3dac430761fe336ddb9265163d1d25ef6a16baafac56d90b92f35. The first report gave two of them for Windows line ends.
+- **Part 2** (560cbd7, d0e1c56). Only what the reading names counts as used. No line folds. A session is saved with its own words only. The page has five new kinds of line: for a title, for words that another week uses, for a number, for a day, and for a session with no amount. Also fixed: the name "Race week" and the second tab. What the model gets did not change.
+- **The proof:** every session and every amount taken out of every saved right reading, one at a time. The first run of the proof failed in 742 of 5074 cases, the last in 0. It is `frontend/tests/import-lost.test.ts`.
+- **All saved readings again:** 1763 of 1763 sessions right (1538 and the 225 new ones).
+- **Checks:** pytest 4042 passed, 309 skipped; npm test 2179; typecheck, lint, build ok; the flow with the real API 3; layout sweep of the page 7.
+- **qa:** 5 PASS, 2 FAIL. The second tab kept its old message (fixed, with a test). A workout can name other weeks when the user's own sentence does (left: it is the session's own piece).
+- **Short review:** M1, M2, M3, N7 and N8 closed. 3 stop, 5 on the list. Not fixed: the user's order was no other round.
+- **Part 3:** the condition is not met, so only okt/13 is merged. The check that a normal account sees no button was done in the qa run with a mocked answer, and not in production, because the page is not there.
