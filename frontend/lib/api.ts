@@ -758,8 +758,61 @@ export function applyPlanChange(
   return request(`/plans/${planId}/changes`, { method: "POST", body: JSON.stringify(body) });
 }
 
-export function getPlans(signal?: AbortSignal): Promise<{ current: Plan | null; plans: Omit<Plan, "sessions" | "weekly">[] }> {
+export type Plans = {
+  current: Plan | null;
+  plans: Omit<Plan, "sessions" | "weekly">[];
+  /** This user may import a plan of their own (left out by an older server). */
+  can_import?: boolean;
+  /** The current plan was imported in the last 7 days, and what taking it back does. */
+  undo?: PlanUndo | null;
+};
+export type PlanUndo = { plan_id: number; until: string; previous: { id: number; name: string; status: "active" | "paused" } | null };
+
+export function getPlans(signal?: AbortSignal): Promise<Plans> {
   return request("/plans", { signal });
+}
+
+// --- A pasted plan ------------------------------------------------------------------
+// backend/plan_import.py and plan_reading.py say what each part means.
+
+/** A part of the text: a line, a cell of a table (with its titles) or a clause. */
+export type ReadPiece = { n: number; line: number; text: string; row: number; col: number };
+/** `at`: days from the start, null when the text gives no day. `p` and `about` are pieces. */
+export type ReadSession = {
+  p: number[];
+  about: number[];
+  at: number | null;
+  day: string;
+  date: string | null;
+  sport: Sport;
+  kind: RunType | "race" | null;
+  name: string;
+  km: number | null;
+  min: number | null;
+  flags: string[];
+};
+export type PlanReading = {
+  today: string;
+  pieces: ReadPiece[];
+  start: { date: string | null; p: number[] };
+  count: "up" | "down" | "calendar" | "none";
+  /** How many weeks the text says it has; 0 when it does not say. */
+  said: number;
+  weeks: { place: number; number: number; head: number[]; off: { p: number[]; day: string }[]; sessions: ReadSession[] }[];
+  /** Every piece that is in no week, with why: "missed" when the reading did not name it. */
+  unused: Record<string, string>;
+};
+
+/** Takes 5 to 60 seconds. Stores nothing on the server but what it cost. */
+export function readPlan(text: string, signal?: AbortSignal): Promise<PlanReading> {
+  return request("/plans/read", { method: "POST", body: JSON.stringify({ text }), signal });
+}
+
+/** The user's own plan. `replaces`: the current plan, which ends when this one is saved. */
+export type ImportInput = PlanInput & { source: "user"; replaces?: number };
+
+export function undoImport(id: number): Promise<{ current: Plan | null }> {
+  return request(`/plans/${id}/undo`, { method: "POST" });
 }
 
 export function createPlan(input: PlanInput): Promise<Plan> {
@@ -885,7 +938,7 @@ function asLimit(body: unknown): LimitBody | null {
 }
 
 /** Writes that change nothing the device keeps (lib/saved-reads.ts). */
-const APART = /^\/(conversations|research|feedback)\b/;
+const APART = /^\/(conversations|research|feedback|plans\/read)\b/;
 
 /** `changed`: from the answer, whether a write changed anything. */
 async function request<T>(path: string, init?: RequestInit, changed?: (answer: T) => boolean): Promise<T> {

@@ -1,0 +1,24 @@
+Marathon 16 May 2027. Numbers are km. First week starts 28 December 2026.
+
+| Week | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+|---|---|---|---|---|---|---|---|
+| 1 | rest | 5 easy | 6 easy | rest | 4 recovery | strength 40 min | 12 long |
+| 2 | rest | 6 easy | 7 easy | rest | 4 recovery | strength 40 min | 13 long |
+| 3 | rest | 6 easy | 7: 5x2min | rest | 4 recovery | strength 40 min | 14 long |
+| 4 | rest | 5 easy | 5 easy | rest | rest | strength 40 min | 10 long |
+| 5 | rest | 6 easy | 8: 6x2min | rest | 4 recovery | strength 40 min | 14 long |
+| 6 | rest | 7 easy | 8: 3x6min | rest | 4 recovery | strength 40 min | 15 long |
+| 7 | rest | 7 easy | 8: 3x7min | rest | 4 recovery | strength 40 min | 16 long |
+| 8 | rest | 5 easy | 6 easy | rest | rest | strength 40 min | 12 long |
+| 9 | rest | 8 easy | 9: 3x8min | rest | 4 recovery | strength 40 min | 17 long |
+| 10 | rest | 8 easy | 9: 4x1km | rest | 4 recovery | strength 40 min | 18 long |
+| 11 | rest | 8 easy | 10: 5x1km | rest | 4 recovery | strength 40 min | 19 long |
+| 12 | rest | 6 easy | 7 easy | rest | rest | strength 40 min | 14 long |
+| 13 | rest | 8 easy | 10: 5x1km | rest | 4 recovery | strength 40 min | 21 long |
+| 14 | rest | 9 easy | 10: 2x20min | rest | 4 recovery | strength 40 min | 22 long |
+| 15 | rest | 9 easy | 11: 2x20min | rest | 4 recovery | strength 40 min | 24 long |
+| 16 | rest | 7 easy | 8 easy | rest | rest | strength 40 min | 16 long |
+| 17 | rest | 9 easy | 11: 3x15min | rest | 4 recovery | strength 40 min | 26 long |
+| 18 | rest | 8 easy | 10: 2x15min | rest | 4 recovery | strength 40 min | 20 long |
+| 19 | rest | 6 easy | 7: 4x1km | rest | 4 recovery | strength 40 min | 14 long |
+| 20 | rest | 5 easy | 4 easy | rest | 2 shakeout | rest | 42.2 RACE |

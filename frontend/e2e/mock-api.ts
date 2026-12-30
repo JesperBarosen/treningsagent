@@ -205,7 +205,7 @@ export async function mockApi(page: Page) {
       // Nothing filled in, as the server says it.
       "/profile": { onboarding: "done", preferred_days: [], injuries: [] },
       "/notes": [],
-      "/plans": { current: PLAN, plans: [] },
+      "/plans": { current: PLAN, plans: [], can_import: true },
       "/chat": chatBody,
       "/rule-proposals": { pending: [RULE_PROPOSAL], approved: [RULE_APPROVED], decided: [] },
       "/research/rules": { rules: RULE_SOURCES },

@@ -79,6 +79,7 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | Log | `app/log` | the page around SessionForm |
 | Past chats | `app/coach/chats` | the list of earlier chats |
 | Plan proposal | `app/plan/proposal` | a proposed plan before it is accepted |
+| Import my plan | `app/plan/import` | the pasted text, when it starts, and each week as two columns: the user's words and the session (`import-weeks.tsx`), with one session's form in a sheet (`session-sheet.tsx`) |
 | Colours | `app/you/colours/colours-view.tsx` | the palettes as tiles under a preview, and Auto, Light or Dark |
 
 ## Theme

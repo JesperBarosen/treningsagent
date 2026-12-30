@@ -47,6 +47,7 @@ class FakeStore:
         yield self
 
     def __init__(self):
+        self.email: str | None = None
         self.rows: list[dict] = []
         self.climbs: list[dict] = []
         self.model_calls: list[dict] = []
@@ -386,8 +387,8 @@ class FakeStore:
                 raise RuntimeError("the current plan has changed since this card; reload and try again")
             self.update_plan(ends["id"], {k: v for k, v in ends.items() if k != "id"})
 
-    def restore_plan(self, plan_id: int, ends: dict | None) -> dict:
-        return self._all_or_nothing(lambda: (self._end_plan(ends), self.update_plan(plan_id, {"status": "active", "ended_on": None}))[1])
+    def restore_plan(self, plan_id: int, ends: dict | None, status: str = "active") -> dict:
+        return self._all_or_nothing(lambda: (self._end_plan(ends), self.update_plan(plan_id, {"status": status, "ended_on": None}))[1])
 
     def insert_plan(self, row: dict, sessions: list[dict], ends: dict | None = None) -> dict:
         return self._all_or_nothing(lambda: (self._end_plan(ends), self._insert_plan(row, sessions))[1])
@@ -503,8 +504,11 @@ class FakeStore:
 
     def tokens_since(self, since) -> int:
         import limits
-        return round(sum(limits.quota_tokens(c) for c in self._calls_since(self.model_calls, since)
-                         if c.get("purpose") != limits.PLAN_READING))
+        return round(sum(limits.quota_tokens(c) for c in self._calls_since(self.model_calls, since)))
+
+    def plan_readings_since(self, since) -> int:
+        import limits
+        return sum(c.get("purpose") == limits.PLAN_READING for c in self._calls_since(self.model_calls, since))
 
     def claim_chat_request(self, limit: int, since):
         recent = sorted(t for t in self.chat_requests if t > since)

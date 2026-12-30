@@ -1,0 +1,60 @@
+{
+ "today": "2026-12-30",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2027-01-04",
+   "sport": "strength",
+   "km": null,
+   "min": 15
+  },
+  {
+   "date": "2027-01-05",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-01-09",
+   "sport": "running",
+   "km": 12,
+   "min": null
+  },
+  {
+   "date": "2027-01-11",
+   "sport": "strength",
+   "km": null,
+   "min": 15
+  },
+  {
+   "date": "2027-01-12",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-01-16",
+   "sport": "running",
+   "km": 14,
+   "min": null
+  },
+  {
+   "date": "2027-01-18",
+   "sport": "strength",
+   "km": null,
+   "min": 15
+  },
+  {
+   "date": "2027-01-19",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-01-23",
+   "sport": "running",
+   "km": 16,
+   "min": null
+  }
+ ]
+}

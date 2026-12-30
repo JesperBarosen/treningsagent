@@ -82,9 +82,12 @@ but it caps how many connections can be open at once.
    - `ALLOWED_ORIGINS`: leave it out for now and set it in step 3
    - Optional usage limits (defaults in `backend/limits.py`): `GLOBAL_BUDGET_USD_PER_MONTH` (50),
      `GLOBAL_BUDGET_USD_PER_DAY` (3), `CHAT_MESSAGES_PER_HOUR` (30), `CHAT_TOKENS_PER_DAY` (300000),
+     `PLAN_READINGS_PER_DAY` (10),
      and `SUPPORT_URL` for a "Support the app" link when the monthly budget is used up.
      A value here wins over the default. The monthly limit in the Anthropic Console (50 USD on
      28 December 2026, 90 soon) must be higher than the app's: raise it there first
+   - Optional: `PLAN_IMPORT_USERS`, who may import a plan: emails with commas between them, or `all`.
+     With no value the import is off for everybody
    - Optional: `SENTRY_DSN`, for an email when the app fails (section 6)
 5. **Deploy.**
 6. Open `https://<backend-domain>/health`. It should return `{"status":"ok"}`.

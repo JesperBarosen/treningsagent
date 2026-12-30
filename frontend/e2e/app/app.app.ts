@@ -5,7 +5,7 @@ import { AUTH_URL } from "../layout/mock-auth";
 // The iPhone app without a server: who gets which page, and a sign-in that lasts.
 
 const PAGES: [path: string, title: RegExp][] = [
-  ["/", /^treningsagent$/i], ["/plan", /Plan/], ["/plan/proposal", /./], ["/coach", /Coach/], ["/coach/chats", /chats/i], ["/sessions", /Sessions/],
+  ["/", /^treningsagent$/i], ["/plan", /Plan/], ["/plan/proposal", /./], ["/plan/import", /Import my plan/], ["/coach", /Coach/], ["/coach/chats", /chats/i], ["/sessions", /Sessions/],
   ["/you", /You/], ["/you/profile", /./], ["/you/rules", /./], ["/you/notes", /./], ["/you/colours", /./], ["/you/break", /./],
   ["/dashboard", /Dashboard/], ["/log", /Log/], ["/session", /./], ["/review", /./], ["/account", /Account/], ["/gyms", /Gyms/i], ["/templates", /./], ["/exercises", /./],
   ["/privacy", /Privacy/],

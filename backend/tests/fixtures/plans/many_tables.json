@@ -1,0 +1,116 @@
+{
+ "today": "2026-12-26",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2026-12-27",
+   "sport": "strength",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2026-12-29",
+   "sport": "running",
+   "km": null,
+   "min": 35,
+   "est_km": 5.3
+  },
+  {
+   "date": "2026-12-31",
+   "sport": "running",
+   "km": null,
+   "min": 45,
+   "est_km": 6.8,
+   "range": [
+    35,
+    45
+   ]
+  },
+  {
+   "date": "2027-01-01",
+   "sport": "strength",
+   "km": null,
+   "min": 60
+  },
+  {
+   "date": "2027-01-03",
+   "sport": "running",
+   "km": null,
+   "min": 55,
+   "est_km": 8.3,
+   "range": [
+    50,
+    55
+   ]
+  },
+  {
+   "date": "2027-01-04",
+   "sport": "strength",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2027-01-05",
+   "sport": "running",
+   "km": null,
+   "min": 45,
+   "est_km": 6.9
+  },
+  {
+   "date": "2027-01-07",
+   "sport": "running",
+   "km": null,
+   "min": 45,
+   "est_km": 7
+  },
+  {
+   "date": "2027-01-08",
+   "sport": "strength",
+   "km": null,
+   "min": 60
+  },
+  {
+   "date": "2027-01-10",
+   "sport": "running",
+   "km": null,
+   "min": 65,
+   "est_km": 9.9
+  },
+  {
+   "date": "2027-01-11",
+   "sport": "strength",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2027-01-12",
+   "sport": "running",
+   "km": null,
+   "min": 45,
+   "est_km": 6.9
+  },
+  {
+   "date": "2027-01-14",
+   "sport": "running",
+   "km": null,
+   "min": null
+  },
+  {
+   "date": "2027-01-15",
+   "sport": "strength",
+   "km": null,
+   "min": 60
+  },
+  {
+   "date": "2027-01-17",
+   "sport": "running",
+   "km": null,
+   "min": 75,
+   "est_km": 11.4
+  }
+ ],
+ "must_be_named": [
+  "No speed before a whole week of easy runs without trouble",
+  "set new weights after the test"
+ ]
+}

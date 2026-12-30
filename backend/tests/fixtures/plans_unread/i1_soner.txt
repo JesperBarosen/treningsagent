@@ -1,0 +1,11 @@
+Treningsplan, uke 1 begynner 4. januar 2027
+Uke;Dag;Km;Belastning (1-10);Merknad
+1;tirsdag;6;4;rolig
+1;torsdag;8;8;terskel
+1;søndag;12;5;langtur
+2;tirsdag;6;6;rolig med stigningsløp
+2;torsdag;9;8;terskel
+2;søndag;13;5;langtur
+3;tirsdag;4;4;rolig
+3;torsdag;7;7;terskel
+3;søndag;10;5;langtur

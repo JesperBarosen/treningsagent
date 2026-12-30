@@ -3,7 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/you/feedback", useRouter: () => ({}) }));
+const address = vi.hoisted(() => ({ query: "" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/you/feedback", useRouter: () => ({}), useSearchParams: () => new URLSearchParams(address.query) }));
 vi.mock("@/lib/supabase/client", () => ({ accessToken: async () => "token", supabaseBrowser: () => ({}) }));
 
 const { default: FeedbackPage } = await import("@/app/you/feedback/page");
@@ -31,6 +32,22 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   document.cookie = "sb-test-auth-token=; max-age=0";
+});
+
+describe("from Import my plan", () => {
+  it("goes back there, and says that the plan is not sent", () => {
+    address.query = "from=import";
+    render(<FeedbackPage />);
+    address.query = "";
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/plan/import");
+    expect(screen.getByText(/Your plan is not sent with your message/)).toBeInTheDocument();
+    expect(box()).toHaveValue("");
+  });
+  it("from You nothing is said about a plan", () => {
+    render(<FeedbackPage />);
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/you");
+    expect(screen.queryByText(/Your plan is not sent/)).toBeNull();
+  });
 });
 
 describe("Send feedback", () => {

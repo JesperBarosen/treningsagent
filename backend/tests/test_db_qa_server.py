@@ -129,3 +129,14 @@ def test_db_the_switch_breaks_and_repairs_saving(server):
                                     "conversation_id": one["conversation_id"]})
     assert (two["reply"], two["saved"]) == ("Reply 2: Two", True)
     assert len(call("GET", "/conversations/latest")[1]["items"]) == 4
+
+
+@pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
+def test_db_a_pasted_plan_is_read_and_not_saved(server):
+    call("POST", "/qa/reset")
+    status, read = call("POST", "/plans/read", {"text": "Week 1\nTue: easy 5 km\nSleep well"})
+    assert status == 200 and read["start"]["date"] is None and read["unused"] == {"3": "missed"}
+    assert read["weeks"][0]["sessions"][0]["km"] == 5
+    now = call("GET", "/plans")[1]
+    assert (now["current"], now["plans"], now["can_import"]) == (None, [], True)
+    assert call("POST", "/plans/read", {"text": "Week 1\nTue: error 5 km"})[0] == 502

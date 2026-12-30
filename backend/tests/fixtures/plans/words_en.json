@@ -1,0 +1,69 @@
+{
+ "today": "2026-12-26",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2027-01-05",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-01-06",
+   "sport": "strength",
+   "km": null,
+   "min": null
+  },
+  {
+   "date": "2027-01-07",
+   "sport": "running",
+   "km": null,
+   "min": 30
+  },
+  {
+   "date": "2027-01-09",
+   "sport": "climbing",
+   "km": null,
+   "min": 120
+  },
+  {
+   "date": "2027-01-10",
+   "sport": "running",
+   "km": null,
+   "min": 75
+  },
+  {
+   "date": "2027-01-12",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-01-13",
+   "sport": "strength",
+   "km": null,
+   "min": 45
+  },
+  {
+   "date": "2027-01-14",
+   "sport": "running",
+   "km": null,
+   "min": null
+  },
+  {
+   "date": "2027-01-16",
+   "sport": "climbing",
+   "km": null,
+   "min": null
+  },
+  {
+   "date": "2027-01-17",
+   "sport": "running",
+   "km": null,
+   "min": 80
+  }
+ ],
+ "must_be_named": [
+  "\"4 x 5 min hard\""
+ ]
+}

@@ -1,0 +1,4 @@
+Two weeks that take turns, from Monday 4 January 2027 for 6 weeks.
+Week A: Mon gym 60 min, Wed run 6 km, Sat climbing 120 min
+Week B: Tue run 8 km, Thu gym 45 min, Sun climbing 90 min
+A first, then B, then A again and so on.

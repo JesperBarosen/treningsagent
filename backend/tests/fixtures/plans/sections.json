@@ -1,0 +1,91 @@
+{
+ "today": "2026-12-26",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2026-12-28",
+   "sport": "strength",
+   "km": null,
+   "min": 75,
+   "text_has": [
+    "Squat (30 min)",
+    "75 kg"
+   ]
+  },
+  {
+   "date": "2026-12-29",
+   "sport": "running",
+   "km": null,
+   "min": 40,
+   "est_km": 6.4
+  },
+  {
+   "date": "2026-12-31",
+   "sport": "running",
+   "km": null,
+   "min": 45,
+   "est_km": 7.2
+  },
+  {
+   "date": "2027-01-02",
+   "sport": "running",
+   "km": null,
+   "min": 65,
+   "est_km": 10.4
+  },
+  {
+   "date": "2027-01-04",
+   "sport": "strength",
+   "km": null,
+   "min": 75,
+   "text_has": [
+    "Squat (30 min)"
+   ]
+  },
+  {
+   "date": "2027-01-05",
+   "sport": "running",
+   "km": null,
+   "min": 40,
+   "est_km": 6.4
+  },
+  {
+   "date": "2027-01-07",
+   "sport": "running",
+   "km": null,
+   "min": null
+  },
+  {
+   "date": "2027-01-09",
+   "sport": "running",
+   "km": null,
+   "min": 70,
+   "est_km": 11.2
+  },
+  {
+   "date": "2027-01-12",
+   "sport": "running",
+   "km": null,
+   "min": 30,
+   "est_km": 4.8
+  },
+  {
+   "date": "2027-01-14",
+   "sport": "running",
+   "km": null,
+   "min": 45,
+   "est_km": 7.2
+  },
+  {
+   "date": "2027-01-16",
+   "sport": "strength",
+   "km": null,
+   "min": 75
+  }
+ ],
+ "must_be_named": [
+  "\"No fast running before a week without pain in the shin\"",
+  "\"Go on to the next week only when the last one felt fine\"",
+  "\"2 min jog\""
+ ]
+}

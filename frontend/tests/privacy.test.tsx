@@ -87,6 +87,15 @@ const PROOFS: Record<string, Proof> = {
     ["frontend/lib/live-session.ts", "localStore().setItem(key, value)"],
     ["frontend/lib/theme.ts", "localStorage.setItem(THEME_KEY"],
   ],
+  "It also keeps the text of a plan that you paste to import, until you accept the plan or sign out.": [
+    ["frontend/lib/import-draft.ts", "localStore().setItem(key(user), value)"],
+    ["frontend/app/plan/import/import-view.tsx", "forgetDraft(user"],
+    ["frontend/lib/forget-visit.ts", "forgetDrafts()"],
+  ],
+  "When you import a plan, Claude gets the text that you paste, and nothing else about you.": [
+    ["backend/plan_reading.py", '"messages": [{"role": "user", "content": f"<plan>\\n{marked(text, split(text))}\\n</plan>'],
+    ["backend/plan_import.py", "client.with_options(max_retries=0).beta.messages.create(**request"],
+  ],
   "Sign out removes the chat and the copies, and a run that is not saved stays on the device for you.": [
     ["frontend/lib/end-session.ts", "forgetVisit();"],
     ["frontend/lib/forget-visit.ts", "clearSavedChats();"],
