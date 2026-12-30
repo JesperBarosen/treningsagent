@@ -99,7 +99,7 @@ _OLD_STAYS = r"\b(?:old|earlier|existing|previous|current|gamle)\b[^.!?]*\b(?:st
 _UNTIL_SAVED = r"\b(?:until|till|til) (?:you|du)(?:'ve| have| har)? (?:tap |press |trykker )?(?:save|lagre)\w*"
 _STAYS_UNTIL_SAVED = re.compile(rf"^\W*{_UNTIL_SAVED}[^.!?]*{_OLD_STAYS}|{_OLD_STAYS} (?:(?:there|as it is|in place) )?{_UNTIL_SAVED}", re.I)
 _NEGATED = re.compile(r"\b(?:not|no|never|nothing|ikke|ingen|aldri)\b|n't\b|\byou (?:can |may )?(?:replace|overwrite)\b", re.I)
-_IN_THE_LOG = re.compile(r"\b(?:your|the) log now (?:shows?|has|holds?|counts?)\b|\bnow in (?:your|the) log\b|\bI(?:'ve| have) (?:logged|saved) (?:it|that|this|the|your)\b", re.I)
+_IN_THE_LOG = re.compile(r"\b(?:your|the) log now (?:shows?|has|holds?|counts?)\b|\bnow in (?:your|the) log\b|\bI(?:'ve| have)?(?: now| also)? (?:logged|saved)\b", re.I)
 _LATER = re.compile(r"\b(?:once|when|after|if|until|når|hvis)\b", re.I)
 
 

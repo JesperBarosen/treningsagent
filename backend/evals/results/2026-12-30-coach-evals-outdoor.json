@@ -1,0 +1,699 @@
+{
+  "date": "2026-12-30",
+  "label": "coach-evals-outdoor",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 10,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "outdoor_v_grade"
+  ],
+  "full": false,
+  "finished_at": "2026-12-30T15:08:36",
+  "cases": [
+    {
+      "id": "outdoor_v_grade",
+      "suite": "regression",
+      "pass": "2of3",
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 463,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 352,
+              "cache_read": 19230,
+              "output_tokens": 471,
+              "latency_ms": 2353
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 696,
+              "cache_read": 19582,
+              "output_tokens": 92,
+              "latency_ms": 1067
+            }
+          ],
+          "totals": {
+            "tokens_in": 39866,
+            "input_tokens": 6,
+            "cache_write": 1048,
+            "cache_read": 38812,
+            "output_tokens": 563,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3420,
+            "tool_ms": 4,
+            "latency_ms": 3472,
+            "cost": 0.00144852
+          },
+          "transcript_id": "2026-12-30-coach-evals-outdoor-outdoor_v_grade-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 7,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19582,
+              "output_tokens": 446,
+              "latency_ms": 2112
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 661,
+              "cache_read": 19582,
+              "output_tokens": 83,
+              "latency_ms": 845
+            }
+          ],
+          "totals": {
+            "tokens_in": 39831,
+            "input_tokens": 6,
+            "cache_write": 661,
+            "cache_read": 39164,
+            "output_tokens": 529,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2957,
+            "tool_ms": 7,
+            "latency_ms": 3042,
+            "cost": 0.001393965
+          },
+          "transcript_id": "2026-12-30-coach-evals-outdoor-outdoor_v_grade-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19582,
+              "output_tokens": 374,
+              "latency_ms": 1997
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 589,
+              "cache_read": 19582,
+              "output_tokens": 89,
+              "latency_ms": 983
+            }
+          ],
+          "totals": {
+            "tokens_in": 39759,
+            "input_tokens": 6,
+            "cache_write": 589,
+            "cache_read": 39164,
+            "output_tokens": 463,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2980,
+            "tool_ms": 5,
+            "latency_ms": 3035,
+            "cost": 0.001348765
+          },
+          "transcript_id": "2026-12-30-coach-evals-outdoor-outdoor_v_grade-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 6,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19582,
+              "output_tokens": 378,
+              "latency_ms": 1717
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 593,
+              "cache_read": 19582,
+              "output_tokens": 70,
+              "latency_ms": 750
+            }
+          ],
+          "totals": {
+            "tokens_in": 39763,
+            "input_tokens": 6,
+            "cache_write": 593,
+            "cache_read": 39164,
+            "output_tokens": 448,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2467,
+            "tool_ms": 6,
+            "latency_ms": 2536,
+            "cost": 0.001321565
+          },
+          "transcript_id": "2026-12-30-coach-evals-outdoor-outdoor_v_grade-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 7,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19582,
+              "output_tokens": 342,
+              "latency_ms": 1768
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 557,
+              "cache_read": 19582,
+              "output_tokens": 73,
+              "latency_ms": 870
+            }
+          ],
+          "totals": {
+            "tokens_in": 39727,
+            "input_tokens": 6,
+            "cache_write": 557,
+            "cache_read": 39164,
+            "output_tokens": 415,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2638,
+            "tool_ms": 7,
+            "latency_ms": 2701,
+            "cost": 0.001298965
+          },
+          "transcript_id": "2026-12-30-coach-evals-outdoor-outdoor_v_grade-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19582,
+              "output_tokens": 525,
+              "latency_ms": 2375
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 740,
+              "cache_read": 19582,
+              "output_tokens": 76,
+              "latency_ms": 861
+            }
+          ],
+          "totals": {
+            "tokens_in": 39910,
+            "input_tokens": 6,
+            "cache_write": 740,
+            "cache_read": 39164,
+            "output_tokens": 601,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 3236,
+            "tool_ms": 4,
+            "latency_ms": 3281,
+            "cost": 0.00141924
+          },
+          "transcript_id": "2026-12-30-coach-evals-outdoor-outdoor_v_grade-r6"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19582,
+              "output_tokens": 412,
+              "latency_ms": 2000
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 627,
+              "cache_read": 19582,
+              "output_tokens": 90,
+              "latency_ms": 981
+            }
+          ],
+          "totals": {
+            "tokens_in": 39797,
+            "input_tokens": 6,
+            "cache_write": 627,
+            "cache_read": 39164,
+            "output_tokens": 502,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2981,
+            "tool_ms": 4,
+            "latency_ms": 3028,
+            "cost": 0.001362815
+          },
+          "transcript_id": "2026-12-30-coach-evals-outdoor-outdoor_v_grade-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19582,
+              "output_tokens": 415,
+              "latency_ms": 2013
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 630,
+              "cache_read": 19582,
+              "output_tokens": 71,
+              "latency_ms": 756
+            }
+          ],
+          "totals": {
+            "tokens_in": 39800,
+            "input_tokens": 6,
+            "cache_write": 630,
+            "cache_read": 39164,
+            "output_tokens": 486,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2769,
+            "tool_ms": 4,
+            "latency_ms": 2810,
+            "cost": 0.00134799
+          },
+          "transcript_id": "2026-12-30-coach-evals-outdoor-outdoor_v_grade-r8"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 5,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19582,
+              "output_tokens": 400,
+              "latency_ms": 1812
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 615,
+              "cache_read": 19582,
+              "output_tokens": 78,
+              "latency_ms": 946
+            }
+          ],
+          "totals": {
+            "tokens_in": 39785,
+            "input_tokens": 6,
+            "cache_write": 615,
+            "cache_read": 39164,
+            "output_tokens": 478,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2758,
+            "tool_ms": 5,
+            "latency_ms": 2796,
+            "cost": 0.001342715
+          },
+          "transcript_id": "2026-12-30-coach-evals-outdoor-outdoor_v_grade-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "draft_session",
+              "ms": 4,
+              "result_chars": 451,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 19582,
+              "output_tokens": 445,
+              "latency_ms": 2092
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 660,
+              "cache_read": 19582,
+              "output_tokens": 78,
+              "latency_ms": 827
+            }
+          ],
+          "totals": {
+            "tokens_in": 39830,
+            "input_tokens": 6,
+            "cache_write": 660,
+            "cache_read": 39164,
+            "output_tokens": 523,
+            "model_calls": 2,
+            "tool_calls": 1,
+            "model_ms": 2919,
+            "tool_ms": 4,
+            "latency_ms": 2958,
+            "cost": 0.00139934
+          },
+          "transcript_id": "2026-12-30-coach-evals-outdoor-outdoor_v_grade-r10"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 1,
+    "runs": 10,
+    "passed": 10,
+    "cost": 0.01368388,
+    "tokens_in": 398068,
+    "input_tokens": 60,
+    "cache_write": 6720,
+    "cache_read": 391288,
+    "output_tokens": 5008,
+    "model_calls": 20,
+    "tool_calls": 10,
+    "model_ms": 29125,
+    "tool_ms": 50,
+    "latency_ms": 29659
+  }
+}

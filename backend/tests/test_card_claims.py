@@ -230,7 +230,8 @@ def test_a_draft_is_not_in_the_log():
     said = "Your V5 is the hardest send in this session, so the log now shows V5 as your top outdoor grade."
     assert "It is a draft" in card_claims.false_words(said, card("draft_session", DRAFT_CARD))
     assert card_claims.false_words(said, card("log_session", {"id": 1, **DRAFT_CARD, "draft": False})) is None
-    for fine in ("The session is ready to save or review.", "Once you save it, your log now has a V5.", "Your log shows a run on Monday."):
+    assert card_claims.false_words("I logged both as boulders, since V grades are bouldering grades.", card("draft_session", DRAFT_CARD))
+    for fine in ("I haven't logged it yet.", "The session is ready to save or review.", "Once you save it, your log now has a V5.", "Your log shows a run on Monday."):
         assert card_claims.false_words(fine, card("draft_session", DRAFT_CARD)) is None, fine
 
 
