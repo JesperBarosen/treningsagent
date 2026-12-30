@@ -1,0 +1,79 @@
+{
+ "today": "2026-12-26",
+ "said_after": "Kan du legge inn planen min?",
+ "sessions": [
+  {
+   "date": "2027-01-04",
+   "sport": "running",
+   "km": 5,
+   "min": 35
+  },
+  {
+   "date": "2027-01-06",
+   "sport": "running",
+   "km": 8,
+   "min": 50
+  },
+  {
+   "date": "2027-01-09",
+   "sport": "running",
+   "km": 14,
+   "min": 90
+  },
+  {
+   "date": "2027-01-11",
+   "sport": "running",
+   "km": 6,
+   "min": 42
+  },
+  {
+   "date": "2027-01-13",
+   "sport": "running",
+   "km": 8,
+   "min": 50
+  },
+  {
+   "date": "2027-01-16",
+   "sport": "running",
+   "km": 15,
+   "min": 97
+  },
+  {
+   "date": "2027-01-18",
+   "sport": "running",
+   "km": 6,
+   "min": 42
+  },
+  {
+   "date": "2027-01-20",
+   "sport": "running",
+   "km": 9,
+   "min": 56
+  },
+  {
+   "date": "2027-01-23",
+   "sport": "running",
+   "km": 16,
+   "min": 104
+  },
+  {
+   "date": "2027-01-25",
+   "sport": "running",
+   "km": 4,
+   "min": 28
+  },
+  {
+   "date": "2027-01-27",
+   "sport": "running",
+   "km": 6,
+   "min": 38
+  },
+  {
+   "date": "2027-01-30",
+   "sport": "running",
+   "km": 10,
+   "min": 65
+  }
+ ],
+ "must_be_named": []
+}

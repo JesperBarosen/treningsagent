@@ -99,6 +99,7 @@ class PostgresStore:
     def __init__(self, conn: psycopg.Connection, user_id: str):
         self.conn = conn
         self.user_id = user_id
+        self.email: str | None = None  # api.get_store sets it, for plan_import.is_open
         self._sharing = False  # inside one_transaction()
         self._shared = None  # its transaction, once a call has opened it
 
@@ -692,14 +693,14 @@ class PostgresStore:
                         (ends["status"], ends["ended_on"], ends["id"])).fetchone() is None:
             raise RuntimeError("the current plan has changed since this card; reload and try again")
 
-    def restore_plan(self, plan_id: int, ends: dict | None) -> dict:
-        """An ended plan is active again, and the plan that is current now ends (`ends`, as in insert_plan). One
+    def restore_plan(self, plan_id: int, ends: dict | None, status: str = "active") -> dict:
+        """An ended plan is active (or paused) again, and the plan that is current now ends (`ends`, as in insert_plan). One
         transaction: both or neither."""
         try:
             with self._as_user() as conn:
                 if ends:
                     self._end_plan(conn, ends)
-                plan = self._update(conn, "training_plans", PLAN_COLUMNS, plan_id, {"status": "active", "ended_on": None})
+                plan = self._update(conn, "training_plans", PLAN_COLUMNS, plan_id, {"status": status, "ended_on": None})
                 if plan is None:
                     raise RuntimeError("the plan is not there any more")
                 return plan
@@ -975,17 +976,22 @@ class PostgresStore:
         """This user's tokens since `since` for the daily quota
         (model_calls_user_id_created_at_idx): input + output, plus cache writes
         and reads weighted like their price (limits.CACHE_WRITE, limits.CACHE_READ),
-        so a cached turn uses less of the quota (#142). Reading a pasted plan does
-        not count (limits.PLAN_READING). `purpose` needs 20261227090000_user_plans.sql;
-        read through to_jsonb, it is null before that, and every call counts."""
+        so a cached turn uses less of the quota (#142). Reading a pasted plan
+        counts too (plan_import.py)."""
         import limits  # the weights live with the budget's prices
         with self._as_user() as conn:
             return int(round(float(conn.execute(
                 "select coalesce(sum(input_tokens + output_tokens"
                 " + %s * cache_creation_input_tokens + %s * cache_read_input_tokens), 0) as n"
-                " from public.model_calls where created_at >= %s"
-                " and to_jsonb(model_calls) ->> 'purpose' is distinct from %s",
-                (limits.CACHE_WRITE, limits.CACHE_READ, since, limits.PLAN_READING)).fetchone()["n"])))
+                " from public.model_calls where created_at >= %s",
+                (limits.CACHE_WRITE, limits.CACHE_READ, since)).fetchone()["n"])))
+
+    def plan_readings_since(self, since: datetime) -> int:
+        """This user's readings of a pasted plan (limits.PLAN_READING), also the failed ones. `purpose` needs 20261227090000_user_plans.sql."""
+        import limits
+        with self._as_user() as conn:
+            return conn.execute("select count(*) as n from public.model_calls where created_at >= %s and to_jsonb(model_calls) ->> 'purpose' = %s",
+                                (since, limits.PLAN_READING)).fetchone()["n"]
 
     def claim_chat_request(self, limit: int, since: datetime) -> datetime | None:
         """Record one /chat request unless the user already made `limit` since

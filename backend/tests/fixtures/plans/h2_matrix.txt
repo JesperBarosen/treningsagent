@@ -1,0 +1,10 @@
+Distances in kilometres, strength in minutes
+
+Day	Wk 1	Wk 2	Wk 3	Wk 4	Wk 5
+Monday	-	-	-	-	-
+Tuesday easy	6	6	7	5	7
+Wednesday strength	60	60	60	60	60
+Thursday steady	8	9	9	6	10
+Friday	-	-	-	-	-
+Saturday	-	-	-	-	-
+Sunday long	12	13	15	10	16

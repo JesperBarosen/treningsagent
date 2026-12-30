@@ -1,0 +1,63 @@
+{
+ "today": "2026-12-26",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2027-01-05",
+   "sport": "running",
+   "km": 8,
+   "min": null
+  },
+  {
+   "date": "2027-01-07",
+   "sport": "strength",
+   "km": null,
+   "min": 40
+  },
+  {
+   "date": "2027-01-10",
+   "sport": "running",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2027-01-12",
+   "sport": "running",
+   "km": 10,
+   "min": null
+  },
+  {
+   "date": "2027-01-14",
+   "sport": "climbing",
+   "km": null,
+   "min": 120
+  },
+  {
+   "date": "2027-01-17",
+   "sport": "running",
+   "km": 15,
+   "min": null
+  },
+  {
+   "date": "2027-01-19",
+   "sport": "running",
+   "km": 8,
+   "min": null
+  },
+  {
+   "date": "2027-01-21",
+   "sport": "running",
+   "km": null,
+   "min": null
+  },
+  {
+   "date": "2027-01-24",
+   "sport": "running",
+   "km": null,
+   "min": 120
+  }
+ ],
+ "must_be_named": [
+  "\"5 x 4 min\" \"Ikke løp fort før leggen har vært stille i en uke\""
+ ]
+}

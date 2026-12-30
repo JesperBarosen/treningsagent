@@ -26,6 +26,7 @@ export function DateInput({
   optional = false,
   min,
   max,
+  describedBy,
   className = "",
 }: {
   id: string;
@@ -34,6 +35,8 @@ export function DateInput({
   optional?: boolean;
   min?: string;
   max?: string;
+  /** The id of the words about this field. */
+  describedBy?: string;
   className?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -65,6 +68,7 @@ export function DateInput({
         value={value}
         min={min}
         max={max}
+        aria-describedby={describedBy}
         onChange={(e) => {
           setCleared(false);
           onChange(e.target.value);

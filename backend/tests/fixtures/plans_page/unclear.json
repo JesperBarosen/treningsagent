@@ -1,0 +1,19 @@
+{
+ "today": "2026-12-28",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2027-01-07",
+   "sport": "running",
+   "km": null,
+   "min": 45
+  }
+ ],
+ "must_be_named": [
+  "\"Monday 5 January\"",
+  "\"One bouldering session of 90 min\"",
+  "\"10-12 km\"",
+  "\"if the knee is quiet\"",
+  "\"45 min in the pool\""
+ ]
+}

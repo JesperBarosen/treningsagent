@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { BigTitle } from "@/components/big-number";
 import { FeedbackForm } from "@/components/feedback-form";
 import { LineSection } from "@/components/line-section";
-import { PageHeader } from "@/components/page-header";
+import { FeedbackHead } from "./feedback-head";
 
 export const metadata: Metadata = { title: "Send feedback" };
 
@@ -10,12 +9,7 @@ export const metadata: Metadata = { title: "Send feedback" };
 export default function FeedbackPage() {
   return (
     <div className="mx-auto flex max-w-content flex-col gap-6 pb-12">
-      <div>
-        <PageHeader title="Send feedback" back="/you" />
-        <div className="mt-3">
-          <BigTitle as="p">What works, and what does not?</BigTitle>
-        </div>
-      </div>
+      <FeedbackHead />
       <FeedbackForm />
       <LineSection label="Who can read it">
         <p>

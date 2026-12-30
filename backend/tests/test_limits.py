@@ -60,7 +60,7 @@ def test_cost_uses_per_model_prices_and_cache_multipliers():
              "cache_creation_input_tokens": 1_000_000, "cache_read_input_tokens": 1_000_000}
     assert limits.cost(usage) == pytest.approx(0.10 + 0.50 + 0.125 + 0.01)
     # An unknown model costs as much as the most expensive known one: stop early, not late.
-    assert limits.cost({**usage, "model": "claude-unknown"}) == pytest.approx(limits.cost(usage))
+    assert limits.cost({**usage, "model": "claude-unknown"}) == pytest.approx(limits.cost({**usage, "model": "claude-sonnet-5-6"})) == pytest.approx(2 + 10 + 2.5 + 0.2)
 
 
 @pytest.mark.parametrize("utc, offset", [

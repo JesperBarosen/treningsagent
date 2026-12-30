@@ -35,6 +35,7 @@ import forms
 import gyms
 import limits
 import pauses
+import plan_import
 import plans
 import rule_proposals
 import tools
@@ -174,6 +175,7 @@ def get_store(request: Request, user: dict = Depends(auth.get_user)) -> Iterator
     conn = db.connect()
     try:
         store = db.PostgresStore(conn, user["id"])
+        store.email = user.get("email")
         limits.check_invite(store, user.get("email"))
         if request.method == "GET":
             with store.one_transaction():
@@ -1142,10 +1144,29 @@ def decide_rule_proposal(proposal_id: int, decision: Literal["approve", "reject"
 @app.get("/plans")
 def get_plans(store: db.PostgresStore = Depends(get_store, scope="function")) -> dict:
     """The current plan (active or paused) with its sessions and planned load
-    per week, and every plan without sessions (newest first)."""
+    per week, and every plan without sessions (newest first). `can_import`: this
+    user may import a plan of their own. `undo`: what taking the import back does."""
     current = plans.current_plan(store)
+    rows = store.plans()
     return {"current": plans.get_plan(store, current["id"]) if current else None,
-            "plans": store.plans()}
+            "plans": rows, "can_import": plan_import.is_open(store.email), "undo": plans.undo_of(rows)}
+
+
+class PlanText(BaseModel):
+    text: str
+
+
+@app.post("/plans/read")
+def read_plan(body: PlanText, started: float = Depends(came_in), client=Depends(get_client),
+              store: db.PostgresStore = Depends(get_store)) -> dict:
+    """The user's own plan, from the text they paste: its sessions beside their words. Nothing is stored but the token use.
+    The shape stands at the top of plan_import.py."""
+    if not plan_import.is_open(store.email):
+        raise HTTPException(404, "Not Found")
+    try:
+        return plan_import.read(store, client, body.text, started)
+    except plan_import.NoReading as e:
+        raise HTTPException(e.status, str(e)) from e
 
 
 @app.post("/plans", status_code=201)
@@ -1193,6 +1214,13 @@ def post_restore_plan(plan_id: int, store: db.PostgresStore = Depends(get_store)
     again with its sessions and links, and the current plan is left. Both or
     neither. 422 when its last day has passed."""
     return _plans_call(plans.restore_plan, store, plan_id)
+
+
+@app.post("/plans/{plan_id}/undo")
+def post_undo_import(plan_id: int, store: db.PostgresStore = Depends(get_store)) -> dict:
+    """Take back a plan that the user imported in the last 7 days: the plan it
+    replaced is as it was. 409 when that is not possible any more."""
+    return {"current": _plans_call(plans.undo_import, store, plan_id)}
 
 
 @app.get("/planned-sessions")

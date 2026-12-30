@@ -1,0 +1,164 @@
+{
+ "today": "2026-12-26",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2027-01-05",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-01-06",
+   "sport": "strength",
+   "km": null,
+   "min": 40
+  },
+  {
+   "date": "2027-01-07",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-01-10",
+   "sport": "running",
+   "km": 11,
+   "min": null
+  },
+  {
+   "date": "2027-01-12",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-01-13",
+   "sport": "strength",
+   "km": null,
+   "min": 40
+  },
+  {
+   "date": "2027-01-14",
+   "sport": "running",
+   "km": 8,
+   "min": null
+  },
+  {
+   "date": "2027-01-17",
+   "sport": "running",
+   "km": 12,
+   "min": null
+  },
+  {
+   "date": "2027-01-19",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-01-20",
+   "sport": "strength",
+   "km": null,
+   "min": 40
+  },
+  {
+   "date": "2027-01-21",
+   "sport": "running",
+   "km": 8,
+   "min": null
+  },
+  {
+   "date": "2027-01-23",
+   "sport": "climbing",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2027-01-24",
+   "sport": "running",
+   "km": 12.5,
+   "min": null
+  },
+  {
+   "date": "2027-01-26",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-01-27",
+   "sport": "strength",
+   "km": null,
+   "min": 30
+  },
+  {
+   "date": "2027-01-28",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-01-31",
+   "sport": "running",
+   "km": 9,
+   "min": null
+  },
+  {
+   "date": "2027-02-02",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-02-03",
+   "sport": "strength",
+   "km": null,
+   "min": 40
+  },
+  {
+   "date": "2027-02-04",
+   "sport": "running",
+   "km": 8,
+   "min": null
+  },
+  {
+   "date": "2027-02-06",
+   "sport": "climbing",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2027-02-07",
+   "sport": "running",
+   "km": 13,
+   "min": null
+  },
+  {
+   "date": "2027-02-09",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-02-10",
+   "sport": "strength",
+   "km": null,
+   "min": 40
+  },
+  {
+   "date": "2027-02-11",
+   "sport": "running",
+   "km": 9,
+   "min": null
+  },
+  {
+   "date": "2027-02-14",
+   "sport": "running",
+   "km": 14,
+   "min": null
+  }
+ ],
+ "must_be_named": [],
+ "table_lost_columns": true
+}

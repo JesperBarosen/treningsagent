@@ -1,0 +1,102 @@
+{
+ "today": "2026-12-30",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2027-01-05",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-01-09",
+   "sport": "running",
+   "km": 9,
+   "min": null
+  },
+  {
+   "date": "2027-01-12",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-01-16",
+   "sport": "running",
+   "km": 9,
+   "min": null
+  },
+  {
+   "date": "2027-01-19",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-01-23",
+   "sport": "running",
+   "km": 9,
+   "min": null
+  },
+  {
+   "date": "2027-01-26",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-01-30",
+   "sport": "running",
+   "km": 11,
+   "min": null
+  },
+  {
+   "date": "2027-02-02",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-02-06",
+   "sport": "running",
+   "km": 11,
+   "min": null
+  },
+  {
+   "date": "2027-02-09",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-02-13",
+   "sport": "running",
+   "km": 11,
+   "min": null
+  },
+  {
+   "date": "2027-02-16",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-02-20",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-02-23",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-02-27",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  }
+ ]
+}

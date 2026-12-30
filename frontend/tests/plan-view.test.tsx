@@ -1,8 +1,9 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal, Plan, PlannedSession } from "@/lib/api";
+import { sayAccepted } from "@/lib/import-draft";
 
 // The Plan view (docs/sessions/okt-8.md, decision 10; #118 and Q7). Its weeks and
 // the actions on a day: plan-weeks.test.tsx.
@@ -16,7 +17,7 @@ vi.mock("@/lib/supabase/client", () => ({
   accessToken: async () => "tok",
   currentUserId: async () => "user-1",
 }));
-const api = vi.hoisted(() => ({ getPlans: vi.fn(), getGoals: vi.fn(), changePlan: vi.fn(), leavePlan: vi.fn() }));
+const api = vi.hoisted(() => ({ getPlans: vi.fn(), getGoals: vi.fn(), changePlan: vi.fn(), leavePlan: vi.fn(), undoImport: vi.fn() }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   ...api,
@@ -71,6 +72,66 @@ async function openDay(title: string) {
 async function openWhy(title: string) {
   await userEvent.click(within(await openDay(title)).getByRole("button", { name: "Why this session?" }));
 }
+
+describe("an imported plan", () => {
+  const UNDO = { plan_id: 3, until: "2026-12-02", previous: { name: "Autumn base", status: "paused" } };
+
+  it("can be undone from the top of Plan, and says what comes back", async () => {
+    const user = userEvent.setup();
+    api.getPlans.mockResolvedValue({ current: PLAN, plans: [], can_import: true, undo: UNDO });
+    api.undoImport.mockResolvedValue({ current: { ...PLAN, id: 2 } });
+    render(<PlanView />);
+    expect(await screen.findByText("You imported this plan. You can undo it until Wed 2 Dec.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo the import" }));
+    const question = screen.getByRole("alertdialog", { name: "Undo the import" });
+    expect(question).toHaveTextContent("“Autumn base” is your plan again, paused as it was. What you logged stays.");
+    expect(within(question).getByRole("button", { name: "Undo the import" })).toHaveFocus();
+    expect(api.undoImport).not.toHaveBeenCalled();
+    await user.click(within(question).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Undo the import" })).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: "Undo the import" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Undo the import" }));
+    expect(api.undoImport).toHaveBeenCalledWith(3);
+    expect(api.getPlans).toHaveBeenCalledTimes(2);
+  });
+
+  it("right after Accept it says that the plan is saved, first on the page, and once", async () => {
+    api.getPlans.mockResolvedValue({ current: PLAN, plans: [], can_import: true, undo: UNDO });
+    sayAccepted();
+    const { unmount } = render(<PlanView />);
+    const said = await screen.findByText("Your plan is saved. You can undo it here until Wed 2 Dec.");
+    expect(said.compareDocumentPosition(week()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Undo the import" })).toHaveLength(1);
+    unmount();
+    render(<PlanView />);
+    expect(await screen.findByText(/You imported this plan/)).toBeInTheDocument();
+  });
+
+  it("says why an undo did not work", async () => {
+    const user = userEvent.setup();
+    api.getPlans.mockResolvedValue({ current: PLAN, plans: [], undo: { ...UNDO, previous: null } });
+    api.undoImport.mockRejectedValue(new Error("x"));
+    render(<PlanView />);
+    await user.click(await screen.findByRole("button", { name: "Undo the import" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("You have no plan then.");
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Undo the import" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it.each([true, false])("the way to the import page shows only when it is open for the user: %s", async (can_import) => {
+    api.getPlans.mockResolvedValue({ current: PLAN, plans: [], can_import });
+    const { unmount } = render(<PlanView />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryAllByRole("link", { name: "Import my plan" })).toHaveLength(can_import ? 1 : 0);
+    expect(screen.queryByText(/You imported this plan/)).toBeNull();
+    unmount();
+    api.getPlans.mockResolvedValue({ current: null, plans: [], can_import });
+    render(<PlanView />);
+    await screen.findByText("No plan yet");
+    expect(screen.queryAllByRole("link", { name: "Import my plan" })).toHaveLength(can_import ? 1 : 0);
+  });
+});
 
 describe("the Plan view", () => {
   it("opens Why this session? from a day's session (#171)", async () => {

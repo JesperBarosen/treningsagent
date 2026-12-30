@@ -926,6 +926,8 @@ def create_plan(store, body: dict, today: date | None = None) -> dict:
     own = (body.get("source") or "user") == "user"
     if own:
         context = _own_context(store, context, today)
+        took = f" It took the place of plan {current['id']}, which was {current['status']}." if current else ""
+        body["rationale"] = body.get("rationale") or _IMPORTED + took     # undo_of reads it
     # One-offs already on the plan's days keep their slots.
     taken = [p for p in _on_the_days(store, since=monday(today).isoformat())
              if replaces is None or p.get("plan_id") != replaces] if body.get("sessions") else []
@@ -955,6 +957,44 @@ def restore_plan(store, plan_id: int, today: date | None = None) -> dict:
         current = current_plan(store)
         store.restore_plan(plan_id, {"id": current["id"], "status": "left", "ended_on": today.isoformat()} if current else None)
     return get_plan(store, plan_id)
+
+
+UNDO_DAYS = 7
+_IMPORTED = "The user's own plan, from the text they pasted."
+_TOOK_THE_PLACE = re.compile(re.escape(_IMPORTED) + r" It took the place of plan (\d+), which was (active|paused)\.")
+
+
+def undo_of(rows: list[dict], today: date | None = None) -> dict | None:
+    """What Undo does with the current plan, when it is one the user imported in the last days: {"plan_id", "until", "previous": the plan that comes
+    back, or null}. The plan it replaced stands in its rationale, so this needs no column of its own."""
+    today = today or clock.today()
+    plan = next((p for p in rows if p["status"] in CURRENT), None)
+    if plan is None or not (plan.get("rationale") or "").startswith(_IMPORTED):
+        return None
+    until = date.fromisoformat(plan["created_at"][:10]) + timedelta(days=UNDO_DAYS)
+    if today > until:
+        return None
+    before = _TOOK_THE_PLACE.fullmatch(plan["rationale"])
+    old = next((p for p in rows if before and p["id"] == int(before[1]) and p["status"] == "left" and plan_end(p) >= today), None)
+    return {"plan_id": plan["id"], "until": until.isoformat(),
+            "previous": {"id": old["id"], "name": old["name"], "status": before[2]} if old else None}
+
+
+def undo_import(store, plan_id: int, today: date | None = None) -> dict | None:
+    """Take an imported plan back: it ends as left, and the plan it replaced is as it was before. Both happen, or neither. Logged sessions stay.
+    The plan that is current after it, or None."""
+    today = today or clock.today()
+    rows = store.plans()
+    undo = undo_of(rows, today)
+    if undo is None or undo["plan_id"] != plan_id:
+        if not any(p["id"] == plan_id for p in rows):
+            raise LookupError(f"plan {plan_id} not found")
+        raise RuntimeError("this plan can't be taken back any more")
+    if undo["previous"] is None:
+        leave_plan(store, plan_id, today=today)
+        return None
+    store.restore_plan(undo["previous"]["id"], {"id": plan_id, "status": "left", "ended_on": today.isoformat()}, undo["previous"]["status"])
+    return get_plan(store, undo["previous"]["id"])
 
 
 def _checked_on(context: dict, today: date) -> date:

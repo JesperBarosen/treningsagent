@@ -327,7 +327,7 @@ def test_plan_endpoints(http):
     day = (start + timedelta(days=1)).isoformat()
     body = {**plan_body(start_date=start.isoformat()),
             "sessions": [{**RUN, "date": day}, {**CLIMB, "date": day}]}
-    assert http.get("/plans").json() == {"current": None, "plans": []}
+    assert http.get("/plans").json() == {"current": None, "plans": [], "can_import": False, "undo": None}
 
     r = http.post("/plans", json=body)
     assert r.status_code == 201, r.text

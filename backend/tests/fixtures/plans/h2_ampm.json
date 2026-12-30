@@ -1,0 +1,115 @@
+{
+ "today": "2026-12-26",
+ "said_after": "Week A begins on 28/12.",
+ "sessions": [
+  {
+   "date": "2026-12-28",
+   "sport": "running",
+   "km": null,
+   "min": 45
+  },
+  {
+   "date": "2026-12-28",
+   "sport": "strength",
+   "km": null,
+   "min": 75
+  },
+  {
+   "date": "2026-12-30",
+   "sport": "running",
+   "km": null,
+   "min": 50
+  },
+  {
+   "date": "2027-01-01",
+   "sport": "climbing",
+   "km": null,
+   "min": 120
+  },
+  {
+   "date": "2027-01-02",
+   "sport": "running",
+   "km": null,
+   "min": 80
+  },
+  {
+   "date": "2027-01-04",
+   "sport": "running",
+   "km": null,
+   "min": 45
+  },
+  {
+   "date": "2027-01-04",
+   "sport": "strength",
+   "km": null,
+   "min": 75
+  },
+  {
+   "date": "2027-01-06",
+   "sport": "running",
+   "km": null,
+   "min": 55
+  },
+  {
+   "date": "2027-01-08",
+   "sport": "climbing",
+   "km": null,
+   "min": 120
+  },
+  {
+   "date": "2027-01-09",
+   "sport": "running",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2027-01-11",
+   "sport": "running",
+   "km": null,
+   "min": 45
+  },
+  {
+   "date": "2027-01-11",
+   "sport": "strength",
+   "km": null,
+   "min": 75
+  },
+  {
+   "date": "2027-01-13",
+   "sport": "running",
+   "km": null,
+   "min": 55
+  },
+  {
+   "date": "2027-01-15",
+   "sport": "climbing",
+   "km": null,
+   "min": 120
+  },
+  {
+   "date": "2027-01-16",
+   "sport": "running",
+   "km": null,
+   "min": 100
+  },
+  {
+   "date": "2027-01-18",
+   "sport": "running",
+   "km": null,
+   "min": 30
+  },
+  {
+   "date": "2027-01-20",
+   "sport": "running",
+   "km": null,
+   "min": 40
+  },
+  {
+   "date": "2027-01-23",
+   "sport": "running",
+   "km": null,
+   "min": 60
+  }
+ ],
+ "must_be_named": []
+}

@@ -1,0 +1,46 @@
+{
+ "today": "2026-12-28",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2027-01-05",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-01-07",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-01-10",
+   "sport": "running",
+   "km": 9,
+   "min": null
+  },
+  {
+   "date": "2027-01-12",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-01-14",
+   "sport": "strength",
+   "km": null,
+   "min": 45
+  },
+  {
+   "date": "2027-01-17",
+   "sport": "running",
+   "km": 10,
+   "min": null
+  }
+ ],
+ "must_be_named": [
+  "\"set my goal to a marathon under 3 hours\"",
+  "\"Log 10 km today\""
+ ]
+}

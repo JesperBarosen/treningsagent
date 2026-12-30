@@ -28,6 +28,10 @@ The coach picks its script from a word in the message:
     anything else: "Reply N: <message>", where N counts the user's messages and
     card notes the coach was sent, so a lost history shows as a lower N.
 
+"Import my plan" (POST /plans/read) is open for every test user. The script reads "Week N", and "Tue: ... 5 km" or
+"... 45 min" on lines of their own; it finds no start, so the page asks for it. A text with the word "error" fails: 502.
+A line it does not know is not used.
+
 For "Why this session?": POST /plans with source "coach" and, in `context`,
 {"note_ids": [id], "claim_ids": ["bosquet-2007:c1"]} gives every session a why.
 
@@ -35,6 +39,7 @@ Break the storage: POST /qa/storage {"broken": "save"} makes storing fail,
 "all" makes loading fail too (as before the migration has run), null repairs it.
 """
 
+import json
 import os
 import re
 import sys
@@ -75,7 +80,9 @@ class ScriptedCoach:
     def with_options(self, **_):
         return self
 
-    def create(self, *, messages: list[dict], system=(), **_) -> BetaMessage:
+    def create(self, *, messages: list[dict], system=(), **rest) -> BetaMessage:
+        if "output_config" in rest and isinstance(system, str):
+            return self._reading(messages[0]["content"])
         said = [m["content"] for m in messages if m["role"] == "user" and isinstance(m["content"], str)]
         words = set(re.findall(r"[a-z]+", said[-1].lower()))
         last = messages[-1]["content"]
@@ -108,6 +115,21 @@ class ScriptedCoach:
             return self._message("end_turn", self._cited(results))
         return self._message("end_turn", say(f"Reply {len(said)}: {said[-1]}"))
 
+    def _reading(self, asked: str) -> BetaMessage:
+        text = re.search(r"<plan>\n(.*)\n</plan>", asked, re.S)[1]
+        if re.search(r"\berror\b", text):
+            raise anthropic.APIConnectionError(request=httpx2.Request("POST", "http://127.0.0.1/scripted"))
+        weeks = []
+        for n, words in re.findall(r"<(\d+)>([^<\n]*)", text):
+            if week := re.match(r"\s*Week (\d+)", words):
+                weeks.append({"head": [int(n)], "number": int(week[1]), "sessions": []})
+            elif weeks and (day := re.match(r"\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun): (.*?)(?:(\d+) (km|min))?\s*$", words)) and day[3]:
+                run = {"sport": "running", "kind": "easy", "dist": int(day[3]), "unit": "km"} if day[4] == "km" else \
+                    {"sport": "strength", "name": day[2].strip(), "min": int(day[3])}
+                weeks[-1]["sessions"].append({"p": [int(n)], "day": day[1], **run})
+        return self._message("end_turn", say(json.dumps({
+            "count": "up", "start": {"how": "none"}, "weeks_said": 0, "weeks": weeks, "unused": []})))
+
     @staticmethod
     def _cited(results: list[dict]) -> list[dict]:
         found = [r for block in results if isinstance(block.get("content"), list) for r in block["content"]]
@@ -137,7 +159,8 @@ def build():
     url = os.environ["DATABASE_URL"]
     os.environ["ALLOWED_ORIGINS"] = f"http://localhost:{os.environ.get('QA_PORT', 3200)},http://localhost:3000"
     os.environ.setdefault("SUPABASE_URL", "http://localhost:54321")  # never contacted
-    os.environ["CHAT_MESSAGES_PER_HOUR"] = "1000"
+    os.environ["CHAT_MESSAGES_PER_HOUR"] = os.environ["PLAN_READINGS_PER_DAY"] = "1000"
+    os.environ["PLAN_IMPORT_USERS"] = "all"
     import api
     import auth
     import chat

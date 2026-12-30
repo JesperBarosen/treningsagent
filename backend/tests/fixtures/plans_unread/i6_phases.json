@@ -1,0 +1,60 @@
+{
+ "today": "2026-12-30",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2027-01-05",
+   "sport": "climbing",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2027-01-08",
+   "sport": "climbing",
+   "km": null,
+   "min": 60
+  },
+  {
+   "date": "2027-01-12",
+   "sport": "climbing",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2027-01-15",
+   "sport": "climbing",
+   "km": null,
+   "min": 60
+  },
+  {
+   "date": "2027-01-19",
+   "sport": "climbing",
+   "km": null,
+   "min": 75
+  },
+  {
+   "date": "2027-01-22",
+   "sport": "climbing",
+   "km": null,
+   "min": 30
+  },
+  {
+   "date": "2027-01-26",
+   "sport": "climbing",
+   "km": null,
+   "min": 75
+  },
+  {
+   "date": "2027-01-29",
+   "sport": "climbing",
+   "km": null,
+   "min": 30
+  },
+  {
+   "date": "2027-02-02",
+   "sport": "climbing",
+   "km": null,
+   "min": 45
+  }
+ ]
+}

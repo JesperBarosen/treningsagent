@@ -1,0 +1,57 @@
+{
+ "today": "2026-12-28",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2026-12-28",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2026-12-31",
+   "sport": "running",
+   "km": 8,
+   "min": null
+  },
+  {
+   "date": "2027-01-02",
+   "sport": "running",
+   "km": 13,
+   "min": null
+  },
+  {
+   "date": "2027-01-04",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-01-07",
+   "sport": "running",
+   "km": 8,
+   "min": null
+  },
+  {
+   "date": "2027-01-09",
+   "sport": "running",
+   "km": 15,
+   "min": null
+  },
+  {
+   "date": "2027-01-11",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-01-16",
+   "sport": "running",
+   "km": 10,
+   "min": null
+  }
+ ],
+ "must_be_named": [
+  "\"10 weeks\""
+ ]
+}

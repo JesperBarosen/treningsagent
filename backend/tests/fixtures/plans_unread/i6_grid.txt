@@ -1,0 +1,6 @@
+Starts Mon 4 Jan 2027
+Week	Mon	Tue	Wed	Thu	Fri	Sat	Sun
+1	Rest	5 km	Gym 45 min	6 km	Rest	Climb 90 min	12 km
+2	Rest	6 km	Gym 45 min	6 km	Rest	Climb 90 min	13 km
+3	Rest	6 km	Rest	5 km	Rest	Rest	10 km
+4	Rest	7 km	Gym 45 min	7 km	Rest	Climb 90 min	15 km

@@ -5,6 +5,7 @@
 
 import { clearSavedChats } from "./chat-storage";
 import { sessionStore } from "./demo/storage";
+import { forgetDrafts } from "./import-draft";
 import { clearSavedReads } from "./saved-reads";
 
 /** What one page hands to the next in this tab: a plan to view, a session to review, a chat
@@ -22,5 +23,6 @@ export function forgetHandOffs(): void {
 export function forgetVisit(): void {
   clearSavedChats(); // the next person on this browser must not see this chat
   clearSavedReads(); // nor this training
+  forgetDrafts(); // nor the plan they pasted
   forgetHandOffs();
 }

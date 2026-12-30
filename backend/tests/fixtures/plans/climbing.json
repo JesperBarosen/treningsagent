@@ -1,0 +1,139 @@
+{
+ "today": "2026-12-26",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2026-12-28",
+   "sport": "climbing",
+   "km": null,
+   "min": 20
+  },
+  {
+   "date": "2026-12-28",
+   "sport": "climbing",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2026-12-28",
+   "sport": "strength",
+   "km": null,
+   "min": 15
+  },
+  {
+   "date": "2026-12-30",
+   "sport": "running",
+   "km": 5,
+   "min": null,
+   "or": true
+  },
+  {
+   "date": "2026-12-31",
+   "sport": "strength",
+   "km": null,
+   "min": 60
+  },
+  {
+   "date": "2027-01-02",
+   "sport": "climbing",
+   "km": null,
+   "min": 120
+  },
+  {
+   "date": "2027-01-03",
+   "sport": "running",
+   "km": 4,
+   "min": null,
+   "optional": true
+  },
+  {
+   "date": "2027-01-04",
+   "sport": "climbing",
+   "km": null,
+   "min": 20
+  },
+  {
+   "date": "2027-01-04",
+   "sport": "climbing",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2027-01-04",
+   "sport": "strength",
+   "km": null,
+   "min": 15
+  },
+  {
+   "date": "2027-01-06",
+   "sport": "running",
+   "km": 5,
+   "min": null,
+   "or": true
+  },
+  {
+   "date": "2027-01-07",
+   "sport": "strength",
+   "km": null,
+   "min": 60
+  },
+  {
+   "date": "2027-01-09",
+   "sport": "climbing",
+   "km": null,
+   "min": 120
+  },
+  {
+   "date": "2027-01-11",
+   "sport": "climbing",
+   "km": null,
+   "min": 25
+  },
+  {
+   "date": "2027-01-11",
+   "sport": "climbing",
+   "km": null,
+   "min": 90
+  },
+  {
+   "date": "2027-01-11",
+   "sport": "strength",
+   "km": null,
+   "min": 15
+  },
+  {
+   "date": "2027-01-13",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-01-14",
+   "sport": "strength",
+   "km": null,
+   "min": 60
+  },
+  {
+   "date": "2027-01-16",
+   "sport": "climbing",
+   "km": null,
+   "min": 150
+  },
+  {
+   "date": "2027-01-18",
+   "sport": "climbing",
+   "km": null,
+   "min": 60
+  },
+  {
+   "date": "2027-01-21",
+   "sport": "strength",
+   "km": null,
+   "min": 30
+  }
+ ],
+ "must_be_named": [
+  "the three \"or\"/\"optional\" sessions"
+ ],
+ "note": "hangboard may be climbing or strength; core may be strength or other"
+}

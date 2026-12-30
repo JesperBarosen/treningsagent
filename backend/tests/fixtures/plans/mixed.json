@@ -1,0 +1,140 @@
+{
+ "today": "2026-12-26",
+ "said_after": "",
+ "sessions": [
+  {
+   "date": "2027-01-04",
+   "sport": "strength",
+   "km": null,
+   "min": 70,
+   "text_has": [
+    "Back squat",
+    "Side plank",
+    "Cool-down"
+   ]
+  },
+  {
+   "date": "2027-01-05",
+   "sport": "running",
+   "km": null,
+   "min": 30,
+   "est_km": 5
+  },
+  {
+   "date": "2027-01-07",
+   "sport": "running",
+   "km": null,
+   "min": 40,
+   "est_km": 6.7,
+   "range": [
+    30,
+    40
+   ]
+  },
+  {
+   "date": "2027-01-09",
+   "sport": "running",
+   "km": null,
+   "min": 50,
+   "est_km": 8.3
+  },
+  {
+   "date": "2027-01-11",
+   "sport": "strength",
+   "km": null,
+   "min": 70,
+   "text_has": [
+    "Back squat",
+    "Side plank",
+    "Cool-down"
+   ]
+  },
+  {
+   "date": "2027-01-12",
+   "sport": "running",
+   "km": null,
+   "min": 36,
+   "est_km": 6
+  },
+  {
+   "date": "2027-01-14",
+   "sport": "running",
+   "km": null,
+   "min": 40,
+   "est_km": 6.7
+  },
+  {
+   "date": "2027-01-16",
+   "sport": "running",
+   "km": null,
+   "min": 60,
+   "est_km": 10
+  },
+  {
+   "date": "2027-01-18",
+   "sport": "strength",
+   "km": null,
+   "min": 70,
+   "text_has": [
+    "Back squat",
+    "Side plank",
+    "Cool-down"
+   ]
+  },
+  {
+   "date": "2027-01-19",
+   "sport": "running",
+   "km": null,
+   "min": 36,
+   "est_km": 6
+  },
+  {
+   "date": "2027-01-21",
+   "sport": "running",
+   "km": null,
+   "min": 42,
+   "est_km": 7
+  },
+  {
+   "date": "2027-01-23",
+   "sport": "running",
+   "km": null,
+   "min": 66,
+   "est_km": 11
+  },
+  {
+   "date": "2027-01-25",
+   "sport": "strength",
+   "km": null,
+   "min": 70,
+   "text_has": [
+    "3RM squat"
+   ]
+  },
+  {
+   "date": "2027-01-26",
+   "sport": "running",
+   "km": null,
+   "min": 30,
+   "est_km": 5
+  },
+  {
+   "date": "2027-01-28",
+   "sport": "running",
+   "km": null,
+   "min": 30,
+   "est_km": 5
+  },
+  {
+   "date": "2027-01-30",
+   "sport": "running",
+   "km": null,
+   "min": 48,
+   "est_km": 8
+  }
+ ],
+ "must_be_named": [
+  "only if the calf is quiet",
+  "the new weights after the test"
+ ]
+}

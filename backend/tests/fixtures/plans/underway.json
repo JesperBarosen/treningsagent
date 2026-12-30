@@ -1,0 +1,128 @@
+{
+ "today": "2026-12-26",
+ "said_after": "I am in week 6 now.",
+ "sessions": [
+  {
+   "date": "2026-12-26",
+   "sport": "climbing",
+   "km": null,
+   "min": null
+  },
+  {
+   "date": "2026-12-27",
+   "sport": "running",
+   "km": 10,
+   "min": null
+  },
+  {
+   "date": "2026-12-30",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-01-01",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-01-03",
+   "sport": "running",
+   "km": 11,
+   "min": null
+  },
+  {
+   "date": "2027-01-06",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-01-08",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-01-10",
+   "sport": "running",
+   "km": 8,
+   "min": null
+  },
+  {
+   "date": "2027-01-13",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-01-15",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-01-17",
+   "sport": "running",
+   "km": 11,
+   "min": null
+  },
+  {
+   "date": "2027-01-20",
+   "sport": "running",
+   "km": 7,
+   "min": null
+  },
+  {
+   "date": "2027-01-22",
+   "sport": "running",
+   "km": 8,
+   "min": null
+  },
+  {
+   "date": "2027-01-24",
+   "sport": "running",
+   "km": 12,
+   "min": null
+  },
+  {
+   "date": "2027-01-27",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-01-29",
+   "sport": "running",
+   "km": 6,
+   "min": null
+  },
+  {
+   "date": "2027-01-31",
+   "sport": "running",
+   "km": 9,
+   "min": null
+  },
+  {
+   "date": "2027-02-03",
+   "sport": "running",
+   "km": 5,
+   "min": null
+  },
+  {
+   "date": "2027-02-05",
+   "sport": "running",
+   "km": 3,
+   "min": null
+  },
+  {
+   "date": "2027-02-07",
+   "sport": "running",
+   "km": 10,
+   "min": null,
+   "race": true
+  }
+ ],
+ "must_be_named": []
+}
