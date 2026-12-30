@@ -473,12 +473,17 @@
   "13-aeec49b.1-A2": {"type":"correctness","note":"A closed form shows the unsaved value when it opens again","fixed":true,"real":true,"proof":"fix commit 6bb4f82","faulty":"9412858"},
   "13-aeec49b.1-A3": {"type":"design","note":"Cancel in the undo question leaves the focus on nothing","fixed":true,"real":true,"proof":"fix commit 6bb4f82","faulty":"9412858"},
   "13-aeec49b.1-A5": {"type":"correctness","note":"Lines from the top of the text stand at the last week","fixed":true,"real":true,"proof":"fix commit 6bb4f82","faulty":"9412858"},
-  "13-af0f305.1-S1": {"type":"correctness","note":"A weekly rule at the end of the text can go missing from one week and nothing says so","fixed":null,"real":true,"proof":"run of prove.py on 30 December, round 2","faulty":"560cbd7"},
-  "13-af0f305.1-S2": {"type":"correctness","note":"RPE 5 beside 5 km is dropped, because the distance answers for both","fixed":null,"real":true,"proof":"run of prove.py on 30 December, round 2","faulty":"560cbd7"},
-  "13-af0f305.1-S3": {"type":"correctness","note":"One week too few under a range heading looks like a complete plan","fixed":null,"real":true,"proof":"run of prove.py on 30 December, round 2","faulty":"560cbd7"},
+  "13-af0f305.1-S1": {"type":"correctness","note":"A weekly rule at the end of the text can go missing from one week and nothing says so","fixed":true,"real":true,"proof":"run of prove.py on 30 December, round 2","faulty":"560cbd7"},
+  "13-af0f305.1-S2": {"type":"correctness","note":"RPE 5 beside 5 km is dropped, because the distance answers for both","fixed":true,"real":true,"proof":"run of prove.py on 30 December, round 2","faulty":"560cbd7"},
+  "13-af0f305.1-S3": {"type":"correctness","note":"One week too few under a range heading looks like a complete plan","fixed":true,"real":true,"proof":"run of prove.py on 30 December, round 2","faulty":"560cbd7"},
   "13-aa3540d.1-C": {"type":"correctness","note":"A sentence that names several weeks is saved whole with each session","fixed":null,"real":null,"proof":null,"faulty":"560cbd7"},
   "13-aa3540d.1-D": {"type":"correctness","note":"The second tab keeps its message after the answer came","fixed":true,"real":true,"proof":"fix commit d0e1c56","faulty":"560cbd7"},
   "13-aa3540d.1-A1": {"type":"correctness","note":"A lost first line of a week stands under the week before","fixed":true,"real":true,"proof":"fix commit d0e1c56","faulty":"560cbd7"},
   "13-aa3540d.1-A3": {"type":"correctness","note":"A line from a table that the user adds gets no sport and shows no unused number","fixed":true,"real":true,"proof":"fix commit d0e1c56","faulty":"560cbd7"},
-  "13-aa3540d.1-A5": {"type":"correctness","note":"A moved session has no sign when the day is written with one or two letters","fixed":true,"real":true,"proof":"fix commit d0e1c56","faulty":"560cbd7"}
+  "13-aa3540d.1-A5": {"type":"correctness","note":"A moved session has no sign when the day is written with one or two letters","fixed":true,"real":true,"proof":"fix commit d0e1c56","faulty":"560cbd7"},
+  "13-ab00a30.1-ST1": {"type":"correctness","note":"Week 2 under a line for weeks 1 to 3 becomes week 1, so two weeks are saved on top of each other","fixed":true,"real":true,"proof":"three paid readings of i5_week_range, then fix commit 2838839","faulty":"13ae229"},
+  "13-ab00a30.1-ST2": {"type":"correctness","note":"A second block that begins at week 1 again is saved on top of the first","fixed":true,"real":true,"proof":"three paid readings of i5_blocks, then fix commit 2838839","faulty":"b209f5b"},
+  "13-ab00a30.1-ST3": {"type":"correctness","note":"A shorter race on the way decides the start of a plan that is counted back from the goal race","fixed":true,"real":true,"proof":"three paid readings of i5_two_races, then fix commit 2838839","faulty":"b209f5b"},
+  "13-ab00a30.1-ST4": {"type":"correctness","note":"A line with many spaced dashes makes the search for week names endless","fixed":true,"real":null,"proof":null,"faulty":"13ae229"},
+  "13-ab00a30.2-ST5": {"type":"correctness","note":"A week with no date after a week off lands on the week before it","fixed":true,"real":true,"proof":"fix commit 50f5c4e","faulty":"b209f5b"}
 }
