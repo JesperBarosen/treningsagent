@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useAppRouter } from "@/components/app-link";
 import { sheetBehind } from "@/components/bottom-sheet";
 import { PlanIcon } from "@/components/icons";
@@ -18,6 +18,7 @@ import { SENSITIVE } from "@/lib/discreet";
 import { todayIso } from "@/lib/format";
 import { growFrom } from "@/lib/grow";
 import { askLiveOwner, beginLive } from "@/lib/live-session";
+import { forgetAccepted, wasAccepted } from "@/lib/import-draft";
 import { handPlannedToForm } from "@/lib/log-planned";
 import { planWeeks } from "@/lib/plan-numbers";
 import { dateRange, goalLine, weekCount, weeksLeft } from "@/lib/plans";
@@ -28,6 +29,7 @@ import { shortDay } from "@/lib/today";
 import { useReads } from "@/lib/use-reads";
 import { WeekDays, WeekLead } from "./plan-weeks";
 
+const NEVER = () => () => {};
 type Action = "pause" | "resume" | "finish" | "leave" | "undo";
 
 /** What each action asks before it runs. Leaving or finishing deletes nothing (P23). */
@@ -83,8 +85,12 @@ export function PlanView() {
   const [asked, setAsked] = useState<PlannedSession | null>(null);
   const closeOpened = useCallback(() => setOpened(null), []);
 
+  // The page can stay alive while another one shows, so it is asked each time.
+  const justAccepted = useSyncExternalStore(NEVER, wasAccepted, () => false);
+
   useEffect(() => {
     void askLiveOwner(); // before a tap on Start
+    return forgetAccepted;
   }, []);
 
   async function act(plan: Plan, action: Action) {
@@ -209,6 +215,23 @@ export function PlanView() {
     </div>
   );
 
+  // Right after Accept it stands first, so the way back is in sight.
+  const imported = undo && (
+    <>
+      {confirming !== "undo" && (
+        <LineSection label={justAccepted ? "Saved" : "Imported"} side>
+          <p role={justAccepted ? "status" : undefined}>
+            {justAccepted ? "Your plan is saved. You can undo it here until" : "You imported this plan. You can undo it until"} {shortDay(undo.until)}.
+          </p>
+          <Button variant="text" id="undo-import" onClick={() => setConfirming("undo")} className="-ml-3">
+            Undo the import
+          </Button>
+        </LineSection>
+      )}
+      {confirming === "undo" && question}
+    </>
+  );
+
   const lead = (
     <>
       <PageHeader
@@ -220,17 +243,10 @@ export function PlanView() {
         }
       />
       <SavedNote age={age} />
+      {justAccepted && imported}
       <WeekLead weeks={weeks} shown={shown} current={current} onShow={setWeek} />
       <PainLine sessions={plan.sessions.filter((s) => s.week === shown)} />
-      {undo && confirming !== "undo" && (
-        <LineSection label="Imported" side>
-          <p>You imported this plan. You can undo it until {shortDay(undo.until)}.</p>
-          <Button variant="text" id="undo-import" onClick={() => setConfirming("undo")} className="-ml-3">
-            Undo the import
-          </Button>
-        </LineSection>
-      )}
-      {confirming === "undo" && question}
+      {!justAccepted && imported}
       {onBreak && (
         <LineSection label="Break" side>
           <p>You are on a break, so your plan waits.</p>

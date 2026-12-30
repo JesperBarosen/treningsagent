@@ -410,6 +410,25 @@ describe("what the page says is saved", () => {
   });
 });
 
+describe("new and being tested", () => {
+  const LINE = "New and being tested. Check each week against your own plan before you accept.";
+  it("says so on the page and above Accept, with a way to tell, and without the plan", async () => {
+    await check();
+    expect(screen.getAllByText(LINE)).toHaveLength(2);
+    expect(screen.getAllByText(LINE)[1].compareDocumentPosition(accept()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const link of screen.getAllByRole("link", { name: "Send feedback" })) expect(link).toHaveAttribute("href", "/you/feedback?from=import");
+    expect(screen.getByText(/You can undo it on Plan for 7 days/)).toBeInTheDocument();
+  });
+  it("names the weeks that the text has and the reading does not", async () => {
+    await check({ ...READ, said: 4 });
+    expect(screen.getByText(/found nothing in your text for Week/)).toHaveTextContent("The app found nothing in your text for Week 3 and Week 4. Check those weeks in your own plan.");
+  });
+  it("says nothing about weeks when all are there", async () => {
+    await check();
+    expect(screen.queryByText(/found nothing in your text for/)).toBeNull();
+  });
+});
+
 describe("Accept", () => {
   it("saves what the page shows, once, and forgets the text", async () => {
     api.createPlan.mockResolvedValue({});
@@ -433,7 +452,7 @@ describe("Accept", () => {
   it("names the plan that ends, and asks again when that plan is another one now", async () => {
     api.getPlans.mockResolvedValueOnce({ current: OLD, plans: [], can_import: true }).mockResolvedValue({ current: { ...OLD, id: 8, name: "New base" }, plans: [], can_import: true });
     const { u } = await check();
-    expect(screen.getByText(/ends when you accept this one/)).toHaveTextContent("Your plan “Autumn base” ends when you accept this one. On Plan you can undo that for 7 days.");
+    expect(screen.getByText(/ends when you accept this one/)).toHaveTextContent("Your plan “Autumn base” ends when you accept this one. You can undo it on Plan for 7 days.");
     await u.click(accept()!);
     expect(screen.getByRole("alert")).toHaveTextContent("Your plan now is “New base”");
     expect(api.createPlan).not.toHaveBeenCalled();

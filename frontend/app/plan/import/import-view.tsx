@@ -14,7 +14,7 @@ import { Button, ButtonLink } from "@/components/states";
 import { ApiError, createPlan, getPlans, type Plans } from "@/lib/api";
 import { isDemoPath } from "@/lib/demo/mode";
 import { SENSITIVE } from "@/lib/discreet";
-import { forgetDraft, parseDraft, peekDraft, saveDraft, subscribeDraft, type Draft } from "@/lib/import-draft";
+import { forgetDraft, sayAccepted, parseDraft, peekDraft, saveDraft, subscribeDraft, type Draft } from "@/lib/import-draft";
 import { acceptOf, dayWords, firstWeek, importPage, mondayOf, NO_EDITS, startWords, type Fields } from "@/lib/import-plan";
 import { IDLE, readingStatus, readPasted, type Failure } from "@/lib/plan-reading";
 import { plainRules } from "@/lib/rule-words";
@@ -42,6 +42,25 @@ function Closed({ title, text }: { title: string; text: string }) {
     </div>
   );
 }
+
+/** The person sees that this is new, and has a way to say what was read wrong. The plan does not go with it. */
+function BeingTested() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4">
+      <p className="text-meta text-ink-muted">New and being tested. Check each week against your own plan before you accept.</p>
+      <ButtonLink variant="text" href="/you/feedback?from=import" className="-ml-3">
+        Send feedback
+      </ButtonLink>
+    </div>
+  );
+}
+
+/** "Week 8", or the first ones of many. */
+const NBSP = String.fromCharCode(160); // "Week 8" stays on one line
+const named = (all: string[]) => {
+  const weeks = all.map((w) => w.replaceAll(" ", NBSP));
+  return weeks.length > 4 ? `${weeks.slice(0, 3).join(", ")} and ${weeks.length - 3} more` : weeks.length > 1 ? `${weeks.slice(0, -1).join(", ")} and ${weeks.at(-1)}` : weeks[0];
+};
 
 const LONG_DATE = (iso: string) => `${dayWords(iso)} ${iso.slice(0, 4)}`;
 
@@ -151,6 +170,7 @@ function Import() {
       }
       await createPlan({ ...accept.plan, ...(now.current ? { replaces: now.current.id } : {}) });
       forgetDraft(user ?? "");
+      sayAccepted();
       router.push("/plan");
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0;
@@ -178,6 +198,11 @@ function Import() {
         <div ref={top} tabIndex={-1} className="mt-2 outline-none">
           <BigTitle>{step === "text" ? "Paste your plan" : step === "reading" ? "Reading your plan" : none ? "No sessions found" : step === "start" ? "When does it start?" : "Is this your plan?"}</BigTitle>
         </div>
+        {(step === "text" || step === "check") && (
+          <div className="mt-2">
+            <BeingTested />
+          </div>
+        )}
 
         {step === "text" && (
           <form onSubmit={submit} className="mt-2 space-y-4">
@@ -263,6 +288,11 @@ function Import() {
                 </span>
               )}
             </p>
+            {page.empty.length > 0 && (
+              <p role="status" {...SENSITIVE} className="mt-2 font-medium [overflow-wrap:anywhere]">
+                The app found nothing in your text for {named(page.empty)}. Check {page.empty.length === 1 ? "that week" : "those weeks"} in your own plan.
+              </p>
+            )}
             <div className="-mx-3 flex flex-wrap">
               <Button
                 variant="text"
@@ -302,11 +332,15 @@ function Import() {
               <p role="note" className="text-meta">
                 {PAIN_LINE}
               </p>
-              {plans?.current && (
-                <p className="[overflow-wrap:anywhere]">
-                  Your plan <span {...SENSITIVE}>&ldquo;{plans.current.name}&rdquo;</span> ends when you accept this one. On Plan you can undo that for 7 days.
-                </p>
-              )}
+              <BeingTested />
+              <p className="[overflow-wrap:anywhere]">
+                {plans?.current && (
+                  <>
+                    Your plan <span {...SENSITIVE}>&ldquo;{plans.current.name}&rdquo;</span> ends when you accept this one.{" "}
+                  </>
+                )}
+                You can undo it on Plan for 7 days.
+              </p>
               {accept?.problem && <p role="status">{accept.problem}</p>}
               {acceptError && <FormError key={acceptError}>{acceptError}</FormError>}
               <Button className="w-full" onClick={onAccept} disabled={saving || !accept?.plan}>

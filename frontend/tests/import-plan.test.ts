@@ -253,6 +253,68 @@ describe("what stands at the head of a row or a column is only a place", () => {
     const read = reading(["Week 1: Tue 5 km", "Week 2: Tue 6 km", "Thu 7 km"], [{ sessions: [{ p: [1], at: 1, km: 5 }] }, { sessions: [{ p: [3], at: 10, km: 7 }] }]);
     expect(show(read).weeks[1].rows.map((r) => r.row)).toEqual(["unused", "session"]);
   });
+  it("a distance and a time answer once, so the same number again is not used", () => {
+    const row = (pieces: string[], s: Partial<ReadSession>) => {
+      const read = reading(pieces, [{ sessions: [{ p: pieces.map((_, i) => i + 1), at: 1, ...s }] }]);
+      const found = sessions(show(read))[0];
+      return [found.loose.numbers, found.fields.text];
+    };
+    expect(row(["Tue", "Easy", "5", "5"], { km: 5, kind: "easy" })).toEqual([["5"], "Tue · Easy · 5 · 5"]);
+    expect(row(["Tue", "Easy", "5", "4"], { km: 5, kind: "easy" })[0]).toEqual(["4"]);
+    expect(row(["Tue: 60 min easy", "60 %"], { min: 60, kind: "easy" })[0]).toEqual(["60 %"]);
+    expect(row(["Tue: 5 km", "30 min"], { km: 5, min: 30 })).toEqual([[], ""]);
+    expect(row(["Tue 5", "5 km"], { km: 5 })[0]).toEqual(["5"]);
+  });
+  it("one number answers for two sessions, and two for one each", () => {
+    const two = (text: string, a: number, b: number) => sessions(show(reading([text], [{ sessions: [{ p: [1], at: 1, km: a }, { p: [1], at: 3, km: b }] }])))[0].loose.numbers;
+    expect(two("Tue and Thu 5 km", 5, 5)).toEqual([]);
+    expect(two("Tue 5 km and Thu 5 km", 5, 5)).toEqual([]);
+    expect(two("Tue 5 km and Thu 5 km", 5, 6)).toEqual(["5 km"]);
+    expect(two("Tue and Thu 5 km, effort 5", 5, 5)).toEqual(["5"]);
+  });
+  it.each([["Mon-Fri: 5 km", [0, 1, 2, 4], ["Thu"]], ["Every day: 5 km", [0, 1, 2, 3, 4, 5], ["Sun"]], ["Weekdays 5 km", [0, 1, 2, 3], ["Fri"]], ["Mon-Fri: 5 km", [0, 1, 2, 3, 4], []]])("%s: a day of it that has no session", (text, days, left) => {
+    expect(sessions(show(reading([text], [{ sessions: days.map((at) => ({ p: [1], at, km: 5 })) }])))[0].loose.days).toEqual(left);
+  });
+
+  describe("a rule for several weeks", () => {
+    const LINES = ["Week 1", "Tue 5 km", "Week 2", "Tue 6 km", "Week 3", "Tue 7 km", "Every Sunday: long run 12 km"];
+    const weeks = (sundays: number[]) => [2, 4, 6].map((p, i) => ({ head: p - 1, sessions: [{ p: [p], at: 7 * i + 1, km: 5 + i }, ...(sundays.includes(i) ? [{ p: [7], at: 7 * i + 6, km: 12 }] : [])] }));
+    const without = (read: PlanReading) => show(read).weeks.filter((w) => w.rows.some((r) => r.row === "unused" && r.n === 7)).map((w) => w.place);
+    it.each([[[0, 1, 2], []], [[0, 2], [1]], [[0, 1], [2]], [[1, 2], [0]], [[2], [0, 1]], [[], [2]]])("under the last week, with a session in weeks %j", (has, says) => {
+      expect(without(reading(LINES, weeks(has)))).toEqual(says);
+    });
+    it("a session of week 2 that stands in week 3 says so in week 2", () => {
+      const read = reading(["Week 2: Tue 5 km", "Fri 6 km", "Week 3: Tue 6 km"], [{ number: 2, sessions: [{ p: [1], at: 1, km: 5 }] }, { number: 3, sessions: [{ p: [3], at: 8, km: 6 }, { p: [2], at: 11, km: 6 }] }]);
+      read.pieces[1].line = 1;
+      expect(show(read).weeks[0].rows.map((r) => r.row)).toEqual(["session", "unused"]);
+    });
+  });
+
+  describe("the weeks that the text names", () => {
+    const names = (read: PlanReading, start?: string) => show(read, NO_EDITS, start).empty;
+    const two = (head: string, more: Partial<PlanReading> = {}) => reading([head, "Tue 5 km"], [0, 1].map((i) => ({ head: 1, number: i + 1, sessions: [{ p: [2], at: 7 * i + 1, km: 5 }] })), more);
+    it.each([["Weeks 1-4", ["Week 3", "Week 4"]], ["Weeks 1 to 3", ["Week 3"]], ["Uke 1, 2 og 3", ["Week 3"]], ["Weeks 1-2", []], ["4 January - 24 January", ["Week 3"]], ["4 January - 17 January", []]])("a heading: %s", (head, left) => {
+      expect(names(two(head))).toEqual(left);
+    });
+    it.each([["A three-week plan", ["Week 3"]], ["Plan på 4 uker", ["Week 3", "Week 4"]], ["After 12 weeks off", []], ["I had a pause of 2 weeks", []], ["From Monday 4 January until Sunday 24 January", ["Week 3"]]])("a sentence: %s", (text, left) => {
+      const read = reading([text, "Tue 5 km"], [0, 1].map((i) => ({ sessions: [{ p: [2], at: 7 * i + 1, km: 5 }] })));
+      read.unused["1"] = "start";
+      expect(names(read)).toEqual(left);
+    });
+    it("a week lost in the middle, and one that is a holiday", () => {
+      const read = reading(["Week 1", "Tue 5 km", "Week 2", "Tue 6 km", "Week 3: holiday", "Week 4", "Tue 7 km"], [{ head: 1, sessions: [{ p: [2], at: 1, km: 5 }] }, { place: 2, number: 3, head: 5 }, { place: 3, number: 4, head: 6, sessions: [{ p: [7], at: 22, km: 7 }] }]);
+      expect(names(read)).toEqual(["Week 2"]);
+      expect(show(read).weeks[1].rows.map((r) => r.row)).toEqual(["unused", "unused"]);
+    });
+    it("a second count of weeks is not the plan's", () => {
+      const read = reading(["16, gym week 6", "Tue 5 km", "Sunday: see week 30 in the gym table"], [{ head: 1, number: 16, sessions: [{ p: [2], at: 1, km: 5 }, { p: [3], at: 6 }] }]);
+      expect(show(read).weeks).toHaveLength(1);
+    });
+  });
+  it("a workout that is described once says when its description is not saved", () => {
+    const read = reading(["Mon workout A", "Thu workout A", "Squat 3x5"], [{ sessions: [{ p: [1], at: 0, sport: "strength", name: "workout A", about: [3] }, { p: [2], at: 3, sport: "strength", name: "Workout A" }] }]);
+    expect(sessions(show(read)).map((r) => r.lacks)).toEqual([[], ["Squat 3x5"]]);
+  });
   it("only the week of the race is called the race week", () => {
     const read = reading(["1 week to go", "Tue 5 km", "Race week", "Sun 10 km"], [{ head: 1, number: 1, sessions: [{ p: [2], at: 1 }] }, { head: 3, number: 0, sessions: [{ p: [4], at: 13 }] }], { count: "down" });
     const page = show(read, { changed: {}, added: [{ id: "a1", from: [], fields: { at: 15, sport: "running", kind: null, title: "Run", km: 3, min: null, text: "" } }] });

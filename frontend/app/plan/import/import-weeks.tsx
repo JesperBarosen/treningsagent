@@ -91,6 +91,7 @@ function SessionLine({ s, above, onOpen }: { s: SessionRow; above?: Shown; onOpe
         </button>
       </div>
       <Loose of={s.loose} />
+      {s.lacks.length > 0 && <Below label="Not saved with it">{s.lacks.join("\n")}</Below>}
       {s.about.length > 0 && <Below label={s.saves === null ? "Saved with it" : "In your text"}>{s.about.join("\n")}</Below>}
       {s.saves !== null && (s.saves || s.about.length > 0) && <Below label="Saved with it">{s.saves || "Nothing"}</Below>}
     </>
@@ -177,7 +178,7 @@ export function WeekPart({ week: w, onOpen, onBack }: { week: Week; onOpen: (o: 
       {w.rows.length > 0 ? (
         <Lines rows={w.rows} week={w.place} onOpen={onOpen} onBack={onBack} />
       ) : (
-        <p className="border-t border-line py-2 text-meta text-ink-muted">Your text has nothing here for this week.</p>
+        <p className="border-t border-line py-2 text-meta text-ink-muted">The app found nothing in your text for this week.</p>
       )}
       <button type="button" id={`plan-week-${w.place}`} onClick={() => onOpen({ add: [], at: w.place * 7 })} className="inline-flex min-h-11 items-center font-medium underline decoration-control underline-offset-[5px]">
         Add a session<span className="sr-only"> from {dateRange(w.monday, w.sunday)}</span>

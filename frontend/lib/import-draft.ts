@@ -20,6 +20,12 @@ export type Draft = {
   edits?: Edits;
 };
 
+/** Accept opens Plan, and Plan says once that it is saved and where Undo is. */
+let accepted = false;
+export const sayAccepted = () => void (accepted = true);
+export const wasAccepted = () => accepted;
+export const forgetAccepted = () => void (accepted = false);
+
 const PREFIX = "treningsagent.import.";
 const key = (user: string) => `${PREFIX}v2.${user}`;
 

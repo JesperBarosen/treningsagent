@@ -68,7 +68,8 @@ test("a first plan: paste, start, correct, accept, undo", async ({ page, request
   await expect(accept(page)).toHaveText("Accept 2 weeks, 3 sessions");
   await accept(page).tap();
   await expect(page).toHaveURL(/\/plan$/);
-  await expect(page.getByText(/You imported this plan/)).toBeVisible();
+  await expect(page.getByText(/^Your plan is saved. You can undo it here until/)).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Undo the import" })).toBeInViewport();
   expect((await saved()).current!.sessions.map((s) => [s.date, s.target.distance_km])).toEqual([[iso(1), 7], [iso(6), 14], [iso(8), 6]]);
 
   await page.getByRole("button", { name: "Undo the import" }).tap();
@@ -81,6 +82,8 @@ test("a second import ends the first, and its undo brings that back", async ({ p
   await page.goto("/plan/import");
   await toCheck(page, "Week 1\nTue: easy run 5 km");
   await accept(page).tap();
+  await expect(page.getByText(/^Your plan is saved/)).toBeVisible();
+  await page.reload();
   await expect(page.getByText(/You imported this plan/)).toBeVisible();
   await page.goto("/plan/import");
   await expect(page.getByLabel("Your plan")).toHaveValue("");
@@ -93,6 +96,23 @@ test("a second import ends the first, and its undo brings that back", async ({ p
   await page.getByRole("alertdialog").getByRole("button", { name: "Undo the import" }).tap();
   await expect(page.getByText("5 km").first()).toBeVisible();
   await expect(page.getByText("9 km")).toHaveCount(0);
+});
+
+test("feedback from the page has nothing of the plan, and the way back keeps the corrections", async ({ page }) => {
+  await page.goto("/plan/import");
+  await toCheck(page);
+  await row(page, "Thu: gym").getByRole("button").tap();
+  await page.getByRole("button", { name: "Delete this session" }).tap();
+  await page.getByRole("link", { name: "Send feedback" }).last().tap();
+  await expect(page.getByText(/Your plan is not sent with your message/)).toBeVisible();
+  await expect(page.getByLabel("Your message")).toHaveValue("");
+  await page.getByText("Something is wrong").tap();
+  await page.getByLabel("Your message").fill("Week 1 has one run too few.");
+  const sent = page.waitForRequest((r) => r.url().endsWith("/feedback") && r.method() === "POST");
+  await page.getByRole("button", { name: "Send", exact: true }).tap();
+  expect((await sent).postDataJSON()).toEqual({ kind: "wrong", text: "Week 1 has one run too few." });
+  await page.getByRole("link", { name: "Back" }).tap();
+  await expect(row(page, "Thu: gym")).toContainText("Deleted by you");
 });
 
 test("a reading that fails keeps the text", async ({ page }) => {

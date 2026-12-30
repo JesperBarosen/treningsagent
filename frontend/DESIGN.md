@@ -278,7 +278,9 @@ are in the component's own comment.
   column gets under 15rem (large text). "Not used" and "Rest" have a dashed outline, and
   what needs a look says "Look:" with an icon, never by colour. No row is left out and
   none is folded away. A number or a day in the user's words that the session does not have
-  stands under it as "Not used as a number" or "Not used as a day".
+  stands under it as "Not used as a number" or "Not used as a day". A week that the text
+  names and the reading does not have is there too, empty, and named at the top. "New and
+  being tested" stands on the page and above Accept, two lines in `meta`, with Send feedback.
 - **Sport marks** (`sport-mark.tsx`): circle run, square climb, diamond strength,
   small dot other. Filled is done, an outline is planned.
 - **Bars** (`bars.tsx`): only the chosen bar has a colour, with its number above:

@@ -21,6 +21,8 @@ export type SessionRow = {
   ps: number[];
   /** The numbers and the days in its own words that are not in its day, distance or time. */
   loose: { numbers: string[]; days: string[] };
+  /** The description that another session with its name has, and this one does not. */
+  lacks: string[];
   /** A description that stands in another place of the text. */
   about: string[];
   /** The text that is saved with it, when that is not `about`: the user changed it, or it was too long. */
@@ -38,7 +40,7 @@ export type OffRow = { row: "off"; words: string[]; loose: SessionRow["loose"]; 
 export type DeletedRow = { row: "deleted"; id: string; words: string[]; title: string };
 export type Row = SessionRow | UnusedRow | OffRow | DeletedRow;
 export type Week = { place: number; name: string; monday: string; sunday: string; rows: Row[]; sessions: number; km: number; min: number };
-export type ImportPage = { before: UnusedRow[]; weeks: Week[]; after: UnusedRow[]; saved: SessionRow[]; noDay: SessionRow[]; marks: number };
+export type ImportPage = { before: UnusedRow[]; weeks: Week[]; after: UnusedRow[]; saved: SessionRow[]; noDay: SessionRow[]; marks: number; /** The names of weeks that the text has or names, and that nothing was found for. */ empty: string[] };
 
 const DAY_MS = 86_400_000;
 export const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -94,7 +96,7 @@ const NUMBER = new RegExp(`(\\d+)\\s*(?:hours?|hrs?|h|timer?|t)\\s*(\\d{1,2})(?:
 const ONE = `(?:\\d+\\s*[ht]\\s*\\d{1,2}(?!\\d)|\\d(?:[\\d.,:]*\\d)?(?:\\s*(?:${UNIT}|sec\\p{L}*|sek\\p{L}*|s)(?![\\p{L}\\d])|\\s*%)?)`;
 const CHUNK = new RegExp(`${ONE}(?:\\s*[-–x×*/]\\s*(?:${ONE}|(?:km|mi|h|t)(?!\\p{L})))*`, "giu");
 const COUNTED = ["", "one", "two|to", "three|tre", "four|fire", "five|fem", "six|seks", "seven|sju|syv"];
-const COUNT = new RegExp(`(?<![\\p{L}\\d.,:])(\\d|${COUNTED.slice(2).join("|")})(?:\\s+(?!x )\\p{L}+)?\\s+(?:runs|sessions|times|økter|(?:løpe)?turer|ganger)(?!\\p{L})`, "giu");
+const COUNT = new RegExp(`(?<![\\p{L}\\d.,:])(\\d|${COUNTED.slice(2).join("|")})(?:\\s+(?!(?:x|${UNIT})(?!\\p{L}))\\p{L}+)?\\s+(?:runs|sessions|times|økter|(?:løpe)?turer|ganger)(?!\\p{L})|(?<!\\p{L})twice(?!\\p{L})`, "giu");
 const MONTHS = ["jan", "feb", "mar", "apr", "ma[yi]", "jun", "jul", "aug", "sep", "o[ck]t", "nov", "de[cs]"];
 
 /** The words without the names of weeks: "Week 3", "as week 5", "weeks (1, 3, 5)", "3 weeks to go". */
@@ -134,38 +136,70 @@ function partsOf(text: string, plan: Plan): Part[] {
   });
 }
 
-type User = { day: number | null; date: string | null; km: number | null; min: number | null };
-/** What a piece says that none of the sessions it plans in this week has: each amount answers for one number only. */
-function looseIn(text: string, users: User[], plan: Plan): SessionRow["loose"] {
-  const counts: string[] = [];
-  // "3 runs" says no more when three of them are there.
-  const words = users.reduce((t, u) => (u.date ? undated(t, u.date) : t), unnumbered(text, plan.weeks)).replace(COUNT, (all, n: string) => {
-    const said = Number(n) || COUNTED.findIndex((w) => w.split("|").includes(n.toLowerCase()));
-    if (said !== users.length) counts.push(all);
-    return " ".repeat(all.length);
+/** A session, or what stands for one: `p` are its own pieces, `titles` the heads of its row and column. */
+type User = { p: number[]; titles: number[]; day: number | null; date: string | null; km: number | null; min: number | null };
+type Loose = SessionRow["loose"];
+
+/** The days that a text names. "Mon-Fri" names five, and "every day" seven. */
+function daysIn(words: string): { word: string; day: number }[] {
+  const all = [...words.matchAll(new RegExp(HAS_DAY.source, "giu"))].map((m) => ({ word: m[0], day: dayOf(m[0])!, from: m.index, to: m.index + m[0].length }));
+  const between = all.flatMap((d, i) => {
+    const next = all[i + 1];
+    if (!next || !/^\s*(?:[-–]|to|til|through|thru)\s*$/i.test(words.slice(d.to, next.from))) return [];
+    return DAY_NAMES.map((word, day) => ({ word, day })).filter((x) => (d.day < next.day ? x.day > d.day && x.day < next.day : x.day > d.day || x.day < next.day));
   });
-  const parts = partsOf(words, plan);
-  const left = (key: "km" | "min") => users.flatMap((u) => u[key] ?? []);
-  const open = { km: left("km"), min: left("min") };
-  const used = new Set<Part>();
-  // "5 km, effort 5": a number with no unit is not the distance when another one with its unit is.
-  const said = (p: Part, key: "km" | "min") => !p.unit && parts.some((o) => o.unit && o[key].some((n) => p[key].some((m) => Math.abs(n - m) < 0.01)));
-  for (const p of [...parts.filter((x) => x.unit), ...parts.filter((x) => !x.unit)]) {
-    for (const [key, slack] of [["km", 0.051], ["min", 0.5]] as const) {
-      const hit = used.has(p) || said(p, key) ? -1 : open[key].findIndex((v) => p[key].some((n) => Math.abs(n - v) <= slack));
-      // "5:30/km" and "5 min/km" are no time, also when the session takes that long.
-      if (hit < 0 || /^\s*\/\s*(?:km|mi|h|t)/i.test(words.slice(p.to))) continue;
-      open[key].splice(hit, 1);
-      used.add(p);
+  const whole = /(?<!\p{L})(?:every ?day|each day|daily|hver dag|daglig)(?!\p{L})/iu.test(words) ? 7 : /(?<!\p{L})(?:(?:every|each) weekday|weekdays|(?:hver|alle) (?:ukedag|hverdag)(?:er)?|hverdager|ukedager)(?!\p{L})/iu.test(words) ? 5 : 0;
+  return [...all, ...between, ...DAY_NAMES.slice(0, whole).map((word, day) => ({ word: word as string, day }))];
+}
+
+/** What the pieces say that none of the sessions of the week has. A distance and a time answer once, over all the pieces of a session: in a row with
+ *  5 km and effort 5, one of the two fives is not used. */
+function looseIn(users: User[], text: (n: number) => string, plan: Plan): Map<number, Loose> {
+  const open = users.map((u) => ({ km: u.km, min: u.min }));
+  const out = new Map<number, Loose>();
+  const read = (n: number, which: "p" | "titles") => {
+    const who = users.flatMap((u, i) => (u[which].includes(n) ? [i] : []));
+    const counts: string[] = [];
+    // "3 runs" says no more when three of them are there.
+    const words = who.reduce((t, i) => (users[i].date ? undated(t, users[i].date!) : t), unnumbered(text(n), plan.weeks)).replace(COUNT, (all, digits: string | undefined) => {
+      const said = digits ? Number(digits) || COUNTED.findIndex((w) => w.split("|").includes(digits.toLowerCase())) : 2;
+      if (said !== who.length) counts.push(all.trim());
+      return " ".repeat(all.length);
+    });
+    return { n, who, counts, words, parts: partsOf(words, plan), used: new Set<Part>() };
+  };
+  // The words of the sessions first, and what stands over them only for what is left.
+  for (const which of ["p", "titles"] as const) {
+    const pieces = [...new Set(users.flatMap((u) => u[which]))].filter((n) => !out.has(n)).sort((a, b) => a - b).map((n) => read(n, which));
+    // "5 km, effort 5": a number with its unit comes first.
+    for (const unit of [true, false])
+      for (const piece of pieces)
+        for (const p of piece.parts) {
+          if (p.unit !== unit) continue;
+          for (const [key, slack] of [["km", 0.051], ["min", 0.5]] as const) {
+            // "5:30/km" and "5 min/km" are no time, also when the session takes that long.
+            if (/^\s*\/\s*(?:km|mi|h|t)/i.test(piece.words.slice(p.to))) continue;
+            const fits = (v: number | null, q: Part) => v !== null && q[key].some((n) => Math.abs(n - v) <= slack);
+            const hits = piece.who.filter((i) => fits(open[i][key], p));
+            if (!hits.length) continue;
+            // "Tue and Thu 5 km" answers for both. "Tue 5 km and Thu 5 km" has one for each.
+            const later = piece.parts.filter((q) => q.unit === unit && q.from > p.from && q[key].some((n) => p[key].includes(n))).length;
+            for (const i of later ? hits.slice(0, 1) : hits) open[i][key] = null;
+            piece.used.add(p);
+            break;
+          }
+        }
+    for (const { n, who, counts, words, parts, used } of pieces) {
+      const missed = parts.filter((p) => !used.has(p));
+      const numbers = [...counts, ...[...words.matchAll(CHUNK)].filter((c) => missed.some((p) => p.from < c.index + c[0].length && p.to > c.index)).map((c) => c[0].trim())];
+      const at = new Set(who.map((i) => users[i].day));
+      const full = daysIn(words);
+      const letters = full.length ? null : words.match(SHORT_DAY);
+      const days = letters ? (SHORT[letters[1].toLowerCase()].some((d) => at.has(d)) ? [] : [letters[1]]) : full.filter((d) => !at.has(d.day)).map((d) => d.word);
+      out.set(n, { numbers, days });
     }
   }
-  const missed = parts.filter((p) => !used.has(p));
-  const numbers = [...counts, ...[...words.matchAll(CHUNK)].filter((c) => missed.some((p) => p.from < c.index + c[0].length && p.to > c.index)).map((c) => c[0].trim())];
-  const at = new Set(users.map((u) => u.day));
-  const full = [...words.matchAll(new RegExp(HAS_DAY.source, "giu"))].map((m) => m[0]);
-  const letters = full.length ? null : words.match(SHORT_DAY);
-  const days = letters ? (SHORT[letters[1].toLowerCase()].some((d) => at.has(d)) ? [] : [letters[1]]) : full.filter((d) => !at.has(dayOf(d) ?? null));
-  return { numbers, days };
+  return out;
 }
 
 /** A race that is only called a half marathon has a known distance. */
@@ -191,13 +225,87 @@ function marksOf(s: ReadSession, fields: Fields): string[] {
 
 // --- The page ------------------------------------------------------------------------------
 
-/** A plan that says "10 weeks" and stops after 8 gets weeks 9 and 10, empty. */
-function lastPlace(read: PlanReading): number {
-  const first = read.weeks[0];
-  const last = Math.max(...read.weeks.map((w) => w.place));
-  const claimed = (read.count === "up" || read.count === "none") && read.said <= 60 ? read.said - Math.max(first.number, 1) : 0;
-  return Math.max(last, claimed);
+const NUMBERS = ["", "one|en|ei", "two|to", "three|tre", "four|fire", "five|fem", "six|seks", "seven|sju|syv", "eight|åtte", "nine|ni", "ten|ti", "eleven|elleve", "twelve|tolv", "", "", "", "sixteen|seksten"];
+const NAMED = new RegExp(`(?<!\\p{L})(?:(?:weeks?|uker?|wks?)\\.?\\s*\\(?|[wu](?=\\d))(\\d{1,2}(?:(?:\\s*(?:[-–,+&]|to|til|and|og|through)\\s*)+\\d{1,2})*)${NO_AMOUNT}`, "giu");
+const TO_GO = /(?<![\d.,\p{L}])(\d{1,2})\s*(?:weeks?|wks?|uker?)\s*(?:to go|out|left|igjen|before|før)(?!\p{L})/giu;
+/** The weeks that a text names, by number. "As week 2" points at another one, and is left out. */
+function weeksIn(text: string, down = false): number[] {
+  const words = text.replace(/(?<!\p{L})(?:as|like|som|from|see|se|repeat|gjenta|not|ikke)(?: (?:in|i|the))?\s+(?:weeks?|uker?)\s*\d{1,2}(?:\s*(?:[-–,+&]|to|til|and|og)\s*\d{1,2}(?!\d))*/giu, " ");
+  if (down) return [...words.matchAll(TO_GO)].map((m) => Number(m[1]));
+  return [...words.matchAll(NAMED)].flatMap((m) => {
+    const out: number[] = [];
+    for (const part of m[1].matchAll(/(\d{1,2})(?:\s*(?:[-–]|to|til|through)\s*(\d{1,2}))?/giu)) {
+      const [from, to] = [Number(part[1]), Number(part[2] ?? part[1])];
+      for (let n = from; n <= Math.min(Math.max(to, from), from + 60); n++) out.push(n);
+    }
+    return out;
+  });
 }
+
+/** The name of a week at the front of a line. */
+const BEGINS = /^\W*(?:(?:weeks?|uker?|wks?)\.?\s*\(?|[wu])\d|^\W*\d{1,2}\s*(?:weeks?|wks?|uker?)\s*(?:to go|out|left|igjen)/iu;
+
+/** How far the text goes, in its own words: a plan of 10 weeks that stops after 8 gets weeks 9 and 10, empty. The page has at most a year of them. */
+function spanOf(read: PlanReading, start: string, heads: Set<number>): { first: number; last: number; placeOf: (n: number) => number | null } {
+  const [w0] = read.weeks;
+  const places = read.weeks.map((w) => w.place);
+  const [low, high] = [Math.min(...places), Math.max(...places)];
+  const known = read.weeks.filter((w) => w.number > 0 || (read.count === "down" && w.number === 0));
+  const sign = read.count === "down" ? -1 : 1;
+  // When the numbers begin again, only the text beside a week says which one it is.
+  const even = known.length > 0 && known.every((w) => w.place - sign * w.number === known[0].place - sign * known[0].number);
+  const placeOf = (n: number): number | null => {
+    const same = known.filter((w) => w.number === n);
+    if (same.length) return same.length === 1 ? same[0].place : null;
+    if (read.count === "calendar") {
+      for (let place = low; place <= high + 30; place++) if (isoWeek(addDays(start, 7 * place)) === n) return place;
+      return null;
+    }
+    return even ? known[0].place + sign * (n - known[0].number) : null;
+  };
+  const named = read.pieces.flatMap((p) => {
+    const why = read.unused[p.n];
+    // "4 January - 31 January" over the weeks, and "until 24 January" at the start.
+    const until = heads.has(p.n) || (why && /(?<!\p{L})(?:until|till?|to|through|ends?|ending|slutter|frem til)(?!\p{L})|\d\S*\s*\p{L}*\s*[-–]\s*\d/iu.test(p.text)) ? datesIn(p.text, start).map((d) => Math.floor(daysFrom(start, d) / 7)) : [];
+    if (why && why !== "missed" && why !== "unclear" && why !== "title") return until;
+    const alone = heads.has(p.n) && bare(p.text).match(/^(\d{1,2})\s*[-–]\s*(\d{1,2})$/);
+    const all = alone ? [Number(alone[1]), Number(alone[2])] : weeksIn(p.text, read.count === "down");
+    // "Gym week 4" beside week 16 counts something else, and so does "see week 6 in the gym table".
+    const by = read.weeks.filter((w) => w.head.includes(p.n) || w.sessions.some((s) => s.p.includes(p.n)));
+    if (why ? !BEGINS.test(p.text) : !by.some((w) => all.includes(w.number)) || (heads.has(p.n) && !by.every((w) => all.includes(w.number)))) return until;
+    return [...all.map(placeOf), ...until];
+  }).filter((p): p is number => p !== null && p > low - 30 && p < high + 30);
+  const begins = Math.max(w0.number, 1);
+  const says = read.pieces.flatMap((p) => [...p.text.matchAll(HOW_MANY)].map((m) => Number(m[1]) || NUMBERS.findIndex((w) => w && w.split("|").includes(m[1].toLowerCase()))));
+  const claimed = read.count === "up" || read.count === "none" ? [read.said, ...says].filter((n) => n > 0 && n <= 60).map((n) => n - begins) : [];
+  return { first: Math.min(low, ...named), last: Math.max(high, ...claimed, ...named), placeOf };
+}
+/** "8 weeks", "an eight-week plan", "6 uker": the length of the plan, and not a pause or what is left. */
+const HOW_MANY = new RegExp(`(?<![\\p{L}\\d.,]|(?:last|first|next|every|siste|første|neste|hver|after|etter)\\s)(\\d{1,2}|${NUMBERS.filter(Boolean).join("|")})[- ]?(?:weeks?|uker?s?)(?!\\p{L}|\\s*(?:to go|out|left|igjen|before|før|ago|siden|off|fri|pause|break|\\d))`, "giu");
+
+/** The first and the last date that a text writes, such as "4 January - 31 January". */
+function datesIn(text: string, start: string): string[] {
+  const dates = [...text.matchAll(/(\d{4})-(\d\d)-(\d\d)/g)].map((m) => m[0]);
+  MONTHS.forEach((month, i) => {
+    const name = `(?<!\\p{L})(?:${month})\\p{L}*\\.?`;
+    for (const m of text.matchAll(new RegExp(`(\\d{1,2})(?:st|nd|rd|th|\\.)?\\s*${name}|${name}\\s*(\\d{1,2})(?!\\d)`, "giu"))) {
+      const day = `${String(i + 1).padStart(2, "0")}-${String(m[1] ?? m[2]).padStart(2, "0")}`;
+      const year = Number(start.slice(0, 4));
+      const near = [year - 1, year, year + 1].map((y) => `${y}-${day}`).filter((d) => !Number.isNaN(Date.parse(d))).sort((a, b) => Math.abs(daysFrom(start, a)) - Math.abs(daysFrom(start, b)));
+      if (near.length) dates.push(near[0]);
+    }
+  });
+  dates.sort();
+  return dates.length > 1 ? [dates[0], dates.at(-1)!] : dates;
+}
+
+const isoWeek = (monday: string) => {
+  const thursday = addDays(monday, 3);
+  return Math.floor(daysFrom(`${thursday.slice(0, 4)}-01-01`, thursday) / 7) + 1;
+};
+
+/** Words that hold in more weeks than the one they stand in. */
+const RULE = new RegExp(`(?<!\\p{L})(?:(?:every|each|hver|alle|all)\\s+(?:${DAY_WORD}|weeks?|uker?)|weekly|ukentlig|(?:mon|tues|wednes|thurs|fri|satur|sun)days|(?:man|tirs|ons|tors|fre|lør|søn)dager|(?:from|fra|fom|starting|until|to|til)(?: (?:and|og) (?:with|med|including))?(?: (?:in|i))?\\s+(?:week|uke)\\s*\\d)(?!\\p{L})`, "iu");
 
 const LATE = new Set(["start", "note", "title", "total", "order", "condition"]);
 
@@ -230,7 +338,8 @@ export function importPage(read: PlanReading, start: string, edits: Edits, today
   const at = new Map<number, Week>();
   // A correction can need a week that the reading lost, before the first or after the last.
   const needed = [...Object.values(edits.changed).map((f) => f?.at), ...edits.added.map((a) => a.fields.at)].flatMap((d) => (d == null ? [] : Math.floor(d / 7)));
-  for (let place = Math.min(0, ...needed); read.weeks.length && place <= Math.max(lastPlace(read), ...needed); place++) {
+  const span = read.weeks.length ? spanOf(read, start, heads) : { first: 0, last: -1, placeOf: () => null };
+  for (let place = Math.min(0, span.first, ...needed); read.weeks.length && place <= Math.max(span.last, ...needed); place++) {
     const monday = addDays(start, 7 * place);
     const week = { place, name: unnamed(read, place, monday), monday, sunday: addDays(monday, 6), rows: [], sessions: 0, km: 0, min: 0 } as Week;
     weeks.push(week);
@@ -258,76 +367,79 @@ export function importPage(read: PlanReading, start: string, edits: Edits, today
     const saves = fields.text === plain && whole <= MOST.text ? null : fields.text;
     // With no day, a week that has ended is past all the same.
     const past = date === null ? !!week && week.sunday < today : date < today;
-    return { row: "session", id, words, ps, loose, about, saves, fields, date, marks, edited, not: past ? "past" : date === null ? "no_day" : done ? "done" : null };
+    return { row: "session", id, words, ps, loose, lacks: [], about, saves, fields, date, marks, edited, not: past ? "past" : date === null ? "no_day" : done ? "done" : null };
   };
 
   const whole = read.pieces.map((p) => p.text).join("\n");
   const plan: Plan = {
     weeks: new Set(read.weeks.map((w) => w.number)), miles: /(?<!\p{L})(?:mi|miles?)(?!\p{L})/iu.test(whole), mil: /(?<!\p{L})mil(?!\p{L})/iu.test(whole),
   };
-  /** What its words say that no session of that week has: "Tue and Thu, 5 and 7 km" is one piece for two. */
-  const looseOf = (w: PlanReading["weeks"][number], s: ReadSession, corrected: Edits["changed"] = {}) => {
-    const all = (titles: boolean) => s.p.flatMap((n) => {
-      const users = w.sessions.flatMap((o, i) => {
-        const change = corrected[`${w.place}.${i}`];
-        if (!o.p.includes(n) || change === null) return [];
-        if (change) return { day: change.at === null ? null : (change.at + 7e3) % 7, date: change.at === null ? null : addDays(start, change.at), km: change.sport === "running" ? change.km : null, min: change.min };
-        return {
-        day: o.at === null ? ((DAY_NAMES as readonly string[]).indexOf(o.day) + 1 || 0) - 1 : o.at % 7, date: o.date ?? (o.at === null ? null : addDays(start, o.at)),
-        km: o.sport === "running" ? (o.km ?? raceKm(o, withTitles(o.p).join(" "))) : null, min: o.min,
-        };
-      });
-      return titles ? titlesOf(n).filter((t) => !s.p.includes(t)).map((t) => looseIn(text(t), users, plan)) : [looseIn(text(n), users, plan)];
-    });
-    // "Monday: hangboard 20 min, bouldering 90 min": the day of the second one stands before it in the line.
-    const said = [...withTitles(s.p)].some((t) => HAS_DAY.test(t));
-    const line = piece.get(s.p[0])?.line;
-    const before = said ? undefined : read.pieces.filter((p) => p.line === line && p.n < s.p[0]).flatMap((p) => [...p.text.matchAll(new RegExp(HAS_DAY.source, "giu"))].map((m) => m[0])).at(-1);
-    const there = w.sessions.flatMap((o, i) => {
+  const user = (p: number[], day: number | null, km: number | null, min: number | null, date?: string | null): User => ({
+    p, titles: [...new Set(p.flatMap(titlesOf))].filter((t) => !p.includes(t)), day: day === null ? null : (day + 7e3) % 7, date: date ?? (day === null ? null : addDays(start, day)), km, min,
+  });
+  const ofFields = (p: number[], f: Fields) => user(p, f.at, f.sport === "running" ? f.km : null, f.min);
+  const dayNo = (name: string) => (DAY_NAMES as readonly string[]).indexOf(name);
+  /** The sessions of a week as they are now, for what their words say more. */
+  const usersOf = (w: PlanReading["weeks"][number], corrected: Edits["changed"] = {}) =>
+    w.sessions.flatMap((s, i) => {
       const change = corrected[`${w.place}.${i}`];
-      return o.p.includes(s.p[0]) && change !== null ? [change ? change.at : (o.at ?? (DAY_NAMES as readonly string[]).indexOf(o.day))] : [];
+      if (change === null) return [];
+      if (change) return [ofFields(s.p, change)];
+      const u = user(s.p, s.at, s.sport === "running" ? (s.km ?? raceKm(s, withTitles(s.p).join(" "))) : null, s.min, s.date);
+      return [s.at === null && dayNo(s.day) >= 0 ? { ...u, day: dayNo(s.day) } : u];
     });
-    const far = before && !there.some((d) => d !== null && (d + 7e3) % 7 === dayOf(before)) ? [{ numbers: [], days: [before] }] : [];
-    const sum = (parts: SessionRow["loose"][]) => ({ numbers: [...new Set(parts.flatMap((l) => l.numbers))], days: [...new Set(parts.flatMap((l) => l.days))] });
-    return { own: sum(all(false)), beside: sum([...all(false), ...all(true), ...far]) };
+  const sum = (parts: (Loose | undefined)[]): Loose => ({ numbers: [...new Set(parts.flatMap((l) => l?.numbers ?? []))], days: [...new Set(parts.flatMap((l) => l?.days ?? []))] });
+  /** `own`: what its own words say more. `beside`: with the heads of its row and column. */
+  const looseOf = (s: ReadSession, users: User[], found: Map<number, Loose>) => {
+    // "Monday: hangboard 20 min, bouldering 90 min": the day of the second one stands before it in the line.
+    const said = withTitles(s.p).some((t) => HAS_DAY.test(t));
+    const line = piece.get(s.p[0])?.line;
+    const before = said ? undefined : read.pieces.filter((p) => p.line === line && p.n < s.p[0]).flatMap((p) => daysIn(p.text)).at(-1);
+    const far = before && !users.some((u) => u.p.includes(s.p[0]) && u.day === before.day) ? [{ numbers: [], days: [before.word] }] : [];
+    return { own: sum(s.p.map((n) => found.get(n))), beside: sum([...s.p, ...s.p.flatMap(titlesOf)].map((n) => found.get(n)).concat(far)) };
   };
-  const looseAdded = ({ from, fields: f }: Edits["added"][number]) => {
-    const user = { day: f.at === null ? null : (f.at + 7e3) % 7, date: f.at === null ? null : addDays(start, f.at), km: f.sport === "running" ? f.km : null, min: f.min };
-    const all = from.map((n) => looseIn(text(n), [user], plan));
-    return { numbers: all.flatMap((l) => l.numbers), days: all.flatMap((l) => l.days) };
+  const looseAdded = ({ from, fields }: Edits["added"][number]) => {
+    const found = looseIn([{ ...ofFields(from, fields), titles: [] }], text, plan);
+    return sum(from.map((n) => found.get(n)));
   };
-  /** The same for a day that the text takes away: "Sun 11 km, no gym". */
-  const offLoose = (w: PlanReading["weeks"][number], o: PlanReading["weeks"][number]["off"][number]) => {
-    const day = (DAY_NAMES as readonly string[]).indexOf(o.day);
-    const off = { day, date: addDays(start, w.place * 7 + day), km: null, min: null };
-    const users = (n: number) => w.sessions.filter((s) => s.p.includes(n)).map((s) => ({ day: s.at === null ? null : s.at % 7, date: s.date, km: s.sport === "running" ? s.km : null, min: s.min }));
-    const all = o.p.map((n) => looseIn(text(n), [off, ...users(n)], plan));
-    return { numbers: all.flatMap((l) => l.numbers), days: all.flatMap((l) => l.days) };
-  };
+
+  // "Workout A" is described once and done many times.
+  const nameOfOne = (s: ReadSession) => tidy(s.name).toLowerCase();
+  const described = new Map(read.weeks.flatMap((w) => w.sessions.filter((s) => s.about.length && nameOfOne(s)).map((s) => [nameOfOne(s), s.about] as const)));
 
   for (const w of read.weeks) {
     const week = at.get(w.place);
     if (!week) continue;
-    const name = w.head.map(text).join(" ");
-    week.name = /^\d+$/.test(name) ? `Week ${name}` : name || numbered(read, w.number) || week.name;
+    // A table says "1" in each row of week 1. "Weeks 1-4" stands over four weeks, so each has its number too.
+    const name = [...new Set(w.head.map(text))].join(" ");
+    const one = numbered(read, w.number) || week.name;
+    const many = w.head.length > 0 && read.weeks.some((o) => o !== w && w.head.every((h) => o.head.includes(h)));
+    week.name = /^\d+$/.test(name) ? `Week ${name}` : many ? `${one} (${name})` : name || one;
     w.head.forEach((n) => own(n, w.place));
+    const was = usersOf(w);
+    const wasLoose = looseIn(was, text, plan);
+    const now = usersOf(w, edits.changed);
+    const nowLoose = looseIn(now, text, plan);
     for (const o of w.off) {
       o.p.forEach((n) => own(n, w.place));
-      add(week, { row: "off", words: withTitles(o.p), loose: offLoose(w, o), day: o.day }, w.place * 7 + (DAY_NAMES as readonly string[]).indexOf(o.day), Math.min(...o.p, Infinity));
+      // "Sun 11 km, no gym" has more than the day that it takes away.
+      const off = looseIn([user(o.p, w.place * 7 + dayNo(o.day), null, null), ...was], text, plan);
+      add(week, { row: "off", words: withTitles(o.p), loose: sum(o.p.map((n) => off.get(n))), day: o.day }, w.place * 7 + (DAY_NAMES as readonly string[]).indexOf(o.day), Math.min(...o.p, Infinity));
     }
     w.sessions.forEach((s, i) => {
       const id = `${w.place}.${i}`;
       [...s.p, ...s.about].forEach((n) => own(n, w.place));
       const words = withTitles(s.p);
       const about = byLine(s.about).map((ns) => ns.map(text).join(" · "));
-      const loose = looseOf(w, s);
+      const loose = looseOf(s, was, wasLoose);
       const change = edits.changed[id];
       const mine = s.p.filter((n) => !w.head.includes(n));
       const first = Math.min(...(mine.length ? mine : s.p), Infinity);
       if (change === null) return add(week, { row: "deleted", id, words: [...words, ...about], title: fieldsOf(s, s.p.map(text), words, about, loose.own).title }, s.at, first);
       const plain = fieldsOf(s, s.p.map(text), words, about, loose.own);
       const fields = change ?? plain;
-      const row = rowOf(id, fields, words, s.p, looseOf(w, s, edits.changed).beside, about, change ? [] : marksOf(s, fields), !change && s.flags.includes("done"), !!change, plain.text, week);
+      const row = rowOf(id, fields, words, s.p, looseOf(s, now, nowLoose).beside, about, change ? [] : marksOf(s, fields), !change && s.flags.includes("done"), !!change, plain.text, week);
+      if (!s.about.length && !change) row.lacks = byLine(described.get(nameOfOne(s)) ?? []).map((ns) => ns.map(text).join(" · "));
       add(fields.at === null ? week : weekOf(fields.at, week), row, fields.at, first);
     });
   }
@@ -342,6 +454,13 @@ export function importPage(read: PlanReading, start: string, edits: Edits, today
       w.min += r.fields.min ?? 0;
     }
     w.km = Math.round(w.km * 10) / 10;
+  }
+
+  // "Week 8" that the reading left out: what stands under it is not used in week 8, and not in week 7.
+  for (const p of read.pieces) {
+    const n = read.unused[p.n] && Number(p.text.match(/^\W*(?:week|uke|wk)\.?\s*(\d{1,2})(?!\d|[.,:]\d)/iu)?.[1]);
+    const place = n ? span.placeOf(n) : null;
+    if (place !== null && at.has(place) && !read.weeks.some((w) => w.place === place)) owner.set(p.n, place);
   }
 
   // What is not used, in the place it had in the text.
@@ -365,9 +484,9 @@ export function importPage(read: PlanReading, start: string, edits: Edits, today
     const early = above === 1 && placed[1]?.[1] < placed[0][1];
     // "Week 2: Tue 5 km" stands in week 2, also when the reading lost it and nothing else names that week.
     const said = Number(p.text.match(/^\W*(?:week|uke|wk)\.?\s*(\d{1,2})(?!\d|[.,:]\d)/iu)?.[1] ?? -1);
-    const named = read.weeks.filter((w) => w.number === said);
+    const named = said < 0 ? null : span.placeOf(said);
     const sameLine = placed.some(([n]) => n < p.n && piece.get(n)!.line === p.line) ? undefined : placed.find(([n]) => n > p.n && piece.get(n)!.line === p.line)?.[1];
-    const place = inTable ?? (named.length === 1 ? named[0].place : undefined) ?? sameLine ?? (early ? undefined : placed[above - 1]?.[1]);
+    const place = inTable ?? (named !== null && at.has(named) ? named : undefined) ?? sameLine ?? (early ? undefined : placed[above - 1]?.[1]);
     const week = place == null ? undefined : at.get(place);
     const words = [...titlesOf(p.n).map(text), own].join(" · ");
     const row: UnusedRow = { row: "unused", n: p.n, ns, line: p.line, own, words, why, mark: (week && totalMark(why, own, words, week)) ?? lookMark(why, own, words) };
@@ -382,34 +501,44 @@ export function importPage(read: PlanReading, start: string, edits: Edits, today
     }
   }
 
-  // "Every Monday" and "same as week 5" plan sessions in several weeks. When a week uses some of those words, or lies among the weeks that do, the rest
-  // of them is said to be not used there: else a session that the reading lost in one week would leave no trace.
+  // "Every Monday" and "same as week 5" plan sessions in several weeks. In each week that they count for and that does not use them, they are said to
+  // be not used: else a session that the reading lost in one week would leave no trace.
   const usedIn = new Map(read.weeks.map((w) => [w.place, new Set(w.sessions.flatMap((s) => s.p))]));
   const headed = [...heads].sort((a, b) => a - b);
-  const headOf = (n: number) => headed.filter((h) => h <= n).at(-1) ?? 0;
-  /** The weeks under whose name it stands: above it, or at the head of its column. None for a rule above the weeks. */
-  const homeOf = (n: number) => {
-    const col = piece.get(n)!.col;
-    const by = heads.has(col) ? col : headOf(n);
-    return read.weeks.filter((w) => w.head.includes(by)).map((w) => w.place);
-  };
+  const dated = new Set(read.weeks.flatMap((w) => w.sessions.flatMap((s) => (s.date ? s.p : []))));
+  const lineOf = new Map<number, ReadPiece[]>();
+  for (const p of read.pieces) lineOf.set(p.line, [...(lineOf.get(p.line) ?? []), p]);
+  /** The weeks that the words name for it: in its line, above it, or at the head of its column. None for a rule above the weeks. */
+  const homeOf = new Map<number, number[]>();
+  const ruleOf = new Set<number>();
+  for (const n of planned) {
+    const { col, line } = piece.get(n)!;
+    const before = lineOf.get(line)!.filter((p) => p.n <= n);
+    const all = [...usedIn].filter(([, ns]) => ns.has(n)).map(([p]) => p);
+    const inLine = before.map((p) => ({ text: p.text, weeks: weeksIn(p.text, read.count === "down").flatMap((w) => span.placeOf(w) ?? []) })).filter((p) => p.weeks.some((w) => all.includes(w)) || (p.weeks.length && BEGINS.test(p.text))).at(-1)?.weeks;
+    const by = heads.has(col) ? col : (headed.filter((h) => h <= n).at(-1) ?? 0);
+    const home = inLine ?? read.weeks.filter((w) => w.head.includes(by)).map((w) => w.place);
+    homeOf.set(n, home);
+    if (!all.length || (home.length > 1 && all.every((p) => home.includes(p)))) continue;
+    const outside = all.length > 1 && (!home.length || Math.min(...all) < Math.min(...home));
+    if (outside || before.some((p) => RULE.test(p.text)) || (!home.length && headed.length > 0 && n < headed[0] && !dated.has(n))) ruleOf.add(n);
+  }
+  // "Every week:" and the lines under it are one rule, also when the reading has only one session left of one of them.
+  for (const n of planned) if (!homeOf.get(n)!.length && !dated.has(n) && [n - 1, n + 1].some((m) => ruleOf.has(m) && !homeOf.get(m)!.length)) ruleOf.add(n);
   for (const w of read.weeks) {
     const here = usedIn.get(w.place)!;
-    const missing = new Set<number>();
+    const missing = new Set<number>([...planned].filter((n) => !here.has(n) && (ruleOf.has(n) || homeOf.get(n)!.includes(w.place)) && [...usedIn.values()].some((ns) => ns.has(n))));
     for (const [other, there] of usedIn) {
       if (other === w.place) continue;
       const shared = [...there].filter((m) => here.has(m));
       const others = [...there].filter((m) => !here.has(m));
       for (const n of others) {
-        const home = homeOf(n);
+        const home = homeOf.get(n)!;
         // Some words of the other week plan sessions here too, and these stood with them.
-        const own = (m: number) => home.includes(other) && homeOf(m).includes(other);
-        if (home.includes(w.place) || shared.some((m) => own(m) || (!home.length && piece.get(m)!.line === piece.get(n)!.line))) missing.add(n);
+        const own = (m: number) => !ruleOf.has(m) && home.includes(other) && homeOf.get(m)!.includes(other);
+        if (shared.some((m) => own(m) || (!home.length && piece.get(m)!.line === piece.get(n)!.line))) missing.add(n);
         // With no names of weeks: "the week after the same".
         if (!home.length && shared.length >= others.length) missing.add(n);
-        // A rule for several weeks, and this week is among them or beside them.
-        const all = [...usedIn].filter(([, ns]) => ns.has(n)).map(([p]) => p);
-        if (all.length > 1 && !home.some((h) => all.includes(h)) && w.place >= Math.min(...all) - 1 && w.place <= Math.max(...all) + 1) missing.add(n);
       }
     }
     const added = new Set(edits.added.filter((a) => a.fields.at !== null && Math.floor(a.fields.at / 7) === w.place).flatMap((a) => a.from));
@@ -418,10 +547,14 @@ export function importPage(read: PlanReading, start: string, edits: Edits, today
       at.get(w.place)?.rows.push({ row: "unused", n, ns: [n], line: piece.get(n)!.line, own: text(n), words: [...titlesOf(n).map(text), text(n)].join(" · "), why: "elsewhere", mark: null });
   }
 
+  // A week with a name of its own and no training, such as a holiday, was read. One that shares its name with others was not.
+  const told = new Set(read.weeks.filter((w) => w.sessions.length || w.off.length || w.head.some((h) => owner.get(h) === w.place)).map((w) => w.place));
+  const empty = weeks.filter((w) => !told.has(w.place) && !w.rows.some((r) => r.row === "session")).map((w) => w.name);
+
   const rows = weeks.flatMap((w) => w.rows);
   const sessions = rows.filter((r): r is SessionRow => r.row === "session");
   const marks = [...rows, ...before, ...after].filter((r) => (r.row === "session" ? r.marks.length > 0 && r.not !== "past" : r.row === "unused" && r.mark)).length;
-  return { before, weeks, after, saved: sessions.filter((r) => !r.not), noDay: sessions.filter((r) => r.not === "no_day"), marks };
+  return { before, weeks, after, saved: sessions.filter((r) => !r.not), noDay: sessions.filter((r) => r.not === "no_day"), marks, empty };
 }
 
 /** A line that looks like a session and is none. */
@@ -562,8 +695,7 @@ function unnamed(read: PlanReading, place: number, monday: string): string {
   if (read.count !== "down" && read.count !== "calendar" && first + place < 1) return EXTRA;
   if (read.count === "down") return numbered(read, first - place) ?? (first === place ? "Race week" : EXTRA);
   if (read.count !== "calendar") return `Week ${first + place}`;
-  const thursday = addDays(monday, 3);
-  return `Week ${Math.floor(daysFrom(`${thursday.slice(0, 4)}-01-01`, thursday) / 7) + 1}`;
+  return `Week ${isoWeek(monday)}`;
 }
 
 /** The words of the text about its start, for the question. */
@@ -575,6 +707,7 @@ export const startWords = (read: PlanReading) => {
 export function firstWeek(read: PlanReading): string {
   const words = new Map(read.pieces.map((p) => [p.n, p.text]));
   const w = read.weeks[0];
-  const name = tidy((w?.head ?? []).map((n) => words.get(n) ?? "").join(" "));
-  return name && name.length <= 40 ? (/^\d+$/.test(name) ? `Week ${name}` : name) : ((w && numbered(read, w.number)) ?? "The first week");
+  const name = tidy([...new Set((w?.head ?? []).map((n) => words.get(n) ?? ""))].join(" "));
+  const many = w && read.weeks.some((o) => o !== w && w.head.length && w.head.every((h) => o.head.includes(h)));
+  return name && !many && name.length <= 40 ? (/^\d+$/.test(name) ? `Week ${name}` : name) : ((w && numbered(read, w.number)) ?? "The first week");
 }

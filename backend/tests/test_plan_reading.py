@@ -141,6 +141,16 @@ def test_week_1_comes_after_week_53_on_every_day_that_it_is_read(today):
     assert page["start"]["date"] == "2026-12-28" and [w["place"] for w in page["weeks"]] == [0, 1, 2]
 
 
+def test_the_number_of_a_week_is_the_one_in_its_name():
+    text = "Start: 4 January 2027\nTue and Thu\nWeek 1\n5 km\nWeek 2\n6 km"
+    raw = answer(week(3, {"p": [4]}, head=[3]), week(5, {"p": [6]}, head=[5]), how="date", date="2027-01-04", week=3)     # the numbers of the pieces
+    page = plan_import.page(raw, text, TODAY)
+    assert [w["number"] for w in page["weeks"]] == [1, 2] and [w["place"] for w in page["weeks"]] == [0, 1] and page["start"]["date"] == "2027-01-04"
+    assert raw["weeks"][0]["number"] == 3       # the saved answer stays as it was
+    right = answer(week(2, {"p": [2]}, head=[]), week(3, {"p": [2, 4]}, head=[]))     # "wk2 - same" names week 1 too
+    assert [w["number"] for w in plan_import.page(right, "wk1 - tues 6k\nwk1 weds gym\nx\nwk3 - same", TODAY)["weeks"]] == [1, 3]
+
+
 def test_ten_weeks_to_go_is_after_twelve():
     page = settled(answer(week(12, {}), week(10, {}), count="down", how="now", week=10), date(2027, 1, 18))
     assert page["start"]["date"] == "2027-01-04"

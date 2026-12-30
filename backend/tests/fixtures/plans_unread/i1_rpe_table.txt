@@ -1,0 +1,13 @@
+10 km plan, week 1 starts Monday 4 January 2027
+
+| Week | Day | Type | Km | RPE |
+| --- | --- | --- | --- | --- |
+| 1 | Tue | Easy | 5 | 5 |
+| 1 | Thu | Intervals | 7 | 8 |
+| 1 | Sun | Long | 10 | 6 |
+| 2 | Tue | Easy | 6 | 5 |
+| 2 | Thu | Tempo | 7 | 7 |
+| 2 | Sun | Long | 11 | 6 |
+| 3 | Tue | Easy | 5 | 4 |
+| 3 | Thu | Intervals | 8 | 8 |
+| 3 | Sun | Long | 12 | 6 |

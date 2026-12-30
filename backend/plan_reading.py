@@ -4,6 +4,7 @@ The text is cut in pieces (plan_pieces.py), and the answer says for each piece w
 weeks and never works out a date: it gives the number and the weekday that the text has. Code adds them to the start, which the user confirms. What the
 answer does not name is "not used" here, so nothing of the text can go missing without a word on the page."""
 
+import copy
 import json
 import re
 from datetime import date, timedelta
@@ -199,11 +200,30 @@ def _session(s: dict, place: int, start: date | None, there: set[int]) -> dict:
             "km": _amount(round(dist * KM[unit], 1 if unit == "mi" else 2), 1000) if dist else None, "min": _amount(s.get("min"), 1440), "flags": list(dict.fromkeys(flags))}
 
 
+_NAME = re.compile(r"\W*(?:week|uke|wk)\.?\s*(\d{1,2})\b", re.I)
+
+
+def renumbered(answer: dict, pieces: list[Piece]) -> dict:
+    """The number of a week is the one in its name. The model sometimes gives the number of the piece "Week 2" instead, and that moves the week."""
+    texts, wrong = {p.n: p.text for p in pieces}, {}
+    for w in answer["weeks"]:
+        names = [(n, m) for n in w["head"] if (m := _NAME.fullmatch(texts.get(n, "").rstrip(" :.-|#*")))]
+        if not w["head"]:
+            names = [(n, m) for s in w["sessions"] for n in s["p"] if (m := _NAME.match(texts.get(n, "")))]
+        found = {int(m[1]) for _, m in names}
+        if len(found) == 1 and w["number"] not in found and w["number"] in {n for n, _ in names}:
+            wrong[w["number"]] = found.pop()
+            w["number"] = wrong[w["number"]]
+    if (week := answer["start"].get("week")) in wrong:
+        answer["start"]["week"] = wrong[week]
+    return answer
+
+
 def settle(answer: dict, pieces: list[Piece], today: date) -> dict:
     """What the page gets: `start` (a Monday or null, and the pieces that say it), `said` (how many weeks the text says), `weeks` in the order of
     the calendar, and `unused` {piece: why} for every piece that is nowhere else. A session's `at` is its day, counted from the start (0 is that Monday),
     or null when the text gives none."""
-    there = {p.n for p in pieces}
+    there, answer = {p.n for p in pieces}, renumbered(copy.deepcopy(answer), pieces)
     place = places(answer, today) if answer["weeks"] else []
     start = start_of(answer, place, today) if place else None
     first = min(place, default=0)

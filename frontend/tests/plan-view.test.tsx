@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal, Plan, PlannedSession } from "@/lib/api";
+import { sayAccepted } from "@/lib/import-draft";
 
 // The Plan view (docs/sessions/okt-8.md, decision 10; #118 and Q7). Its weeks and
 // the actions on a day: plan-weeks.test.tsx.
@@ -92,6 +93,18 @@ describe("an imported plan", () => {
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Undo the import" }));
     expect(api.undoImport).toHaveBeenCalledWith(3);
     expect(api.getPlans).toHaveBeenCalledTimes(2);
+  });
+
+  it("right after Accept it says that the plan is saved, first on the page, and once", async () => {
+    api.getPlans.mockResolvedValue({ current: PLAN, plans: [], can_import: true, undo: UNDO });
+    sayAccepted();
+    const { unmount } = render(<PlanView />);
+    const said = await screen.findByText("Your plan is saved. You can undo it here until Wed 2 Dec.");
+    expect(said.compareDocumentPosition(week()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Undo the import" })).toHaveLength(1);
+    unmount();
+    render(<PlanView />);
+    expect(await screen.findByText(/You imported this plan/)).toBeInTheDocument();
   });
 
   it("says why an undo did not work", async () => {
