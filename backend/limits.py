@@ -1,11 +1,12 @@
 """Usage limits for the coach chat (#129, #130): one place for every limit,
 price and time window.
 
-Goal: the app never spends more than the Anthropic Console's hard limit
-(10 USD a month), however many users there are. The app stops earlier, at
-GLOBAL_BUDGET_USD_PER_MONTH, and fails gracefully. A turn can make up to
-chat.MAX_STEPS model calls after the check passes, so the budget sits below
-the Console limit on purpose.
+Goal: the app never spends more than the Anthropic Console's hard limit,
+however many users there are. That limit is 50 USD a month (28 December 2026),
+and goes to 90. The app must stop earlier, at GLOBAL_BUDGET_USD_PER_MONTH, and
+fail gracefully: a turn can make up to chat.MAX_STEPS model calls after the
+check passes, and the evals use the same account. So raise the Console limit to
+90 before the app may spend 50.
 
 Checked before POST /chat calls Claude, in this order (the first hit wins,
 and Claude isn't called):
@@ -33,11 +34,11 @@ def _number(name: str, default: float) -> float:
 
 
 def global_budget_month() -> float:
-    return _number("GLOBAL_BUDGET_USD_PER_MONTH", 9)
+    return _number("GLOBAL_BUDGET_USD_PER_MONTH", 50)
 
 
 def global_budget_day() -> float:
-    return _number("GLOBAL_BUDGET_USD_PER_DAY", 1)
+    return _number("GLOBAL_BUDGET_USD_PER_DAY", 3)
 
 
 def messages_per_hour() -> int:
@@ -45,7 +46,8 @@ def messages_per_hour() -> int:
 
 
 def tokens_per_day() -> int:
-    return int(_number("CHAT_TOKENS_PER_DAY", 50000))
+    """About 20 messages: a turn counts about 14,000 (28 December 2026)."""
+    return int(_number("CHAT_TOKENS_PER_DAY", 300_000))
 
 
 def live_searches_per_day() -> int:

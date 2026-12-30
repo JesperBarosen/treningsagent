@@ -45,14 +45,14 @@ def test_defaults_and_env_overrides(monkeypatch):
     for name in ("GLOBAL_BUDGET_USD_PER_MONTH", "GLOBAL_BUDGET_USD_PER_DAY", "CHAT_MESSAGES_PER_HOUR",
                  "CHAT_TOKENS_PER_DAY", "SUPPORT_URL"):
         monkeypatch.delenv(name, raising=False)
-    assert (limits.global_budget_month(), limits.global_budget_day()) == (9, 1)
-    assert (limits.messages_per_hour(), limits.tokens_per_day()) == (30, 50000)
+    assert (limits.global_budget_month(), limits.global_budget_day()) == (50, 3)
+    assert (limits.messages_per_hour(), limits.tokens_per_day()) == (30, 300_000)
     assert limits.support_url() is None
     monkeypatch.setenv("GLOBAL_BUDGET_USD_PER_MONTH", "4.5")
     monkeypatch.setenv("CHAT_MESSAGES_PER_HOUR", "10")
     monkeypatch.setenv("CHAT_TOKENS_PER_DAY", "oops")  # a typo falls back to the default
     assert limits.global_budget_month() == 4.5 and limits.messages_per_hour() == 10
-    assert limits.tokens_per_day() == 50000
+    assert limits.tokens_per_day() == 300_000
 
 
 def test_cost_uses_per_model_prices_and_cache_multipliers():
@@ -136,8 +136,8 @@ def test_under_budget_passes_and_counts_the_message(store):
 
 def test_at_the_daily_global_budget(store, monkeypatch):
     monkeypatch.delenv("GLOBAL_BUDGET_USD_PER_DAY", raising=False)
-    store.other_users_calls = [call(NOON - timedelta(hours=2), output_tokens=usd(0.6)),
-                               call(NOON - timedelta(hours=1), output_tokens=usd(0.4))]
+    store.other_users_calls = [call(NOON - timedelta(hours=2), output_tokens=usd(1.8)),
+                               call(NOON - timedelta(hours=1), output_tokens=usd(1.2))]
     assert hit(store) == {"status": 429, "limit": "global_day", "retry_after_minutes": 12 * 60}
     assert store.chat_requests == []  # a blocked message isn't counted
     # The day resets at Oslo midnight; yesterday's spend no longer counts for today.
@@ -146,8 +146,8 @@ def test_at_the_daily_global_budget(store, monkeypatch):
 
 def test_at_the_monthly_global_budget_with_and_without_a_support_link(store, monkeypatch):
     monkeypatch.delenv("SUPPORT_URL", raising=False)
-    # 9 USD over the month, spread over days so no day reaches 1 USD.
-    store.other_users_calls = [call(NOON - timedelta(days=d, hours=1), output_tokens=usd(0.6))
+    # 52.5 USD over the month, all before today.
+    store.other_users_calls = [call(NOON - timedelta(days=d, hours=1), output_tokens=usd(3.5))
                                for d in range(1, 16)]
     assert hit(store) == {"status": 429, "limit": "global_month"}
     monkeypatch.setenv("SUPPORT_URL", "https://example.com/support")
@@ -157,14 +157,14 @@ def test_at_the_monthly_global_budget_with_and_without_a_support_link(store, mon
 
 
 def test_the_month_is_checked_before_the_day(store):
-    store.other_users_calls = [call(NOON - timedelta(hours=1), output_tokens=usd(9.5))]
+    store.other_users_calls = [call(NOON - timedelta(hours=1), output_tokens=usd(50.5))]
     assert hit(store)["limit"] == "global_month"
 
 
 def test_the_budget_counts_every_user_and_cache_tokens(store):
     """My own calls count too, and cache writes are billed at 1.25x."""
-    store.model_calls = [call(NOON - timedelta(hours=1), input_tokens=4_000_000)]          # 0.40 USD
-    store.other_users_calls = [call(NOON - timedelta(hours=1), cache_creation_input_tokens=5_600_000)]  # 0.70
+    store.model_calls = [call(NOON - timedelta(hours=1), input_tokens=12_000_000)]          # 1.20 USD
+    store.other_users_calls = [call(NOON - timedelta(hours=1), cache_creation_input_tokens=16_800_000)]  # 2.10
     assert hit(store)["limit"] == "global_day"
 
 
@@ -194,7 +194,7 @@ def test_at_the_daily_token_limit_and_the_next_day(store, monkeypatch):
 
 def test_global_limits_win_over_per_user_ones(store, monkeypatch):
     monkeypatch.setenv("CHAT_MESSAGES_PER_HOUR", "0")
-    store.other_users_calls = [call(NOON - timedelta(hours=1), output_tokens=usd(1.2))]
+    store.other_users_calls = [call(NOON - timedelta(hours=1), output_tokens=usd(3.2))]
     assert hit(store)["limit"] == "global_day"
 
 
@@ -211,7 +211,7 @@ def chat_app(store):
 
 def test_a_blocked_chat_never_calls_claude_and_logging_by_hand_still_works(chat_app, store):
     http, fake = chat_app
-    store.other_users_calls = [call(datetime.now(timezone.utc) - timedelta(minutes=5), output_tokens=usd(9.5))]
+    store.other_users_calls = [call(datetime.now(timezone.utc) - timedelta(minutes=5), output_tokens=usd(50.5))]
     res = http.post("/chat", json={"message": "Hello"})
     assert res.status_code == 429 and res.json()["limit"] == "global_month"
     assert fake.requests == []

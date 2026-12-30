@@ -47,9 +47,11 @@ shared secret, and runs queries as that user.
 Closed beta and usage limits (`backend/limits.py`, #129, #130): only emails in
 `public.beta_invites` may use the API (add one with `insert into
 public.beta_invites (email) values ('name@example.com');` in the SQL editor).
-Before `/chat` calls Claude it checks the global budget for all users (9 USD a
-month, 1 USD a day, priced from `model_calls`) and each user's limits (30
-messages an hour, 50,000 tokens a day). Days and months are in Europe/Oslo.
+Before `/chat` calls Claude it checks the global budget for all users (50 USD a
+month, 3 USD a day, priced from `model_calls`) and each user's limits (30
+messages an hour, 300,000 tokens a day, about 20 messages). Days and months are
+in Europe/Oslo. The Anthropic Console has its own monthly limit (50 USD on
+28 December 2026, 90 soon). Keep it higher than the app's.
 Logging by hand always works. The env vars are in `.env.example`.
 
 In the Supabase dashboard:
@@ -66,8 +68,37 @@ In the Supabase dashboard:
   works in any browser.
 - **Project Settings > JWT Keys**: the current key must be asymmetric (ECC or RSA),
   not the legacy shared secret.
-- Add people under **Authentication > Users > Add user > Create new user**
-  (tick *Auto Confirm User*).
+
+### Let a friend in
+
+Supabase's own email reaches only the members of your Supabase team, so a friend
+never gets a link or a "forgot password" email. You give out the passwords.
+
+Write the email in lower case in every step: the invite list and Supabase keep it that way.
+
+1. In the SQL editor: `insert into public.beta_invites (email) values ('name@example.com');`
+2. **Authentication > Users > Add user > Create new user**: the same email, a first
+   password that you make up, and *Auto Confirm User* on.
+3. Give the friend the address of the website and the password, in a message or in person.
+4. The friend signs in, and sets a password of their own under **You > Account**.
+
+A friend who forgot the password asks you. Delete no account for it: in the SQL editor, run
+`update auth.users set encrypted_password = extensions.crypt('<new password>', extensions.gen_salt('bf')) where email = 'name@example.com';`
+(one row must change; write a `'` in the password twice) and give them the new one. They set
+their own again under Account.
+
+Your own email link still works, at `/sign-in?link`.
+
+### Delete a friend and their data
+
+The app has no button for this, so a friend asks you. It can't be undone.
+
+1. In the SQL editor: `delete from public.beta_invites where email = 'name@example.com';`
+   One row must go. This closes the API for them at once.
+2. **Authentication > Users**: find the email, then **Delete user**. Every table points at
+   that user with `on delete cascade`, so sessions, plans, chats, notes and feedback go too.
+3. Supabase keeps its backups for some days, by the plan you have. Anthropic and Sentry
+   delete what they hold after their own periods.
 
 `db.TEST_USER_ID` is only for tests and the dev scripts (`seed.py`,
 `agent.py`), which create it in `auth.users` as a bare user that can't sign in.

@@ -312,6 +312,10 @@ are in the component's own comment.
 - **Plan rules** (`rules-view.tsx`): each rule has its number at the left and the
   server's own words beside it. The number is read from those words, so it can't say
   something else; a rule without one shows only the words.
+- **Before the first message** (`data-step.tsx`): Coach is its own step once: what
+  happens with what the user writes, in short sentences. No message box, one button
+  ("I understand") held in view at the bottom, and a link to the whole text
+  (`/privacy`). The words are in `app/privacy/words.ts`.
 - **The intro** (`intro.tsx`): three steps over Today, once on a device, for someone who
   has logged nothing. Skip and Escape end it too. It waits until everything has
   loaded, so it never flashes and never covers an error, and it says only what the
@@ -340,9 +344,11 @@ are in the component's own comment.
   row a paper, which opens the same sheet as the chip in the text.
 - **A page for someone who is not in the app** (`entry-page.tsx`): sign-in and closed
   beta. The logo, one sentence, and what to do at the bottom, near the thumb.
-  Sign-in opens on the password. The link by email has two ways in, "Use an email
-  link" and "Forgot password", because the app has no other reset. "Try the demo"
-  (`demo/try-demo.tsx`) is the main button only where nothing else leads on.
+  Sign-in has email and password only, and says to ask the person who invited you
+  for a new password: a friend gets no email from Supabase. The maintainer's link by
+  email is at `/sign-in?link`, and no page leads to it. "Privacy" and "Try the demo"
+  (`demo/try-demo.tsx`) share the bottom row; "Try the demo" is the main button only
+  where nothing else leads on.
 - **Logo** (`logo.tsx`): Lap, in the text colour, thicker below 48px.
 
 ## The landing page

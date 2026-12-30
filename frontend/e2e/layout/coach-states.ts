@@ -94,6 +94,11 @@ export const COACH_STATES: Record<string, PageState[]> = {
       },
     },
     {
+      name: "the text about data before the first message",
+      before: (p) => p.addInitScript(() => localStorage.removeItem("treningsagent.dataSeen.00000000-0000-4000-8000-0000000e2e01")),
+      reach: (p) => expect(p.getByRole("button", { name: "I understand" })).toBeInViewport({ ratio: 1 }),
+    },
+    {
       name: "the question before a chat is deleted",
       before: (p) => latest(p, LONG_ANSWER),
       reach: async (p) => {

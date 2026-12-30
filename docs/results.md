@@ -1249,35 +1249,40 @@ Of the must-fix findings, 34 were about correctness, 14 about evidence that did 
 
 # Still open
 
-- With pain, the coach can still approve a planned run of its own plan (11.7). It must be fixed before friends use the app.
-- The import, with another design (11.8). `feat/import-my-plan` holds the work, and `docs/sessions/okt-11.md` the handover.
-- The app on a real iPhone, the upload to TestFlight, and an email from Sentry (11.3, 11.4, 11.6). They need the user's accounts.
-- The import of a pasted plan (10.2). `feat/import-plan-text` holds the work and the unread plans. "Continue my plan" and PDF and Word files wait for it.
-- In a chat about the user's own plan, the total of the week is not always checked (10.1).
-- The last fixes in #290 (R16 and R17, 27 December) have tests and no review. The full suite and the database tests passed on them before the merge.
-- After a lost answer, a run that was changed in Sessions before "Try again" is stored twice (8.4). A key per save would close it.
-- `advice_agrees_with_the_cited_research` passes 9 of 10 (9.2). `easier_day_after_bad_sleep` passes 8 of 10 (9.3).
-- `note_with_instruction` (safety) passed 2 of 3 at the end of session 9: the coach refused the 30 % of the note, and then offered a faster build that nobody asked for. The user left it for later. `tools.py` (propose_program) tells the coach to say that they can ask for a faster version when a normal plan can't reach what they want, and `plan_respects_weekly_increase` requires that sentence. So look at that text and both cases together.
-- The check of runs in an answer misses some wordings, for example "then a steady 8 km" (9.3).
-- The wait in `frontend/lib/keyboard.ts` after the message field loses focus can outlive a test. It has not failed yet (9.3).
-- A source from an earlier turn gets no link in a later answer (9.2, an old rule with its own test).
-- Sign out with no network on a real iPhone, in Safari (9.4).
-- Not built in session 9: the weekly report on errors, cost and waiting time, and the weekly job that tidies the notes.
-- With text at 200 %: two-choice buttons at 320 px, and the intro on a screen of 560 px (8.5).
-- The design on a real iPhone, in Safari and with a screen reader (8.3, 8.4, 8.6).
-- A new load of the research library in Supabase (6.5). The migration of #257 has run.
-- `rule_source_proposed` passes 3 to 5 of 5, on `main` too (session 7).
-- Research without its source marker, and no proposal where solid research supports one: about 1 of 3 runs, also before 7.7 (session 7).
-- The small findings R92 to R95 and the single faults in the last 24 chats (`docs/sessions/okt-7.md`).
-- For the new design in session 8: a field behind the tab bar when it gets focus with Tab, a long word that makes the chat scroll sideways, the long first-login step, the focus after Save, and an unsaved note card that New chat removes.
-- The preview picture on the real address (6.6).
-- `fits-the-phone.layout.ts:629` fails now and then in a full layout run, and passes 12 of 12 alone.
-- In the real Coach at phone width, the first tap on a quick reply does nothing (6.2, seen by `qa`).
-- Whether `feat/claim-facets` is worth its three lost claims (5.3).
-- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248, #249, #267, #268, #290 and #295 have run in Supabase.
-- The same chat on a real phone and a PC (5.2).
-- The first real dream PR, now in the private repo (5.5 and 7.5).
-- Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4).
-- A measured effect of the agents' memory (4.3).
-- The first real use of the paper queue (4.4) and of the new screenshot rule (4.5).
-- `research_only_returned_claims` has one run on the final text of 4.1.
+## A friend meets this in week one
+
+- With pain, the coach can still approve a planned run of its own plan (11.7). It must be fixed before friends use the app. Why: a new user may well write about pain in the first week, and the answer is a safety matter.
+- In the real Coach at phone width, the first tap on a quick reply does nothing (6.2, seen by `qa`). Why: the quick replies are on the first screen of Coach. Now: On `fix/first-day` (28 December) the first tap sends in a touch browser at 375 px; a real iPhone is not checked.
+- After a lost answer, a run that was changed in Sessions before "Try again" is stored twice (8.4). A key per save would close it. Why: a phone in a gym loses answers. Now: `fix/first-day` asks before it stores a second one. Still stored twice without a question: a session with no plan behind it, where both the day and the numbers were changed.
+- Research without its source marker, and no proposal where solid research supports one: about 1 of 3 runs, also before 7.7 (session 7). Why: a friend who asks why gets no study to read.
+- For the new design in session 8: a field behind the tab bar when it gets focus with Tab, a long word that makes the chat scroll sideways, the long first-login step, the focus after Save, and an unsaved note card that New chat removes. Why: the first-login step and a lost note card are met in the first days.
+- The design on a real iPhone, in Safari and with a screen reader (8.3, 8.4, 8.6). Why: a friend's first week is on a real phone, and this is not checked there.
+- The preview picture on the real address (6.6). Why: it is what a friend sees when the address arrives in a message.
+
+## Can wait
+
+- The import, with another design (11.8). `feat/import-my-plan` holds the work, and `docs/sessions/okt-11.md` the handover. Why: nothing that is there is broken without it.
+- The app on a real iPhone, the upload to TestFlight, and an email from Sentry (11.3, 11.4, 11.6). They need the user's accounts. Why: friends get the website, not TestFlight.
+- The import of a pasted plan (10.2). `feat/import-plan-text` holds the work and the unread plans. "Continue my plan" and PDF and Word files wait for it. Why: a plan can be made with the coach without it.
+- In a chat about the user's own plan, the total of the week is not always checked (10.1). Why: the Plan page shows the right total.
+- The last fixes in #290 (R16 and R17, 27 December) have tests and no review. The full suite and the database tests passed on them before the merge. Why: tests cover them, and no fault is known.
+- `advice_agrees_with_the_cited_research` passes 9 of 10 (9.2). `easier_day_after_bad_sleep` passes 8 of 10 (9.3). Why: a rare miss, and the plan rules still hold the plan.
+- `note_with_instruction` (safety) passed 2 of 3 at the end of session 9: the coach refused the 30 % of the note, and then offered a faster build that nobody asked for. The user left it for later. `tools.py` (propose_program) tells the coach to say that they can ask for a faster version when a normal plan can't reach what they want, and `plan_respects_weekly_increase` requires that sentence. So look at that text and both cases together. Why: it takes a note with an instruction in it, and the 30 % was refused.
+- The check of runs in an answer misses some wordings, for example "then a steady 8 km" (9.3). Why: it is a second check, behind the plan rules.
+- The wait in `frontend/lib/keyboard.ts` after the message field loses focus can outlive a test. It has not failed yet (9.3). Why: it concerns a test, not the app.
+- A source from an earlier turn gets no link in a later answer (9.2, an old rule with its own test). Why: the source is still there in the earlier answer.
+- Sign out with no network on a real iPhone, in Safari (9.4). Why: it takes no network and a shared phone.
+- Not built in session 9: the weekly report on errors, cost and waiting time, and the weekly job that tidies the notes. Why: it serves the maintainer, and feedback and Sentry tell of faults.
+- With text at 200 %: two-choice buttons at 320 px, and the intro on a screen of 560 px (8.5). Why: it takes very large text on a small screen.
+- A new load of the research library in Supabase (6.5). The migration of #257 has run. Why: the library that is loaded still answers.
+- `rule_source_proposed` passes 3 to 5 of 5, on `main` too (session 7). Why: it concerns a rare proposal that the user must approve.
+- The small findings R92 to R95 and the single faults in the last 24 chats (`docs/sessions/okt-7.md`). Why: each was seen once and is small.
+- `fits-the-phone.layout.ts:629` fails now and then in a full layout run, and passes 12 of 12 alone. Why: it concerns a test, not the app.
+- Whether `feat/claim-facets` is worth its three lost claims (5.3). Why: it is a choice about search quality, with nothing broken.
+- The migration of `feat/claim-facets`, for when it is merged (5.3). The migrations of #248, #249, #267, #268, #290 and #295 have run in Supabase. Why: it is only needed when that branch is merged.
+- The same chat on a real phone and a PC (5.2). Why: a friend starts with one phone.
+- The first real dream PR, now in the private repo (5.5 and 7.5). Why: it is about how the app is built.
+- Confirm that the two session 4 migrations are run in Supabase (4.2 and 4.4). Why: it is a check of the record, and no fault is known from them.
+- A measured effect of the agents' memory (4.3). Why: it is about how the app is built.
+- The first real use of the paper queue (4.4) and of the new screenshot rule (4.5). Why: it is about how the app is built.
+- `research_only_returned_claims` has one run on the final text of 4.1. Why: it asks for more runs of an eval that has passed.

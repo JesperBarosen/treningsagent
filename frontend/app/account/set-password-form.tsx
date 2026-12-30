@@ -4,15 +4,14 @@ import { useState, type FormEvent } from "react";
 import { FIELD, LABEL } from "@/components/field";
 import { Button } from "@/components/states";
 import { reportFailedSave } from "@/lib/report";
-import { IS_APP } from "@/lib/is-app";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 export const MIN_PASSWORD_LENGTH = 8;
 
 type Status = { kind: "idle" | "saving" | "saved" } | { kind: "error"; message: string };
 
-/** Sets (or changes) the signed-in user's password, so they can sign in
- *  without an email link, e.g. from the iPhone home-screen app. */
+/** Sets (or changes) the signed-in user's password. A friend gets the first one from whoever
+ *  invited them, and can choose their own here. */
 export function SetPasswordForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -36,12 +35,8 @@ export function SetPasswordForm() {
     } else if (error.code === "weak_password") {
       setStatus({ kind: "error", message: "That password is too weak. Try a longer one." });
     } else if (error.code === "reauthentication_needed") {
-      setStatus({
-        kind: "error",
-        message: IS_APP
-          ? "Set it on the website: open it in your browser, sign in with an email link, and go to Account."
-          : "Sign out, sign in again with an email link, and then set your password.",
-      });
+      // Supabase wants a fresh sign-in first. Never an email link: a friend gets no mail.
+      setStatus({ kind: "error", message: "Sign out, sign in again with your password, and then set the new one." });
     } else {
       if ((error.status ?? 0) >= 500) reportFailedSave("password", error);
       setStatus({ kind: "error", message: "Couldn't save the password. Try again." });

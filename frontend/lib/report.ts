@@ -26,7 +26,7 @@ let known = new WeakSet<object>();
 /** The words that our own addresses are made of. Anything else in one is an id. */
 const WORDS = new Set(
   ("account auth break changes chat chats claims closed-beta coach colours confirm conversations dashboard demo end events exercises feedback goals gyms health latest leave link " +
-    "log not-here notes pause plan planned-sessions plans profile progression proposal research review rule-proposals rules session sessions sign-in starters suggestions templates training-load welcome you").split(" "),
+    "log not-here notes pause plan planned-sessions plans privacy profile progression proposal research review rule-proposals rules session sessions sign-in starters suggestions templates training-load welcome you").split(" "),
 );
 
 /** "/plans/12/changes" is "/plans/[id]/changes". */
