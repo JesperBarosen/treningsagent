@@ -59,6 +59,8 @@ _WHAT_FITS = re.compile(r"\b(?:allows?|limit|room|fits|the most|grense\w*|plass)
 _ONE_OF_THE_DAYS = re.compile(r"\b(?:(?:are|work|er|passer) (?:both )?(?:better |good |fine |best |bedre |fine )?for (?:a|an|one|en|én))\b", re.I)  # "Monday and Tuesday are better for a shorter run"
 _LATER_DAY = re.compile(r"\b(?:skip (?:it|that) and|(?:wait|hold off) (?:until|for|till)|vent til)\b", re.I)  # the same run on a later day
 _WAYS = re.compile(r"\b(?:two|three|2|3|to|tre) (?:\w+ )?(?:ways?|options?|choices|alternatives|måter|valg|alternativ\w*)\b[^.!?\n]*:\s*$", re.I)
+# "Hills on Tuesday, then an easy 10 km on [Wednesday]": the length belongs to the day after it. Not "Tuesday 6 km and on [Thursday] 8 km".
+_OF_NEXT_DAY = re.compile(rf"(?<![\d.,])(?:{_NUMBER} ?(?:-|–|to|til) ?)?{_NUMBER}[ -]?(?:km|min(?:utes?|utter)?)\b(?: \([^)]*\)| (?!(?:and|og|then|but|men|on|på)\b)[\w-]+){{0,5}} (?:on|på) (?:next |neste )?$", re.I)
 _NEAR_DAY = re.compile(r"\b(?:today|tonight|tomorrow|i dag|i kveld|i morgen|this \w+day|denne \w+dagen|\d{4}-\d\d-\d\d)\b", re.I)
 _REST_OR = re.compile(r"\b(?:rest|hvile?),? (?:or|eller)\b", re.I)  # "Today and tomorrow: rest, or at most 4 km"
 _BEFORE_RACE = re.compile(r",? \b(?:before|until|ahead of|før) (?:the|your) race\b(?! ?[,(]? ?(?:of |is )?\d)", re.I)  # "the last long one before the race" is no race
@@ -309,6 +311,14 @@ def suggested(reply: str, today: date, pace: float | None = None, usual: float |
                 first_km = _KM.search(sentence)
                 before = bool(first_km and first_km.start() < days[0][0].start())  # "6 km on Monday and 8 km on Friday"
                 edges = [0, *(m.end() for m, _ in days)] if before else [*(m.start() for m, _ in days), len(sentence)]
+                for n in range(1, len(days)) if not before else ():
+                    if own := _OF_NEXT_DAY.search(sentence[:edges[n]], days[n - 1][0].end()):
+                        edges[n] = own.start()
+                        m, day = days[n]
+                        # The Wednesday after that Tuesday, also when the answer names today's Wednesday with its date.
+                        if day and days[n - 1][1] and day < days[n - 1][1] and day + timedelta(days=7) < today + timedelta(days=AHEAD) and not (
+                                _NEAR_DAY.search(m[0]) or any(d.match(sentence[m.end():]) for d in (_DATE, _DATE_US, _DATE_ISO))):
+                            days[n] = (m, day + timedelta(days=7))
                 parts = [(day, sentence[a:b]) for (_, day), a, b in zip(days, edges, edges[1:])]
                 for n in range(len(parts) - 2, -1, -1) if not before else ():  # "Monday and Thursday at 5 km, then Saturday at 6 km"
                     if re.fullmatch(r"\s*(?:and|og|,|&)\s*", sentence[days[n][0].end():days[n + 1][0].start()]):

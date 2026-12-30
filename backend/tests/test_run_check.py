@@ -572,3 +572,41 @@ def test_the_users_own_imported_plan_is_not_counted_as_a_week_of_advice():
         m.setattr(plans, "run_room", lambda *a, **k: {**room, "week": None, "planned": True})
         assert run_check.too_many("Your week has three runs of 7 km.", store, WEDNESDAY) is None
         assert run_check.one_too_many("Add an extra run of 5 km.", store, WEDNESDAY) is None
+
+
+# --- The km that stand before the second day, "hills on Tuesday, then 10 km on Wednesday" ------------------------
+
+TWO_DAYS = ["Hill repeats on Tuesday, then an easy 10 km on Wednesday.", "Do your hill repeats on Tuesday and run 10 km on Wednesday.",
+            "Yes. Run the hills on Tuesday and a hilly 10 km on Wednesday.", "Bakkedrag på tirsdag, og 10 km rolig på onsdag."]
+
+
+@pytest.mark.parametrize("today", [WEDNESDAY, WEDNESDAY + timedelta(days=2)])
+@pytest.mark.parametrize("reply", TWO_DAYS)
+def test_the_km_before_the_second_day_belong_to_that_day(reply, today):
+    store = with_runs(OLD_SHOES, today)
+    [long] = run_check.too_long(reply, store, today)
+    assert (long["day"], long["km"], long["most"]) == (date(2027, 1, 6), 10, 8)
+    assert run_check.note(reply, store, today) and run_check.line(reply, store, today)
+    assert run_check.note(reply.replace("10 km", "7 km"), store, today) is None  # a run that fits
+
+
+@pytest.mark.parametrize("reply, runs", [
+    ("Tuesday 6 km and Thursday 8 km.", [(29, 6), (31, 8)]), ("6 km on Monday and 8 km on Friday.", [(28, 6), (1, 8)]),
+    ("On Tuesday run 6 km and on Thursday 8 km.", [(29, 6), (31, 8)]), ("On Tuesday run 6 km, on Thursday rest.", [(29, 6)]),
+    ("Tirsdag 6 km og på torsdag 8 km.", [(29, 6), (31, 8)]),
+    ("Tuesday 6 km on grass and Thursday 8 km.", [(29, 6), (31, 8)]), ("Rest on Monday and run 8 km on Tuesday.", [(29, 8)]),
+    ("Tuesday 6 km and an easy 8 km on Thursday.", [(29, 6), (31, 8)]),
+    ("Hills on Tuesday, 5 km easy on Wednesday and 8 km (46 min) on Friday.", [(30, 5), (1, 8)]),
+    ("Hill repeats on Tuesday and an easy run of 30 minutes on Thursday.", [(31, 5)]),
+    ("Climb on Tuesday and do 45 minutes of strength on Thursday.", [])])
+def test_each_day_keeps_its_own_km(reply, runs):
+    assert [(s["day"].day, round(s["km"], 1)) for s in run_check.suggested(reply, SATURDAY, 6)] == runs
+
+
+def test_the_second_day_comes_after_the_first_when_the_answer_names_two_wednesdays():
+    said = ("- **Today, Wednesday 30 Dec:** a run today can be 4 km at most.\n- **Tuesday 5 Jan, hill repeats:** about 6 km.\n"
+            "- **Wednesday 6 Jan:** 7.5 km at most, easy.\n\n1. Keep the hill repeats on Tuesday and run {} km on Wednesday.")
+    store = with_runs(OLD_SHOES, WEDNESDAY)
+    assert run_check.note(said.format(7.5), store, WEDNESDAY) is None
+    [long] = run_check.too_long(said.format(10), store, WEDNESDAY)
+    assert (long["day"], long["most"]) == (date(2027, 1, 6), 8)
