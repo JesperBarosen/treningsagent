@@ -28,6 +28,7 @@ const { PlanView } = await import("@/app/plan/plan-view");
 const { ProposalPreview } = await import("@/app/plan/proposal/proposal-preview");
 const { BreakView } = await import("@/app/you/break/break-view");
 const { handProposalToPreview } = await import("@/lib/plan-preview");
+const { PAIN_LINE } = await import("@/components/pain-line");
 
 const TODAY = "2026-12-24";
 const planned = (p: Partial<PlannedSession>): PlannedSession => ({
@@ -87,6 +88,7 @@ function readable(): string[] {
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement!;
     if (el.closest("[data-sensitive], .sr-only, script, style")) continue;
+    if (n.textContent === PAIN_LINE) continue; // the same for everyone: its number is the ambulance
     // The countdown to the goal's date is the calendar too.
     if (el.closest('[data-big-number="hero"]')?.textContent?.includes("to your goal")) continue;
     // The number of a day or of a week under its bar.

@@ -127,6 +127,10 @@ Design: `docs/research-library.md`.
 
 `backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (50 USD a month, 3 USD a day), 300,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. A call with `model_calls.purpose` = `limits.PLAN_READING` (reading a pasted plan) counts in the global budget and not in the user's tokens of the day. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it must fit in Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`): the loop ends itself by 285 s (The agent loop, above). A normal turn takes a few seconds (`docs/deploy.md`).
 
+## The line about pain
+
+One fixed line says not to just follow the plan with pain or illness, to call 113 with chest pain, fainting or trouble breathing, and to see a doctor if it passed (`frontend/components/pain-line.tsx`). It is always above the message field in Coach, and on Today and Plan when the day or the week has a run. Code can't understand every sentence about pain, so no code decides if it shows, and nothing removes it. It needs no network and no answer from the server.
+
 ## What the device keeps
 
 The app shows what it showed last, at once, and new numbers replace it when they come. Only while the app is open: there is no service worker, so a cold start needs a network.

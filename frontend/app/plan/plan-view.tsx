@@ -6,6 +6,7 @@ import { sheetBehind } from "@/components/bottom-sheet";
 import { PlanIcon } from "@/components/icons";
 import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
+import { PainLine } from "@/components/pain-line";
 import { PlannedSheet } from "@/components/planned-sheet";
 import { SavedNote } from "@/components/saved-note";
 import { Button, ButtonLink, EmptyState, ErrorState, Skeleton } from "@/components/states";
@@ -167,6 +168,7 @@ export function PlanView() {
       />
       <SavedNote age={age} />
       <WeekLead weeks={weeks} shown={shown} current={current} onShow={setWeek} />
+      <PainLine sessions={plan.sessions.filter((s) => s.week === shown)} />
       {onBreak && (
         <LineSection label="Break" side>
           <p>You are on a break, so your plan waits.</p>
