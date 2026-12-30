@@ -411,7 +411,7 @@ def test_runs_in_the_lines_of_a_list_are_added_up(reply, km):
 
 def test_the_context_gives_the_length_for_two_and_for_three_runs():
     text = plans.run_room_context(with_runs(OLD_EXAM, WEDNESDAY), WEDNESDAY)
-    assert "at most 15.4 km, so 2 runs of at most 7.7 km. With a third run" in text and "all 3 are at most 5.1 km" in text
+    assert "at most 15.4 km. That holds 2 runs of up to 7.7 km each, or 3 runs of up to 5.1 km each." in text
 
 
 def test_a_run_on_one_of_two_days_must_fit_on_top_of_the_week():
