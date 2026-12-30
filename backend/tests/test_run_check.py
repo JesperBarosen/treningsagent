@@ -398,6 +398,9 @@ def test_the_context_gives_the_number_for_the_day_after_a_hard_run():
 @pytest.mark.parametrize("reply, km", [
     ("For example:\n- One usual run of about 8 km (46 min) at an easy effort.\n- Two easy runs of about 3 to 4 km each.", 16),
     ("- **Example:** three runs of about 5 km each, or two of 5 km and one of 5 to 6 km, with a rest day between them.", 16),
+    ("- **Two easy runs of about 7 km** (roughly 40 minutes each), with a rest day between them.\n"
+     "- **A third day of short, easy training**, such as a 20 to 30 minute walk or easy cycling, or one shorter run of about 5 km.", 19),
+    ("- Two easy runs of about 7 km.\n- A third day of easy training, such as a walk or yoga.", None),
     ("Two ways:\n- Two runs of 7 km.\n- Three runs of 5 km.", None), ("- One run of 8 km.\n- Two runs of 3 km each.", None),
     ("- One run of 8 km.\n- Or two runs of 7 km each.", None)])
 def test_runs_in_the_lines_of_a_list_are_added_up(reply, km):
@@ -408,7 +411,7 @@ def test_runs_in_the_lines_of_a_list_are_added_up(reply, km):
 
 def test_the_context_gives_the_length_for_two_and_for_three_runs():
     text = plans.run_room_context(with_runs(OLD_EXAM, WEDNESDAY), WEDNESDAY)
-    assert "at most 15.4 km, so 2 runs of at most 7.7 km, or 3 of at most 5.1 km" in text
+    assert "at most 15.4 km, so 2 runs of at most 7.7 km. With a third run" in text and "all 3 are at most 5.1 km" in text
 
 
 def test_a_run_on_one_of_two_days_must_fit_on_top_of_the_week():

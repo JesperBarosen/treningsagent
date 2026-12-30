@@ -330,6 +330,7 @@ def too_long(reply: str, store, today: date, drafted: bool = False) -> list[dict
     return list(out.values())
 
 
+_THIRD = re.compile(r"\b(?:third|fourth|extra|optional|additional|tredje|fjerde|ekstra|valgfri\w*) (?:\w+ ){0,2}?(?:day|run|session|dag|tur|økt|løpetur)\b", re.I)
 # "Two of 5 km and one of 5 to 6 km", after a sentence that is about runs.
 _RUNS_SHORT = re.compile(rf"\b(?P<n>{'|'.join(_EN)}|[1-5]) (?:of|at) (?:(?:about|around|up to|roughly) )?(?P<km>{_NUMBER})(?: ?(?:-|–|to) ?(?P<to>{_NUMBER}))? ?km", re.I)
 
@@ -349,13 +350,20 @@ def too_many(reply: str, store, today: date) -> dict | None:
     room = None
     texts = [(s, _counted(s)) for s in re.split(r"(?<=[.!?;:])\s+|\n+|,? \b(?:or|eller)\b ", plain)]
     for block in re.findall(r"(?:^[ \t]*(?:[-•]|\d+[.)])[^\n]*(?:\n|$))+", plain, re.M):
-        lines = [(line, _counted(line)) for line in block.split("\n") if not _DAY.search(line) and not _OR.search(_EITHER_NUMBER.sub("", line))]
+        lines, third = [], False
+        for line in (s for s in block.split("\n") if not _DAY.search(s)):
+            if _THIRD.search(line):  # "a third day: a walk, or one shorter run of 5 km" comes on top, whatever they choose
+                runs = max((_counted(part) for part in re.split(r"\b(?:or|eller)\b", line)), key=lambda r: sum(n * km for n, km in r))
+                third = third or bool(runs)
+            else:
+                runs = [] if _OR.search(_EITHER_NUMBER.sub("", line)) else _counted(line)
+            lines.append((line, runs))
         lines = [(line, runs) for line, runs in lines if runs]
         if len(lines) > 1:
             texts.append((" ".join(line.strip() for line, _ in lines), [r for _, runs in lines for r in runs]))
             room = room or plans.run_room(store, today)
             # Two lines that each fill most of a week are two choices: "two runs of 7 km", "three runs of 5 km".
-            if room and room["week"] and max(sum(n * km for n, km in runs) for _, runs in lines) > 0.6 * room["week"]:
+            if not third and room and room["week"] and max(sum(n * km for n, km in runs) for _, runs in lines) > 0.6 * room["week"]:
                 texts.pop()
     for said, runs in texts:
         if sum(n for n, _ in runs) > 1:
