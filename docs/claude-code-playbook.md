@@ -84,6 +84,7 @@ The files live in `.claude/`:
 | `.claude/hooks/readonly-git.mjs` | Limits a read-only agent's Bash to a single `git diff`/`log`/`show`, or one inbox call |
 | `.claude/skills/open-pr/SKILL.md` | `/open-pr`. `disable-model-invocation: true`, so only the user can start it |
 | `.claude/skills/open-pr/windows-block.mjs` | Tells a file that Windows blocked from a real failure, for eval lint and pytest. Used by `pr.mjs` |
+| `.claude/skills/ship/ship.mjs` | The commands of `/ship`: reads the merge table, and shows or runs each step. Tests: `.claude/hooks/ship.test.mjs` |
 | `.claude/skills/open-pr/board.mjs` | Board ids and commands for the GitHub Project (no tokens). Has `--dry-run` |
 | `.claude/skills/open-pr/pr-facts.mjs` | Works out labels, checks and migrations from the changed files, the same way every time |
 | `.claude/skills/inbox`, `dream`, `scout`, `deep` | Agent notes, the memory review twice a week and the monthly design inspiration (see "Agent team") |
