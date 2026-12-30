@@ -120,6 +120,13 @@ describe("a plan proposal in Coach", () => {
     expect(api.createPlan).not.toHaveBeenCalled();
   });
 
+  it("says one session a week in the singular", async () => {
+    const weekly = [0, 1, 2, 3].map((w) => ({ ...PROPOSAL.plan.sessions[0], date: `2026-12-${String(1 + 7 * w).padStart(2, "0")}` }));
+    api.sendChat.mockResolvedValue({ ...(await api.sendChat()), proposals: [{ ...PROPOSAL, plan: { ...PROPOSAL.plan, sessions: weekly } }] });
+    const { card } = await chatWithProposal();
+    expect(within(card).getByText("1 session a week")).toBeInTheDocument();
+  });
+
   it("stores the plan only on Accept, even with Save without asking on, and tells the coach", async () => {
     localStorage.setItem("treningsagent.chatAutoSave", "on");
     const { user, card } = await chatWithProposal();

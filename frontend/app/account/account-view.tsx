@@ -77,12 +77,12 @@ function Password() {
   }, [open]);
   return (
     <li>
-      <SettingRow label="Set password" hint="To sign in without an email link" onClick={() => setOpen((v) => !v)} open={open} />
+      <SettingRow label="Set password" hint="Choose your own" onClick={() => setOpen((v) => !v)} open={open} />
       {open && (
         <div ref={form} className="pb-4">
           <p className="mb-4 text-meta text-ink-muted">
-            Sign in with your email and a password instead of an email link. The iPhone home-screen app needs this,
-            because it can&apos;t open sign-in links.
+            Choose your own password for signing in with your email. If you forget it, ask the person who invited you for
+            a new one.
           </p>
           <SetPasswordForm />
         </div>

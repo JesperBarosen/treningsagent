@@ -5,7 +5,7 @@
 
 import { ApiError, createSession, deleteSession, getPlans, getSessions, updateSession, type PlannedSession, type Session, type SessionInput } from "./api";
 import { todayIso } from "./format";
-import { isWhole, liveOwner, loggedMinutes, saveLive, type After, type Live, type Sent } from "./live-session";
+import { isWhole, liveOwner, loggedMinutes, saveLive, type After, type Live, type Sent, type Stored } from "./live-session";
 import { plannedAsSession } from "./plans";
 
 /** The distance field: what is typed, or the planned one after a whole run. With
@@ -60,8 +60,6 @@ export function forLogForm(l: Live): PlannedSession {
 }
 
 const near = (a?: number | null, b?: number | null) => Math.abs((a ?? 0) - (b ?? 0)) < 0.005;
-type Stored = Pick<Session, "id" | "date" | "duration_min" | "effort" | "distance_km">;
-
 const sameRun = (a: Sent, b: Omit<Stored, "id">) => a.date === b.date && a.duration_min === b.duration_min;
 const same = (a: Sent, b: Omit<Stored, "id">) => sameRun(a, b) && a.effort === b.effort && near(a.distance_km, b.distance_km);
 
@@ -73,19 +71,21 @@ function sentBefore(l: Live, input: SessionInput): Sent[] {
   return sent ? [{ date: input.date, duration_min: input.duration_min }] : [];
 }
 
+type There = { there?: { session: Stored; planned?: PlannedSession }; taken?: PlannedSession };
+
 /** After a failure nobody knows if the server has it: its answer may be what was
- *  lost. So look for what was sent, not for what the user says now. "taken":
- *  another session counts for the planned one. */
-async function alreadyThere(input: SessionInput, sent: Sent[]): Promise<{ session: Stored; planned?: PlannedSession } | "taken" | null> {
-  let taken = false;
+ *  lost. So look for what was sent, not for what the user says now. `taken`:
+ *  the planned session, when another session counts for it. */
+async function alreadyThere(input: SessionInput, sent: Sent[]): Promise<There> {
+  let taken: PlannedSession | undefined;
   if (input.planned_id != null) {
     try {
       const { current } = await getPlans();
       const p = current?.sessions.find((s) => s.id === input.planned_id);
       const done = p?.done;
       // By its day and minutes: the rest may have been changed in Sessions since.
-      if (p?.session_id && done && sent.some((s) => sameRun(s, done))) return { session: { ...done, id: p.session_id }, planned: p };
-      taken = Boolean(p?.session_id);
+      if (p?.session_id && done && sent.some((s) => sameRun(s, done))) return { there: { session: { ...done, id: p.session_id }, planned: p } };
+      if (p?.session_id) taken = p;
     } catch {
       // The save itself says what is wrong, and the server refuses a second one for the same plan.
     }
@@ -94,23 +94,63 @@ async function alreadyThere(input: SessionInput, sent: Sent[]): Promise<{ sessio
   const loose = sent.filter((s) => s.effort !== undefined && s.planned_id == null);
   if (loose.length) {
     const session = (await getSessions(56)).find((s) => s.sport === input.sport && loose.some((x) => same(x, s)));
-    if (session) return { session };
+    if (session) return { there: { session } };
   }
-  return taken ? "taken" : null;
+  return { taken };
 }
 
-/** One session on the server, with what the user says now. `remember` keeps what
- *  is about to be sent, before it is. */
-async function send(input: SessionInput, sent: Sent[], remember: (s: SessionInput) => void): Promise<Session> {
-  const create = (s: SessionInput) => {
-    remember(s);
-    return createSession(s);
+/** A session that may be the run, changed in Sessions since it was sent: the one that counts for
+ *  the planned one, else one of its sport on that day, else one with the same numbers on another. */
+function lookalike(input: SessionInput, sent: Sent[], log: Session[], planned: PlannedSession | undefined, not: number[]): Stored | undefined {
+  const open = log.filter((s) => !not.includes(s.id));
+  const forPlan = planned?.session_id;
+  if (forPlan && !not.includes(forPlan)) {
+    const found = open.find((s) => s.id === forPlan) ?? (planned.done ? { ...planned.done, id: forPlan } : undefined);
+    if (found) return found;
+  }
+  const ofSport = open.filter((s) => s.sport === input.sport);
+  return (
+    ofSport.find((s) => s.date === input.date) ??
+    ofSport.find((s) => sent.some((x) => x.duration_min === s.duration_min && x.effort === s.effort && near(x.distance_km, s.distance_km)))
+  );
+}
+
+/** What the user answered to "Is this the same run?". */
+export type Answer = "same" | "other";
+
+/** One session on the server, with what the user says now, or `ask`: one that may be it. `remember`
+ *  keeps what is about to be sent, before it is. */
+async function send(input: SessionInput, sent: Sent[], after: After, answer: Answer | undefined, remember: (s: SessionInput) => () => void): Promise<Session | { ask: Stored }> {
+  const create = async (s: SessionInput): Promise<Session> => {
+    const forget = remember(s);
+    try {
+      return await createSession(s);
+    } catch (e) {
+      // A clear no: the server does not have it. (408 is a lost answer.)
+      const status = e instanceof ApiError ? (e.status ?? 0) : 0;
+      if (status < 400 || status >= 500 || status === 408) throw e;
+      forget();
+      // The planned session is gone, and the run is still a run.
+      if (status === 404 && s.planned_id != null) return create({ ...s, planned_id: undefined });
+      throw e;
+    }
   };
   const loose = { ...input };
   delete loose.planned_id;
-  const there = sent.length ? await alreadyThere(input, sent) : null;
-  if (!there) return create(input);
-  if (there === "taken") return create(loose);
+  if (!sent.length) return create(input);
+  const { there, taken } = await alreadyThere(input, sent);
+  if (!there) {
+    // Nothing is there as it was sent. Never a second one without a word from the user.
+    const log = await getSessions(56);
+    if (answer === "same") {
+      const kept = log.find((s) => s.id === after.twin?.id);
+      if (kept) return taken?.session_id === kept.id ? { ...kept, plan_link: { linked: taken, auto: false } } : kept;
+    }
+    // A "no" is about one session: another may still be it.
+    const ask = lookalike(input, sent, log, taken, after.notSame ?? []);
+    if (ask) return { ask };
+    return create(taken ? loose : input);
+  }
 
   // It is there, and may have been changed in Sessions since. Only what the user
   // changed here after it was sent is new; the rest stays as the server has it.
@@ -168,25 +208,37 @@ export function subscribeSave(f: () => void): () => void {
 /** The summary was left. */
 export const forgetSaved = () => set({ ...state, saved: null });
 
-/** Sends the finished session, once. The result is in `saveState`; an error is kept with the session. */
-export async function saveFinished(l: Live, onSaved?: () => void): Promise<void> {
+/** Sends the finished session, once. The result is in `saveState`; an error, and a question about a
+ *  session that may be the same, are kept with the session. */
+export async function saveFinished(l: Live, onSaved?: () => void, answer?: Answer): Promise<void> {
   const input = sessionInput(l);
   if (!input || state.saving) return;
   set({ saving: true, saved: null });
   // Whoever is signed in when the answer comes, the run stays with its owner.
   const owner = liveOwner();
   let sent = sentBefore(l, input);
-  let kept: Live = { ...l, after: { ...l.after, sent, error: undefined } };
+  const { twin } = l.after ?? {};
+  // "No" is kept: a lost answer must not bring the same question back.
+  const notSame = answer === "other" && twin ? [...(l.after?.notSame ?? []), twin.id] : l.after?.notSame;
+  let kept: Live = { ...l, after: { ...l.after, sent, error: undefined, ...(notSame ? { notSame } : {}) } };
   const keep = (after: After) => {
     kept = { ...kept, after: { ...kept.after, ...after } };
     saveLive(kept, owner);
   };
   keep({});
   try {
-    const saved = await send(input, sent, (s) => {
+    const saved = await send(input, sent, kept.after!, answer, (s) => {
+      const before = sent;
       if (!sent.some((x) => JSON.stringify(x) === JSON.stringify(s))) sent = [...sent, s];
-      keep({ sent });
+      // Sending: the question has had its answer.
+      keep({ sent, twin: undefined });
+      return () => keep({ sent: (sent = before) });
     });
+    if ("ask" in saved) {
+      const { id, date, duration_min, effort, distance_km } = saved.ask;
+      keep({ twin: { id, date, duration_min, effort, distance_km } });
+      return set({ saving: false, saved: null });
+    }
     onSaved?.();
     // With no screen there to show it, the summary would come up on a later visit.
     set({ saving: false, saved: listeners.size ? saved : null });

@@ -5,7 +5,7 @@
 // localStorage, so a reload or a closed tab picks the session up again.
 
 import { localStore } from "./demo/storage";
-import type { PlannedSession, SessionInput } from "./api";
+import type { PlannedSession, Session, SessionInput } from "./api";
 import { currentUserId } from "./supabase/client";
 import { stepsFor, type Step } from "./workout";
 
@@ -36,6 +36,9 @@ export type Live = {
 /** A session as it was sent. One from an older version knows only its day and minutes. */
 export type Sent = Partial<SessionInput> & Pick<SessionInput, "date" | "duration_min">;
 
+/** A session on the server, as much of it as it takes to say which one it is. */
+export type Stored = Pick<Session, "id" | "date" | "duration_min" | "effort" | "distance_km">;
+
 export type After = {
   effort?: number;
   /** The distance as it was typed; unset while the user has not touched it. */
@@ -45,6 +48,10 @@ export type After = {
   sent?: Sent[] | true;
   /** Why the last save failed. */
   error?: string;
+  /** One that may be this run: the app asks before it stores a second one. */
+  twin?: Stored;
+  /** The ones the user has said are not this run. */
+  notSame?: number[];
 };
 
 /** One steady step: the clock counts up, and only the user ends it. */

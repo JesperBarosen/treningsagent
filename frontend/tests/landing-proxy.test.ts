@@ -129,3 +129,13 @@ it("never lets a browser keep /, which is two pages at one address", async () =>
     expect((await visit("/")).headers.get("cache-control")).toMatch(/no-store/);
   }
 });
+
+// F8: the page about data is open to everyone (Apple asks for its address).
+describe("/privacy", () => {
+  it.each(["signed out", "signed in"])("is its own page when %s", async (who) => {
+    supabase.claims = who === "signed out" ? SIGNED_OUT : SIGNED_IN;
+    const res = await visit("/privacy");
+    expect(answer(res)).toEqual({ redirect: null, shows: null });
+    expect(res.status).toBe(200);
+  });
+});

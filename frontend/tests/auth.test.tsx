@@ -26,6 +26,17 @@ beforeEach(() => {
   vi.resetAllMocks();
   auth.signOut.mockResolvedValue({ error: null });
 });
+afterEach(() => window.history.replaceState(null, "", "/"));
+
+/** The page at this address, as someone who types it in gets it. */
+const open = (address: string) => {
+  window.history.replaceState(null, "", address);
+  return render(<SignInFormFromUrl />);
+};
+
+/** F2: no screen but the owner's own link says that an email is coming. */
+const NO_EMAIL = /on its way|check your email|email you|sign-in (link|email)|email link|link by email/i;
+const saysNoEmail = () => expect(document.body.textContent).not.toMatch(NO_EMAIL);
 
 describe("SignInForm", () => {
   it("drops what the last visit handed to a page, unless its session is still here", () => {
@@ -39,8 +50,7 @@ describe("SignInForm", () => {
   });
 
   async function submit(email = "me@example.com") {
-    render(<SignInForm />);
-    await userEvent.click(screen.getByRole("button", { name: "Use an email link" }));
+    open("/sign-in?link");
     await userEvent.type(screen.getByLabelText("Email"), email);
     await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
   }
@@ -102,26 +112,30 @@ describe("SignInForm", () => {
     box.remove();
   });
 
-  it("starts with the password, and has a way to a link, to the demo, and says it is invite only", () => {
+  it("has email and password only, says whom to ask for a password, and links to the data page and the demo", () => {
     const { container } = render(<SignInForm />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Train with a coach that reads your log");
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    expect(container.querySelectorAll("input")).toHaveLength(2);
     expect(container).toHaveTextContent("invite only");
-    expect(screen.getByRole("button", { name: "Use an email link" })).toBeInTheDocument();
+    expect(container).toHaveTextContent("Forgot your password, or have none? Ask the person who invited you for a new one.");
+    expect(screen.queryByRole("button", { name: /link|forgot/i })).toBeNull();
+    expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
     expect(screen.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/demo");
+    saysNoEmail();
   });
 
-  it("answers a forgotten password with the link, says how to set a new one, and keeps the email and the focus", async () => {
-    render(<SignInForm />);
-    await userEvent.type(screen.getByLabelText("Email"), "me@example.com");
-    await userEvent.click(screen.getByRole("button", { name: "Forgot password" }));
-    const heading = screen.getByRole("heading", { name: "Sign in with a link" });
-    expect(heading.parentElement).toHaveFocus();
-    expect(heading.parentElement).toHaveTextContent("Then you can set a new password under Account.");
-    expect(screen.getByLabelText("Email")).toHaveValue("me@example.com");
+  it("keeps the owner's own link at /sign-in?link, also after a link that failed, and the way back to the password", async () => {
+    const first = open("/sign-in?link");
+    expect(screen.getByRole("heading", { name: "Sign in with a link" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Password")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Use a password" }));
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    saysNoEmail();
+    first.unmount();
+    open("/sign-in?error=link");
+    expect(screen.getByRole("alert")).toHaveTextContent("didn't work");
+    expect(screen.getByRole("button", { name: "Email me a sign-in link" })).toBeInTheDocument();
   });
 });
 
@@ -161,6 +175,18 @@ describe("SignInForm with a password", () => {
     auth.signInWithPassword.mockResolvedValue({ data: {}, error: { status: 429, message: "rate limit" } });
     await submit();
     expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts");
+  });
+
+  it.each([
+    [400, "Wrong email or password. Forgot it? Ask the person who invited you for a new password."],
+    [429, "Too many attempts. Wait a few minutes and try again."],
+    [500, "Couldn't sign in. Try again."],
+    [0, "Couldn't sign in. Try again."],
+  ])("with status %i says what to do, and that no email is coming", async (status, message) => {
+    auth.signInWithPassword.mockResolvedValue({ data: {}, error: { status, message: "x" } });
+    await submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    saysNoEmail();
   });
 });
 
@@ -202,6 +228,22 @@ describe("SetPasswordForm", () => {
     told.mockRestore();
   });
 
+  it("with an old sign-in, says to sign out and in again with the password, and not to wait for an email", async () => {
+    auth.updateUser.mockResolvedValue({ data: {}, error: { status: 400, code: "reauthentication_needed", message: "" } });
+    await fill("long enough");
+    await userEvent.click(button());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sign out, sign in again with your password, and then set the new one.");
+    saysNoEmail();
+  });
+
+  it.each(["same_password", "weak_password", "reauthentication_needed", "unexpected_failure"])("with the error %s, no email is named", async (code) => {
+    auth.updateUser.mockResolvedValue({ data: {}, error: { status: 422, code, message: "" } });
+    await fill("long enough");
+    await userEvent.click(button());
+    await screen.findByRole("alert");
+    saysNoEmail();
+  });
+
   it("explains an error from Supabase", async () => {
     auth.updateUser.mockResolvedValue({ data: {}, error: { status: 422, code: "same_password", message: "" } });
     await fill("long enough");
@@ -233,5 +275,18 @@ describe("API client", () => {
     await expect(getSessions(7)).rejects.toMatchObject({ status: 401 });
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(replace).toHaveBeenCalledWith("http://localhost:3000/sign-in");
+  });
+});
+
+describe("Account", () => {
+  it("names no email link, also with the password form open", async () => {
+    const { AccountView } = await import("@/app/account/account-view");
+    auth.getSession.mockResolvedValue({ data: { session: { user: { email: "friend@example.test" } } } });
+    render(<AccountView />);
+    saysNoEmail();
+    await userEvent.click(screen.getByRole("button", { name: /Set password/ }));
+    expect(screen.getByLabelText("New password")).toBeInTheDocument();
+    expect(document.body).toHaveTextContent("If you forget it, ask the person who invited you for a new one.");
+    saysNoEmail();
   });
 });

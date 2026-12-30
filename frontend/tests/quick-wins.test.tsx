@@ -69,8 +69,8 @@ describe("tap targets (DESIGN.md: at least 44 px)", () => {
 
   it("Sign-in, each way on", () => {
     render(<SignInForm />);
-    const ways = [...screen.getAllByRole("button"), screen.getByRole("link", { name: "Try the demo" })];
-    expect(ways.map((w) => w.textContent)).toEqual(["Use an email link", "Sign in", "Forgot password", "Try the demo"]);
+    const ways = [...screen.getAllByRole("button"), screen.getByRole("link", { name: "Privacy" }), screen.getByRole("link", { name: "Try the demo" })];
+    expect(ways.map((w) => w.textContent)).toEqual(["Sign in", "Privacy", "Try the demo"]);
     ways.forEach((w) => expect(reaches44(w)).toBe(true));
   });
 });

@@ -164,6 +164,10 @@ export const PAST_CHATS = [
 
 /** Answer every API call from the fixture (made by the backend's own tools). */
 export async function mockApi(page: Page) {
+  // The two test users have read the text about data (lib/data-step.ts); coach-states.ts takes it away.
+  await page.addInitScript(() => {
+    for (const n of ["01", "02"]) localStorage.setItem(`treningsagent.dataSeen.00000000-0000-4000-8000-0000000e2e${n}`, "1");
+  });
   await page.route(`${API}/**`, async (route) => {
     const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
     const req = route.request();

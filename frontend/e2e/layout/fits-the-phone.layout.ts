@@ -414,8 +414,8 @@ test("Sign in: no sideways scroll and 44 px controls, with a password and with a
   await expect(page.getByRole("heading", { name: "Train with a coach that reads your log" })).toBeVisible();
   await expectFits(page, "Sign in");
   await expectTapTargets(page, "Sign in");
+  await page.goto("/sign-in?link");
   await page.addStyleTag({ content: "nextjs-portal { display: none }" }); // the dev server's own badge lies over the button
-  await page.getByRole("button", { name: "Forgot password" }).click();
   await expect(page.getByRole("heading", { name: "Sign in with a link" })).toBeVisible();
   await expectFits(page, "Sign in, with a link");
   await expectTapTargets(page, "Sign in, with a link");

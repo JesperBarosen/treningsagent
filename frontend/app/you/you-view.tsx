@@ -103,6 +103,7 @@ export function YouView() {
         <SettingRow href="/account" label="Account" />
         <SettingRow href="/you/break" label={onBreak ? "Your break" : "Take a break"} value={onBreak && "On now"} />
         <SettingRow href="/you/feedback" label="Send feedback" />
+        <SettingRow href="/privacy" label="Privacy" />
       </Group>
     </div>
   );
