@@ -23,7 +23,7 @@ import psycopg
 import clock
 import limits
 import plan_reading
-from plan_pieces import split
+from plan_pieces import split, titled
 from plan_reading import NotRead
 
 log = logging.getLogger(__name__)
@@ -132,6 +132,6 @@ def read(store, client, text: str, started: float) -> dict:
 
 
 def page(answer: dict, text: str, today) -> dict:
-    pieces = split(text)
+    pieces = titled(split(text))
     return {"today": today.isoformat(), "pieces": [{k: v for k, v in asdict(p).items() if k not in ("start", "end")} for p in pieces],
             **plan_reading.settle(answer, pieces, today)}

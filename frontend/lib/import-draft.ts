@@ -11,6 +11,8 @@ export type Draft = {
   text: string;
   /** The newest reading that was asked for: only its answer is kept. */
   asked?: string;
+  /** Its answer has not come. After a reload nobody waits for it any more. */
+  open?: boolean;
   /** The last answer, and the text it was read from. */
   read?: { text: string; answer: PlanReading };
   /** The Monday that the user confirmed for the first week. */

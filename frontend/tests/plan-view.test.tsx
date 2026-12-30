@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -86,7 +86,10 @@ describe("an imported plan", () => {
     expect(question).toHaveTextContent("“Autumn base” is your plan again, paused as it was. What you logged stays.");
     expect(within(question).getByRole("button", { name: "Undo the import" })).toHaveFocus();
     expect(api.undoImport).not.toHaveBeenCalled();
-    await user.click(within(question).getByRole("button", { name: "Undo the import" }));
+    await user.click(within(question).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Undo the import" })).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: "Undo the import" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Undo the import" }));
     expect(api.undoImport).toHaveBeenCalledWith(3);
     expect(api.getPlans).toHaveBeenCalledTimes(2);
   });

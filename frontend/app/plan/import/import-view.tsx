@@ -58,6 +58,12 @@ function Import() {
   /** The text is open again after a reading. */
   const [writing, setWriting] = useState(false);
   const [open, setOpen] = useState<Open | null>(null);
+  /** How often the form was opened: each time it starts from what the row says. */
+  const [times, setTimes] = useState(0);
+  const openForm = (what: Open) => {
+    setTimes(times + 1);
+    setOpen(what);
+  };
   const [saving, setSaving] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -121,12 +127,15 @@ function Import() {
     const { id } = open.change;
     const added = edits.added.find((a) => a.id === id);
     if (added) return done(added.from.length ? `new-${added.from[0]}` : `week-${Math.floor((added.fields.at ?? 0) / 7)}`, { ...edits, added: edits.added.filter((a) => a.id !== id) });
-    done(id, { ...edits, changed: { ...edits.changed, [id]: null } });
+    const before = edits.changed[id];
+    done(id, { ...edits, changed: { ...edits.changed, [id]: null }, ...(before ? { was: { ...edits.was, [id]: before } } : {}) });
   }
 
   function putBack(id: string) {
     const changed = { ...edits.changed };
-    delete changed[id];
+    const before = edits.was?.[id];
+    if (before) changed[id] = before;
+    else delete changed[id];
     done(id, { ...edits, changed });
   }
 
@@ -159,7 +168,8 @@ function Import() {
     }
   }
 
-  const step = reading ? "reading" : !read || writing ? "text" : !page ? "start" : "check";
+  // The plan on the page is always the one in the box: not an older one when the new reading failed or was cut off.
+  const step = reading ? "reading" : !read || writing || failed || draft.text !== draft.read?.text ? "text" : !page ? "start" : "check";
   const none = read && read.weeks.length === 0;
   return (
     <>
@@ -173,6 +183,7 @@ function Import() {
           <form onSubmit={submit} className="mt-2 space-y-4">
             <p className="text-ink-muted">The app puts each session next to your own words, and you correct it. Nothing is saved until you accept.</p>
             {failed && <Failed failed={failed} />}
+            {!failed && draft.open && <p role="status">The last reading was cut off. Nothing is saved, and your text is still here. Read it again.</p>}
             <div>
               <label htmlFor="plan-text" className={LABEL}>
                 Your plan
@@ -188,7 +199,7 @@ function Import() {
                 className={`${TEXTAREA} field-sizing-content max-h-96 min-h-48`}
                 {...SENSITIVE}
               />
-              <p className={HELP}>Your text goes to Claude, an AI made by Anthropic, to be read. It does not go to the coach.</p>
+              <p className={HELP}>Your text goes to Claude, an AI made by Anthropic, to be read. The coach sees only the plan that you accept.</p>
             </div>
             <Button type="submit" className="w-full" disabled={!draft.text.trim()}>
               {draft.read ? "Read it again" : "Read my plan"}
@@ -199,7 +210,7 @@ function Import() {
                 <Button
                   variant="text"
                   onClick={() => {
-                    change({ text: draft.read!.text });
+                    change({ text: draft.read!.text, asked: undefined, open: undefined }); // an old failure goes with it
                     setWriting(false);
                     goTop();
                   }}
@@ -285,7 +296,7 @@ function Import() {
               )}
             </div>
 
-            <Weeks page={page} onOpen={setOpen} onBack={putBack} />
+            <Weeks page={page} onOpen={openForm} onBack={putBack} />
 
             <div className="mt-8 space-y-4 border-t border-line-strong pt-3">
               <p role="note" className="text-meta">
@@ -305,7 +316,7 @@ function Import() {
           </>
         )}
       </div>
-      {draft.start && page && <SessionSheet open={open} start={draft.start} weeks={page.weeks.length} onClose={() => setOpen(null)} onSave={save} onDelete={remove} />}
+      {draft.start && page && <SessionSheet open={open} times={times} start={draft.start} weeks={page.weeks.length} onClose={() => setOpen(null)} onSave={save} onDelete={remove} />}
     </>
   );
 }
@@ -352,7 +363,7 @@ function StartQuestion({ proposed, week, words, onStart }: { proposed: string | 
         </p>
       </div>
       <Button type="submit" className="w-full" disabled={!monday}>
-        {!monday ? "Set the date first" : date === proposed ? "Yes, that is right" : `Start on ${dayWords(monday)}`}
+        {!monday ? "Set the date first" : date === proposed ? "Yes, that is right" : `Start on ${LONG_DATE(monday)}`}
       </Button>
     </form>
   );

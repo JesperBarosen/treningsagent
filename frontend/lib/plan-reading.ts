@@ -49,7 +49,7 @@ function failureOf(e: unknown, late: boolean): Failure {
 export async function readPasted(user: string): Promise<void> {
   const draft = parseDraft(peekDraft(user));
   const asked = `${Date.now()}.${Math.random().toString(36).slice(2)}`;
-  saveDraft(user, { ...draft, asked });
+  saveDraft(user, { ...draft, asked, open: true });
   setStatus(user, asked, true);
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), READ_LIMIT_MS);
@@ -62,7 +62,10 @@ export async function readPasted(user: string): Promise<void> {
     saveDraft(user, { text: now.text, asked, read: { text: draft.text, answer } });
     setStatus(user, asked, false);
   } catch (e) {
-    if (parseDraft(peekDraft(user)).asked === asked) setStatus(user, asked, false, failureOf(e, stop.signal.aborted));
+    const now = parseDraft(peekDraft(user));
+    if (now.asked !== asked) return;
+    saveDraft(user, { ...now, open: undefined });
+    setStatus(user, asked, false, failureOf(e, stop.signal.aborted));
   } finally {
     clearTimeout(timer);
   }

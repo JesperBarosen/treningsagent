@@ -37,8 +37,8 @@ export const PARTS: { label: string; sentences: string[] }[] = [
     label: "Who receives it",
     sentences: [
       "Claude, an AI made by Anthropic, gets what you write to the coach.",
-      "When you import a plan, Claude gets the text that you paste, and nothing else about you.",
       "With it go your training log, profile, plans, goals, breaks and notes, as the coach needs them.",
+      "When you import a plan, Claude gets the text that you paste, and nothing else about you.",
       "Anthropic says that it deletes what it gets this way within 30 days, with exceptions for misuse and legal duties, and that it does not train its models on it by default.",
       "When the coach looks up research, Voyage AI gets the search words that it writes, and your weekly running distance and climbing grade if your profile has them.",
       "When the app's own library has too little, Europe PMC gets search words too.",

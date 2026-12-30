@@ -184,6 +184,16 @@ describe("a wrong reading stands beside the user's own words", () => {
   });
 });
 
+describe("what the fields can't hold is saved in words", () => {
+  const saved = (text: string, more: Partial<ReadSession>) => sessions(show(reading(["Week 1", text], [{ head: 1, sessions: [{ p: [2], at: 1, ...more }] }])))[0].fields.text;
+  it.each([
+    ["Sun: long run 20 km @ 5:30/km", { km: 20 }], ["Tue: easy 8 km, 140-150", { km: 8 }], ["Thu: 1 km, 2 km, 1 km", { km: 4 }], ["Tue: 1 km, 1 km", { km: 1 }], ["Tue 3*10 min", { min: 30 }], ["Sat 12-14 km", { km: 14 }],
+  ])("%s", (text, more) => expect(saved(text, more)).toBe(text));
+  it.each([
+    ["Tue 5 January: easy run 5 km", { km: 5 }], ["Tue 5/1 easy 5 km", { km: 5 }], ["Week 2 Tue 6,5 km", { km: 6.5 }], ["Jan 5: long run 90 min", { min: 90 }], ["2027-01-05 5 km", { km: 5 }],
+  ])("%s says no more than the fields", (text, more) => expect(saved(text, more)).toBe(""));
+});
+
 describe("the small print", () => {
   it("lines fold only without a day and without a number", () => {
     const text = ["Drink water", "Sleep well", "Warm up", "Stretch", "Eat", "Have fun", "Shoes", "Rest on Friday", "10 minutes of core"];
@@ -193,6 +203,24 @@ describe("the small print", () => {
     expect(rows.slice(-2).map((r) => (r as { words: string }).words)).toEqual(text.slice(7)); // these two look like a session
     const notes = show(reading(["Week 1", "Tue 5 km", "Zone 2", ...text.slice(0, 6), "Zone 3", "Shoes"], [{ head: 1, sessions: [{ p: [2], at: 1, km: 5 }] }]));
     expect(folded(notes.weeks[0].rows).map((r) => ("rows" in r ? [r.row, r.rows.length] : r.row))).toEqual(["session", "unused", ["fold", 6], ["group", 2]]);
+  });
+
+  it("a session with no day in a week that has ended needs no day", () => {
+    const read = reading(["Week 1", "5 km", "Week 2", "Tue 6 km"], [{ head: 1, sessions: [{ p: [2], at: null, km: 5 }] }, { head: 3, sessions: [{ p: [4], at: 8, km: 6 }] }]);
+    expect(acceptOf(read, show(read, NO_EDITS, "2027-01-04", "2027-01-11"), "2027-01-11").problem).toBeNull();
+    expect(show(read).noDay).toHaveLength(1);
+  });
+
+  it("a race in the first line does not take the lines under it to its week", () => {
+    const page = show(load("held_table"));
+    expect(page.before.map((r) => r.words)).toContain("First week starts 28 December 2026.");
+    expect(page.weeks.at(-1)!.rows.filter((r) => r.row === "unused" && r.why !== "rest")).toEqual([]);
+  });
+
+  it("the title of a column stands beside a day that the text takes away", () => {
+    const read = reading(["Week 1", "Notes", "No run on Tuesday"], [{ head: 1, off: [{ p: [3], day: "Tue" }], sessions: [{ p: [1], at: 3 }] }], { unused: {} });
+    read.pieces[2].col = 2;
+    expect(words(show(read))).toContain("Notes");
   });
 
   it("a session before today is shown and not saved, and the plan starts this week", () => {

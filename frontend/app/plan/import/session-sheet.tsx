@@ -24,8 +24,9 @@ const KINDS: [NonNullable<Fields["kind"]> | "", string][] = [
 
 /** One session: another day, sport or amount, or away. For a line that was not used it starts
  *  with what the line says. */
-export function SessionSheet({ open, start, weeks, onClose, onSave, onDelete }: {
+export function SessionSheet({ open, times, start, weeks, onClose, onSave, onDelete }: {
   open: Open | null;
+  times: number;
   start: string;
   weeks: number;
   onClose: () => void;
@@ -43,7 +44,7 @@ export function SessionSheet({ open, start, weeks, onClose, onSave, onDelete }: 
             </p>
           )}
           <Form
-            key={"change" in open ? open.change.id : `${open.add[0]?.n ?? "new"} ${open.at}`}
+            key={times}
             first={"change" in open ? open.change.fields : guessOf(linesOf(open.add), open.at)}
             start={start}
             weeks={weeks}
@@ -65,7 +66,8 @@ function Form({ first, start, weeks, onSave, onDelete }: { first: Fields; start:
   const [km, setKm] = useState(first.km === null ? "" : String(first.km));
   const [min, setMin] = useState(first.min === null ? "" : String(Math.round(first.min)));
   const [problem, setProblem] = useState<string | null>(null);
-  const last = addDays(start, 7 * weeks - 1);
+  // Also a week that the reading lost, before the first or after the last.
+  const [early, last] = [addDays(start, -7 * MOST.weeks), addDays(start, 7 * (weeks + MOST.weeks) - 1)];
 
   /** A title that only names the kind follows it. */
   const as = (sport: Sport, kind: Fields["kind"]) => setF({ ...f, sport, kind, title: !f.title || f.title === titleOf(f.sport, f.kind) ? titleOf(sport, kind) : f.title });
@@ -75,7 +77,7 @@ function Form({ first, start, weeks, onSave, onDelete }: { first: Fields; start:
     const [k, m] = [f.sport === "running" ? number(km) : null, number(min)];
     const bad = (n: number | null, most: number) => n !== null && !(n > 0 && n <= most);
     if (!date) return setProblem("Choose a day.");
-    if (date < start || date > last) return setProblem("Choose a day in the weeks of the plan.");
+    if (date < early || date > last) return setProblem("This day is too far from the plan. Look at the year.");
     if (bad(k, MOST.km)) return setProblem(`Write the distance as a number, at most ${MOST.km} km, or leave it empty.`);
     if (bad(m, MOST.min)) return setProblem(`Write the time in minutes, at most ${MOST.min}, or leave it empty.`);
     onSave({ ...f, at: Math.round((Date.parse(date) - Date.parse(start)) / 86_400_000), km: k, min: m, title: f.title.trim() || titleOf(f.sport, f.kind), text: f.text.trim() });
@@ -85,7 +87,7 @@ function Form({ first, start, weeks, onSave, onDelete }: { first: Fields; start:
     <form onSubmit={save} noValidate className="space-y-4">
       <div>
         <label htmlFor={`${id}-day`} className={LABEL}>Day</label>
-        <DateInput id={`${id}-day`} value={date} min={start} max={last} onChange={setDate} />
+        <DateInput id={`${id}-day`} value={date} min={early} max={last} onChange={setDate} />
       </div>
       <Segmented label="Sport" options={SPORTS} value={f.sport} onChange={(sport) => as(sport, sport === "running" ? f.kind : null)} room="4.5rem" />
       {f.sport === "running" && (

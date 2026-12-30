@@ -195,7 +195,14 @@ export function PlanView() {
         <Button autoFocus={confirming === "undo"} onClick={() => act(plan, confirming)} disabled={busy || offline}>
           {busy ? "One moment…" : ask.yes}
         </Button>
-        <Button variant="text" onClick={() => setConfirming(null)} disabled={busy}>
+        <Button
+          variant="text"
+          disabled={busy}
+          onClick={() => {
+            setConfirming(null);
+            if (confirming === "undo") setTimeout(() => document.getElementById("undo-import")?.focus());
+          }}
+        >
           Cancel
         </Button>
       </div>
@@ -218,7 +225,7 @@ export function PlanView() {
       {undo && confirming !== "undo" && (
         <LineSection label="Imported" side>
           <p>You imported this plan. You can undo it until {shortDay(undo.until)}.</p>
-          <Button variant="text" onClick={() => setConfirming("undo")} className="-ml-3">
+          <Button variant="text" id="undo-import" onClick={() => setConfirming("undo")} className="-ml-3">
             Undo the import
           </Button>
         </LineSection>

@@ -132,3 +132,36 @@ def test_the_request_has_no_tools_and_no_plan_outside_its_message():
     request = plan_reading.request("Week 1\nTue: 5 km", TODAY)
     assert set(request) == {"model", "max_tokens", "system", "output_config", "messages"} and len(request["messages"]) == 1
     assert "<2>Tue: 5 km" in request["messages"][0]["content"] and "2026-12-28 (week 53)" in request["messages"][0]["content"]
+
+
+@pytest.mark.parametrize("today", ["2026-12-21", "2026-12-30", "2027-01-04", "2027-01-11"])
+def test_week_1_comes_after_week_53_on_every_day_that_it_is_read(today):
+    raw = answer(week(53, {}), week(1, {}), week(2, {}), count="calendar")
+    page = settled(raw, date.fromisoformat(today))
+    assert page["start"]["date"] == "2026-12-28" and [w["place"] for w in page["weeks"]] == [0, 1, 2]
+
+
+def test_ten_weeks_to_go_is_after_twelve():
+    page = settled(answer(week(12, {}), week(10, {}), count="down", how="now", week=10), date(2027, 1, 18))
+    assert page["start"]["date"] == "2027-01-04"
+
+
+LINES = "Week 1: Tue 5 km easy; Thu 6x400 m; Sun 10 km\nWeek 2: Tue 6 km easy; Thu 5x1000 m; Sun 12 km"
+
+
+@pytest.mark.parametrize("text, lost", [
+    (LINES, "Thu 6x400 m"), (LINES, "Week 2: Tue 6 km easy"),
+    ("Mon 5 km\tWed 6 km\tSun 12 km\nMon 6 km\tWed 7 km\tSun 14 km", "Wed 6 km"), ("| 5 easy | 6 easy | 12 long |\n| 6 easy | 7 easy | 14 long |", "6 easy"),
+])
+def test_a_lost_session_in_the_first_line_or_column_of_a_table_is_missed(text, lost):
+    pieces = split(text)
+    kept = [p.n for p in pieces if p.text != lost]
+    raw = answer(week(1, *({"p": [n]} for n in kept)))
+    page = plan_import.page(raw, text, TODAY)
+    assert {page["pieces"][int(n) - 1]["text"] for n in page["unused"]} == {lost}
+
+
+def test_a_title_that_is_a_label_stays_a_title():
+    text = "Week\tMon\tTue 5 Jan\tLong run\tDay 4\n1\t5 km\t6 km\t12 km\t4 km"
+    page = plan_import.page(answer(week(1, {"p": [7]})), text, TODAY)
+    assert [p["col"] for p in page["pieces"][6:]] == [2, 3, 4, 5]

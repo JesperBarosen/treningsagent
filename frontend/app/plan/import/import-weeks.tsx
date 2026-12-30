@@ -41,7 +41,7 @@ export function Mark({ children }: { children: string }) {
 function Words({ children }: { children: string }) {
   return (
     <p {...SENSITIVE} className="min-w-0 py-2 text-meta whitespace-pre-line text-ink-muted [overflow-wrap:anywhere]">
-      {children || "Added by you"}
+      {children}
     </p>
   );
 }
@@ -49,13 +49,22 @@ function Words({ children }: { children: string }) {
 /** A row of a table that was pasted without its columns plans the whole week, so its words stand once. */
 const sameAs = (s: SessionRow, above?: Shown) => above?.row === "session" && s.words.length > 0 && above.words.join() === s.words.join();
 
+function Below({ label, children }: { label: string; children: string }) {
+  return (
+    <p {...SENSITIVE} className="pb-2 pl-4 text-meta whitespace-pre-line text-ink-muted [overflow-wrap:anywhere]">
+      <span className="font-medium text-ink">{label}: </span>
+      {children}
+    </p>
+  );
+}
+
 function SessionLine({ s, above, onOpen }: { s: SessionRow; above?: Shown; onOpen: (o: Open) => void }) {
   const amount = amountOf(s.fields);
   const muted = s.not === "past" || s.not === "done";
   return (
     <>
       <div className={GRID}>
-        <Words>{sameAs(s, above) ? "The same line as above" : s.words.join(" · ")}</Words>
+        <Words>{s.words.length === 0 ? (s.id.startsWith("a") ? "Added by you" : "No words in your text") : sameAs(s, above) ? "The same line as above" : s.words.join(" · ")}</Words>
         <button type="button" id={`plan-${s.id}`} onClick={() => onOpen({ change: s })} className={`${RIGHT} ${muted ? "text-ink-muted" : "text-ink"}`}>
           <span className="sr-only">Change: </span>
           <span className={`block font-medium ${s.not === "no_day" ? "underline decoration-control decoration-dashed underline-offset-[5px]" : ""}`}>{s.date ? shortDay(s.date) : "No day"}</span>
@@ -71,12 +80,8 @@ function SessionLine({ s, above, onOpen }: { s: SessionRow; above?: Shown; onOpe
           ))}
         </button>
       </div>
-      {s.about.length > 0 && (
-        <p {...SENSITIVE} className="pb-2 pl-4 text-meta whitespace-pre-line text-ink-muted [overflow-wrap:anywhere]">
-          <span className="font-medium text-ink">Saved with it: </span>
-          {s.about.join("\n")}
-        </p>
-      )}
+      {s.about.length > 0 && <Below label={s.saves === null ? "Saved with it" : "In your text"}>{s.about.join("\n")}</Below>}
+      {s.saves !== null && (s.saves || s.about.length > 0) && <Below label="Saved with it">{s.saves || "Nothing"}</Below>}
     </>
   );
 }
@@ -193,7 +198,7 @@ export function Weeks({ page, onOpen, onBack }: { page: ImportPage; onOpen: (o: 
       {page.weeks.map((w) => (
         <WeekPart key={w.place} week={w} onOpen={onOpen} onBack={onBack} />
       ))}
-      {page.after.length > 0 && <Rest label="After the last week" rows={page.after} week={page.weeks.length - 1} onOpen={onOpen} />}
+      {page.after.length > 0 && <Rest label="After the last week" rows={page.after} week={page.weeks.at(-1)?.place ?? 0} onOpen={onOpen} />}
     </>
   );
 }

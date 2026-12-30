@@ -123,6 +123,12 @@ def _weeks_in(year: int) -> int:
     return date(year, 12, 28).isocalendar()[1]
 
 
+def _calendar_monday(week: int, today: date) -> date | None:
+    """The Monday of this week of the calendar, in the year that is nearest to today."""
+    mondays = [date.fromisocalendar(y, week, 1) for y in (today.year - 1, today.year, today.year + 1) if 1 <= week <= _weeks_in(y)]
+    return min(mondays, key=lambda d: abs((d - today).days), default=None)
+
+
 def _dated(week: dict) -> date | None:
     """The Monday that the text itself gives this week."""
     written = next((d for s in week["sessions"] if (d := _day(s.get("date")))), None) or _day(week.get("monday"))
@@ -133,6 +139,7 @@ def places(answer: dict, today: date) -> list[int]:
     """The place of each week of the answer, counted from its first one (0): from its date, else from its number, else after the one before it."""
     weeks, count, dated = answer["weeks"], answer.get("count"), [_dated(w) for w in answer["weeks"]]
     first, out = weeks[0]["number"], [0]
+    begins = (dated[0] or _calendar_monday(first, today) or monday(today)) if count == "calendar" else today
     for i in range(1, len(weeks)):
         n, before = weeks[i]["number"], next((j for j in range(i - 1, -1, -1) if dated[j]), None)
         if dated[i] and before is not None:
@@ -140,7 +147,7 @@ def places(answer: dict, today: date) -> list[int]:
         elif count == "down":
             place = first - n
         elif n and first:
-            place = n - first + (_weeks_in(monday(today).year) if count == "calendar" and n < first else 0)
+            place = n - first + (_weeks_in(begins.isocalendar()[0]) if count == "calendar" and n < first else 0)
         else:
             place = out[-1] + 1
         out.append(place if abs(place) <= FURTHEST else out[-1] + 1)
@@ -155,12 +162,11 @@ def start_of(answer: dict, place: list[int], today: date) -> date | None:
         if found := _dated(w):
             return found - timedelta(weeks=p)
     if count == "calendar" and first:
-        mondays = [date.fromisocalendar(y, first, 1) for y in (today.year - 1, today.year, today.year + 1) if first <= _weeks_in(y)]
-        return min(mondays, key=lambda d: abs((d - today).days), default=None)
+        return _calendar_monday(first, today)
     if how == "date" and said:
         return monday(said) + timedelta(weeks=0 if count == "down" else (first or 1) - (start.get("week") or first or 1))
     if how == "now" and start.get("week"):
-        return monday(today) + timedelta(weeks=(first or 1) - start["week"])
+        return monday(today) + timedelta(weeks=start["week"] - first if count == "down" else (first or 1) - start["week"])
     if how == "race" and said:
         race = next((p for w, p in zip(weeks, place) for s in w["sessions"] if s.get("kind") == "race"), place[-1])
         return monday(said) - timedelta(weeks=race)

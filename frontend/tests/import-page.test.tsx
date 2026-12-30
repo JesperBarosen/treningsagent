@@ -176,7 +176,7 @@ describe("the start", () => {
     expect(screen.getByRole("button", { name: "Set the date first" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Week 1 starts"), { target: { value: "2027-01-13" } }); // a Wednesday
     expect(screen.getByText("A week starts on a Monday here: Monday 11 January 2027.")).toBeInTheDocument();
-    await u.click(screen.getByRole("button", { name: "Start on Monday 11 January" }));
+    await u.click(screen.getByRole("button", { name: "Start on Monday 11 January 2027" }));
     expect(row("Tue: easy run 5 km")).toHaveTextContent("Tue 12 Jan");
   });
 
@@ -184,7 +184,7 @@ describe("the start", () => {
     const { u } = await check();
     await u.click(screen.getByRole("button", { name: "Change the start" }));
     fireEvent.change(screen.getByLabelText("Week 1 starts"), { target: { value: "2027-01-11" } });
-    await u.click(screen.getByRole("button", { name: "Start on Monday 11 January" }));
+    await u.click(screen.getByRole("button", { name: "Start on Monday 11 January 2027" }));
     expect(row("Tue: easy run 5 km")).toHaveTextContent("Tue 12 Jan");
     expect(row("Tue: easy run 6 km")).toHaveTextContent("Tue 19 Jan");
   });
@@ -239,9 +239,9 @@ describe("a correction", () => {
     await u.click(save);
     expect(sheet.getByRole("alert")).toHaveTextContent("Write the distance as a number");
     await u.clear(sheet.getByLabelText("Kilometres"));
-    fireEvent.change(sheet.getByLabelText("Day"), { target: { value: "2027-03-01" } });
+    fireEvent.change(sheet.getByLabelText("Day"), { target: { value: "2072-01-05" } });
     await u.click(save);
-    expect(sheet.getByRole("alert")).toHaveTextContent("in the weeks of the plan");
+    expect(sheet.getByRole("alert")).toHaveTextContent("too far from the plan");
   });
 
   it("puts a missed line in the plan with what it says, and takes it out again", async () => {
@@ -274,6 +274,27 @@ describe("a correction", () => {
     expect(row("Tue: easy run 5 km")).toHaveTextContent("Tue 5 Jan");
   });
 
+  it("comes back with the session that was deleted and put back", async () => {
+    const { u } = await check();
+    await u.click(screen.getByRole("button", { name: /^Change: ?Tue 5 Jan/ }));
+    await u.clear(screen.getByLabelText("Kilometres"));
+    await u.type(screen.getByLabelText("Kilometres"), "7");
+    await u.click(screen.getByRole("button", { name: "Save the change" }));
+    await u.click(screen.getByRole("button", { name: /^Change: ?Tue 5 Jan/ }));
+    await u.click(screen.getByRole("button", { name: "Delete this session" }));
+    await u.click(screen.getByRole("button", { name: /Put it back/ }));
+    expect(row("Tue: easy run 5 km")).toHaveTextContent("Easy run, 7 kmChanged by you");
+  });
+
+  it("that is not saved is gone when the form opens again", async () => {
+    const { u } = await check();
+    await u.click(screen.getByRole("button", { name: /^Change: ?Tue 5 Jan/ }));
+    await u.type(screen.getByLabelText("Kilometres"), "99");
+    await u.click(screen.getByRole("button", { name: "Close" }));
+    await u.click(screen.getByRole("button", { name: /^Change: ?Tue 5 Jan/ }));
+    expect(screen.getByLabelText("Kilometres")).toHaveValue("5");
+  });
+
   it("stays when the page is left and opened again, and goes with a new reading", async () => {
     const { u, view } = await check();
     await u.click(screen.getByRole("button", { name: /^Change: ?Tue 5 Jan/ }));
@@ -290,6 +311,83 @@ describe("a correction", () => {
     await u.click(screen.getByRole("button", { name: "Read it again" }));
     await u.click(await screen.findByRole("button", { name: "Yes, that is right" }));
     expect(row("Tue: easy run 5 km")).toHaveTextContent("Tue 5 Jan");
+  });
+});
+
+describe("a second reading", () => {
+  const readB = async (outcome: "fails" | "hangs") => {
+    const r = await check();
+    if (outcome === "fails") api.readPlan.mockRejectedValue(new ApiError("Your plan is too long to read in one go.", 422));
+    else api.readPlan.mockReturnValue(new Promise(() => {}));
+    await r.u.click(screen.getByRole("button", { name: "Change the text" }));
+    await r.u.clear(box());
+    await r.u.paste("Week 1\nFri: 9 km");
+    await r.u.click(screen.getByRole("button", { name: "Read it again" }));
+    return r;
+  };
+
+  it("that fails shows why, keeps the new text, and never offers the old plan as the new one", async () => {
+    const { u } = await readB("fails");
+    expect(screen.getByRole("alert")).toHaveTextContent("too long to read");
+    expect(box()).toHaveValue("Week 1\nFri: 9 km");
+    expect(accept()).toBeNull();
+    await u.click(screen.getByRole("button", { name: "Keep the last reading" }));
+    expect(row("Tue: easy run 5 km")).toHaveTextContent("Tue 5 Jan");
+    await u.click(screen.getByRole("button", { name: "Change the text" }));
+    expect(box()).toHaveValue(TEXT);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("that a reload cuts off leaves the new text in the box", async () => {
+    const { view } = await readB("hangs");
+    const kept = localStorage.getItem("treningsagent.import.v2.alice")!;
+    forgetVisit(); // the page is gone, and the reading with it
+    localStorage.setItem("treningsagent.import.v2.alice", JSON.stringify({ ...JSON.parse(kept), asked: "gone" }));
+    view.unmount();
+    render(<ImportView />);
+    expect(box()).toHaveValue("Week 1\nFri: 9 km");
+    expect(screen.getByText(/The last reading was cut off/)).toBeInTheDocument();
+    expect(accept()).toBeNull();
+  });
+});
+
+describe("what the page says is saved", () => {
+  const withText = (about: string): PlanReading => ({ ...READ, pieces: [...READ.pieces, { n: 8, line: 9, text: about, row: 0, col: 0 }], weeks: [{ ...READ.weeks[0], sessions: [session(4, 3, { sport: "strength", kind: null, name: "gym", km: null, min: 45, about: [8] })] }], unused: {} });
+
+  it("follows a changed description", async () => {
+    const { u } = await check(withText("Squat, bench, row"));
+    expect(row("Thu: gym 45 min")).toHaveTextContent("Saved with it: Squat, bench, row");
+    await u.click(screen.getByRole("button", { name: /^Change: ?Thu/ }));
+    fireEvent.change(screen.getByLabelText("What to do"), { target: { value: "Only squat" } });
+    await u.click(screen.getByRole("button", { name: "Save the change" }));
+    expect(row("Thu: gym 45 min")).toHaveTextContent("In your text: Squat, bench, row");
+    expect(row("Thu: gym 45 min")).toHaveTextContent("Saved with it: Only squat");
+  });
+
+  it("says when a description is too long, and shows where it ends", async () => {
+    await check(withText(`${"Squat 3 x 5. ".repeat(260)}The last one.`));
+    expect(row("Thu: gym 45 min")).toHaveTextContent("Look: The words for this are longer than the app can save. The end is left out.");
+    expect(within(row("Thu: gym 45 min")).getByText(/^Saved with it/).closest("p")).not.toHaveTextContent("The last one.");
+  });
+
+  it("a session with no words of the text is no session that the user added", async () => {
+    await check({ ...READ, weeks: [{ ...READ.weeks[0], sessions: [session(3, 1), session(3, 4, { p: [] })] }] });
+    const made = screen.getByText("No words in your text").closest("li")!;
+    expect(made).toHaveTextContent("Look: The app found no words for this in your text.");
+    expect(screen.queryByText("Added by you")).toBeNull();
+  });
+
+  it.each(["2027-01-20", "2026-12-31"])("a week that the reading lost can be put back: %s", async (day) => {
+    vi.setSystemTime(new Date(2026, 11, 28, 9));
+    const { u } = await check({ ...READ, today: "2026-12-28" });
+    await u.click(within(row("Sun: long run 14 km")).getByRole("button"));
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: day } });
+    await u.click(screen.getByRole("button", { name: "Add it to the plan" }));
+    expect(document.querySelectorAll("[data-week]")).toHaveLength(3);
+    expect(accept()).toHaveTextContent("Accept 3 weeks, 4 sessions");
+    api.createPlan.mockResolvedValue({});
+    await u.click(accept()!);
+    expect(api.createPlan.mock.calls[0][0].sessions.map((s: { date: string }) => s.date)).toContain(day);
   });
 });
 
