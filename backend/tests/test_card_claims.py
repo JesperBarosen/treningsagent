@@ -200,3 +200,56 @@ def test_the_app_adds_no_line_when_no_button_was_named(store):
 def test_a_real_card_costs_no_extra_call(store):
     turn, _, client = run(store, call(), say(SHIN))
     assert turn.reply == SHIN and len(client.requests) == 2
+
+
+# --- What a card does not do: the nightly evals of 30 December 2026 -------------------------
+
+NOTE_CARD = {"note_proposal": True, "stored": False, "note": {"text": "Prefers to run in the evening"}}
+DRAFT_CARD = {"draft": True, "sport": "climbing", "date": "2026-12-30", "duration_min": 120, "effort": 8}
+
+
+@pytest.mark.parametrize("reply", [
+    "I suggest a note that replaces the morning one: \"Prefers to run in the evenings now.\" It waits for Save on the card.",
+    "Until you save it, the old note (\"Prefers to run in the morning\") stays.", "The old note stays until you tap Save.",
+    "It waits for Save, and it will replace the old note.", "I've updated the note about mornings."])
+def test_a_new_note_does_not_replace_the_old_one(reply):
+    assert "the old one stays" in card_claims.false_words(reply, card("propose_note", NOTE_CARD))
+    assert card_claims.false_words(reply, []) is None  # no note in this turn
+
+
+@pytest.mark.parametrize("reply", [
+    "The old note about mornings stays until you change or delete it, under You, on the page \"What the coach remembers\".",
+    "It does not replace the old note, which stays until you delete it.", "You can replace the old note yourself.",
+    "Nothing is remembered until you tap Save. The old note stays.", "Nothing is stored until you tap Save, and the old note stays.",
+    "Cycling replaces one run a week.", "The note says that cycling replaces one run a week when your knee hurts."])
+def test_true_words_about_a_note_pass(reply):
+    assert card_claims.false_words(reply, card("propose_note", NOTE_CARD)) is None
+
+
+def test_a_draft_is_not_in_the_log():
+    said = "Your V5 is the hardest send in this session, so the log now shows V5 as your top outdoor grade."
+    assert "It is a draft" in card_claims.false_words(said, card("draft_session", DRAFT_CARD))
+    assert card_claims.false_words(said, card("log_session", {"id": 1, **DRAFT_CARD, "draft": False})) is None
+    assert card_claims.false_words("I logged both as boulders, since V grades are bouldering grades.", card("draft_session", DRAFT_CARD))
+    for fine in ("I haven't logged it yet.", "The session is ready to save or review.", "Once you save it, your log now has a V5.", "Your log shows a run on Monday."):
+        assert card_claims.false_words(fine, card("draft_session", DRAFT_CARD)) is None, fine
+
+
+def test_a_saved_goal_beside_a_draft_is_true():
+    said = "I've saved your goal of a 10 km in May, and the run is ready to save."
+    assert card_claims.false_words(said, card("draft_session", DRAFT_CARD)) is None
+
+
+def test_the_user_gets_the_app_s_line_when_the_second_answer_is_false_too(store):
+    """Never an error or an empty answer: the second answer, with one true line under it."""
+    wrong = say("I suggest a note that replaces the morning one. It waits for Save on the card.")
+    turn, _, client = run(store, call("propose_note", {"text": "Prefers to run in the evening", "kind": "preference"}), wrong, wrong)
+    assert turn.reply.startswith("I suggest a note") and turn.reply.endswith(card_claims.NOTE_LINE) and len(client.requests) == 3
+    assert card_claims.true_words("I logged your session.", card("draft_session", DRAFT_CARD)) == [card_claims.DRAFT_LINE]
+
+
+def test_false_words_about_a_card_go_back_once(store):
+    turn, messages, _ = run(store, call("propose_note", {"text": "Prefers to run in the evening", "kind": "preference"}),
+                                  say("I suggest a note that replaces the morning one. It waits for Save on the card."),
+                                  say("I suggest a new note. It waits for Save on the card, and the old one stays until you delete it."))
+    assert "the old one stays until you delete it" in turn.reply and "replaces the morning" not in json.dumps(messages)
