@@ -845,8 +845,8 @@ def run_room(store, today: date, extra: list[tuple[date, float]] = (), ahead: in
         for end in (day + timedelta(days=n) for n in range(7 if planned else 1)) if known else ():
             # The week before, on the best of three days: a run every other day is 3 runs in one week and 4 in the next.
             base = max(average, *(total(end - timedelta(days=13 + n), end - timedelta(days=7 + n)) for n in range(3)))
-            if not planned and sunday - timedelta(days=6) <= day <= sunday:
-                base = max(base, before)  # the same week as `week`: the runs that it holds also fit on its days
+            if not planned and end == sunday:
+                base = max(base, before)  # these 7 days are next week itself, so they hold the same as `week`
             room = min(room, round(base * (1 + step) - total(end - timedelta(days=6), end), 1))
         days.append((day, room if room >= SHORTEST_RUN_KM else 0))
     longest = max((km for day, km in days if sunday - timedelta(days=6) <= day <= sunday), default=0)
