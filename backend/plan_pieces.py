@@ -2,7 +2,7 @@
 (plan_reading.py) does not name can be shown as not used."""
 
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -12,8 +12,8 @@ class Piece:
     start: int          # its place in the line
     end: int
     text: str
-    row: int = 0        # in a table, the piece that heads its row
-    col: int = 0        # and the one that heads its column
+    row: int = 0        # in a table, the first piece of its row
+    col: int = 0        # and the first one of its column. Only a place: it may be a title, or a session of its own
 
 
 def _cuts(line: str, sep: str | None) -> list[tuple[int, int, str]]:
@@ -68,19 +68,6 @@ def split(text: str) -> list[Piece]:
             if c == sep:
                 column += 1
     return pieces
-
-
-_NOT_AN_AMOUNT = re.compile(
-    r"\b(?:week|weeks|uke|uker|day|dag|session|økt|phase|fase|block|blokk|part|del)\s*\d+(?:\s*[-–]\s*\d+)?|\b(?:19|20)\d\d\b(?:-\d\d-\d\d)?|\b\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?\b"
-    r"|(?:\b\d{1,2}(?:st|nd|rd|th|\.)?\s*[-–]\s*)?\b\d{1,2}(?:st|nd|rd|th|\.)?\s*(?:MONTH)|\b(?:MONTH)[a-z]*\.?\s*\d{1,2}\b(?:\s*[-–]\s*\d{1,2}\b)?"
-    .replace("MONTH", "jan|feb|mar|apr|may|mai|jun|jul|aug|sep|oct|okt|nov|dec|des"), re.I)
-
-
-def titled(pieces: list[Piece]) -> list[Piece]:
-    """The pieces with only the titles that are labels: a day, a week, a date or a word. A cell with an amount can be a session of its own, as when a
-    table was pasted without its first row. As a title it would stand beside other sessions, and nobody would see that it was lost."""
-    label = {p.n: not re.search(r"\d", _NOT_AN_AMOUNT.sub("", p.text)) for p in pieces}
-    return [replace(p, row=p.row if label.get(p.row) else 0, col=p.col if label.get(p.col) else 0) for p in pieces]
 
 
 def marked(text: str, pieces: list[Piece]) -> str:

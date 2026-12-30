@@ -206,7 +206,6 @@ describe("the plan beside the text", () => {
     const big = JSON.parse(readFileSync(join(__dirname, "../../backend/tests/fixtures/plans_shown/long.json"), "utf-8")) as PlanReading;
     await check(big);
     expect(document.querySelectorAll("[data-week]").length).toBe(big.weeks.length);
-    screen.queryAllByRole("button", { name: /more lines of your text/ }).forEach((b) => fireEvent.click(b));
     const shown = document.body.textContent!.replace(/[*_#|·\s]+/g, "");
     expect(big.pieces.filter((p) => !shown.includes(p.text.replace(/[*_#|·\s]+/g, ""))).map((p) => p.text)).toEqual([]);
   });
@@ -346,8 +345,21 @@ describe("a second reading", () => {
     view.unmount();
     render(<ImportView />);
     expect(box()).toHaveValue("Week 1\nFri: 9 km");
-    expect(screen.getByText(/The last reading was cut off/)).toBeInTheDocument();
+    expect(screen.getByText(/A reading was started, and its answer has not come/)).toBeInTheDocument();
     expect(accept()).toBeNull();
+  });
+});
+
+describe("two tabs", () => {
+  it("a second question while the first is read does not throw the first answer away", async () => {
+    localStorage.setItem("treningsagent.import.v2.alice", JSON.stringify({ text: TEXT, asked: "tab-1", open: true }));
+    api.readPlan.mockRejectedValue(new ApiError("The app is already reading a plan for you. Wait until it is done, and try again.", 409));
+    const u = userEvent.setup();
+    render(<ImportView />);
+    await u.click(screen.getByRole("button", { name: "Read my plan" }));
+    expect(await screen.findByText(/already reading a plan/)).toBeInTheDocument();
+    // The first tab gets its answer, and keeps it only when its question is still the newest one.
+    expect(JSON.parse(localStorage.getItem("treningsagent.import.v2.alice")!)).toMatchObject({ asked: "tab-1", open: true, text: TEXT });
   });
 });
 

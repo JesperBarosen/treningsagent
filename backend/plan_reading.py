@@ -216,7 +216,6 @@ def settle(answer: dict, pieces: list[Piece], today: date) -> dict:
         week["off"] += [{"p": _numbers(o["p"], there), "day": o["day"]} for o in w.get("off") or []]
         week["sessions"] += [_session(s, p, start, there) for s in w["sessions"]]
     used = {n for w in weeks.values() for n in [*w["head"], *(n for o in w["off"] for n in o["p"]), *(n for s in w["sessions"] for n in [*s["p"], *s["about"]])]}
-    used |= {n for p in pieces if p.n in used for n in (p.row, p.col) if n}
     why = {n: u["why"] for u in answer.get("unused") or [] for n in _numbers(u["p"], there)} | {n: "start" for n in _numbers(answer["start"].get("p"), there)}
     return {"start": {"date": start.isoformat() if start else None, "p": _numbers(answer["start"].get("p"), there)},
             "count": answer.get("count") or "none", "said": max(0, answer.get("weeks_said") or 0), "weeks": [weeks[p] for p in sorted(weeks)],

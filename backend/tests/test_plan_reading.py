@@ -150,7 +150,8 @@ LINES = "Week 1: Tue 5 km easy; Thu 6x400 m; Sun 10 km\nWeek 2: Tue 6 km easy; T
 
 
 @pytest.mark.parametrize("text, lost", [
-    (LINES, "Thu 6x400 m"), (LINES, "Week 2: Tue 6 km easy"),
+    (LINES, "Thu 6x400 m"), (LINES, "Week 2: Tue 6 km easy"), ("Week 1: Tue 5.5 km; Thu 6.5 km; Sun 10.5 km\nWeek 2: Tue 6.5 km; Thu 7.5 km; Sun 12.5 km", "Thu 6.5 km"),
+    ("Week 1: Mon gym; Wed climbing; Fri yoga\nWeek 2: Mon gym; Wed bouldering; Fri run", "Wed climbing"),
     ("Mon 5 km\tWed 6 km\tSun 12 km\nMon 6 km\tWed 7 km\tSun 14 km", "Wed 6 km"), ("| 5 easy | 6 easy | 12 long |\n| 6 easy | 7 easy | 14 long |", "6 easy"),
 ])
 def test_a_lost_session_in_the_first_line_or_column_of_a_table_is_missed(text, lost):
@@ -161,7 +162,7 @@ def test_a_lost_session_in_the_first_line_or_column_of_a_table_is_missed(text, l
     assert {page["pieces"][int(n) - 1]["text"] for n in page["unused"]} == {lost}
 
 
-def test_a_title_that_is_a_label_stays_a_title():
-    text = "Week\tMon\tTue 5 Jan\tLong run\tDay 4\n1\t5 km\t6 km\t12 km\t4 km"
-    page = plan_import.page(answer(week(1, {"p": [7]})), text, TODAY)
-    assert [p["col"] for p in page["pieces"][6:]] == [2, 3, 4, 5]
+def test_only_what_the_answer_names_counts_as_used():
+    text = "Week\tMon\tTue 18:00\tLong run\n1\t5 km\t6 km\t12 km"
+    page = plan_import.page(answer(week(1, {"p": [6]}, {"p": [7]}, {"p": [8]}, head=[5])), text, TODAY)
+    assert page["unused"] == {"1": "missed", "2": "missed", "3": "missed", "4": "missed"} and [p["col"] for p in page["pieces"][5:]] == [2, 3, 4]

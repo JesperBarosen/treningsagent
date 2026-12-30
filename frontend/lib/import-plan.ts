@@ -15,8 +15,10 @@ export const NO_EDITS: Edits = { changed: {}, added: [] };
 export type SessionRow = {
   row: "session";
   id: string;
-  /** The user's own words, with the titles of the row and the column in a table; empty for one they added. */
+  /** The user's own words, with what stands at the head of the row and the column in a table; empty for one they added. */
   words: string[];
+  /** The numbers and the days in its own words that are not in its day, distance or time. */
+  loose: { numbers: string[]; days: string[] };
   /** A description that stands in another place of the text. */
   about: string[];
   /** The text that is saved with it, when that is not `about`: the user changed it, or it was too long. */
@@ -30,7 +32,7 @@ export type SessionRow = {
   edited: boolean;
 };
 export type UnusedRow = { row: "unused"; n: number; /** Its pieces: `n` and the ones after it in the same line. */ ns: number[]; line: number; own: string; /** With the titles of its row and column. */ words: string; why: string; mark: string | null };
-export type OffRow = { row: "off"; words: string[]; day: string };
+export type OffRow = { row: "off"; words: string[]; loose: SessionRow["loose"]; day: string };
 export type DeletedRow = { row: "deleted"; id: string; words: string[]; title: string };
 export type Row = SessionRow | UnusedRow | OffRow | DeletedRow;
 export type Week = { place: number; name: string; monday: string; sunday: string; rows: Row[]; sessions: number; km: number; min: number };
@@ -62,21 +64,100 @@ const upper = (text: string) => text.slice(0, 1).toUpperCase() + text.slice(1);
 const DAY_WORD = "mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|man(?:dag)?|tir(?:s(?:dag)?)?|ons(?:dag)?|tor(?:s(?:dag)?)?|fre(?:dag)?|lør(?:dag)?|søn(?:dag)?";
 const HAS_DAY = new RegExp(`(?<![\\p{L}])(?:${DAY_WORD})(?![\\p{L}])`, "iu");
 const HAS_AMOUNT = /\d\s*(?:km|k|mi|miles?|mil|m|min|minutt(?:er)?|minutes?|mins|h|hours?|t|timer?|x|×)(?![\p{L}])|\d\s*[x×]\s*\d|(?<!\p{L})(?:an?|en) (?:hour|time)(?!\p{L})/iu;
+const FIRST_LETTERS: [RegExp, number][] = [[/^(?:mo|ma)/i, 0], [/^t(?:ue|ir)/i, 1], [/^(?:we|on)/i, 2], [/^t(?:h|or)/i, 3], [/^fr/i, 4], [/^(?:sa|lø)/i, 5], [/^(?:su|sø)/i, 6]];
+const dayOf = (word: string) => FIRST_LETTERS.find(([letters]) => letters.test(word))?.[1];
 /** Words that say no more than the day, the title and the numbers beside them. */
 const PLAIN = new RegExp(`(?<![\\p{L}])(?:${DAY_WORD}|week|uke|run|running|løp|løpetur|tur|easy|rolig|long|langtur|recovery|km|k|mi|miles?|mil|min|minutes?|minutter|h|hours?|timer?|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec|januar|februar|mars|mai|juni|juli|oktober|desember|okt|des|in|all|total)(?![\\p{L}])`, "giu");
 
-const DATES = /\d{4}-\d\d-\d\d|(?<!\d)\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?(?!\d|\s*(?:km|mil?|min))|(?:week|uke)\s*\d+|\d{1,2}(?:st|nd|rd|th|\.)?\s+(?:jan|feb|mar|apr|may|mai|jun|jul|aug|sep|oct|okt|nov|dec|des)\p{L}*(?:\s+\d{4})?|(?<!\p{L})(?:jan|feb|mar|apr|may|mai|jun|jul|aug|sep|oct|okt|nov|dec|des)\p{L}*\.?\s+\d{1,2}(?:,?\s+\d{4})?(?!\d|\s*(?:km|mil?|min))/giu;
-
-function fieldsOf(s: ReadSession, words: string[], about: string[]): Fields {
+/** `own`: the words of the pieces that the reading named for it. `words` has the titles too, and those are never saved. */
+function fieldsOf(s: ReadSession, ownWords: string[], words: string[], about: string[], loose: SessionRow["loose"]): Fields {
   const own = tidy(s.name);
   const title = s.sport === "running" ? titleOf("running", s.kind) : own ? cut(upper(own), MOST.title) : SPORT_TITLE[s.sport];
-  const line = words.map(tidy).join(" · ");
-  const km = s.sport === "running" ? (s.km ?? raceKm(s, line)) : null;
+  const line = ownWords.map(tidy).join(" · ");
+  const km = s.sport === "running" ? (s.km ?? raceKm(s, words.join(" "))) : null;
   const more = line.replace(PLAIN, "").replace(new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu"), "").replace(/[\d\W_]+/gu, "");
-  // A pace, a pulse or "1 km, 2 km, 1 km": a number that is not in the fields is in the words.
-  const numbers = (line.replace(DATES, " ").match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(",", ".")));
-  const kept = about.length || more || numbers.length > new Set(numbers).size || numbers.some((n) => n !== km && n !== s.min) ? [line, ...about].join("\n") : "";
+  const kept = about.length || more || loose.numbers.length || loose.days.length ? [line, ...about].join("\n") : "";
   return { at: s.at, sport: s.sport, kind: s.kind, title, km, min: s.min, text: cut(kept, MOST.text) };
+}
+
+// Every number and every day in the words of a session is in its fields, or stands beside it as not
+// used. Nothing here guesses what a number means: it is compared with what is saved.
+
+const UNIT = "km|k|miles?|mil|mi|m|min(?:utt(?:er)?|utes?|s)?|hours?|hrs?|h|timer?|t";
+const NUMBER = new RegExp(`(\\d+)\\s*(?:hours?|hrs?|h|timer?|t)\\s*(\\d{1,2})(?:\\s*(?:min\\p{L}*|m))?(?![\\p{L}\\d])|(\\d+):(\\d\\d)(?::\\d\\d)?|(\\d+(?:[.,]\\d+)?)(?:\\s*(${UNIT})(?![\\p{L}\\d]))?`, "giu");
+/** "6 x 800 m" and "12-14 km" are one thing to the user, and "5.30/km" too. */
+const ONE = `(?:\\d+\\s*[ht]\\s*\\d{1,2}(?!\\d)|\\d(?:[\\d.,:]*\\d)?(?:\\s*(?:${UNIT}|sec\\p{L}*|sek\\p{L}*|s)(?![\\p{L}\\d])|\\s*%)?)`;
+const CHUNK = new RegExp(`${ONE}(?:\\s*[-–x×*/]\\s*(?:${ONE}|(?:km|mi|h|t)(?!\\p{L})))*`, "giu");
+const COUNTED = ["", "one", "two|to", "three|tre", "four|fire", "five|fem", "six|seks", "seven|sju|syv"];
+const COUNT = new RegExp(`(?<![\\p{L}\\d.,:])(\\d|${COUNTED.slice(2).join("|")})(?:\\s+(?!x )\\p{L}+)?\\s+(?:runs|sessions|times|økter|(?:løpe)?turer|ganger)(?!\\p{L})`, "giu");
+const MONTHS = ["jan", "feb", "mar", "apr", "ma[yi]", "jun", "jul", "aug", "sep", "o[ck]t", "nov", "de[cs]"];
+
+/** The words without the names of weeks: "Week 3", "as week 5", "weeks (1, 3, 5)", "3 weeks to go". */
+const NO_AMOUNT = `(?!\\d|[.,:]\\d|\\s*(?:${UNIT}|x|×|\\*)(?!\\p{L}))`;
+const WEEKS = new RegExp(`(?<!\\p{L})(?:(?:weeks|uker|uke|week)\\s*\\(\\d{1,2}(?:(?:\\s*,\\s*|\\s*(?:and|og|&)\\s*)\\d{1,2})+\\)|(?:weeks?|uker?)\\s*\\d{1,2}(?:(?:\\s+(?:and|og|to|til|&)\\s+|[-–])\\d{1,2})+${NO_AMOUNT})`, "giu");
+const unnumbered = (text: string, weeks: Set<number>) =>
+  text
+    .replace(WEEKS, (all) => (all.match(/\d+/g)!.every((n) => weeks.has(Number(n))) ? all.replace(/\d/g, " ") : all))
+    .replace(/((?:^|[^\p{L}])(?:week|uke|wk|w|u)\.?\s*)(\d{1,2})(?!\d|[.,:]\d|\s*[-–x×*]\s*\d)/giu, (all, name: string, n: string) => (weeks.has(Number(n)) ? name : all))
+    .replace(/^(\W*)(\d{1,2})(?=\s*(?:weeks?|uker?)(?!\p{L}))/iu, (all, front: string, n: string) => (weeks.has(Number(n)) ? front : all));
+
+/** The words without the date that the page shows for them already. */
+function undated(text: string, date: string): string {
+  let out = text;
+  const [y, m, d] = date.split("-").map(Number);
+  const year = `(?:,?\\s*(?:${y}|${y % 100})(?!\\d))?`;
+  const month = `(?:${MONTHS[m - 1]})\\p{L}*\\.?`;
+  out = out.replace(date, " ").replace(new RegExp(`(?<!\\d)0?${d}(?:st|nd|rd|th|\\.)?\\s*${month}${year}|(?<!\\p{L})${month}\\s*0?${d}(?:st|nd|rd|th)?(?!\\d)${year}`, "iu"), " ");
+  // "5/1" only where a date stands: at the front, or after the day. "7/10" at the end is an effort.
+  return out.replace(new RegExp(`^([^\\d]{0,3}(?:(?:${DAY_WORD})[^\\p{L}\\d]{1,3})?)(?:0?${d}[./]0?${m}|0?${m}/0?${d})(?:[./](?:${y}|${y % 100}))?\\.?(?![\\d]|\\s*(?:${UNIT})(?!\\p{L}))`, "iu"), "$1");
+}
+
+/** How the text writes distances. A number with no unit can be any of them, and it is only compared with what is saved. */
+type Plan = { weeks: Set<number>; miles: boolean; mil: boolean };
+type Part = { from: number; to: number; km: number[]; min: number[]; unit: boolean };
+function partsOf(text: string, plan: Plan): Part[] {
+  return [...text.matchAll(NUMBER)].map((m) => {
+    const at = { from: m.index, to: m.index + m[0].length };
+    if (m[1]) return { ...at, km: [], min: [Number(m[1]) * 60 + Number(m[2])], unit: true };
+    if (m[3]) return { ...at, km: [], min: [Number(m[3]) * 60 + Number(m[4]), Number(m[3]) + Number(m[4]) / 60], unit: false };
+    const n = Number(m[5].replace(",", "."));
+    const unit = m[6]?.toLowerCase();
+    if (!unit) return { ...at, km: [n, ...(plan.miles ? [n * 1.609344] : []), ...(plan.mil ? [n * 10] : [])], min: [n], unit: false };
+    if (/^h|^t/.test(unit)) return { ...at, km: [], min: [n * 60], unit: true };
+    if (/^min/.test(unit)) return { ...at, km: [], min: [n], unit: true };
+    return { ...at, km: [unit === "m" ? n / 1000 : unit === "mil" ? n * 10 : unit.startsWith("mi") ? n * 1.609344 : n], min: [], unit: true };
+  });
+}
+
+type User = { day: number | null; date: string | null; km: number | null; min: number | null };
+/** What a piece says that none of the sessions it plans in this week has: each amount answers for one number only. */
+function looseIn(text: string, users: User[], plan: Plan): SessionRow["loose"] {
+  const counts: string[] = [];
+  // "3 runs" says no more when three of them are there.
+  const words = users.reduce((t, u) => (u.date ? undated(t, u.date) : t), unnumbered(text, plan.weeks)).replace(COUNT, (all, n: string) => {
+    const said = Number(n) || COUNTED.findIndex((w) => w.split("|").includes(n.toLowerCase()));
+    if (said !== users.length) counts.push(all);
+    return " ".repeat(all.length);
+  });
+  const parts = partsOf(words, plan);
+  const left = (key: "km" | "min") => users.flatMap((u) => u[key] ?? []);
+  const open = { km: left("km"), min: left("min") };
+  const used = new Set<Part>();
+  // "5 km, effort 5": a number with no unit is not the distance when another one with its unit is.
+  const said = (p: Part, key: "km" | "min") => !p.unit && parts.some((o) => o.unit && o[key].some((n) => p[key].some((m) => Math.abs(n - m) < 0.01)));
+  for (const p of [...parts.filter((x) => x.unit), ...parts.filter((x) => !x.unit)]) {
+    for (const [key, slack] of [["km", 0.051], ["min", 0.5]] as const) {
+      const hit = used.has(p) || said(p, key) ? -1 : open[key].findIndex((v) => p[key].some((n) => Math.abs(n - v) <= slack));
+      // "5:30/km" and "5 min/km" are no time, also when the session takes that long.
+      if (hit < 0 || /^\s*\/\s*(?:km|mi|h|t)/i.test(words.slice(p.to))) continue;
+      open[key].splice(hit, 1);
+      used.add(p);
+    }
+  }
+  const missed = parts.filter((p) => !used.has(p));
+  const numbers = [...counts, ...[...words.matchAll(CHUNK)].filter((c) => missed.some((p) => p.from < c.index + c[0].length && p.to > c.index)).map((c) => c[0].trim())];
+  const days = [...words.matchAll(new RegExp(HAS_DAY.source, "giu"))].map((m) => m[0]).filter((d) => !users.some((u) => u.day !== null && u.day === dayOf(d)));
+  return { numbers, days };
 }
 
 /** A race that is only called a half marathon has a known distance. */
@@ -110,14 +191,24 @@ function lastPlace(read: PlanReading): number {
   return Math.max(last, claimed);
 }
 
+const NOTHING: SessionRow["loose"] = { numbers: [], days: [] };
 const LATE = new Set(["start", "note", "title", "total", "order", "condition"]);
 
 export function importPage(read: PlanReading, start: string, edits: Edits, today: string): ImportPage {
   const piece = new Map(read.pieces.map((p) => [p.n, p]));
   const text = (n: number) => bare(piece.get(n)?.text ?? "") || (piece.get(n)?.text ?? "");
-  /** With the titles of its row and column, once each. */
-  const withTitles = (ns: number[], skip: Set<number>) => {
-    const titles = new Set(ns.flatMap((n) => [piece.get(n)?.row ?? 0, piece.get(n)?.col ?? 0]).filter((n) => n && !ns.includes(n) && !skip.has(n)));
+  // What the reading names for a session, and the names of the weeks. Nothing else counts as used.
+  const heads = new Set(read.weeks.flatMap((w) => w.head));
+  const planned = new Set(read.weeks.flatMap((w) => w.sessions.flatMap((s) => [...s.p, ...s.about])));
+  const plannedLines = new Set([...planned].map((n) => piece.get(n)?.line));
+  /** The head of its row and of its column, to read it by. One that is a session of its own is none, and neither is any other in its line. They also
+   *  stand in their own place on the page, and they are never saved with it. */
+  const titlesOf = (n: number) => {
+    const { row = 0, col = 0 } = piece.get(n) ?? {};
+    return [row && !planned.has(row) ? row : 0, col && !plannedLines.has(piece.get(col)!.line) ? col : 0].filter((t) => t && !heads.has(t));
+  };
+  const withTitles = (ns: number[]) => {
+    const titles = new Set(ns.flatMap(titlesOf).filter((n) => !ns.includes(n)));
     return [...[...titles].sort((a, b) => a - b), ...ns].map(text);
   };
 
@@ -154,42 +245,72 @@ export function importPage(read: PlanReading, start: string, edits: Edits, today
     anchor.set(row, first);
     sortAt.set(row, day ?? Infinity);
   };
-  const rowOf = (id: string, fields: Fields, words: string[], about: string[], marks: string[], done: boolean, edited: boolean, plain: string, week?: Week): SessionRow => {
+  const rowOf = (id: string, fields: Fields, words: string[], loose: SessionRow["loose"], about: string[], marks: string[], done: boolean, edited: boolean, plain: string, week?: Week): SessionRow => {
     const date = fields.at === null ? null : addDays(start, fields.at);
     const whole = [...words, ...about].join("").length;
     const saves = fields.text === plain && whole <= MOST.text ? null : fields.text;
     // With no day, a week that has ended is past all the same.
     const past = date === null ? !!week && week.sunday < today : date < today;
-    return { row: "session", id, words, about, saves, fields, date, marks, edited, not: past ? "past" : date === null ? "no_day" : done ? "done" : null };
+    return { row: "session", id, words, loose, about, saves, fields, date, marks, edited, not: past ? "past" : date === null ? "no_day" : done ? "done" : null };
+  };
+
+  const whole = read.pieces.map((p) => p.text).join("\n");
+  const plan: Plan = {
+    weeks: new Set(read.weeks.map((w) => w.number)), miles: /(?<!\p{L})(?:mi|miles?)(?!\p{L})/iu.test(whole), mil: /(?<!\p{L})mil(?!\p{L})/iu.test(whole),
+  };
+  /** What its words say that no session of that week has: "Tue and Thu, 5 and 7 km" is one piece for two. */
+  const looseOf = (w: PlanReading["weeks"][number], s: ReadSession, corrected: Edits["changed"] = {}) => {
+    const all = (titles: boolean) => s.p.flatMap((n) => {
+      const users = w.sessions.flatMap((o, i) => {
+        const change = corrected[`${w.place}.${i}`];
+        if (!o.p.includes(n) || change === null) return [];
+        if (change) return { day: change.at === null ? null : (change.at + 7e3) % 7, date: change.at === null ? null : addDays(start, change.at), km: change.sport === "running" ? change.km : null, min: change.min };
+        return {
+        day: o.at === null ? ((DAY_NAMES as readonly string[]).indexOf(o.day) + 1 || 0) - 1 : o.at % 7, date: o.date ?? (o.at === null ? null : addDays(start, o.at)),
+        km: o.sport === "running" ? (o.km ?? raceKm(o, withTitles(o.p).join(" "))) : null, min: o.min,
+        };
+      });
+      return titles ? titlesOf(n).filter((t) => !s.p.includes(t)).map((t) => looseIn(text(t), users, plan)) : [looseIn(text(n), users, plan)];
+    });
+    const sum = (parts: SessionRow["loose"][]) => ({ numbers: [...new Set(parts.flatMap((l) => l.numbers))], days: [...new Set(parts.flatMap((l) => l.days))] });
+    return { own: sum(all(false)), beside: sum([...all(false), ...all(true)]) };
+  };
+  /** The same for a day that the text takes away: "Sun 11 km, no gym". */
+  const offLoose = (w: PlanReading["weeks"][number], o: PlanReading["weeks"][number]["off"][number]) => {
+    const day = (DAY_NAMES as readonly string[]).indexOf(o.day);
+    const off = { day, date: addDays(start, w.place * 7 + day), km: null, min: null };
+    const users = (n: number) => w.sessions.filter((s) => s.p.includes(n)).map((s) => ({ day: s.at === null ? null : s.at % 7, date: s.date, km: s.sport === "running" ? s.km : null, min: s.min }));
+    const all = o.p.map((n) => looseIn(text(n), [off, ...users(n)], plan));
+    return { numbers: all.flatMap((l) => l.numbers), days: all.flatMap((l) => l.days) };
   };
 
   for (const w of read.weeks) {
     const week = at.get(w.place);
     if (!week) continue;
-    const head = new Set(w.head);
     const name = w.head.map(text).join(" ");
     week.name = /^\d+$/.test(name) ? `Week ${name}` : name || numbered(read, w.number) || week.name;
     w.head.forEach((n) => own(n, w.place));
     for (const o of w.off) {
       o.p.forEach((n) => own(n, w.place));
-      add(week, { row: "off", words: withTitles(o.p, new Set()), day: o.day }, w.place * 7 + (DAY_NAMES as readonly string[]).indexOf(o.day), Math.min(...o.p, Infinity));
+      add(week, { row: "off", words: withTitles(o.p), loose: offLoose(w, o), day: o.day }, w.place * 7 + (DAY_NAMES as readonly string[]).indexOf(o.day), Math.min(...o.p, Infinity));
     }
     w.sessions.forEach((s, i) => {
       const id = `${w.place}.${i}`;
       [...s.p, ...s.about].forEach((n) => own(n, w.place));
-      const words = withTitles(s.p, head);
-      const about = byLine(s.about).map((ns) => withTitles(ns, new Set(s.p)).join(" · "));
+      const words = withTitles(s.p);
+      const about = byLine(s.about).map((ns) => ns.map(text).join(" · "));
+      const loose = looseOf(w, s);
       const change = edits.changed[id];
       const mine = s.p.filter((n) => !w.head.includes(n));
       const first = Math.min(...(mine.length ? mine : s.p), Infinity);
-      if (change === null) return add(week, { row: "deleted", id, words: [...words, ...about], title: fieldsOf(s, words, about).title }, s.at, first);
-      const plain = fieldsOf(s, words, about);
+      if (change === null) return add(week, { row: "deleted", id, words: [...words, ...about], title: fieldsOf(s, s.p.map(text), words, about, loose.own).title }, s.at, first);
+      const plain = fieldsOf(s, s.p.map(text), words, about, loose.own);
       const fields = change ?? plain;
-      const row = rowOf(id, fields, words, about, change ? [] : marksOf(s, fields), !change && s.flags.includes("done"), !!change, plain.text, week);
+      const row = rowOf(id, fields, words, looseOf(w, s, edits.changed).beside, about, change ? [] : marksOf(s, fields), !change && s.flags.includes("done"), !!change, plain.text, week);
       add(fields.at === null ? week : weekOf(fields.at, week), row, fields.at, first);
     });
   }
-  for (const a of edits.added) add(weekOf(a.fields.at ?? 0), rowOf(a.id, a.fields, a.from.map(text), [], [], false, true, tidy(a.from.map(text).join(" · "))), a.fields.at, a.from[0] ?? Infinity);
+  for (const a of edits.added) add(weekOf(a.fields.at ?? 0), rowOf(a.id, a.fields, a.from.map(text), NOTHING, [], [], false, true, tidy(a.from.map(text).join(" · "))), a.fields.at, a.from[0] ?? Infinity);
 
   for (const w of weeks) {
     w.rows.sort((a, b) => sortAt.get(a)! - sortAt.get(b)! || anchor.get(a)! - anchor.get(b)!);
@@ -207,9 +328,7 @@ export function importPage(read: PlanReading, start: string, edits: Edits, today
   const after: UnusedRow[] = [];
   const placed = [...owner].filter((e): e is [number, number] => e[1] !== null).sort((a, b) => a[0] - b[0]);
   const lastLine = Math.max(0, ...placed.map(([n]) => piece.get(n)!.line));
-  // The name of a week is shown without the titles of its columns ("Dates"), so they stand here.
-  const headTitles = new Set(read.weeks.flatMap((w) => w.head.flatMap((n) => [piece.get(n)?.row, piece.get(n)?.col])).filter((n) => n && !owner.has(n)));
-  const whyOf = (n: number) => read.unused[n] ?? (headTitles.has(n) ? "title" : undefined);
+  const whyOf = (n: number) => read.unused[n];
   const free = read.pieces.filter((p) => whyOf(p.n) && !taken.has(p.n));
   for (let i = 0; i < free.length; i++) {
     const p = free[i];
@@ -218,14 +337,14 @@ export function importPage(read: PlanReading, start: string, edits: Edits, today
     const ns = [p.n];
     if (!p.row && !p.col) while (free[i + 1]?.n === ns.at(-1)! + 1 && free[i + 1].line === p.line && whyOf(free[i + 1].n) === why) ns.push(free[++i].n);
     const own = ns.map(text).join(" · ");
-    const titles = [p.row, p.col].filter(Boolean);
-    const inTable = titles.map((n) => owner.get(n)).find((o) => o != null);
+    // Its row says the week, or the name of a week above it.
+    const inTable = (p.row ? owner.get(p.row) : null) ?? (heads.has(p.col) && !planned.has(p.col) ? owner.get(p.col) : null);
     const above = placed.filter(([n]) => n < p.n).length;
     // "Marathon 16 May" in the first line is the last week, and the lines under it are not.
     const early = above === 1 && placed[1]?.[1] < placed[0][1];
     const place = inTable ?? (early ? undefined : placed[above - 1]?.[1]);
     const week = place == null ? undefined : at.get(place);
-    const words = [...titles.filter((n) => !read.weeks.some((w) => w.head.includes(n))).map(text), own].join(" · ");
+    const words = [...titlesOf(p.n).map(text), own].join(" · ");
     const row: UnusedRow = { row: "unused", n: p.n, ns, line: p.line, own, words, why, mark: (week && totalMark(why, own, words, week)) ?? lookMark(why, own, words) };
     if (!week) before.push(row);
     else if (inTable == null && LATE.has(why) && p.line > lastLine) after.push(row);
@@ -236,6 +355,42 @@ export function importPage(read: PlanReading, start: string, edits: Edits, today
       });
       week.rows.splice(last + 1, 0, row);
     }
+  }
+
+  // "Every Monday" and "same as week 5" plan sessions in several weeks. When a week uses some of those words, or lies among the weeks that do, the rest
+  // of them is said to be not used there: else a session that the reading lost in one week would leave no trace.
+  const usedIn = new Map(read.weeks.map((w) => [w.place, new Set(w.sessions.flatMap((s) => s.p))]));
+  const headed = [...heads].sort((a, b) => a - b);
+  const headOf = (n: number) => headed.filter((h) => h <= n).at(-1) ?? 0;
+  /** The weeks under whose name it stands: above it, or at the head of its column. None for a rule above the weeks. */
+  const homeOf = (n: number) => {
+    const col = piece.get(n)!.col;
+    const by = heads.has(col) ? col : headOf(n);
+    return read.weeks.filter((w) => w.head.includes(by)).map((w) => w.place);
+  };
+  for (const w of read.weeks) {
+    const here = usedIn.get(w.place)!;
+    const missing = new Set<number>();
+    for (const [other, there] of usedIn) {
+      if (other === w.place) continue;
+      const shared = [...there].filter((m) => here.has(m));
+      const others = [...there].filter((m) => !here.has(m));
+      for (const n of others) {
+        const home = homeOf(n);
+        // Some words of the other week plan sessions here too, and these stood with them.
+        const own = (m: number) => home.includes(other) && homeOf(m).includes(other);
+        if (home.includes(w.place) || shared.some((m) => own(m) || (!home.length && piece.get(m)!.line === piece.get(n)!.line))) missing.add(n);
+        // With no names of weeks: "the week after the same".
+        if (!home.length && shared.length >= others.length) missing.add(n);
+        // A rule for several weeks, and this week is among them or beside them.
+        const all = [...usedIn].filter(([, ns]) => ns.has(n)).map(([p]) => p);
+        if (all.length > 1 && !home.some((h) => all.includes(h)) && w.place >= Math.min(...all) - 1 && w.place <= Math.max(...all) + 1) missing.add(n);
+      }
+    }
+    const added = new Set(edits.added.filter((a) => a.fields.at !== null && Math.floor(a.fields.at / 7) === w.place).flatMap((a) => a.from));
+    const named = new Set([...w.head, ...w.off.flatMap((o) => o.p), ...w.sessions.flatMap((s) => s.about), ...added]);
+    for (const n of [...missing].filter((m) => !named.has(m)).sort((a, b) => a - b))
+      at.get(w.place)?.rows.push({ row: "unused", n, ns: [n], line: piece.get(n)!.line, own: text(n), words: [...titlesOf(n).map(text), text(n)].join(" · "), why: "elsewhere", mark: null });
   }
 
   const rows = weeks.flatMap((w) => w.rows);
@@ -264,36 +419,35 @@ function totalMark(why: string, own: string, words: string, week: Week): string 
   return Math.abs(km - week.km) > Math.max(0.6, 0.03 * km) ? `Your text says ${Math.round(km * 10) / 10} km, and the runs here are ${week.km} km.` : null;
 }
 
-export type Shown = Row | { row: "group"; rows: UnusedRow[] } | { row: "fold"; rows: UnusedRow[] };
+export type Shown = Row | { row: "group"; rows: UnusedRow[] };
 
-/** Lines that are not used and stand together are one row, except one with a mark. Only a long run
- *  of lines with no day and no number may fold: a line that can be a session never does. */
-export const FOLD_FROM = 6;
-export function folded(rows: Row[]): Shown[] {
+/** Lines that are not used and stand together are one row, except one with a mark. None is folded away. */
+export function grouped(rows: Row[]): Shown[] {
   const out: Shown[] = [];
   let run: UnusedRow[] = [];
-  let plain = true;
-  const isPlain = (r: UnusedRow) => !/\d/.test(r.words) && !HAS_DAY.test(r.words);
   const end = () => {
-    if (run.length) out.push(run.length === 1 ? run[0] : { row: plain && run.length >= FOLD_FROM ? "fold" : "group", rows: run });
+    if (run.length) out.push(run.length === 1 ? run[0] : { row: "group", rows: run });
     run = [];
   };
-  rows.forEach((r, i) => {
-    if (r.row !== "unused" || r.mark) {
+  for (const r of rows) {
+    if (r.row === "unused" && !r.mark && (!run.length || labelOf([r]) === labelOf(run))) run.push(r);
+    else {
       end();
-      out.push(r);
-      return;
+      if (r.row === "unused" && !r.mark) run.push(r);
+      else out.push(r);
     }
-    // A long plain run is a part of its own, so a day or a number beside it does not open it.
-    const next = rows.slice(i, i + FOLD_FROM);
-    const starts = next.length === FOLD_FROM && next.every((n) => n.row === "unused" && !n.mark && isPlain(n));
-    if (run.length && (plain ? !isPlain(r) && run.length >= FOLD_FROM : starts)) end();
-    if (!run.length) plain = true;
-    plain &&= isPlain(r);
-    run.push(r);
-  });
+  }
   end();
   return out;
+}
+
+/** What stands beside lines that plan no session. Only the reading says that one is a title, and one with a number or a day may still be a session. */
+export function labelOf(rows: UnusedRow[]): string {
+  const all = (why: string) => rows.every((r) => r.why === why);
+  if (all("elsewhere")) return "Not used this week";
+  if (all("start")) return "The start";
+  if (all("rest")) return "Rest";
+  return rows.every((r) => r.why === "title" && !/\d/.test(r.own) && !HAS_DAY.test(r.own)) ? "Title, not a session" : "Not used";
 }
 
 /** The words of lines that stand together, each line of the text on its own line. */
@@ -304,12 +458,10 @@ export function linesOf(rows: UnusedRow[]): string {
   return [...lines.values()].map((l) => l.join(" · ")).join("\n");
 }
 
-const FIRST_LETTERS: [RegExp, number][] = [[/^(?:mo|ma)/i, 0], [/^t(?:ue|ir)/i, 1], [/^(?:we|on)/i, 2], [/^t(?:h|or)/i, 3], [/^fr/i, 4], [/^(?:sa|lø)/i, 5], [/^(?:su|sø)/i, 6]];
-
 /** What the form starts with for a line that was not used. The user sees every field before it is added. */
 export function guessOf(words: string, at: number): Fields {
   const day = words.match(HAS_DAY)?.[0];
-  const on = day ? FIRST_LETTERS.find(([letters]) => letters.test(day))?.[1] : undefined;
+  const on = day ? dayOf(day) : undefined;
   const km = words.match(/(\d+(?:[.,]\d+)?)\s*km(?!\p{L})/iu)?.[1];
   const min = words.match(/(?<![\d.,x×]\s*)(\d+)\s*(?:min|minutter|minutes)(?!\p{L})/iu)?.[1];
   const sport: Sport = /climb|boulder|klatr|buldr|hang/i.test(words) ? "climbing" : /gym|strength|styrke|core|weights/i.test(words) ? "strength" : km || /run|løp|jog/i.test(words) || !words ? "running" : "other";
@@ -325,7 +477,7 @@ export type Accept = { plan: ImportInput; problem: null } | { plan: null; proble
 
 /** The title of the plan in the user's words, when the text begins with one. */
 function nameOf(read: PlanReading): string {
-  const first = read.pieces.find((p) => read.unused[p.n] === "title" && !p.col && !p.row && p.line <= 3);
+  const first = read.pieces.find((p) => read.unused[p.n] === "title" && !p.col && !p.row && p.line <= 3 && !read.pieces.some((o) => o.col === p.n));
   return first && !/^\W*(?:day|week|uke|date|dag)\W*$/i.test(first.text) ? cut(tidy(first.text), MOST.title) || "My plan" : "My plan";
 }
 
@@ -383,7 +535,7 @@ const EXTRA = "An extra week";
 function unnamed(read: PlanReading, place: number, monday: string): string {
   const first = Math.max(read.weeks[0].number, read.count === "down" ? 0 : 1);
   if (read.count !== "down" && read.count !== "calendar" && first + place < 1) return EXTRA;
-  if (read.count === "down") return numbered(read, first - place) ?? "Race week";
+  if (read.count === "down") return numbered(read, first - place) ?? (first === place ? "Race week" : EXTRA);
   if (read.count !== "calendar") return `Week ${first + place}`;
   const thursday = addDays(monday, 3);
   return `Week ${Math.floor(daysFrom(`${thursday.slice(0, 4)}-01-01`, thursday) / 7) + 1}`;

@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { InfoIcon } from "@/components/icons";
 import { SportMark } from "@/components/sport-mark";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
-import { folded, linesOf, type ImportPage, type Row, type SessionRow, type Shown, type UnusedRow, type Week } from "@/lib/import-plan";
+import { grouped, labelOf, linesOf, type ImportPage, type Row, type SessionRow, type Shown, type UnusedRow, type Week } from "@/lib/import-plan";
 import { oneDecimal } from "@/lib/plan-numbers";
 import { dateRange } from "@/lib/plans";
 import { shortDay } from "@/lib/today";
@@ -58,6 +57,16 @@ function Below({ label, children }: { label: string; children: string }) {
   );
 }
 
+/** What a line says and the plan does not have. */
+function Loose({ of }: { of: SessionRow["loose"] }) {
+  return (
+    <>
+      {of.numbers.length > 0 && <Below label="Not used as a number">{of.numbers.join(", ")}</Below>}
+      {of.days.length > 0 && <Below label="Not used as a day">{of.days.join(", ")}</Below>}
+    </>
+  );
+}
+
 function SessionLine({ s, above, onOpen }: { s: SessionRow; above?: Shown; onOpen: (o: Open) => void }) {
   const amount = amountOf(s.fields);
   const muted = s.not === "past" || s.not === "done";
@@ -73,6 +82,7 @@ function SessionLine({ s, above, onOpen }: { s: SessionRow; above?: Shown; onOpe
             {s.fields.title}
             {amount && `, ${amount}`}
           </span>
+          {!amount && <span className="block text-meta text-ink-muted">No distance or time</span>}
           {s.not && <span className={`block text-meta ${s.not === "no_day" ? "font-medium" : ""}`}>{NOT[s.not]}</span>}
           {s.edited && <span className="block text-meta text-ink-muted">Changed by you</span>}
           {s.marks.map((m) => (
@@ -80,6 +90,7 @@ function SessionLine({ s, above, onOpen }: { s: SessionRow; above?: Shown; onOpe
           ))}
         </button>
       </div>
+      <Loose of={s.loose} />
       {s.about.length > 0 && <Below label={s.saves === null ? "Saved with it" : "In your text"}>{s.about.join("\n")}</Below>}
       {s.saves !== null && (s.saves || s.about.length > 0) && <Below label="Saved with it">{s.saves || "Nothing"}</Below>}
     </>
@@ -93,25 +104,12 @@ function UnusedLine({ rows, week, onOpen }: { rows: UnusedRow[]; week: number; o
   return (
     <div className={GRID}>
       <Words>{linesOf(rows)}</Words>
-      <button type="button" id={`plan-new-${r.n}`} onClick={() => onOpen({ add: rows, at: week * 7 })} className={RIGHT}>
-        <span className={DASHED}>{rows.every((u) => u.why === "start") ? "The start" : rows.every((u) => u.why === "rest") ? "Rest" : "Not used"}</span>
+      <button type="button" id={`plan-new-${r.why === "elsewhere" ? `${week}-` : ""}${r.n}`} onClick={() => onOpen({ add: rows, at: week * 7 })} className={RIGHT}>
+        <span className={DASHED}>{labelOf(rows)}</span>
         <span className="sr-only">: add it as a session</span>
         {r.mark && <Mark>{r.mark}</Mark>}
       </button>
     </div>
-  );
-}
-
-/** Lines with no day and no number. */
-function Fold({ rows, week, onOpen }: { rows: UnusedRow[]; week: number; onOpen: (o: Open) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex min-h-11 items-center text-left font-medium underline decoration-control underline-offset-[5px]">
-        {open ? "Show less" : `${rows.length} more lines of your text, not used`}
-      </button>
-      {open && <Lines rows={rows} week={week} onOpen={onOpen} whole />}
-    </>
   );
 }
 
@@ -121,26 +119,27 @@ function restTogether(rows: Row[]): Row[] {
   return rest.length < 2 ? rows : [...rows.filter((r) => !rest.includes(r)), ...rest];
 }
 
-export function Lines({ rows, week, onOpen, onBack, whole = false }: { rows: Row[]; week: number; onOpen: (o: Open) => void; onBack?: (id: string) => void; whole?: boolean }) {
+export function Lines({ rows, week, onOpen, onBack }: { rows: Row[]; week: number; onOpen: (o: Open) => void; onBack?: (id: string) => void }) {
   return (
     <ul className="divide-y divide-line border-t border-line">
-      {(whole ? rows : folded(restTogether(rows))).map((r: Shown, i, all) => {
-        const key = r.row === "session" || r.row === "deleted" ? r.id : r.row === "unused" ? `u${r.n}` : r.row === "fold" || r.row === "group" ? `f${r.rows[0].n}` : `o${r.day}${i}`;
+      {grouped(restTogether(rows)).map((r: Shown, i, all) => {
+        const key = r.row === "session" || r.row === "deleted" ? r.id : r.row === "unused" ? `u${r.n}` : r.row === "group" ? `f${r.rows[0].n}` : `o${r.day}${i}`;
         return (
           <li key={key} {...REVEAL_UNIT} data-row={r.row}>
             {r.row === "session" ? (
               <SessionLine s={r} above={all[i - 1]} onOpen={onOpen} />
             ) : r.row === "unused" || r.row === "group" ? (
               <UnusedLine rows={r.row === "group" ? r.rows : [r]} week={week} onOpen={onOpen} />
-            ) : r.row === "fold" ? (
-              <Fold rows={r.rows} week={week} onOpen={onOpen} />
             ) : r.row === "off" ? (
-              <div className={GRID}>
-                <Words>{r.words.join(" · ")}</Words>
-                <p className="py-2">
-                  <span className={DASHED}>No session on {r.day}</span>
-                </p>
-              </div>
+              <>
+                <div className={GRID}>
+                  <Words>{r.words.join(" · ")}</Words>
+                  <p className="py-2">
+                    <span className={DASHED}>No session on {r.day}</span>
+                  </p>
+                </div>
+                <Loose of={r.loose} />
+              </>
             ) : (
               <div className={GRID}>
                 <Words>{r.words.join(" · ")}</Words>

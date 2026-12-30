@@ -64,8 +64,10 @@ export async function readPasted(user: string): Promise<void> {
   } catch (e) {
     const now = parseDraft(peekDraft(user));
     if (now.asked !== asked) return;
-    saveDraft(user, { ...now, open: undefined });
-    setStatus(user, asked, false, failureOf(e, stop.signal.aborted));
+    // The server is still reading for another tab: that answer is the one to wait for, so its question stands again.
+    const other = e instanceof ApiError && e.status === 409 && draft.open ? draft.asked : undefined;
+    saveDraft(user, { ...now, asked: other ?? asked, open: other ? true : undefined });
+    setStatus(user, other ?? asked, false, failureOf(e, stop.signal.aborted));
   } finally {
     clearTimeout(timer);
   }

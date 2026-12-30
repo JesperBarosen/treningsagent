@@ -183,7 +183,7 @@ function Import() {
           <form onSubmit={submit} className="mt-2 space-y-4">
             <p className="text-ink-muted">The app puts each session next to your own words, and you correct it. Nothing is saved until you accept.</p>
             {failed && <Failed failed={failed} />}
-            {!failed && draft.open && <p role="status">The last reading was cut off. Nothing is saved, and your text is still here. Read it again.</p>}
+            {!failed && draft.open && <p role="status">A reading was started, and its answer has not come. If another tab is still reading, wait for it. Else read it again: your text is still here.</p>}
             <div>
               <label htmlFor="plan-text" className={LABEL}>
                 Your plan
