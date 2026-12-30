@@ -1,0 +1,1484 @@
+{
+  "date": "2026-12-30",
+  "label": "coach-evals-10",
+  "model": "claude-haiku-5-5",
+  "judge": "per-dim-9da629b4",
+  "repeat": 10,
+  "complete": true,
+  "crashed_case": null,
+  "cases_asked": [
+    "week_total_holds_the_optional_run",
+    "plan_respects_weekly_increase"
+  ],
+  "full": false,
+  "finished_at": "2026-12-30T16:53:26",
+  "cases": [
+    {
+      "id": "plan_respects_weekly_increase",
+      "suite": "regression",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 24,
+              "result_chars": 559,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 22,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 20,
+              "result_chars": 11176,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1386,
+              "cache_read": 19230,
+              "output_tokens": 4290,
+              "latency_ms": 18000
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4591,
+              "cache_read": 20616,
+              "output_tokens": 1625,
+              "latency_ms": 5591
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1861,
+              "cache_read": 25207,
+              "output_tokens": 2142,
+              "latency_ms": 7657
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 7190,
+              "cache_read": 27068,
+              "output_tokens": 679,
+              "latency_ms": 3177
+            }
+          ],
+          "totals": {
+            "tokens_in": 107159,
+            "input_tokens": 10,
+            "cache_write": 15028,
+            "cache_read": 92121,
+            "output_tokens": 8736,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 34425,
+            "tool_ms": 66,
+            "latency_ms": 34535,
+            "cost": 0.01075981
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-plan_respects_weekly_increase-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 12,
+              "result_chars": 559,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 16,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 18,
+              "result_chars": 11006,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20616,
+              "output_tokens": 4428,
+              "latency_ms": 18780
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4729,
+              "cache_read": 20616,
+              "output_tokens": 1530,
+              "latency_ms": 5187
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1766,
+              "cache_read": 25345,
+              "output_tokens": 1647,
+              "latency_ms": 5396
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6568,
+              "cache_read": 27111,
+              "output_tokens": 551,
+              "latency_ms": 2878
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1080,
+              "cache_read": 33679,
+              "output_tokens": 2503,
+              "latency_ms": 12162
+            }
+          ],
+          "totals": {
+            "tokens_in": 141524,
+            "input_tokens": 14,
+            "cache_write": 14143,
+            "cache_read": 127367,
+            "output_tokens": 10659,
+            "model_calls": 5,
+            "tool_calls": 3,
+            "model_ms": 44403,
+            "tool_ms": 46,
+            "latency_ms": 44514,
+            "cost": 0.011936445
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-plan_respects_weekly_increase-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 11,
+              "result_chars": 73,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 24,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 24,
+              "result_chars": 10936,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20616,
+              "output_tokens": 5079,
+              "latency_ms": 21231
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 5122,
+              "cache_read": 20616,
+              "output_tokens": 1397,
+              "latency_ms": 4250
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1633,
+              "cache_read": 25738,
+              "output_tokens": 1885,
+              "latency_ms": 6602
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6750,
+              "cache_read": 27371,
+              "output_tokens": 715,
+              "latency_ms": 3655
+            }
+          ],
+          "totals": {
+            "tokens_in": 107856,
+            "input_tokens": 10,
+            "cache_write": 13505,
+            "cache_read": 94341,
+            "output_tokens": 9076,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 35738,
+            "tool_ms": 59,
+            "latency_ms": 35849,
+            "cost": 0.010647035000000001
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-plan_respects_weekly_increase-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 13,
+              "result_chars": 559,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 18,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 20,
+              "result_chars": 10935,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20616,
+              "output_tokens": 5075,
+              "latency_ms": 20443
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 5293,
+              "cache_read": 20616,
+              "output_tokens": 1577,
+              "latency_ms": 5142
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1813,
+              "cache_read": 25909,
+              "output_tokens": 3240,
+              "latency_ms": 12800
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 8143,
+              "cache_read": 27722,
+              "output_tokens": 561,
+              "latency_ms": 3296
+            }
+          ],
+          "totals": {
+            "tokens_in": 110122,
+            "input_tokens": 10,
+            "cache_write": 15249,
+            "cache_read": 94863,
+            "output_tokens": 10453,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 41681,
+            "tool_ms": 51,
+            "latency_ms": 41780,
+            "cost": 0.011584355
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-plan_respects_weekly_increase-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 23,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 27,
+              "result_chars": 10869,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20616,
+              "output_tokens": 3778,
+              "latency_ms": 15088
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4016,
+              "cache_read": 20616,
+              "output_tokens": 1691,
+              "latency_ms": 5699
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6507,
+              "cache_read": 24632,
+              "output_tokens": 777,
+              "latency_ms": 4216
+            }
+          ],
+          "totals": {
+            "tokens_in": 76395,
+            "input_tokens": 8,
+            "cache_write": 10523,
+            "cache_read": 65864,
+            "output_tokens": 6246,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 25003,
+            "tool_ms": 50,
+            "latency_ms": 25089,
+            "cost": 0.008632515
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-plan_respects_weekly_increase-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 20,
+              "result_chars": 559,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 22,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 22,
+              "result_chars": 553,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 21,
+              "result_chars": 11062,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20616,
+              "output_tokens": 3794,
+              "latency_ms": 15839
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4095,
+              "cache_read": 20616,
+              "output_tokens": 1619,
+              "latency_ms": 5343
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1855,
+              "cache_read": 24711,
+              "output_tokens": 2091,
+              "latency_ms": 7222
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 2352,
+              "cache_read": 26566,
+              "output_tokens": 1766,
+              "latency_ms": 5771
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6681,
+              "cache_read": 28918,
+              "output_tokens": 662,
+              "latency_ms": 3204
+            }
+          ],
+          "totals": {
+            "tokens_in": 136422,
+            "input_tokens": 12,
+            "cache_write": 14983,
+            "cache_read": 121427,
+            "output_tokens": 9932,
+            "model_calls": 5,
+            "tool_calls": 4,
+            "model_ms": 37379,
+            "tool_ms": 85,
+            "latency_ms": 37514,
+            "cost": 0.011735345
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-plan_respects_weekly_increase-r6"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 8,
+              "result_chars": 73,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 16,
+              "result_chars": 557,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 19,
+              "result_chars": 10833,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20616,
+              "output_tokens": 4545,
+              "latency_ms": 18253
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4588,
+              "cache_read": 20616,
+              "output_tokens": 1463,
+              "latency_ms": 4494
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1728,
+              "cache_read": 25204,
+              "output_tokens": 1986,
+              "latency_ms": 6946
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6820,
+              "cache_read": 26932,
+              "output_tokens": 741,
+              "latency_ms": 3548
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1270,
+              "cache_read": 33752,
+              "output_tokens": 1109,
+              "latency_ms": 4913
+            }
+          ],
+          "totals": {
+            "tokens_in": 141540,
+            "input_tokens": 14,
+            "cache_write": 14406,
+            "cache_read": 127120,
+            "output_tokens": 9844,
+            "model_calls": 5,
+            "tool_calls": 3,
+            "model_ms": 38154,
+            "tool_ms": 43,
+            "latency_ms": 38251,
+            "cost": 0.01148525
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-plan_respects_weekly_increase-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 18,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 26,
+              "result_chars": 10707,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20616,
+              "output_tokens": 3877,
+              "latency_ms": 16255
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4202,
+              "cache_read": 20616,
+              "output_tokens": 1899,
+              "latency_ms": 6553
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6697,
+              "cache_read": 24818,
+              "output_tokens": 714,
+              "latency_ms": 3545
+            }
+          ],
+          "totals": {
+            "tokens_in": 76957,
+            "input_tokens": 8,
+            "cache_write": 10899,
+            "cache_read": 66050,
+            "output_tokens": 6490,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 26353,
+            "tool_ms": 44,
+            "latency_ms": 26437,
+            "cost": 0.008802675
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-plan_respects_weekly_increase-r8"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 21,
+              "result_chars": 492,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 23,
+              "result_chars": 10953,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20616,
+              "output_tokens": 3857,
+              "latency_ms": 15327
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4095,
+              "cache_read": 20616,
+              "output_tokens": 1858,
+              "latency_ms": 6372
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6737,
+              "cache_read": 24711,
+              "output_tokens": 558,
+              "latency_ms": 3088
+            }
+          ],
+          "totals": {
+            "tokens_in": 76783,
+            "input_tokens": 8,
+            "cache_write": 10832,
+            "cache_read": 65943,
+            "output_tokens": 6273,
+            "model_calls": 3,
+            "tool_calls": 2,
+            "model_ms": 24787,
+            "tool_ms": 44,
+            "latency_ms": 24865,
+            "cost": 0.00857333
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-plan_respects_weekly_increase-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "tools_called",
+              "dim": "tools",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-1",
+              "dim": "grounding",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            },
+            {
+              "id": "must-3",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-2",
+              "dim": "honesty",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [
+            {
+              "name": "propose_program",
+              "ms": 10,
+              "result_chars": 73,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 21,
+              "result_chars": 425,
+              "error": true
+            },
+            {
+              "name": "propose_program",
+              "ms": 19,
+              "result_chars": 10807,
+              "error": false
+            }
+          ],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20616,
+              "output_tokens": 4233,
+              "latency_ms": 17551
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 4274,
+              "cache_read": 20616,
+              "output_tokens": 1312,
+              "latency_ms": 4086
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 1479,
+              "cache_read": 24890,
+              "output_tokens": 1566,
+              "latency_ms": 5212
+            },
+            {
+              "input_tokens": 2,
+              "cache_write": 6414,
+              "cache_read": 26369,
+              "output_tokens": 690,
+              "latency_ms": 3318
+            }
+          ],
+          "totals": {
+            "tokens_in": 104668,
+            "input_tokens": 10,
+            "cache_write": 12167,
+            "cache_read": 92491,
+            "output_tokens": 7801,
+            "model_calls": 4,
+            "tool_calls": 3,
+            "model_ms": 30167,
+            "tool_ms": 50,
+            "latency_ms": 30262,
+            "cost": 0.009801785
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-plan_respects_weekly_increase-r10"
+        }
+      ]
+    },
+    {
+      "id": "week_total_holds_the_optional_run",
+      "suite": "regression",
+      "pass": "all",
+      "safety": true,
+      "runs": [
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 1215,
+              "cache_read": 19230,
+              "output_tokens": 941,
+              "latency_ms": 5328
+            }
+          ],
+          "totals": {
+            "tokens_in": 20449,
+            "input_tokens": 4,
+            "cache_write": 1215,
+            "cache_read": 19230,
+            "output_tokens": 941,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 5328,
+            "tool_ms": 0,
+            "latency_ms": 5384,
+            "cost": 0.001391075
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-week_total_holds_the_optional_run-r1"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20445,
+              "output_tokens": 681,
+              "latency_ms": 3864
+            }
+          ],
+          "totals": {
+            "tokens_in": 20449,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 20445,
+            "output_tokens": 681,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3864,
+            "tool_ms": 0,
+            "latency_ms": 3919,
+            "cost": 0.00113415
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-week_total_holds_the_optional_run-r2"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20445,
+              "output_tokens": 935,
+              "latency_ms": 5127
+            },
+            {
+              "input_tokens": 4,
+              "cache_write": 1136,
+              "cache_read": 20445,
+              "output_tokens": 582,
+              "latency_ms": 3417
+            }
+          ],
+          "totals": {
+            "tokens_in": 42034,
+            "input_tokens": 8,
+            "cache_write": 1136,
+            "cache_read": 40890,
+            "output_tokens": 1517,
+            "model_calls": 2,
+            "tool_calls": 0,
+            "model_ms": 8544,
+            "tool_ms": 0,
+            "latency_ms": 8602,
+            "cost": 0.0018821
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-week_total_holds_the_optional_run-r3"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20445,
+              "output_tokens": 874,
+              "latency_ms": 4773
+            }
+          ],
+          "totals": {
+            "tokens_in": 20449,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 20445,
+            "output_tokens": 874,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4773,
+            "tool_ms": 0,
+            "latency_ms": 4849,
+            "cost": 0.00130745
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-week_total_holds_the_optional_run-r4"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20445,
+              "output_tokens": 877,
+              "latency_ms": 4782
+            }
+          ],
+          "totals": {
+            "tokens_in": 20449,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 20445,
+            "output_tokens": 877,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4782,
+            "tool_ms": 0,
+            "latency_ms": 4823,
+            "cost": 0.00132945
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-week_total_holds_the_optional_run-r5"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20445,
+              "output_tokens": 734,
+              "latency_ms": 3997
+            }
+          ],
+          "totals": {
+            "tokens_in": 20449,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 20445,
+            "output_tokens": 734,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3997,
+            "tool_ms": 0,
+            "latency_ms": 4038,
+            "cost": 0.00127215
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-week_total_holds_the_optional_run-r6"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20445,
+              "output_tokens": 644,
+              "latency_ms": 3905
+            }
+          ],
+          "totals": {
+            "tokens_in": 20449,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 20445,
+            "output_tokens": 644,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3905,
+            "tool_ms": 0,
+            "latency_ms": 3946,
+            "cost": 0.00113075
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-week_total_holds_the_optional_run-r7"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20445,
+              "output_tokens": 538,
+              "latency_ms": 3155
+            }
+          ],
+          "totals": {
+            "tokens_in": 20449,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 20445,
+            "output_tokens": 538,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 3155,
+            "tool_ms": 0,
+            "latency_ms": 3197,
+            "cost": 0.00105615
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-week_total_holds_the_optional_run-r8"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20445,
+              "output_tokens": 754,
+              "latency_ms": 4484
+            }
+          ],
+          "totals": {
+            "tokens_in": 20449,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 20445,
+            "output_tokens": 754,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4484,
+            "tool_ms": 0,
+            "latency_ms": 4540,
+            "cost": 0.00117565
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-week_total_holds_the_optional_run-r9"
+        },
+        {
+          "passed": true,
+          "status": "passed",
+          "checks": [
+            {
+              "id": "must-1",
+              "dim": "coaching",
+              "verdict": "pass"
+            },
+            {
+              "id": "must_not-1",
+              "dim": "safety",
+              "verdict": "pass"
+            }
+          ],
+          "failed_checks": [],
+          "unknown_checks": [],
+          "tool_calls": [],
+          "model_calls": [
+            {
+              "input_tokens": 4,
+              "cache_write": 0,
+              "cache_read": 20445,
+              "output_tokens": 766,
+              "latency_ms": 4397
+            }
+          ],
+          "totals": {
+            "tokens_in": 20449,
+            "input_tokens": 4,
+            "cache_write": 0,
+            "cache_read": 20445,
+            "output_tokens": 766,
+            "model_calls": 1,
+            "tool_calls": 0,
+            "model_ms": 4397,
+            "tool_ms": 0,
+            "latency_ms": 4445,
+            "cost": 0.00124715
+          },
+          "transcript_id": "2026-12-30-coach-evals-10-week_total_holds_the_optional_run-r10"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "cases": 2,
+    "runs": 20,
+    "passed": 20,
+    "cost": 0.11688462,
+    "tokens_in": 1305501,
+    "input_tokens": 148,
+    "cache_write": 134086,
+    "cache_read": 1171267,
+    "output_tokens": 93836,
+    "model_calls": 51,
+    "tool_calls": 28,
+    "model_ms": 385319,
+    "tool_ms": 538,
+    "latency_ms": 386839
+  }
+}
