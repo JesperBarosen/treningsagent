@@ -6,6 +6,7 @@ import { isDemo } from "@/lib/demo/mode";
 import { DemoAnswerNote, DemoSteps, useDemoReplies } from "@/components/demo/demo-chat";
 import { HistoryIcon, InfoIcon, PencilIcon, SendIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
+import { PainLine } from "@/components/pain-line";
 import { LoggedSessionCard } from "@/components/session-card";
 import type { LinkChange } from "@/components/plan-link-notice";
 import { ConfirmDelete } from "@/components/confirm-delete";
@@ -106,6 +107,8 @@ import { dropLegacyChats, loadChat, loadOwed, owe, saveChat, settleOwed, type Ow
 import { useComposerKeyboard } from "@/lib/keyboard";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { currentUserId } from "@/lib/supabase/client";
+import { DataStep } from "@/components/data-step";
+import { dataSeen, noteDataSeen } from "@/lib/data-step";
 import { sessionSummary, todayIso } from "@/lib/format";
 import { hasOpenProposal, pendingIn, pendingLabel } from "@/lib/coach-pending";
 import { takeHandedChat } from "@/lib/past-chats";
@@ -303,6 +306,9 @@ export function Chat() {
   const [restored, setRestored] = useState(false);
   // Whose chat this is: it is saved under their id, so another account never restores it.
   const [userId, setUserId] = useState<string | null>(null);
+  // The text about data comes before the first message: nothing is sent until it is "seen".
+  const [dataStep, setDataStep] = useState<"unknown" | "needed" | "seen">("unknown");
+  const agreed = useRef(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   // The coach is at work on a message: nothing else is sent meanwhile.
@@ -385,7 +391,13 @@ export function Chat() {
     const el = scrollRef.current;
     const limit = el?.querySelector("li:last-child [data-testid=app-limit]");
     if (el && limit && limit.getBoundingClientRect().top < el.getBoundingClientRect().top) limit.scrollIntoView({ block: "start" });
-  }, [toEnd, convo.items.length, convo.saved, convo.conversationId, busy, loading]);
+  }, [toEnd, convo.items.length, convo.saved, convo.conversationId, busy, loading, dataStep]);
+  // The button about data is gone: the focus goes to the chat it uncovered.
+  useEffect(() => {
+    if (dataStep !== "seen" || !agreed.current) return;
+    agreed.current = false;
+    scrollRef.current?.focus({ preventScroll: true });
+  }, [dataStep]);
   // Only when the keyboard takes room. When it closes, the reader stays where they
   // are: a press on a card closes it, and a jump would move the button away.
   const roomWas = useRef<number | null>(null);
@@ -532,7 +544,7 @@ export function Chat() {
 
   async function send(text: string, messageId = newMessageId()) {
     const message = text.trim();
-    if (!message || !restored || loading || busy || deleting || leaving) return;
+    if (!message || !restored || dataStep !== "seen" || loading || busy || deleting || leaving) return;
     sends.current++;
     setDraft("");
     setSending(true);
@@ -1121,6 +1133,8 @@ export function Chat() {
         dropLegacyChats();
         setUserId(id);
         userRef.current = id;
+        // The demo sends nothing.
+        setDataStep(isDemo() || dataSeen(id) ? "seen" : "needed");
         if (id) change(() => loadConversation(id), true);
         read.current = convoRef.current;
         const wait = !!id && blank(convoRef.current);
@@ -1253,6 +1267,18 @@ export function Chat() {
       settleDraft(ref, { dismissed: draft });
     },
   };
+
+  if (dataStep === "needed") {
+    return (
+      <DataStep
+        onDone={() => {
+          if (userRef.current) noteDataSeen(userRef.current);
+          agreed.current = true;
+          setDataStep("seen");
+        }}
+      />
+    );
+  }
 
   return (
     <>
@@ -1424,17 +1450,22 @@ export function Chat() {
           composer sits right on it. Opaque (#138): nothing shows through. */}
       <div
         data-testid="composer"
+        data-new-chat={(empty && !demoReplies && !keyboard.keyboardUp) || undefined}
         onFocus={keyboard.onFocus}
         onBlur={keyboard.onBlur}
-        className={`flex-none px-5 pt-1 sm:px-6 ${
+        className={`group/composer flex-none px-5 pt-1 sm:px-6 ${
           // Focused with no on-screen keyboard (e.g. a hardware one): the tab bar
           // is hidden, so keep clear of the home indicator.
           keyboard.active && !keyboard.keyboardUp ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]" : "pb-2"
         }`}
       >
+        <PainLine />
         {/* A new chat starts from two boxes, which say what they do. */}
         {showStarters && (
-          <div role="group" aria-label="Quick replies" className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">
+          <div role="group" aria-label="Quick replies" className={`mb-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 ${
+            // With very large text on a phone there is no room for them. The demo has no other way to ask, so there they scroll.
+            demoReplies ? "[@container_(max-height:20rem)]:max-h-[25cqh] [@container_(max-height:20rem)]:overflow-y-auto" : "[@container_(max-height:20rem)_and_(max-width:30rem)]:hidden"
+          }`}>
             {starters.map((q) => (
               <button
                 key={q.label}

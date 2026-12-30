@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } fro
 import { TryDemo } from "@/components/demo/try-demo";
 import { EntryPage } from "@/components/entry-page";
 import { FIELD, LABEL } from "@/components/field";
-import { Button } from "@/components/states";
+import { Button, ButtonLink } from "@/components/states";
 import { forgetLiveOwner } from "@/lib/live-session";
 import { forgetVisit } from "@/lib/forget-visit";
 import { IS_APP } from "@/lib/is-app";
@@ -16,19 +16,23 @@ type Method = "link" | "password";
 type Status = { kind: "idle" | "sending" } | { kind: "sent"; email: string } | { kind: "error"; message: string };
 
 const never = () => () => {};
-const linkFailedInUrl = () => new URLSearchParams(window.location.search).get("error") === "link";
+const inUrl = () => new URLSearchParams(window.location.search);
+const linkFailedInUrl = () => inUrl().get("error") === "link";
+const ownLinkInUrl = () => inUrl().has("link");
 
 /** The prerendered form stays in place when the script starts, so what someone (or
- *  a password manager) filled in before that is kept. Only a failed link starts anew. */
+ *  a password manager) filled in before that is kept. Only a link, or one that failed, starts anew. */
 export function SignInFormFromUrl() {
   const linkFailed = useSyncExternalStore(never, linkFailedInUrl, () => false);
-  return <SignInForm key={String(linkFailed)} linkFailed={linkFailed} />;
+  const ownLink = useSyncExternalStore(never, ownLinkInUrl, () => false);
+  return <SignInForm key={`${linkFailed} ${ownLink}`} linkFailed={linkFailed} ownLink={ownLink} />;
 }
 
-/** Sign in with a password, or with a link by email. The app has no other way to
- *  reset a password: the link signs in, and a new one is set under Account. */
-export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
-  const [method, setMethod] = useState<Method>(linkFailed ? "link" : "password");
+/** Sign in with a password. A friend's email address gets no mail from Supabase, so the page
+ *  never sends anyone to one: a new password comes from whoever invited them. The owner's own
+ *  link by email is at /sign-in?link, and not in the app, which can't open it. */
+export function SignInForm({ linkFailed = false, ownLink = false }: { linkFailed?: boolean; ownLink?: boolean }) {
+  const [method, setMethod] = useState<Method>((linkFailed || ownLink) && !IS_APP ? "link" : "password");
   // The fields hold their own text, so they work before the script does. This is
   // the last address that was sent, for the way back from "Check your email".
   const [email, setEmail] = useState("");
@@ -97,7 +101,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
       setStatus({ kind: "error", message: "Too many attempts. Wait a few minutes and try again." });
     } else if (error.status === 400) {
       // Same message for an unknown address and a wrong password.
-      setStatus({ kind: "error", message: IS_APP ? "Wrong email or password." : "Wrong email or password. No password yet? Use an email link, then set one under Account." });
+      setStatus({ kind: "error", message: "Wrong email or password. Forgot it? Ask the person who invited you for a new password." });
     } else {
       setStatus({ kind: "error", message: "Couldn't sign in. Try again." });
     }
@@ -184,13 +188,16 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
             {link ? (sending ? "Sending" : "Email me a sign-in link") : sending ? "Signing in" : "Sign in"}
           </Button>
           <div className="flex flex-wrap justify-between border-t border-line-strong pt-1">
-            {/* A link in an email opens the browser, which can't sign in the app. */}
-            {!IS_APP && (
-              <Button variant="text" className="-ml-3" onClick={() => change(link ? "password" : "link")}>
-                {link ? "Use a password" : "Forgot password"}
+            {link ? (
+              <Button variant="text" className="-ml-3" onClick={() => change("password")}>
+                Use a password
               </Button>
+            ) : (
+              <ButtonLink variant="text" href="/privacy" className="-ml-3">
+                Privacy
+              </ButtonLink>
             )}
-            <div className={IS_APP ? "-ml-3" : "-mr-3"}>
+            <div className="-mr-3">
               <TryDemo variant="text" />
             </div>
           </div>
@@ -198,17 +205,10 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
       }
     >
       <p className="text-ink-muted">
-        {IS_APP
-          ? "treningsagent is invite only. No password yet, or forgot it? Open the website in your browser, sign in with an email link, and set a password under Account."
-          : link
+        {link
           ? "We'll email you a link that signs you in. Then you can set a new password under Account. treningsagent is invite only."
-          : "treningsagent is invite only. No password yet? Sign in with a link by email instead."}
+          : "treningsagent is invite only. Forgot your password, or have none? Ask the person who invited you for a new one."}
       </p>
-      {!link && !IS_APP && (
-        <Button variant="text" className="-my-2 -ml-3 self-start" onClick={() => change("link")}>
-          Use an email link
-        </Button>
-      )}
     </EntryPage>
   );
 }

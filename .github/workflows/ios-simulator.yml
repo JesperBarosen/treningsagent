@@ -1,0 +1,151 @@
+# The iPhone app in a simulator, with screenshots (docs/ios-app.md). It takes about 25 minutes and
+# GitHub often has no free Mac, so it runs only when a part changes that this test looks at, or by
+# hand: Actions > iPhone simulator > Run workflow. No secrets, no signing, no upload, and only
+# GitHub's own actions. The app talks to a mock on the same machine, never to production.
+name: iPhone simulator
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/ios-simulator.yml"
+      # The app and how it is built
+      - "frontend/ios/**"
+      - "frontend/capacitor.config.ts"
+      - "frontend/scripts/build-ios.mjs"
+      - "frontend/next.config.ts"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      # Its sign-in and the Keychain
+      - "frontend/lib/app-session.ts"
+      - "frontend/lib/end-session.ts"
+      - "frontend/lib/is-app.ts"
+      - "frontend/lib/supabase/**"
+      - "frontend/components/app-gate.tsx"
+      - "frontend/app/layout.tsx"
+      # What AppUITests.swift taps
+      - "frontend/app/sign-in/**"
+      - "frontend/components/entry-page.tsx"
+      - "frontend/components/demo/try-demo.tsx"
+      - "frontend/components/nav.tsx"
+      - "frontend/lib/keyboard.ts"
+      - "frontend/e2e/layout/mock-auth.ts"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_PUBLIC_SUPABASE_URL: http://localhost:54329
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: layout-check
+  NEXT_PUBLIC_API_URL: http://127.0.0.1:8099 # nothing answers there
+
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Build the pages and link the plugins
+        run: npm run build:ios
+      - name: Let only this test build reach the mock on this machine
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist
+      - name: Compile for release, as TestFlight gets it
+        run: |
+          set -o pipefail
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" -onlyUsePackageVersionsFromResolvedFile \
+            CODE_SIGNING_ALLOWED=NO | tail -40
+      - name: Start a simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone [0-9]+$"))] | last | .udid')
+          echo "PHONE=$id" >> "$GITHUB_ENV"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" -b
+      - name: Compile the app and its tests
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project ios/App/App.xcodeproj -scheme App -destination "id=$PHONE" \
+            -derivedDataPath "$RUNNER_TEMP/build" -onlyUsePackageVersionsFromResolvedFile CODE_SIGN_IDENTITY=- | tail -40
+      - name: Run them
+        env:
+          APP_ID: com.jesperbarosen.treningsagent
+        run: |
+          set -o pipefail
+          node --input-type=module -e 'const { startMockAuth } = await import("./e2e/layout/mock-auth.ts"); await startMockAuth();' &
+          start() { # the start screen shows for a moment only
+            mkdir -p "$RUNNER_TEMP/shots/start"
+            xcrun simctl terminate "$PHONE" "$APP_ID" || true
+            (for i in 1 2 3 4 5 6; do xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/shots/start/$1-$i.png" || true; done) &
+            xcrun simctl launch "$PHONE" "$APP_ID"
+            wait $!
+          }
+          run() {
+            xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$PHONE" \
+              -derivedDataPath "$RUNNER_TEMP/build" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/$1.xcresult" "${@:2}" | tail -60
+          }
+          # A phone that was just restarted and has started an app. A simulator that has run for a while is sometimes too
+          # slow to start any app ("does not have a process ID"), and then the test ends before the sign-in page.
+          fresh() {
+            for i in 1 2 3; do
+              xcrun simctl shutdown "$PHONE" || true
+              xcrun simctl bootstatus "$PHONE" -b
+              if perl -e 'alarm 90; exec @ARGV' xcrun simctl launch "$PHONE" com.apple.Preferences; then
+                xcrun simctl terminate "$PHONE" com.apple.Preferences || true
+                return 0
+              fi
+              echo "The simulator could not start an app, try $i"
+            done
+            return 1
+          }
+          # The two tests that take pictures get one more try: a slow simulator sometimes can't close the app,
+          # and that says nothing about the app. The sign-in tests must pass the first time, because a
+          # sign-in that is lost now and then is the fault they look for.
+          again=(-retry-tests-on-failure -test-iterations 2)
+          run light "${again[@]}" -only-testing:AppUITests/AppUITests/testSignInPageAndDemoInTheLight
+          fresh
+          run first -only-testing:AppUITests/AppUITests/testSignInSurvivesARestart
+          xcrun simctl uninstall "$PHONE" "$APP_ID"
+          fresh
+          run second -only-testing:AppUITests/AppUITests/testANewInstallStartsSignedOut
+          start light
+          # This simulator stays light, whatever "simctl ui appearance" says, so the test build itself asks for dark.
+          app="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/App.app"
+          /usr/libexec/PlistBuddy -c "Add :UIUserInterfaceStyle string Dark" "$app/Info.plist"
+          codesign -f -s - --preserve-metadata=entitlements,identifier "$app"
+          xcrun simctl uninstall "$PHONE" "$APP_ID"
+          run third "${again[@]}" -only-testing:AppUITests/AppUITests/testSignInPageAndDemoInTheDark
+          start dark
+      - name: Keep the phone's log
+        if: failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          xcrun simctl spawn "$PHONE" log show --last 15m --style compact --predicate 'process == "App" OR process BEGINSWITH "com.apple.WebKit"' > "$RUNNER_TEMP/shots/phone.log" || true
+      - name: Take the screenshots out of the results
+        if: always()
+        run: |
+          for r in light first second third; do
+            [ -d "$RUNNER_TEMP/$r.xcresult" ] && xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$r.xcresult" --output-path "$RUNNER_TEMP/shots/$r" || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screenshots
+          path: ${{ runner.temp }}/shots
+          retention-days: 14

@@ -8,6 +8,7 @@ const PAGES: [path: string, title: RegExp][] = [
   ["/", /^treningsagent$/i], ["/plan", /Plan/], ["/plan/proposal", /./], ["/coach", /Coach/], ["/coach/chats", /chats/i], ["/sessions", /Sessions/],
   ["/you", /You/], ["/you/profile", /./], ["/you/rules", /./], ["/you/notes", /./], ["/you/colours", /./], ["/you/break", /./],
   ["/dashboard", /Dashboard/], ["/log", /Log/], ["/session", /./], ["/review", /./], ["/account", /Account/], ["/gyms", /Gyms/i], ["/templates", /./], ["/exercises", /./],
+  ["/privacy", /Privacy/],
 ];
 const KEYCHAIN = /session$/;
 
@@ -24,11 +25,22 @@ const kept = (page: Page) => page.evaluate((k) => Object.keys(localStorage).filt
 test.beforeEach(({ page }) => mockApi(page));
 
 test("with no sign-in, every page is the sign-in page", async ({ page }) => {
-  for (const path of [...PAGES.map(([p]) => p), "/welcome", "/no-such-page"]) {
+  for (const path of [...PAGES.map(([p]) => p).filter((p) => p !== "/privacy"), "/welcome", "/no-such-page"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/sign-in$/);
     await expect(page.getByLabel("Password"), path).toBeVisible();
   }
+});
+
+test("with no sign-in, the page about data opens with its five parts, and leads back to sign-in", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  for (const part of ["Who is responsible", "What is stored, and where", "Who receives it", "How long it is kept", "How to get it deleted"]) {
+    await expect(page.getByRole("heading", { name: part })).toBeVisible();
+  }
+  await page.goto("/privacy");
+  await expect(page).toHaveURL(/\/privacy$/);
 });
 
 test("the sign-in page has only email and password", async ({ page }) => {

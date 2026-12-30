@@ -13,7 +13,7 @@ import { SummaryScene } from "@/components/session-summary";
 import { Button, ButtonLink } from "@/components/states";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { EFFORT_ENDS, effortWord } from "@/lib/effort";
-import { formatPace, todayIso } from "@/lib/format";
+import { formatDuration, formatKm, formatPace, todayIso } from "@/lib/format";
 import { fadeAway, uncover } from "@/lib/grow";
 import { handPlannedToForm } from "@/lib/log-planned";
 import {
@@ -38,11 +38,12 @@ import {
   totalElapsed,
   type After,
   type Live,
+  type Stored,
 } from "@/lib/live-session";
 import { oneDecimal, shortTime } from "@/lib/plan-numbers";
 import { plannedAsSession } from "@/lib/plans";
-import { chosenEffort, forgetSaved, forLogForm, kmText, readKm, saveFinished, saveState, subscribeSave, type SaveState } from "@/lib/save-live";
-import { shortDay } from "@/lib/today";
+import { chosenEffort, forgetSaved, forLogForm, kmText, readKm, saveFinished, saveState, subscribeSave, type Answer, type SaveState } from "@/lib/save-live";
+import { dayMonth, shortDay, weekday } from "@/lib/today";
 import { clock, type Step } from "@/lib/workout";
 
 // From Start to the summary: the run, "How hard was it?", and what it came to.
@@ -163,7 +164,7 @@ export function LiveView() {
           replaces={first !== "effort"}
           // While a save is on its way it is what was sent that counts.
           onChange={(after) => !saveState().saving && saveLive({ ...live!, after: { ...live!.after, ...after } })}
-          onSave={() => void saveFinished(live!, () => fadeAway(scene()))}
+          onSave={(answer) => void saveFinished(live!, () => fadeAway(scene()), answer)}
           onDetails={() => {
             handPlannedToForm(forLogForm(live!));
             leave("/log");
@@ -333,7 +334,7 @@ function HowHard({
   saving: boolean;
   replaces: boolean;
   onChange: (after: After) => void;
-  onSave: () => void;
+  onSave: (answer?: Answer) => void;
   onDetails: () => void;
   onDiscard: () => void;
 }) {
@@ -369,12 +370,15 @@ function HowHard({
     if (error) actions.current?.scrollIntoView?.({ block: "end" });
   }, [error]);
 
-  function save() {
+  function save(answer?: Answer) {
     if (km === undefined) return setWrong(true);
     if (saving) return;
     setAsking(false);
-    onSave();
+    onSave(answer);
   }
+  const twin = live.after?.twin;
+  const { sent } = live.after ?? {};
+  const unanswered = !!twin || sent === true || !!sent?.length;
 
   function keep() {
     flushSync(() => setAsking(false));
@@ -443,8 +447,10 @@ function HowHard({
         )}
         {ownForm ? (
           <Button onClick={onDetails}>Fill in the rest</Button>
+        ) : twin ? (
+          <SameRun key={twin.id} twin={twin} isRun={isRun} saving={saving} onAnswer={save} />
         ) : (
-          <Button onClick={save} disabled={effort === null} aria-disabled={saving || undefined}>
+          <Button onClick={() => save()} disabled={effort === null} aria-disabled={saving || undefined}>
             {saving ? "Saving" : live.after?.error ? "Try again" : "Save"}
           </Button>
         )}
@@ -460,7 +466,8 @@ function HowHard({
           </Settling>
         ) : (
           <div ref={actions} className="-mx-3 -my-2 flex flex-wrap justify-between">
-            {!ownForm && (
+            {/* After a try that got no answer, the Log form could store it twice without a question. */}
+            {!ownForm && !unanswered && (
               <Button variant="text" onClick={() => !saving && onDetails()}>
                 Add details
               </Button>
@@ -472,6 +479,37 @@ function HowHard({
         )}
       </div>
     </Scene>
+  );
+}
+
+/** An earlier save got no answer, and a session is there that may be this one. It takes the place
+ *  of Save until the user says. */
+function SameRun({ twin, isRun, saving, onAnswer }: { twin: Stored; isRun: boolean; saving: boolean; onAnswer: (answer: Answer) => void }) {
+  const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  const parts = [formatDuration(twin.duration_min), twin.distance_km ? formatKm(twin.distance_km) : null, `effort ${twin.effort}`].filter(Boolean);
+  return (
+    <Settling>
+      <div role="group" aria-labelledby={id} className="flex flex-col gap-3 border-t border-line-strong pt-3">
+        <h2 ref={heading} id={id} tabIndex={-1} className="text-[1.25rem] leading-7 font-medium outline-none">
+          Is this the same {isRun ? "run" : "session"}?
+        </h2>
+        <p data-testid="same-run" className="text-[1.0625rem] [overflow-wrap:anywhere]">
+          Already saved:{" "}
+          <span {...SENSITIVE}>
+            {weekday(twin.date)} {dayMonth(twin.date)}, {parts.join(", ")}
+          </span>
+          .
+        </p>
+        <Button onClick={() => onAnswer("same")} aria-disabled={saving || undefined}>
+          {saving ? "Saving" : "Yes, keep that one"}
+        </Button>
+        <Button variant="outline" onClick={() => onAnswer("other")} aria-disabled={saving || undefined}>
+          No, store this one too
+        </Button>
+      </div>
+    </Settling>
   );
 }
 

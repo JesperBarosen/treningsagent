@@ -29,6 +29,8 @@ flowchart LR
 
 Two Vercel projects (Hobby plan, `docs/deploy.md`). The browser calls the FastAPI backend directly: `NEXT_PUBLIC_API_URL` in `frontend/lib/api.ts`. Next.js serves pages and refreshes the sign-in cookie in `frontend/proxy.ts`, which also picks what `/` shows ("The landing page"). It does not proxy API calls. Supabase Auth signs the user in. The backend verifies the token against the project's public keys, so it holds no shared secret (`backend/auth.py`).
 
+Sign-in asks for an email address and a password. No screen sends a user to their email, because Supabase's own email reaches only the project's team: a friend gets the first password, and a new one, from whoever invited them. The maintainer's link by email is at `/sign-in?link` (not in the iPhone app).
+
 ## One chat message
 
 1. The user sends a message in `frontend/app/chat.tsx`. It calls `sendChat` in `frontend/lib/api.ts` with the message, the `conversation_id`, its cached copy of the chat (`history`, and `stored`: the server had this chat), a `message_id` and the `auto_save` setting.
@@ -107,6 +109,7 @@ Defined in `backend/tools.py`, dispatched by `run_tool`.
 - `search_research` sends the coach's question to Voyage (embedding and rerank), with one profile line for the rerank: weekly km and, only when it is a bare grade (6b, V5, a gym colour), the climbing level. Injuries, goals and free text never leave the app that way. All Voyage calls of one search share a budget of about 6 s; past it, live papers are not reranked.
 - **Notes** (`coach_notes`, `docs/coach-memory.md`): what the coach remembers, written only by the user's tap. `GET /notes`, `POST /notes`, `PATCH /notes/{id}`, `POST /notes/{id}/confirm`, `DELETE /notes/{id}`; 404 for an id that is not the user's. `planned_sessions.why` holds the ids of the notes and claims behind a session, never their text. The plan API looks them up at every read and gives `why: {notes, claims}`, or no `why`. Notes and `why` need migration `20261224100000_coach_notes.sql`; before it, there are none.
 - A search that repeats 4 words in a row from a note is refused before it leaves the app. Log lines hold a tool's name and field names, never their values.
+- **What the user is told.** `frontend/app/privacy/words.ts` holds the text about data: on `/privacy` (open without a sign-in, and under You) and, before the first message, as a step in Coach with one button and no message box (`components/data-step.tsx`, once for each user on a device, not in the demo). `frontend/tests/privacy.test.tsx` ties each sentence to the code that makes it true, or says why no code can.
 - Closed beta: only emails in `beta_invites` can use any endpoint. CORS allows only the frontend origin(s) (`ALLOWED_ORIGINS`) and the iPhone app's `capacitor://localhost`.
 
 ## Research
@@ -122,7 +125,11 @@ Design: `docs/research-library.md`.
 
 ## Limits and cost
 
-`backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (9 USD a month, 1 USD a day), 50,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. A call with `model_calls.purpose` = `limits.PLAN_READING` (reading a pasted plan) counts in the global budget and not in the user's tokens of the day. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it must fit in Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`): the loop ends itself by 285 s (The agent loop, above). A normal turn takes a few seconds (`docs/deploy.md`).
+`backend/limits.py` holds every limit and price, read from env vars with defaults: a global budget (50 USD a month, 3 USD a day), 300,000 tokens a day and 30 messages an hour per user, 20 live searches a day per user. All counts come from the database, because serverless memory does not last. A call with `model_calls.purpose` = `limits.PLAN_READING` (reading a pasted plan) counts in the global budget and not in the user's tokens of the day. Logging a session by hand skips these checks. The model is Haiku for cost. A whole turn is one request, so it must fit in Vercel's function time limit, which `backend/vercel.json` sets to 300 s (`maxDuration`): the loop ends itself by 285 s (The agent loop, above). A normal turn takes a few seconds (`docs/deploy.md`).
+
+## The line about pain
+
+One fixed line says not to just follow the plan with pain or illness, to call 113 with chest pain, fainting or trouble breathing, and to see a doctor if it passed (`frontend/components/pain-line.tsx`). It is always above the message field in Coach, and on Today and Plan when the day or the week has a run. Code can't understand every sentence about pain, so no code decides if it shows, and nothing removes it. It needs no network and no answer from the server.
 
 ## What the device keeps
 
@@ -132,6 +139,7 @@ The app shows what it showed last, at once, and new numbers replace it when they
 - **Whose copy.** The user id comes from the session cookie (`sessionUserId`), because the sign-in library asks the network when the token has expired. It proves nothing: the API still checks the token of every request. The end of a visit (sign-out, a 401, or the landing page or the sign-in page with no session) removes every copy, and another user's copies go at the next start.
 - **After a write.** `request()` in `lib/api.ts` drops every copy when a write ends, and fetches the same reads again at once, in the background. An answer that was asked for before the write ended, or for another user, is never kept or shown: each answer carries the user and the number of writes it was asked under (`writeMark`). Another tab hears of a write through the `storage` event. A chat turn counts as a write unless all its tools are in `TOOLS_WITHOUT_A_WRITE`; a test compares that list with `backend/tools.py`. A turn whose answer was lost and is found later in the stored chat counts too (`noteFoundTurn`). A write with no answer may have happened, so the copies stay and the page says that they may be old.
 - **On the screen.** Today, Plan, Sessions, You and the Dashboard use `useReads` (`lib/use-reads.ts`). `lib/saved-dates.ts` moves a copy from another day to today: the state of each session, the week, overdue goals. `SavedNote` says how old the copy is when it is from another day, when the network fails, or after 4 s without an answer.
+- **A run that is not saved** stays on the device (`lib/live-session.ts`). After a save with no answer, "Try again" looks for what was sent. When it is not there as it was sent, but a session is there for that plan or that day, the app asks whether it is the same one before it stores a second (`lib/save-live.ts`). The question is kept with the run.
 - **"Mark as done" and plan changes** wait for the plan as it is now, so a session that was logged on another device is not logged twice.
 - **A token that could not be renewed** (no network) counts as no connection: the API is not called, and the user stays signed in. When the server refuses the session, the library removes the cookie, and the next call signs the user out.
 
@@ -151,7 +159,7 @@ The maintainer gets an email from Sentry when the app fails for a user. The two 
 
 ## The landing page
 
-`/` has two pages. `frontend/proxy.ts` checks the session: signed in gives Today, signed out is rewritten to the static page in `frontend/app/welcome/`, and the address stays `/`. Every other page still sends a signed-out visitor to `/sign-in`.
+`/` has two pages. `frontend/proxy.ts` checks the session: signed in gives Today, signed out is rewritten to the static page in `frontend/app/welcome/`, and the address stays `/`. Every other page still sends a signed-out visitor to `/sign-in`, except the public ones (`PUBLIC_PATHS` in `lib/supabase/config.ts`): sign-in, the answer to a link, closed beta and `/privacy`.
 
 - **Its own address is closed.** `/welcome` redirects to `/` for everyone, so nobody lands on the wrong page.
 - **When the check fails or takes more than 3 seconds**, `/` gives Today. It is an empty shell until the API has checked the token itself, so it shows no data, and a signed-in user never gets stuck on the landing page. A visitor without a session is sent on to `/sign-in` by the API's 401.

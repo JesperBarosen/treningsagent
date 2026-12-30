@@ -159,6 +159,9 @@ describe("R1: a changed answer after a lost one", () => {
     linked = 50;
     answers = ["lost"];
     tap("Try again");
+    await screen.findByRole("heading", { name: "Is this the same run?" });
+    expect(stored).toHaveLength(1);
+    tap("No, store this one too");
     await waitFor(() => expect(stored).toHaveLength(2));
     await screen.findByRole("alert");
     effort(5);
@@ -220,6 +223,185 @@ describe("R4: a run that was changed in Sessions after a lost answer", () => {
     expect(stored).toEqual([expect.objectContaining({ effort: 6, notes: "Calves a bit stiff", tags: ["hot"], elevation_m: 120 })]);
     expect(stored[0].distance_km ?? null).toBeNull();
     expect(linked).toBe(stored[0].id);
+  });
+});
+
+describe("F4: a lost answer, then a change in Sessions, then Try again", () => {
+  const question = () => screen.findByRole("heading", { name: "Is this the same run?" });
+  const lostThenChanged = async (edited: Partial<Session>, p: PlannedSession = EASY) => {
+    const view = await finished(41, p);
+    answers = ["lost"];
+    tap("Save");
+    await screen.findByRole("alert");
+    stored = [{ ...stored[0], ...edited }];
+    return view;
+  };
+
+  it.each([{ duration_min: 45 }, { date: "2026-12-03" }])("asks before it stores a second one (%o)", async (edited) => {
+    await lostThenChanged(edited);
+    tap("Try again");
+    await question();
+    expect(stored).toHaveLength(1);
+    expect(api.createSession).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Yes, keep that one" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "No, store this one too" })).toBeInTheDocument();
+    // Nothing that would save it without an answer.
+    expect(screen.queryByRole("button", { name: /^(Save|Try again)$|^Add details$/ })).toBeNull();
+  });
+
+  it("says which one is there", async () => {
+    await lostThenChanged({ duration_min: 45, effort: 6 });
+    tap("Try again");
+    await question();
+    expect(screen.getByTestId("same-run")).toHaveTextContent("Friday 4 December, 45 min, 8 km, effort 6");
+  });
+
+  it("yes keeps the one that is there, as it is", async () => {
+    await lostThenChanged({ duration_min: 45 });
+    effort(8);
+    tap("Try again");
+    await question();
+    tap("Yes, keep that one");
+    await summary();
+    expect(stored).toEqual([expect.objectContaining({ duration_min: 45, effort: 4 })]);
+    expect(api.createSession).toHaveBeenCalledTimes(1);
+    expect(api.updateSession).not.toHaveBeenCalled();
+    expect(live.loadLive()).toBeNull();
+  });
+
+  it("no stores this one too, with what the user says now", async () => {
+    await lostThenChanged({ duration_min: 45 });
+    effort(6);
+    tap("Try again");
+    await question();
+    tap("No, store this one too");
+    await summary();
+    expect(stored).toHaveLength(2);
+    expect(stored[1]).toMatchObject({ duration_min: 41, effort: 6, distance_km: 8 });
+  });
+
+  it("keeps the question and the answers when the page is closed", async () => {
+    const view = await lostThenChanged({ duration_min: 45 });
+    effort(7);
+    distance("8,4");
+    tap("Try again");
+    await question();
+    view.unmount();
+    render(<LiveView />);
+    await question();
+    expect(screen.getByRole("slider")).toHaveValue("7");
+    expect(screen.getByTestId("run-facts")).toHaveTextContent("8.4 km");
+    tap("No, store this one too");
+    await summary();
+    expect(stored[1]).toMatchObject({ effort: 7, distance_km: 8.4 });
+  });
+
+  it("a No to one asks about the next one that may be it", async () => {
+    await lostThenChanged({ duration_min: 45 });
+    stored = [{ ...stored[0], id: 80, duration_min: 30 }, stored[0]];
+    tap("Try again");
+    await question();
+    tap("No, store this one too");
+    await waitFor(() => expect(screen.getByTestId("same-run")).toHaveTextContent("30 min"));
+    expect(stored).toHaveLength(2);
+    expect(api.createSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides Add details after a lost answer", async () => {
+    await finished(41);
+    answers = ["lost"];
+    tap("Save");
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: "Add details" })).toBeNull();
+  });
+
+  it("R1: the server says no: the run can still go to the Log form", async () => {
+    await finished(41);
+    vi.mocked(api.createSession).mockRejectedValueOnce(new ApiError("Not allowed.", 422));
+    tap("Save");
+    await screen.findByRole("alert");
+    expect(screen.getByRole("button", { name: "Add details" })).toBeInTheDocument();
+    tap("Try again");
+    await summary();
+    expect(stored).toHaveLength(1);
+  });
+
+  it("R1: the planned session is gone: the run is stored without it", async () => {
+    await finished(41);
+    vi.mocked(api.createSession).mockRejectedValueOnce(new ApiError("Not found.", 404));
+    tap("Save");
+    await summary();
+    expect(stored).toHaveLength(1);
+    expect(vi.mocked(api.createSession).mock.lastCall![0].planned_id).toBeUndefined();
+  });
+
+  it("stores it once when the answer to No is lost too", async () => {
+    await lostThenChanged({ duration_min: 45 });
+    tap("Try again");
+    await question();
+    answers = ["lost"];
+    tap("No, store this one too");
+    await screen.findByRole("alert");
+    tap("Try again");
+    await summary();
+    expect(stored).toHaveLength(2);
+  });
+
+  it("asks again when the one that was added is changed too", async () => {
+    await lostThenChanged({ duration_min: 45 });
+    tap("Try again");
+    await question();
+    answers = ["lost"];
+    tap("No, store this one too");
+    await screen.findByRole("alert");
+    stored = [stored[0], { ...stored[1], duration_min: 50 }];
+    tap("Try again");
+    await question();
+    expect(stored).toHaveLength(2);
+  });
+
+  it("asks about a session that has no planned one, by its day", async () => {
+    await lostThenChanged({ effort: 6 }, planned({ duration_min: 40, effort: 4, distance_km: 8 }, { id: null as unknown as number }));
+    tap("Try again");
+    await question();
+    expect(stored).toHaveLength(1);
+  });
+
+  it("stores this one when the one it asked about is gone meanwhile", async () => {
+    await lostThenChanged({ duration_min: 45 });
+    tap("Try again");
+    await question();
+    stored = [];
+    linked = null;
+    tap("Yes, keep that one");
+    await summary();
+    expect(stored).toEqual([expect.objectContaining({ duration_min: 41 })]);
+  });
+
+  it("keeps the question when the answer can't be sent", async () => {
+    await lostThenChanged({ duration_min: 45 });
+    tap("Try again");
+    await question();
+    api.getSessions.mockRejectedValueOnce(offline());
+    tap("Yes, keep that one");
+    await screen.findByRole("alert");
+    await question();
+    expect(stored).toHaveLength(1);
+  });
+
+  it("calls a session that is no run a session", async () => {
+    await lostThenChanged({ duration_min: 45 }, planned({ duration_min: 40, effort: 4 }, { sport: "strength", title: "Strength" }));
+    tap("Try again");
+    expect(await screen.findByRole("heading", { name: "Is this the same session?" })).toBeInTheDocument();
+  });
+
+  it("asks nothing when there was no earlier try", async () => {
+    stored = [{ id: 50, sport: "running", date: "2026-12-04", duration_min: 30, effort: 2, distance_km: 5 }];
+    await finished(41);
+    tap("Save");
+    await summary();
+    expect(stored).toHaveLength(2);
+    expect(screen.queryByRole("heading", { name: /Is this the same/ })).toBeNull();
   });
 });
 

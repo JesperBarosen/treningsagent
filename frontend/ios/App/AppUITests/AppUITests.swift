@@ -1,7 +1,7 @@
 import XCTest
 
 /// What only an iPhone can show: the real Keychain, the keyboard, the start of the app and its icon.
-/// GitHub runs it in a simulator (.github/workflows/ios-app.yml) against e2e/layout/mock-auth.ts.
+/// GitHub runs it in a simulator (.github/workflows/ios-simulator.yml) against e2e/layout/mock-auth.ts.
 /// The rest of the app's pages is tested on every computer: npm run test:app.
 final class AppUITests: XCTestCase {
     let app = XCUIApplication()
@@ -27,6 +27,12 @@ final class AppUITests: XCTestCase {
         photo("today-after-restart")
 
         app.links["Coach"].tap()
+        // The first time on a phone: the text about data comes before the message box.
+        let understood = app.buttons["I understand"]
+        if understood.waitForExistence(timeout: 20) {
+            photo("coach-data-step")
+            understood.tap()
+        }
         let message = app.textViews.firstMatch
         XCTAssertTrue(message.waitForExistence(timeout: 60))
         type("hello", in: message)

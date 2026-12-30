@@ -32,7 +32,7 @@ test("with the keyboard open at 320 px, the field you type in and the ways on ca
   await page.keyboard.type("wrong");
   await page.keyboard.press("Enter");
   await expect(page.getByText(/^Wrong email or password/)).toBeVisible();
-  for (const [name, role] of [["Sign in", "button"], ["Forgot password", "button"], ["Try the demo", "link"]] as const) {
+  for (const [name, role] of [["Sign in", "button"], ["Privacy", "link"], ["Try the demo", "link"]] as const) {
     await page.getByRole(role, { name, exact: true }).scrollIntoViewIfNeeded();
     await inView(page, name, role);
   }
@@ -47,7 +47,7 @@ test("sign-in and closed beta fill the screen and don't scroll on a phone with r
   const spare = () => page.evaluate(() => { const main = document.querySelector("main")!; return main.scrollHeight - main.clientHeight; });
   await expect(page.getByLabel("Password")).toBeVisible();
   expect(await spare()).toBe(0);
-  await inView(page, "Forgot password");
+  await inView(page, "Privacy", "link");
   await page.context().addCookies([{ ...sessionCookie(), url: baseURL }]);
   await mockApi(page);
   await page.goto("/closed-beta");
@@ -60,15 +60,13 @@ test("a wrong password empties the password only, and the message says what to d
   await page.goto("/sign-in");
   await hideBadge(page);
   await tryPassword(page);
-  await expect(page.getByText("Wrong email or password. No password yet? Use an email link, then set one under Account.")).toBeVisible();
+  await expect(page.getByText("Wrong email or password. Forgot it? Ask the person who invited you for a new password.")).toBeVisible();
   await expect(page.getByLabel("Email")).toHaveValue("me@example.test");
   await expect(page.getByLabel("Password")).toHaveValue("");
 });
 
-test("a forgotten password leads to the email, and back", async ({ page }) => {
+test("the owner's link at /sign-in?link leads to the email, and back", async ({ page }) => {
   await authAnswers(page, "otp", 200);
-  await page.goto("/sign-in");
-  await hideBadge(page);
   await askForLink(page);
   await expect(page.getByRole("status")).toContainText("If me@example.test has access");
   await page.getByRole("button", { name: "Use another email" }).click();
