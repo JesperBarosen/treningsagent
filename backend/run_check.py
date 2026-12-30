@@ -251,6 +251,9 @@ def suggested(reply: str, today: date, pace: float | None = None, usual: float |
                 before = bool(first_km and first_km.start() < days[0][0].start())  # "6 km on Monday and 8 km on Friday"
                 edges = [0, *(m.end() for m, _ in days)] if before else [*(m.start() for m, _ in days), len(sentence)]
                 parts = [(day, sentence[a:b]) for (_, day), a, b in zip(days, edges, edges[1:])]
+                for n in range(len(parts) - 2, -1, -1) if not before else ():  # "Monday and Thursday at 5 km, then Saturday at 6 km"
+                    if re.fullmatch(r"\s*(?:and|og|,|&)\s*", sentence[days[n][0].end():days[n + 1][0].start()]):
+                        parts[n] = (parts[n][0], parts[n + 1][1])
             else:
                 parts = [(day, sentence) for _, day in days] or [(here, sentence)]
                 at = days[0][0].end() if len(days) == 1 else 0
@@ -302,15 +305,25 @@ def too_long(reply: str, store, today: date, drafted: bool = False) -> list[dict
     # "Thursday or Friday, 6 km" is one run: it takes its km once, on the last of its days.
     last = {s["said"]: s["day"] for s in sorted(found, key=lambda s: s["day"]) if s["either"] and not s["swap"]
             and len({o["day"] for o in found if o["said"] == s["said"]}) > 1 and len({o["km"] for o in found if o["said"] == s["said"]}) == 1}
+    fits_on: set[str] = set()
     after_hard = {day + timedelta(days=1) for day, _ in hard}
     for run in sorted(found, key=lambda s: (s["day"], s["limit"])):
-        extra = [(day, km) for day, km in placed.items() if day < run["day"] and not (day in after_hard and run["move"])] if not run["either"] else []
+        extra = [(day, km) for day, km in placed.items() if day < run["day"] and not (day in after_hard and run["move"])] if not run["either"] or run["said"] in last else []
         most = dict(plans.run_room(store, today, extra, AHEAD)["days"])[run["day"]]
         eased = run["day"] in after_hard and not run["swap"]
         spare = SPARE
         if eased and (easy := round(base["usual_km"] * plans.AFTER_HARD, 1)) <= most:
             most, spare = easy, 0.1  # minutes at the usual pace give no round number
-        if run["km"] > most + spare and (eased or not (run["either"] and run["said"] in fine)) and run["km"] > out.get(run["day"], {}).get("km", 0):
+        if run["said"] in last and not eased:  # one of its days must hold it on top of the other runs
+            if run["km"] <= most + spare:
+                fits_on.add(run["said"])
+            if run["said"] in fits_on or run["day"] != last[run["said"]]:
+                over = False
+            else:
+                over = run["km"] > most + spare
+        else:
+            over = run["km"] > most + spare and (eased or not (run["either"] and run["said"] in fine))
+        if over and run["km"] > out.get(run["day"], {}).get("km", 0):
             out[run["day"]] = {"day": run["day"], "km": round(run["km"], 1), "most": most, "said": run["said"], "after_hard": base["usual_km"] if eased else None}
         if not run["limit"] and (not run["either"] or last.get(run["said"]) == run["day"]):
             placed[run["day"]] = max(run["km"], placed.get(run["day"], 0))

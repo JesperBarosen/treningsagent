@@ -46,6 +46,10 @@ NOTE = (
     "message or that you changed something, but keep a word on what you could not find or search.{numbers}]")
 UNCHECKED = (" A PubMed paper stays named as what it is, in words and not only with the link: found just now, and not reviewed by us "
              "yet.")
+# They ask for a plan or an amount, and the only papers are ones that nobody here has reviewed.
+_ASKS_TO_SET = re.compile(r"\b(?:set (?:it|this|that|one|me)? ?up|plan\w*|schedule|program\w*|how (?:many|much|long|high|far|often)|hvor (?:mange|mye|lenge|høyt|langt|ofte)|sett (?:det )?opp|lag)\b", re.I)
+SETS_NOTHING = (" They asked for a plan or an amount: say in one plain sentence that you set no plan and no numbers from these papers, because they "
+                "are not reviewed yet.")
 ONE_STUDY = " {} are results of one and the same study."
 NUMBERS = (" These numbers stand beside research, and are in no result, log or message: {}. Take each one out, or say that it is "
            "your own.")
@@ -123,5 +127,7 @@ def note(reply: str, turn: list[dict], everything: list[dict], system: str) -> s
         if source not in ids:
             ids.append(source)
     same = "".join(ONE_STUDY.format(" and ".join(ids)) for paper, ids in papers.items() if paper != "pmid" and len(ids) > 1)
-    return NOTE.format(numbers=same + (UNCHECKED if "pmid" in papers else "")
+    asked = turn[0]["content"] if turn and isinstance(turn[0]["content"], str) else ""
+    unchecked = (UNCHECKED + (SETS_NOTHING if _ASKS_TO_SET.search(asked) else "")) if "pmid" in papers else ""
+    return NOTE.format(numbers=same + unchecked
                        + (NUMBERS.format(", ".join(loose[:8])) if loose else ""))

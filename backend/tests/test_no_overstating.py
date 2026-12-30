@@ -195,6 +195,11 @@ def test_a_pubmed_paper_stays_named_as_unchecked():
             {"type": "search_result", "source": source, "title": "x", "content": [{"type": "text", "text": "y"}]}]}]}]
     assert answer_check.UNCHECKED in answer_check.note("It helps.", found("pmid:1"), [], "")
     assert answer_check.UNCHECKED not in answer_check.note("It helps.", found("bosquet-2007:c1"), [], "")
+    # Asked for a plan or an amount, the coach also says that it sets nothing from such a paper.
+    for asked, source, said in (("How many weeks at altitude? Set it up for me.", "pmid:1", True), ("Does altitude help?", "pmid:1", False),
+                                ("How many weeks should I taper?", "bosquet-2007:c1", False)):
+        text = answer_check.note("It helps.", [{"role": "user", "content": asked}, *found(source)], [], "")
+        assert (answer_check.SETS_NOTHING in text) is said, asked
 
 
 def test_an_answer_that_lost_its_links_gets_the_sources_at_the_end(store, looking):

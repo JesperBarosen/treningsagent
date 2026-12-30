@@ -395,6 +395,23 @@ def test_the_context_gives_the_number_for_the_day_after_a_hard_run():
     assert "day after a hard run (hills, intervals, tempo): at most 8.0 km" in plans.run_room_context(with_runs(OLD_SHOES, WEDNESDAY), WEDNESDAY)
 
 
+def test_a_run_on_one_of_two_days_must_fit_on_top_of_the_week():
+    store = with_runs(OLD_EXAM, WEDNESDAY)
+    week = "Next week:\n- Monday: an easy 8 km, about 46 minutes, your usual run.\n- Wednesday: an easy 4 to 5 km, about 25 to 30 minutes.\n- Saturday or Sunday: an easy {} km."
+    [long] = run_check.too_long(week.format(6), store, WEDNESDAY)
+    assert long["day"] == date(2027, 1, 10)
+    assert run_check.note(week.format(2), store, WEDNESDAY) is None
+    # A normal week with a choice in it.
+    assert run_check.note("Next week:\n- Tuesday: 7 km easy.\n- Wednesday or Thursday: 7 km easy.", store, WEDNESDAY) is None
+
+
+def test_two_days_that_share_a_distance_both_count():
+    said = "Next week, for example, Monday and Thursday at about 5 km easy, then Saturday at about 6 km."
+    assert [(s["day"].day, s["km"]) for s in run_check.suggested(said, WEDNESDAY, 6, 8)] == [(4, 5), (7, 5), (9, 6)]
+    assert run_check.note(said, with_runs(OLD_EXAM, WEDNESDAY), WEDNESDAY)
+    assert run_check.note(said.replace("6 km", "5 km"), with_runs(OLD_EXAM, WEDNESDAY), WEDNESDAY) is None
+
+
 def test_the_note_says_when_an_extra_run_has_no_room():
     said = "If you want a third run, it would have to be short, about 2 km."
     assert "no room for an extra run" in run_check.note(said, with_runs(OLD_EXAM, WEDNESDAY), WEDNESDAY)
