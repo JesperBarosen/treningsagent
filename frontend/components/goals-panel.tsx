@@ -158,6 +158,8 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const row = useRef<HTMLLIElement>(null);
+
   async function act(run: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
@@ -177,7 +179,7 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
   return (
     // One row per goal (fix/you-subpages-style): the name, the progress and its
     // text; Pause, the date and Remove live in the row's ⋯ menu.
-    <li id={`goal-${goal.id}`} aria-label={goalTitle(goal)} className="scroll-mt-20 py-3">
+    <li ref={row} id={`goal-${goal.id}`} aria-label={goalTitle(goal)} className="scroll-mt-20 py-3">
       <div className="flex items-start justify-between gap-3">
         <p className="section-label min-w-0 self-center [overflow-wrap:anywhere]">
           {goal.kind === "climb_grade" && (
@@ -256,7 +258,10 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
             busy={busy}
             error={error}
             onDelete={() => act(() => deleteGoal(goal.id))}
-            onKeep={() => setConfirmDelete(false)}
+            onKeep={() => {
+              setConfirmDelete(false);
+              row.current?.querySelector<HTMLElement>("[aria-haspopup=menu]")?.focus();
+            }}
           />
         </div>
       )}

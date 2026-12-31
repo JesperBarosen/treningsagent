@@ -14,7 +14,7 @@ import {
   valueParts,
 } from "@/lib/format";
 import { ClimbChips } from "./grade";
-import { loggedAmount, loggedNote } from "@/lib/session-numbers";
+import { loggedAmount, loggedNote, paceOf } from "@/lib/session-numbers";
 import { ChatCard } from "./chat-card";
 import { FormError } from "./form-error";
 import { PlanLinkNotice, type LinkChange } from "./plan-link-notice";
@@ -158,7 +158,8 @@ function stats(s: Session): string[] {
   const out: string[] = [];
   if (s.distance_km) out.push(formatKm(s.distance_km));
   out.push(formatDuration(s.duration_min));
-  if (s.pace_min_per_km) out.push(`${formatPace(s.pace_min_per_km)} /km`);
+  const pace = s.sport === "running" ? paceOf(s) : null;
+  if (pace) out.push(`${formatPace(pace)} /km`);
   if (s.climbs?.length) out.push(`${s.climbs_sent ?? 0}/${s.climbs.length} sent`);
   out.push(`effort ${s.effort}`);
   return out;

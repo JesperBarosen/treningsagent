@@ -99,6 +99,7 @@ describe("the arrow in the header", () => {
     ["the page was opened by its address", []],
     ["the page before is the sign-in page", ["/sign-in"]],
     ["the page before is in the demo", ["/demo/log"]],
+    ["the page before is a session that has ended", ["/session"]],
     ["the page before is the same page", ["/gyms?x=1"]],
   ])("goes to its own page when %s", async (_, paths) => {
     cameFrom(...paths);

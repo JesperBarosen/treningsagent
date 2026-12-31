@@ -44,7 +44,9 @@ export function FeedbackForm({ start = null, opened = false }: { start?: Feedbac
   useEffect(
     () => () => {
       setState((now) => (now === "sent" ? "writing" : now));
-      if (!draft) setKind(start);
+      if (draft) return;
+      setKind(start);
+      setError(null);
     },
     [start],
   );

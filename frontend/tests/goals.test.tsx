@@ -110,7 +110,11 @@ describe("goal cards (N2)", () => {
     expect(api.deleteGoal).not.toHaveBeenCalled();
     const question = within(card).getByRole("alertdialog", { name: "Remove goal" });
     expect(within(question).getByRole("button", { name: "Keep" })).toHaveFocus();
-    await user.click(within(question).getByRole("button", { name: "Remove" }));
+    await user.click(within(question).getByRole("button", { name: "Keep" }));
+    expect(within(card).getByRole("button", { name: /^More:/ })).toHaveFocus();
+    await user.click(within(card).getByRole("button", { name: /^More:/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Remove" }));
+    await user.click(within(card).getByRole("button", { name: "Remove" }));
     expect(api.deleteGoal).toHaveBeenCalledWith(1);
   });
 

@@ -15,6 +15,7 @@ export function openedInApp(): boolean {
   const before = new URL(url);
   const here = window.location.pathname;
   if (before.origin !== window.location.origin || before.pathname === here) return false;
+  if (/^(\/demo)?\/session$/.test(before.pathname)) return false; // the session has ended: nothing is left there
   if (isDemoPath(here) || isDemoPath(before.pathname)) return isDemoPath(here) && isDemoPath(before.pathname);
   return !PUBLIC_PATHS.includes(before.pathname) && !before.pathname.startsWith("/auth");
 }

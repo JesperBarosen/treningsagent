@@ -267,23 +267,27 @@ export function SessionForm({
   const [gyms, setGyms] = useState<Gym[]>([]);
   const [gymId, setGymId] = useState<number | null>(null);
   const [outdoors, setOutdoors] = useState(false);
+  const gymsLoaded = useRef(false);
   const firstSystem = session?.climbs?.find((c) => c.grade_system)?.grade_system ?? "gym";
   const [system, setSystem] = useState<GradeSystem>(firstSystem);
   useEffect(() => {
-    if (sport !== "climbing" || gyms.length) return;
+    if (sport !== "climbing") return;
     const ctrl = new AbortController();
     getGyms(ctrl.signal)
       .then(({ gyms: all, last_gym_id }) => {
         const live = all.filter((g) => !g.archived);
         setGyms(live);
-        setGymId(startGym(live, last_gym_id, session?.climbs)?.id ?? null);
-        if (live.length && firstSystem !== "gym" && !session?.climbs?.some((c) => c.gym_id != null)) {
+        // Again when the page comes back from Gyms: what the user chose stays.
+        setGymId((id) => (live.some((g) => g.id === id) ? id : (startGym(live, last_gym_id, session?.climbs)?.id ?? null)));
+        const first = !gymsLoaded.current;
+        gymsLoaded.current = true;
+        if (first && live.length && firstSystem !== "gym" && !session?.climbs?.some((c) => c.gym_id != null)) {
           setOutdoors(true);
         }
       })
       .catch(() => {}); // without gyms the form offers My gym's colours, as before
     return () => ctrl.abort();
-  }, [sport, gyms.length, session?.climbs, firstSystem]);
+  }, [sport, session?.climbs, firstSystem]);
   const gym = gyms.find((g) => g.id === gymId) ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

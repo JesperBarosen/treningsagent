@@ -34,9 +34,17 @@ test("the arrow leads back, and no page is dead after a sheet", async ({ page, r
     await button("Gym").click();
     await link("Add or edit gyms").click();
     await at("/gyms");
+    await button("Add a gym").click();
+    await page.getByLabel("Name", { exact: true }).fill("The other gym");
+    await page.getByLabel("Name of colour 1").fill("yellow");
+    await button("Save gym").click();
+    await expect(button("Add a gym")).toBeVisible();
     await link("Back").click(); // it did nothing: the open sheet of the hidden page took every tap
     await at("/log");
     await expect(page.getByLabel("Time (min)").first()).toHaveValue("77");
+    await button("Gym").click();
+    await expect(page.getByRole("dialog").getByText("The other gym")).toBeVisible(); // the form asked for the gyms again
+    await button("Close").click();
     await link("Back").click();
     await at("/sessions");
   });

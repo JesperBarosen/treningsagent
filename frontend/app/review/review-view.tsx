@@ -63,7 +63,7 @@ export function ReviewViewFromUrl() {
 export function ReviewSkeleton() {
   return (
     <div className="mx-auto max-w-content pb-12">
-      <PageHeader title="Your week" back="/" />
+      <PageHeader title="Your week" back="/you" />
       <div className="mt-3">
         <LoadingReview />
       </div>
@@ -117,7 +117,7 @@ export function ReviewView({ week: weekParam }: { week?: string }) {
     <div className="mx-auto max-w-content pb-12">
       <PageHeader
         title={`Your week, ${range(week)}`}
-        back="/"
+        back="/you"
       />
       <div className="mt-3">
         {state.status === "loading" && <LoadingReview />}

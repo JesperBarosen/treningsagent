@@ -113,11 +113,9 @@ export function PlanView() {
       else if (action === "undo") await undoImport(plan.id);
       else await changePlan(plan.id, { status: action === "pause" ? "paused" : action === "resume" ? "active" : "finished" });
       if (action === "leave" || action === "finish") setEnded(action === "leave" ? "You left the plan." : "Plan finished.");
-      if (action === "undo") {
-        forgetAccepted(); // the plan that comes back was not saved just now
-        setEnded("The import is undone.");
-      }
+      if (action === "undo") setEnded("The import is undone.");
       await refetch(); // the question stays, with "One moment…": the line at the top can be out of view
+      if (action === "undo") forgetAccepted(); // the plan that comes back was not saved just now
       setConfirming(null);
     } catch (e) {
       setActionError(e instanceof ApiError ? plainRules(e.message) : "That didn't go through. Try again.");
