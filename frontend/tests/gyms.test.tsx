@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GradeDot } from "@/components/grade";
 import { SessionForm } from "@/components/session-form";
 import { reachedWith } from "@/components/goals-panel";
-import type { GradeGoal, Gym } from "@/lib/api";
+import type { GradeGoal, Gym, Session } from "@/lib/api";
 import { climbRank, gradeSwatch, startGym } from "@/lib/grades";
 
 // Gyms in the Log form and the grade helpers (#99).
@@ -88,6 +88,23 @@ describe("Log form with gyms", () => {
     fireEvent.click(screen.getByRole("button", { name: "Gym" }));
     expect(await screen.findByText("The other gym")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Gym" })).toHaveTextContent("My gym");
+  });
+
+  it("stays outdoors when the first gym comes after a session with V grades", async () => {
+    getGyms.mockResolvedValue({ gyms: [], last_gym_id: null });
+    const last = { id: 1, sport: "climbing", date: "2026-12-01", duration_min: 60, effort: 5, climbs: [{ grade: "V3", style: "boulder", sent: true, attempts: 1, grade_system: "v", gym_id: null }] };
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <SessionForm session={last as unknown as Session} onSubmit={vi.fn()} />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+    await waitFor(() => expect(getGyms).toHaveBeenCalledOnce());
+    await getGyms.mock.results[0].value;
+    rerender(page("hidden"));
+    getGyms.mockResolvedValue({ gyms: [KLATRE], last_gym_id: null });
+    rerender(page("visible"));
+    expect(await screen.findByRole("button", { name: "Gym" })).toHaveTextContent("Outdoors or a board");
   });
 
   it("switches gym in the sheet, and logs V grades outdoors without a gym", async () => {

@@ -280,7 +280,7 @@ export function SessionForm({
         // Again when the page comes back from Gyms: what the user chose stays.
         setGymId((id) => (live.some((g) => g.id === id) ? id : (startGym(live, last_gym_id, session?.climbs)?.id ?? null)));
         const first = !gymsLoaded.current;
-        gymsLoaded.current = true;
+        if (live.length) gymsLoaded.current = true;
         if (first && live.length && firstSystem !== "gym" && !session?.climbs?.some((c) => c.gym_id != null)) {
           setOutdoors(true);
         }
