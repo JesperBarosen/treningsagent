@@ -43,6 +43,7 @@ async function openChat(page: Page) {
   await page.goto("/coach");
   await hideBadge(page);
   await expect(page.getByRole("region", { name: "Where it comes from" })).toBeVisible();
+  await messages(page).evaluate((el) => (el.scrollTop = el.scrollHeight)); // it is taller than the room, so it opens where it starts
   await expect(hint(page)).toBeInViewport();
   await page.waitForTimeout(300); // the list lies still
 }

@@ -118,7 +118,8 @@ describe("the list", () => {
   it("says so when there are none", async () => {
     api.getConversations.mockResolvedValue([]);
     render(<PastChatsView />);
-    expect(await screen.findByRole("heading", { name: "No chats yet" })).toBeInTheDocument();
+    // The large title of the page, and not a second one under it.
+    expect(await screen.findByRole("heading", { name: "No chats yet", level: 1 })).toHaveClass("text-title");
     expect(screen.getByRole("link", { name: "Ask the coach" })).toHaveAttribute("href", "/coach");
   });
 

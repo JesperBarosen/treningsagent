@@ -17,6 +17,7 @@ import { BAND_LABELS } from "@/lib/dashboard";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { recordEvent } from "@/lib/events";
 import { formatPace, nf, parseDay, toIso, weekStart } from "@/lib/format";
+import { openedInApp } from "@/lib/opener";
 import { longRange } from "@/lib/plan-numbers";
 import { effortDays, sessionLine } from "@/lib/session-numbers";
 import {
@@ -164,7 +165,9 @@ function Review({
     try {
       await saveWeekReview(week, { status, note: status === "done" ? note : stored?.note ?? null });
       recordEvent(status === "done" ? "weekly_review_done" : "weekly_review_skipped");
-      router.push("/coach");
+      setBusy(false); // Next keeps this page, and the user can open it again
+      if (openedInApp()) window.history.back();
+      else router.push("/");
     } catch {
       setError("Couldn't save your review. Try again in a moment.");
       setBusy(false);

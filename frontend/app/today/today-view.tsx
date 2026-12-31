@@ -42,7 +42,7 @@ import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { formatPace, nf, weekStart } from "@/lib/format";
 import { growFrom } from "@/lib/grow";
 import { introWaits } from "@/lib/intro";
-import { beginLive, ownLive } from "@/lib/live-session";
+import { beginLive, ownLive, underWayText, useUnderWay } from "@/lib/live-session";
 import { handPlannedToForm } from "@/lib/log-planned";
 import {
   longDay,
@@ -148,6 +148,8 @@ export function TodayView() {
       .catch(() => {});
   }, []);
 
+  /** A session that was started, and is running or on pause: it goes before a new one. */
+  const underWay = useUnderWay();
   const [introOver, setIntroOver] = useState(false);
   const page = useRef<HTMLDivElement>(null);
   // Its button is gone: the keyboard goes on from the top of Today.
@@ -186,6 +188,8 @@ export function TodayView() {
   const fresh = (s: PlannedSession | null) => s && (plan?.sessions.find((p) => p.id === s.id) ?? s);
   const why = fresh(asked);
   const hero = todayPlan(plan, today, !!load?.pause);
+  /** It is this session that is under way. */
+  const mine = hero.kind === "session" && underWay?.planned.id === hero.session.id;
   const next = comingUp(plan, today, hero);
   const wl = weekLoad(load, plan, today);
   const recent = recentWeeks(plan, sessions, today);
@@ -262,11 +266,25 @@ export function TodayView() {
       <SavedNote age={age} />
       <Lead hero={hero} today={today} goalDays={goalLeads ? goalDays : null} next={next[0] ?? null} />
       <PainLine sessions={plan?.sessions.filter((s) => s.date === today) ?? []} />
+      {underWay && hero.kind !== "session" && (
+        <div>
+          <p className="mb-3 text-lg text-ink-muted">{underWayText(underWay)}</p>
+          <Button className="w-full" onClick={(e) => start(underWay.planned, e.currentTarget)}>
+            Carry on
+          </Button>
+        </div>
+      )}
       {hero.kind === "session" && (
         <div>
+          {underWay && (
+            <p className="mb-3 text-lg text-ink-muted">
+              {underWayText(underWay)}
+              {!mine && " End it before you start this one."}
+            </p>
+          )}
           <div className="flex gap-3">
             <Button className="flex-1" onClick={(e) => start(hero.session, e.currentTarget)}>
-              Start session
+              {underWay ? "Carry on" : "Start session"}
             </Button>
             {/* The demo has no recorded answer about a session. */}
             {!isDemo() && (
@@ -276,22 +294,25 @@ export function TodayView() {
             )}
           </div>
           <div className="-mx-3 mt-1 flex flex-wrap">
-            <Button
-              variant="text"
-              disabled={busy || offline}
-              aria-label={checking ? "Checking the plan" : `Mark ${hero.session.title} as done`}
-              aria-describedby={offline ? "done-offline" : undefined}
-              onClick={() => markDone(hero.session)}
-            >
-              {checking ? "Checking the plan…" : "Mark as done"}
-            </Button>
+            {/* Its own screen saves the one that is under way, with its real time. */}
+            {!mine && (
+              <Button
+                variant="text"
+                disabled={busy || offline}
+                aria-label={checking ? "Checking the plan" : `Mark ${hero.session.title} as done`}
+                aria-describedby={offline ? "done-offline" : undefined}
+                onClick={() => markDone(hero.session)}
+              >
+                {checking ? "Checking the plan…" : "Mark as done"}
+              </Button>
+            )}
             <Button variant="text" onClick={() => ask(hero.session)}>
               Why this session?
             </Button>
           </div>
-          {offline && (
+          {offline && !mine && (
             <p id="done-offline" className="text-meta text-ink-muted">
-              You can&apos;t mark it as done without a connection. Start session works.
+              You can&apos;t mark it as done without a connection.{!underWay && " Start session works."}
             </p>
           )}
         </div>

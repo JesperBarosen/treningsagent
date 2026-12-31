@@ -110,14 +110,29 @@ describe("the clock", () => {
     expect(live.loggedMinutes(ended, T0 + 999_999)).toBe(2);
   });
 
-  it("keeps one running session per planned session", () => {
+  it("never replaces a session that is running or on pause, and carries on with the one on pause", () => {
     localStorage.clear();
     live.beginLive(tempo, T0);
     live.beginLive(tempo, T0 + 60_000);
     expect(live.loadLive()?.startedAt).toBe(T0);
     live.beginLive({ ...tempo, id: 8 }, T0 + 60_000);
-    expect(live.loadLive()?.planned.id).toBe(8);
+    expect(live.loadLive()?.planned.id).toBe(7);
+    live.saveLive(live.pause(live.loadLive()!, T0 + 60_000));
+    live.beginLive({ ...tempo, id: 8 }, T0 + 200_000);
+    expect(live.loadLive()).toMatchObject({ planned: { id: 7 }, pausedAt: null, pausedMs: 140_000 });
     expect(live.parseLive("{oops")).toBeNull();
+  });
+
+  it("a session with no owner does not replace the user's own one on pause", () => {
+    localStorage.clear();
+    live.ownLive("anna");
+    live.beginLive(tempo, T0);
+    live.saveLive(live.pause(live.loadLive()!, T0 + 1000));
+    live.forgetLiveOwner();
+    live.beginLive({ ...tempo, id: 8 }, T0 + 2000);
+    live.ownLive("anna");
+    expect(live.loadLive()).toMatchObject({ planned: { id: 7 }, pausedAt: T0 + 1000 });
+    localStorage.clear();
   });
 });
 

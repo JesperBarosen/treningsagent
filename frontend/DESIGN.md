@@ -259,8 +259,18 @@ are in the component's own comment.
 - **Questions and forms**: what deletes or removes something asks with `ConfirmDelete`
   (Keep, then the red button). A form ends with its main button, then Cancel as text.
   What went wrong stands in `FormError`. A button that waits says so with “Saving…”.
+  A form in the place of its page (a gym, a log form) uses `useFormBack`
+  (`lib/form-back.ts`): the phone's Back closes the form, not the page. With something
+  not saved, Back and Cancel ask with `LeaveQuestion` first, never without a change.
+- **An empty page** (`EmptyState` in `states.tsx`): the large title, one line and one
+  button, from the left, with no icon. A second way (Import my plan) is text beside it.
+  A load that failed is `ErrorState`, in the middle.
+- **A session that was started** and is not over goes before a new one: Today and the
+  sheet of today's session say "Carry on", with the name of the session, and open it
+  (`lib/live-session.ts`). Only its own screen ends it.
 - **Menu** (`components/nav.tsx`): five words with a line over the current one,
   fixed at the bottom of a phone, and at the top beside the logo from 768px.
+  Privacy has it for who is signed in, and not for a visitor.
   Pages stay one column on a wide screen, except the two below.
 - **Two columns** (`two-columns.tsx`): Today, Plan and a proposed plan, from 1024px.
   What leads, and the actions, on the left; the list of days on the right.
@@ -274,7 +284,11 @@ are in the component's own comment.
   on Today and Plan when the day or the week has a run. Two lines at 375px in 13px, muted,
   no icon, no button. No code decides if it shows, and nothing takes it away. In Coach
   its text stops at 20px, so that the message field stays on the screen.
-- **A planned session's sheet** (`planned-sheet.tsx`): Start, Log this, Why this
+- **Coach's place in the chat** (`lib/chat-scroll.ts`): a message stands right above the
+  field, but an answer taller than the room opens where it starts. The keyboard never moves
+  the reader: only someone who is at the end follows the end. Quick replies go when a
+  small phone's keyboard leaves under 28rem.
+- **A planned session's sheet** (`planned-sheet.tsx`): Start (or Carry on), Log this, Why this
   session and Ask the coach. A day line and Coming up open it, so a line has no
   buttons of its own.
 - **Words for the plan rules** (`lib/rule-words.ts`): all text from the server that

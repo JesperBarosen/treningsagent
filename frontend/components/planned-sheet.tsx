@@ -4,6 +4,7 @@ import Link from "@/components/app-link";
 import type { PlannedSession } from "@/lib/api";
 import { isDemo } from "@/lib/demo/mode";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
+import { underWayText, useUnderWay } from "@/lib/live-session";
 import { sessionAmount } from "@/lib/plan-numbers";
 import { LOGGABLE, targetText } from "@/lib/plans";
 import { shortDay } from "@/lib/today";
@@ -33,7 +34,7 @@ export function PlannedSheet({
 }: {
   session: PlannedSession | null;
   onClose: () => void;
-  /** Start session, for today's. */
+  /** Start session, for today's. Carry on while a session is under way. */
   onStart?: (s: PlannedSession, button: HTMLElement) => void;
   onLog?: (s: PlannedSession) => void;
   onWhy?: (s: PlannedSession) => void;
@@ -61,6 +62,7 @@ function Content({
   onLog?: (s: PlannedSession) => void;
   onWhy?: (s: PlannedSession) => void;
 }) {
+  const underWay = useUnderWay();
   const amount = sessionAmount(s);
   const target = targetText(s.target ?? {});
   const canLog = onLog && s.id != null && s.status !== "skipped" && LOGGABLE.includes(s.state ?? "upcoming");
@@ -84,9 +86,12 @@ function Content({
         </Link>
       )}
       {canStart && (
-        <Button className="w-full" onClick={(e) => onStart(s, e.currentTarget)}>
-          Start session
-        </Button>
+        <div>
+          {underWay && <p className="mb-3 text-ink-muted">{underWayText(underWay)}</p>}
+          <Button className="w-full" onClick={(e) => onStart(s, e.currentTarget)}>
+            {underWay ? "Carry on" : "Start session"}
+          </Button>
+        </div>
       )}
       {canLog && (
         <Button variant={canStart ? "outline" : "primary"} className="w-full" onClick={() => onLog(s)}>

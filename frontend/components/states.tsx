@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode, Ref } from "react";
 import Link from "@/components/app-link";
 import { API_URL } from "@/lib/api";
+import { BigTitle } from "./big-number";
 import { BUTTON, BUTTON_LOOK } from "./button-look";
 import { OfflineIcon, RefreshIcon } from "./icons";
 
@@ -16,25 +17,13 @@ export function Skeleton({
   return <div aria-hidden="true" className={`max-w-full ${SKELETON_RADIUS[radius]} bg-sunken ${className}`} />;
 }
 
-export function EmptyState({
-  icon,
-  title,
-  children,
-  action,
-}: {
-  icon: ReactNode;
-  title: string;
-  children?: ReactNode;
-  action?: ReactNode;
-}) {
+/** A page, or a part of one, with nothing in it: the large title, one line, and the one thing to do. */
+export function EmptyState({ title, as, children, action }: { title: string; as?: "h1" | "h2"; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="mb-3 text-ink-muted">
-        {icon}
-      </div>
-      <h2 className="text-xl font-medium">{title}</h2>
-      {children && <div className="mt-1 max-w-xs text-meta text-ink-muted">{children}</div>}
-      {action && <div className="mt-4">{action}</div>}
+    <div className="flex flex-col items-start gap-4 py-4">
+      <BigTitle as={as ?? "h2"}>{title}</BigTitle>
+      {children && <p className="text-lg text-ink-muted">{children}</p>}
+      {action}
     </div>
   );
 }
@@ -50,18 +39,13 @@ export function ErrorState({
   onRetry: () => void;
 }) {
   return (
-    <div role="alert">
-      <EmptyState
-        icon={<OfflineIcon size={26} />}
-        title={offline ? "Can't reach the backend" : "Something went wrong"}
-        action={
-          <Button onClick={onRetry}>
-            <RefreshIcon size={18} /> Try again
-          </Button>
-        }
-      >
-        {offline ? <OfflineHint /> : message}
-      </EmptyState>
+    <div role="alert" className="flex flex-col items-center px-6 py-12 text-center">
+      <OfflineIcon size={26} className="mb-3 text-ink-muted" />
+      <h2 className="text-xl font-medium">{offline ? "Can't reach the backend" : "Something went wrong"}</h2>
+      <div className="mt-1 max-w-xs text-meta text-ink-muted">{offline ? <OfflineHint /> : message}</div>
+      <Button onClick={onRetry} className="mt-4">
+        <RefreshIcon size={18} /> Try again
+      </Button>
     </div>
   );
 }

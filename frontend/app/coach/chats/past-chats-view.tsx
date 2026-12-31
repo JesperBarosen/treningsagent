@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "@/components/app-link";
 import { BigTitle } from "@/components/big-number";
-import { ChevronIcon, HistoryIcon, PencilIcon } from "@/components/icons";
+import { ChevronIcon, PencilIcon } from "@/components/icons";
 import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
 import { ButtonLink, EmptyState, ErrorState, Skeleton } from "@/components/states";
@@ -55,9 +55,12 @@ export function PastChatsView() {
           )
         }
       />
-      <div className="my-4">
-        <BigTitle>Past chats</BigTitle>
-      </div>
+      {/* With none, the page says that instead. */}
+      {!(chats && !chats.length) && (
+        <div className="my-4">
+          <BigTitle>Past chats</BigTitle>
+        </div>
+      )}
       {chats?.length ? (
         <>
           {groupChats(chats).map((group) => (
@@ -88,7 +91,7 @@ export function PastChatsView() {
           {chats.length >= PAST_CHATS_MAX && <p className="text-ink-muted">Your {PAST_CHATS_MAX} newest chats are here.</p>}
         </>
       ) : chats ? (
-        <EmptyState icon={<HistoryIcon size={26} />} title="No chats yet" action={<ButtonLink href="/coach">Ask the coach</ButtonLink>}>
+        <EmptyState as="h1" title="No chats yet" action={<ButtonLink href="/coach">Ask the coach</ButtonLink>}>
           {isDemo() ? "The demo saves nothing, so there are no past chats here." : "What you ask the coach is kept here, so you can go on with it later."}
         </EmptyState>
       ) : error ? (

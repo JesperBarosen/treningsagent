@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Progression, TrainingLoad, Trend } from "@/lib/api";
@@ -208,7 +208,21 @@ describe("the review page", () => {
       expect.objectContaining({ week_start: LAST, status: "done", note: "rest fingers Wednesday" }),
       { onConflict: "user_id,week_start" },
     );
-    expect(router.push).toHaveBeenCalledWith("/coach");
+    // Opened on its own, with no page of the app before it: Today.
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
+
+  it.each(["Done", "Skip"])("%s goes back to the page it was opened from", async (button) => {
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const url = (p: string) => ({ url: new URL(p, window.location.origin).href });
+    vi.stubGlobal("navigation", { currentEntry: { index: 1 }, entries: () => [url("/you"), url("/review")] });
+    render(<ReviewView week={LAST} />);
+    await userEvent.click(await screen.findByRole("button", { name: button }));
+    await waitFor(() => expect(back).toHaveBeenCalledOnce());
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: button })).toBeEnabled(); // the page is kept, and can be opened again
+    vi.unstubAllGlobals();
+    back.mockRestore();
   });
 
   it("can be skipped", async () => {

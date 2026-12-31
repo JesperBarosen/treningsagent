@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import AppLink from "@/components/app-link";
-import { InfoIcon } from "@/components/icons";
 import { EmptyState } from "@/components/states";
 
 export const metadata: Metadata = { title: "Not in the demo" };
@@ -10,8 +9,7 @@ export default function NotInDemoPage() {
   return (
     <div className="mx-auto max-w-content">
       <EmptyState
-        icon={<InfoIcon size={26} />}
-        title="This page is not in the demo."
+        title="This page is not in the demo"
         action={
           <AppLink
             href="/"

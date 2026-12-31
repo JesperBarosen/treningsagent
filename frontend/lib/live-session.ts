@@ -4,9 +4,12 @@
 // while the screen was off are passed in order. The state is kept in
 // localStorage, so a reload or a closed tab picks the session up again.
 
+import { useMemo, useSyncExternalStore } from "react";
+import { isDemo } from "./demo/mode";
 import { localStore } from "./demo/storage";
 import type { PlannedSession, Session, SessionInput } from "./api";
 import { currentUserId } from "./supabase/client";
+import { sessionUserId } from "./supabase/session-cookie";
 import { stepsFor, type Step } from "./workout";
 
 export type Live = {
@@ -216,14 +219,14 @@ export const liveOwner = () => read(OWNER_KEY);
 /** Without an owner: a run from before they had one, or one started before the answer came. */
 const keyOf = (owner: string | null) => (owner ? `${KEY}.${owner}` : KEY);
 
-/** This user is signed in. A run that has no owner becomes theirs. */
+/** This user is signed in. A run that has no owner becomes theirs, unless they have one that
+ *  is kept: as in `beginLive`, that one is never replaced, and the other goes. */
 export function ownLive(userId: string): void {
   write(OWNER_KEY, userId);
   const loose = read(KEY);
   if (loose !== null) {
     const mine = parseLive(read(keyOf(userId)));
-    // Not over one that waits to be saved, as in `beginLive`.
-    if (!mine || mine.finishedAt === null) write(keyOf(userId), loose);
+    if (!mine) write(keyOf(userId), loose);
     write(KEY, null);
   }
   changed();
@@ -281,11 +284,33 @@ export function parseLive(raw: string | null | undefined): Live | null {
 
 export const loadLive = () => parseLive(peekLive());
 
-/** Start (or pick up) the session for a planned session: one that is already
- *  running for it carries on, and one that is over but not saved is never lost:
- *  the screen asks about it first. Anything else is replaced. */
+/** Start the session for a planned session, or carry on with the one that is under
+ *  way. That one is never replaced, whichever session it is for: Today and the plan say
+ *  which one it is (`useUnderWay`), and only its own screen can end it. One that is over
+ *  but not saved stays too: the screen asks about it first. */
 export function beginLive(planned: PlannedSession, now = Date.now()): void {
-  const running = loadLive();
-  if (running && (running.planned.id === planned.id || tick(running, now).finishedAt !== null)) return;
-  saveLive(startLive(planned, now));
+  if (!liveOwner() && !isDemo()) {
+    // Before the answer came: the cookie says whose session to look for.
+    const id = sessionUserId();
+    if (id) ownLive(id);
+  }
+  const kept = loadLive();
+  if (!kept) return saveLive(startLive(planned, now));
+  if (kept.pausedAt !== null) saveLive(resume(kept, now));
 }
+
+/** The kept state while a session is running or on pause, not when it is over. */
+function peekUnderWay(): string | null {
+  const raw = peekLive();
+  const live = parseLive(raw);
+  return live && tick(live, Date.now()).finishedAt === null ? raw! : null;
+}
+
+/** The session that has been started and is not over, or null. */
+export function useUnderWay(): Live | null {
+  const raw = useSyncExternalStore(subscribeLive, peekUnderWay, () => null);
+  return useMemo(() => parseLive(raw), [raw]);
+}
+
+/** "Tempo run is on pause." */
+export const underWayText = (l: Live) => `${l.planned.title} is ${l.pausedAt === null ? "under way" : "on pause"}.`;

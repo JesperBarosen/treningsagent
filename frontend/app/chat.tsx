@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Logo } from "@/components/logo";
 import { isDemo } from "@/lib/demo/mode";
 import { DemoAnswerNote, DemoSteps, useDemoReplies } from "@/components/demo/demo-chat";
@@ -114,6 +114,7 @@ import { hasOpenProposal, pendingIn, pendingLabel } from "@/lib/coach-pending";
 import { takeHandedChat } from "@/lib/past-chats";
 import { coachQuestion, todayPlan } from "@/lib/today";
 import { appLimit } from "@/lib/app-limit";
+import { useChatScroll } from "@/lib/chat-scroll";
 import { Markdown } from "@/lib/markdown";
 import { ruleName } from "@/lib/rule-words";
 import { SessionSheet } from "./sessions/session-sheet";
@@ -377,36 +378,12 @@ export function Chat() {
     if (restored && userId && convo !== read.current) saveChat(userId, withoutErrors(convo));
   }, [convo, restored, userId]);
 
-  // The last message sits right above the composer: keep the messages area
-  // scrolled to its end on a new message and when the keyboard opens or the
-  // visible height changes (#144). The document itself never scrolls.
-  const toEnd = useCallback(() => {
-    const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, []);
-  useEffect(() => {
-    toEnd();
-    // A long answer under the app's limit: a new or restored chat opens at the limit.
-    // Not when the keyboard opens (below), or it would jump away from what is read.
-    const el = scrollRef.current;
-    const limit = el?.querySelector("li:last-child [data-testid=app-limit]");
-    if (el && limit && limit.getBoundingClientRect().top < el.getBoundingClientRect().top) limit.scrollIntoView({ block: "start" });
-  }, [toEnd, convo.items.length, convo.saved, convo.conversationId, busy, loading, dataStep]);
   // The button about data is gone: the focus goes to the chat it uncovered.
   useEffect(() => {
     if (dataStep !== "seen" || !agreed.current) return;
     agreed.current = false;
     scrollRef.current?.focus({ preventScroll: true });
   }, [dataStep]);
-  // Only when the keyboard takes room. When it closes, the reader stays where they
-  // are: a press on a card closes it, and a jump would move the button away.
-  const roomWas = useRef<number | null>(null);
-  useEffect(() => {
-    const room = keyboard.height;
-    if (room !== null && (roomWas.current === null || room < roomWas.current)) toEnd();
-    roomWas.current = room;
-  }, [toEnd, keyboard.height]);
-
   // Back on this tab: another device may have written meanwhile. Not while a
   // message or an error bubble is last, which the server's chat does not hold.
   useEffect(() => {
@@ -1231,6 +1208,7 @@ export function Chat() {
   // While another chat opens, the one on this device is off the screen.
   const items = opening ? [] : convo.items;
   const empty = restored && !loading && items.length === 0;
+  useChatScroll(scrollRef, { chat: convo.conversationId, count: items.length, busy, ready: dataStep !== "needed" && !loading && !opening, saved: convo.saved, room: keyboard.height });
   const starters = demoReplies ?? [climbToday ? LOG_CLIMB : LOG_RUN, IMPROVING];
   // They make room for the words and for the phone's keyboard.
   const showStarters = empty && !keyboard.keyboardUp && (!!demoReplies || !draft);
@@ -1489,7 +1467,7 @@ export function Chat() {
             demoReplies
               ? "mb-2 flex flex-wrap justify-center gap-2 py-1"
               : // Without room for them (large text, or a small phone's keyboard) the messages come first.
-                "[@container_(max-height:20rem)]:hidden scrollbar-none -mx-5 mb-1 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6"
+                `${keyboard.keyboardUp ? "[@container_(max-height:28rem)]:hidden" : "[@container_(max-height:20rem)]:hidden"} scrollbar-none -mx-5 mb-1 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6`
           }
           role="group"
           aria-label="Quick replies"
@@ -1618,7 +1596,7 @@ function OpenFailed({
     <>
       {failed === "gone" ? (
         <div role="alert">
-          <EmptyState icon={<InfoIcon size={26} />} title="This chat was deleted" action={<ButtonLink href="/coach/chats">Past chats</ButtonLink>}>
+          <EmptyState title="This chat was deleted" action={<ButtonLink href="/coach/chats">Past chats</ButtonLink>}>
             It was removed on another device, or here a while ago.
           </EmptyState>
         </div>

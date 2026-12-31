@@ -7,6 +7,7 @@ import { GradeDot } from "@/components/grade";
 import { FIELD, LABEL } from "@/components/field";
 import { FormError } from "@/components/form-error";
 import { ArrowDownIcon, ArrowUpIcon, ChevronIcon, CloseIcon, PencilIcon, PlusIcon } from "@/components/icons";
+import { LeaveQuestion } from "@/components/leave-question";
 import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
 import { Segmented } from "@/components/segmented";
@@ -28,6 +29,7 @@ import {
   type Session,
 } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
+import { useFormBack } from "@/lib/form-back";
 import { activeColours, inkOn, startGym } from "@/lib/grades";
 import { usePageSwap } from "@/lib/page-swap";
 
@@ -112,11 +114,8 @@ export function GymsView() {
       <GymEditor
         ref={page}
         draft={draft}
-        onCancel={() => setDraft(null)}
-        onSaved={() => {
-          setDraft(null);
-          load();
-        }}
+        onClose={() => setDraft(null)}
+        onSaved={() => load()}
       />
     );
   }
@@ -312,8 +311,9 @@ function GymList({ gyms, onOpen }: { gyms: Gym[]; onOpen: (g: Gym) => void }) {
   );
 }
 
-function GymEditor({ draft: start, onCancel, onSaved, ref }: { draft: Draft; onCancel: () => void; onSaved: () => void; ref: Ref<HTMLFormElement> }) {
+function GymEditor({ draft: start, onClose, onSaved, ref }: { draft: Draft; onClose: () => void; onSaved: () => void; ref: Ref<HTMLFormElement> }) {
   const [draft, setDraft] = useState<Draft>(start);
+  const way = useFormBack({ dirty: JSON.stringify(draft) !== JSON.stringify(start), onClose });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const active = draft.colours.filter((c) => !c.archived);
@@ -353,6 +353,7 @@ function GymEditor({ draft: start, onCancel, onSaved, ref }: { draft: Draft; onC
     try {
       if (draft.id === null) await createGym(body);
       else await updateGym(draft.id, { ...body, ...extra });
+      way.close();
       onSaved();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Couldn't save the gym.");
@@ -374,7 +375,7 @@ function GymEditor({ draft: start, onCancel, onSaved, ref }: { draft: Draft; onC
       <PageHeader
         title={draft.id === null ? "Add gym" : "Edit gym"}
         actions={
-          <Button variant="text" onClick={onCancel}>
+          <Button variant="text" onClick={way.cancel}>
             Cancel
           </Button>
         }
@@ -498,6 +499,7 @@ function GymEditor({ draft: start, onCancel, onSaved, ref }: { draft: Draft; onC
           {start.archived ? "Restore gym" : "Archive gym"}
         </Button>
       )}
+      {way.asking && <LeaveQuestion onLeave={way.close} onKeep={way.keep} />}
     </form>
   );
 }

@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
+import { Activity } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal, GradeGoal, PaceGoal } from "@/lib/api";
@@ -133,6 +134,34 @@ describe("adding a goal", () => {
     await user.selectOptions(screen.getByLabelText("How"), "flash");
     await user.click(screen.getByRole("button", { name: "Add goal" }));
     expect(api.addGoal).toHaveBeenCalledWith({ kind: "climb_grade", grade: "black", climb_mode: "flash", target_date: null });
+  });
+
+  it.each(["Add goal", "Cancel"])("%s brings the goals back into view, with the focus on them", async (button) => {
+    const into = vi.fn();
+    HTMLElement.prototype.scrollIntoView = into;
+    const user = await show([]);
+    expect(into).not.toHaveBeenCalled(); // not when the page opens
+    await user.click(screen.getByRole("button", { name: /Add a goal/ }));
+    await user.click(screen.getByRole("button", { name: button }));
+    const title = screen.getByRole("heading", { name: "Goals" });
+    await waitFor(() => expect(into.mock.contexts).toEqual([title]));
+    expect(title).toHaveFocus();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+  });
+
+  it("does not go to the goals when the Dashboard is opened again later", async () => {
+    api.getGoals.mockResolvedValue([]);
+    const page = (mode: "visible" | "hidden") => <Activity mode={mode}><GoalsSection /></Activity>;
+    const { rerender } = render(page("visible"));
+    await userEvent.click(await screen.findByRole("button", { name: /Add a goal/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const title = screen.getByRole("heading", { name: "Goals" });
+    expect(title).toHaveFocus();
+    title.blur();
+    rerender(page("hidden"));
+    rerender(page("visible"));
+    await screen.findByRole("button", { name: /Add a goal/ });
+    expect(title).not.toHaveFocus();
   });
 
   it("adds a pace goal only with a readable pace", async () => {
