@@ -102,7 +102,6 @@ export function PlanView() {
   async function act(plan: Plan, action: Action) {
     setBusy(true);
     setActionError(null);
-    setEnded(null);
     try {
       // The copy can be from before the plan was changed on another device.
       if (!confirmed) {
@@ -255,7 +254,6 @@ export function PlanView() {
         }
       />
       <SavedNote age={age} />
-      {ended && <p role="status">{ended}</p>}
       {justAccepted && imported}
       <WeekLead weeks={weeks} shown={shown} current={current} onShow={setWeek} />
       <PainLine sessions={plan.sessions.filter((s) => s.week === shown)} />
