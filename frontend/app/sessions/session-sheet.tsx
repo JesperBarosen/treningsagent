@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { SessionForm } from "@/components/session-form";
 import { Button } from "@/components/states";
 import { TagList } from "@/components/tag-list";
+import { useModal } from "@/lib/use-modal";
 import {
   ApiError,
   deleteSession,
@@ -43,17 +44,12 @@ export function SessionSheet({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (session && !dialog.open) dialog.showModal();
-    if (!session && dialog.open) dialog.close();
-  }, [session]);
+  const closed = useModal(ref, session !== null, onClose);
 
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      onClose={closed}
       onClick={(e) => e.target === ref.current && onClose()} // backdrop click
       aria-labelledby="session-title"
       className="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-elevated text-ink backdrop:bg-canvas/60 sm:m-auto sm:h-auto sm:max-h-[88dvh] sm:max-w-lg sm:rounded-lg sm:shadow-sheet"

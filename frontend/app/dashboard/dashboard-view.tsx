@@ -52,6 +52,7 @@ import {
   type SportFilter,
 } from "@/lib/sport-filter";
 import { readDensity, subscribeChartPrefs } from "@/lib/chart-prefs";
+import { isDemo } from "@/lib/demo/mode";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { formatPace, formatRate, nf, noneYetTitle, shortDate, sportNoun } from "@/lib/format";
 import { gradeSwatch } from "@/lib/grades";
@@ -166,7 +167,8 @@ export function DashboardView() {
 
   return (
     <div ref={page} className="mx-auto max-w-content pb-12">
-      <PageHeader title="Dashboard" back="/you" />
+      {/* In the demo it is a page of the menu, and those have no arrow. */}
+      <PageHeader title="Dashboard" back={isDemo() ? undefined : "/you"} />
       <div className="mt-2 flex min-h-11 items-center gap-3">
         <SportFilterControl value={sport} />
       </div>
@@ -264,7 +266,7 @@ export function Dashboard({
         <EmptyState
           icon={<ChartIcon size={26} />}
           title={noneOfSport ? noneYetTitle(sport) : "Nothing to chart yet"}
-          action={noneOfSport ? <ButtonLink href="/log">Log a session</ButtonLink> : <ButtonLink href="/coach">Log your first session</ButtonLink>}
+          action={noneOfSport ? <ButtonLink href="/log">Log a session</ButtonLink> : <ButtonLink href="/coach">Tell the coach</ButtonLink>}
         >
           {noneOfSport
             ? `Nothing logged for ${sportNoun(sport)} in the last ${WEEKS} weeks. Choose All to see everything.`

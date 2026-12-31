@@ -198,12 +198,14 @@ export function TodayView() {
     // The button grows into the screen during the session (app/session).
     growFrom(button);
     beginLive(s);
+    setOpened(null);
     router.push("/session");
   }
 
   function logForm(s: PlannedSession) {
     // The Log flow (#132): prefilled from the target, linked on save.
     handPlannedToForm(s);
+    setOpened(null); // Next keeps this page, and the sheet would lie over it on the way back
     router.push("/log");
   }
 
@@ -502,7 +504,7 @@ function Lead({ hero, today, goalDays, next }: { hero: TodayPlan; today: string;
       );
     default:
       return (
-        <Words title="No plan for today" action={<ButtonLink href="/coach">Open the coach</ButtonLink>}>
+        <Words title="No plan for today" action={<ButtonLink href="/coach">Ask the coach</ButtonLink>}>
           Ask the coach for a plan, or log what you did.
         </Words>
       );
@@ -743,7 +745,7 @@ function GoalLine({ goal, days, leads, onOpen }: { goal: Goal | null; days: numb
         <Link href="/dashboard" className={lineButton}>
           <span className="min-w-0 flex-1">
             <span className="block text-xl leading-snug font-light">None yet</span>{" "}
-            <span className="block text-ink-muted">Set one on the dashboard</span>
+            <span className="block text-ink-muted">Set one on the Dashboard</span>
           </span>
           <ChevronIcon size={18} className="shrink-0 text-ink-muted" />
         </Link>
@@ -858,7 +860,7 @@ function NumbersSheet({
       stats,
       more: "Goals and progress",
       ask: "Ask the coach about it",
-      main: hasPlan ? { href: "/plan", label: "See full plan" } : { href: "/dashboard", label: "Open dashboard" },
+      main: hasPlan ? { href: "/plan", label: "See the plan" } : { href: "/dashboard", label: "Open the Dashboard" },
     };
   }
 
@@ -875,7 +877,7 @@ function NumbersSheet({
       stats,
       more: "Load over the last weeks",
       ask: "Ask the coach about my load",
-      main: { href: "/dashboard", label: "Open dashboard" },
+      main: { href: "/dashboard", label: "Open the Dashboard" },
     };
   }
 }

@@ -14,6 +14,7 @@ are in `DESIGN.md`, "Shared parts" and "Inputs and controls".
 | --- | --- | --- |
 | AppShell / NavBar | `components/nav.tsx` | the menu on every page: Today, Plan, Coach, Sessions, You (in the demo Dashboard instead of You) |
 | PageHeader | `components/page-header.tsx` | every page's header: back button, small title, the discreet eye and the page's action |
+| BackLink | `components/back-link.tsx` | the header's arrow: back to the page the user came from, else to its fixed page |
 | Today | `app/today/today-view.tsx` | the start page: today's number, Start, Coming up, the week, running this week and what is waiting |
 | Avatar | `components/avatar.tsx` | Today's link to You |
 | PlannedSheet | `components/planned-sheet.tsx` | a planned session and what can be done with it, from Today and Plan |

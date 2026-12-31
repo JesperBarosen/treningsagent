@@ -14,8 +14,8 @@ export function loggedAmount(s: Session): { value: string; unit: string } {
   return amount ? { value: amount.value, unit: shortUnit(amount.unit) } : { value: String(s.duration_min), unit: "min" };
 }
 
-/** Minutes per kilometre, from the server or from the distance and the time. */
-export const paceOf = (s: Session) => s.pace_min_per_km ?? (s.distance_km ? s.duration_min / s.distance_km : null);
+/** Minutes per kilometre. The server's is rounded, so it can be a second off what the form and the summary say. */
+export const paceOf = (s: Session) => (s.distance_km ? s.duration_min / s.distance_km : (s.pace_min_per_km ?? null));
 
 const sent = (s: Session) => s.climbs_sent ?? s.climbs?.filter((c) => c.sent).length ?? 0;
 

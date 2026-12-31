@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useAppRouter } from "@/components/app-link";
 import { sheetBehind } from "@/components/bottom-sheet";
+import { FormError } from "@/components/form-error";
 import { PlanIcon } from "@/components/icons";
 import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
@@ -45,6 +46,11 @@ const CONFIRM: Record<Exclude<Action, "undo">, { question: string; yes: string }
     yes: "Leave plan",
   },
 };
+
+/** The question opens under the button that asked for it, which can be at the menu's edge. */
+function inView(el: HTMLElement | null) {
+  el?.scrollIntoView?.({ block: "center" });
+}
 
 /** The stored choice to build faster than the cautious default, in one line. */
 function loadChoiceLine(c: LoadChoice): string {
@@ -96,6 +102,7 @@ export function PlanView() {
   async function act(plan: Plan, action: Action) {
     setBusy(true);
     setActionError(null);
+    setEnded(null);
     try {
       // The copy can be from before the plan was changed on another device.
       if (!confirmed) {
@@ -107,7 +114,10 @@ export function PlanView() {
       else if (action === "undo") await undoImport(plan.id);
       else await changePlan(plan.id, { status: action === "pause" ? "paused" : action === "resume" ? "active" : "finished" });
       if (action === "leave" || action === "finish") setEnded(action === "leave" ? "You left the plan." : "Plan finished.");
-      if (action === "undo") setEnded("The import is undone.");
+      if (action === "undo") {
+        forgetAccepted(); // the plan that comes back was not saved just now
+        setEnded("The import is undone.");
+      }
       await refetch(); // the question stays, with "One moment…": the line at the top can be out of view
       setConfirming(null);
     } catch (e) {
@@ -177,23 +187,25 @@ export function PlanView() {
     // The button grows into the screen during the session (app/session).
     growFrom(button);
     beginLive(s);
+    setOpened(null);
     router.push("/session");
   }
 
   function logPlanned(s: PlannedSession) {
     // "Log this" (#132): the Log form opens prefilled and links the two on save.
     handPlannedToForm(s);
+    setOpened(null); // Next keeps this page, and the sheet would lie over it on the way back
     router.push("/log");
   }
 
   const failure = actionError && (
-    <p role="alert" className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-danger">
+    <FormError key={actionError} className="mt-4">
       {actionError}
-    </p>
+    </FormError>
   );
 
   const question = ask && confirming && (
-    <div role="alertdialog" aria-label={ask.yes} className="mt-4 border-t border-line pt-4">
+    <div ref={inView} role="alertdialog" aria-label={ask.yes} className="mt-4 border-t border-line pt-4">
       <p {...(confirming === "undo" ? SENSITIVE : {})}>{ask.question}</p>
       {offline && <p className="mt-2 text-ink-muted">You can&apos;t change the plan without a connection.</p>}
       {confirming === "undo" && failure}
@@ -243,6 +255,7 @@ export function PlanView() {
         }
       />
       <SavedNote age={age} />
+      {ended && <p role="status">{ended}</p>}
       {justAccepted && imported}
       <WeekLead weeks={weeks} shown={shown} current={current} onShow={setWeek} />
       <PainLine sessions={plan.sessions.filter((s) => s.week === shown)} />

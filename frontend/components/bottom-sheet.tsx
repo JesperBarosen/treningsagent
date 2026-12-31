@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { SENSITIVE } from "@/lib/discreet";
 import { CloseIcon } from "./icons";
 
@@ -107,6 +107,8 @@ export function BottomSheet({
         aria-hidden={!open}
         inert={!open}
         onKeyDown={trap}
+        // A link to another page closes it: Next keeps this page, and the sheet would lie over it on the way back.
+        onClick={(e) => (e.target as Element).closest("a[href]:not([target])") && onClose()}
         // `visibility` is in the transition so `invisible` waits until the slide
         // out has finished; without it the sheet vanishes the moment it closes.
         // `starting:` (@starting-style) slides in a sheet that mounts already open.
@@ -120,27 +122,42 @@ export function BottomSheet({
             : "pointer-events-none invisible translate-y-[115%] motion-reduce:opacity-0"
         }`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="w-11 shrink-0" aria-hidden="true" />
-          <div className="min-w-0 text-center">
-            <h2 id={`${id}-title`} {...(shown.sensitiveTitle ? SENSITIVE : {})} className="text-lg font-semibold">
-              {shown.title}
-            </h2>
-            {shown.subtitle && <p className="text-meta text-ink-muted">{shown.subtitle}</p>}
-          </div>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="grid size-11 shrink-0 place-items-center rounded-md text-ink"
-          >
-            <CloseIcon size={18} />
-          </button>
-        </div>
+        <SheetHeader id={`${id}-title`} title={shown.title} sensitiveTitle={shown.sensitiveTitle} subtitle={shown.subtitle} closeRef={closeRef} onClose={onClose} />
         {shown.children}
       </div>
     </>
+  );
+}
+
+/** The top of every sheet: its title in the middle, and the X at the right. */
+export function SheetHeader({
+  id,
+  title,
+  sensitiveTitle = false,
+  subtitle,
+  closeRef,
+  onClose,
+}: {
+  id: string;
+  title: string;
+  sensitiveTitle?: boolean;
+  subtitle?: string;
+  closeRef?: Ref<HTMLButtonElement>;
+  onClose: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="w-11 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 text-center">
+        <h2 id={id} {...(sensitiveTitle ? SENSITIVE : {})} className="text-lg font-semibold">
+          {title}
+        </h2>
+        {subtitle && <p className="text-meta text-ink-muted">{subtitle}</p>}
+      </div>
+      <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-md text-ink">
+        <CloseIcon size={18} />
+      </button>
+    </div>
   );
 }
 

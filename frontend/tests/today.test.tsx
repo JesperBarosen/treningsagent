@@ -335,7 +335,7 @@ describe("the Today screen", () => {
     api.getTrainingLoad.mockRejectedValue(new Error("offline"));
     render(<TodayView />);
     expect(await screen.findByRole("heading", { name: "No plan for today" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open the coach" })).toHaveAttribute("href", "/coach");
+    expect(screen.getByRole("link", { name: "Ask the coach" })).toHaveAttribute("href", "/coach");
     expect(screen.getByRole("link", { name: /None yet/ })).toHaveAttribute("href", "/dashboard");
     expect(screen.getByText("Couldn't load your week load.")).toBeInTheDocument(); // it failed: not "Nothing yet"
   });
