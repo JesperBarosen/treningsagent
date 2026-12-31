@@ -7,6 +7,8 @@ import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
 
 /** This near the end counts as at the end: the line about a new chat under it is not read. */
 const NEAR_PX = 48;
+/** The keyboard closes this soon after a press that takes the focus from the field. */
+const PRESS_MS = 600;
 /** The space over an answer that opens where it starts. */
 const OVER_PX = 12;
 
@@ -40,6 +42,8 @@ export function useChatScroll(
   /** The last known place, and the place this hook chose. */
   const top = useRef(0);
   const chosen = useRef<number | null>(null);
+  /** When a finger last landed on the messages. */
+  const pressed = useRef(-Infinity);
   const was = useRef<{ chat: string | null; count: number } | null>(null);
 
   const go = useCallback((el: HTMLElement, to: "end" | "answer") => {
@@ -56,8 +60,13 @@ export function useChatScroll(
       atEnd.current = near || (atEnd.current && el.scrollTop >= top.current);
       top.current = el.scrollTop;
     };
+    const onPress = () => {
+      pressed.current = performance.now();
+    };
     el.addEventListener("scroll", onScroll, { passive: true });
+    el.addEventListener("pointerdown", onPress, { passive: true });
     return () => {
+      el.removeEventListener("pointerdown", onPress);
       el.removeEventListener("scroll", onScroll);
       was.current = null; // left, or another chat opens: the next time is an opening
     };
@@ -76,12 +85,10 @@ export function useChatScroll(
     else if (atEnd.current) go(el, "end");
   }, [go, area, chat, count, busy, ready, saved]);
 
-  // Only when the keyboard takes room. When it closes, the reader stays where they
-  // are: a press on a card closes it, and a jump would move the button away.
-  const roomWas = useRef<number | null>(null);
+  // The keyboard opens or closes, and the menu goes or comes back with it. A press on a card
+  // closes it too, and then the list lies still, or the button would move from under the finger.
   useLayoutEffect(() => {
-    const less = room !== null && (roomWas.current === null || room < roomWas.current);
-    if (area.current && less && atEnd.current) go(area.current, "end");
-    roomWas.current = room;
+    const pressing = room === null && performance.now() - pressed.current < PRESS_MS;
+    if (area.current && atEnd.current && !pressing) go(area.current, "end");
   }, [go, area, room]);
 }

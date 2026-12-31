@@ -175,6 +175,7 @@ describe("Coach as a fixed-height column", () => {
 
     // The user scrolled up to a card and presses its button: the keyboard goes away, and nothing jumps.
     top = 300;
+    fireEvent.scroll(messages);
     act(() => input.blur());
     act(() => viewport.keyboard(0));
     await nextFrame();
@@ -186,8 +187,9 @@ describe("Coach as a fixed-height column", () => {
    *  tall, in a room of 500 px that ends at the keyboard. Its scroll place is kept in range, as a browser does. */
   function drawn(before: number, last: number) {
     let top = 0;
+    let lost = 0;
     const area = () => screen.getByTestId("messages");
-    const room = () => viewport.height - 300;
+    const room = () => viewport.height - 300 - lost;
     const range = (v: number) => Math.max(0, Math.min(v, before + last - room()));
     const of = <K extends "scrollHeight" | "clientHeight" | "scrollTop">(name: K, get: () => number, set?: (v: number) => void) => {
       const old = Object.getOwnPropertyDescriptor(Element.prototype, name)!;
@@ -202,6 +204,8 @@ describe("Coach as a fixed-height column", () => {
     return {
       top: () => top,
       end: () => range(Infinity),
+      /** Something else takes room from the list. */
+      lose: (px: number) => void (lost += px),
       /** The reader's own finger. */
       scroll: (to: number) => {
         top = range(to);
@@ -250,6 +254,27 @@ describe("Coach as a fixed-height column", () => {
     expect(list.top()).toBe(1000); // the end, in a room of 500 px
     await openKeyboard(input);
     expect(list.top()).toBe(1300); // the end, in the 200 px that are left
+  });
+
+  it("stays at the end when the field loses the focus, but lies still under a finger on a card", async () => {
+    const list = drawn(1400, 100);
+    const { input, messages } = await coach();
+    await ask(input);
+    await openKeyboard(input);
+    const blur = async () => {
+      act(() => input.blur());
+      await wait(BLUR_GRACE_MS + 50);
+    };
+    list.lose(60); // the menu is back
+    await blur();
+    expect(list.top()).toBe(list.end());
+
+    act(() => input.focus());
+    const was = list.top();
+    list.lose(60);
+    fireEvent.pointerDown(messages);
+    await blur();
+    expect(list.top()).toBe(was);
   });
 
   it("follows the end for one who has read a tall answer to its end", async () => {

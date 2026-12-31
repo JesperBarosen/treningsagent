@@ -82,6 +82,16 @@ test("Coach keeps the reader's place when the keyboard opens", async ({ page }, 
     await keyboard(page, false);
   });
 
+  await test.step("also after a tap on Send, which closes the keyboard", async () => {
+    await field(page).fill("And tomorrow?");
+    await page.getByRole("button", { name: "Send", exact: true }).tap();
+    await expect(page.getByText("Yes, keep it easy.")).toHaveCount(2);
+    await expect(page.getByTestId("pull-hint")).toBeInViewport({ ratio: 1 }); // the menu is back, and the line under the answer
+    const { end, room } = await place(page);
+    expect(room - end).toBeGreaterThanOrEqual(0);
+    expect(room - end).toBeLessThan(80);
+  });
+
   await test.step("back from another page, Coach is not at the top of the chat", async () => {
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Plan" }).tap();
     await expect(page).toHaveURL(/\/plan$/);
