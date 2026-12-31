@@ -59,4 +59,23 @@ test("the arrow leads back, and no page is dead after a sheet", async ({ page, r
     await expect(button("Save changes")).toBeVisible();
     await button("Cancel").click();
   });
+
+  await test.step("the phone's Back in a gym closes the form first, and asks when something is not saved", async () => {
+    await page.goto("/you");
+    await link(/^Gyms/).click();
+    await button("Add a gym").click();
+    await page.goBack(); // no changes: no question
+    await expect(button("Add a gym")).toBeVisible();
+    await at("/gyms");
+    await button("Add a gym").click();
+    await page.getByLabel("Name", { exact: true }).fill("Half a gym");
+    await page.goBack();
+    await button("Go on").click();
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Half a gym");
+    await page.goBack();
+    await button("Leave").click();
+    await expect(button("Add a gym")).toBeVisible();
+    await link("Back").click(); // no entry of the form is left in between
+    await at("/you");
+  });
 });

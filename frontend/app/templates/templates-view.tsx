@@ -7,6 +7,7 @@ import { SheetHeader } from "@/components/bottom-sheet";
 import { FIELD, HELP, LABEL } from "@/components/field";
 import { FormError } from "@/components/form-error";
 import { ArrowDownIcon, ArrowUpIcon, ChevronIcon, CloseIcon, PlusIcon, SportGlyph } from "@/components/icons";
+import { LeaveQuestion } from "@/components/leave-question";
 import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
 import { RowMenu } from "@/components/row-menu";
@@ -29,6 +30,7 @@ import {
   type TemplateInput,
 } from "@/lib/api";
 import { sportName } from "@/lib/format";
+import { useFormBack } from "@/lib/form-back";
 import { usePageSwap } from "@/lib/page-swap";
 import { SPORT_COLOUR } from "@/lib/today";
 import { useModal } from "@/lib/use-modal";
@@ -122,11 +124,8 @@ export function TemplatesView() {
       <TemplateEditor
         ref={page}
         start={draft}
-        onCancel={() => setDraft(null)}
-        onSaved={() => {
-          setDraft(null);
-          load();
-        }}
+        onClose={() => setDraft(null)}
+        onSaved={() => load()}
       />
     );
   }
@@ -330,8 +329,9 @@ function toInput(d: Draft): TemplateInput {
   };
 }
 
-function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCancel: () => void; onSaved: () => void; ref: Ref<HTMLFormElement> }) {
+function TemplateEditor({ start, onClose, onSaved, ref }: { start: Draft; onClose: () => void; onSaved: () => void; ref: Ref<HTMLFormElement> }) {
   const [draft, setDraft] = useState<Draft>(start);
+  const way = useFormBack({ dirty: JSON.stringify(draft) !== JSON.stringify(start), onClose });
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -364,6 +364,7 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
     try {
       if (draft.id === null) await createTemplate(toInput(draft));
       else await updateTemplate(draft.id, { ...toInput(draft), ...extra });
+      way.close();
       onSaved();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "The log form was not saved. Try again.");
@@ -411,7 +412,7 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
           scrolled ? "border-line" : "border-transparent"
         }`}
       >
-        <Button variant="text" onClick={onCancel} className="-ml-3 px-3">
+        <Button variant="text" onClick={way.cancel} className="-ml-3 px-3">
           Cancel
         </Button>
         <h1 className="min-w-min flex-1 text-center text-lg leading-6 font-semibold">{title}</h1>
@@ -558,6 +559,7 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
           {start.archived ? "Restore form" : "Archive form"}
         </Button>
       )}
+      {way.asking && <LeaveQuestion onLeave={way.close} onKeep={way.keep} />}
     </form>
   );
 }

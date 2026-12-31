@@ -12,6 +12,7 @@ export function ConfirmDelete({
   busy,
   error,
   confirmLabel = "Delete",
+  keepLabel = "Keep",
   onDelete,
   onKeep,
 }: {
@@ -22,6 +23,7 @@ export function ConfirmDelete({
   error?: string | null;
   /** For a step that loses something without deleting a stored thing. */
   confirmLabel?: string;
+  keepLabel?: string;
   onDelete: () => void;
   onKeep: () => void;
 }) {
@@ -44,7 +46,7 @@ export function ConfirmDelete({
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="outline" onClick={onKeep} disabled={busy} className="flex-1">
-          Keep
+          {keepLabel}
         </Button>
         <Button onClick={onDelete} disabled={busy} className="flex-1 bg-danger!">
           {!busy ? confirmLabel : confirmLabel === "Delete" ? "Deleting…" : "One moment…"}
