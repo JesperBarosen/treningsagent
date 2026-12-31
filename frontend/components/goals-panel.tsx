@@ -473,6 +473,19 @@ export function GoalsSection({
     if (initialGoals) setGoals(initialGoals);
   }
   const [adding, setAdding] = useState(false);
+  // The form has closed: without it the page is shorter, and what is below the goals would be on the
+  // screen. The goals come back into view, and the focus goes to them, since the button is gone.
+  const [closed, setClosed] = useState(0);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!closed) return;
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView?.({ block: "nearest" });
+  }, [closed]);
+  function close() {
+    setAdding(false);
+    setClosed((n) => n + 1);
+  }
 
   const load = useCallback((signal?: AbortSignal) => {
     getGoals(signal)
@@ -506,7 +519,7 @@ export function GoalsSection({
   return (
     <section aria-labelledby="goals-title" className="border-t border-line-strong">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
-        <h2 id="goals-title" className="section-label">
+        <h2 id="goals-title" ref={title} tabIndex={-1} className="section-label scroll-my-4 outline-none">
           Goals
         </h2>
         {!adding && (
@@ -520,9 +533,9 @@ export function GoalsSection({
           // A new form per filter, so the preselected kind follows it.
           key={sport}
           initialKind={kind ?? undefined}
-          onCancel={() => setAdding(false)}
+          onCancel={close}
           onAdded={() => {
-            setAdding(false);
+            close();
             load();
           }}
         />
