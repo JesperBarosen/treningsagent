@@ -97,15 +97,13 @@ describe("an answer over the limit for running", () => {
   });
 
   it("is what the reader lands on when the answer is longer than the screen", async () => {
-    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      return { top: this.matches("[data-testid=app-limit]") ? -300 : 0 } as DOMRect;
-    });
+    // Coach opens a long answer where it starts (composer-keyboard.test.tsx), so the limit must be the first of it.
     const { reply, line } = SERVER.limits.day;
-    await answer(`${reply}\n\n${line}`);
-    const calls = vi.mocked(window.HTMLElement.prototype.scrollIntoView).mock;
-    expect(calls.contexts.at(-1)).toBe(screen.getByTestId("app-limit"));
-    expect(calls.lastCall).toEqual([{ block: "start" }]);
-    rect.mockRestore();
+    const el = await answer(`${reply}\n\n${line}`);
+    const message = el.closest("li")!;
+    const limit = screen.getByTestId("app-limit");
+    expect(message).toContainElement(limit);
+    expect(message.textContent!.replace(/^Coach: ?/, "").startsWith(limit.textContent!)).toBe(true);
   });
 
   it("keeps the words of a line it cannot read, and shows nothing of the answer large", async () => {

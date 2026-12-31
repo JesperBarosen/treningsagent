@@ -182,33 +182,99 @@ describe("Coach as a fixed-height column", () => {
     expect(top).toBe(300);
   });
 
-  it("goes to the end, not back to the app's limit, when the keyboard opens under a long answer", async () => {
-    const { sendChat } = await import("@/lib/api");
-    vi.mocked(sendChat).mockResolvedValue({
-      reply: "Run 10 km on Sunday.\n\n(From the app: going by your log, next week holds at most 15 km of running in all.)",
-      history: [], conversation_id: "c1", logged_sessions: [],
-    } as unknown as Awaited<ReturnType<typeof sendChat>>);
-    const toLimit = vi.fn();
-    window.HTMLElement.prototype.scrollIntoView = toLimit;
+  /** jsdom draws nothing: a list of messages with `before` px over the last one, which is `last` px
+   *  tall, in a room of 500 px that ends at the keyboard. Its scroll place is kept in range, as a browser does. */
+  function drawn(before: number, last: number) {
+    let top = 0;
+    const area = () => screen.getByTestId("messages");
+    const room = () => viewport.height - 300;
+    const range = (v: number) => Math.max(0, Math.min(v, before + last - room()));
+    const of = <K extends "scrollHeight" | "clientHeight" | "scrollTop">(name: K, get: () => number, set?: (v: number) => void) => {
+      const old = Object.getOwnPropertyDescriptor(Element.prototype, name)!;
+      Object.defineProperty(Element.prototype, name, { configurable: true, get, set });
+      return () => Object.defineProperty(Element.prototype, name, old);
+    };
+    const undo = [of("scrollHeight", () => before + last), of("clientHeight", room), of("scrollTop", () => top, (v) => (top = range(v)))];
     const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      return { top: this.matches("[data-testid=app-limit]") ? -300 : 0 } as DOMRect;
+      return { top: this.matches("li") ? before - top : 0 } as DOMRect;
     });
-    const { input, messages } = await coach();
+    cleanDrawing = () => (undo.forEach((u) => u()), rect.mockRestore());
+    return {
+      top: () => top,
+      end: () => range(Infinity),
+      /** The reader's own finger. */
+      scroll: (to: number) => {
+        top = range(to);
+        fireEvent.scroll(area());
+      },
+    };
+  }
+  let cleanDrawing = () => {};
+  afterEach(() => cleanDrawing());
+
+  async function ask(input: HTMLElement) {
+    const { sendChat } = await import("@/lib/api");
+    vi.mocked(sendChat).mockResolvedValue({ reply: "Run 10 km on Sunday.", history: [], conversation_id: "c1", logged_sessions: [] } as unknown as Awaited<ReturnType<typeof sendChat>>);
     fireEvent.change(input, { target: { value: "Can I run?" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    await screen.findByTestId("app-limit");
-    await waitFor(() => expect(toLimit).toHaveBeenCalled()); // the answer opens at the limit, in an effect after it is drawn
-    toLimit.mockClear();
-
-    let top = 0;
-    Object.defineProperty(messages, "scrollHeight", { configurable: true, get: () => 1200 });
-    Object.defineProperty(messages, "scrollTop", { configurable: true, get: () => top, set: (v: number) => (top = v) });
+    await screen.findByText("Run 10 km on Sunday.");
+  }
+  async function openKeyboard(input: HTMLElement) {
     act(() => input.focus());
     act(() => viewport.keyboard(300));
     await nextFrame();
-    expect(top).toBe(1200);
-    expect(toLimit).not.toHaveBeenCalled();
-    rect.mockRestore();
+  }
+
+  it("opens an answer taller than the room where it starts, and a tap in the field keeps that place", async () => {
+    const list = drawn(400, 900);
+    const { input } = await coach();
+    await ask(input);
+    expect(list.top()).toBe(400 - 12);
+    await openKeyboard(input);
+    expect(list.top()).toBe(400 - 12);
+  });
+
+  it("keeps the place of a reader who has scrolled up when the keyboard opens", async () => {
+    const list = drawn(1400, 100);
+    const { input } = await coach();
+    await ask(input);
+    list.scroll(650);
+    await openKeyboard(input);
+    expect(list.top()).toBe(650);
+  });
+
+  it("puts a short answer right above the field, and keeps it there when the keyboard opens", async () => {
+    const list = drawn(1400, 100);
+    const { input } = await coach();
+    await ask(input);
+    expect(list.top()).toBe(1000); // the end, in a room of 500 px
+    await openKeyboard(input);
+    expect(list.top()).toBe(1300); // the end, in the 200 px that are left
+  });
+
+  it("follows the end for one who has read a tall answer to its end", async () => {
+    const list = drawn(400, 900);
+    const { input } = await coach();
+    await ask(input);
+    list.scroll(list.end());
+    await openKeyboard(input);
+    expect(list.top()).toBe(list.end());
+  });
+
+  it("leaves one who has scrolled up during the wait where they are when the answer comes", async () => {
+    const list = drawn(1400, 100);
+    const { sendChat } = await import("@/lib/api");
+    type Answer = Awaited<ReturnType<typeof sendChat>>;
+    let come!: (a: Answer) => void;
+    vi.mocked(sendChat).mockReturnValue(new Promise<Answer>((r) => (come = r)));
+    const { input } = await coach();
+    fireEvent.change(input, { target: { value: "Can I run?" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(list.top()).toBe(1000)); // the end, for what was just sent
+    list.scroll(200);
+    await act(async () => come({ reply: "Run 10 km on Sunday.", history: [], conversation_id: "c1", logged_sessions: [] } as unknown as Answer));
+    await screen.findByText("Run 10 km on Sunday.");
+    expect(list.top()).toBe(200);
   });
 
   it("keeps its place while focus moves inside the composer, e.g. to Send", async () => {
