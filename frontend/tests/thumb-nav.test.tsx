@@ -87,6 +87,17 @@ describe("the tab bar (N3)", () => {
     const { container } = render(<TabBar />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("is on Privacy for who is signed in, under You, and not for a visitor", () => {
+    nav.pathname = "/privacy";
+    const { container, unmount } = render(<TabBar />);
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+    document.cookie = "sb-x-auth-token=1; path=/";
+    render(<TabBar />);
+    expect(screen.getByRole("link", { name: "You" })).toHaveAttribute("aria-current", "page");
+    document.cookie = "sb-x-auth-token=; path=/; max-age=0";
+  });
 });
 
 describe("no top bar (fix/you-subpages-style)", () => {

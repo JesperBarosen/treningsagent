@@ -2,18 +2,19 @@
 
 import Link from "@/components/app-link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { PUBLIC_PATHS } from "@/lib/supabase/config";
 import { isDemoPath } from "@/lib/demo/mode";
 import { endSession } from "@/lib/end-session";
 import { forgetHandOffs } from "@/lib/forget-visit";
 import { forgetLiveOwner } from "@/lib/live-session";
 import { isFromEndedSession, SIGNED_OUT_KEY } from "@/lib/session-end";
+import { hasSession } from "@/lib/supabase/session-cookie";
 import { Avatar } from "./avatar";
 import { Wordmark } from "./logo";
 
 /** The pages that open from You and go back to it, with an address of their own. */
-const FROM_YOU = ["/dashboard", "/review", "/account", "/gyms", "/templates", "/exercises"];
+const FROM_YOU = ["/dashboard", "/review", "/account", "/gyms", "/templates", "/exercises", "/privacy"];
 
 /** A tab is current on its own page and the pages under it (/plan/proposal, /you/profile, /gyms). */
 export function isCurrent(href: string, pathname: string): boolean {
@@ -21,6 +22,7 @@ export function isCurrent(href: string, pathname: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const never = () => () => {};
 const isPublic = (pathname: string) => PUBLIC_PATHS.includes(pathname);
 
 /** Sign out and land on /sign-in (the You page). */
@@ -88,7 +90,9 @@ function useNoKeptPage() {
 export function TabBar() {
   const pathname = usePathname();
   useNoKeptPage();
-  if (isPublic(pathname)) return null;
+  const signedIn = useSyncExternalStore(never, hasSession, () => false);
+  // The page about data is open to all, and a page of the app for who is signed in.
+  if (isPublic(pathname) && !(pathname === "/privacy" && signedIn)) return null;
   // In the demo the tabs are compared without "/demo"; the links get it back (app-link).
   const demo = isDemoPath(pathname);
   const path = demo ? pathname.slice("/demo".length) || "/" : pathname;

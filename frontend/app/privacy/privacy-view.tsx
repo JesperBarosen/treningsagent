@@ -11,8 +11,9 @@ import { CLOSING, PARTS } from "./words";
 const never = () => () => {};
 const fromCoach = () => new URLSearchParams(window.location.search).get("from") === "coach";
 
-/** The page about data, open with and without a sign-in. It has no menu, so its back button leads
- *  to where the visitor came from: You, the step in Coach, or the sign-in page. */
+/** The page about data, open with and without a sign-in. The menu is there for who is signed in
+ *  (components/nav.tsx). The back button leads to where the visitor came from: You, the step in
+ *  Coach, or the sign-in page. */
 export function PrivacyView() {
   const signedIn = useSyncExternalStore(never, hasSession, () => false);
   const coach = useSyncExternalStore(never, fromCoach, () => false);
