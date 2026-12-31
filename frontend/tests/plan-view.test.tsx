@@ -107,6 +107,18 @@ describe("an imported plan", () => {
     expect(await screen.findByText(/You imported this plan/)).toBeInTheDocument();
   });
 
+  it("does not say that the plan is saved after its import is undone", async () => {
+    sayAccepted();
+    // The plan that comes back was imported too, and can itself be undone.
+    api.getPlans.mockResolvedValueOnce({ current: PLAN, plans: [], can_import: true, undo: UNDO });
+    api.getPlans.mockResolvedValue({ current: { ...PLAN, id: 2 }, plans: [], can_import: true, undo: { ...UNDO, plan_id: 2 } });
+    api.undoImport.mockResolvedValue({ current: { ...PLAN, id: 2 } });
+    render(<PlanView />);
+    await userEvent.click(await screen.findByRole("button", { name: "Undo the import" }));
+    await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Undo the import" }));
+    expect(await screen.findByText(/^You imported this plan/)).toBeInTheDocument();
+    expect(screen.queryByText(/Your plan is saved/)).toBeNull();
+  });
   it("says why an undo did not work", async () => {
     const user = userEvent.setup();
     api.getPlans.mockResolvedValue({ current: PLAN, plans: [], undo: { ...UNDO, previous: null } });

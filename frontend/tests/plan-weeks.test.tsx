@@ -118,7 +118,7 @@ describe("the Plan's weeks", () => {
     await userEvent.click(within(screen.getByRole("dialog", { name: "Tempo run" })).getByRole("button", { name: "Log this" }));
     expect(parseHandedPlanned(peekPlannedForForm())?.id).toBe(2);
     expect(router.push).toHaveBeenCalledWith("/log");
-    await userEvent.click(within(screen.getByRole("dialog", { name: "Tempo run" })).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Tempo run" })).toBeNull(); // not open on the way back
     choose(1);
     await userEvent.click(within(days()[2]).getByRole("button"));
     const done = screen.getByRole("dialog", { name: "Long run" });

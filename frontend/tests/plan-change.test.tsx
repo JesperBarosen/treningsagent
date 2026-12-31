@@ -92,7 +92,7 @@ describe("a change proposal in Coach", () => {
     await user.click(within(card).getByRole("button", { name: "Accept" }));
     expect(api.applyPlanChange).toHaveBeenCalledWith(7, PROPOSAL.accept);
     expect(await within(card).findByText("Plan updated")).toBeInTheDocument();
-    expect(within(card).getByRole("link", { name: /Open the plan/ })).toHaveAttribute("href", "/plan");
+    expect(within(card).getByRole("link", { name: /See the plan/ })).toHaveAttribute("href", "/plan");
     expect(within(card).queryByRole("button", { name: "Accept" })).toBeNull();
     await user.type(screen.getByLabelText("Message"), "Thanks{Enter}");
     expect(lastHistory()).toContain(

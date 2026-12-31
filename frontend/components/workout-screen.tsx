@@ -38,6 +38,7 @@ import { usePrefersReducedMotion } from "@/lib/motion";
 import { usePresence } from "@/lib/presence";
 import { BottomSheet } from "./bottom-sheet";
 import { FIELD, LABEL } from "./field";
+import { FormError } from "./form-error";
 import { Button } from "./states";
 import { ArrowDownIcon, CheckIcon, CloseIcon, HistoryIcon, MinusIcon, PlusIcon } from "./icons";
 
@@ -858,7 +859,7 @@ export function WorkoutScreen({
         </ul>
         {canCreate && (
           <Button variant="outline" onClick={() => create()} disabled={creating} className="justify-start">
-            <PlusIcon size={16} /> {creating ? "Saving" : `Make “${query.trim()}”`}
+            <PlusIcon size={16} /> {creating ? "Saving…" : `Make “${query.trim()}”`}
           </Button>
         )}
         {query.trim() && !onCreate && !found.length && (
@@ -871,9 +872,7 @@ export function WorkoutScreen({
           </p>
         )}
         {createError && (
-          <p role="alert" className="text-sm text-danger">
-            {createError}
-          </p>
+          <FormError key={createError}>{createError}</FormError>
         )}
         <Button onClick={closeSearch}>Done</Button>
       </BottomSheet>

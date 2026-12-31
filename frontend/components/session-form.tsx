@@ -2,8 +2,10 @@
 
 import Link from "@/components/app-link";
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { SheetHeader } from "@/components/bottom-sheet";
 import { DateInput } from "@/components/date-input";
 import { DotSlider } from "./dot-slider";
+import { FormError } from "@/components/form-error";
 import { climbLabel, GradeDot, triesWord } from "@/components/grade";
 import { BoltIcon, CheckIcon, ChevronIcon, CloseIcon, MinusIcon, PinIcon, PlusIcon } from "@/components/icons";
 import { FIELD, LABEL, TEXTAREA } from "@/components/field";
@@ -41,6 +43,7 @@ import { checkValues, cleanValues } from "@/lib/form-values";
 import { activeColours, startGym } from "@/lib/grades";
 import { shortTime } from "@/lib/plan-numbers";
 import { savedWorkouts } from "@/lib/sets";
+import { useModal } from "@/lib/use-modal";
 import { TemplateFields, type FormValues } from "./template-fields";
 
 type Style = Climb["style"];
@@ -264,23 +267,27 @@ export function SessionForm({
   const [gyms, setGyms] = useState<Gym[]>([]);
   const [gymId, setGymId] = useState<number | null>(null);
   const [outdoors, setOutdoors] = useState(false);
+  const gymsLoaded = useRef(false);
   const firstSystem = session?.climbs?.find((c) => c.grade_system)?.grade_system ?? "gym";
   const [system, setSystem] = useState<GradeSystem>(firstSystem);
   useEffect(() => {
-    if (sport !== "climbing" || gyms.length) return;
+    if (sport !== "climbing") return;
     const ctrl = new AbortController();
     getGyms(ctrl.signal)
       .then(({ gyms: all, last_gym_id }) => {
         const live = all.filter((g) => !g.archived);
         setGyms(live);
-        setGymId(startGym(live, last_gym_id, session?.climbs)?.id ?? null);
-        if (live.length && firstSystem !== "gym" && !session?.climbs?.some((c) => c.gym_id != null)) {
+        // Again when the page comes back from Gyms: what the user chose stays.
+        setGymId((id) => (live.some((g) => g.id === id) ? id : (startGym(live, last_gym_id, session?.climbs)?.id ?? null)));
+        const first = !gymsLoaded.current;
+        if (live.length) gymsLoaded.current = true;
+        if (first && live.length && firstSystem !== "gym" && !session?.climbs?.some((c) => c.gym_id != null)) {
           setOutdoors(true);
         }
       })
       .catch(() => {}); // without gyms the form offers My gym's colours, as before
     return () => ctrl.abort();
-  }, [sport, gyms.length, session?.climbs, firstSystem]);
+  }, [sport, session?.climbs, firstSystem]);
   const gym = gyms.find((g) => g.id === gymId) ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -400,9 +407,9 @@ export function SessionForm({
     .map((w) => ({ ...w, t: templates.find((t) => t.id === w.templateId && !t.archived) }))
     .filter((w) => w.t && templateId === null);
   const errorAlert = error && (
-    <p role="alert" className="w-full rounded-md bg-danger-soft px-4 py-3 text-danger">
+    <FormError key={error} className="w-full">
       {error}
-    </p>
+    </FormError>
   );
   return (
     <form
@@ -618,7 +625,7 @@ export function SessionForm({
           >
             {stickySubmit === "sheet" && errorAlert}
             <Button type="submit" disabled={!valid || busy} className="min-h-14 flex-1">
-              {busy ? "Saving" : editing ? "Save changes" : `Save the ${template && template.id !== strengthForm?.id ? "session" : SAVE_WORD[sport]}`}
+              {busy ? "Saving…" : editing ? "Save changes" : `Save the ${template && template.id !== strengthForm?.id ? "session" : SAVE_WORD[sport]}`}
             </Button>
             {onCancel && (
               <Button variant="text" onClick={onCancel}>
@@ -700,7 +707,9 @@ function GymPicker({
   onPick: (gym: Gym | null) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const close = () => ref.current?.close();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const closed = useModal(ref, open, close);
   const option = "flex min-h-14 w-full items-center gap-3 px-1 text-left";
   return (
     <div>
@@ -711,7 +720,7 @@ function GymPicker({
         type="button"
         aria-labelledby="gym-label"
         aria-haspopup="dialog"
-        onClick={() => ref.current?.showModal()}
+        onClick={() => setOpen(true)}
         className={`${field} flex items-center gap-2 text-left`}
       >
         <PinIcon size={18} className="shrink-0 text-climb" />
@@ -723,22 +732,11 @@ function GymPicker({
       <dialog
         ref={ref}
         aria-labelledby="gym-sheet-title"
+        onClose={closed}
         onClick={(e) => e.target === ref.current && close()}
         className="m-0 mx-auto mt-auto max-h-[85dvh] w-full max-w-content overflow-y-auto rounded-t-bubble border-t border-line-strong bg-elevated p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink shadow-sheet backdrop:bg-canvas/40"
       >
-        <div className="mb-2 flex items-center justify-between">
-          <h2 id="gym-sheet-title" className="text-lg font-semibold">
-            Where did you climb?
-          </h2>
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Close"
-            className="grid size-11 place-items-center rounded-md hover:bg-sunken"
-          >
-            <CloseIcon size={16} />
-          </button>
-        </div>
+        <SheetHeader id="gym-sheet-title" title="Where did you climb?" onClose={close} />
         <ul className="divide-y divide-line">
           {gyms.map((g) => (
             <li key={g.id}>
@@ -783,7 +781,7 @@ function GymPicker({
             </button>
           </li>
           <li>
-            <Link href="/gyms" className={`${option} font-medium text-accent`}>
+            <Link href="/gyms" onClick={close} className={`${option} font-medium text-accent`}>
               <PlusIcon size={18} /> Add or edit gyms
             </Link>
           </li>

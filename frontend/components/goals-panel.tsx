@@ -26,6 +26,7 @@ import { formatPace, shortDate } from "@/lib/format";
 import { activeColours, startGym } from "@/lib/grades";
 import type { SportFilter } from "@/lib/sport-filter";
 import { BigNumber } from "./big-number";
+import { ConfirmDelete } from "./confirm-delete";
 import { FormError } from "./form-error";
 import { GradeDot } from "./grade";
 import { CheckIcon, PlusIcon } from "./icons";
@@ -157,6 +158,8 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const row = useRef<HTMLLIElement>(null);
+
   async function act(run: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
@@ -176,7 +179,7 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
   return (
     // One row per goal (fix/you-subpages-style): the name, the progress and its
     // text; Pause, the date and Remove live in the row's ⋯ menu.
-    <li id={`goal-${goal.id}`} aria-label={goalTitle(goal)} className="scroll-mt-20 py-3">
+    <li ref={row} id={`goal-${goal.id}`} aria-label={goalTitle(goal)} className="scroll-mt-20 py-3">
       <div className="flex items-start justify-between gap-3">
         <p className="section-label min-w-0 self-center [overflow-wrap:anywhere]">
           {goal.kind === "climb_grade" && (
@@ -247,17 +250,22 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
       )}
 
       {confirmDelete && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <p className="w-full">Remove this goal? Its history stays in your sessions.</p>
-          <Button variant="outline" disabled={busy} onClick={() => act(() => deleteGoal(goal.id))}>
-            Remove for good
-          </Button>
-          <Button variant="text" disabled={busy} onClick={() => setConfirmDelete(false)}>
-            Cancel
-          </Button>
+        <div className="mt-3">
+          <ConfirmDelete
+            title="Remove goal"
+            question="Remove this goal? Its history stays in your sessions."
+            confirmLabel="Remove"
+            busy={busy}
+            error={error}
+            onDelete={() => act(() => deleteGoal(goal.id))}
+            onKeep={() => {
+              setConfirmDelete(false);
+              row.current?.querySelector<HTMLElement>("[aria-haspopup=menu]")?.focus();
+            }}
+          />
         </div>
       )}
-      {error && <FormError className="mt-3">{error}</FormError>}
+      {error && !confirmDelete && <FormError className="mt-3">{error}</FormError>}
     </li>
   );
 }

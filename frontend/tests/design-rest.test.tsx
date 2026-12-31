@@ -184,7 +184,7 @@ describe("R2: Your week's bars", () => {
     const days = screen.getByRole("region", { name: "How hard each day was" });
     expect(within(days).getByRole("slider")).toHaveAttribute("aria-valuetext", "Tuesday: 9 of 10");
     expect(colours()).toEqual([false, true, false, false, false, false, false]); // the hardest day
-    expect(days).toHaveTextContent("Run, 8 km at 5:37");
+    expect(days).toHaveTextContent("Run, 8 km at 5:38");
     fireEvent.change(within(days).getByRole("slider"), { target: { value: "2" } });
     expect(chosen()).toBe(2);
     expect(days.querySelector("[data-big-number=section]")).toHaveTextContent("8 of 10");

@@ -185,7 +185,7 @@ export function SignInForm({ linkFailed = false, ownLink = false }: { linkFailed
             </p>
           )}
           <Button type="submit" className="w-full" disabled={sending}>
-            {link ? (sending ? "Sending" : "Email me a sign-in link") : sending ? "Signing in" : "Sign in"}
+            {link ? (sending ? "Sending…" : "Email me a sign-in link") : sending ? "Signing in…" : "Sign in"}
           </Button>
           <div className="flex flex-wrap justify-between border-t border-line-strong pt-1">
             {link ? (

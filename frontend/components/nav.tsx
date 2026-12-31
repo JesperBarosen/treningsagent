@@ -13,7 +13,7 @@ import { Avatar } from "./avatar";
 import { Wordmark } from "./logo";
 
 /** The pages that open from You and go back to it, with an address of their own. */
-const FROM_YOU = ["/dashboard", "/account", "/gyms", "/templates", "/exercises"];
+const FROM_YOU = ["/dashboard", "/review", "/account", "/gyms", "/templates", "/exercises"];
 
 /** A tab is current on its own page and the pages under it (/plan/proposal, /you/profile, /gyms). */
 export function isCurrent(href: string, pathname: string): boolean {

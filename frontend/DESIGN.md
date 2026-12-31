@@ -249,7 +249,16 @@ One of each. Use these before making a new one; what each is for and its props
 are in the component's own comment.
 
 - **Page header** (`components/page-header.tsx`): back button, the page's small
-  name, the eye, and the page's own action right of the eye.
+  name, the eye, and the page's own action right of the eye. The arrow goes back to
+  the page the user came from (`back-link.tsx`); `back` is where it goes when there is
+  none. The menu's own pages have no arrow.
+- **Sheets and dialogs**: `bottom-sheet.tsx`, or a native `<dialog>` with
+  `SheetHeader` and `useModal` (`lib/use-modal.ts`). Never call `showModal` yourself:
+  Next keeps the page that was left, and a dialog still open there makes every other
+  page dead. A link or a button that leaves the page closes its sheet.
+- **Questions and forms**: what deletes or removes something asks with `ConfirmDelete`
+  (Keep, then the red button). A form ends with its main button, then Cancel as text.
+  What went wrong stands in `FormError`. A button that waits says so with “Saving…”.
 - **Menu** (`components/nav.tsx`): five words with a line over the current one,
   fixed at the bottom of a phone, and at the top beside the logo from 768px.
   Pages stay one column on a wide screen, except the two below.

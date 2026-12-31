@@ -16,7 +16,7 @@ export function ClosedBetaView() {
           <p className="border-t border-line-strong pt-4 text-ink-muted">The demo shows the app with a made-up athlete.</p>
           <TryDemo />
           <Button variant="text" className="self-center" onClick={signOut} disabled={busy}>
-            {busy ? "Signing out" : "Sign out"}
+            {busy ? "Signing out…" : "Sign out"}
           </Button>
         </>
       }

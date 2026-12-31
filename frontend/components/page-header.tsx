@@ -1,5 +1,5 @@
-import Link from "@/components/app-link";
 import type { ReactNode } from "react";
+import { BackLink } from "./back-link";
 import { DiscreetToggle } from "./discreet-toggle";
 import { ChevronIcon } from "./icons";
 
@@ -29,7 +29,8 @@ export function PageHeader({
   /** The page's own action, right of the eye. */
   actions?: ReactNode;
   titleId?: string;
-  /** Where the back button goes, or what it does on a page that lies over another;
+  /** Where the back button goes when the user came from outside the app (else to the page they came from),
+   *  or what it does on a page that lies over another;
    *  no back button without it (the menu's pages). */
   back?: string | (() => void);
   /** The page's tabs, in the place of the small title. The page's heading is then
@@ -40,9 +41,9 @@ export function PageHeader({
     <header data-demo-header="" className="pt-[max(0.5rem,env(safe-area-inset-top))]">
       <div className="flex min-h-11 flex-wrap items-center gap-1">
         {typeof back === "string" ? (
-          <Link href={back} aria-label="Back" className={BACK}>
+          <BackLink href={back} className={BACK}>
             <ChevronIcon size={22} className="rotate-180" />
-          </Link>
+          </BackLink>
         ) : (
           back && (
             <button type="button" onClick={back} aria-label="Back" className={BACK}>

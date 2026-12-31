@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Bars } from "@/components/bars";
 import { BigNumber } from "@/components/big-number";
@@ -52,6 +53,7 @@ import {
   type SportFilter,
 } from "@/lib/sport-filter";
 import { readDensity, subscribeChartPrefs } from "@/lib/chart-prefs";
+import { isDemoPath } from "@/lib/demo/mode";
 import { REVEAL_UNIT, SENSITIVE } from "@/lib/discreet";
 import { formatPace, formatRate, nf, noneYetTitle, shortDate, sportNoun } from "@/lib/format";
 import { gradeSwatch } from "@/lib/grades";
@@ -108,6 +110,8 @@ type Values = { [K in keyof typeof DASHBOARD_READS]: Awaited<ReturnType<(typeof 
 
 export function DashboardView() {
   const sport = useSportFilter();
+  // In the demo the Dashboard is in the menu, so it has no arrow.
+  const demo = isDemoPath(usePathname() ?? "");
   // Every filter's load is in one answer (lib/dashboard-data.ts), so switching back and
   // forth draws at once without a request.
   const { values, failed: errors, age, changed } = useReads<Values>(DASHBOARD_READS);
@@ -166,7 +170,7 @@ export function DashboardView() {
 
   return (
     <div ref={page} className="mx-auto max-w-content pb-12">
-      <PageHeader title="Dashboard" back="/you" />
+      <PageHeader title="Dashboard" back={demo ? undefined : "/you"} />
       <div className="mt-2 flex min-h-11 items-center gap-3">
         <SportFilterControl value={sport} />
       </div>
@@ -264,7 +268,7 @@ export function Dashboard({
         <EmptyState
           icon={<ChartIcon size={26} />}
           title={noneOfSport ? noneYetTitle(sport) : "Nothing to chart yet"}
-          action={noneOfSport ? <ButtonLink href="/log">Log a session</ButtonLink> : <ButtonLink href="/coach">Log your first session</ButtonLink>}
+          action={noneOfSport ? <ButtonLink href="/log">Log a session</ButtonLink> : <ButtonLink href="/coach">Tell the coach</ButtonLink>}
         >
           {noneOfSport
             ? `Nothing logged for ${sportNoun(sport)} in the last ${WEEKS} weeks. Choose All to see everything.`

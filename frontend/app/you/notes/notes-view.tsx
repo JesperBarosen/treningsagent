@@ -373,11 +373,11 @@ function NoteForm({
         <FormError>{error}</FormError>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={onCancel} disabled={busy} className="flex-1">
-          Cancel
-        </Button>
         <Button type="submit" disabled={busy} className="flex-1">
           {busy ? "Saving…" : "Save note"}
+        </Button>
+        <Button variant="text" onClick={onCancel} disabled={busy}>
+          Cancel
         </Button>
       </div>
     </form>

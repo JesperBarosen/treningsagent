@@ -134,7 +134,7 @@ describe("a plan proposal in Coach", () => {
     await user.click(within(card).getByRole("button", { name: "Accept" }));
     expect(api.createPlan).toHaveBeenCalledWith(PROPOSAL.accept);
     expect(await within(card).findByText("Plan saved")).toBeInTheDocument();
-    expect(within(card).getByRole("link", { name: /Open the plan/ })).toHaveAttribute("href", "/plan");
+    expect(within(card).getByRole("link", { name: /See the plan/ })).toHaveAttribute("href", "/plan");
     await user.type(screen.getByLabelText("Message"), "Thanks{Enter}");
     expect(JSON.stringify(lastHistory())).toContain("[User accepted the plan: 4 weeks of steady running, 4 weeks from 2026-11-23 (plan id 7)");
   });

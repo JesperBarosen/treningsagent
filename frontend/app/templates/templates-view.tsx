@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type Ref } from "react";
 import { BigTitle } from "@/components/big-number";
+import { SheetHeader } from "@/components/bottom-sheet";
 import { FIELD, HELP, LABEL } from "@/components/field";
 import { FormError } from "@/components/form-error";
 import { ArrowDownIcon, ArrowUpIcon, ChevronIcon, CloseIcon, PlusIcon, SportGlyph } from "@/components/icons";
@@ -30,6 +31,7 @@ import {
 import { sportName } from "@/lib/format";
 import { usePageSwap } from "@/lib/page-swap";
 import { SPORT_COLOUR } from "@/lib/today";
+import { useModal } from "@/lib/use-modal";
 
 // Log forms (#101, docs/custom-log-forms.md 6.1-6.2, mockups 1 and 2): the
 // built-in forms with the user's own by sport (T1 variant A), the starters the
@@ -276,7 +278,7 @@ function Starters({ starters, onAdded }: { starters: { name: string; sport: Spor
       {error && <FormError className="mt-3">{error}</FormError>}
       {picked.length > 0 && (
         <Button variant="outline" className="mt-3 w-full" disabled={busy} onClick={add}>
-          {busy ? "Adding" : `Add ${picked.length}`}
+          {busy ? "Adding…" : `Add ${picked.length}`}
         </Button>
       )}
     </LineSection>
@@ -334,6 +336,8 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sheet = useRef<HTMLDialogElement>(null);
+  const [adding, setAdding] = useState(false);
+  const closed = useModal(sheet, adding, () => setAdding(false));
   const live = draft.fields.filter((f) => !f.archived);
   const valid = draft.name.trim() !== "" && live.every((f) => f.label.trim() !== "");
 
@@ -412,7 +416,7 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
         </Button>
         <h1 className="min-w-min flex-1 text-center text-lg leading-6 font-semibold">{title}</h1>
         <Button type="submit" aria-label="Save form" disabled={!valid || busy} className="-mr-1 ml-auto px-4 py-3">
-          {busy ? "Saving" : "Save"}
+          {busy ? "Saving…" : "Save"}
         </Button>
       </header>
 
@@ -501,7 +505,7 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
             ))}
           </ul>
         )}
-        <Button variant="outline" onClick={() => sheet.current?.showModal()} disabled={live.length >= 20} className="mt-3 w-full">
+        <Button variant="outline" onClick={() => setAdding(true)} disabled={live.length >= 20} className="mt-3 w-full">
           <PlusIcon size={18} /> Add field
         </Button>
         {draft.fields.some((f) => f.archived && f.saved) && (
@@ -519,17 +523,11 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
       <dialog
         ref={sheet}
         aria-labelledby="add-field-title"
-        onClick={(e) => e.target === sheet.current && sheet.current?.close()}
+        onClose={closed}
+        onClick={(e) => e.target === sheet.current && setAdding(false)}
         className="m-0 mt-auto w-full max-w-none rounded-t-bubble border-t border-line-strong bg-elevated px-4 pt-3 pb-6 text-ink shadow-sheet backdrop:bg-canvas/40 sm:m-auto sm:max-w-md sm:rounded-lg"
       >
-        <div className="mb-2 flex items-center justify-between">
-          <h2 id="add-field-title" className="text-lg font-semibold">
-            Add a field
-          </h2>
-          <button type="button" onClick={() => sheet.current?.close()} aria-label="Close" className={iconButton}>
-            <CloseIcon size={16} />
-          </button>
-        </div>
+        <SheetHeader id="add-field-title" title="Add a field" onClose={() => setAdding(false)} />
         <ul className="divide-y divide-line">
           {(Object.keys(TYPE_INFO) as FieldType[]).map((t) => (
             <li key={t}>
@@ -540,7 +538,7 @@ function TemplateEditor({ start, onCancel, onSaved, ref }: { start: Draft; onCan
                   const f = newField(t);
                   setDraft((d) => ({ ...d, fields: [...d.fields, f] }));
                   setOpen(f.uid);
-                  sheet.current?.close();
+                  setAdding(false);
                 }}
                 className="flex min-h-14 w-full flex-col justify-center py-2 text-left disabled:text-faint [&:enabled>span+span]:text-ink-muted"
               >

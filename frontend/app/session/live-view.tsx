@@ -451,7 +451,7 @@ function HowHard({
           <SameRun key={twin.id} twin={twin} isRun={isRun} saving={saving} onAnswer={save} />
         ) : (
           <Button onClick={() => save()} disabled={effort === null} aria-disabled={saving || undefined}>
-            {saving ? "Saving" : live.after?.error ? "Try again" : "Save"}
+            {saving ? "Saving…" : live.after?.error ? "Try again" : "Save"}
           </Button>
         )}
         {asking ? (
@@ -503,7 +503,7 @@ function SameRun({ twin, isRun, saving, onAnswer }: { twin: Stored; isRun: boole
           .
         </p>
         <Button onClick={() => onAnswer("same")} aria-disabled={saving || undefined}>
-          {saving ? "Saving" : "Yes, keep that one"}
+          {saving ? "Saving…" : "Yes, keep that one"}
         </Button>
         <Button variant="outline" onClick={() => onAnswer("other")} aria-disabled={saving || undefined}>
           No, store this one too

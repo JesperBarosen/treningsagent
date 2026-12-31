@@ -62,7 +62,7 @@ export function AccountView() {
       </LineSection>
 
       <Button variant="outline" className="w-full" onClick={signOut} disabled={busy}>
-        {busy ? "Signing out" : "Sign out"}
+        {busy ? "Signing out…" : "Sign out"}
       </Button>
     </div>
   );

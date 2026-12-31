@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Sport } from "@/lib/api";
 import { endIntro } from "@/lib/intro";
+import { useModal } from "@/lib/use-modal";
 import { CheckIcon, SportGlyph } from "./icons";
 import { Wordmark } from "./logo";
 import { Button } from "./states";
@@ -113,8 +114,8 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
   const { title, text, picture } = STEPS[step];
   const last = step === STEPS.length - 1;
 
+  useModal(dialog, true);
   useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal?.();
     dialog.current?.scrollTo?.({ top: 0 });
     heading.current?.focus({ preventScroll: true });
   }, [step]);

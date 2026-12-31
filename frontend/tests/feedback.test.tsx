@@ -1,6 +1,7 @@
 // The form that sends a message to the maintainer: under You, and on the page that says something went wrong.
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const address = vi.hoisted(() => ({ query: "" }));
@@ -51,6 +52,24 @@ describe("from Import my plan", () => {
 });
 
 describe("Send feedback", () => {
+  it("starts with an empty form on the next visit, not with Thank you", async () => {
+    answer(201, { id: "a" });
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <FeedbackPage />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+    await userEvent.click(screen.getByRole("radio", { name: "I have an idea" }));
+    await type(TEXT);
+    await press("Send");
+    await screen.findByText("Thank you, it is sent");
+    rerender(page("hidden")); // Next keeps the page that was left
+    rerender(page("visible"));
+    expect(await screen.findByRole("button", { name: "Send" })).toBeVisible();
+    expect(box()).toHaveValue("");
+    expect(screen.getByRole("radio", { name: "I have an idea" })).not.toBeChecked();
+  });
   it("sends the choice and the words, and says thank you", async () => {
     answer(201, { id: "a" });
     render(<FeedbackPage />);

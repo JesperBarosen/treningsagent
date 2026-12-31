@@ -343,7 +343,7 @@ export function ProfileForm({
       <p className={HELP}>Everything here is optional.</p>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy || bad} className="flex-1">
-          {busy ? "Saving" : saveLabel}
+          {busy ? "Saving…" : saveLabel}
         </Button>
         {extra}
       </div>

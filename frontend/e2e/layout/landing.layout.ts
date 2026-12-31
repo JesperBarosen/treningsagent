@@ -185,6 +185,7 @@ for (const [width, height] of [[320, 700], [375, 667], [390, 698], [430, 780], [
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
+    await page.waitForLoadState("networkidle"); // the phone moves only once the page has its code
     await scrollTo(page, STEP);
     const at = await page.evaluate(() => {
       const box = (el: Element) => el.getBoundingClientRect();

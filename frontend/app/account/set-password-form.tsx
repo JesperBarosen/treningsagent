@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { FIELD, LABEL } from "@/components/field";
+import { FormError } from "@/components/form-error";
 import { Button } from "@/components/states";
 import { reportFailedSave } from "@/lib/report";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -89,9 +90,7 @@ export function SetPasswordForm() {
       </div>
 
       {status.kind === "error" && (
-        <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-          {status.message}
-        </p>
+        <FormError key={status.message}>{status.message}</FormError>
       )}
       {status.kind === "saved" && (
         <p role="status" className="rounded-md bg-accent-soft px-3 py-2 text-sm">
@@ -100,7 +99,7 @@ export function SetPasswordForm() {
       )}
 
       <Button type="submit" className="mt-1 min-h-13 w-full text-base" disabled={!valid || status.kind === "saving"}>
-        {status.kind === "saving" ? "Saving" : "Set password"}
+        {status.kind === "saving" ? "Saving…" : "Set password"}
       </Button>
     </form>
   );

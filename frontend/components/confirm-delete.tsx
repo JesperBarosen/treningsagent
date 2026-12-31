@@ -47,7 +47,7 @@ export function ConfirmDelete({
           Keep
         </Button>
         <Button onClick={onDelete} disabled={busy} className="flex-1 bg-danger!">
-          {busy ? "Deleting…" : confirmLabel}
+          {!busy ? confirmLabel : confirmLabel === "Delete" ? "Deleting…" : "One moment…"}
         </Button>
       </div>
     </div>
