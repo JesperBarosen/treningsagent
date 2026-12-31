@@ -26,6 +26,7 @@ import { formatPace, shortDate } from "@/lib/format";
 import { activeColours, startGym } from "@/lib/grades";
 import type { SportFilter } from "@/lib/sport-filter";
 import { BigNumber } from "./big-number";
+import { ConfirmDelete } from "./confirm-delete";
 import { FormError } from "./form-error";
 import { GradeDot } from "./grade";
 import { CheckIcon, PlusIcon } from "./icons";
@@ -247,17 +248,19 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
       )}
 
       {confirmDelete && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <p className="w-full">Remove this goal? Its history stays in your sessions.</p>
-          <Button variant="outline" disabled={busy} onClick={() => act(() => deleteGoal(goal.id))}>
-            Remove for good
-          </Button>
-          <Button variant="text" disabled={busy} onClick={() => setConfirmDelete(false)}>
-            Cancel
-          </Button>
+        <div className="mt-3">
+          <ConfirmDelete
+            title="Remove goal"
+            question="Remove this goal? Its history stays in your sessions."
+            confirmLabel="Remove"
+            busy={busy}
+            error={error}
+            onDelete={() => act(() => deleteGoal(goal.id))}
+            onKeep={() => setConfirmDelete(false)}
+          />
         </div>
       )}
-      {error && <FormError className="mt-3">{error}</FormError>}
+      {error && !confirmDelete && <FormError className="mt-3">{error}</FormError>}
     </li>
   );
 }

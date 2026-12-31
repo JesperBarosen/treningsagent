@@ -167,7 +167,7 @@ export function PlanChangeCard({
 
       {done ? (
         <Link ref={planRef} href="/plan" className="inline-flex min-h-11 items-center font-medium underline decoration-control underline-offset-[5px]">
-          Open the plan
+          See the plan
         </Link>
       ) : (
         <>

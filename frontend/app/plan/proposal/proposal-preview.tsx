@@ -3,6 +3,7 @@
 import Link, { useAppRouter } from "@/components/app-link";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { sheetBehind } from "@/components/bottom-sheet";
+import { FormError } from "@/components/form-error";
 import { PlanIcon } from "@/components/icons";
 import { LineSection } from "@/components/line-section";
 import { LoadNotes } from "@/components/load-notes";
@@ -129,9 +130,9 @@ export function ProposalPreview() {
           className="sticky bottom-0 z-10 data-tall:static -mx-5 mt-4 border-t border-line-strong bg-canvas px-5 py-3 sm:-mx-6 sm:px-6 md:mx-0 md:px-0"
         >
           {error && (
-            <p role="alert" className="mb-3 max-h-30 overflow-y-auto rounded-md bg-danger-soft px-3 py-2 text-danger">
+            <FormError key={error} className="mb-3 max-h-30 overflow-y-auto">
               <span {...SENSITIVE}>{error}</span>
-            </p>
+            </FormError>
           )}
           {stale ? (
             <p role="alert">

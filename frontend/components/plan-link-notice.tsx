@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { FormError } from "./form-error";
 import { ApiError, linkPlanned, unlinkPlanned, type PlanLink, type PlannedSession } from "@/lib/api";
 import { todayIso } from "@/lib/format";
 import { plannedName } from "@/lib/plans";
@@ -115,9 +116,9 @@ export function PlanLinkNotice({
     <div role="status" aria-label="Plan" className="border-t border-line-strong pt-3 text-meta">
       <div className="flex flex-wrap items-center gap-2">{body}</div>
       {error && (
-        <p role="alert" className="mt-2 text-danger">
+        <FormError key={error} className="mt-2">
           {error}
-        </p>
+        </FormError>
       )}
     </div>
   );
