@@ -89,9 +89,11 @@ it("two quick taps on Cancel close the form, and not the page too", async () => 
   render(<GymsView />);
   await userEvent.click(await screen.findByRole("button", { name: "Edit Klatreverket" }));
   const cancel = screen.getByRole("button", { name: "Cancel" });
+  const back = vi.spyOn(window.history, "back"); // jsdom makes one step of two; a phone does not
   act(() => (cancel.click(), cancel.click()));
   await screen.findByRole("button", { name: "Add a gym" });
-  await act(() => new Promise((r) => setTimeout(r, 50)));
+  expect(back).toHaveBeenCalledOnce();
+  back.mockRestore();
   expect(window.location.pathname).toBe(`/page-${base}`);
 });
 
