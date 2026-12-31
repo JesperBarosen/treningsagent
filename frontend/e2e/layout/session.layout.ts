@@ -156,7 +156,7 @@ test("a save that is answered after you left Log does not take the menu away", a
   await page.getByLabel(/^Distance/).fill("5");
   await page.getByLabel(/^Time/).fill("30");
   await page.getByRole("button", { name: /^Save/ }).click();
-  await expect(button(page, "Saving")).toBeVisible();
+  await expect(button(page, "Saving…")).toBeVisible();
   await page.locator("[data-tab-bar]").getByRole("link", { name: "Today" }).click();
   await expect(page).toHaveURL(/\/$/);
   answerNow();
@@ -174,8 +174,8 @@ test("two touches on Save send one session", async ({ page }) => {
   await save.scrollIntoViewIfNeeded();
   const b = (await save.boundingBox())!;
   for (let i = 0; i < 2; i++) await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
-  await expect(button(page, "Saving")).toBeVisible();
-  await touch(page, button(page, "Saving"));
+  await expect(button(page, "Saving…")).toBeVisible();
+  await touch(page, button(page, "Saving…"));
   answerNow();
   await expect(page.getByRole("link", { name: "Done" })).toBeVisible();
   expect(sent).toHaveLength(1);
