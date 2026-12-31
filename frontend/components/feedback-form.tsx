@@ -40,6 +40,15 @@ export function FeedbackForm({ start = null, opened = false }: { start?: Feedbac
   const [error, setError] = useState<string | null>(null);
   const thanks = useRef<HTMLDivElement>(null);
 
+  // Next keeps the page that was left: the next visit starts with an empty form, not with "Thank you".
+  useEffect(
+    () => () => {
+      setState((now) => (now === "sent" ? "writing" : now));
+      if (!draft) setKind(start);
+    },
+    [start],
+  );
+
   // The button that had the focus is gone.
   useEffect(() => {
     if (state === "sent") thanks.current?.focus();

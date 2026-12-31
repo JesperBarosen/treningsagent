@@ -13,9 +13,10 @@ import {
   type PauseReason,
 } from "@/lib/api";
 import { SENSITIVE } from "@/lib/discreet";
-import { shortDate } from "@/lib/format";
+import { shortDate, todayIso } from "@/lib/format";
 import { DotSlider } from "./dot-slider";
 import { FIELD, LABEL, TEXTAREA } from "./field";
+import { FormError } from "./form-error";
 import { LineSection } from "./line-section";
 import { Segmented } from "./segmented";
 import { Button } from "./states";
@@ -91,9 +92,7 @@ function ResumeChoice({ onDone }: { onDone: () => void }) {
       </div>
       <p className="mt-2 text-meta text-ink-muted">Start fresh hides the old baseline for 4 weeks. Nothing is deleted.</p>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {error}
-        </p>
+        <FormError className="mt-2">{error}</FormError>
       )}
     </div>
   );
@@ -179,6 +178,7 @@ export function PauseForm({
   const [pain, setPain] = useState<number | null>(pause?.pain ?? null);
   const [note, setNote] = useState(pause?.note ?? "");
   const [until, setUntil] = useState(pause?.planned_end ?? "");
+  const earliest = pause?.start_date ?? todayIso();
   const uid = useId();
   const slider = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
@@ -193,6 +193,7 @@ export function PauseForm({
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!reason) return;
+    if (until && until < earliest) return setError(`The day you are back can't be before ${editing ? "the break started" : "today"}.`);
     setBusy(true);
     setError(null);
     try {
@@ -283,7 +284,7 @@ export function PauseForm({
             <label htmlFor={`${uid}-until`} className={LABEL}>
               Back by <span className="font-normal text-ink-muted">(optional)</span>
             </label>
-            <DateInput id={`${uid}-until`} value={until} onChange={setUntil} optional min={pause?.start_date} />
+            <DateInput id={`${uid}-until`} value={until} onChange={setUntil} optional min={earliest} />
           </div>
           <LineSection label="What happens" side>
             <p>
@@ -296,9 +297,7 @@ export function PauseForm({
       )}
 
       {error && (
-        <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-danger">
-          {error}
-        </p>
+        <FormError key={error}>{error}</FormError>
       )}
       <div className="flex gap-2">
         <Button type="submit" disabled={!reason || busy} className="flex-1">

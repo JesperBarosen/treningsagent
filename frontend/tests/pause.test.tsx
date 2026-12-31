@@ -41,6 +41,14 @@ beforeEach(() => {
 });
 
 describe("taking a break (N5)", () => {
+  it("says in plain words that the day back can't be in the past, and sends nothing", async () => {
+    render(<BreakView />);
+    await userEvent.click(await screen.findByRole("radio", { name: "Travel" }));
+    fireEvent.change(screen.getByLabelText(/Back by/), { target: { value: "2020-01-01" } });
+    await userEvent.click(screen.getByRole("button", { name: "Start the break" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("The day you are back can't be before today.");
+    expect(api.startPause).not.toHaveBeenCalled();
+  });
   it("asks for a reason; an injury adds body part, pain 0-10 and a physio suggestion", async () => {
     const user = userEvent.setup();
     render(<BreakView />);
