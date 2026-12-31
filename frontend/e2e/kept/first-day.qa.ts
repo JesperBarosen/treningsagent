@@ -123,6 +123,7 @@ test("the first day: sign in, intro, a session, a question, a plan, pain, feedba
   await tab(page, "Plan");
   await expect(page.getByText("4 weeks of bouldering").first()).toBeVisible();
   await page.goto("/sessions");
+  await page.getByRole("radio", { name: "List" }).tap(); // the calendar is empty when tomorrow is a new month
   await expect(page.getByText(/10 km/).first()).toBeVisible();
   await saysNoEmail(page);
 });
