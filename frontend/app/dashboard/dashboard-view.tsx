@@ -6,7 +6,7 @@ import { Bars } from "@/components/bars";
 import { BigNumber } from "@/components/big-number";
 import { GradeDot } from "@/components/grade";
 import { ChipRow } from "@/components/chip-row";
-import { ChartIcon, ChevronIcon, PauseIcon, SpinnerIcon } from "@/components/icons";
+import { ChevronIcon, PauseIcon, SpinnerIcon } from "@/components/icons";
 import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
 import { GoalsSection } from "@/components/goals-panel";
@@ -266,7 +266,6 @@ export function Dashboard({
       {goals}
       {nothingYet ? (
         <EmptyState
-          icon={<ChartIcon size={26} />}
           title={noneOfSport ? noneYetTitle(sport) : "Nothing to chart yet"}
           action={noneOfSport ? <ButtonLink href="/log">Log a session</ButtonLink> : <ButtonLink href="/coach">Tell the coach</ButtonLink>}
         >

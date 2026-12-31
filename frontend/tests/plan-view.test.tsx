@@ -277,7 +277,7 @@ describe("the Plan view", () => {
   it("without a plan, points to the coach", async () => {
     api.getPlans.mockResolvedValue({ current: null, plans: [] });
     render(<PlanView />);
-    expect(await screen.findByText("No plan yet")).toBeInTheDocument();
+    expect(await screen.findByText("No plan yet")).toHaveClass("text-title");
     expect(screen.getByRole("link", { name: "Ask the coach" })).toHaveAttribute("href", "/coach");
   });
 

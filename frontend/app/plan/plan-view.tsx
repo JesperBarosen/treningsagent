@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useAppRouter } from "@/components/app-link";
 import { sheetBehind } from "@/components/bottom-sheet";
 import { FormError } from "@/components/form-error";
-import { PlanIcon } from "@/components/icons";
 import { LineSection } from "@/components/line-section";
 import { PageHeader } from "@/components/page-header";
 import { PainLine } from "@/components/pain-line";
@@ -141,10 +140,9 @@ export function PlanView() {
         <PageHeader title="Plan" />
         <SavedNote age={age} />
         <EmptyState
-          icon={<PlanIcon size={26} />}
           title={ended ?? "No plan yet"}
           action={
-            <span className="flex flex-col items-center gap-2">
+            <span className="flex flex-wrap items-center gap-2">
               <ButtonLink href="/coach">Ask the coach</ButtonLink>
               {values.plans.can_import && (
                 <ButtonLink variant="text" href="/plan/import">

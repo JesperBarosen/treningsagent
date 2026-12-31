@@ -46,13 +46,6 @@ export const ClimbIcon = (p: IconProps) => (
 );
 
 /** A calendar page: a training plan (#118). */
-export const PlanIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
-    <path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6" />
-  </Icon>
-);
-
 export const SendIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 19V5M6 11l6-6 6 6" />
@@ -156,13 +149,6 @@ export const OfflineIcon = (p: IconProps) => (
 );
 
 /** Three columns of rising height: the dashboard. */
-export const ChartIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M4 20h16" />
-    <path d="M7 16v-4M12 16V8M17 16V5" />
-  </Icon>
-);
-
 /** The sport's icon on its soft sport colour. */
 /** A dumbbell: strength. */
 export const StrengthIcon = (p: IconProps) => (

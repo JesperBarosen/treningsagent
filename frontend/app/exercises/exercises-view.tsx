@@ -6,7 +6,7 @@ import { FIELD, FIELD_LEAD, HELP, LABEL } from "@/components/field";
 import { FormError } from "@/components/form-error";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
-import { Button, ErrorState, Skeleton } from "@/components/states";
+import { Button, EmptyState, ErrorState, Skeleton } from "@/components/states";
 import {
   ApiError,
   createExercise,
@@ -141,11 +141,12 @@ export function ExercisesView() {
         )}
         {exercises && (
           <>
-            {live.length === 0 && (
-              <p className="text-lg text-ink-muted [overflow-wrap:anywhere]">
-                {query.trim() ? `No exercise called “${query.trim()}” yet.` : "No exercises yet. Make one once, and pick the log forms it belongs in."}
-              </p>
-            )}
+            {live.length === 0 &&
+              (query.trim() ? (
+                <p className="text-lg text-ink-muted [overflow-wrap:anywhere]">No exercise called “{query.trim()}” yet.</p>
+              ) : (
+                <EmptyState title="No exercises yet">Make one once, and pick the log forms it belongs in.</EmptyState>
+              ))}
             {live.length > 0 && (
               <ul ref={listRef} tabIndex={-1} aria-label="Exercises" className="-mt-6 divide-y divide-line border-b border-line outline-none">
                 {live.map((e) => (

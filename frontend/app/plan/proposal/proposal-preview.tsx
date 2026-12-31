@@ -4,7 +4,6 @@ import Link, { useAppRouter } from "@/components/app-link";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { sheetBehind } from "@/components/bottom-sheet";
 import { FormError } from "@/components/form-error";
-import { PlanIcon } from "@/components/icons";
 import { LineSection } from "@/components/line-section";
 import { LoadNotes } from "@/components/load-notes";
 import { PageHeader } from "@/components/page-header";
@@ -44,7 +43,7 @@ export function ProposalPreview() {
     return (
       <div>
         <PageHeader title="Proposed plan" back="/coach" />
-        <EmptyState icon={<PlanIcon size={26} />} title="No proposal to show" action={<ButtonLink href="/coach">Back to the coach</ButtonLink>}>
+        <EmptyState title="No proposal to show" action={<ButtonLink href="/coach">Back to the coach</ButtonLink>}>
           Ask the coach for a plan, then tap View plan on its card.
         </EmptyState>
       </div>
