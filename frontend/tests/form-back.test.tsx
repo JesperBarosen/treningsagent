@@ -85,6 +85,16 @@ describe.each([
   });
 });
 
+it("two quick taps on Cancel close the form, and not the page too", async () => {
+  render(<GymsView />);
+  await userEvent.click(await screen.findByRole("button", { name: "Edit Klatreverket" }));
+  const cancel = screen.getByRole("button", { name: "Cancel" });
+  act(() => (cancel.click(), cancel.click()));
+  await screen.findByRole("button", { name: "Add a gym" });
+  await act(() => new Promise((r) => setTimeout(r, 50)));
+  expect(window.location.pathname).toBe(`/page-${base}`);
+});
+
 it("a saved gym closes without a question, and Back then leaves the page", async () => {
   render(<GymsView />);
   await userEvent.click(await screen.findByRole("button", { name: "Edit Klatreverket" }));

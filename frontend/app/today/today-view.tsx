@@ -300,7 +300,7 @@ export function TodayView() {
                 variant="text"
                 disabled={busy || offline}
                 aria-label={checking ? "Checking the plan" : `Mark ${hero.session.title} as done`}
-                aria-describedby={offline && !underWay ? "done-offline" : undefined}
+                aria-describedby={offline ? "done-offline" : undefined}
                 onClick={() => markDone(hero.session)}
               >
                 {checking ? "Checking the plan…" : "Mark as done"}
@@ -310,9 +310,9 @@ export function TodayView() {
               Why this session?
             </Button>
           </div>
-          {offline && !underWay && (
+          {offline && !mine && (
             <p id="done-offline" className="text-meta text-ink-muted">
-              You can&apos;t mark it as done without a connection. Start session works.
+              You can&apos;t mark it as done without a connection.{!underWay && " Start session works."}
             </p>
           )}
         </div>

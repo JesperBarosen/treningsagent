@@ -475,16 +475,17 @@ export function GoalsSection({
   const [adding, setAdding] = useState(false);
   // The form has closed: without it the page is shorter, and what is below the goals would be on the
   // screen. The goals come back into view, and the focus goes to them, since the button is gone.
-  const [closed, setClosed] = useState(0);
+  const justClosed = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (!closed) return;
+    if (!justClosed.current) return; // also not when Next shows a page again that was left
+    justClosed.current = false;
     title.current?.focus({ preventScroll: true });
     title.current?.scrollIntoView?.({ block: "nearest" });
-  }, [closed]);
+  }, [adding]);
   function close() {
     setAdding(false);
-    setClosed((n) => n + 1);
+    justClosed.current = true;
   }
 
   const load = useCallback((signal?: AbortSignal) => {

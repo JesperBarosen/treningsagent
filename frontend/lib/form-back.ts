@@ -42,6 +42,7 @@ export function useFormBack({ dirty, onClose }: { dirty: boolean; onClose: () =>
 
   /** Close it: it is saved, or what is in it may go. */
   function close() {
+    if (done.current) return; // a second tap, before the first has gone back
     done.current = true;
     if (shown.current && atForm()) window.history.back();
     else onClose();

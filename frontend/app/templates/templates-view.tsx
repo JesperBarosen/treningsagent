@@ -337,7 +337,8 @@ function TemplateEditor({ start, onClose, onSaved, ref }: { start: Draft; onClos
   const [error, setError] = useState<string | null>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const [adding, setAdding] = useState(false);
-  const closed = useModal(sheet, adding, () => setAdding(false));
+  // The question about what is not saved would be behind the sheet.
+  const closed = useModal(sheet, adding && !way.asking, () => setAdding(false));
   const live = draft.fields.filter((f) => !f.archived);
   const valid = draft.name.trim() !== "" && live.every((f) => f.label.trim() !== "");
 

@@ -122,6 +122,18 @@ describe("the clock", () => {
     expect(live.loadLive()).toMatchObject({ planned: { id: 7 }, pausedAt: null, pausedMs: 140_000 });
     expect(live.parseLive("{oops")).toBeNull();
   });
+
+  it("a session with no owner does not replace the user's own one on pause", () => {
+    localStorage.clear();
+    live.ownLive("anna");
+    live.beginLive(tempo, T0);
+    live.saveLive(live.pause(live.loadLive()!, T0 + 1000));
+    live.forgetLiveOwner();
+    live.beginLive({ ...tempo, id: 8 }, T0 + 2000);
+    live.ownLive("anna");
+    expect(live.loadLive()).toMatchObject({ planned: { id: 7 }, pausedAt: T0 + 1000 });
+    localStorage.clear();
+  });
 });
 
 describe("the screen during a session", () => {

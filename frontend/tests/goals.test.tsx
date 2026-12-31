@@ -1,4 +1,5 @@
 import { render, screen, within, waitFor } from "@testing-library/react";
+import { Activity } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Goal, GradeGoal, PaceGoal } from "@/lib/api";
@@ -146,6 +147,21 @@ describe("adding a goal", () => {
     await waitFor(() => expect(into.mock.contexts).toEqual([title]));
     expect(title).toHaveFocus();
     delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+  });
+
+  it("does not go to the goals when the Dashboard is opened again later", async () => {
+    api.getGoals.mockResolvedValue([]);
+    const page = (mode: "visible" | "hidden") => <Activity mode={mode}><GoalsSection /></Activity>;
+    const { rerender } = render(page("visible"));
+    await userEvent.click(await screen.findByRole("button", { name: /Add a goal/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const title = screen.getByRole("heading", { name: "Goals" });
+    expect(title).toHaveFocus();
+    title.blur();
+    rerender(page("hidden"));
+    rerender(page("visible"));
+    await screen.findByRole("button", { name: /Add a goal/ });
+    expect(title).not.toHaveFocus();
   });
 
   it("adds a pace goal only with a readable pace", async () => {

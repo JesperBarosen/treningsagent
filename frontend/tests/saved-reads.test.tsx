@@ -21,6 +21,7 @@ vi.mock("@/lib/supabase/client", () => ({
 vi.mock("@/lib/week-review", async (real) => ({ ...(await real<typeof import("@/lib/week-review")>()), getWeekReview: async () => ({ status: "skipped" }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }) }));
 
+const { beginLive, saveLive } = await import("@/lib/live-session");
 const { TodayView } = await import("@/app/today/today-view");
 const { PlanView } = await import("@/app/plan/plan-view");
 const { SessionsView } = await import("@/app/sessions/sessions-view");
@@ -584,6 +585,16 @@ describe("Mark as done on the saved copy", () => {
     expect(button).toHaveAccessibleDescription("You can't mark it as done without a connection. Start session works.");
     expect(screen.getByRole("button", { name: "Start session" })).toBeEnabled();
     expect(screen.getByText("Saved 12:00. It may be old.")).toBeInTheDocument();
+  });
+
+  it("offline it says why, also while another session is on pause", async () => {
+    await visit(TodayView);
+    mode = "offline";
+    beginLive({ ...RUN, id: 99, title: "Long run" });
+    render(<TodayView />);
+    await flush();
+    expect(screen.getByRole("button", { name: `Mark ${RUN.title} as done` })).toHaveAccessibleDescription("You can't mark it as done without a connection.");
+    saveLive(null);
   });
 });
 

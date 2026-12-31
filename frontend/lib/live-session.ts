@@ -219,14 +219,14 @@ export const liveOwner = () => read(OWNER_KEY);
 /** Without an owner: a run from before they had one, or one started before the answer came. */
 const keyOf = (owner: string | null) => (owner ? `${KEY}.${owner}` : KEY);
 
-/** This user is signed in. A run that has no owner becomes theirs. */
+/** This user is signed in. A run that has no owner becomes theirs, unless they have one that
+ *  is kept: as in `beginLive`, that one is never replaced, and the other goes. */
 export function ownLive(userId: string): void {
   write(OWNER_KEY, userId);
   const loose = read(KEY);
   if (loose !== null) {
     const mine = parseLive(read(keyOf(userId)));
-    // Not over one that waits to be saved, as in `beginLive`.
-    if (!mine || mine.finishedAt === null) write(keyOf(userId), loose);
+    if (!mine) write(keyOf(userId), loose);
     write(KEY, null);
   }
   changed();
