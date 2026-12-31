@@ -2,16 +2,19 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Activity, useRef } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/api";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/gyms", useRouter: () => ({}) }));
+const at = vi.hoisted(() => ({ path: "/gyms" }));
+vi.mock("next/navigation", () => ({ usePathname: () => at.path, useRouter: () => ({}) }));
 
 const { PageHeader } = await import("@/components/page-header");
 const { BottomSheet } = await import("@/components/bottom-sheet");
 const { ConfirmDelete } = await import("@/components/confirm-delete");
 const { isCurrent } = await import("@/components/nav");
 const { useModal } = await import("@/lib/use-modal");
+const { DashboardView } = await import("@/app/dashboard/dashboard-view");
 const { formatPace } = await import("@/lib/format");
 const { paceOf } = await import("@/lib/session-numbers");
 
@@ -108,6 +111,13 @@ describe("the arrow in the header", () => {
   it("goes to its own page in a browser without the Navigation API", async () => {
     expect(await tap()).toBe(false);
   });
+});
+
+it("the Dashboard has an arrow, and none in the demo, where it is in the menu: the server draws it right the first time", () => {
+  expect(renderToString(<DashboardView />)).toContain('aria-label="Back"');
+  at.path = "/demo/dashboard";
+  expect(renderToString(<DashboardView />)).not.toContain('aria-label="Back"');
+  at.path = "/gyms";
 });
 
 it("Your week belongs to You in the menu", () => {
