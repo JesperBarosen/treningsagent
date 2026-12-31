@@ -22,7 +22,7 @@ const { PlanView } = await import("@/app/plan/plan-view");
 const { ProposalPreview } = await import("@/app/plan/proposal/proposal-preview");
 const { handProposalToPreview, peekPreview, takeSettledProposal } = await import("@/lib/plan-preview");
 const { parseHandedPlanned, peekPlannedForForm } = await import("@/lib/log-planned");
-const { loadLive } = await import("@/lib/live-session");
+const { beginLive, loadLive, pause, saveLive } = await import("@/lib/live-session");
 
 const TODAY = "2026-12-03"; // a Thursday, in week 2
 const planned = (over: Partial<PlannedSession>): PlannedSession => ({
@@ -109,6 +109,19 @@ describe("the Plan's weeks", () => {
     await userEvent.click(within(screen.getByRole("dialog", { name: "Easy run" })).getByRole("button", { name: "Start session" }));
     expect(loadLive()?.planned.id).toBe(3);
     expect(router.push).toHaveBeenCalledWith("/session");
+  });
+
+  it("today's says Carry on while a session is on pause, and does not replace it", async () => {
+    beginLive({ ...SESSIONS[1], id: 99, title: "Long run" });
+    saveLive(pause(loadLive()!, Date.now()));
+    render(<PlanView />);
+    await screen.findByRole("heading", { level: 1 });
+    await userEvent.click(within(days()[3]).getByRole("button"));
+    const sheet = within(screen.getByRole("dialog", { name: "Easy run" }));
+    expect(sheet.getByText("Long run is on pause.")).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole("button", { name: "Carry on" }));
+    expect(loadLive()?.planned.id).toBe(99);
+    saveLive(null);
   });
 
   it("Log this hands over the planned session, also one that was not done, and never one that is done", async () => {

@@ -44,7 +44,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({ ...(await importOriginal<typeo
 const { TodayView } = await import("@/app/today/today-view");
 const { saveChat } = await import("@/lib/chat-storage");
 const { parseHandedPlanned, peekPlannedForForm } = await import("@/lib/log-planned");
-const { loadLive } = await import("@/lib/live-session");
+const { beginLive, loadLive, pause, saveLive } = await import("@/lib/live-session");
 
 const TODAY = "2026-11-30"; // a Monday
 
@@ -262,6 +262,41 @@ describe("the Today screen", () => {
     expect(router.push).toHaveBeenCalledWith("/session");
     // The Log form isn't handed anything until the session is over.
     expect(parseHandedPlanned(peekPlannedForForm())).toBeNull();
+  });
+
+  it("says Carry on while the session is on pause, and opens it with its time", async () => {
+    beginLive(EASY);
+    const paused = pause(loadLive()!, Date.now());
+    saveLive(paused);
+    render(<TodayView />);
+    const carryOn = await screen.findByRole("button", { name: "Carry on" });
+    expect(screen.queryByRole("button", { name: "Start session" })).toBeNull();
+    expect(screen.getByText("Easy run is on pause.")).toBeInTheDocument();
+    // Marked as done, it would wait to be saved a second time.
+    expect(screen.queryByRole("button", { name: "Mark Easy run as done" })).toBeNull();
+    await userEvent.click(carryOn);
+    expect(loadLive()).toMatchObject({ planned: { id: 11 }, startedAt: paused.startedAt, pausedAt: null });
+    expect(router.push).toHaveBeenCalledWith("/session");
+    saveLive(null);
+  });
+
+  it("never throws away another session that is on pause", async () => {
+    beginLive({ ...EASY, id: 99, title: "Long run" });
+    saveLive(pause(loadLive()!, Date.now()));
+    render(<TodayView />);
+    expect(await screen.findByText("Long run is on pause. End it before you start this one.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mark Easy run as done" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Carry on" }));
+    expect(loadLive()?.planned.id).toBe(99);
+  });
+
+  it("has Carry on for a session on pause on a day with nothing planned too", async () => {
+    beginLive({ ...EASY, id: 99, title: "Long run" });
+    saveLive(pause(loadLive()!, Date.now()));
+    api.getPlans.mockResolvedValue({ current: null, plans: [] });
+    render(<TodayView />);
+    await userEvent.click(await screen.findByRole("button", { name: "Carry on" }));
+    expect(loadLive()?.planned.id).toBe(99);
   });
 
   it("Mark as done logs it from the plan's target, linked to the planned session, with Undo", async () => {
